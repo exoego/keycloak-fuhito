@@ -154,6 +154,17 @@ public interface OrgUnitStore {
     List<OrgUnitLink> linksOn(String hierarchyId, LocalDate date);
 
     /**
+     * Lists the parent links of some hierarchies that are valid on a date, with one read.
+     *
+     * @param hierarchyIds the IDs of the hierarchies
+     * @param date the date
+     * @return one link for each unit that has a parent on the date, in each of the hierarchies
+     */
+    default List<OrgUnitLink> linksOn(Collection<String> hierarchyIds, LocalDate date) {
+        return hierarchyIds.stream().flatMap(id -> linksOn(id, date).stream()).toList();
+    }
+
+    /**
      * Lists a page of a unit and everything below it on a date, each parent before its children.
      * Siblings follow the display order, then the primary phonetic name, then the primary name, then the ID.
      *

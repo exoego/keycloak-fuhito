@@ -332,6 +332,24 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
+    public List<OrgUnitLink> linksOn(Collection<String> hierarchyIds, LocalDate date) {
+        if (hierarchyIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery("""
+                        select l from OrgUnitLinkEntity l where l.realmId = :realmId
+                        and %s
+                        and l.validFrom <= :date and (l.validTo is null or l.validTo > :date)"""
+                        .formatted(ManyIds.has("l.hierarchyId", "ids")), OrgUnitLinkEntity.class)
+                .setParameter("realmId", realmId)
+                .setParameter("ids", ManyIds.of(hierarchyIds))
+                .setParameter("date", date)
+                .getResultList().stream()
+                .map(JpaOrgUnitStore::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<PlacedOrgUnit> treeOn(String hierarchyId, String rootId, Boolean lateral, LocalDate date, int first,
             int max) {
         return placed(treeQuery(hierarchyId, rootId, lateral, date, false, Object[].class)

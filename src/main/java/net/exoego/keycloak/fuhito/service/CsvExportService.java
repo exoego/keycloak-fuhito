@@ -209,11 +209,10 @@ public class CsvExportService {
         }
         StringBuilder csv = new StringBuilder(BYTE_ORDER_MARK);
         line(csv, List.of(column("hierarchy", japanese), column("orgUnitId", japanese), column("parentId", japanese)));
-        for (Hierarchy hierarchy : all) {
-            if (hierarchy.isDefault()) {
-                continue;
-            }
-            orgUnits.parentLinks(hierarchy.code(), date).stream()
+        List<Hierarchy> others = all.stream().filter(hierarchy -> !hierarchy.isDefault()).toList();
+        Map<String, List<OrgUnitLink>> links = orgUnits.parentLinks(others, date);
+        for (Hierarchy hierarchy : others) {
+            links.getOrDefault(hierarchy.id(), List.of()).stream()
                     .sorted(Comparator.comparing(OrgUnitLink::childId))
                     .forEach(link -> line(csv, List.of(hierarchy.code(), link.childId(), link.parentId())));
         }
