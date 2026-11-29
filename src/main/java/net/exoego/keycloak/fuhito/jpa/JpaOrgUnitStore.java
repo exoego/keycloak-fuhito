@@ -126,6 +126,19 @@ public class JpaOrgUnitStore implements OrgUnitStore {
             select a.id from Above a where a.realmId = :realmId and a.id is not null order by a.depth"""
             .formatted(TreeQuery.parentOf("a.id", "hierarchyId"));
 
+    private static final String LINES = """
+            with Above as (
+                select u.id as startId, u.id as id, 0 as depth, u.realmId as realmId
+                from OrgUnitEntity u
+                where %s
+                union all
+                select a.startId as startId, %s as id, a.depth + 1 as depth, a.realmId as realmId
+                from Above a where a.id is not null
+            )
+            select a.startId, a.id from Above a where a.realmId = :realmId and a.id is not null
+            order by a.startId, a.depth""".formatted(ManyIds.has("u.id", "ids"),
+            TreeQuery.parentOf("a.id", "hierarchyId"));
+
     private static final String CODES_AND_NAMES = """
             select v.orgUnitId, v.code, p.name from OrgUnitVersionEntity v%s
             where v.realmId = :realmId and v.%s""".formatted(OrgUnitNames.JOIN_PRIMARY, TreeQuery.onDate("v"));
@@ -600,6 +613,23 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                 .setParameter("id", id)
                 .setParameter("date", date)
                 .getResultList();
+    }
+
+    @Override
+    public Map<String, List<String>> linesOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+        Map<String, List<String>> lines = new HashMap<>();
+        if (ids.isEmpty()) {
+            return lines;
+        }
+        em.createQuery(LINES, Object[].class)
+                .setParameter("realmId", realmId)
+                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("ids", ManyIds.of(ids))
+                .setParameter("date", date)
+                .getResultList()
+                .forEach(row -> lines.computeIfAbsent((String) row[0], id -> new ArrayList<>())
+                        .add((String) row[1]));
+        return lines;
     }
 
     @Override

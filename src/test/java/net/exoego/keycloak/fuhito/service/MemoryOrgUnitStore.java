@@ -295,6 +295,22 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
         return line(hierarchyId, id, date);
     }
 
+    /** How often the units above some units were read together. */
+    int linesReads;
+
+    @Override
+    public Map<String, List<String>> linesOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+        linesReads++;
+        Map<String, List<String>> lines = new HashMap<>();
+        ids.forEach(id -> {
+            List<String> line = line(hierarchyId, id, date);
+            if (!line.isEmpty()) {
+                lines.put(id, line);
+            }
+        });
+        return lines;
+    }
+
     private List<String> line(String hierarchyId, String id, LocalDate date) {
         List<String> line = new ArrayList<>();
         for (String next = units.containsKey(id) ? id : null; next != null && !line.contains(next);) {
