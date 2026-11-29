@@ -1206,15 +1206,15 @@ public class OrgUnitService {
     }
 
     /**
-     * Lists the parent links of a hierarchy on a date.
+     * Lists the parent links of some hierarchies on a date, with one read.
      *
-     * @param hierarchy the code of the hierarchy
+     * @param hierarchies the hierarchies
      * @param date the date
-     * @return the links, each with the unit and its parent
-     * @throws FuhitoException when the hierarchy does not exist
+     * @return the links by the ID of their hierarchy, each with the unit and its parent
      */
-    public List<OrgUnitLink> parentLinks(String hierarchy, LocalDate date) {
-        return store.linksOn(hierarchyId(hierarchy), date);
+    public Map<String, List<OrgUnitLink>> parentLinks(Collection<Hierarchy> hierarchies, LocalDate date) {
+        return store.linksOn(hierarchies.stream().map(Hierarchy::id).toList(), date).stream()
+                .collect(Collectors.groupingBy(OrgUnitLink::hierarchyId));
     }
 
     private String hierarchyId(String code) {

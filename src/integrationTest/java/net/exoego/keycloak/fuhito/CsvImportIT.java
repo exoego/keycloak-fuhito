@@ -558,14 +558,21 @@ class CsvImportIT {
                 .get("id").asText();
         String second = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"2病棟\"}}, \"validFrom\": \"2020-04-01\"}"))
                 .get("id").asText();
+        assertEquals(201, api.post("/hierarchies", "{\"code\": \"finance\", \"name\": \"管理会計\"}")
+                .statusCode());
         assertEquals(200, api.putWithVersion("/org-units/" + first + "/parent?hierarchy=project", "{\"parentId\": \""
+                + hospital + "\", \"validFrom\": \"2021-04-01\"}").statusCode());
+        assertEquals(200, api.putWithVersion("/org-units/" + second + "/parent?hierarchy=finance", "{\"parentId\": \""
+                + first + "\", \"validFrom\": \"2021-04-01\"}").statusCode());
+        assertEquals(200, api.putWithVersion("/org-units/" + second + "/parent", "{\"parentId\": \""
                 + hospital + "\", \"validFrom\": \"2021-04-01\"}").statusCode());
 
         for (String header : List.of("en", "ja")) {
             HttpResponse<String> exported = api.get("/imports/csv/org-unit-parents?asOf=2026-04-01&header=" + header);
             assertEquals(200, exported.statusCode(), exported.body());
             assertEquals("﻿" + (header.equals("en") ? "hierarchy,orgUnitId,parentId" : "階層,組織のID,親のID")
-                    + "\r\nproject," + first + "," + hospital + "\r\n", exported.body());
+                    + "\r\nfinance," + second + "," + first + "\r\nproject," + first + "," + hospital + "\r\n",
+                    exported.body());
             JsonNode counts = load(api, "org-unit-parents", "effectiveDate=2026-04-01", exported.body())
                     .get("counts").get("orgUnitParents");
             assertEquals(0, counts.get("created").asInt() + counts.get("changed").asInt(), counts.toString());
