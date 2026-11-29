@@ -335,6 +335,17 @@ public class PersonService {
     }
 
     /**
+     * Lists the people of the realm, ordered by ID, after a person, without the names of their Keycloak users.
+     *
+     * @param afterId the ID of the person before the page, or null to start at the first person
+     * @param max the largest number of people to return
+     * @return the people
+     */
+    public List<Person> listAfter(String afterId, int max) {
+        return store.list(afterId, 0, max);
+    }
+
+    /**
      * Finds people of the realm, ordered by ID, from a cursor on.
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
