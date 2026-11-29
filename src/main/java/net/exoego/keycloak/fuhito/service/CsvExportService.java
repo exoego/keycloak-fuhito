@@ -559,13 +559,13 @@ public class CsvExportService {
     private void eachPage(Consumer<List<Person>> each) {
         String after = null;
         while (true) {
-            List<PersonView> page = people.list(null, null, ROWS_AT_A_TIME, after);
-            each.accept(page.stream().map(PersonView::person).toList());
+            List<Person> page = people.listAfter(after, ROWS_AT_A_TIME);
+            each.accept(page);
             pages.pageDone();
             if (page.size() < ROWS_AT_A_TIME) {
                 return;
             }
-            after = Cursor.encode(Cursor.PEOPLE, page.getLast().person().id());
+            after = page.getLast().id();
         }
     }
 
