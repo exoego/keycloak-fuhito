@@ -1,5 +1,8 @@
 package net.exoego.keycloak.fuhito.store;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -54,6 +57,31 @@ public interface UserDirectory {
      */
     default Optional<String> displayName(String userId) {
         return Optional.empty();
+    }
+
+    /**
+     * Finds the username of each of some users, with one read for the users of the tables of Keycloak.
+     *
+     * @param userIds the IDs of the users
+     * @return the username by the ID of the user. A user that the realm does not have is left out.
+     */
+    default Map<String, String> usernames(Collection<String> userIds) {
+        Map<String, String> found = new HashMap<>();
+        userIds.forEach(id -> username(id).ifPresent(name -> found.put(id, name)));
+        return found;
+    }
+
+    /**
+     * Returns the name of each of some users as Keycloak has it, with one read for the users of the tables of
+     * Keycloak.
+     *
+     * @param userIds the IDs of the users
+     * @return the name by the ID of the user. A user that does not exist or has no name is left out.
+     */
+    default Map<String, String> displayNames(Collection<String> userIds) {
+        Map<String, String> found = new HashMap<>();
+        userIds.forEach(id -> displayName(id).ifPresent(name -> found.put(id, name)));
+        return found;
     }
 
     /**

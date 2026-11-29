@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
@@ -158,7 +159,7 @@ public class RealmExportService {
             case "external-ids" -> page(export.externalIds().read(afterId, max), ExternalId::id,
                     x -> new RealmExport.ExternalIdRow(x.id(), x.version(), x.kind().name(), x.resourceId(),
                             x.source(), x.externalId()));
-            case "change-orders" -> page(export.changeOrders().read(afterId, max), ChangeOrder::id, this::order);
+            case "change-orders" -> changeOrders(export.changeOrders().read(afterId, max));
             case "erasures" -> page(export.erasures().read(afterId, max), RealmExportStore.Erasure::personId,
                     e -> new RealmExport.Erasure(e.personId(), e.erasedAt().toString()));
             default -> throw FuhitoException.notFound("export.list_unknown", Map.of("list", list));
@@ -222,7 +223,9 @@ public class RealmExportService {
     private ExportPage people(List<Person> found) {
         Map<String, Instant> masks = found.isEmpty() ? Map.of()
                 : stores.export().maskedAt(found.stream().map(Person::id).toList());
-        return page(found, Person::id, p -> new PersonRow(p.id(), p.version(), username(p.userId()),
+        Map<String, String> usernames = found.isEmpty() ? Map.of()
+                : stores.users().usernames(found.stream().map(Person::userId).filter(Objects::nonNull).toList());
+        return page(found, Person::id, p -> new PersonRow(p.id(), p.version(), usernames.get(p.userId()),
                 p.names() == null ? null : p.names().primaryLanguage(),
                 p.names() == null ? null : p.names().byLanguage(), p.attributes(), p.source(),
                 Optional.ofNullable(masks.get(p.id())).map(Instant::toString).orElse(null)));
@@ -255,22 +258,20 @@ public class RealmExportService {
                         .toList()));
     }
 
-    private RealmExport.Order order(ChangeOrder o) {
-        return new RealmExport.Order(o.id(), o.version(), o.number(), o.kind(), o.title(), o.note(),
-                text(o.orderDate()), text(o.effectiveDate()), username(o.approverUserId()),
-                username(o.requesterUserId()), o.externalReference(), text(o.createdAt()), text(o.announcedAt()),
-                usernameInRealm(o.announcedByUserId()));
-    }
-
     // A user that Keycloak no longer has gives no username. The restored record then has no link.
-    private String username(String userId) {
-        return userId == null ? null : stores.users().username(userId).orElse(null);
+    private ExportPage changeOrders(List<ChangeOrder> found) {
+        Map<String, String> usernames = found.isEmpty() ? Map.of() : stores.users().usernames(found.stream()
+                .flatMap(o -> Stream.of(o.approverUserId(), o.requesterUserId(), o.announcedByUserId()))
+                .filter(Objects::nonNull).distinct().toList());
+        return page(found, ChangeOrder::id, o -> new RealmExport.Order(o.id(), o.version(), o.number(), o.kind(),
+                o.title(), o.note(), text(o.orderDate()), text(o.effectiveDate()), usernames.get(o.approverUserId()),
+                usernames.get(o.requesterUserId()), o.externalReference(), text(o.createdAt()), text(o.announcedAt()),
+                usernameInRealm(usernames.get(o.announcedByUserId()), o.announcedByUserId())));
     }
 
     // An admin of another realm, such as master, can act in this realm. Some Keycloak versions still find that
     // admin by ID, but a restore could not find the username here.
-    private String usernameInRealm(String userId) {
-        String username = username(userId);
+    private String usernameInRealm(String username, String userId) {
         return username != null && stores.users().findIdByUsername(username).filter(userId::equals).isPresent()
                 ? username : null;
     }

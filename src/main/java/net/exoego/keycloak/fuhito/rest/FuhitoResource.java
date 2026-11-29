@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.io.InputStream;
 import java.time.Clock;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Consumer;
@@ -183,6 +185,16 @@ public class FuhitoResource {
             @Override
             public Optional<String> displayName(String userId) {
                 return users.displayName(userId);
+            }
+
+            @Override
+            public Map<String, String> usernames(Collection<String> userIds) {
+                return users.usernames(userIds);
+            }
+
+            @Override
+            public Map<String, String> displayNames(Collection<String> userIds) {
+                return users.displayNames(userIds);
             }
 
             @Override

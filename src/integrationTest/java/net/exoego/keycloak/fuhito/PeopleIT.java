@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -114,6 +115,13 @@ class PeopleIT {
         JsonNode noName = created(api.post("/people", "{\"userId\": \"" + nameless + "\"}"));
         assertFalse(noName.has("name"));
         assertFalse(noName.has("nameSource"));
+
+        // A list reads the users of its page together, and gives the same names.
+        Map<String, JsonNode> listed = new HashMap<>();
+        ok(api.get("/people?max=1000")).forEach(row -> listed.put(row.get("id").asText(), row));
+        assertEquals("Taro Yamada", listed.get(person.get("id").asText()).get("name").asText());
+        assertEquals("KEYCLOAK", listed.get(person.get("id").asText()).get("nameSource").asText());
+        assertFalse(listed.get(noName.get("id").asText()).has("name"));
 
         // A name of the record wins from then on.
         JsonNode named = ok(api.putWithVersion("/people/" + person.get("id").asText(), "{\"userId\": \"" + user

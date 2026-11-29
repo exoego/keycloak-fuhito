@@ -2,13 +2,18 @@ package net.exoego.keycloak.fuhito.keycloak;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.jpa.LocalUsers;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import net.exoego.keycloak.fuhito.rest.FuhitoResource;
@@ -79,6 +84,30 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                     public Optional<String> displayName(String userId) {
                         return Optional.of(UserNames.of(realm, session.users().getUserById(realm, userId)))
                                 .filter(name -> !name.isEmpty());
+                    }
+
+                    @Override
+                    public Map<String, String> usernames(Collection<String> userIds) {
+                        return each(userIds, row -> Optional.of(row.username()), this::username);
+                    }
+
+                    @Override
+                    public Map<String, String> displayNames(Collection<String> userIds) {
+                        String order = realm.getAttribute(UserNames.ORDER_ATTRIBUTE);
+                        return each(userIds, row -> Optional.of(UserNames.of(row.firstName(), row.lastName(), order))
+                                .filter(name -> !name.isEmpty()), this::displayName);
+                    }
+
+                    // A user of a user storage provider is read through Keycloak, one at a time.
+                    private Map<String, String> each(Collection<String> userIds,
+                            Function<LocalUsers.Row, Optional<String>> local,
+                            Function<String, Optional<String>> other) {
+                        Set<String> ids = new HashSet<>(userIds);
+                        Map<String, LocalUsers.Row> rows = LocalUsers.of(entityManager, realm.getId(), ids);
+                        Map<String, String> found = new HashMap<>();
+                        ids.forEach(id -> (rows.containsKey(id) ? local.apply(rows.get(id)) : other.apply(id))
+                                .ifPresent(value -> found.put(id, value)));
+                        return found;
                     }
 
                     @Override
