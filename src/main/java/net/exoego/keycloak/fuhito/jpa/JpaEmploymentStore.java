@@ -182,8 +182,8 @@ public class JpaEmploymentStore implements EmploymentStore {
     // Each piece is a fixed text. The values of the search go in as parameters. A read by an employer takes the realm
     // from the employer, for the reason in Rows.ofUnit. An employment has one employer, so a search by both finds none.
     private static String searchText(EmploymentStore.Search search, String afterId, boolean count) {
-        StringBuilder text = new StringBuilder(count ? "select count(e)" : "select e")
-                .append(" from EmploymentEntity e where ")
+        StringBuilder text = new StringBuilder(count ? "select count(e) from EmploymentEntity e where "
+                : "select e, p.userId from EmploymentEntity e join e.person p where ")
                 .append(search.employerId() != null
                         ? "e.employerId = :employerId and " + Rows.ofUnit("e.realmId", "employerId")
                         : search.externalEmployerId() != null
@@ -247,12 +247,13 @@ public class JpaEmploymentStore implements EmploymentStore {
         return query;
     }
 
+    // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
     public List<Employment> search(EmploymentStore.Search search, String afterId, int first, int max) {
-        return searchQuery(search, afterId, false, EmploymentEntity.class)
+        return searchQuery(search, afterId, false, Object[].class)
                 .setFirstResult(first).setMaxResults(max)
                 .getResultList().stream()
-                .map(JpaEmploymentStore::toDomain)
+                .map(row -> toDomain((EmploymentEntity) row[0], (String) row[1]))
                 .toList();
     }
 
@@ -402,7 +403,11 @@ public class JpaEmploymentStore implements EmploymentStore {
     }
 
     static Employment toDomain(EmploymentEntity e) {
-        return new Employment(e.id, e.personId, e.person.userId, new Employer(e.employerId, e.externalEmployerId),
+        return toDomain(e, e.person.userId);
+    }
+
+    static Employment toDomain(EmploymentEntity e, String userId) {
+        return new Employment(e.id, e.personId, userId, new Employer(e.employerId, e.externalEmployerId),
                 new ValidPeriod(e.validFrom, e.validTo), e.staffNumber, e.endReasonId, e.source,
                 e.continuesEmploymentId, e.version);
     }
