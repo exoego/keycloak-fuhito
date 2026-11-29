@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
@@ -681,13 +682,14 @@ public class EmploymentService {
         copies.forEach(copy -> both.add(copy.started().id()));
         Map<String, EmploymentView> views = views(store.findAll(both)).stream()
                 .collect(Collectors.toMap(view -> view.employment().id(), Function.identity()));
-        Map<String, String> codes = new HashMap<>();
+        Function<String, String> code = RefItemLookup.codes(refItems, copies.stream()
+                .flatMap(copy -> copy.roles().stream()).map(UnitRole::roleId));
         List<Transfer> transfers = new ArrayList<>();
         for (int i = 0; i < copies.size(); i++) {
             Copy copy = copies.get(i);
             transfers.add(new Transfer(views.get(ids.get(i)), views.get(copy.started().id()), copy.assignmentIds(),
                     copy.lines(), copy.roles().stream()
-                            .map(role -> new UnitRoleService.View(role, cachedCode(codes, role.roleId())))
+                            .map(role -> new UnitRoleService.View(role, code.apply(role.roleId())))
                             .toList(), cuts.get(ids.get(i))));
         }
         return transfers;
@@ -894,12 +896,13 @@ public class EmploymentService {
         unitRoles.deleteAll(removedRoles);
         unitRoles.updateAll(endedRoles);
         if (!endedRoleIds.isEmpty()) {
-            Map<String, String> codes = new HashMap<>();
             // The read gives the versions that the write counted up.
-            unitRoles.findByEmployments(ids).stream()
+            List<UnitRole> read = unitRoles.findByEmployments(ids).stream()
                     .filter(role -> endedRoleIds.contains(role.id()))
-                    .forEach(role -> others.get(role.employmentId()).add(new Write.OfUnitRole(false, "/end",
-                            new UnitRoleService.View(role, cachedCode(codes, role.roleId())))));
+                    .toList();
+            Function<String, String> code = RefItemLookup.codes(refItems, read.stream().map(UnitRole::roleId));
+            read.forEach(role -> others.get(role.employmentId()).add(new Write.OfUnitRole(false, "/end",
+                    new UnitRoleService.View(role, code.apply(role.roleId())))));
         }
         Map<String, List<Assignment>> rowsById = rows.stream()
                 .collect(Collectors.groupingBy(Assignment::assignmentId, LinkedHashMap::new, Collectors.toList()));
@@ -963,11 +966,7 @@ public class EmploymentService {
     public EmploymentView get(String id) {
         Employment employment = store.find(id)
                 .orElseThrow(() -> FuhitoException.notFound("employment.not_found", Map.of("id", id)));
-        return new EmploymentView(employment, codeOf(employment.employer().externalEmployerId()),
-                codeOf(employment.endReasonId()), store.terms(id).stream()
-                .map(t -> new EmploymentView.TermsView(t, codeOf(t.employmentTypeId()), codeOf(t.gradeId()),
-                        codeOf(t.leaveReasonId())))
-                .toList());
+        return views(List.of(employment), Map.of(id, store.terms(id))).getFirst();
     }
 
     /**
@@ -1042,17 +1041,20 @@ public class EmploymentService {
     }
 
     private List<EmploymentView> views(List<Employment> employments) {
-        Map<String, List<EmploymentTerms>> terms = store.termsOf(employments.stream().map(Employment::id).toList())
-                .stream()
-                .collect(Collectors.groupingBy(EmploymentTerms::employmentId));
-        Map<String, String> codes = new HashMap<>();
+        return views(employments, store.termsOf(employments.stream().map(Employment::id).toList()).stream()
+                .collect(Collectors.groupingBy(EmploymentTerms::employmentId)));
+    }
+
+    private List<EmploymentView> views(List<Employment> employments, Map<String, List<EmploymentTerms>> terms) {
+        Function<String, String> code = RefItemLookup.codes(refItems, Stream.concat(
+                employments.stream().flatMap(e -> Stream.of(e.employer().externalEmployerId(), e.endReasonId())),
+                terms.values().stream().flatMap(List::stream)
+                        .flatMap(t -> Stream.of(t.employmentTypeId(), t.gradeId(), t.leaveReasonId()))));
         return employments.stream()
-                .map(employment -> new EmploymentView(employment,
-                        cachedCode(codes, employment.employer().externalEmployerId()),
-                        cachedCode(codes, employment.endReasonId()),
-                        terms.getOrDefault(employment.id(), List.of()).stream()
-                                .map(t -> new EmploymentView.TermsView(t, cachedCode(codes, t.employmentTypeId()),
-                                        cachedCode(codes, t.gradeId()), cachedCode(codes, t.leaveReasonId())))
+                .map(e -> new EmploymentView(e, code.apply(e.employer().externalEmployerId()),
+                        code.apply(e.endReasonId()), terms.getOrDefault(e.id(), List.of()).stream()
+                                .map(t -> new EmploymentView.TermsView(t, code.apply(t.employmentTypeId()),
+                                        code.apply(t.gradeId()), code.apply(t.leaveReasonId())))
                                 .toList()))
                 .toList();
     }
@@ -1068,13 +1070,6 @@ public class EmploymentService {
         return store.count(search.toStore(refItems));
     }
 
-    private String cachedCode(Map<String, String> codes, String refItemId) {
-        if (refItemId == null) {
-            return null;
-        }
-        return codes.computeIfAbsent(refItemId, this::codeOf);
-    }
-
     private RefItem usableItem(RefKind kind, String code, String currentId) {
         return code == null ? null : usable(kind, code, refItems.findByCode(kind, code), currentId);
     }
@@ -1083,10 +1078,6 @@ public class EmploymentService {
         return found.filter(item -> item.active() || item.id().equals(currentId))
                 .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
                         Map.of("kind", kind.name(), "code", code)));
-    }
-
-    private String codeOf(String refItemId) {
-        return Optional.ofNullable(refItemId).flatMap(refItems::find).map(RefItem::code).orElse(null);
     }
 
     private static String idOf(RefItem item) {

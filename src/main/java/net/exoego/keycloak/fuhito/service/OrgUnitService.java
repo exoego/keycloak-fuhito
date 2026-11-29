@@ -470,7 +470,7 @@ public class OrgUnitService {
     public boolean changesPlaces(String id, String validFrom, String workLocation, String costCenter) {
         try {
             OrgUnitVersion current = versionOn(id, Checks.date("validFrom", validFrom));
-            Function<String, String> code = UnitPlaces.codes(refItems,
+            Function<String, String> code = RefItemLookup.codes(refItems,
                     Stream.of(current.workLocationId(), current.costCenterId()));
             return !Objects.equals(code.apply(current.workLocationId()), workLocation)
                     || !Objects.equals(code.apply(current.costCenterId()), costCenter);
@@ -1182,7 +1182,7 @@ public class OrgUnitService {
                 .map(OrgUnitLink::parentId)
                 .collect(Collectors.toUnmodifiableSet());
         Collection<UnitDefaults> applyingOnDates = UnitPlaces.applying(store, id, replaced).values();
-        Function<String, String> code = UnitPlaces.codes(refItems, applyingOnDates.stream()
+        Function<String, String> code = RefItemLookup.codes(refItems, applyingOnDates.stream()
                 .flatMap(applying -> Stream.of(applying.workLocationId(), applying.costCenterId())));
         Set<String> workLocations = new HashSet<>();
         Set<String> costCenters = new HashSet<>();

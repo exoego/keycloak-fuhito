@@ -82,6 +82,16 @@ public interface RefItemStore {
     Optional<RefItem> find(String id);
 
     /**
+     * Finds the items with the given IDs, with one read.
+     *
+     * @param ids the IDs
+     * @return the items. An item that the realm does not have is left out.
+     */
+    default List<RefItem> findAll(Collection<String> ids) {
+        return ids.stream().map(this::find).flatMap(Optional::stream).toList();
+    }
+
+    /**
      * Gives the code of each item with the given IDs, with one read.
      *
      * @param ids the IDs of the items

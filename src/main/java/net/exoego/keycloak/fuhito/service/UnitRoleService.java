@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -171,8 +172,7 @@ public class UnitRoleService {
      * @throws FuhitoException when the realm has no such role
      */
     public View get(String id) {
-        return view(store.find(id)
-                .orElseThrow(() -> FuhitoException.notFound("unit_role.not_found", Map.of("id", id))), new HashMap<>());
+        return find(id).orElseThrow(() -> FuhitoException.notFound("unit_role.not_found", Map.of("id", id)));
     }
 
     /**
@@ -182,7 +182,7 @@ public class UnitRoleService {
      * @return the role, or empty when the realm has no such role
      */
     public Optional<View> find(String id) {
-        return store.find(id).map(role -> view(role, new HashMap<>()));
+        return store.find(id).map(role -> views(List.of(role)).getFirst());
     }
 
     /**
@@ -362,12 +362,7 @@ public class UnitRoleService {
     }
 
     private List<View> views(List<UnitRole> roles) {
-        Map<String, String> codes = new HashMap<>();
-        return roles.stream().map(role -> view(role, codes)).toList();
-    }
-
-    private View view(UnitRole role, Map<String, String> codes) {
-        return new View(role, codes.computeIfAbsent(role.roleId(), id -> Optional.ofNullable(id)
-                .flatMap(sources.refItems()::find).map(RefItem::code).orElse(null)));
+        Function<String, String> code = RefItemLookup.codes(sources.refItems(), roles.stream().map(UnitRole::roleId));
+        return roles.stream().map(role -> new View(role, code.apply(role.roleId()))).toList();
     }
 }

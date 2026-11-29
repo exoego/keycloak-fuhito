@@ -8,12 +8,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
@@ -47,7 +45,7 @@ final class UnitPlaces {
             return states;
         }
         Map<String, UnitDefaults> applying = store.defaultsOn(states.stream().map(s -> s.unit().id()).toList(), date);
-        Function<String, String> code = codes(refItems, Stream.concat(
+        Function<String, String> code = RefItemLookup.codes(refItems, Stream.concat(
                 states.stream().flatMap(state -> Stream.of(state.version().workLocationId(),
                         state.version().costCenterId())),
                 applying.values().stream().flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -134,7 +132,7 @@ final class UnitPlaces {
                 day -> new HashSet<>()).add(row.orgUnitId()));
         Map<LocalDate, Map<String, UnitDefaults>> defaults = new HashMap<>();
         unitsByDay.forEach((day, ids) -> defaults.put(day, store.defaultsOn(ids, day)));
-        Function<String, String> code = codes(refItems, Stream.concat(
+        Function<String, String> code = RefItemLookup.codes(refItems, Stream.concat(
                 rows.stream().flatMap(row -> Stream.of(row.workLocationId(), row.costCenterId())),
                 defaults.values().stream().flatMap(units -> units.values().stream())
                         .flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -168,32 +166,10 @@ final class UnitPlaces {
      * @return the units with their own values, in the same order
      */
     static List<OrgUnitState> own(List<OrgUnitState> states, RefItemStore refItems) {
-        Function<String, String> code = codes(refItems, states.stream()
+        Function<String, String> code = RefItemLookup.codes(refItems, states.stream()
                 .flatMap(state -> Stream.of(state.version().workLocationId(), state.version().costCenterId())));
         return states.stream().map(state -> state.withPlaces(new LocationAndCost(
                 code.apply(state.version().workLocationId()), code.apply(state.version().costCenterId()), null,
                 null))).toList();
-    }
-
-    /**
-     * Returns a lookup of the code of a reference item that reads the given items with one read.
-     *
-     * @param refItems the storage of reference items of the realm
-     * @param ids the IDs of the items that the lookup gives, with nulls too
-     * @return the lookup, which gives null for a null ID
-     * @throws IllegalArgumentException from the lookup, for an ID that it did not read
-     */
-    static Function<String, String> codes(RefItemStore refItems, Stream<String> ids) {
-        Set<String> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<String, String> codes = refItems.codesOf(read);
-        return id -> {
-            if (id == null) {
-                return null;
-            }
-            if (!read.contains(id)) {
-                throw new IllegalArgumentException("The code of " + id + " was not read");
-            }
-            return codes.get(id);
-        };
     }
 }

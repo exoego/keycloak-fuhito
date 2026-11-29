@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -277,7 +276,7 @@ public class MembershipService {
                 .collect(Collectors.toMap(EmploymentTerms::employmentId, Function.identity()));
         Map<String, String> legalEntities = orgUnits.legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
-        Function<String, String> code = UnitPlaces.codes(refItems, Stream.of(
+        Function<String, String> code = RefItemLookup.codes(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
                 employmentsById.values().stream().map(employment -> employment.employer().externalEmployerId()),
                 termsByEmployment.values().stream().flatMap(terms -> Stream.of(terms.employmentTypeId(),
@@ -364,12 +363,8 @@ public class MembershipService {
 
     private Map<String, OrgUnitState> unitsOn(String hierarchy, List<Assignment> rows, LocalDate date) {
         Map<String, OrgUnitState> units = new HashMap<>();
-        Map<String, Optional<RefItem>> unitTypes = new HashMap<>();
-        orgUnits.placedOn(hierarchy, rows.stream().map(Assignment::orgUnitId).distinct().toList(), date)
-                .forEach(placed -> units.put(placed.unit().id(), OrgUnitState.of(placed.unit(), placed.version(),
-                        placed.version().unitTypeId() == null ? null
-                                : unitTypes.computeIfAbsent(placed.version().unitTypeId(), refItems::find)
-                                        .orElse(null), placed.parentId())));
+        OrgUnitPaths.states(orgUnits.placedOn(hierarchy, rows.stream().map(Assignment::orgUnitId).distinct().toList(),
+                date), refItems).forEach(state -> units.put(state.unit().id(), state));
         return units;
     }
 
