@@ -183,14 +183,17 @@ public class MembershipService {
     private List<Member> assignmentsOf(List<Employment> ofOne, LocalDate asked, boolean includePath) {
         // With no date, each assignment is judged on the date of its own org unit.
         Map<LocalDate, List<Assignment>> rowsByDate = new LinkedHashMap<>();
-        ofOne.stream()
+        List<Assignment> all = ofOne.stream()
                 .flatMap(employment -> assignments.rowsOfEmployment(employment.id()).stream())
-                .forEach(row -> {
-                    LocalDate date = asked == null ? today.ofUnit(row.orgUnitId()) : asked;
-                    if (row.period().contains(date)) {
-                        rowsByDate.computeIfAbsent(date, d -> new ArrayList<>()).add(row);
-                    }
-                });
+                .toList();
+        Map<String, LocalDate> unitDates = asked == null
+                ? today.ofUnits(all.stream().map(Assignment::orgUnitId).toList()) : Map.of();
+        all.forEach(row -> {
+            LocalDate date = asked == null ? unitDates.get(row.orgUnitId()) : asked;
+            if (row.period().contains(date)) {
+                rowsByDate.computeIfAbsent(date, d -> new ArrayList<>()).add(row);
+            }
+        });
         List<Member> members = new ArrayList<>();
         rowsByDate.forEach((date, rows) ->
         {

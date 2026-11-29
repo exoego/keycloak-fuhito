@@ -101,6 +101,27 @@ class UnitDaysTest {
     }
 
     @Test
+    void theDatesOfManyUnitsComeWithOneReadOfTheirLines() {
+        String america = unit("America", null);
+        String sales = unit("Sales", america);
+        String japan = unit("Japan", null);
+        orgUnits.setTime(america, "America/New_York", null);
+        UnitDays days = days();
+        assertEquals(MARCH_31, days.ofUnit(america));
+
+        assertEquals(Map.of(america, MARCH_31, sales, MARCH_31, japan, APRIL_1, "no-such-unit", APRIL_1),
+                days.ofUnits(List.of(america, sales, japan, sales, "no-such-unit")));
+        assertEquals(1, store.lineReads);
+        assertEquals(1, store.linesReads);
+
+        // A unit that a read gave is remembered.
+        days.ofUnits(List.of(sales, japan));
+        assertEquals(MARCH_31, days.ofUnit(sales));
+        assertEquals(1, store.lineReads);
+        assertEquals(1, store.linesReads);
+    }
+
+    @Test
     void theRulesAreTheRuleOfTheRealmAndTheRuleOfEachUnitWithATimeOfItsOwn() {
         String america = unit("America", null);
         String sales = unit("Sales", america);

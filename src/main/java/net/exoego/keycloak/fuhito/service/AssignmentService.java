@@ -523,9 +523,11 @@ public class AssignmentService {
     }
 
     private List<AssignmentView> views(List<String> ids, Map<String, List<Assignment>> rowsById) {
+        Map<String, LocalDate> unitDates = today.ofUnits(ids.stream()
+                .map(id -> rowsById.get(id).getFirst().orgUnitId()).toList());
         Map<String, LocalDate> dates = new HashMap<>();
         for (String id : ids) {
-            dates.put(id, today.ofUnit(rowsById.get(id).getFirst().orgUnitId()));
+            dates.put(id, unitDates.get(rowsById.get(id).getFirst().orgUnitId()));
         }
         Map<String, String> userIds = new HashMap<>();
         employments.findAll(rowsById.values().stream().map(rows -> rows.getFirst().employmentId()).toList())

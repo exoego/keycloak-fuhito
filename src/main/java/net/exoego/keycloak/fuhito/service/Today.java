@@ -2,6 +2,9 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -23,6 +26,18 @@ public interface Today {
      * @return today for the org unit
      */
     LocalDate ofUnit(String orgUnitId);
+
+    /**
+     * Returns the date of each of some org units, as {@link #ofUnit} does.
+     *
+     * @param orgUnitIds the IDs of the org units
+     * @return today by the ID of the org unit
+     */
+    default Map<String, LocalDate> ofUnits(Collection<String> orgUnitIds) {
+        Map<String, LocalDate> dates = new HashMap<>();
+        orgUnitIds.forEach(id -> dates.put(id, ofUnit(id)));
+        return dates;
+    }
 
     /**
      * Returns every date that is today somewhere in the realm.

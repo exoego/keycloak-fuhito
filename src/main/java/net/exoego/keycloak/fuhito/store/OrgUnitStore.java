@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.store;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -327,6 +328,26 @@ public interface OrgUnitStore {
      * @return the IDs, with the unit itself first. It is empty when the realm has no such unit.
      */
     List<String> lineOn(String hierarchyId, String id, LocalDate date);
+
+    /**
+     * Lists the line of each of some units like {@link #lineOn}, with one read.
+     *
+     * @param hierarchyId the ID of the hierarchy
+     * @param ids the IDs of the units
+     * @param date the date
+     * @return the IDs by the ID of the unit, with the unit itself first. A unit that the realm does not have has
+     *         none.
+     */
+    default Map<String, List<String>> linesOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+        Map<String, List<String>> lines = new HashMap<>();
+        ids.forEach(id -> {
+            List<String> line = lineOn(hierarchyId, id, date);
+            if (!line.isEmpty()) {
+                lines.put(id, line);
+            }
+        });
+        return lines;
+    }
 
     /**
      * Finds the work location and the cost center that apply to units on a date. Each comes from the unit, or else from
