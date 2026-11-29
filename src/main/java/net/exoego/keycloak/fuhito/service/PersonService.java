@@ -367,7 +367,12 @@ public class PersonService {
         List<Person> people = userId == null && search == null && number == null
                 ? store.list(afterId, page.first(), page.max())
                 : store.search(userId, search, number, afterId, page.first(), page.max());
-        return people.stream().map(this::view).toList();
+        Map<String, String> names = users.displayNames(people.stream()
+                .filter(person -> person.names() == null && person.userId() != null)
+                .map(Person::userId)
+                .toList());
+        return people.stream().map(person -> new PersonView(person,
+                person.names() == null ? names.get(person.userId()) : null)).toList();
     }
 
     /**
