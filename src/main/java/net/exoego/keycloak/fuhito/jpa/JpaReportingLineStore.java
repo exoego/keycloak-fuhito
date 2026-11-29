@@ -184,18 +184,19 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .toList();
     }
 
+    // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
     public List<ReportingLine> listOn(LocalDate date, String afterId, int max) {
         return em.createQuery("""
-                        select l from ReportingLineEntity l where l.realmId = :realmId and l.validFrom <= :date
-                        and (l.validTo is null or l.validTo > :date) and l.id > :after order by l.id""",
-                        ReportingLineEntity.class)
+                        select l, m.userId from ReportingLineEntity l join l.manager m where l.realmId = :realmId
+                        and l.validFrom <= :date and (l.validTo is null or l.validTo > :date) and l.id > :after
+                        order by l.id""", Object[].class)
                 .setParameter("realmId", realmId)
                 .setParameter("date", date)
                 .setParameter("after", afterId == null ? "" : afterId)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(JpaReportingLineStore::toDomain)
+                .map(row -> toDomain((ReportingLineEntity) row[0], (String) row[1]))
                 .toList();
     }
 
@@ -241,7 +242,11 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     static ReportingLine toDomain(ReportingLineEntity e) {
-        return new ReportingLine(e.id, e.assignmentId, e.managerPersonId, e.manager.userId,
+        return toDomain(e, e.manager.userId);
+    }
+
+    static ReportingLine toDomain(ReportingLineEntity e, String userId) {
+        return new ReportingLine(e.id, e.assignmentId, e.managerPersonId, userId,
                 ReportingLine.Kind.valueOf(e.kind),
                 new ValidPeriod(e.validFrom, e.validTo), e.version);
     }

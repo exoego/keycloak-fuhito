@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -17,6 +18,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Selection;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
@@ -60,16 +62,30 @@ public class JpaRealmExportStore implements RealmExportStore {
     // The criteria API names the entity by its class, so no query text is put together. Only the pages compare
     // REALM_ID || '', so only they take the index of the export of each table, for the reason in the change set
     // 0.1.0-export-page-indexes.
+    private <E, R> List<R> rows(Class<E> entity, Class<R> result,
+            BiFunction<CriteriaBuilder, Root<E>, Selection<R>> select, String afterId, int max) {
+        CriteriaBuilder builder = em.getCriteriaBuilder();
+        CriteriaQuery<R> query = builder.createQuery(result);
+        Root<E> row = query.from(entity);
+        query.select(select.apply(builder, row));
+        query.where(builder.equal(builder.concat(row.get("realmId"), builder.literal("")), realmId),
+                builder.greaterThan(row.get("id"), afterId == null ? "" : afterId));
+        query.orderBy(builder.asc(row.get("id")));
+        return em.createQuery(query).setMaxResults(max).getResultList();
+    }
+
     private <E, T> Page<T> page(Class<E> entity, Function<E, T> toDomain) {
-        return (afterId, max) -> {
-            CriteriaBuilder builder = em.getCriteriaBuilder();
-            CriteriaQuery<E> query = builder.createQuery(entity);
-            Root<E> row = query.from(entity);
-            query.where(builder.equal(builder.concat(row.get("realmId"), builder.literal("")), realmId),
-                    builder.greaterThan(row.get("id"), afterId == null ? "" : afterId));
-            query.orderBy(builder.asc(row.get("id")));
-            return em.createQuery(query).setMaxResults(max).getResultList().stream().map(toDomain).toList();
-        };
+        return (afterId, max) -> rows(entity, entity, (builder, row) -> row, afterId, max).stream()
+                .map(toDomain)
+                .toList();
+    }
+
+    // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
+    private <E, T> Page<T> pageWithUser(Class<E> entity, String person, BiFunction<E, String, T> toDomain) {
+        return (afterId, max) -> rows(entity, Object[].class,
+                (builder, row) -> builder.array(row, row.join(person).get("userId")), afterId, max).stream()
+                .map(row -> toDomain.apply(entity.cast(row[0]), (String) row[1]))
+                .toList();
     }
 
     @Override
@@ -164,7 +180,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<Employment> employments() {
-        return page(EmploymentEntity.class, JpaEmploymentStore::toDomain);
+        return pageWithUser(EmploymentEntity.class, "person", JpaEmploymentStore::toDomain);
     }
 
     @Override
@@ -200,7 +216,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<ReportingLine> reportingLines() {
-        return page(ReportingLineEntity.class, JpaReportingLineStore::toDomain);
+        return pageWithUser(ReportingLineEntity.class, "manager", JpaReportingLineStore::toDomain);
     }
 
     @Override
@@ -211,7 +227,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<Qualification> qualifications() {
-        return page(QualificationEntity.class, JpaQualificationStore::toDomain);
+        return pageWithUser(QualificationEntity.class, "person", JpaQualificationStore::toDomain);
     }
 
     @Override

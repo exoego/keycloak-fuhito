@@ -50,8 +50,9 @@ public class JpaQualificationStore implements QualificationStore {
     // Each piece is a fixed text. The values of the search go in as parameters.
     private <T> TypedQuery<T> searchQuery(QualificationStore.Search search, String afterId, boolean count,
             Class<T> type) {
-        StringBuilder text = new StringBuilder(count ? "select count(q)" : "select q")
-                .append(" from QualificationEntity q where q.realmId = :realmId");
+        StringBuilder text = new StringBuilder(count ? "select count(q) from QualificationEntity q"
+                : "select q, p.userId from QualificationEntity q join q.person p")
+                .append(" where q.realmId = :realmId");
         if (search.kindId() != null) {
             text.append(" and q.kindId = :kindId");
         }
@@ -77,12 +78,13 @@ public class JpaQualificationStore implements QualificationStore {
         return query;
     }
 
+    // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
     public List<Qualification> search(QualificationStore.Search search, String afterId, int first, int max) {
-        return searchQuery(search, afterId, false, QualificationEntity.class)
+        return searchQuery(search, afterId, false, Object[].class)
                 .setFirstResult(first).setMaxResults(max)
                 .getResultList().stream()
-                .map(JpaQualificationStore::toDomain)
+                .map(row -> toDomain((QualificationEntity) row[0], (String) row[1]))
                 .toList();
     }
 
@@ -149,7 +151,11 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     static Qualification toDomain(QualificationEntity e) {
-        return new Qualification(e.id, e.personId, e.person.userId, e.kindId, e.number, new ValidPeriod(e.validFrom, e.validTo),
+        return toDomain(e, e.person.userId);
+    }
+
+    static Qualification toDomain(QualificationEntity e, String userId) {
+        return new Qualification(e.id, e.personId, userId, e.kindId, e.number, new ValidPeriod(e.validFrom, e.validTo),
                 e.attributes, e.source, e.version);
     }
 }
