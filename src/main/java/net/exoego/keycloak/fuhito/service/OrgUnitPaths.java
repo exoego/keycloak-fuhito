@@ -5,7 +5,8 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
@@ -38,7 +39,8 @@ final class OrgUnitPaths {
     }
 
     /**
-     * Lists the units from the root down to each of some org units on a date, with one read of the store.
+     * Lists the units from the root down to each of some org units on a date, with one read of the store and one
+     * of the unit types.
      *
      * @param store the storage of org units of the realm
      * @param refItems the storage of reference items of the realm
@@ -51,30 +53,36 @@ final class OrgUnitPaths {
     static Map<String, List<OrgUnitState>> of(OrgUnitStore store, RefItemStore refItems, String hierarchyId,
             Collection<String> ids, LocalDate date) {
         Map<String, List<PlacedOrgUnit>> paths = store.pathsOn(hierarchyId, ids, date);
-        Map<String, List<OrgUnitState>> result = new HashMap<>();
         for (String id : ids) {
-            List<PlacedOrgUnit> path = paths.get(id);
-            if (path == null) {
+            if (!paths.containsKey(id)) {
                 throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", date.toString()));
             }
-            result.put(id, states(path, refItems));
         }
+        Function<String, RefItem> unitType = unitTypes(paths.values().stream().flatMap(List::stream), refItems);
+        Map<String, List<OrgUnitState>> result = new HashMap<>();
+        ids.forEach(id -> result.put(id, states(paths.get(id), unitType)));
         return result;
     }
 
     /**
-     * Gives each unit the code of its unit type.
+     * Gives each unit its unit type, with one read of the unit types.
      *
      * @param placed the units
      * @param refItems the storage of reference items of the realm
      * @return the units as states, in the same order
      */
     static List<OrgUnitState> states(List<PlacedOrgUnit> placed, RefItemStore refItems) {
-        Map<String, Optional<RefItem>> unitTypes = new HashMap<>();
+        return states(placed, unitTypes(placed.stream(), refItems));
+    }
+
+    private static List<OrgUnitState> states(List<PlacedOrgUnit> placed, Function<String, RefItem> unitType) {
         return placed.stream()
-                .map(row -> OrgUnitState.of(row.unit(), row.version(), row.version().unitTypeId() == null ? null
-                        : unitTypes.computeIfAbsent(row.version().unitTypeId(), refItems::find).orElse(null),
+                .map(row -> OrgUnitState.of(row.unit(), row.version(), unitType.apply(row.version().unitTypeId()),
                         row.parentId()))
                 .toList();
+    }
+
+    private static Function<String, RefItem> unitTypes(Stream<PlacedOrgUnit> placed, RefItemStore refItems) {
+        return RefItemLookup.items(refItems, placed.map(row -> row.version().unitTypeId()));
     }
 }

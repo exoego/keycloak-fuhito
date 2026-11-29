@@ -113,6 +113,16 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
+    public List<RefItem> findAll(Collection<String> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return items(onDate(ITEMS + " and " + ManyIds.has("r.id", "ids"), null)
+                .setParameter("ids", ManyIds.of(ids))
+                .getResultList());
+    }
+
+    @Override
     public Map<String, String> codesOf(Collection<String> ids) {
         Map<String, String> codes = new HashMap<>();
         if (ids.isEmpty()) {
