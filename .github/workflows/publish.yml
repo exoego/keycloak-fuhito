@@ -51,6 +51,9 @@ jobs:
     environment: release
     permissions:
       contents: read
+      # To get the certificate that signs the attestation, and to store the attestation.
+      id-token: write
+      attestations: write
 
     steps:
       - name: Checkout
@@ -100,6 +103,19 @@ jobs:
           cache-disabled: true
 
       # These tasks compile and pack the jars. They run no test and start no container.
+      - name: Build the jars
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: ./gradlew jar javadocJar sourcesJar
+
+      # Says that this run built the jars from this commit. It comes before the upload, so that no jar goes out
+      # without it. "gh attestation verify" checks a jar against it.
+      - name: Attest the jars
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: build/libs/*.jar
+
+      # The jars are up to date, so this step signs and uploads the files that the step above attested.
       - name: Publish to Maven Central
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}

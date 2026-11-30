@@ -99,6 +99,13 @@ The workflow needs a `release` environment in the repository settings with these
 - `SONATYPE_USERNAME` and `SONATYPE_PASSWORD`
 - `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`
 
+The workflow also writes a build provenance attestation for each jar. It says which commit and which workflow run built the jar.
+To check a jar from Maven Central against it, run this with the [GitHub CLI](https://cli.github.com/).
+
+```sh
+gh attestation verify keycloak-fuhito-1.0.0.jar --repo exoego/keycloak-fuhito
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
