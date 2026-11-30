@@ -46,23 +46,20 @@ jobs:
 
   # The build writes docs/openapi.yaml, and the Test workflow fails when the committed file is out of date.
   # This job checks that the committed file is a valid OpenAPI document. The rules are in redocly.yaml.
+  # Redocly CLI is a third-party tool from npm. The script builds an image with it and runs it with no network.
+  # The job token has no permission at all. A public repository can be checked out without one.
   openapi:
     name: Validate OpenAPI
     timeout-minutes: 10
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    permissions: {}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '26'
-
-      # renovate: datasource=npm depName=@redocly/cli
-      - run: npx --yes @redocly/cli@2.82.0 lint
+      - name: Run Redocly CLI
+        run: scripts/redocly.sh
 
   codeql:
     name: CodeQL (${{ matrix.language }})

@@ -64,6 +64,13 @@ After a change to the API, run this and commit the result.
 
 `check` fails when the file is out of date.
 CI also checks the file with [Redocly CLI](https://redocly.com/docs/cli). The rules are in `redocly.yaml`.
+Run the same check before you open a pull request.
+
+```sh
+scripts/redocly.sh
+```
+
+The script needs Docker. Redocly CLI is a third-party tool from npm, so the script runs it the same way as [aislop](#quality-scan), in a container with no network and a read-only copy of the tracked files.
 
 Describe an endpoint, a parameter, or a field of a request or a response in its annotation.
 Do not repeat it in Javadoc.
