@@ -18,14 +18,14 @@ final class MemberQueries {
             .formatted(Rows.ofUnit("v.realmId", "rootId"), TreeQuery.onDate("v")), "entityHierarchyId");
 
     private static final String TREE_LEGAL_ENTITIES = TreeQuery.legalEntities(
-            "from Tree t join OrgUnitVersionEntity v on v.id = t.versionId", "entityHierarchyId");
+            "from Tree t join OrgUnitVersionEntity v on v.id = t.versionId and t.looped = false", "entityHierarchyId");
 
     private static final String ROOT_PLACES = TreeQuery.places("""
             from OrgUnitVersionEntity v where v.orgUnitId = :rootId and %s and v.%s"""
             .formatted(Rows.ofUnit("v.realmId", "rootId"), TreeQuery.onDate("v")));
 
     private static final String TREE_PLACES = TreeQuery.places(
-            "from Tree t join OrgUnitVersionEntity v on v.id = t.versionId");
+            "from Tree t join OrgUnitVersionEntity v on v.id = t.versionId and t.looped = false");
 
     private MemberQueries() {
     }
@@ -72,7 +72,7 @@ final class MemberQueries {
         String entities = seconded == null || carriedEntity ? ""
                 : " left join LegalEntities le on le.unitId = a.orgUnitId and le.entityId is not null";
         if (below) {
-            text.append(selected).append(" from AssignmentEntity a join Tree t on t.id = a.orgUnitId")
+            text.append(selected).append(" from AssignmentEntity a join Tree t on t.id = a.orgUnitId and t.looped = false")
                     .append(entities).append(" where ").append(Rows.ofUnit("a.realmId", "rootId"));
         } else {
             text.append(selected).append(" from AssignmentEntity a").append(entities)
@@ -121,7 +121,7 @@ final class MemberQueries {
                     or (a.validFrom = :afterFrom and a.assignmentId > :afterId))))""";
             if (filter.includeDescendants()) {
                 text.append("""
-                         and (t.position > (select c.position from Tree c where c.id = :afterUnit)
+                         and (t.position > (select c.position from Tree c where c.id = :afterUnit and c.looped = false)
                         or (a.orgUnitId = :afterUnit and\s""").append(laterInUnit).append("))");
             } else {
                 text.append(" and ").append(laterInUnit);

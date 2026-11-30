@@ -66,8 +66,9 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                 union all
                 select a.unitId as unitId, %3$s as ancestorId, a.realmId as realmId
                 from Above a where a.ancestorId is not null
-            )
-            select a.unitId, a.ancestorId from Above a where a.realmId = :realmId and a.ancestorId is not null"""
+            ) cycle ancestorId set looped
+            select a.unitId, a.ancestorId from Above a
+            where a.realmId = :realmId and a.ancestorId is not null and a.looped = false"""
             .formatted(TreeQuery.onDate("v"), ManyIds.has("v.orgUnitId", "ids"),
                     TreeQuery.parentOf("a.ancestorId", "hierarchyId"));
 
@@ -81,11 +82,11 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                 union all
                 select a.unitId as unitId, %4$s as ancestorId, a.depth + 1 as depth, a.realmId as realmId
                 from Above a where a.ancestorId is not null
-            )
+            ) cycle ancestorId set looped
             select a.unitId,
                 (select w.workLocationId from OrgUnitVersionEntity w where w.orgUnitId = a.ancestorId and w.%1$s),
                 (select w.costCenterId from OrgUnitVersionEntity w where w.orgUnitId = a.ancestorId and w.%1$s)
-            from Above a where a.realmId = :realmId and a.ancestorId is not null
+            from Above a where a.realmId = :realmId and a.ancestorId is not null and a.looped = false
             order by a.unitId, a.depth""".formatted(TreeQuery.onDate("w"), ManyIds.has("v.orgUnitId", "ids"),
             TreeQuery.onDate("v"), TreeQuery.parentOf("a.ancestorId", "hierarchyId"));
 
@@ -105,12 +106,12 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                 union all
                 select a.startId as startId, %3$s as id, a.depth + 1 as depth, a.realmId as realmId
                 from Above a where a.id is not null
-            )
+            ) cycle id set looped
             select u, v, %4$s, a.startId
             from Above a
             join OrgUnitVersionEntity v on v.orgUnitId = a.id and v.%1$s
             join OrgUnitEntity u on u.id = a.id
-            where a.realmId = :realmId and a.id is not null
+            where a.realmId = :realmId and a.id is not null and a.looped = false
             order by a.startId, a.depth desc""".formatted(TreeQuery.onDate("v"), ManyIds.has("v.orgUnitId", "ids"),
             TreeQuery.livingParentOf("a.id", "hierarchyId"), TreeQuery.parentOf("v.orgUnitId", "hierarchyId"));
 
@@ -122,8 +123,9 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                 union all
                 select %s as id, a.depth + 1 as depth, a.realmId as realmId
                 from Above a where a.id is not null
-            )
-            select a.id from Above a where a.realmId = :realmId and a.id is not null order by a.depth"""
+            ) cycle id set looped
+            select a.id from Above a where a.realmId = :realmId and a.id is not null and a.looped = false
+            order by a.depth"""
             .formatted(TreeQuery.parentOf("a.id", "hierarchyId"));
 
     private static final String LINES = """
@@ -134,8 +136,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                 union all
                 select a.startId as startId, %s as id, a.depth + 1 as depth, a.realmId as realmId
                 from Above a where a.id is not null
-            )
-            select a.startId, a.id from Above a where a.realmId = :realmId and a.id is not null
+            ) cycle id set looped
+            select a.startId, a.id from Above a where a.realmId = :realmId and a.id is not null and a.looped = false
             order by a.startId, a.depth""".formatted(ManyIds.has("u.id", "ids"),
             TreeQuery.parentOf("a.id", "hierarchyId"));
 
@@ -358,7 +360,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                          from Tree t
                         join OrgUnitEntity u on u.id = t.id
                         join OrgUnitVersionEntity v on v.id = t.versionId
-                        where 1 = 1""" + nature(lateral) + (count ? "" : " order by t.position"), type)
+                        where t.looped = false""" + nature(lateral) + (count ? "" : " order by t.position"), type)
                 .setParameter("realmId", realmId)
                 .setParameter("hierarchyId", hierarchyId)
                 .setParameter("date", date)

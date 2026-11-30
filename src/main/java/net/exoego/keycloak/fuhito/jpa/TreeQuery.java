@@ -5,6 +5,8 @@ package net.exoego.keycloak.fuhito.jpa;
  * A read of one page then does not load the whole tree.
  * The rows of {@code Tree} have {@code id}, {@code versionId}, {@code parentId}, and {@code position}.
  * The query needs the parameters {@code realmId}, {@code hierarchyId}, and {@code date}.
+ * No write stores a cycle of parents. Every walk of the extension still has a {@code cycle} clause, so a read of
+ * such parents ends. The row that closes a cycle has {@code looped} set.
  */
 final class TreeQuery {
 
@@ -80,7 +82,7 @@ final class TreeQuery {
                             and w.%5$s and %6$s) then e.aboveId end as entityId, e.realmId as realmId
                     from LegalEntities e
                     where e.entityId is null and e.aboveId is not null
-                )
+                ) cycle aboveId set looped
                 """.formatted(units, parentOf("v.orgUnitId", hierarchy), legalEntity("v"),
                 parentOf("e.aboveId", hierarchy), onDate("w"), legalEntity("w"));
     }
@@ -153,7 +155,7 @@ final class TreeQuery {
                             where w.orgUnitId = u.aboveId and w.%2$s)) as costCenterId
                     from Places u
                     where u.aboveId is not null and (u.workLocationId is null or u.costCenterId is null)
-                )
+                ) cycle aboveId set looped
                 """.formatted(units, onDate("w"), livingParentOf("v.orgUnitId", "placesHierarchyId"),
                 livingParentOf("u.aboveId", "placesHierarchyId"));
     }
@@ -182,7 +184,7 @@ final class TreeQuery {
                             order by x.validFrom desc fetch first 1 rows only)
                         and (v.validTo is null or v.validTo > :date)
                     join OrgUnitVersionNameEntity n on n.versionId = v.id and n.primary = true
-                ) search depth first by displayOrder, phoneticName, name, id set position
+                ) search depth first by displayOrder, phoneticName, name, id set position cycle id set looped
                 """.formatted(onDate("l"), onDate("v"), rootColumns, childColumns,
                 parentOf("v.orgUnitId", "hierarchyId"), Rows.ofUnit("v.realmId", "rootId"));
     }

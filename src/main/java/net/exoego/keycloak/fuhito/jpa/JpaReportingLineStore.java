@@ -83,7 +83,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                     join OrgUnitVersionEntity v on v.orgUnitId = l.childId and v.%4$s
                     where d.open = 1 and not exists (select 1 from RefItemEntity g where g.id = v.unitTypeId
                         and g.lateralUnit = true)
-                ),
+                ) cycle id set looped,
                 Units as (select d.id as id, min(d.depth) as depth, max(d.open) as open from Down d group by d.id)%10$s
                 select 0 as derived, 0 as depth, a.orgUnitId as orgUnitId, a.assignmentId as assignmentId,
                     l.id as lineId, l.kind as kind, e.personId as personId, p.userId as userId
