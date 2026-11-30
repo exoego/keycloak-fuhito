@@ -21,7 +21,7 @@ It needs Docker, curl, and jq. Run it from the root of the project. It is not a 
 
 The database writes the plan of every statement that takes 20 ms or more to its log.
 So a slow read can be looked at with `docker logs fuhito-bench-pg`.
-The database also loads `pg_stat_statements`, which counts the statements of a run. The timer of the projection is off, so only the calls of the script rebuild it.
+The database also loads `pg_stat_statements`, which counts the statements of a run.
 `JAR` names a jar that is built already, as a path from the root of the project. Then the script does not build one.
 
 ## Results
@@ -162,66 +162,6 @@ The extension uses the third for a read below a unit in the default hierarchy. A
 A read below a unit in another hierarchy uses the second, because the parents there are not the ones that give the values. A project with 100 teams below it took 63 ms with the filter and 66 ms without. A copy of the whole tree as another hierarchy took 434 ms for the first page, against 123 ms without the filter.
 No way looks up an org unit by its work location or its cost center, so these columns have no index.
 
-## The projection into Keycloak
-
-`BATCH=1 SYNC=0 scripts/bench/run.sh` also makes one Keycloak user for each person, links the company to one Keycloak organization, and runs `POST /projection/rebuild` twice.
-The realm has 50,000 people and 5,000 org units. The first run makes 5,000 groups, 49,990 memberships of groups, and 50,000 members of the organization.
-
-Each version keeps the changes of the versions on its left.
-
-| Run | One transaction | Pieces of 100 org units | Memberships of a piece read at once | Memberships written in transactions of 50 |
-|---|---|---|---|---|
-| First run | fails | 226 s | 245 s | 96 s |
-| Nothing changed | not run | 14 s to 26 s | 3.4 s | 3.5 s |
-
-What the runs showed.
-
-- One transaction, with one check of membership for each user, does not work. Keycloak ends a transaction after 300 seconds. Before that limit, the list of IDs after `in` passed the 65,535 values that PostgreSQL takes in one statement.
-- A list of IDs is now one array, and the SQL is `id = any(?)`. That removed the limit. It did not change the times.
-- With nothing to change, the time went into one question to Keycloak for each user. One query for each piece now reads who is in which group.
-- In the first run, the time goes into the writes. Keycloak flushes after each change of a membership, and a flush looks through everything that the transaction loaded. Small transactions keep each flush small.
-- No statement of a rebuild took 20 ms or more in the database. The time is in Keycloak and in the trips to the database.
-
-The first run still costs about 1 ms for each write. The writes go through the API of Keycloak, so that its caches and its events stay right.
-
-### The writes of one user in one transaction
-
-A profile of a first run with Java Flight Recorder showed where the time went.
-
-- 39% of the samples of the rebuild were in loads of users. Keycloak loads a user again in each transaction that changes it. In a realm with organizations, each load asks the database for the organizations of the user.
-- The membership in the organization and the membership in a group of one user were written in two transactions.
-- Keycloak flushed after each new membership.
-
-| Write of a new member | Before | After |
-|---|---|---|
-| Transactions for the organization and the group of one user | 2 | 1 |
-| Flushes of new memberships | 1 for each membership | 1 at the end of each transaction, in the batch mode of Keycloak |
-
-The batch mode is the one that the import of a realm in Keycloak uses. The events and the user cache of Keycloak work as before. Writing the rows with SQL would be faster, but the cache of organization members and the workflows of Keycloak listen for the events of new members, so that is not done. See #438.
-
-Measured on 2026-11-16 with 50,000 people, at the same commit. One run each.
-
-| Run | Before | Batch mode only | One transaction for each user only | Both |
-|---|---|---|---|---|
-| First run | 95.9 s | 90.4 s | 84.4 s | 79.4 s |
-| Nothing changed | 2.8 s | 3.2 s | 3.2 s | 3.1 s |
-
-A second run before the change took 94.8 s and 3.5 s, so a run with nothing to change moves between about 3 and 3.5 seconds from run to run. The extension uses both changes.
-
-### The writes of different users at the same time
-
-Half of the samples of the profile above waited for the database. So the writes of members of a piece of units now run on 4 threads, each piece in a session and a transaction of its own. The writes of one user stay in one transaction, so two threads never write for the same user.
-
-Measured on 2026-11-16 with 50,000 people, at the same commit. One run each.
-
-| Run | Before | After |
-|---|---|---|
-| First run | 78.4 s | 62.1 s |
-| Nothing changed | 3.4 s | 3.3 s |
-
-- The Docker of the run had 2 CPUs for Keycloak and PostgreSQL together. A machine with more CPUs was not measured.
-- The groups of one level of the tree were also made at the same time in one run. It took 62.1 s too, so the groups are still made one piece after another.
-
 ## The sync from user attributes
 
 `BATCH=1 scripts/bench/run.sh` also runs `POST /attribute-sync/run` twice. Each of the 50,000 users has a department. The first run adds 50,000 assignments.
@@ -269,42 +209,13 @@ The users of the seed have no manager, so these runs did not measure the third r
 
 | Job | First run | Nothing changed |
 |---|---|---|
-| Projection | 1,793 s | 43 s |
 | Sync from user attributes | 933 s | 186 s |
 
 What the runs showed.
 
 - The times grow about in line with the number of people. A first run is one write at a time through the API of Keycloak or through the services, about 1,000 to 2,000 a second.
-- A rebuild took longer than the 15 minutes of the timer, and the timer started a second one. The two failed on the unique keys of Keycloak. Now only one rebuild runs for a realm at a time.
 - A call that took more than 300 seconds did all its work and then answered with the status 500. The transaction of the request had ended by then, and its end failed. Now a long job ends that transaction before it starts.
 - A sync with nothing to change was close to that limit of 300 seconds for 500,000 people, because it asked for the employments and the reporting line of each user. It now takes 33 seconds. See "The reads of a piece at once" above.
-
-## The reads of a full rebuild
-
-A full rebuild with nothing to change sent about one statement to the database for each person. Two reads did that.
-
-- The users of the assignments. The rebuild read the employments of the assignments of a piece, and then each employment read its person with a select of its own. Now one query for each piece of 100 org units reads the user of each assignment through its employment and its person.
-- The groups of the organization. The rebuild walked them through the API of Keycloak, which reads the subgroups of one group at a time. The realms cache of Keycloak holds groups, and it keeps 10,000 entries by default. So the walk of 5,000 groups came from the cache, but the walk of 50,000 groups went to the database for almost every group. Now one query reads every group of the organization with its attribute `fuhito.orgUnitId`.
-
-The groups come in the order of the walk of Keycloak. When two groups name one unit, the first of them stays, so the order decides what a rebuild writes. Keycloak gives the groups at the top of an organization in the order of names in the database, and the subgroups of a group in the order of names in Java.
-
-Measured on 2026-11-18 on a laptop with an Apple M4 Pro and 48 GB of memory. Docker (OrbStack 29.8.2) had 2 CPUs and 8 GB of memory for Keycloak and PostgreSQL together. Keycloak 26.8.2 and PostgreSQL 18.7.
-Before is `main` at commit `637d17c`. After is commit `454bc8b`.
-
-Each size was filled once with `BATCH=1 SYNC=0 scripts/bench/run.sh` and the jar of before. Then Keycloak started again with each jar on the same database. After one rebuild to warm up, five full rebuilds ran with nothing to change.
-The time is the median of the five, with the fastest and the slowest. `pg_stat_statements` counted the statements of the database of Keycloak during each rebuild, and the number is their median.
-
-| Realm | Before | After |
-|---|---|---|
-| 50,000 people, 5,000 org units, time | 3.0 s (2.8 to 3.2) | 0.54 s (0.52 to 0.59) |
-| 50,000 people, 5,000 org units, statements | 50,436 | 385 |
-| 500,000 people, 50,000 org units, time | 41.6 s (41.0 to 42.9) | 8.0 s (7.9 to 8.3) |
-| 500,000 people, 50,000 org units, statements | 610,626 | 3,535 |
-
-Every rebuild before and after reported no change.
-
-- With 500,000 people, the select of one person ran 500,000 times. The walk of the groups read one group and its subgroups about 50,000 times each, and the attributes of the groups about 6,500 times.
-- Of the 3,535 statements that are left with 500,000 people, about 1,000 start a transaction. The others are reads of a piece of 100 org units or of a page of 1,000 recorded members, about 500 of each kind.
 
 ## The fill and the clear of an attribute
 

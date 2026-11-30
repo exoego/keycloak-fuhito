@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
 import java.lang.reflect.Proxy;
-import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.keycloak.models.KeycloakSession;
@@ -31,17 +31,19 @@ class KeycloakOrganizationsTest {
 
     @Test
     void thereAreNoOrganizationsWhenTheServerRunsWithoutTheFeature() {
-        var organizations = new KeycloakOrganizations(sessionWith(null), null);
+        var organizations = new KeycloakOrganizations(sessionWith(null));
 
-        assertFalse(organizations.organizationsAvailable());
-        assertEquals(List.of(), organizations.organizations());
+        assertFalse(organizations.exists("org-1"));
+        assertEquals(Optional.empty(), organizations.aliasOf("org-1"));
+        assertEquals(Optional.empty(), organizations.idOfAlias("hospital"));
     }
 
     @Test
     void thereAreNoOrganizationsWhenTheRealmTurnedThemOff() {
-        var organizations = new KeycloakOrganizations(sessionWith(turnedOff()), null);
+        var organizations = new KeycloakOrganizations(sessionWith(turnedOff()));
 
-        assertFalse(organizations.organizationsAvailable());
-        assertEquals(List.of(), organizations.organizations());
+        assertFalse(organizations.exists("org-1"));
+        assertEquals(Optional.empty(), organizations.aliasOf("org-1"));
+        assertEquals(Optional.empty(), organizations.idOfAlias("hospital"));
     }
 }

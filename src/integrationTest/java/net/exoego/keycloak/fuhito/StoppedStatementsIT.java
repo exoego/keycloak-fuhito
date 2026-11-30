@@ -8,17 +8,14 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
-import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.keycloak.representations.userprofile.config.UPConfig;
 
@@ -155,15 +152,6 @@ class StoppedStatementsIT {
         return connection;
     }
 
-    private static void lockRow(Connection connection, String sql, String id) throws Exception {
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, id);
-            try (ResultSet row = statement.executeQuery()) {
-                assertTrue(row.next());
-            }
-        }
-    }
-
     @Test
     void aWriteThatPostgreSqlStopsWhileItWaitsForARowGets503() throws Exception {
         TestRealm realm = TestRealm.create("stopped-row");
@@ -270,75 +258,6 @@ class StoppedStatementsIT {
         JsonNode stored = Api.json(realm.api.get("/org-units/" + unit));
         assertEquals(List.of("A", "1"), List.of(stored.get("name").asText(), stored.get("version").asText()));
         assertEquals(200, realm.api.putWithVersion("/org-units/" + unit, UNIT.formatted("B")).statusCode());
-    }
-
-    // Each piece of a rebuild is a transaction of its own on a thread of its own. The pieces before stay.
-    @Test
-    void aRebuildWhosePieceLosesADeadlockGets409() throws Exception {
-        Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
-        var representation = new RealmRepresentation();
-        representation.setRealm("stopped-rebuild-" + UUID.randomUUID());
-        representation.setEnabled(true);
-        representation.setOrganizationsEnabled(true);
-        representation.setAttributes(Map.of("fuhito.projection.enabled", "true"));
-        TestRealm.withTimeZone(representation);
-        TestRealm.createRealm(admin, representation);
-        String realm = representation.getRealm();
-        String realmId = admin.realm(realm).toRepresentation().getId();
-        Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
-        TestRealm.legalEntity(api, "法人");
-        String organization = OrganizationLinkIT.createOrganization(admin, realm, "x-hospital");
-        String hospital = id(api.post("/org-units", UNIT.formatted("X病院")));
-        List<String> users = Stream.of("nurse", "doctor").map(username -> {
-            var user = new UserRepresentation();
-            user.setUsername(username);
-            user.setEnabled(true);
-            try (Response created = admin.realm(realm).users().create(user)) {
-                return CreatedResponseUtil.getCreatedId(created);
-            }
-        }).sorted().toList();
-        for (String user : users) {
-            assertEquals(201, api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + hospital
-                    + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
-        }
-        assertEquals(200, api.putWithVersion("/org-units/" + hospital + "/organization",
-                "{\"organizationId\": \"" + organization + "\"}").statusCode());
-        assertEquals(200, api.post("/projection/rebuild", "").statusCode());
-        // The next rebuild only forgets the two records, in the order of the users, in one piece.
-        for (String user : users) {
-            try (Response removed = admin.realm(realm).organizations().get(organization).members().member(user)
-                    .delete()) {
-                assertEquals(204, removed.getStatus());
-            }
-        }
-        assertEquals(200, api.deleteWithVersion("/org-units/" + hospital + "/organization").statusCode());
-        String record = "select id from fuhito_projected_member where user_id = ? for update";
-        int log = logLength();
-
-        HttpResponse<String> response;
-        try (Connection other = neverLooksForADeadlock(); Connection first = connection()) {
-            lockRow(other, record, users.getLast());
-            first.setAutoCommit(false);
-            lockRow(first, record, users.getFirst());
-            CompletableFuture<HttpResponse<String>> rebuild = waitingFor(first,
-                    () -> api.post("/projection/rebuild", ""));
-            // The piece holds the lock of the realm while it waits for the first record.
-            CompletableFuture<Boolean> alone = waitingFor(waiterOf(first), () -> lockRealmAlone(other, realmId));
-            first.commit();
-            assertTrue(alone.get(60, TimeUnit.SECONDS));
-            // The rebuild records its failure after that, with the lock of the realm.
-            other.rollback();
-            response = rebuild.get(60, TimeUnit.SECONDS);
-        }
-
-        assertError(409, "write.aborted", "The operation conflicted with another write at the same time. Try it "
-                + "again later.", response);
-        assertLogged(log, " POST /admin/realms/" + realm + "/fuhito/projection/rebuild failed with 409 "
-                + "write.aborted. " + DEADLOCK);
-        assertLastRun("FAILED", "write.aborted", api.get("/projection/last-run"));
-        assertEquals("2", sql("select count(*) from fuhito_projected_member where realm_id = '" + realmId + "'"));
-        assertEquals(200, api.post("/projection/rebuild", "").statusCode());
-        assertEquals("0", sql("select count(*) from fuhito_projected_member where realm_id = '" + realmId + "'"));
     }
 
     // The plan of the sync reads the assignments. The record of the run does not, so it does not wait.

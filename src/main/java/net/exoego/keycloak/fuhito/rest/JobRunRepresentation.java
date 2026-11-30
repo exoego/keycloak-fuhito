@@ -14,9 +14,9 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 /**
  * The last run of a long job.
  */
-@Schema(name = "JobRun", description = "The last run of a long job, also one that the timer started.")
+@Schema(name = "JobRun", description = "The last run of a long job.")
 public record JobRunRepresentation(
-        @Schema(enumeration = {"projection", "sync"})
+        @Schema(enumeration = {"sync"})
         String job,
         @Schema(
                 description = "`ABANDONED` is a run that still showed `RUNNING` after six hours, for example "

@@ -40,8 +40,6 @@ The listener was still not taken, for these reasons.
 - Keycloak does not send an event for every change of a user attribute. A sync of an LDAP federation sends none for each user. A listener would miss such a change with no error.
 - A sync that reads the present state is correct after any missed change. A listener is not.
 
-The projection into organization groups works the same way, for the same reasons.
-
 ### What the sync does
 
 For each user with a department attribute:
@@ -143,4 +141,4 @@ Define the attributes in the user profile of the realm, as the SCIM documentatio
 ## Open points
 
 - The dates are the dates of the sync, not the dates of the real change. An identity provider does not send the real date.
-- A daily sync is a call. The timer of the projection runs a rebuild once a day. The sync could use the same timer.
+- A daily sync is a call. The extension has no timer for it.

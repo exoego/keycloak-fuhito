@@ -14,7 +14,6 @@ import net.exoego.keycloak.fuhito.jpa.JpaEmploymentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaExternalIdStore;
 import net.exoego.keycloak.fuhito.jpa.JpaOrgUnitStore;
 import net.exoego.keycloak.fuhito.jpa.JpaPersonStore;
-import net.exoego.keycloak.fuhito.jpa.JpaProjectedMemberStore;
 import net.exoego.keycloak.fuhito.jpa.JpaRefItemStore;
 import net.exoego.keycloak.fuhito.jpa.JpaUnitRoleStore;
 import net.exoego.keycloak.fuhito.jpa.JpaReportingLineStore;
@@ -33,8 +32,7 @@ import org.keycloak.models.UserModel;
 
 /**
  * Keeps the history of a user who is removed from Keycloak, and ends what would still hold.
- * The records of the organizations that the projection added the user to go. A person whose read gave the name of the
- * user gets a new version and a propagated change.
+ * A person whose read gave the name of the user gets a new version and a propagated change.
  */
 final class UserRemovalHandler {
 
@@ -60,7 +58,6 @@ final class UserRemovalHandler {
         var assignmentService = new AssignmentService(assignments, externalIds, employments,
                 new JpaOrgUnitStore(em, realmId), new JpaRefItemStore(em, realmId), lines, Today.of(clock),
                 AttributeRules.NONE);
-        new JpaProjectedMemberStore(em, realmId).forgetUser(userId);
         var changeLog = new JpaChangeLogStore(em, realmId);
         for (Write write : new UserRetirement(employments, employmentService, assignments, assignmentService, lines,
                 new JpaPersonStore(em, realmId), new JpaUnitRoleStore(em, realmId), externalIds, clock)

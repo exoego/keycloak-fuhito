@@ -57,9 +57,7 @@ final class KeycloakEnvironment {
                 .withEnv("KC_DB", "postgres")
                 .withEnv("KC_DB_URL", "jdbc:postgresql://postgres:5432/" + database)
                 .withEnv("KC_DB_USERNAME", "keycloak")
-                .withEnv("KC_DB_PASSWORD", "keycloak")
-                // The timer would run the realms of the tests at times that they cannot know.
-                .withEnv("KC_SPI_ADMIN_REALM_RESTAPI_EXTENSION__FUHITO__PROJECTION_TIMER_ENABLED", "false");
+                .withEnv("KC_DB_PASSWORD", "keycloak");
     }
 
     /** Opens a connection to the database of Keycloak, for a test that holds a lock. */

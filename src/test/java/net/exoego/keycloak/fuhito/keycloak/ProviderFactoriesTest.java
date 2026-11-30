@@ -30,8 +30,7 @@ class ProviderFactoriesTest {
     void describesTheOptionsOfTheTimers() {
         List<ProviderConfigProperty> options = new FuhitoAdminRealmResourceProviderFactory().getConfigMetadata();
 
-        assertEquals(List.of("projection-timer-enabled boolean true", "projection-timer-interval Integer 60",
-                "change-log-cleanup-interval Integer 86400"),
+        assertEquals(List.of("change-log-cleanup-interval Integer 86400"),
                 options.stream().map(option -> option.getName() + " " + option.getType() + " "
                         + option.getDefaultValue()).toList());
     }
@@ -40,7 +39,7 @@ class ProviderFactoriesTest {
     @Test
     void theTimersWaitForTheMigration() {
         var factory = new FuhitoAdminRealmResourceProviderFactory();
-        factory.init(options(Map.of("projection-timer-enabled", false)));
+        factory.init(options(Map.of()));
         List<String> calls = new ArrayList<>();
         var sessions = (KeycloakSessionFactory) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[] {KeycloakSessionFactory.class}, (proxy, method, args) -> {
@@ -57,13 +56,11 @@ class ProviderFactoriesTest {
     void rejectsAnIntervalOfNoSecond() {
         var factory = new FuhitoAdminRealmResourceProviderFactory();
 
-        for (String option : List.of("projection-timer-interval", "change-log-cleanup-interval")) {
-            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> factory.init(options(Map.of(option, 0))));
-            assertEquals("The option " + option + " must be a number of seconds of 1 or more, not 0.",
-                    e.getMessage());
-            assertDoesNotThrow(() -> factory.init(options(Map.of(option, 1))));
-        }
+        String option = "change-log-cleanup-interval";
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> factory.init(options(Map.of(option, 0))));
+        assertEquals("The option " + option + " must be a number of seconds of 1 or more, not 0.", e.getMessage());
+        assertDoesNotThrow(() -> factory.init(options(Map.of(option, 1))));
     }
 
     @Test

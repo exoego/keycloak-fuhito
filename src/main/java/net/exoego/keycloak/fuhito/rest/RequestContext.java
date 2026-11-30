@@ -81,12 +81,7 @@ public interface RequestContext {
     void requireManageUser(String userId);
 
     /**
-     * Requires the permission of Keycloak to manage the groups of the realm. Throws when the caller lacks it.
-     */
-    void requireManageGroups();
-
-    /**
-     * Requires the permission to manage the members of a Keycloak organization. Throws when the caller lacks it.
+     * Requires the permission to manage a Keycloak organization. Throws when the caller lacks it.
      * An organization that does not exist asks for nothing here, and fails where it is used.
      *
      * @param organizationId the ID of the organization

@@ -51,10 +51,9 @@ class SchemaIT {
         // The default hierarchy has the ID of its realm, and the change log names the realm of a restore.
         List.of("fuhito_hierarchy.id", "fuhito_org_unit_link.hierarchy_id", "fuhito_change_log.resource_id")
                 .forEach(column -> keycloak.put(column, "realm.id"));
-        List.of("fuhito_org_unit.kc_org_id", "fuhito_projected_member.kc_org_id")
-                .forEach(column -> keycloak.put(column, "org.id"));
+        keycloak.put("fuhito_org_unit.kc_org_id", "org.id");
         // Keycloak keeps the ID of a user of a federation, which can be longer than the one of a local user, there.
-        List.of("fuhito_person.user_id", "fuhito_projected_member.user_id", "fuhito_change_order.approver_user_id",
+        List.of("fuhito_person.user_id", "fuhito_change_order.approver_user_id",
                 "fuhito_change_order.requester_user_id", "fuhito_change_order.announced_by_user_id",
                 "fuhito_change_log.actor_user_id")
                 .forEach(column -> keycloak.put(column, "fed_user_group_membership.user_id"));

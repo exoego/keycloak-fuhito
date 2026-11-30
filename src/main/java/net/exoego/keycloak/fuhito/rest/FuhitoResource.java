@@ -60,7 +60,6 @@ import net.exoego.keycloak.fuhito.service.OrgUnitService;
 import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
 import net.exoego.keycloak.fuhito.service.PersonService;
 import net.exoego.keycloak.fuhito.service.LeaveService;
-import net.exoego.keycloak.fuhito.service.ProjectionService;
 import net.exoego.keycloak.fuhito.service.PromotionService;
 import net.exoego.keycloak.fuhito.service.RealmExportService;
 import net.exoego.keycloak.fuhito.service.RealmKindService;
@@ -132,7 +131,6 @@ public class FuhitoResource {
     private final OrganizationDirectory organizations;
     private final UserAttributeSource userAttributes;
     private final Consumer<String> erasePerson;
-    private final ProjectionService.Work projectionWork;
     private final Pieces pieces;
 
     /**
@@ -146,15 +144,12 @@ public class FuhitoResource {
      * @param organizations the Keycloak organizations of the realm
      * @param userAttributes the user attributes that an identity provider fills
      * @param erasePerson removes every row about one person
-     * @param projectionWork runs each piece of a rebuild of the projection in a transaction of its own
      * @param pieces runs each piece of a sync in a transaction of its own
      */
     public FuhitoResource(String realmId, RequestContext context, EntityManager entityManager, BusinessDay.Rule rule,
             UserDirectory users,
             OrganizationDirectory organizations,
-            UserAttributeSource userAttributes, Consumer<String> erasePerson,
-            ProjectionService.Work projectionWork, Pieces pieces) {
-        this.projectionWork = projectionWork;
+            UserAttributeSource userAttributes, Consumer<String> erasePerson, Pieces pieces) {
         this.pieces = pieces;
         this.userAttributes = userAttributes;
         this.erasePerson = erasePerson;
@@ -461,17 +456,6 @@ public class FuhitoResource {
     public ReorganizationsResource reorganizations() {
         return new ReorganizationsResource(context, new ReorganizationService(orgUnitService()),
                 externalIdService());
-    }
-
-    /**
-     * Returns the projection into the groups of Keycloak organizations.
-     *
-     * @return the sub-resource
-     */
-    @Path("projection")
-    public ProjectionResource projection() {
-        return new ProjectionResource(context, new ProjectionService(projectionWork),
-                new JpaJobRunStore(entityManager, realmId));
     }
 
     /**

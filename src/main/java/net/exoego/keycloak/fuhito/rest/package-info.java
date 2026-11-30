@@ -194,7 +194,7 @@
                     description = "Approved instructions that cause changes, and the log of every write."),
             @Tag(name = Tags.BULK, description = "Many rows in one request."),
             @Tag(name = Tags.KEYCLOAK,
-                    description = "The projection into organization groups, and the sync from user attributes.")
+                    description = "The sync from user attributes.")
         },
         components = @Components(
                 schemas = {

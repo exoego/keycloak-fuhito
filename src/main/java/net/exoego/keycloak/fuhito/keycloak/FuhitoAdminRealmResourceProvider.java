@@ -50,7 +50,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
     private static FuhitoResource resource(KeycloakSession request, KeycloakSession session, RealmModel realm,
             AdminPermissionEvaluator auth, AdminEventBuilder adminEvent) {
         var entityManager = session.getProvider(JpaConnectionProvider.class).getEntityManager();
-        var organizations = new KeycloakOrganizations(session, realm);
+        var organizations = new KeycloakOrganizations(session);
         // With a bad setting, the request context rejects every call before the rule is used.
         BusinessDay.Rule rule = RealmTime.UTC;
         FuhitoException timeSettingsError = null;
@@ -128,7 +128,6 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                 }, organizations, new KeycloakUserAttributes(session, realm),
                 personId -> RealmData.erase(entityManager, realm.getId(), personId,
                         Instant.now().truncatedTo(ChronoUnit.MILLIS)),
-                new ProjectionTransactions(session.getKeycloakSessionFactory(), realm.getId(), rule, request),
                 new FuhitoResource.Pieces() {
                     @Override
                     public <T> T alone(String job, boolean record, Supplier<T> run) {

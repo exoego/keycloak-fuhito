@@ -14,7 +14,7 @@ The extension uses these Keycloak APIs that Keycloak does not promise to keep st
 | `AdminRealmResourceProvider` | Own endpoints in the admin REST API |
 | `AdminPermissionEvaluator` | Permission checks for the caller |
 | `AbstractOIDCProtocolMapper` | The protocol mapper for tokens |
-| `TimerProvider`, `ClusterAwareScheduledTaskRunner`, and `ExecutorsProvider` | The timer of the projection |
+| `TimerProvider`, `ClusterAwareScheduledTaskRunner`, and `ExecutorsProvider` | The timer that cleans up the change log |
 | `ObjectMapperResolver` and a JAX-RS `MessageBodyReader` | The JSON bodies of the own endpoints, read with the settings of Keycloak |
 | A JAX-RS `ContainerRequestFilter` with `ResourceInfo` | The check of the query parameters of the own endpoints |
 | A global `EventListenerProvider` | The events of a change of a user, for the name of a person |
@@ -107,114 +107,9 @@ The link says that the unit, for example a hospital, stands for that organizatio
 The Organizations API of Keycloak changes between minor versions.
 Only the class `KeycloakOrganizations` calls it.
 
-### Projection into organization groups
-
-The projection mirrors the org structure of today into the groups of Keycloak organizations.
-Keycloak features that work on organization groups can then use it, for example role mappings on a group.
-
-For each org unit that is linked to a Keycloak organization, a rebuild does this.
-
-- Each unit below the linked unit becomes a group of the organization, with the same nesting.
-- Each assignment that holds today becomes a membership of the group of its unit.
-- Each user with an assignment in the linked unit or below becomes an unmanaged member of the organization. So one person can belong to several organizations.
-- A user that the projection added leaves the organization again when no assignment of today puts the user there. Members that someone else added stay. See "What the projection owns" below.
-
-The linked unit itself has no group. The organization stands for it.
-
-#### How to turn it on and run it
-
-The projection is off unless the realm has the attribute `fuhito.projection.enabled` with the value `true`.
-
-`POST /projection/rebuild` runs it. The response counts what changed.
-A rebuild with no change in between changes nothing.
-
-A first rebuild of a large realm takes many minutes, and the call stays open for that time. A proxy or a load balancer between the caller and Keycloak may end the call first. The rebuild goes on in the server anyway.
-`GET /projection/last-run` reads the last run, also one that the timer started. It has `state`, `startedAt`, `endedAt`, the counts of the report, and the code of an error.
-The state is `RUNNING`, `DONE`, or `FAILED`. A run that still shows `RUNNING` after six hours shows `ABANDONED`, for example because its node stopped.
-A failed run has the error code that an error response would have, also when PostgreSQL stopped a statement of the run. The code is `internal` when the error has no code.
-
-A rebuild does its work in pieces, and each piece is one transaction. One transaction for a large realm would run into the transaction timeout of Keycloak.
-So a rebuild that fails in the middle keeps the pieces that it finished. The groups are then partly up to date. The next rebuild does the rest.
-
-Only one rebuild runs for a realm at a time, on all nodes of a cluster. A second call fails with `projection.running` and the status 409.
-The timer skips a realm whose rebuild is still going on, and records no run for it. It looks at the realm again at its next check, a minute later by default.
-After the timer takes the lock of a realm, it reads the last run of the realm again. So a realm that another node ran in the meantime does not run a second time.
-The lock goes away by itself after six hours, for the case that a node dies with it.
-
-A rebuild reads who is in which group from the table of Keycloak, for many groups in one query.
-A user that only a user storage provider holds is not in that table. A user that Keycloak imported, for example from LDAP, is in it.
-A user is outside the table when a custom user storage provider keeps the users in another database, or when an LDAP federation has "Import Users" off.
-For such a user, each rebuild adds the memberships again and counts them again. It never takes the user out of a group.
-The membership of an organization is different. A rebuild asks Keycloak itself about such a user, and Keycloak tells that the user is a member already. So the rebuild records the user once, and writes and counts nothing more. It takes the user out of the organization like any other member that it added.
-
-A timer inside Keycloak also runs a full rebuild once a day, for every realm that turned the projection on.
-A dated change becomes true on its date with no write on that day, so the timer runs when the date changes.
-
-- A realm runs after its day start, from `fuhito.timeZone` and `fuhito.dayStart`.
-- It also runs after the day start of each org unit that has a time zone or a day start of its own. The units below such a unit follow its time.
-- After each day start, a realm waits for a fixed time of 0 to 15 minutes. The time comes from the ID of the realm and is the same every day. So the realms do not all start at once.
-- The timer checks once a minute by default. The server option `spi-admin-realm-restapi-extension--fuhito--projection-timer-interval` sets the number of seconds between two checks. A value below 1 fails the start of Keycloak.
-- The timer runs a realm when a day start plus the wait of the realm has passed since the start of the last run of the timer that was done.
-- A server that was down at that time runs the realm at its first check, a minute after it starts by default. A realm that the timer never ran also runs at the next check.
-- A run that fails runs again 15 minutes after it failed, until one is done.
-- A call of `POST /projection/rebuild` does not count as the run of the day.
-- In a cluster, only one node runs the timer at a time. The extension uses the same runner as the scheduled tasks of Keycloak itself. A run with nothing to change writes nothing.
-- A failure in one realm is logged and does not stop the other realms.
-- A realm with no usable time zone is skipped. So is a realm with an org unit whose time setting is bad. Each node logs one warning for such a realm.
-- The timer keeps its last run in `FUHITO_JOB_RUN` as the job `projection-timer`. `GET /projection/last-run` does not read that row.
-- The timer is on by default. The server option `spi-admin-realm-restapi-extension--fuhito--projection-timer-enabled` with `false` turns it off.
-
-A write to the API does not run the projection. The timer picks the change up after the next day start.
-When a change must reach Keycloak at once, the app that writes to the API calls `POST /projection/rebuild` after its writes.
-
-For example, this starts Keycloak with no timer.
-
-```sh
-kc.sh start --spi-admin-realm-restapi-extension--fuhito--projection-timer-enabled=false
-```
-
-#### What the projection owns
-
-The projection goes one way. The tables of this extension stay the source of truth.
-
-- A group that the projection made has the attribute `fuhito.orgUnitId`. The projection renames, moves, and removes these groups to follow the org units.
-- A rename or a move keeps the group and its ID. So role mappings on the group stay.
-- A member that someone added by hand to such a group is taken out at the next rebuild.
-- A group that someone made by hand has no such attribute. The projection leaves it and its members alone, unless it sits below a group that the projection removes.
-- Keycloak does not record who added a member to an organization. So the projection records each user that it adds, in the table `FUHITO_PROJECTED_MEMBER`.
-- A rebuild takes a recorded user out of the organization when no assignment of today puts the user there. For example, the person moved to a unit of another organization, or the assignment ended. The record goes too. Keycloak also takes the user out of every group of that organization.
-- A member with no record stays. These are the members that an administrator or an identity provider added. A user who was a member before the projection would add them gets no record, so that user stays too.
-- A managed member stays, also with a record, because Keycloak would remove a managed member from the realm. The record goes.
-- When an administrator takes a recorded member out by hand, the next rebuild removes the record. If an assignment still puts the user there, the rebuild adds the user again with a new record.
-- The records of a user go when Keycloak removes the user. The records of an organization go when Keycloak removes the organization.
-- An organization that no unit links on its date loses every group that the projection made there, for example when the linked unit ends or its link is taken away. It also loses every recorded member. Its other members stay.
-- While organizations are off, because the server runs without the feature or the realm turned them off, a rebuild leaves every organization and every record alone. It still mirrors the realm groups. When a unit links an organization, the rebuild writes one warning to the server log. The first rebuild after organizations are on again takes out the recorded members that should go.
-- The report has `organizationMembersAdded` and `organizationMembersRemoved`. They count the users that the rebuild added to an organization and took out of one.
-- A group has the primary name of its unit.
-- Two units below one parent must have different primary names, because Keycloak requires it for groups. A rebuild fails with `projection.duplicate_name` otherwise, and changes nothing in that organization. The organizations that the rebuild handled before it stay as the rebuild left them.
-
-The projection records no admin events and no change log entries. It changes data of Keycloak, not data of the extension.
-The records of the members that it added describe Keycloak too. So an export does not have them, and a restore keeps them.
-
-The removal of an organization in Keycloak can fail with 500 when a rebuild or a timer run changes the members of its groups at the same time.
-Keycloak takes the members out one by one and removes the groups last. A transaction of the rebuild changes several members in another order.
-So the two can wait for each other, and PostgreSQL fails one of them. Keycloak answers 500 for a removal that fails so, as it does for every deadlock in its own endpoints.
-A failed removal rolls back, so the organization stays as it was. Send the removal again after the rebuild ends.
-A call of `POST /projection/rebuild` that fails so gets 409 and `write.aborted`, and keeps the pieces that it finished. A timer run that fails so logs the error and runs again later.
-
-### Projection into realm groups
-
-The projection can also mirror the whole tree into realm groups. A client that uses realm groups or realm roles can then use it, and so can a realm with Organizations turned off.
-
-- The realm attribute `fuhito.projection.realmGroup` names a realm group by its path, for example `/org`. An administrator makes that group first.
-- Every root of the default hierarchy becomes a group right below it, with the units below the root nested the same way.
-- A rollup unit is not in the default hierarchy, so it gets no group, and its members join no group for it.
-- Each assignment that holds today becomes a membership of the group of its unit. There is nothing like the members of an organization.
-- Each root is mirrored as it is on its own date.
-- The rules of what the projection owns are the same as for organization groups. Two roots must have different names too.
-- A path that names no group fails the rebuild with `projection.realm_group_unknown`.
-- The projection must be on, with `fuhito.projection.enabled`. Organizations and realm groups can both be used. A unit is then in both.
-- The report of a rebuild has `realmGroupTrees`, which is 1 when the tree went into realm groups.
+The link is data of the extension. The extension reads an organization to check that it exists and to learn its alias.
+It never changes an organization, its groups, or its members. An assignment does not make a user a member of an organization.
+An application that needs both keeps the members of an organization itself, through the admin API of Keycloak.
 
 ## Removal of a realm or a user
 
@@ -223,13 +118,6 @@ The removal waits for the writes of the realm that run, and deletes what they wr
 A write of the realm that comes during the removal waits for it. It then fails with 404 and `realm.not_found`, and writes nothing.
 The cleanup of the change log takes the row of the realm before the entries, as the removal does. So the two wait for each other in turn. A cleanup that waited for the removal skips the realm.
 
-The removal can fail with 500 when it comes while the extension writes rows of Keycloak.
-These writes are a rebuild or a timer run of the projection that changes groups or members.
-The removal and the write then wait for each other, or the removal meets a member that the write has just added.
-One of them fails and rolls back. A failed removal gets 500 from Keycloak and leaves the realm as it was.
-Send the removal again after the write ends.
-A call of `POST /projection/rebuild` that PostgreSQL fails gets 409 and `write.aborted`, and keeps the pieces that it finished. A timer run that fails logs the error and runs again later.
-
 When a user is removed from Keycloak, the extension keeps the history of that person.
 In the same transaction it ends only what would still hold.
 
@@ -237,11 +125,10 @@ In the same transaction it ends only what would still hold.
 - An employment that would start on that day or later is removed, because it never held.
 - A reporting line where the user is the manager ends on that day.
 - Qualifications stay as they are.
-- The records of the organizations that the projection added the user to are removed.
 - A person with no names in the record loses the name that its read took from the user. It gets a new version and a propagated change with the cause `KEYCLOAK_USER_REMOVED`. A user with no name changes no read, so its person gets none.
 - The change log keeps every entry. Each record that the removal ended gets one more entry `UPDATE`, and each record that it removed gets one more entry `DELETE`. These entries have no acting user.
 
-So the person no longer shows up as a current member, in tokens, or in the projection.
+So the person no longer shows up as a current member or in tokens.
 Every read about the user still works with the user ID, for example `GET /users/{userId}/history`.
 The person stays linked to the removed user. So the records of the person keep `userId` in their reads, and get no propagated change for it.
 
@@ -276,7 +163,7 @@ For this reason the server must be built again after the jar is added or updated
 
 ## What today is
 
-Several things depend on what today is. They are the default of `asOf`, the assignments in tokens, the projection, the sync from user attributes, the end date that the removal of a user writes, and the check before masking.
+Several things depend on what today is. They are the default of `asOf`, the assignments in tokens, the sync from user attributes, the end date that the removal of a user writes, and the check before masking.
 
 The date never comes from the time zone of the server.
 Each realm says where it is with two realm attributes.
@@ -319,7 +206,6 @@ The date of the org unit decides these.
 |---|---|
 | A read about one org unit with no `asOf`. They are the unit itself, its children, its subtree, its path, its members, and the holders of roles over it. | The date of that unit |
 | `GET /users/{userId}/assignments` and `GET /people/{id}/assignments` with no `asOf`, and the assignments in tokens | Each assignment is judged on the date of its own unit |
-| The projection into organization groups | The date of the linked unit, for everything below it |
 | The sync from user attributes | The date of the org unit that the department matches |
 
 The date of the realm decides everything else.
@@ -349,7 +235,9 @@ The extension adds three roles to the client `realm-management` of every realm. 
 | `fuhito-manage` | Every read and every write | `fuhito-view-people` |
 
 - Give a role to the service account of each application that calls the API. An application that only draws the tree gets `fuhito-view-structure`, and learns no grade, no status, and no staff number.
-- The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API. So an application that writes the org structure needs no power over the users of Keycloak.
+- The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API.
+- A write of the extension changes no user, group, role mapping, or organization of Keycloak. The one exception is a mask with `clearKeycloakName=true`, see "Data of Keycloak" below. So an application that writes the org structure needs no power over the users of Keycloak.
+- Applications decide what a user may do from the assignments in tokens and from the reads of the API. So a holder of `fuhito-manage` decides what these applications allow. Give the role only to the administrators and to the service accounts that write the data of record.
 - `realm-admin` contains `fuhito-manage`, so an administrator of the realm may do everything.
 - The master realm has a client `{realm}-realm` for each realm. It gets the same three roles, and the role `admin` of the master realm contains its `fuhito-manage`. An administrator in the master realm checks those the same way as the admin roles of Keycloak.
 - The extension adds the roles to every realm when the server starts, and to a new realm when it is created.
@@ -362,20 +250,16 @@ A reader of the structure sees the ID of the Keycloak organization that an org u
 
 ### Data of Keycloak
 
-A request that changes data of Keycloak also asks for what Keycloak asks for that change.
+A request that changes data of Keycloak, or that says something about it, also asks for the permission of Keycloak.
 
 | Operation | Also needs |
 |---|---|
 | Link an org unit to a Keycloak organization, or remove the link | The permission to manage that organization, such as `manage-organizations` |
-| `POST /projection/rebuild` | The permission to manage every organization that the rebuild may change. With realm groups, also the permission to manage groups, such as `manage-users` |
 | A mask with `clearKeycloakName=true` | The permission to manage that user, such as `manage-users` |
 
-A link to an organization decides who is a member of it at the next rebuild of the projection. So it asks for the same permission as a change of the members through the admin API of Keycloak. A link that replaces another one asks for it on both organizations.
+A link says that an org unit stands for an organization. An application may trust it to match the two. So a caller that sets or removes a link must be allowed to manage that organization. A link that replaces another one asks for it on both organizations.
 
-The organizations that a rebuild may change are those that an org unit links, and those that keep groups of an earlier rebuild.
-The rebuild checks them all before it writes anything. The timer of the projection has no caller and checks nothing.
-
-An end of an org unit with a link asks for nothing more. The link gave the members of the organization to the data of the extension, the same as an assignment does. The next rebuild then changes the organization.
+An end of an org unit with a link asks for nothing more.
 
 ### Plans that are not announced
 
@@ -589,7 +473,7 @@ So a product cannot overwrite a change that another product made after its read.
 - An operation that changes several resources takes the version of the resource that its path names. For example, `POST /employments/{id}/transfer` takes the version of the employment, and also ends its assignments.
 - A step of `POST /reorganizations` that changes a stored unit has the version of that unit. Two steps of one unit name the same version, the one that the caller read. A step of a unit that an earlier step creates has none to give. A version there fails with `reorganization.field_unused`.
 - `PUT /external-ids` of a stored ID has the version of that ID, and `DELETE /external-ids` has it in the query. A new ID needs none.
-- A create needs no version. The import, the attribute sync, the restore, and the rebuild of the projection need none either, because they load data from the system of record or from Keycloak.
+- A create needs no version. The import, the attribute sync, and the restore need none either, because they load data from the system of record or from Keycloak.
 - `POST /employments/transfers` and the writes of `/users/{userId}` need no version. Their path names no resource with a version.
 - A write locks every stored resource that it changes, before it changes any of them, until it ends. These are the resource of its path and the other resources that the write changes.
 - For example, `PUT /employments/{id}/end` also locks the assignments, the reporting lines, and the roles over org units of the employment, and the assignments of the other employments of the person. A write of an assignment locks every assignment of the person, and so does `POST /staff`. Such a write can change `endedOnStart` of any of them. `POST /people/{id}/mask` also locks the employments, the assignments, and the qualifications of the person, and so does the removal of a user from Keycloak. `PUT /external-ids` locks the resource that has the ID.
@@ -597,7 +481,7 @@ So a product cannot overwrite a change that another product made after its read.
 - Every write takes its locks in one order of kinds, and in the order of the IDs within one kind. So two writes that change the same resources wait for each other in turn, and never each for the other.
 - A second write with the same version at the same moment waits, reads the new version, and fails with 409. A write that waits for the lock of another resource reads what the first write left.
 - Each realm has one lock for its writes. A bulk write takes it alone, at its start and before anything else. The bulk writes are `POST /imports`, also as a dry run, `POST /imports/csv/{list}`, and `POST /restore`. The attribute sync takes it alone for each piece of users. Before them, it reads the users and its own rows while it shares the lock. So only a bulk write waits for that read, and the read waits for a bulk write that runs. A change of the realm attribute `fuhito.nameOrder` that puts the other part first takes it alone in the transaction of the change.
-- Every other write of the realm shares this lock, before its other locks. These are the other writes of the API, the removal of a user or of an organization in Keycloak, a change of the name of a user in Keycloak, the rebuild of the projection, and the record of the last run of a job.
+- Every other write of the realm shares this lock, before its other locks. These are the other writes of the API, the removal of a user or of an organization in Keycloak, a change of the name of a user in Keycloak, and the record of the last run of a job.
 - So the other writes of the realm wait while a bulk write runs, and a bulk write waits for the writes that run. Two bulk writes of one realm run one after the other. During the attribute sync, the other writes wait for one piece at a time. Writes that share the lock do not wait for each other on it, and the writes of other realms do not wait at all.
 - Reads take no lock and never wait for a write.
 - The lock is the row of the realm in `FUHITO_REALM_WRITE`. A realm gets it when it is created, and a realm from before the table gets it at its first write. The removal of the realm removes it, and a restore keeps it.
@@ -664,7 +548,7 @@ An org unit has at most one parent in each hierarchy on a date.
 - Every org unit is in the default hierarchy. Another hierarchy has only the units with a parent or a child in it on the date.
 - The history of an org unit lists its parents in every hierarchy.
 - An org unit cannot end while it has a child in any hierarchy. Its end ends its parent links in every hierarchy.
-- These use the default hierarchy only. They are the `parentId` of a new org unit and of a row of the import, the reorganization, the managers that come from the head of the unit above, and the projection into Keycloak. `POST /org-units` and a row of the import with a `hierarchy` other than `default` fail with `invalid.value_fixed`.
+- These use the default hierarchy only. They are the `parentId` of a new org unit and of a row of the import, the reorganization, and the managers that come from the head of the unit above. `POST /org-units` and a row of the import with a `hierarchy` other than `default` fail with `invalid.value_fixed`.
 - The import gives parents in other hierarchies with the list `orgUnitParents`. See [import.md](import.md).
 
 The members of an org unit with the units below come in the same tree order.
@@ -704,7 +588,6 @@ The database applies the filters, the order, and the page.
 | `/reorganizations` | Many org unit changes on one date, in one transaction |
 | `/imports` | Many rows in one request, with a dry run |
 | `/imports/csv/{list}` | The same from one CSV file |
-| `/projection/rebuild` | Mirrors the org structure into the groups of Keycloak organizations |
 | `/attribute-sync/run` | Builds assignments from user attributes that an identity provider fills |
 | `/change-orders` | Approved instructions that cause changes, with their approver |
 | `/change-orders/{id}/changes` | The writes that belong to a change order |
@@ -805,7 +688,7 @@ So each employment, assignment, qualification, and role over org units of the pe
 - A write that names a user with no person creates the person. The new person has no records yet, so nothing else changes. The sync from user attributes works this way.
 - A mask keeps the user. The removal of a user in Keycloak keeps it too. So neither changes these reads.
 The person of a qualification never changes. `PUT /qualifications/{id}` takes both IDs of its person, as a read has them, or leaves them out. A body with another person, or with a user that is not the user of the person, fails with 400 and `invalid.value_fixed`.
-A person with no linked user gets no token claim and no group in the projection.
+A person with no linked user gets no token claim.
 
 ### Paths by user
 
@@ -1021,7 +904,7 @@ The language of `message` is the tag of `Accept-Language` that gives the names, 
 English and Japanese exist. Any other language, and a request with no such tag, gets English.
 A header that is not in the form of RFC 9110 gets 400 and `invalid.header`, with the message in English.
 To add a language, add a `messages_xx.properties` file next to the others.
-A failed request writes nothing. Only a rebuild of the projection and a sync from user attributes keep the pieces that they finished, because each piece is a transaction of its own.
+A failed request writes nothing. Only a sync from user attributes keeps the pieces that it finished, because each piece is a transaction of its own.
 
 | Status | Meaning |
 |---|---|
@@ -1057,7 +940,7 @@ PUT /admin/realms/acme/fuhito/org-units/123 failed with 409 write.aborted. Postg
 A long job gets the same codes.
 
 - The sync from user attributes lists a user whose statement PostgreSQL stopped in `failed`, with the error of the table above. The sync goes on with the other users. See [scim.md](scim.md). The log gets one line at WARN for the user, with no stack trace.
-- A rebuild of the projection or a sync that PostgreSQL stops keeps the same code in `error` of its last run.
+- A sync that PostgreSQL stops keeps the same code in `error` of its last run.
 
 ```
 The sync from user attributes failed for the user with the ID 4f0c2a6e-58b1-4c39-9a0e-7d3e1b2c5f80 with request.timed_out. PostgreSQL stopped a statement with 57014: canceling statement due to statement timeout.
