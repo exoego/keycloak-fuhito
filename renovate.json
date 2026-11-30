@@ -51,6 +51,30 @@
       "enabled": false
     },
     {
+      "description": "Actions and the Gradle wrapper run in the job that signs and publishes a release, so check each update by hand",
+      "matchManagers": [
+        "github-actions",
+        "gradle-wrapper"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Gradle plugins run in the build that signs and publishes a release, so check each update by hand",
+      "matchDepTypes": [
+        "plugin"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "The same plugins by name, for the case that an update of one has another dependency type",
+      "matchPackageNames": [
+        "io.smallrye.openapi**",
+        "net.ltgt.errorprone**",
+        "io.github.gradle-nexus.publish-plugin**"
+      ],
+      "automerge": false
+    },
+    {
       "description": "Keycloak changes its internal APIs between minor versions, so check each update by hand",
       "matchPackageNames": [
         "org.keycloak:**"
