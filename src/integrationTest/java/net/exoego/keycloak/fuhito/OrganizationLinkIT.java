@@ -72,7 +72,6 @@ class OrganizationLinkIT {
         realm.setRealm("org-long-" + UUID.randomUUID());
         realm.setEnabled(true);
         realm.setOrganizationsEnabled(true);
-        realm.setAttributes(Map.of("fuhito.projection.enabled", "true"));
         realm.setOrganizations(idsByAlias.entrySet().stream().map(entry -> {
             var organization = new OrganizationRepresentation();
             organization.setId(entry.getValue());
@@ -169,9 +168,6 @@ class OrganizationLinkIT {
         assertEquals(0, Api.json(loaded).get("errors").size(), loaded.body());
         assertEquals(xOrganization, organizationOf(api, xHospital));
         assertEquals(yOrganization, organizationOf(api, yHospital));
-        assertEquals(200, api.post("/projection/rebuild", "").statusCode());
-        assertEquals("1", KeycloakEnvironment.sql("select count(*) from fuhito_projected_member where kc_org_id = '"
-                + xOrganization + "'"));
 
         JsonNode export = RealmExportIT.export(api);
         assertEquals(List.of("x-hospital", "y-hospital"), export.get("orgUnits").findValuesAsText("organizationAlias")

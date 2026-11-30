@@ -324,12 +324,6 @@ erDiagram
         text REPORT
         varchar(128) ERROR_CODE
     }
-    FUHITO_PROJECTED_MEMBER {
-        varchar(36) ID PK
-        varchar(36) REALM_ID
-        varchar(255) KC_ORG_ID
-        varchar(255) USER_ID
-    }
     FUHITO_REALM_WRITE {
         varchar(36) REALM_ID PK
     }

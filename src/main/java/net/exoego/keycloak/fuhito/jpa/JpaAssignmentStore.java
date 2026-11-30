@@ -2,7 +2,6 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -162,26 +161,6 @@ public class JpaAssignmentStore implements AssignmentStore {
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
                 .toList());
-    }
-
-    @Override
-    public Map<String, Set<String>> usersOn(Collection<String> orgUnitIds, LocalDate date) {
-        Map<String, Set<String>> result = new HashMap<>();
-        em.createQuery("""
-                        select a.realmId, a.orgUnitId, p.userId from AssignmentEntity a
-                        join EmploymentEntity e on e.id = a.employmentId
-                        join PersonEntity p on p.id = e.personId
-                        where %s
-                        and a.validFrom <= :date and (a.validTo is null or a.validTo > :date)
-                        and p.userId is not null""".formatted(ManyIds.has("a.orgUnitId", "orgUnitIds")),
-                        Object[].class)
-                .setParameter("orgUnitIds", ManyIds.of(orgUnitIds))
-                .setParameter("date", date)
-                .getResultList().stream()
-                .filter(Rows.inRealm(realmId, row -> (String) row[0]))
-                .forEach(row -> result.computeIfAbsent((String) row[1], id -> new LinkedHashSet<>())
-                        .add((String) row[2]));
-        return result;
     }
 
     @Override

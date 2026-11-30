@@ -20,7 +20,6 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.representations.idm.CredentialRepresentation;
-import org.keycloak.representations.idm.GroupRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
@@ -286,48 +285,6 @@ class PermissionsIT {
             assertEquals(201, userAdmin.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Other\"}}, \"validFrom\": \"2020-04-01\"}")
                     .statusCode());
             assertEquals(200, all.deleteWithVersion(link).statusCode());
-        } finally {
-            admin.realm(realm).remove();
-        }
-    }
-
-    @Test
-    void aRebuildAsksForThePermissionToChangeWhatItWritesInKeycloak() throws Exception {
-        Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
-        var representation = new RealmRepresentation();
-        representation.setRealm("rebuild-permission-" + UUID.randomUUID());
-        representation.setEnabled(true);
-        representation.setOrganizationsEnabled(true);
-        representation.setAttributes(Map.of("fuhito.projection.enabled", "true"));
-        TestRealm.withTimeZone(representation);
-        TestRealm.createRealm(admin, representation);
-        String realm = representation.getRealm();
-        try {
-            Api all = new Api(realm, admin.tokenManager().getAccessTokenString());
-            String organization = OrganizationLinkIT.createOrganization(admin, realm, "rebuild-org");
-            String unit = unit(all, "Linked");
-            assertEquals(200, all.putWithVersion("/org-units/" + unit + "/organization",
-                    "{\"organizationId\": \"" + organization + "\"}").statusCode());
-            Api writer = administrator(admin, realm, "realm-management", "writer", "fuhito-manage");
-            Api organizationAdmin = administrator(admin, realm, "realm-management", "organization-admin",
-                    "fuhito-manage", "manage-organizations");
-
-            assertEquals(403, writer.post("/projection/rebuild", "").statusCode());
-            HttpResponse<String> rebuilt = organizationAdmin.post("/projection/rebuild", "");
-            assertEquals(200, rebuilt.statusCode(), rebuilt.body());
-
-            // Realm groups are groups of Keycloak too.
-            var settings = admin.realm(realm).toRepresentation();
-            settings.getAttributes().put("fuhito.projection.realmGroup", "/org");
-            admin.realm(realm).update(settings);
-            var org = new GroupRepresentation();
-            org.setName("org");
-            admin.realm(realm).groups().add(org).close();
-            assertEquals(403, organizationAdmin.post("/projection/rebuild", "").statusCode());
-            Api groupAdmin = administrator(admin, realm, "realm-management", "group-admin", "fuhito-manage",
-                    "manage-organizations", "manage-users");
-            HttpResponse<String> mirrored = groupAdmin.post("/projection/rebuild", "");
-            assertEquals(200, mirrored.statusCode(), mirrored.body());
         } finally {
             admin.realm(realm).remove();
         }

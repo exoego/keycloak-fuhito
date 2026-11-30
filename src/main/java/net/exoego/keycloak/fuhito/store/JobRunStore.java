@@ -9,7 +9,7 @@ import java.util.Optional;
 public interface JobRunStore {
 
     /**
-     * The last run of a long job, such as a rebuild of the projection.
+     * The last run of a long job, such as a sync from user attributes.
      *
      * @param job the name of the job
      * @param state {@code RUNNING}, {@code DONE}, or {@code FAILED}

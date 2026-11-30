@@ -1412,4 +1412,9 @@
         <sql>CREATE INDEX IDX_FUHITO_EXTERNAL_ID_EXPORT ON FUHITO_EXTERNAL_ID ((REALM_ID || ''), ID)</sql>
         <sql>CREATE INDEX IDX_FUHITO_CHANGE_ORDER_EXPORT ON FUHITO_CHANGE_ORDER ((REALM_ID || ''), ID)</sql>
     </changeSet>
+
+    <!-- The extension no longer writes to Keycloak organizations, so it records no members that it added. -->
+    <changeSet id="0.1.0-without-projected-members" author="keycloak-fuhito">
+        <dropTable tableName="FUHITO_PROJECTED_MEMBER"/>
+    </changeSet>
 </databaseChangeLog>

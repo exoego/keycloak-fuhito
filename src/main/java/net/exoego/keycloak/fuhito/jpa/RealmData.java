@@ -44,14 +44,12 @@ public final class RealmData {
             AttributeDefinitionEntity.class,
             ExternalIdEntity.class,
             JobRunEntity.class,
-            ProjectedMemberEntity.class,
             HierarchyEntity.class);
 
     // The record of what happened, and the state of jobs, stay over a restore. So do the records of erases, which
-    // the restore does again. The masks come back as the export has them. The members that the projection added
-    // describe Keycloak, which a restore does not change.
+    // the restore does again. The masks come back as the export has them.
     private static final Set<Class<?>> KEPT_BY_RESTORE = Set.of(ChangeLogEntity.class, ChangeLogCounterEntity.class,
-            JobRunEntity.class, ErasureEntity.class, ProjectedMemberEntity.class);
+            JobRunEntity.class, ErasureEntity.class);
 
     // The rows of a person are found by the person alone. Each delete checks the realm of its rows against the realm
     // of the person.

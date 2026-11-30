@@ -52,7 +52,7 @@ tags:
 - name: keycloak
   summary: Keycloak sync
   kind: nav
-  description: "The projection into organization groups, and the sync from user attributes."
+  description: The sync from user attributes.
 openapi: 3.2.0
 components:
   schemas:
@@ -2467,13 +2467,12 @@ components:
             is the end of the employment.
           format: date
     JobRun:
-      description: "The last run of a long job, also one that the timer started."
+      description: The last run of a long job.
       type: object
       properties:
         job:
           type: string
           enum:
-          - projection
           - sync
         state:
           type: string
@@ -3214,63 +3213,6 @@ components:
           type: string
           maxLength: 255
           description: The reading of the name for sorting.
-    ProjectionReport:
-      required:
-      - organizations
-      - groupsCreated
-      - groupsRenamed
-      - groupsMoved
-      - groupsRemoved
-      - membersJoined
-      - membersLeft
-      - organizationMembersAdded
-      - organizationMembersRemoved
-      - realmGroupTrees
-      description: What a rebuild of the projection changed in Keycloak.
-      type: object
-      properties:
-        organizations:
-          type: integer
-          format: int32
-          description: The number of linked organizations that were projected.
-        groupsCreated:
-          type: integer
-          format: int32
-          description: The number of groups that were created.
-        groupsRenamed:
-          type: integer
-          format: int32
-          description: The number of groups that got a new name.
-        groupsMoved:
-          type: integer
-          format: int32
-          description: The number of groups that got a new parent.
-        groupsRemoved:
-          type: integer
-          format: int32
-          description: The number of groups that were removed.
-        membersJoined:
-          type: integer
-          format: int32
-          description: The number of group memberships that were added.
-        membersLeft:
-          type: integer
-          format: int32
-          description: The number of group memberships that were removed.
-        organizationMembersAdded:
-          type: integer
-          format: int32
-          description: The number of users who became members of an organization.
-        organizationMembersRemoved:
-          type: integer
-          format: int32
-          description: The number of users who were taken out of an organization that
-            the projection had added them to.
-        realmGroupTrees:
-          type: integer
-          format: int32
-          description: "1 when the tree was mirrored into realm groups, 0 when the\
-            \ realm does not do it."
     Promotion:
       required:
       - version
@@ -9573,62 +9515,6 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /projection/last-run:
-    get:
-      summary: Returns the state and the counts of the last rebuild of the projection.
-      description: A caller whose call a proxy ended can read the result here. The
-        job goes on in the server either way.
-      operationId: getLastProjectionRun
-      tags:
-      - keycloak
-      responses:
-        "200":
-          description: The last run.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JobRun"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /projection/rebuild:
-    post:
-      summary: Mirrors the org structure of today into the groups of Keycloak organizations.
-      description: "A rebuild with no change in between changes nothing. It also needs\
-        \ the permission of Keycloak to manage every organization that it may change,\
-        \ and to manage groups when the realm uses realm groups. These are checked\
-        \ before anything is written."
-      operationId: rebuildProjection
-      tags:
-      - keycloak
-      parameters:
-      - $ref: "#/components/parameters/changeOrder"
-      responses:
-        "200":
-          description: What the rebuild changed in Keycloak.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProjectionReport"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":

@@ -1,4 +1,4 @@
--- Gives every person of the seed a Keycloak user, for the projection and the sync from user attributes.
+-- Gives every person of the seed a Keycloak user, for the sync from user attributes.
 -- It writes to tables of Keycloak itself, so it fits the Keycloak version of the run and may not fit another.
 -- psql sets :realm to the ID of the realm, :units to the number of org units below the company, and :people
 -- to the number of people.

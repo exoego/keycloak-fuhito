@@ -36,7 +36,6 @@ Every other org unit is in the default hierarchy.
 - A unit that leaves a rollup type for another type is a root of the default hierarchy from that date. From then on, it can get a parent and children there.
 - A rollup unit can have a head and members. Managers come from the default hierarchy, so its head gets no derived manager from a unit above. Its head is the derived manager of its other members, as in any unit.
 - It takes no work location and no cost center from a unit above. It can have its own, and its members take them.
-- The projection makes no group for it.
 - One unit type cannot carry `rollup` with `lateral` or with `legalEntity`. A lateral unit sits in the default tree, and a legal entity must be there for the check of secondments.
 - The mark of a unit type that is in use does not change, as for `lateral`.
 
@@ -241,7 +240,7 @@ One language of each version is the primary one.
 - The message of any other error is in the language of the same tag, else in English. So `ja;q=0` and `fr, ja;q=0.5` get English. See [Errors](keycloak-integration.md#errors).
 - Other reads that name a unit, such as the path of a member or a list of role holders, give the name in the language of the request too.
 - A token gives the names in the language that the user picked, else in the default language of the realm. A realm with no languages turned on gives English. The tag of that language matches a key in the same way.
-- The Keycloak group of a unit has the primary name. So do the check of the names of siblings and the match of the attribute sync.
+- The match of the attribute sync uses the primary name.
 - Lists sort siblings by the primary phonetic name and the primary name, whatever the language of the reader.
 - A search matches the name, the short name, or the phonetic name of any language.
 - A change of the default language of the realm changes no name. A unit can have its own primary language.

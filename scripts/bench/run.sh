@@ -10,8 +10,7 @@ REALM=bench
 # The size of the realm. The defaults are the size of the first run in docs/performance.md.
 PEOPLE="${PEOPLE:-50000}"
 UNITS="${UNITS:-5000}"
-# BATCH=1 also measures the projection into Keycloak and the sync from user attributes. They take minutes.
-# SYNC=0 leaves the sync out.
+# BATCH=1 also measures the sync from user attributes. It takes minutes.
 BATCH="${BATCH:-0}"
 # FILL=0 leaves out the writes of definitions that fill and clear an attribute in every row. They come after the
 # reads, so the reads do not see the values.
@@ -37,14 +36,12 @@ docker run -d --name fuhito-bench-pg --network fuhito-bench \
   -e POSTGRES_DB=keycloak -e POSTGRES_USER=keycloak -e POSTGRES_PASSWORD=keycloak postgres:18 \
   -c shared_preload_libraries=auto_explain,pg_stat_statements -c auto_explain.log_min_duration=20ms \
   -c auto_explain.log_analyze=on -c auto_explain.log_nested_statements=on >/dev/null
-# The timer of the projection is off, so only the measured calls rebuild it.
 docker run -d --name fuhito-bench-kc --network fuhito-bench -p "127.0.0.1:${PORT}:8080" \
   -v "${PWD}/${JAR}:/opt/keycloak/providers/fuhito.jar:ro" \
   -e KC_DB=postgres -e KC_DB_URL=jdbc:postgresql://fuhito-bench-pg:5432/keycloak \
   -e KC_DB_USERNAME=keycloak -e KC_DB_PASSWORD=keycloak \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
-  "quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}" start-dev \
-  --spi-admin-realm-restapi-extension--fuhito--projection-timer-enabled=false >/dev/null
+  "quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}" start-dev >/dev/null
 curl -s -o /dev/null --retry 120 --retry-delay 2 --retry-all-errors --max-time 5 "${BASE}/realms/master"
 
 token() {
@@ -53,7 +50,7 @@ token() {
 }
 
 curl -s -o /dev/null -X POST -H "Authorization: Bearer $(token)" -H 'Content-Type: application/json' \
-  -d "{\"realm\": \"${REALM}\", \"enabled\": true, \"organizationsEnabled\": true, \"attributes\": {\"fuhito.timeZone\": \"UTC\", \"fuhito.projection.enabled\": \"true\", \"fuhito.sync.enabled\": \"true\"}}" \
+  -d "{\"realm\": \"${REALM}\", \"enabled\": true, \"attributes\": {\"fuhito.timeZone\": \"UTC\", \"fuhito.sync.enabled\": \"true\"}}" \
   "${BASE}/admin/realms"
 REALM_ID="$(curl -s -H "Authorization: Bearer $(token)" "${BASE}/admin/realms/${REALM}" | jq -r .id)"
 docker exec -i fuhito-bench-pg psql -q -U keycloak -d keycloak -v ON_ERROR_STOP=1 -v realm="${REALM_ID}" \
@@ -116,16 +113,6 @@ measure 'Effective changes of five years' '/effective-changes?from=2020-01-01&to
 if [ "${BATCH}" = 1 ]; then
   docker exec -i fuhito-bench-pg psql -q -U keycloak -d keycloak -v ON_ERROR_STOP=1 -v realm="${REALM_ID}" \
     -v people="${PEOPLE}" -v units="${UNITS}" < scripts/bench/seed-users.sql
-  # The whole company is one Keycloak organization. Its org units become groups, and its people members.
-  ORGANIZATION="$(curl -s -D - -o /dev/null -X POST -H "Authorization: Bearer $(token)" \
-    -H 'Content-Type: application/json' \
-    -d '{"name": "bench", "alias": "bench", "domains": [{"name": "bench.example.com"}]}' \
-    "${BASE}/admin/realms/${REALM}/organizations" | tr -d '\r' | awk -F/ '/^[Ll]ocation:/ {print $NF}')"
-  # A write of a stored unit names the version that the caller read.
-  VERSION="$(curl -s -H "Authorization: Bearer $(token)" "${API}/org-units/u-0/history" | jq -r .version)"
-  curl -s -o /dev/null -X PUT -H "Authorization: Bearer $(token)" -H 'Content-Type: application/json' \
-    -d "{\"version\": ${VERSION}, \"organizationId\": \"${ORGANIZATION}\"}" "${API}/org-units/u-0/organization"
-
   # One run each. A token lasts a minute, so each call gets a new one.
   once() {
     local name="$1" path="$2" line
@@ -138,12 +125,8 @@ if [ "${BATCH}" = 1 ]; then
   echo
   echo '| Batch | Path | ms | Status | Report |'
   echo '|---|---|---|---|---|'
-  once 'Projection, first run' '/projection/rebuild'
-  once 'Projection, nothing changed' '/projection/rebuild'
-  if [ "${SYNC:-1}" = 1 ]; then
-    once 'Sync from user attributes, first run' '/attribute-sync/run'
-    once 'Sync from user attributes, nothing changed' '/attribute-sync/run'
-  fi
+  once 'Sync from user attributes, first run' '/attribute-sync/run'
+  once 'Sync from user attributes, nothing changed' '/attribute-sync/run'
 fi
 
 if [ "${PLACES}" = 1 ]; then

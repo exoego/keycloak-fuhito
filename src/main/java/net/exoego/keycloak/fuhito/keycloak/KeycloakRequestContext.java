@@ -217,11 +217,6 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public void requireManageGroups() {
-        auth.groups().requireManage();
-    }
-
-    @Override
     public void requireManageOrganization(String organizationId) {
         OrganizationProvider provider = session.getProvider(OrganizationProvider.class);
         OrganizationModel organization = provider == null || organizationId == null ? null

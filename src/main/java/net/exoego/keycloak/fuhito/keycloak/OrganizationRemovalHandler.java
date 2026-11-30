@@ -9,13 +9,12 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
-import net.exoego.keycloak.fuhito.jpa.JpaProjectedMemberStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 
 /**
  * Takes the link to an organization that Keycloak removes away from the org unit that has it. The unit gets a new
- * version and a propagated change. The records of the members that the projection added go too.
+ * version and a propagated change.
  */
 final class OrganizationRemovalHandler {
 
@@ -33,6 +32,5 @@ final class OrganizationRemovalHandler {
                             ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null))
                     .toList());
         }
-        new JpaProjectedMemberStore(em, realmId).forgetOrganization(organizationId);
     }
 }

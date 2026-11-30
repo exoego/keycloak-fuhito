@@ -92,7 +92,7 @@ class MigrationIT {
             assertEquals(List.of("0"), rows(statement, """
                     select count(*) from information_schema.tables where table_name = 'fuhito_idempotency_key'"""));
             // A link to an organization takes every ID that Keycloak takes, and keeps its key.
-            assertEquals(List.of("fuhito_org_unit 255 YES", "fuhito_projected_member 255 NO"), rows(statement, """
+            assertEquals(List.of("fuhito_org_unit 255 YES"), rows(statement, """
                     select table_name, character_maximum_length, is_nullable from information_schema.columns
                     where column_name = 'kc_org_id' order by table_name"""));
             assertEquals(List.of("unit-1 org-1"), rows(statement, "select id, kc_org_id from fuhito_org_unit"));

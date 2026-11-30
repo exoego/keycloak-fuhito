@@ -29,7 +29,7 @@ class RealmRemovalIT {
             "fuhito_org_unit_version", "fuhito_org_unit_version_name", "fuhito_org_unit_link", "fuhito_org_unit_succession", "fuhito_employment", "fuhito_employment_terms",
             "fuhito_assignment", "fuhito_assignment_version", "fuhito_change_order", "fuhito_change_log", "fuhito_change_log_counter", "fuhito_qualification",
             "fuhito_reporting_line", "fuhito_unit_role", "fuhito_user_mask", "fuhito_person", "fuhito_person_name", "fuhito_erasure",
-            "fuhito_projected_member", "fuhito_realm_write");
+            "fuhito_realm_write");
 
     private static final String UNIT = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"%s\"}}, "
             + "\"validFrom\": \"2026-04-01\"}";
@@ -45,8 +45,8 @@ class RealmRemovalIT {
 
     @Test
     void removingARealmDeletesItsRowsAndNoOthers() throws Exception {
-        TestRealm removed = TestRealm.withEmployer("removal", Map.of("fuhito.projection.enabled", "true"));
-        TestRealm kept = TestRealm.withEmployer("removal", Map.of("fuhito.projection.enabled", "true"));
+        TestRealm removed = TestRealm.withEmployer("removal", Map.of("fuhito.sync.enabled", "true"));
+        TestRealm kept = TestRealm.withEmployer("removal", Map.of("fuhito.sync.enabled", "true"));
         fill(removed);
         fill(kept);
         String removedId = removed.id();
@@ -235,11 +235,9 @@ class RealmRemovalIT {
                 .statusCode());
         assertEquals(201, api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Guest\"}}}").statusCode());
         assertEquals(201, api.post("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"Site\"}}}").statusCode());
-        // The rebuild records its run, and the staff as a member that it added to the organization.
-        assertEquals(200, api.putWithVersion("/org-units/" + Api.json(parent).get("id").asText() + "/organization",
-                "{\"organizationId\": \"" + realm.organization("removal") + "\"}").statusCode());
-        var rebuilt = api.post("/projection/rebuild", "");
-        assertEquals(200, rebuilt.statusCode(), rebuilt.body());
+        // The sync records its run.
+        var synced = api.post("/attribute-sync/run", "");
+        assertEquals(200, synced.statusCode(), synced.body());
         realm.refItem("UNIT_ROLE", "approver", "Approver");
         assertEquals(201, api.post("/unit-roles", "{\"employmentId\": \"" + Api.json(employment).get("id").asText()
                 + "\", \"orgUnitId\": \"" + Api.json(parent).get("id").asText()
