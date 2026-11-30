@@ -165,8 +165,8 @@ public class OrgUnitsResource {
             description = "The response has the parent in that hierarchy, and the code of that hierarchy in "
                     + "`hierarchy`. A move in the default hierarchy changes the work location and the cost center "
                     + "that apply to the unit, to the units below, and to their assignments. Each unit and assignment "
-                    + "whose read changes gets a new version and a propagated change in the change log. Such a move "
-                    + "holds the lock of the realm alone.")
+                    + "whose read changes gets a new version and a propagated change in the change log. A move in any "
+                    + "hierarchy holds the lock of the realm alone.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The unit as it is on that date.")
     @BadRequest
@@ -178,7 +178,8 @@ public class OrgUnitsResource {
             @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy,
             ParentChangeRepresentation body) {
-        context.requireWrite(() -> OrgUnitService.movesPlaces(hierarchy));
+        // Alone, so that no other move changes the parents between the cycle check and the write.
+        context.requireWrite(() -> true);
         return Calls.guarded(context, body, () -> version(id),
                 () -> updated(path(id) + "/parent", service.move(id, body.parentId(), body.validFrom(), hierarchy)));
     }

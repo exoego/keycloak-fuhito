@@ -479,17 +479,6 @@ public class OrgUnitService {
         }
     }
 
-    /**
-     * Tells whether a move in a hierarchy can change what applies to other units or to assignments. Only the
-     * parents of the default hierarchy pass on the work location and the cost center.
-     *
-     * @param hierarchy the code of the hierarchy, or null for the default one
-     * @return true for the default hierarchy
-     */
-    public static boolean movesPlaces(String hierarchy) {
-        return isDefault(hierarchy);
-    }
-
     private Written changeDetails(String id, OrgUnitChange request, String parentHierarchyId,
             String hierarchy) {
         Checks.required("body", request);
