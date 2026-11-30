@@ -41,7 +41,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 union all
                 select %1$s as id, a.depth + 1 as depth, a.realmId as realmId
                 from Above a where a.id is not null
-            ),
+            ) cycle id set looped,
             Holders as (
                 select r.id as id, r.employmentId as employmentId, e.personId as personId, p.userId as userId,
                     r.orgUnitId as orgUnitId, r.roleId as roleId, r.includesDescendants as includesDescendants,
@@ -52,7 +52,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 join EmploymentEntity e on e.id = r.employmentId
                 join PersonEntity p on p.id = e.personId
                 join RefItemEntity k on k.id = r.roleId
-                where a.realmId = :realmId and (a.depth = 0 or r.includesDescendants = true)%%s
+                where a.realmId = :realmId and a.looped = false and (a.depth = 0 or r.includesDescendants = true)%%s
             )
             select %%s from Holders h%%s"""
             .formatted(TreeQuery.parentOf("a.id", "hierarchyId"), TreeQuery.onDate("r"));

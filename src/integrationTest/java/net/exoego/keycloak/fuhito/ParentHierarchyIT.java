@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.StreamSupport;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -187,5 +188,32 @@ class ParentHierarchyIT {
         assertEquals(List.of(), parents(api, "/org-units/" + realm.kanto() + "/children?hierarchy=region&" + ON));
         assertEquals("default " + realm.company(), parents(api, "/org-units/" + realm.branch() + "/path?" + ON)
                 .getLast());
+    }
+
+    // Nothing in the API stores a cycle. A read of parents that have one all the same must end.
+    @Test
+    void aReadEndsWhenTheStoredParentsHaveACycle() throws Exception {
+        Realm realm = realm("parent-hierarchy-cycle");
+        Api api = realm.api();
+        String branch = "/org-units/" + realm.branch();
+        ok(api.putWithVersion(branch + "/parent?hierarchy=region", "{\"parentId\": \"" + realm.kanto()
+                + "\", \"validFrom\": \"2026-04-01\"}"));
+        // Each link of the branch gets a link back. So the branch is below itself in both hierarchies.
+        KeycloakEnvironment.sql("insert into fuhito_org_unit_link (id, realm_id, hierarchy_id, child_id, parent_id,"
+                + " valid_from) select gen_random_uuid()::text, realm_id, hierarchy_id, parent_id, child_id, valid_from"
+                + " from fuhito_org_unit_link where child_id = '" + realm.branch() + "'");
+
+        for (String hierarchy : List.of("region", "default")) {
+            String in = "hierarchy=" + hierarchy + "&" + ON;
+            for (String path : List.of(branch + "?" + in, branch + "/path?" + in, branch + "/children?" + in,
+                    branch + "/subtree?" + in, branch + "/subtree/count?" + in,
+                    branch + "/members?includeDescendants=true&" + in,
+                    branch + "/members/count?includeDescendants=true&" + in, branch + "/role-holders?" + ON,
+                    "/org-units?" + in)) {
+                HttpResponse<String> read = KeycloakEnvironment.inBackground(() -> api.get(path))
+                        .get(30, TimeUnit.SECONDS);
+                assertEquals(200, read.statusCode(), path + " " + read.body());
+            }
+        }
     }
 }
