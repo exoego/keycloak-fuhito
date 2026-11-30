@@ -8364,8 +8364,8 @@ paths:
         \ that hierarchy in `hierarchy`. A move in the default hierarchy changes the\
         \ work location and the cost center that apply to the unit, to the units below,\
         \ and to their assignments. Each unit and assignment whose read changes gets\
-        \ a new version and a propagated change in the change log. Such a move holds\
-        \ the lock of the realm alone."
+        \ a new version and a propagated change in the change log. A move in any hierarchy\
+        \ holds the lock of the realm alone."
       operationId: moveOrgUnit
       tags:
       - org-units

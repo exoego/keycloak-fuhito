@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
 import java.sql.Connection;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.update;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -181,5 +183,40 @@ class WriteLocksIT {
             first.commit();
         }
         ok(reorganization.get());
+    }
+
+    @Test
+    void twoMovesAtOnceInAnotherHierarchyStoreNoCycle() throws Exception {
+        TestRealm realm = TestRealm.create("locks-cycle");
+        Api api = realm.api;
+        ok(api.post("/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}"));
+        List<String> units = new ArrayList<>();
+        for (String name : List.of("A", "B")) {
+            units.add(ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + name + "\"}}, \"validFrom\": \"2026-04-01\"}"))
+                    .get("id").asText());
+        }
+        String move = "{\"version\": 1, \"parentId\": \"%s\", \"validFrom\": \"2026-04-01\"}";
+
+        CompletableFuture<HttpResponse<String>> first;
+        CompletableFuture<HttpResponse<String>> second;
+        try (Connection holder = KeycloakEnvironment.connection()) {
+            holder.setAutoCommit(false);
+            // A move can read the links but not write one. So each move checks for a cycle before the other writes.
+            try (Statement lock = holder.createStatement()) {
+                lock.execute("lock table fuhito_org_unit_link in share mode");
+            }
+            first = waitingFor(holder, () -> api.put("/org-units/" + units.get(0) + "/parent?hierarchy=region",
+                    move.formatted(units.get(1))));
+            // The second move waits for the first one, which holds the realm alone.
+            second = waitingFor(waiterOf(holder), () -> api.put("/org-units/" + units.get(1)
+                    + "/parent?hierarchy=region", move.formatted(units.get(0))));
+            holder.commit();
+        }
+
+        List<Integer> statuses = List.of(first.get().statusCode(), second.get().statusCode());
+        assertEquals(List.of(200, 409), statuses.stream().sorted().toList(),
+                first.get().body() + " " + second.get().body());
+        HttpResponse<String> refused = first.get().statusCode() == 409 ? first.get() : second.get();
+        assertEquals("org_unit.cycle", Api.json(refused).get("error").asText());
     }
 }

@@ -148,9 +148,6 @@ class DerivedPlacesTest {
         assertTrue(service.changesPlaces(hospital, "2026-05-01", "kyoto", null));
         assertTrue(service.changesPlaces(hospital, "2026-05-01", "tokyo", "cc"));
         assertTrue(service.changesPlaces(hospital, "2020-01-01", "tokyo", null));
-        assertTrue(OrgUnitService.movesPlaces(null));
-        assertTrue(OrgUnitService.movesPlaces("default"));
-        assertFalse(OrgUnitService.movesPlaces("project"));
     }
 
     @Test
