@@ -11,3 +11,15 @@ out/
 
 ### macOS ###
 .DS_Store
+
+### Secrets ###
+.env
+.env.*
+*.pem
+*.key
+*.asc
+*.gpg
+
+### Claude Code ###
+.claude/settings.local.json
+.claude/worktrees/
