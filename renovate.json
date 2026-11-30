@@ -75,10 +75,11 @@
       "automerge": false
     },
     {
-      "description": "Keycloak changes its internal APIs between minor versions, so check each update by hand",
+      "description": "Keycloak changes its internal APIs between minor versions, so check each update by hand. No wait, so that CI tests a security release on the day it comes out",
       "matchPackageNames": [
         "org.keycloak:**"
       ],
+      "minimumReleaseAge": "0 days",
       "automerge": false
     }
   ]
