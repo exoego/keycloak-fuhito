@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
 import org.keycloak.Config;
+import org.keycloak.connections.jpa.entityprovider.JpaEntityProvider;
 import org.keycloak.events.EventListenerProvider;
 import org.keycloak.events.EventListenerProviderFactory;
 import org.keycloak.models.KeycloakSession;
@@ -16,6 +17,8 @@ public class FuhitoEventListenerProviderFactory implements EventListenerProvider
      */
     public static final String ID = "fuhito";
 
+    private int lockWaitSeconds = FuhitoJpaEntityProviderFactory.DEFAULT_LOCK_WAIT_SECONDS;
+
     /**
      * Creates the factory.
      */
@@ -24,7 +27,8 @@ public class FuhitoEventListenerProviderFactory implements EventListenerProvider
 
     @Override
     public EventListenerProvider create(KeycloakSession session) {
-        return new UserUpdateEvents((realmId, userId) -> UserNameChangeHandler.record(session, realmId, userId));
+        return new UserUpdateEvents((realmId, userId) -> UserNameChangeHandler.record(session, realmId, userId,
+                lockWaitSeconds));
     }
 
     @Override
@@ -38,6 +42,8 @@ public class FuhitoEventListenerProviderFactory implements EventListenerProvider
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
+        lockWaitSeconds = ((FuhitoJpaEntityProviderFactory) factory.getProviderFactory(JpaEntityProvider.class,
+                FuhitoJpaEntityProviderFactory.ID)).lockWaitSeconds();
     }
 
     @Override

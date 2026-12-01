@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
+import java.util.List;
+
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.jpa.JpaHierarchyStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
@@ -15,6 +17,8 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
 import org.keycloak.models.utils.PostMigrationEvent;
+import org.keycloak.provider.ProviderConfigProperty;
+import org.keycloak.provider.ProviderConfigurationBuilder;
 
 /**
  * Registers the JPA entities and the Liquibase changelog of this extension.
@@ -25,6 +29,15 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
      * The provider ID. Keycloak also uses it in the name of the Liquibase changelog table.
      */
     public static final String ID = "fuhito";
+
+    static final String LOCK_WAIT_OPTION = "lock-wait";
+
+    static final int DEFAULT_LOCK_WAIT_SECONDS = 5;
+
+    // PostgreSQL takes the wait in milliseconds as an int.
+    private static final int MAX_LOCK_WAIT_SECONDS = Integer.MAX_VALUE / 1000;
+
+    private int lockWaitSeconds = DEFAULT_LOCK_WAIT_SECONDS;
 
     /**
      * Creates the factory.
@@ -39,6 +52,35 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
 
     @Override
     public void init(Config.Scope config) {
+        lockWaitSeconds = config.getInt(LOCK_WAIT_OPTION, DEFAULT_LOCK_WAIT_SECONDS);
+        if (lockWaitSeconds < 1 || lockWaitSeconds > MAX_LOCK_WAIT_SECONDS) {
+            throw new IllegalArgumentException("The option " + LOCK_WAIT_OPTION + " must be a number of seconds from"
+                    + " 1 to " + MAX_LOCK_WAIT_SECONDS + ", not " + lockWaitSeconds + ".");
+        }
+    }
+
+    /**
+     * Returns how long a change in Keycloak waits for the lock of a realm.
+     *
+     * @return the number of seconds
+     */
+    int lockWaitSeconds() {
+        return lockWaitSeconds;
+    }
+
+    @Override
+    public List<ProviderConfigProperty> getConfigMetadata() {
+        return ProviderConfigurationBuilder.create()
+                .property()
+                .name(LOCK_WAIT_OPTION)
+                .type(ProviderConfigProperty.INTEGER_TYPE)
+                .helpText("The number of seconds that a change in Keycloak waits for a bulk write of the extension"
+                        + " that holds the realm, such as an import. The changes are the removal of a user, the"
+                        + " removal of an organization, and a change of the name of a user. A change that waits"
+                        + " longer fails. A shorter lock_timeout of the database stays as it is.")
+                .defaultValue(DEFAULT_LOCK_WAIT_SECONDS)
+                .add()
+                .build();
     }
 
     @Override
@@ -64,7 +106,7 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
                         RealmData.delete(entityManager(removed.getKeycloakSession()), removed.getRealm().getId());
                 case UserModel.UserRemovedEvent removed ->
                         UserRemovalHandler.retire(entityManager(removed.getKeycloakSession()), removed.getRealm(),
-                                removed.getUser());
+                                removed.getUser(), lockWaitSeconds);
                 // Keycloak sends it only when the value changes, also for a write that records no admin event.
                 case RealmModel.RealmAttributeUpdateEvent updated
                         when UserNames.ORDER_ATTRIBUTE.equals(updated.getAttributeName()) ->
@@ -73,7 +115,7 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
                 case OrganizationModel.OrganizationRemovedEvent removed -> {
                     KeycloakSession session = removed.getKeycloakSession();
                     OrganizationRemovalHandler.unlink(entityManager(session), session.getContext().getRealm().getId(),
-                            removed.getOrganization().getId());
+                            removed.getOrganization().getId(), lockWaitSeconds);
                 }
                 default -> { }
             }

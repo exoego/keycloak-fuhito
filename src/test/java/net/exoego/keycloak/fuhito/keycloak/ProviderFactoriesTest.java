@@ -78,6 +78,30 @@ class ProviderFactoriesTest {
     }
 
     @Test
+    void aChangeInKeycloakWaitsFiveSecondsForTheRealmUnlessTheOptionSaysOtherwise() {
+        var factory = new FuhitoJpaEntityProviderFactory();
+        List<ProviderConfigProperty> options = factory.getConfigMetadata();
+        factory.init(options(Map.of()));
+        int byDefault = factory.lockWaitSeconds();
+        factory.init(options(Map.of("lock-wait", 30)));
+
+        assertEquals(List.of("lock-wait Integer 5"), options.stream()
+                .map(option -> option.getName() + " " + option.getType() + " " + option.getDefaultValue()).toList());
+        assertEquals(List.of(5, 30), List.of(byDefault, factory.lockWaitSeconds()));
+    }
+
+    @Test
+    void rejectsAWaitThatPostgresqlCannotKeep() {
+        var factory = new FuhitoJpaEntityProviderFactory();
+
+        for (int seconds : List.of(0, 2_147_484)) {
+            assertEquals("The option lock-wait must be a number of seconds from 1 to 2147483, not " + seconds + ".",
+                    assertThrows(IllegalArgumentException.class,
+                            () -> factory.init(options(Map.of("lock-wait", seconds)))).getMessage());
+        }
+    }
+
+    @Test
     void closingHoldsNothingToRelease() {
         assertDoesNotThrow(() -> new FuhitoAdminRealmResourceProviderFactory().close());
         assertDoesNotThrow(() -> new FuhitoJpaEntityProviderFactory().close());

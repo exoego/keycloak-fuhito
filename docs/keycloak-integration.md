@@ -487,6 +487,7 @@ So a product cannot overwrite a change that another product made after its read.
 - Each realm has one lock for its writes. A bulk write takes it alone, at its start and before anything else. The bulk writes are `POST /imports`, also as a dry run, `POST /imports/csv/{list}`, and `POST /restore`. The attribute sync takes it alone for each piece of users. Before them, it reads the users and its own rows while it shares the lock. So only a bulk write waits for that read, and the read waits for a bulk write that runs. A change of the realm attribute `fuhito.nameOrder` that puts the other part first takes it alone in the transaction of the change.
 - Every other write of the realm shares this lock, before its other locks. These are the other writes of the API, the removal of a user or of an organization in Keycloak, a change of the name of a user in Keycloak, and the record of the last run of a job.
 - So the other writes of the realm wait while a bulk write runs, and a bulk write waits for the writes that run. Two bulk writes of one realm run one after the other. During the attribute sync, the other writes wait for one piece at a time. Writes that share the lock do not wait for each other on it, and the writes of other realms do not wait at all.
+- A change that Keycloak makes, such as the removal of a user, waits only a few seconds for a bulk write, and then fails. See [A change in Keycloak that waits for a bulk write](#a-change-in-keycloak-that-waits-for-a-bulk-write).
 - Reads take no lock and never wait for a write.
 - The lock is the row of the realm in `FUHITO_REALM_WRITE`. A realm gets it when it is created, and a realm from before the table gets it at its first write. The removal of the realm removes it, and a restore keeps it.
 - The cleanup of the change log takes the weakest lock on that row, before it removes anything. That lock waits only for the removal of the realm, and no write waits for it. A realm with no row has no change log yet, so the cleanup skips it.
@@ -950,6 +951,21 @@ A statement that never ends holds a connection of the pool that Keycloak shares 
 The default is the time after which the transaction of a request of Keycloak times out. A request with a longer statement fails at its end, so the default stops no request that would succeed. The time of a statement includes its wait for a lock, such as the wait of a write for an import that holds the lock of its realm alone. A shorter limit stops such a write with 503.
 
 An operator should give the role of Keycloak a shorter `statement_timeout`, which then holds for every statement of Keycloak too. `temp_file_limit` stops a statement that fills the disk before it runs out of time.
+
+#### A change in Keycloak that waits for a bulk write
+
+Three changes that Keycloak makes share the lock of the realm, in the transaction of Keycloak. They are the removal of a user, the removal of an organization, and a change of the name of a user whose person has no names. A bulk write holds that lock alone, so these changes wait for it. Each one that waits holds a connection of the pool that Keycloak shares with every realm.
+
+So such a change waits only a few seconds for the lock, and then fails. Keycloak makes no part of the change, and the same request can succeed when it is sent again later.
+
+- The wait is 5 seconds by default. The server option `spi-jpa-entity-provider--fuhito--lock-wait` sets the number of seconds. A value below 1 or above 2147483 fails the start of Keycloak.
+- It is `lock_timeout` of PostgreSQL, set only while the change takes the lock of the realm. The extension only makes it shorter. When the database, or the role of Keycloak, has a shorter `lock_timeout`, that one stays.
+- The removal of a user and the removal of an organization fail with the status 503. The body has `unknown_error`, as for every server error of Keycloak. The log of Keycloak has the cause at ERROR, with the ID of the realm.
+- Keycloak hides the error of an event listener. So the update of a user fails later, when Keycloak ends its transaction. The admin API then answers 400. The log of Keycloak has the cause at ERROR.
+- The writes that hold the lock alone for a short time end before the wait does. On a test machine, a fill of an attribute for 50,000 people held it for about 2 seconds. See [performance.md](performance.md).
+- An import of 10 MiB held the lock for 24 to 300 seconds on a test machine. During such an import, these changes fail.
+
+The removal of a realm does not wait for the lock in this way. Neither does a change of the realm attribute `fuhito.nameOrder`, which is a bulk write itself.
 - Keycloak logs nothing for an error response of the extension. So the extension writes one line at WARN to the log of Keycloak for each such failure, with no stack trace. The line names the method, the path, the status, the code, the SQL state, and the message of PostgreSQL.
 
 ```
