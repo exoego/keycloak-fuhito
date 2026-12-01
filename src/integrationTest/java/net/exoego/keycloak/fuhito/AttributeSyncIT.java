@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -14,6 +15,8 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
+import org.keycloak.representations.userprofile.config.UPAttribute;
+import org.keycloak.representations.userprofile.config.UPAttributePermissions;
 import org.keycloak.representations.userprofile.config.UPConfig;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
@@ -42,7 +45,7 @@ class AttributeSyncIT {
         TestRealm.createRealm(admin, representation);
         // Without this, the user profile of Keycloak drops attributes that it does not know.
         UPConfig profile = admin.realm(realm).users().userProfile().getConfiguration();
-        profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ENABLED);
+        profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ADMIN_EDIT);
         admin.realm(realm).users().userProfile().update(profile);
         api = new Api(realm, admin.tokenManager().getAccessTokenString());
         TestRealm.legalEntity(api, "法人");
@@ -230,6 +233,57 @@ class AttributeSyncIT {
         assertEquals(0, report.get("unmatched").size());
         assertEquals(section, assignmentsOf(user).get(0).get("orgUnitId").asText());
         assertEquals("kacho", assignmentsOf(user).get(0).get("jobTitle").asText());
+    }
+
+    private void changeProfile(java.util.function.Consumer<UPConfig> change) {
+        UPConfig profile = admin.realm(realm).users().userProfile().getConfiguration();
+        change.accept(profile);
+        admin.realm(realm).users().userProfile().update(profile);
+    }
+
+    private static UPAttribute attribute(String name, String... editors) {
+        return new UPAttribute(name, new UPAttributePermissions(Set.of("admin"), Set.of(editors)));
+    }
+
+    @Test
+    void aRealmWhoseUsersCanWriteAnyAttributeGetsNothing() throws Exception {
+        createRealm(Map.of("fuhito.sync.enabled", "true", "fuhito.sync.attribute.title", "department"));
+        unit("内科", null, null);
+        String user = user("alice", Map.of("department", "内科"));
+        changeProfile(profile -> profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ENABLED));
+
+        HttpResponse<String> response = api.post("/attribute-sync/run", "");
+
+        assertEquals(409, response.statusCode(), response.body());
+        assertEquals("sync.attribute_editable_by_user", Api.json(response).get("error").asText());
+        assertEquals("department, employeeNumber, manager",
+                Api.json(response).path("params").path("attributes").asText());
+        assertEquals(409, api.post("/attribute-sync/run?dryRun=true", "").statusCode());
+        assertEquals(0, assignmentsOf(user).size());
+    }
+
+    @Test
+    void anAttributeOfTheProfileFollowsItsOwnPermissions() throws Exception {
+        createRealm(Map.of("fuhito.sync.enabled", "true"));
+        unit("内科", null, null);
+        changeProfile(profile -> {
+            profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ENABLED);
+            profile.addOrReplaceAttribute(attribute("department", "admin"));
+            profile.addOrReplaceAttribute(attribute("title", "admin"));
+            profile.addOrReplaceAttribute(attribute("employeeNumber", "admin"));
+            // No one edits it, as with no permissions at all.
+            profile.addOrReplaceAttribute(new UPAttribute("manager"));
+        });
+        String user = user("alice", Map.of("department", "内科"));
+
+        assertEquals(1, run("").get("assignmentsAdded").asInt());
+        assertEquals(1, assignmentsOf(user).size());
+
+        changeProfile(profile -> profile.addOrReplaceAttribute(attribute("title", "admin", "user")));
+        HttpResponse<String> response = api.post("/attribute-sync/run", "");
+
+        assertEquals(409, response.statusCode(), response.body());
+        assertEquals("title", Api.json(response).path("params").path("attributes").asText());
     }
 
     @Test
