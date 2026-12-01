@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import java.sql.SQLException;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.SequencedMap;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.FlushModeType;
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -84,6 +86,59 @@ public final class RowLocks {
             }
             row.getSingleResult();
         }
+    }
+
+    /**
+     * Shares the lock of the realm as {@link #lockRealm} does, and gives up when a bulk write holds it for longer
+     * than the wait. A shorter {@code lock_timeout} of the database stays. The setting is as before when the lock
+     * is taken. When the wait ran out, PostgreSQL has ended the transaction, so the caller must fail.
+     *
+     * @param em the entity manager of the transaction
+     * @param realmId the ID of the realm
+     * @param waitSeconds the longest wait in seconds
+     * @return false when the wait ran out
+     * @throws FuhitoException with {@code realm.not_found} when Keycloak removed the realm
+     */
+    public static boolean lockRealmWithin(EntityManager em, String realmId, int waitSeconds) {
+        long wait = waitSeconds * 1000L;
+        // pg_settings gives the limit in milliseconds, and 0 for no limit.
+        long before = Long.parseLong((String) em.createNativeQuery(
+                        "select setting from pg_settings where name = 'lock_timeout'")
+                .setFlushMode(FlushModeType.COMMIT)
+                .getSingleResult());
+        boolean shorter = before == 0 || before > wait;
+        if (shorter) {
+            setLockTimeout(em, wait);
+        }
+        try {
+            lockRealm(em, realmId, false);
+        } catch (PersistenceException e) {
+            if (waitRanOut(e)) {
+                return false;
+            }
+            throw e;
+        }
+        if (shorter) {
+            setLockTimeout(em, before);
+        }
+        return true;
+    }
+
+    private static void setLockTimeout(EntityManager em, long milliseconds) {
+        em.createNativeQuery("select set_config('lock_timeout', cast(?1 as text), true)")
+                .setParameter(1, milliseconds)
+                .setFlushMode(FlushModeType.COMMIT)
+                .getSingleResult();
+    }
+
+    // Hibernate has more than one exception for it, so only the state of PostgreSQL tells.
+    private static boolean waitRanOut(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && "55P03".equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

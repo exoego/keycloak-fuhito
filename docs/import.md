@@ -539,7 +539,7 @@ Each write has its own entry in the change log.
 - It does not remove an end date.
 - It does not move an assignment to another org unit. End it and add a new one.
 - One CSV file is one transaction. Four files are four transactions. Use JSON to load several lists at once.
-- An import, also a dry run, keeps the other writes of the realm waiting until it ends. It waits for the writes that run when it starts. Reads go on.
+- An import, also a dry run, keeps the other writes of the realm waiting until it ends. It waits for the writes that run when it starts. Reads go on. The removal of a user or of an organization in Keycloak, and a change of the name of a user, wait 5 seconds by default and then fail. See "A change in Keycloak that waits for a bulk write" in [keycloak-integration.md](keycloak-integration.md).
 
 ## Export and restore
 

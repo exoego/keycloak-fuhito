@@ -28,13 +28,13 @@ final class UserNameChangeHandler {
     private UserNameChangeHandler() {
     }
 
-    static void record(KeycloakSession session, String realmId, String userId) {
+    static void record(KeycloakSession session, String realmId, String userId, int lockWaitSeconds) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         Optional<String> person = RealmData.personNamedByUser(em, realmId, userId);
         if (person.isEmpty()) {
             return;
         }
-        RowLocks.lockRealm(em, realmId, false);
+        RealmLock.share(em, realmId, lockWaitSeconds);
         RowLocks.lock(em, realmId, Map.of("people", List.of(person.get())));
         RealmModel realm = session.realms().getRealm(realmId);
         // A write of the API may have given the person names before the lock.

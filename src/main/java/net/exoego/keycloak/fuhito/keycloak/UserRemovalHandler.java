@@ -39,12 +39,12 @@ final class UserRemovalHandler {
     private UserRemovalHandler() {
     }
 
-    static void retire(EntityManager em, RealmModel realm, UserModel user) {
+    static void retire(EntityManager em, RealmModel realm, UserModel user, int lockWaitSeconds) {
         String realmId = realm.getId();
         String userId = user.getId();
         // The removal ends the employments of the user with what belongs to them, as a write of the API does.
         // It finds them after a bulk write of the realm that runs.
-        RowLocks.lockRealm(em, realmId, false);
+        RealmLock.share(em, realmId, lockWaitSeconds);
         RowLocks.lock(em, realmId, new JpaWriteScopes(em, realmId).userData(userId));
         var employments = new JpaEmploymentStore(em, realmId);
         var assignments = new JpaAssignmentStore(em, realmId);
