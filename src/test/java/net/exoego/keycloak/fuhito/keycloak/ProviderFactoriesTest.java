@@ -27,10 +27,10 @@ class ProviderFactoriesTest {
     }
 
     @Test
-    void describesTheOptionsOfTheTimers() {
+    void describesTheOptions() {
         List<ProviderConfigProperty> options = new FuhitoAdminRealmResourceProviderFactory().getConfigMetadata();
 
-        assertEquals(List.of("change-log-cleanup-interval Integer 86400"),
+        assertEquals(List.of("change-log-cleanup-interval Integer 86400", "statement-timeout Integer 300"),
                 options.stream().map(option -> option.getName() + " " + option.getType() + " "
                         + option.getDefaultValue()).toList());
     }
@@ -61,6 +61,20 @@ class ProviderFactoriesTest {
                 () -> factory.init(options(Map.of(option, 0))));
         assertEquals("The option " + option + " must be a number of seconds of 1 or more, not 0.", e.getMessage());
         assertDoesNotThrow(() -> factory.init(options(Map.of(option, 1))));
+    }
+
+    @Test
+    void rejectsAStatementTimeoutThatPostgresqlCannotKeep() {
+        var factory = new FuhitoAdminRealmResourceProviderFactory();
+
+        String option = "statement-timeout";
+        assertEquals("The option " + option + " must be a number of seconds of 1 or more, not 0.",
+                assertThrows(IllegalArgumentException.class, () -> factory.init(options(Map.of(option, 0))))
+                        .getMessage());
+        assertEquals("The option " + option + " must be a number of seconds of 2147483 or less, not 2147484.",
+                assertThrows(IllegalArgumentException.class, () -> factory.init(options(Map.of(option, 2_147_484))))
+                        .getMessage());
+        assertDoesNotThrow(() -> factory.init(options(Map.of(option, 2_147_483))));
     }
 
     @Test
