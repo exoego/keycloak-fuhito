@@ -541,6 +541,16 @@ Each write has its own entry in the change log.
 - One CSV file is one transaction. Four files are four transactions. Use JSON to load several lists at once.
 - An import, also a dry run, keeps the other writes of the realm waiting until it ends. It waits for the writes that run when it starts. Reads go on. The removal of a user or of an organization in Keycloak, and a change of the name of a user, wait 5 seconds by default and then fail. See "A change in Keycloak that waits for a bulk write" in [keycloak-integration.md](keycloak-integration.md).
 
+## How long an import holds the realm
+
+An import is one transaction. It holds the lock of its realm alone from its start to its end.
+
+- The other writes of the realm wait for it. Each one that waits holds a connection of the pool that Keycloak shares with every realm. A write that waits past the time limit of a statement fails with 503. See "The time limit of a statement" in [keycloak-integration.md](keycloak-integration.md).
+- An import has no limit of rows of its own. Keycloak refuses a body of more than 10 MiB with 413.
+- Keycloak ends a transaction after 300 seconds by default. An import that runs longer fails with the status 500 and writes nothing. The server option `transaction-default-timeout` of Keycloak sets that time.
+- On a test machine, a file of 10 MiB with new rows took 24 seconds. A file that changes stored assignments takes much longer for each row, and one of 10 MiB did not end in 300 seconds. See [performance.md](performance.md#an-import-at-the-body-limit-of-keycloak).
+- So send a large load in several files, and at a time when few other writes come. A dry run holds the lock as long as the import itself.
+
 ## Export and restore
 
 An export takes every stored row of a realm out, with every period. A restore loads it into a realm that has no data of the extension, or in place of the data of a realm.

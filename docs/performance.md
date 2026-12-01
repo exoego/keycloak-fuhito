@@ -366,6 +366,27 @@ What the runs showed.
 - The same value again took at most 16 ms. Keycloak sends no event for it, so the extension does nothing.
 - The entries go in with one statement, and the change adds no admin event. The fill of an attribute above writes an entry and an admin event for each row, one by one.
 
+## An import at the body limit of Keycloak
+
+Run on 2026-12-01 at commit `09b8b2c8`, with Keycloak 26.8.2 and PostgreSQL 18, on the same laptop. One run each, measured by curl. Each realm was empty before its first import.
+
+Each file has one person, one employment, and one assignment for each of N people, in 100 org units. Keycloak takes a body of 10 MiB by default, which is such a file for about 41,000 people.
+
+| N | Size | New rows | The same file again | Change of the names of the people | Change of the assignments |
+|---|---|---|---|---|---|
+| 5,000 | 1.2 MiB | 4 s | | 4 s | 14 s |
+| 10,000 | 2.3 MiB | 6 s | | 7 s | 31 s |
+| 20,000 | 4.7 MiB | 13 s | | 18 s | 67 s |
+| 41,000 | 9.8 MiB | 24 s | 29 s | | |
+
+What the runs showed.
+
+- The time grows about in line with the number of rows.
+- A new row takes about 0.2 ms. A changed assignment takes about 3 ms. Why is not known yet.
+- One file of 9.7 MiB that changed the names and the assignments of 37,000 people did not end in 300 seconds. The transaction of Keycloak timed out then. The import failed with the status 500 and wrote nothing.
+- An import holds the realm alone for all of its time. So the other writes of the realm wait that long, at most the 300 seconds above.
+- A removal of a user in Keycloak that came 3 seconds after the start of the import of 41,000 new people waited 21 seconds and then went through. That was before such a change got a wait of 5 seconds. See "A change in Keycloak that waits for a bulk write" in [keycloak-integration.md](keycloak-integration.md).
+
 ## What the numbers say
 
 - A read about one org unit, one person, or one page of people does not grow with the realm.
