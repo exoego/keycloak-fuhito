@@ -235,7 +235,11 @@ The extension adds three roles to the client `realm-management` of every realm. 
 | `fuhito-manage` | Every read and every write | `fuhito-view-people` |
 
 - Give a role to the service account of each application that calls the API. An application that only draws the tree gets `fuhito-view-structure`, and learns no grade, no status, and no staff number.
-- The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API.
+- The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API by themselves. But some of them let their holder get it.
+    - A holder of `manage-users` can give a role of the extension to itself or to any user, directly or through a group. Keycloak guards only its own admin roles against that. Such a holder can also set the password of a user who has the role, and log in as that user.
+    - A holder of `manage-clients` or of `manage-realm` can make another role contain a role of the extension, and can change or remove the three roles.
+    - So give `manage-users`, `manage-clients`, and `manage-realm` only to someone who may also have `fuhito-manage`.
+- At its start, the extension looks at the roles that contain a role of the extension, and at the roles that these contain. For each pair that it did not set itself, it writes a warning to the log of Keycloak, with the ID of the realm and the names of the two roles. It refuses nothing, and it does not look again until the next start.
 - A write of the extension changes no user, group, role mapping, or organization of Keycloak. The one exception is a mask with `clearKeycloakName=true`, see "Data of Keycloak" below. So an application that writes the org structure needs no power over the users of Keycloak.
 - Applications decide what a user may do from the assignments in tokens and from the reads of the API. So a holder of `fuhito-manage` decides what these applications allow. Give the role only to the administrators and to the service accounts that write the data of record.
 - `realm-admin` contains `fuhito-manage`, so an administrator of the realm may do everything.
