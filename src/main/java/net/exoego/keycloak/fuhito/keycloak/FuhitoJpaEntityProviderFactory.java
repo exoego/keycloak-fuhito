@@ -47,8 +47,10 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
         factory.register(event -> {
             switch (event) {
                 // Realms from before the extension, or from before its roles, get the roles at the start.
-                case PostMigrationEvent migrated -> KeycloakModelUtils.runJobInTransaction(factory,
-                        session -> session.realms().getRealmsStream().forEach(FuhitoRoles::addTo));
+                case PostMigrationEvent migrated -> KeycloakModelUtils.runJobInTransaction(factory, session -> {
+                    session.realms().getRealmsStream().forEach(FuhitoRoles::addTo);
+                    FuhitoRoles.warnOfOtherComposites(session, entityManager(session));
+                });
                 // A realm has its row for writes and its default hierarchy from its start, so two first requests
                 // never both make them.
                 case RealmModel.RealmPostCreateEvent created -> {

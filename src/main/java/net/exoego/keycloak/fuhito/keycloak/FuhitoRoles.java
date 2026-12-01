@@ -1,8 +1,15 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
+import java.util.List;
+
+import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.jpa.RoleComposites;
+import org.jboss.logging.Logger;
+import org.keycloak.Config;
 import org.keycloak.models.AdminRoles;
 import org.keycloak.models.ClientModel;
 import org.keycloak.models.Constants;
+import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RoleModel;
 
@@ -26,6 +33,8 @@ public final class FuhitoRoles {
      * Writes.
      */
     public static final String MANAGE = "fuhito-manage";
+
+    private static final Logger LOG = Logger.getLogger(FuhitoRoles.class);
 
     private FuhitoRoles() {
     }
@@ -54,6 +63,23 @@ public final class FuhitoRoles {
                 contain(admin, manage);
             }
         }
+    }
+
+    /**
+     * Writes a warning to the log for each role that contains a role of the extension, or that one of them contains,
+     * when the extension did not set that. A holder of the containing role gets what the contained one gives. An
+     * administrator who may change roles can set that at any time.
+     *
+     * @param session the session
+     * @param em the entity manager of the session
+     */
+    static void warnOfOtherComposites(KeycloakSession session, EntityManager em) {
+        RealmModel master = session.realms().getRealmByName(Config.getAdminRealm());
+        RoleComposites.others(em, List.of(MANAGE, VIEW_PEOPLE, VIEW_STRUCTURE), AdminRoles.REALM_ADMIN,
+                        master == null ? "" : master.getId(), AdminRoles.ADMIN)
+                .forEach(pair -> LOG.warnf("In the realm with the ID %s, the role %s contains the role %s. The "
+                        + "extension did not set that. Each holder of %s gets what %s gives.", pair.realmId(),
+                        pair.parent(), pair.child(), pair.parent(), pair.child()));
     }
 
     private static RoleModel addTo(ClientModel client) {
