@@ -227,7 +227,7 @@ class BulkWriteLocksIT {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
         // Without this, the user profile of Keycloak drops attributes that it does not know.
         UPConfig profile = admin.realm(realm.name).users().userProfile().getConfiguration();
-        profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ENABLED);
+        profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ADMIN_EDIT);
         admin.realm(realm.name).users().userProfile().update(profile);
         ok(realm.api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"内科\"}}, "
                 + "\"code\": \"naika\", \"validFrom\": \"2020-04-01\"}"));

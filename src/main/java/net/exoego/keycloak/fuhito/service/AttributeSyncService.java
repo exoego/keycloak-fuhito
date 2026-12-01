@@ -309,6 +309,12 @@ public class AttributeSyncService {
         if (!settings.enabled()) {
             throw FuhitoException.conflict("sync.disabled", Map.of());
         }
+        // A user who can write a department could move to any org unit.
+        List<String> editable = from.attributes().editableByUsers(settings);
+        if (!editable.isEmpty()) {
+            throw FuhitoException.conflict("sync.attribute_editable_by_user",
+                    Map.of("attributes", String.join(", ", editable)));
+        }
         // With no setting, the rule for a new employment takes the only legal entity of the realm.
         employerId = settings.employerCode() == null ? null : from.orgUnits()
                 .findUnitByCode(settings.employerCode(), today.ofRealm())

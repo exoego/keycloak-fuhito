@@ -13,6 +13,12 @@ import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
+import org.keycloak.representations.userprofile.config.UPAttribute;
+import org.keycloak.representations.userprofile.config.UPAttributePermissions;
+import org.keycloak.representations.userprofile.config.UPConfig;
+import org.keycloak.representations.userprofile.config.UPConfig.UnmanagedAttributePolicy;
+import org.keycloak.userprofile.UserProfileProvider;
+import org.keycloak.userprofile.config.UPConfigUtils;
 
 /**
  * Reads the settings of the sync from realm attributes, and the values from user attributes.
@@ -46,11 +52,30 @@ final class KeycloakUserAttributes implements UserAttributeSource {
     }
 
     @Override
+    public List<String> editableByUsers(Settings settings) {
+        UPConfig profile = session.getProvider(UserProfileProvider.class).getConfiguration();
+        return names(settings).stream().filter(name -> editableByUsers(profile, name)).sorted().toList();
+    }
+
+    private static boolean editableByUsers(UPConfig profile, String name) {
+        UPAttribute attribute = profile.getAttribute(name);
+        if (attribute == null) {
+            return profile.getUnmanagedAttributePolicy() == UnmanagedAttributePolicy.ENABLED;
+        }
+        UPAttributePermissions permissions = attribute.getPermissions();
+        return permissions != null && permissions.getEdit().contains(UPConfigUtils.ROLE_USER);
+    }
+
+    // Two fields can read one attribute.
+    private static Set<String> names(Settings settings) {
+        return new HashSet<>(List.of(settings.department(), settings.title(), settings.manager(),
+                settings.employeeNumber()));
+    }
+
+    @Override
     public List<Values> usersWithDepartment(Settings settings) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
-        // Two fields can read one attribute.
-        Set<String> names = new HashSet<>(List.of(settings.department(), settings.title(), settings.manager(),
-                settings.employeeNumber()));
+        Set<String> names = names(settings);
         List<Values> result = new ArrayList<>();
         UserAttributeValues.ofRealm(em, realm.getId(), names).forEach((userId, values) -> {
             String department = value(values, settings.department());

@@ -48,6 +48,7 @@ class AttributeSyncServiceTest {
 
     private Clock clock = Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), TOKYO);
     private boolean enabled = true;
+    private List<String> editable = List.of();
     private final Map<String, UserAttributeSource.Values> attributes = new LinkedHashMap<>();
     // Users that a user storage provider holds. The API of Keycloak finds them, and its tables do not.
     private final Set<String> federated = new HashSet<>();
@@ -62,6 +63,11 @@ class AttributeSyncServiceTest {
         @Override
         public Settings settings() {
             return new Settings(enabled, "department", "title", "manager", "employeeNumber");
+        }
+
+        @Override
+        public List<String> editableByUsers(Settings settings) {
+            return editable;
         }
 
         @Override
@@ -640,6 +646,19 @@ class AttributeSyncServiceTest {
         assertEquals("E-1", employmentStore.findByUser("alice").getFirst().staffNumber());
         assertEquals(null, employmentStore.findByUser("bob").getFirst().staffNumber());
         assertEquals(null, employmentStore.findByUser("carol").getFirst().staffNumber());
+    }
+
+    @Test
+    void doesNothingWhenAUserCanChangeAnAttribute() {
+        editable = List.of("department", "title");
+        set("alice", "med", null, null, null);
+
+        FuhitoException e = assertThrows(FuhitoException.class, this::run);
+
+        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
+        assertEquals("sync.attribute_editable_by_user", e.code());
+        assertEquals(Map.of("attributes", "department, title"), e.params());
+        assertTrue(employmentStore.employments.isEmpty());
     }
 
     @Test

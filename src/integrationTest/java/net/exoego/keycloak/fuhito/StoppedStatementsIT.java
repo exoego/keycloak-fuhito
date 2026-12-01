@@ -103,7 +103,7 @@ class StoppedStatementsIT {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
         // Without this, the user profile of Keycloak drops attributes that it does not know.
         UPConfig profile = admin.realm(realm.name).users().userProfile().getConfiguration();
-        profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ENABLED);
+        profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ADMIN_EDIT);
         admin.realm(realm.name).users().userProfile().update(profile);
         return realm;
     }

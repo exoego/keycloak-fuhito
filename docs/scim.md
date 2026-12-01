@@ -110,7 +110,7 @@ When a piece fails, each of its users runs again in a transaction of its own.
 An error of the database can spoil the transaction of the whole piece, so the users that did not fail run again too.
 Only the users that fail on their own are left out. A piece that does not fail costs no extra transaction.
 
-The run as a whole still fails when the realm did not turn the sync on, or when `fuhito.sync.employer` names no org unit.
+The run as a whole still fails when the realm did not turn the sync on, when a user can change an attribute that the sync reads, or when `fuhito.sync.employer` names no org unit.
 It also fails with `realm.not_found` and the status 404 when Keycloak removes the realm during the run. No user runs again on its own then.
 Only one run goes on for a realm at a time, on all nodes of a cluster. A second call fails with `sync.running` and the status 409. A dry run counts as a run.
 
@@ -126,6 +126,23 @@ An assignment that started today is removed, not ended, because it never held. T
 The user attributes must reach Keycloak first.
 With the default user profile, Keycloak drops attributes that the profile does not define.
 Define the attributes in the user profile of the realm, as the SCIM documentation of Keycloak describes.
+
+### Who may write the attributes
+
+The sync trusts the attributes. A user who can write their own `department` could put themselves into any org unit.
+So only an administrator, or the identity provider, may write the attributes that the sync reads.
+
+A run checks the user profile of the realm first. It fails with `sync.attribute_editable_by_user` and the status 409 when a user can change one of the attributes on their own. The error names the attributes. A dry run fails the same way.
+
+| The attribute | A user can change it |
+|---|---|
+| Is in the user profile, and `user` is among those who can edit it | Yes |
+| Is in the user profile, and `user` is not among them | No |
+| Is not in the user profile, and unmanaged attributes are `Enabled` | Yes |
+| Is not in the user profile, and unmanaged attributes are off or for administrators only | No |
+
+The admin console lets only `admin` edit a new attribute of the profile, unless that is changed.
+The check does not see how a value got into an attribute. A mapper of an identity provider or of a user federation writes what its source sends.
 
 ### Settings of a realm
 

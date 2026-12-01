@@ -58,6 +58,14 @@ public interface UserAttributeSource {
     Settings settings();
 
     /**
+     * Lists the attributes of the settings that a user may change on their own.
+     *
+     * @param settings the names of the attributes to check
+     * @return the names of such attributes, in order of name
+     */
+    List<String> editableByUsers(Settings settings);
+
+    /**
      * Lists the users of the realm that have a department.
      *
      * @param settings the names of the attributes to read
