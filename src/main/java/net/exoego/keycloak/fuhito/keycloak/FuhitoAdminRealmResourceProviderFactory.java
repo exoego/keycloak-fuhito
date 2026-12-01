@@ -26,10 +26,24 @@ public class FuhitoAdminRealmResourceProviderFactory implements AdminRealmResour
      */
     static final String CLEANUP_INTERVAL_OPTION = "change-log-cleanup-interval";
 
+    /**
+     * The option with the number of seconds that one statement of a request of the API may run.
+     */
+    static final String STATEMENT_TIMEOUT_OPTION = "statement-timeout";
+
+    // The transaction of a request of Keycloak times out after 300 seconds. A request with a longer statement fails
+    // at its end, so the limit stops no request that would succeed.
+    private static final int DEFAULT_STATEMENT_TIMEOUT_SECONDS = 300;
+
+    // PostgreSQL keeps the limit as a number of milliseconds in 32 bits.
+    private static final int MAX_STATEMENT_TIMEOUT_SECONDS = Integer.MAX_VALUE / 1000;
+
     // A realm keeps a propagated change for a number of days, so a run a day is enough.
     private static final int DEFAULT_CLEANUP_SECONDS = 86_400;
 
     private int cleanupSeconds = DEFAULT_CLEANUP_SECONDS;
+
+    private int statementTimeoutSeconds = DEFAULT_STATEMENT_TIMEOUT_SECONDS;
 
     /**
      * Creates the factory.
@@ -39,12 +53,18 @@ public class FuhitoAdminRealmResourceProviderFactory implements AdminRealmResour
 
     @Override
     public AdminRealmResourceProvider create(KeycloakSession session) {
-        return new FuhitoAdminRealmResourceProvider();
+        return new FuhitoAdminRealmResourceProvider(statementTimeoutSeconds);
     }
 
     @Override
     public void init(Config.Scope config) {
         cleanupSeconds = seconds(config, CLEANUP_INTERVAL_OPTION, DEFAULT_CLEANUP_SECONDS);
+        statementTimeoutSeconds = seconds(config, STATEMENT_TIMEOUT_OPTION, DEFAULT_STATEMENT_TIMEOUT_SECONDS);
+        if (statementTimeoutSeconds > MAX_STATEMENT_TIMEOUT_SECONDS) {
+            throw new IllegalArgumentException("The option " + STATEMENT_TIMEOUT_OPTION
+                    + " must be a number of seconds of " + MAX_STATEMENT_TIMEOUT_SECONDS + " or less, not "
+                    + statementTimeoutSeconds + ".");
+        }
     }
 
     private static int seconds(Config.Scope config, String option, int defaultSeconds) {
@@ -76,6 +96,14 @@ public class FuhitoAdminRealmResourceProviderFactory implements AdminRealmResour
                         + " that each realm keeps no longer. By default it runs once a day. The first run comes"
                         + " 15 minutes after the start, or after one interval when that is shorter.")
                 .defaultValue(DEFAULT_CLEANUP_SECONDS)
+                .add()
+                .property()
+                .name(STATEMENT_TIMEOUT_OPTION)
+                .type(ProviderConfigProperty.INTEGER_TYPE)
+                .helpText("The number of seconds that one statement of a request of the API may run. PostgreSQL"
+                        + " stops a statement that runs longer, and the request fails with 503. A shorter"
+                        + " statement_timeout of the database stays as it is.")
+                .defaultValue(DEFAULT_STATEMENT_TIMEOUT_SECONDS)
                 .add()
                 .build();
     }

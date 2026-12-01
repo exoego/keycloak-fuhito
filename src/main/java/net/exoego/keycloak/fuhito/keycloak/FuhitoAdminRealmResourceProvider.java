@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.jpa.LocalUsers;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
+import net.exoego.keycloak.fuhito.jpa.StatementTimeout;
 import net.exoego.keycloak.fuhito.rest.FuhitoResource;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
@@ -33,10 +34,15 @@ import org.keycloak.storage.ReadOnlyException;
  */
 public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvider {
 
+    private final int statementTimeoutSeconds;
+
     /**
      * Creates the provider.
+     *
+     * @param statementTimeoutSeconds the number of seconds that one statement of a request may run
      */
-    public FuhitoAdminRealmResourceProvider() {
+    public FuhitoAdminRealmResourceProvider(int statementTimeoutSeconds) {
+        this.statementTimeoutSeconds = statementTimeoutSeconds;
     }
 
     @Override
@@ -47,9 +53,10 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
     }
 
     // The request session knows the request. The other session does the reads and the writes.
-    private static FuhitoResource resource(KeycloakSession request, KeycloakSession session, RealmModel realm,
+    private FuhitoResource resource(KeycloakSession request, KeycloakSession session, RealmModel realm,
             AdminPermissionEvaluator auth, AdminEventBuilder adminEvent) {
         var entityManager = session.getProvider(JpaConnectionProvider.class).getEntityManager();
+        StatementTimeout.limit(entityManager, statementTimeoutSeconds);
         var organizations = new KeycloakOrganizations(session);
         // With a bad setting, the request context rejects every call before the rule is used.
         BusinessDay.Rule rule = RealmTime.UTC;

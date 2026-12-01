@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.jpa.JpaAttributeValues;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
+import net.exoego.keycloak.fuhito.jpa.StatementTimeout;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
@@ -33,11 +34,13 @@ class ArchitectureTest {
 
     // JPQL names entities and fields that the compiler and Hibernate know. Native SQL has no such check. Only the fill
     // and the clear of the values of an attribute need it, as JPQL cannot change a value inside JSON text. So does the
-    // lock of the cleanup of the change log, as JPA has no FOR KEY SHARE.
+    // lock of the cleanup of the change log, as JPA has no FOR KEY SHARE. So does the time limit of a statement, as a
+    // setting of PostgreSQL is no entity.
     @Test
     void noCodeUsesNativeSql() {
         noClasses().that().doNotHaveFullyQualifiedName(JpaAttributeValues.class.getName())
                 .and().doNotHaveFullyQualifiedName(RowLocks.class.getName())
+                .and().doNotHaveFullyQualifiedName(StatementTimeout.class.getName())
                 .should().callMethodWhere(describe("creates a native query",
                         call -> call.getTargetOwner().isAssignableTo(EntityManager.class)
                                 && call.getName().equals("createNativeQuery")))

@@ -932,6 +932,20 @@ This holds for every request of the API, reads included. It also holds while a w
 - Both errors have no values in `params`, as the client does the same for every cause. The log of PostgreSQL has the cause, because it logs each error with its statement by default.
 - The response has no `Retry-After`. The extension does not know when the request would succeed.
 - The transaction of the request rolls back, as for every other error.
+
+#### The time limit of a statement
+
+A statement that never ends holds a connection of the pool that Keycloak shares with every realm. So the extension sets a time limit for each request of the API.
+
+- The limit is for one statement, and not for the whole request. It is `statement_timeout` of PostgreSQL, set for the transaction of the request. An import in pieces sets it for each piece.
+- The limit is 300 seconds by default. The server option `spi-admin-realm-restapi-extension--fuhito--statement-timeout` sets the number of seconds. A value below 1 or above 2147483 fails the start of Keycloak.
+- The extension only makes the limit shorter. When the database, or the role of Keycloak, has a shorter `statement_timeout`, that one stays.
+- The limit also holds for the statements that Keycloak itself runs in the same transaction after the extension set it.
+- It does not hold outside the API. The token mapper, the event listeners, and the scheduled tasks run with the limit of the database.
+
+The default is the time after which the transaction of a request of Keycloak times out. A request with a longer statement fails at its end, so the default stops no request that would succeed. The time of a statement includes its wait for a lock, such as the wait of a write for an import that holds the lock of its realm alone. A shorter limit stops such a write with 503.
+
+An operator should give the role of Keycloak a shorter `statement_timeout`, which then holds for every statement of Keycloak too. `temp_file_limit` stops a statement that fills the disk before it runs out of time.
 - Keycloak logs nothing for an error response of the extension. So the extension writes one line at WARN to the log of Keycloak for each such failure, with no stack trace. The line names the method, the path, the status, the code, the SQL state, and the message of PostgreSQL.
 
 ```
