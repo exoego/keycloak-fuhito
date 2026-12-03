@@ -12,7 +12,6 @@ import java.util.concurrent.CompletableFuture;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.update;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
@@ -247,8 +246,9 @@ class WriteLocksIT {
         Api api = realm.api;
         String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
                 .asText();
-        String assignment = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
-                + unit + "\", \"validFrom\": \"2026-04-01\"}")).get("assignment").get("id").asText();
+        JsonNode staff = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
+                + unit + "\", \"validFrom\": \"2026-04-01\"}"));
+        String assignment = staff.get("assignment").get("id").asText();
         String line = "{\"assignmentId\": \"" + assignment + "\", \"managerUserId\": \"%s\", "
                 + "\"validFrom\": \"2026-04-01\"}";
         String one = line.formatted(realm.user("head"));
@@ -258,8 +258,8 @@ class WriteLocksIT {
                 () -> api.post("/reporting-lines", one), () -> api.post("/reporting-lines", other));
 
         assertEquals("reporting_line.solid_exists", Api.json(refused).get("error").asText());
-        assertEquals("1", sql("select count(*) from fuhito_reporting_line where assignment_id = '" + assignment
-                + "'"));
+        assertEquals(1, ok(api.get("/people/" + staff.get("employment").get("personId").asText()
+                + "/managers?asOf=2026-04-01")).size());
     }
 
     @Test
