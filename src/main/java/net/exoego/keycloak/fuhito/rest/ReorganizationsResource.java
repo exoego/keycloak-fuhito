@@ -69,8 +69,9 @@ public class ReorganizationsResource {
             Checks.required("body", body);
             List<ReorganizationRepresentation.Result> results = new ArrayList<>();
             // A second request that changes the same unit waits for the first one.
-            List<ReorganizationService.Result> applied = service.apply(body.effectiveDate(), body.steps(),
-                    ids -> context.lock(Map.of("org-units", ids)));
+            List<ReorganizationService.Result> applied = Calls.codeFree(context, null,
+                    () -> service.apply(body.effectiveDate(), body.steps(),
+                            ids -> context.lock(Map.of("org-units", ids))));
             ExternalIdLists ids = externalIds.lists(ExternalId.Kind.ORG_UNIT,
                     applied.stream().map(result -> result.unit().unit().id()).distinct().toList());
             String language = context.nameLanguage();

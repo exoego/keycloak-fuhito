@@ -109,7 +109,7 @@ public class OrgUnitsResource {
         return Calls.run(context, () -> {
             Calls.body(body);
             Checks.fixed("hierarchy", Hierarchy.DEFAULT_CODE, body.hierarchy());
-            var unit = represent(service.create(body.toNewOrgUnit()));
+            var unit = Calls.codeFree(context, body.code(), () -> represent(service.create(body.toNewOrgUnit())));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, unit.id(), path(unit.id()), unit);
             return Response.status(Response.Status.CREATED).entity(unit).build();
         });
@@ -152,8 +152,8 @@ public class OrgUnitsResource {
                     Checks.date("validFrom", body.validFrom()).toString(), body.hierarchy())),
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
-            return updated(path(id), service.changeDetails(id, body.toChange(), body.hierarchy(), body.source(),
-                    body.externalId()));
+            return Calls.codeFree(context, body.code(), () -> updated(path(id), service.changeDetails(id,
+                    body.toChange(), body.hierarchy(), body.source(), body.externalId())));
         });
     }
 
@@ -253,7 +253,7 @@ public class OrgUnitsResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.guarded(context, version, () -> version(id),
-                () -> updated(path(id) + "/end", service.removeEnd(id)));
+                () -> Calls.codeFree(context, null, () -> updated(path(id) + "/end", service.removeEnd(id))));
     }
 
     @GET

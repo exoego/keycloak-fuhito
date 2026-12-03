@@ -86,6 +86,33 @@ class CallsTest {
         assertEquals(Map.of("constraint", "UK_FUHITO_ORG_UNIT_CODE"), failed.body().params());
     }
 
+    @ParameterizedTest
+    @CsvSource({"y-hospital, org_unit.code_taken", ", write.aborted"})
+    void aCodeThatAnotherWriteStoredAtTheSameMomentFailsAsTheCheckDoes(String code, String error) {
+        RuntimeException broken = fromDatabase("ERROR: conflicting key value violates exclusion constraint "
+                + "\"ex_fuhito_org_unit_version_code\"", "23P01");
+
+        Failed failed = assertThrows(Failed.class, () -> Calls.run(CONTEXT, () -> Calls.codeFree(CONTEXT, code,
+                () -> {
+                    throw broken;
+                })));
+
+        assertEquals(409, failed.response.getStatus());
+        assertEquals(error, failed.body().error());
+        assertEquals(code == null ? Map.of() : Map.of("code", code), failed.body().params());
+    }
+
+    @Test
+    void anotherBrokenRuleOfAWriteOfOrgUnitsStaysAsItIs() {
+        RuntimeException broken = fromDatabase("ERROR: conflicting key value violates exclusion constraint "
+                + "\"ex_fuhito_org_unit_version_period\"", "23P01");
+
+        assertSame(broken, assertThrows(RuntimeException.class, () -> Calls.codeFree(CONTEXT, "a", () -> {
+            throw broken;
+        })));
+        assertEquals("done", Calls.codeFree(CONTEXT, "a", () -> "done"));
+    }
+
     // The check of the version comes first, also when a stopped statement led to the error.
     @Test
     void anotherWriteThatCameFirstStillFailsWithAVersionConflict() {
