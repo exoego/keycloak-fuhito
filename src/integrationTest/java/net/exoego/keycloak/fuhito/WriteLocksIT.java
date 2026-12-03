@@ -12,6 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.update;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
@@ -218,5 +219,64 @@ class WriteLocksIT {
                 first.get().body() + " " + second.get().body());
         HttpResponse<String> refused = first.get().statusCode() == 409 ? first.get() : second.get();
         assertEquals("org_unit.cycle", Api.json(refused).get("error").asText());
+    }
+
+    // The table can be read but not written. So without a lock, each create checks before the other one stores.
+    private static HttpResponse<String> refusedOfTwo(String table, Callable<HttpResponse<String>> one,
+            Callable<HttpResponse<String>> other) throws Exception {
+        CompletableFuture<HttpResponse<String>> first;
+        CompletableFuture<HttpResponse<String>> second;
+        try (Connection holder = KeycloakEnvironment.connection()) {
+            holder.setAutoCommit(false);
+            try (Statement lock = holder.createStatement()) {
+                lock.execute("lock table " + table + " in share mode");
+            }
+            first = waitingFor(holder, one);
+            second = waitingFor(waiterOf(holder), other);
+            holder.commit();
+        }
+        List<Integer> statuses = List.of(first.get().statusCode(), second.get().statusCode());
+        assertEquals(List.of(201, 409), statuses.stream().sorted().toList(),
+                first.get().body() + " " + second.get().body());
+        return first.get().statusCode() == 409 ? first.get() : second.get();
+    }
+
+    @Test
+    void twoSolidReportingLinesAtOnceStoreOne() throws Exception {
+        TestRealm realm = TestRealm.withEmployer("locks-lines");
+        Api api = realm.api;
+        String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
+                .asText();
+        String assignment = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
+                + unit + "\", \"validFrom\": \"2026-04-01\"}")).get("assignment").get("id").asText();
+        String line = "{\"assignmentId\": \"" + assignment + "\", \"managerUserId\": \"%s\", "
+                + "\"validFrom\": \"2026-04-01\"}";
+        String one = line.formatted(realm.user("head"));
+        String other = line.formatted(realm.user("deputy"));
+
+        HttpResponse<String> refused = refusedOfTwo("fuhito_reporting_line",
+                () -> api.post("/reporting-lines", one), () -> api.post("/reporting-lines", other));
+
+        assertEquals("reporting_line.solid_exists", Api.json(refused).get("error").asText());
+        assertEquals("1", sql("select count(*) from fuhito_reporting_line where assignment_id = '" + assignment
+                + "'"));
+    }
+
+    @Test
+    void twoEqualRolesOverAnOrgUnitAtOnceStoreOne() throws Exception {
+        TestRealm realm = TestRealm.withEmployer("locks-roles");
+        Api api = realm.api;
+        String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
+                .asText();
+        String employment = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
+                + unit + "\", \"validFrom\": \"2026-04-01\"}")).get("employment").get("id").asText();
+        realm.refItem("UNIT_ROLE", "approver", "承認者");
+        String role = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+                + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}";
+
+        HttpResponse<String> refused = refusedOfTwo("fuhito_unit_role",
+                () -> api.post("/unit-roles", role), () -> api.post("/unit-roles", role));
+
+        assertEquals("unit_role.overlap", Api.json(refused).get("error").asText());
     }
 }
