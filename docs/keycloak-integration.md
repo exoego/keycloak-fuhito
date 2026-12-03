@@ -50,8 +50,15 @@ When the database user may not create the extension, Keycloak still starts.
 The log has one error from Liquibase that says `permission denied to create extension "btree_gist"`.
 The constraints are then missing, and only the application checks the rules.
 
-To get the constraints, an administrator runs `CREATE EXTENSION btree_gist` in the database.
-The next start of Keycloak adds them.
+Install `btree_gist`. It is recommended for every PostgreSQL database.
+An administrator runs `CREATE EXTENSION btree_gist` in the database, and the next start of Keycloak adds the constraints.
+
+Without the constraints, one case is not covered.
+Two org units that get the same code at the same moment can both be stored, because a new code has no stored row to lock.
+For the other rules of the list, the application locks the stored row before it checks. See [Writes of two products at once](#writes-of-two-products-at-once).
+
+Add the extension before the realm has data.
+When rows already break a rule, the change set that adds the constraints fails, and Keycloak does not start.
 
 Other databases have only the checks of the application.
 
