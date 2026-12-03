@@ -221,14 +221,14 @@ class WriteLocksIT {
     }
 
     // The table can be read but not written. So without a lock, each create checks before the other one stores.
-    private static HttpResponse<String> refusedOfTwo(String table, Callable<HttpResponse<String>> one,
+    private static HttpResponse<String> refusedOfTwo(String lockOfTable, Callable<HttpResponse<String>> one,
             Callable<HttpResponse<String>> other) throws Exception {
         CompletableFuture<HttpResponse<String>> first;
         CompletableFuture<HttpResponse<String>> second;
         try (Connection holder = KeycloakEnvironment.connection()) {
             holder.setAutoCommit(false);
             try (Statement lock = holder.createStatement()) {
-                lock.execute("lock table " + table + " in share mode");
+                lock.execute(lockOfTable);
             }
             first = waitingFor(holder, one);
             second = waitingFor(waiterOf(holder), other);
@@ -254,7 +254,7 @@ class WriteLocksIT {
         String one = line.formatted(realm.user("head"));
         String other = line.formatted(realm.user("deputy"));
 
-        HttpResponse<String> refused = refusedOfTwo("fuhito_reporting_line",
+        HttpResponse<String> refused = refusedOfTwo("lock table fuhito_reporting_line in share mode",
                 () -> api.post("/reporting-lines", one), () -> api.post("/reporting-lines", other));
 
         assertEquals("reporting_line.solid_exists", Api.json(refused).get("error").asText());
@@ -274,7 +274,7 @@ class WriteLocksIT {
         String role = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
                 + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}";
 
-        HttpResponse<String> refused = refusedOfTwo("fuhito_unit_role",
+        HttpResponse<String> refused = refusedOfTwo("lock table fuhito_unit_role in share mode",
                 () -> api.post("/unit-roles", role), () -> api.post("/unit-roles", role));
 
         assertEquals("unit_role.overlap", Api.json(refused).get("error").asText());
