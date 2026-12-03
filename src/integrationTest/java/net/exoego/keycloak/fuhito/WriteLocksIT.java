@@ -219,4 +219,64 @@ class WriteLocksIT {
         HttpResponse<String> refused = first.get().statusCode() == 409 ? first.get() : second.get();
         assertEquals("org_unit.cycle", Api.json(refused).get("error").asText());
     }
+
+    // The table can be read but not written. So without a lock, each create checks before the other one stores.
+    private static HttpResponse<String> refusedOfTwo(String lockOfTable, Callable<HttpResponse<String>> one,
+            Callable<HttpResponse<String>> other) throws Exception {
+        CompletableFuture<HttpResponse<String>> first;
+        CompletableFuture<HttpResponse<String>> second;
+        try (Connection holder = KeycloakEnvironment.connection()) {
+            holder.setAutoCommit(false);
+            try (Statement lock = holder.createStatement()) {
+                lock.execute(lockOfTable);
+            }
+            first = waitingFor(holder, one);
+            second = waitingFor(waiterOf(holder), other);
+            holder.commit();
+        }
+        List<Integer> statuses = List.of(first.get().statusCode(), second.get().statusCode());
+        assertEquals(List.of(201, 409), statuses.stream().sorted().toList(),
+                first.get().body() + " " + second.get().body());
+        return first.get().statusCode() == 409 ? first.get() : second.get();
+    }
+
+    @Test
+    void twoSolidReportingLinesAtOnceStoreOne() throws Exception {
+        TestRealm realm = TestRealm.withEmployer("locks-lines");
+        Api api = realm.api;
+        String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
+                .asText();
+        JsonNode staff = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
+                + unit + "\", \"validFrom\": \"2026-04-01\"}"));
+        String assignment = staff.get("assignment").get("id").asText();
+        String line = "{\"assignmentId\": \"" + assignment + "\", \"managerUserId\": \"%s\", "
+                + "\"validFrom\": \"2026-04-01\"}";
+        String one = line.formatted(realm.user("head"));
+        String other = line.formatted(realm.user("deputy"));
+
+        HttpResponse<String> refused = refusedOfTwo("lock table fuhito_reporting_line in share mode",
+                () -> api.post("/reporting-lines", one), () -> api.post("/reporting-lines", other));
+
+        assertEquals("reporting_line.solid_exists", Api.json(refused).get("error").asText());
+        assertEquals(1, ok(api.get("/people/" + staff.get("employment").get("personId").asText()
+                + "/managers?asOf=2026-04-01")).size());
+    }
+
+    @Test
+    void twoEqualRolesOverAnOrgUnitAtOnceStoreOne() throws Exception {
+        TestRealm realm = TestRealm.withEmployer("locks-roles");
+        Api api = realm.api;
+        String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
+                .asText();
+        String employment = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
+                + unit + "\", \"validFrom\": \"2026-04-01\"}")).get("employment").get("id").asText();
+        realm.refItem("UNIT_ROLE", "approver", "承認者");
+        String role = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+                + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}";
+
+        HttpResponse<String> refused = refusedOfTwo("lock table fuhito_unit_role in share mode",
+                () -> api.post("/unit-roles", role), () -> api.post("/unit-roles", role));
+
+        assertEquals("unit_role.overlap", Api.json(refused).get("error").asText());
+    }
 }

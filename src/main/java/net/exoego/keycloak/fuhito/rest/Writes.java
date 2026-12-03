@@ -55,6 +55,14 @@ final class Writes {
         return resolved.person().id();
     }
 
+    // A create has no row of its own. So it locks the row that its rule is about, and a second create of the same
+    // parent reads what the first one stored.
+    static void lockParent(RequestContext context, String collection, String id) {
+        if (id != null) {
+            context.lock(Map.of(collection, List.of(id)));
+        }
+    }
+
     // With externalId, source names the system of that ID. Without it, source is the system that made the resource.
     static void requireSource(String stored, String source, String externalId) {
         if (externalId == null) {
