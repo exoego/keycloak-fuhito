@@ -48,6 +48,8 @@ final class Calls {
     private static final Pattern RULE = Pattern.compile("\\b(?:PK|UK|EX|FK|CK)_FUHITO_\\w+",
             Pattern.CASE_INSENSITIVE);
 
+    private static final String CODE_RULE = "EX_FUHITO_ORG_UNIT_VERSION_CODE";
+
     private Calls() {
     }
 
@@ -87,6 +89,32 @@ final class Calls {
                 throw e;
             }
             throw failure(context, FuhitoException.conflict(ruleCode, Map.of("constraint", rule.get())).causedBy(e));
+        }
+    }
+
+    /**
+     * Runs a write of org units inside {@link #run(RequestContext, Supplier)}. The write checks that a code is free
+     * before it stores it. So only another write at the same moment can break the rule of the database, and that
+     * fails as the check does.
+     *
+     * @param <T> the type of the result
+     * @param context the request
+     * @param code the code that the write stores, or null when the request does not name it
+     * @param write the write
+     * @return the result
+     * @throws FuhitoException with {@code org_unit.code_taken}, or with {@code write.aborted} when the code is null
+     */
+    static <T> T codeFree(RequestContext context, String code, Supplier<T> write) {
+        try {
+            T result = write.get();
+            context.flush();
+            return result;
+        } catch (RuntimeException e) {
+            if (brokenRule(e).filter(CODE_RULE::equals).isEmpty()) {
+                throw e;
+            }
+            throw (code == null ? FuhitoException.conflict("write.aborted", Map.of())
+                    : FuhitoException.conflict("org_unit.code_taken", Map.of("code", code))).causedBy(e);
         }
     }
 
