@@ -837,13 +837,21 @@
     </changeSet>
 
     <!-- The exclusion constraints below need btree_gist. A database user that may not create it keeps working.
-         The application checks the same rules, and these two change sets run again at the next start. -->
+         The application checks the same rules, and these two change sets run again at the next start. Rows that
+         break a rule make 0.1.0-no-overlap wait too, with a warning in the log. The later change sets that add a
+         constraint of it again wait until it is there. -->
     <changeSet id="0.1.0-btree-gist" author="keycloak-fuhito" dbms="postgresql" failOnError="false">
         <sql>CREATE EXTENSION IF NOT EXISTS btree_gist</sql>
     </changeSet>
     <changeSet id="0.1.0-no-overlap" author="keycloak-fuhito" dbms="postgresql">
         <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
+            <customPrecondition className="net.exoego.keycloak.fuhito.jpa.NoOverlappingRows">
+                <param name="constraints"
+                       value="EX_FUHITO_ORG_UNIT_VERSION_PERIOD EX_FUHITO_ORG_UNIT_VERSION_CODE
+                              EX_FUHITO_ORG_UNIT_LINK_PERIOD EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
+                              EX_FUHITO_ASSIGNMENT_PERIOD EX_FUHITO_ASSIGNMENT_PRIMARY
+                              EX_FUHITO_UNIT_ROLE_PERIOD"/>
+            </customPrecondition>
         </preConditions>
         <sql>
             ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD
@@ -1081,7 +1089,10 @@
     <!-- The same as 0.1.0-no-overlap, for the names of a reference item. Every period has one primary row. -->
     <changeSet id="0.1.0-ref-item-names-by-language-no-overlap" author="keycloak-fuhito" dbms="postgresql">
         <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
+            <customPrecondition className="net.exoego.keycloak.fuhito.jpa.NoOverlappingRows">
+                <param name="constraints"
+                       value="EX_FUHITO_REF_ITEM_NAME_PERIOD"/>
+            </customPrecondition>
         </preConditions>
         <sql>
             ALTER TABLE FUHITO_REF_ITEM_NAME ADD CONSTRAINT EX_FUHITO_REF_ITEM_NAME_PERIOD
@@ -1170,6 +1181,8 @@
     <changeSet id="0.1.0-employment-terms-period-index" author="keycloak-fuhito" dbms="postgresql">
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
+                WHERE conname = 'ex_fuhito_employment_terms_period'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE FUHITO_EMPLOYMENT_TERMS DROP CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD</sql>
         <sql>
@@ -1189,6 +1202,8 @@
     <changeSet id="0.1.0-org-unit-version-period-index" author="keycloak-fuhito" dbms="postgresql">
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
+                WHERE conname = 'ex_fuhito_org_unit_version_period'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE FUHITO_ORG_UNIT_VERSION DROP CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD</sql>
         <sql>
@@ -1205,6 +1220,8 @@
     <changeSet id="0.1.0-org-unit-link-period-index" author="keycloak-fuhito" dbms="postgresql">
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
+                WHERE conname = 'ex_fuhito_org_unit_link_period'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE FUHITO_ORG_UNIT_LINK DROP CONSTRAINT EX_FUHITO_ORG_UNIT_LINK_PERIOD</sql>
         <sql>
@@ -1341,6 +1358,8 @@
     <changeSet id="0.1.0-assignment-period-index" author="keycloak-fuhito" dbms="postgresql">
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
+                WHERE conname = 'ex_fuhito_assignment_period'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE FUHITO_ASSIGNMENT DROP CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD</sql>
         <sql>
@@ -1368,6 +1387,8 @@
     <changeSet id="0.1.0-unit-role-period-index" author="keycloak-fuhito" dbms="postgresql">
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
+                WHERE conname = 'ex_fuhito_unit_role_period'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE FUHITO_UNIT_ROLE DROP CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD</sql>
         <sql>
