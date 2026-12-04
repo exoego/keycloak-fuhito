@@ -41,6 +41,7 @@ On PostgreSQL the database checks it again with exclusion constraints.
 - One assignment has no two sets of details on the same date.
 - One employment has no two primary assignments on the same date.
 - No two org units have the same code on the same date.
+- One employment has no two equal roles over one org unit on the same date.
 - One reference item has no two sets of names on the same date.
 
 The constraints need the `btree_gist` extension, and the extension creates it when Keycloak starts.
@@ -58,7 +59,10 @@ Two org units that get the same code at the same moment can both be stored, beca
 For the other rules of the list, the application locks the stored row before it checks. See [Writes of two products at once](#writes-of-two-products-at-once).
 
 Add the extension before the realm has data.
-When rows already break a rule, the change set that adds the constraints fails, and Keycloak does not start.
+When rows already break a rule, Keycloak still starts, and the constraints of all rules but the last one stay missing.
+The log has one line at WARN for each broken rule. It names the constraint and up to 20 org units, employments, assignments, or reference items with their realm.
+Change them through the API. Every start of Keycloak tries again and writes the lines again, until no rows break a rule.
+The last rule, about the names of a reference item, does not wait for the others.
 
 Other databases have only the checks of the application.
 

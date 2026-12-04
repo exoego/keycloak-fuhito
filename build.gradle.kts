@@ -44,6 +44,7 @@ dependencies {
     compileOnly(libs.bundles.keycloak.provided)
     compileOnly(libs.microprofile.openapi)
     compileOnly(libs.osgi.versioning)
+    compileOnly(libs.liquibase.core)
     testImplementation(platform(libs.keycloak.parent))
     testImplementation(libs.bundles.keycloak.provided)
 }
