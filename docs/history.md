@@ -329,7 +329,8 @@ A planned transfer is often secret until a set day. That day is not the effectiv
 A change order has `announcedAt` and `announcedByUserId` for it. They are absent until someone records the announcement.
 
 - `POST /change-orders/{id}/announce` sets `announcedAt` to now and `announcedByUserId` to the caller.
-- No request can set them another way, and none can set a time in the future. A second call fails with `change_order.already_announced`.
+- No other write sets them or takes them back, and no request can set a time in the future. A second call fails with `change_order.already_announced`.
+- A restore is the one exception. It sets them as its export has them, as it sets `createdAt`. So a restore of an export from before the announcement takes the announcement back. A restore needs the role `fuhito-restore`, which `fuhito-manage` does not give. See "Export and restore" in [import.md](import.md).
 - It is a fact and not a planned date, on purpose. With a planned date, an announcement that was put off and not corrected would show the plan on the old date. With a fact, a step that someone forgot keeps the plan hidden. An application that announces on a set day calls the operation on that day.
 - The extension hides nothing with these fields. The callers of the API are trusted services, and the application that shows the data decides who may see what.
 

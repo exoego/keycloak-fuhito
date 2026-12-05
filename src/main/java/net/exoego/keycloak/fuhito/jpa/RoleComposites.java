@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.jpa;
 
 import java.util.List;
+import java.util.Map;
 
 import jakarta.persistence.EntityManager;
 
@@ -24,35 +25,36 @@ public final class RoleComposites {
     }
 
     /**
-     * Finds the pairs with a client role of one of the given names that the given chain does not explain.
+     * Finds the pairs with a client role of one of the given names that the extension did not set.
      *
      * @param em the entity manager of the transaction
-     * @param chain the names of the roles of the extension. Each one contains the next one
-     * @param clientAdmin the name of the client role of Keycloak that contains the first one
+     * @param contained the names of the roles of the extension, each with the names of the roles that it contains
+     * @param ofAdmins the names of the roles of the extension that the admin roles of Keycloak contain
+     * @param clientAdmin the name of the client role of Keycloak that contains those
      * @param masterRealmId the ID of the master realm
-     * @param masterAdmin the name of the realm role of the master realm that contains the first one
+     * @param masterAdmin the name of the realm role of the master realm that contains those
      * @return the other pairs
      */
-    public static List<Pair> others(EntityManager em, List<String> chain, String clientAdmin, String masterRealmId,
-            String masterAdmin) {
+    public static List<Pair> others(EntityManager em, Map<String, List<String>> contained, List<String> ofAdmins,
+            String clientAdmin, String masterRealmId, String masterAdmin) {
         return em.createQuery("""
                         select p.realmId, p.name, c.name, p.clientRole, p.clientId, c.clientId
                         from CompositeRoleEntity x join x.parentRole p join x.childRole c
                         where (c.clientRole = true and c.name in :names) or (p.clientRole = true and p.name in :names)
                         order by p.realmId, p.name, c.name""", Object[].class)
-                .setParameter("names", chain)
+                .setParameter("names", contained.keySet())
                 .getResultList()
                 .stream()
                 .filter(row -> {
                     String parent = (String) row[1];
                     String child = (String) row[2];
                     boolean sameClient = (boolean) row[3] && row[4].equals(row[5]);
-                    int at = chain.indexOf(child);
-                    boolean inChain = sameClient && at > 0 && chain.get(at - 1).equals(parent);
+                    boolean set = sameClient && contained.getOrDefault(parent, List.of()).contains(child);
                     boolean fromMaster = !(boolean) row[3] && masterRealmId.equals(row[0])
                             && masterAdmin.equals(parent);
-                    boolean fromAdmin = at == 0 && ((sameClient && clientAdmin.equals(parent)) || fromMaster);
-                    return !inChain && !fromAdmin;
+                    boolean fromAdmin = ofAdmins.contains(child)
+                            && ((sameClient && clientAdmin.equals(parent)) || fromMaster);
+                    return !set && !fromAdmin;
                 })
                 .map(row -> new Pair((String) row[0], (String) row[1], (String) row[2]))
                 .toList();

@@ -53,7 +53,10 @@ public class RestoreResource {
     @Operation(
             operationId = "restore",
             summary = "Loads an export into a realm that has no data of the extension, or in place of its data.",
-            description = "Every row keeps its ID, so products that stored IDs find the same resources. The rows are "
+            description = "It needs the role `fuhito-restore`. The role `fuhito-manage` is not enough, because a "
+                    + "restore can replace every row of the realm, and it sets what no other write sets, such as the "
+                    + "announcement of a change order. "
+                    + "Every row keeps its ID, so products that stored IDs find the same resources. The rows are "
                     + "written all or nothing. A row that is null, or a row with no value that its table needs, such "
                     + "as `attributes`, fails with 400 and `restore.bad_value`. So does a text longer than its column, "
                     + "or a value that breaks the rule of a write, such as a code, a name, or a text with spaces "
@@ -118,7 +121,7 @@ public class RestoreResource {
                             + "refused.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("replace") boolean replace) {
-        context.requireBulkWrite();
+        context.requireRestore();
         return Calls.run(context, "restore.conflict", () -> {
             Map<String, Integer> counts = service.restore(body, replace, context::requireManageOrganization);
             context.recordChange(replace ? Change.UPDATE : Change.CREATE, RESOURCE_TYPE, realmId, "fuhito/restore",

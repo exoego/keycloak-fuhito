@@ -455,7 +455,8 @@ public class PeopleResource {
             description = "These are the person record, the employments with their terms and assignments, the "
                     + "qualifications, and the reporting lines of the person as a report and as a manager. The "
                     + "change log keeps its entries about them, because they hold only IDs. This endpoint is for "
-                    + "a request to delete personal data.")
+                    + "a request to delete personal data. It needs the role `fuhito-erase`. The role `fuhito-manage` "
+                    + "is not enough, because nothing brings the data back.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "204", description = "The data was erased.")
     @BadRequest
@@ -468,7 +469,7 @@ public class PeopleResource {
                     description = "The version of the person that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
-        context.requireWrite();
+        context.requireErase();
         return Calls.guarded(context, version, () -> version(id), () -> data.ofPerson(id), () -> {
             data.erase(service.get(id).person().id());
             return Response.noContent().build();
