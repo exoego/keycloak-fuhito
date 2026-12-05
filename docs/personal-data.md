@@ -64,6 +64,7 @@ Masking removes what identifies the person directly, and keeps the structure of 
 Erasing removes the person record, and every row about the person.
 The change log keeps its entries about the person, because they hold only IDs. It gets one more entry that says who erased the data of which person ID.
 The realm also keeps the person ID and the time of the erase, and nothing else. A restore uses them to erase the person again.
+An erase needs the role `fuhito-erase`. The role `fuhito-manage` is not enough, because nothing brings erased data back. A mask needs only `fuhito-manage`, because a restore of an export from before the mask brings the data back.
 
 An export of the realm has the data of people as it is stored. An export taken before a mask or an erase still has what they removed. A restore of such an export erases those people again after the load, so erased data does not come back. A mask comes back as the export has it, because a masked person stays in use. A person masked after the export gets the data of the export back, and needs a mask again. Copies of the export file itself are not changed. Remove old export files that you no longer need.
 

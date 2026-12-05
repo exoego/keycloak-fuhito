@@ -62,6 +62,11 @@ final class KeycloakRequestContext implements RequestContext {
 
     private static final String LANGUAGE_ATTRIBUTE = "fuhito.language";
 
+    private static final String[] READ_PEOPLE = {FuhitoRoles.VIEW_PEOPLE, FuhitoRoles.MANAGE, FuhitoRoles.RESTORE,
+        FuhitoRoles.ERASE};
+
+    private static final String[] WRITE = {FuhitoRoles.MANAGE, FuhitoRoles.RESTORE};
+
     private static final Logger LOG = Logger.getLogger(KeycloakRequestContext.class);
 
     private static final Pattern OWS_AROUND = Pattern.compile("^[ \\t]+|[ \\t]+$");
@@ -91,13 +96,14 @@ final class KeycloakRequestContext implements RequestContext {
 
     @Override
     public void requireRead() {
-        requireRole(FuhitoRoles.VIEW_PEOPLE, FuhitoRoles.MANAGE);
+        requireRole(READ_PEOPLE);
         requireTimeSettings();
     }
 
     @Override
     public void requireReadStructure() {
-        requireRole(FuhitoRoles.VIEW_STRUCTURE, FuhitoRoles.VIEW_PEOPLE, FuhitoRoles.MANAGE);
+        requireRole(FuhitoRoles.VIEW_STRUCTURE, FuhitoRoles.VIEW_PEOPLE, FuhitoRoles.MANAGE, FuhitoRoles.RESTORE,
+                FuhitoRoles.ERASE);
         requireTimeSettings();
     }
 
@@ -111,7 +117,7 @@ final class KeycloakRequestContext implements RequestContext {
     @Override
     public OptionalInt structureDaysAhead() {
         String setting = realm.getAttribute(DAYS_AHEAD_ATTRIBUTE);
-        if (setting == null || auth.hasOneAdminRole(FuhitoRoles.VIEW_PEOPLE, FuhitoRoles.MANAGE)) {
+        if (setting == null || auth.hasOneAdminRole(READ_PEOPLE)) {
             return OptionalInt.empty();
         }
         int days;
@@ -146,24 +152,34 @@ final class KeycloakRequestContext implements RequestContext {
 
     @Override
     public void requireWrite() {
-        requireWrite(false);
+        requireWrite(false, WRITE);
     }
 
     @Override
     public void requireBulkWrite() {
-        requireWrite(true);
+        requireWrite(true, WRITE);
+    }
+
+    @Override
+    public void requireRestore() {
+        requireWrite(true, FuhitoRoles.RESTORE);
+    }
+
+    @Override
+    public void requireErase() {
+        requireWrite(false, FuhitoRoles.ERASE);
     }
 
     @Override
     public void requireWrite(BooleanSupplier changesOtherReads) {
-        requireRole(FuhitoRoles.MANAGE);
+        requireRole(WRITE);
         requireTimeSettings();
-        requireWrite(stoppable(changesOtherReads::getAsBoolean));
+        requireWrite(stoppable(changesOtherReads::getAsBoolean), WRITE);
     }
 
     @Override
     public String requireWriteOfUser(Supplier<String> userId) {
-        requireRole(FuhitoRoles.MANAGE);
+        requireRole(WRITE);
         requireTimeSettings();
         String id = stoppable(() -> {
             String found = userId.get();
@@ -178,8 +194,8 @@ final class KeycloakRequestContext implements RequestContext {
         return id;
     }
 
-    private void requireWrite(boolean alone) {
-        requireRole(FuhitoRoles.MANAGE);
+    private void requireWrite(boolean alone, String... roles) {
+        requireRole(roles);
         requireTimeSettings();
         lockForWrite(alone);
     }

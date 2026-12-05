@@ -151,7 +151,8 @@ public class UsersResource {
             description = "These are the employments with their terms and assignments, the qualifications, and the "
                     + "reporting lines of the user as a report and as a manager. The change log keeps its entries "
                     + "about them, because they hold only IDs. Removal of a user from Keycloak does not do this. "
-                    + "This endpoint is for a request to delete personal data.")
+                    + "This endpoint is for a request to delete personal data. It needs the role `fuhito-erase`. "
+                    + "The role `fuhito-manage` is not enough, because nothing brings the data back.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "204", description = "The data was erased.")
     @BadRequest
@@ -160,7 +161,7 @@ public class UsersResource {
     public Response erase(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId) {
-        context.requireWrite();
+        context.requireErase();
         return Calls.run(context, () -> {
             context.lock(data.ofUser(userId));
             requireKnown(userId);

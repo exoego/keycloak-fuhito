@@ -37,12 +37,14 @@ class RoleCompositesIT {
             String management = realm.clients().findByClientId("realm-management").getFirst().getId();
             RoleRepresentation manage = realm.clients().get(management).roles().get("fuhito-manage")
                     .toRepresentation();
+            RoleRepresentation erase = realm.clients().get(management).roles().get("fuhito-erase")
+                    .toRepresentation();
             RoleRepresentation helper = new RoleRepresentation();
             helper.setName("helper");
             realm.roles().create(helper);
 
-            // An administrator who may change roles makes a role of the realm contain the role of the extension.
-            realm.roles().get("helper").addComposites(List.of(manage));
+            // An administrator who may change roles makes a role of the realm contain roles of the extension.
+            realm.roles().get("helper").addComposites(List.of(manage, erase));
 
             // The roles that the extension made at the start and for the new realm give no warning.
             assertEquals(List.of(), warnings(keycloak));
@@ -52,7 +54,8 @@ class RoleCompositesIT {
         try (KeycloakContainer keycloak = KeycloakEnvironment.keycloakOn(DATABASE)) {
             keycloak.start();
 
-            assertEquals(List.of("the role helper contains the role fuhito-manage."), warnings(keycloak));
+            assertEquals(List.of("the role helper contains the role fuhito-erase.",
+                    "the role helper contains the role fuhito-manage."), warnings(keycloak));
             Coverage.save(keycloak);
         }
     }

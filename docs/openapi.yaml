@@ -4740,7 +4740,8 @@ info:
     `externalReference`, fails with `invalid.too_long`, which names the field and the `max`.
 
     A read of the org structure needs the role `fuhito-view-structure`. Every other read needs
-    `fuhito-view-people`. A write needs `fuhito-manage`. The roles are in the client
+    `fuhito-view-people`. A write needs `fuhito-manage`. A restore needs `fuhito-restore`,
+    and an erase of the data of a person needs `fuhito-erase`. The roles are in the client
     `realm-management` of the realm.
 
     A write belongs to a change order when its request has the query parameter `changeOrder`.
@@ -5908,8 +5909,10 @@ paths:
     post:
       summary: Records that a change order was announced.
       description: "It sets `announcedAt` to now and `announcedByUserId` to the caller.\
-        \ It cannot be taken back, and no request can set a time in the future. An\
-        \ application that announces on a set day calls this on that day."
+        \ No other write sets them or takes them back. Only a restore sets them, as\
+        \ its export has them, and it needs the role `fuhito-restore`. No request\
+        \ can set a time in the future. An application that announces on a set day\
+        \ calls this on that day."
       operationId: announceChangeOrder
       tags:
       - change-orders
@@ -9117,7 +9120,8 @@ paths:
         \ and assignments, the qualifications, and the reporting lines of the person\
         \ as a report and as a manager. The change log keeps its entries about them,\
         \ because they hold only IDs. This endpoint is for a request to delete personal\
-        \ data."
+        \ data. It needs the role `fuhito-erase`. The role `fuhito-manage` is not\
+        \ enough, because nothing brings the data back."
       operationId: erasePersonData
       tags:
       - people
@@ -10406,61 +10410,63 @@ paths:
     post:
       summary: "Loads an export into a realm that has no data of the extension, or\
         \ in place of its data."
-      description: "Every row keeps its ID, so products that stored IDs find the same\
-        \ resources. The rows are written all or nothing. A row that is null, or a\
-        \ row with no value that its table needs, such as `attributes`, fails with\
-        \ 400 and `restore.bad_value`. So does a text longer than its column, or a\
-        \ value that breaks the rule of a write, such as a code, a name, or a text\
-        \ with spaces around it. So does a value that a write would store in another\
-        \ form, such as the language tag `JA` for `ja`, because a restore stores each\
-        \ value as it is. So does a time in another form than an export gives, such\
-        \ as a time with an offset in place of `Z`. So does a time in the future,\
-        \ because each time is of something that happened. So does an ID in another\
-        \ form than the text of a UUID in lower case, as the extension makes every\
-        \ ID. So does a `validTo` that is not after the `validFrom` of its row, as\
-        \ in a write. So does an unknown choice, such as the `status` of terms, or\
-        \ names that break a rule of a write, such as a `primaryLanguage` that is\
-        \ not a key of `names`, or attributes of more than 64 KiB. So do attributes\
-        \ that break a rule of a write against the definitions of the export, in any\
-        \ row or version. These are a name with no definition, a value of another\
-        \ type such as `1e400` for `NUMBER`, a list for a definition with no `multiple`\
-        \ or a single value for one with it, a code that names no reference item of\
-        \ the export of the kind of the definition, and a missing value that the definition\
-        \ requires. Then `field` names the attribute, such as `attributes.beds`. So\
-        \ does a name with null in `attributes` that has a definition, with no `rule`,\
-        \ because a write stores the attributes without it. So does a `version` outside\
-        \ 1 to 9007199254740991, which leaves a write room to count it up. So does\
-        \ a row that names a reference item of another kind, such as a unit role as\
-        \ the grade of terms, or that breaks a rule between rows of a write, such\
-        \ as a row of an assignment that is not inside its employment, a unit that\
-        \ other units follow and that has no end, or a manager who is the person.\
-        \ Then `rule` names the error of the write for the rule, such as `assignment.outside_employment`\
-        \ or `attribute.unknown`, when the write has one. An empty text, a text of\
-        \ only spaces, or an empty array in a row fails with 400 and `invalid.blank`,\
-        \ as in a write. A text with NUL (U+0000) or half of a surrogate pair fails\
-        \ with 400 and `invalid.character`, as in a write. The error names the list,\
-        \ the `id` of the row, and the field. A document that gives one key twice\
-        \ in one object fails with 400 and `invalid.duplicate_key`, as in a write.\
-        \ A key that the document does not have fails with 400 and `invalid.unknown_key`,\
-        \ as in a write. A value of another JSON type than its field fails with 400\
-        \ and `invalid.type`, as in a write, such as `\"true\"` or `null` for `active`.\
-        \ A whole number outside the range of its field fails with 400 and `invalid.out_of_range`,\
-        \ as in a write, such as `2147483648` for `displayOrder`. A number whose exponent\
-        \ is too large or too small to read fails with 400 and `invalid.number`, as\
-        \ in a write. These errors name the key with its path in the document, such\
-        \ as `orgUnits[0].versions[0].names.ja`. They have no list and no `id`, because\
-        \ the document is not read yet. A row may have an empty list of its own rows,\
-        \ such as `parents`. Two rows with the same ID or the same unique key, such\
-        \ as the `code` of a hierarchy, the `number` of a change order, or the user\
-        \ of a person, fail with 400 and `restore.duplicate`. Two rows that must not\
-        \ be valid on the same date, such as two versions of one org unit, fail with\
-        \ 400 and `restore.overlap`. These errors also name the `other` row. A row\
-        \ that breaks a rule of the database that the restore did not find, for example\
-        \ because another write stored the same row at the same time, fails with 409\
-        \ and `restore.conflict`, with the name of the rule in `constraint`. A username\
-        \ of a person or of a change order must name a user of this realm. An org\
-        \ unit names its Keycloak organization by alias, and the restore asks for\
-        \ the permission to manage it."
+      description: "It needs the role `fuhito-restore`. The role `fuhito-manage` is\
+        \ not enough, because a restore can replace every row of the realm, and it\
+        \ sets what no other write sets, such as the announcement of a change order.\
+        \ Every row keeps its ID, so products that stored IDs find the same resources.\
+        \ The rows are written all or nothing. A row that is null, or a row with no\
+        \ value that its table needs, such as `attributes`, fails with 400 and `restore.bad_value`.\
+        \ So does a text longer than its column, or a value that breaks the rule of\
+        \ a write, such as a code, a name, or a text with spaces around it. So does\
+        \ a value that a write would store in another form, such as the language tag\
+        \ `JA` for `ja`, because a restore stores each value as it is. So does a time\
+        \ in another form than an export gives, such as a time with an offset in place\
+        \ of `Z`. So does a time in the future, because each time is of something\
+        \ that happened. So does an ID in another form than the text of a UUID in\
+        \ lower case, as the extension makes every ID. So does a `validTo` that is\
+        \ not after the `validFrom` of its row, as in a write. So does an unknown\
+        \ choice, such as the `status` of terms, or names that break a rule of a write,\
+        \ such as a `primaryLanguage` that is not a key of `names`, or attributes\
+        \ of more than 64 KiB. So do attributes that break a rule of a write against\
+        \ the definitions of the export, in any row or version. These are a name with\
+        \ no definition, a value of another type such as `1e400` for `NUMBER`, a list\
+        \ for a definition with no `multiple` or a single value for one with it, a\
+        \ code that names no reference item of the export of the kind of the definition,\
+        \ and a missing value that the definition requires. Then `field` names the\
+        \ attribute, such as `attributes.beds`. So does a name with null in `attributes`\
+        \ that has a definition, with no `rule`, because a write stores the attributes\
+        \ without it. So does a `version` outside 1 to 9007199254740991, which leaves\
+        \ a write room to count it up. So does a row that names a reference item of\
+        \ another kind, such as a unit role as the grade of terms, or that breaks\
+        \ a rule between rows of a write, such as a row of an assignment that is not\
+        \ inside its employment, a unit that other units follow and that has no end,\
+        \ or a manager who is the person. Then `rule` names the error of the write\
+        \ for the rule, such as `assignment.outside_employment` or `attribute.unknown`,\
+        \ when the write has one. An empty text, a text of only spaces, or an empty\
+        \ array in a row fails with 400 and `invalid.blank`, as in a write. A text\
+        \ with NUL (U+0000) or half of a surrogate pair fails with 400 and `invalid.character`,\
+        \ as in a write. The error names the list, the `id` of the row, and the field.\
+        \ A document that gives one key twice in one object fails with 400 and `invalid.duplicate_key`,\
+        \ as in a write. A key that the document does not have fails with 400 and\
+        \ `invalid.unknown_key`, as in a write. A value of another JSON type than\
+        \ its field fails with 400 and `invalid.type`, as in a write, such as `\"\
+        true\"` or `null` for `active`. A whole number outside the range of its field\
+        \ fails with 400 and `invalid.out_of_range`, as in a write, such as `2147483648`\
+        \ for `displayOrder`. A number whose exponent is too large or too small to\
+        \ read fails with 400 and `invalid.number`, as in a write. These errors name\
+        \ the key with its path in the document, such as `orgUnits[0].versions[0].names.ja`.\
+        \ They have no list and no `id`, because the document is not read yet. A row\
+        \ may have an empty list of its own rows, such as `parents`. Two rows with\
+        \ the same ID or the same unique key, such as the `code` of a hierarchy, the\
+        \ `number` of a change order, or the user of a person, fail with 400 and `restore.duplicate`.\
+        \ Two rows that must not be valid on the same date, such as two versions of\
+        \ one org unit, fail with 400 and `restore.overlap`. These errors also name\
+        \ the `other` row. A row that breaks a rule of the database that the restore\
+        \ did not find, for example because another write stored the same row at the\
+        \ same time, fails with 409 and `restore.conflict`, with the name of the rule\
+        \ in `constraint`. A username of a person or of a change order must name a\
+        \ user of this realm. An org unit names its Keycloak organization by alias,\
+        \ and the restore asks for the permission to manage it."
       operationId: restore
       tags:
       - bulk
@@ -10849,7 +10855,9 @@ paths:
         \ qualifications, and the reporting lines of the user as a report and as a\
         \ manager. The change log keeps its entries about them, because they hold\
         \ only IDs. Removal of a user from Keycloak does not do this. This endpoint\
-        \ is for a request to delete personal data."
+        \ is for a request to delete personal data. It needs the role `fuhito-erase`.\
+        \ The role `fuhito-manage` is not enough, because nothing brings the data\
+        \ back."
       operationId: eraseUserData
       tags:
       - users

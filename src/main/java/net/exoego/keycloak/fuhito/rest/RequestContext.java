@@ -52,6 +52,19 @@ public interface RequestContext {
     void requireBulkWrite();
 
     /**
+     * Requires the permission to restore an export, and otherwise the same as {@link #requireBulkWrite()}. The
+     * permission to change organization data is not enough, because a restore can replace every row of the realm.
+     */
+    void requireRestore();
+
+    /**
+     * Requires the permission to erase the data of a person, and otherwise the same as {@link #requireWrite()}. The
+     * permission to change organization data is not enough and is not needed, because nothing brings erased data
+     * back.
+     */
+    void requireErase();
+
+    /**
      * Requires the same as {@link #requireWrite()} for a write that can change the reads of other resources, such as
      * a new work location of an org unit. Such a write holds the lock of its realm alone, as
      * {@link #requireBulkWrite()} does. So no other write of the realm changes what it compares while it finds the

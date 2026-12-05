@@ -1,6 +1,10 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.jpa.RoleComposites;
@@ -30,11 +34,39 @@ public final class FuhitoRoles {
     public static final String VIEW_PEOPLE = "fuhito-view-people";
 
     /**
-     * Writes.
+     * Writes, but restores nothing and erases nothing.
      */
     public static final String MANAGE = "fuhito-manage";
 
+    /**
+     * Restores an export. A restore can replace every row of the realm, and it sets what no other write sets.
+     */
+    public static final String RESTORE = "fuhito-restore";
+
+    /**
+     * Erases the data of a person. Nothing brings it back.
+     */
+    public static final String ERASE = "fuhito-erase";
+
+    // Each role comes after the roles that it contains.
+    private static final List<Definition> ROLES = List.of(
+            new Definition(VIEW_STRUCTURE, "Read the org structure of fuhito.", List.of()),
+            new Definition(VIEW_PEOPLE, "Read the org structure and the data of people in fuhito.",
+                    List.of(VIEW_STRUCTURE)),
+            new Definition(MANAGE, "Read and write everything in fuhito, but restore and erase nothing.",
+                    List.of(VIEW_PEOPLE)),
+            new Definition(RESTORE, "Restore an export into fuhito, and read and write everything but an erase.",
+                    List.of(MANAGE)),
+            new Definition(ERASE, "Erase the data of a person in fuhito for good, and read everything.",
+                    List.of(VIEW_PEOPLE)));
+
+    // The admin roles of Keycloak contain these, and so all the roles.
+    private static final List<String> OF_ADMINS = List.of(MANAGE, RESTORE, ERASE);
+
     private static final Logger LOG = Logger.getLogger(FuhitoRoles.class);
+
+    private record Definition(String name, String description, List<String> contains) {
+    }
 
     private FuhitoRoles() {
     }
@@ -49,18 +81,18 @@ public final class FuhitoRoles {
     public static void addTo(RealmModel realm) {
         ClientModel management = realm.getClientByClientId(Constants.REALM_MANAGEMENT_CLIENT_ID);
         if (management != null) {
-            RoleModel manage = addTo(management);
+            List<RoleModel> ofAdmins = addTo(management);
             RoleModel realmAdmin = management.getRole(AdminRoles.REALM_ADMIN);
             if (realmAdmin != null) {
-                contain(realmAdmin, manage);
+                contain(realmAdmin, ofAdmins);
             }
         }
         ClientModel master = realm.getMasterAdminClient();
         if (master != null) {
-            RoleModel manage = addTo(master);
+            List<RoleModel> ofAdmins = addTo(master);
             RoleModel admin = master.getRealm().getRole(AdminRoles.ADMIN);
             if (admin != null) {
-                contain(admin, manage);
+                contain(admin, ofAdmins);
             }
         }
     }
@@ -75,20 +107,23 @@ public final class FuhitoRoles {
      */
     static void warnOfOtherComposites(KeycloakSession session, EntityManager em) {
         RealmModel master = session.realms().getRealmByName(Config.getAdminRealm());
-        RoleComposites.others(em, List.of(MANAGE, VIEW_PEOPLE, VIEW_STRUCTURE), AdminRoles.REALM_ADMIN,
+        Map<String, List<String>> contained = ROLES.stream()
+                .collect(Collectors.toMap(Definition::name, Definition::contains));
+        RoleComposites.others(em, contained, OF_ADMINS, AdminRoles.REALM_ADMIN,
                         master == null ? "" : master.getId(), AdminRoles.ADMIN)
                 .forEach(pair -> LOG.warnf("In the realm with the ID %s, the role %s contains the role %s. The "
                         + "extension did not set that. Each holder of %s gets what %s gives.", pair.realmId(),
                         pair.parent(), pair.child(), pair.parent(), pair.child()));
     }
 
-    private static RoleModel addTo(ClientModel client) {
-        RoleModel structure = role(client, VIEW_STRUCTURE, "Read the org structure of fuhito.");
-        RoleModel people = role(client, VIEW_PEOPLE, "Read the org structure and the data of people in fuhito.");
-        RoleModel manage = role(client, MANAGE, "Read and write everything in fuhito.");
-        contain(people, structure);
-        contain(manage, people);
-        return manage;
+    private static List<RoleModel> addTo(ClientModel client) {
+        Map<String, RoleModel> roles = new HashMap<>();
+        for (Definition definition : ROLES) {
+            RoleModel role = role(client, definition.name(), definition.description());
+            contain(role, definition.contains().stream().map(roles::get).toList());
+            roles.put(definition.name(), role);
+        }
+        return OF_ADMINS.stream().map(roles::get).toList();
     }
 
     private static RoleModel role(ClientModel client, String name, String description) {
@@ -100,9 +135,8 @@ public final class FuhitoRoles {
         return role;
     }
 
-    private static void contain(RoleModel parent, RoleModel child) {
-        if (parent.getCompositesStream().noneMatch(role -> role.getId().equals(child.getId()))) {
-            parent.addCompositeRole(child);
-        }
+    private static void contain(RoleModel parent, List<RoleModel> children) {
+        Set<String> contained = parent.getCompositesStream().map(RoleModel::getId).collect(Collectors.toSet());
+        children.stream().filter(child -> !contained.contains(child.getId())).forEach(parent::addCompositeRole);
     }
 }

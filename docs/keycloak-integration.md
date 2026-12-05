@@ -154,6 +154,7 @@ See [personal-data.md](personal-data.md) for what it clears, what it keeps, and 
 `DELETE /people/{id}/data` erases everything about one person for good.
 `DELETE /users/{userId}/data` does the same for the person of a user.
 It is the only way to erase. Applications that refer to a record by ID find nothing afterwards, so prefer masking when the records must stay.
+An erase needs the role `fuhito-erase`, which `fuhito-manage` does not give. See "Roles" below.
 
 It removes the employments with their terms and assignments, the qualifications, and the reporting lines of the user as a report and as a manager.
 The change log keeps its entries about them, because they hold only IDs.
@@ -237,24 +238,31 @@ The caller needs an access token for the admin API, the same as for the other ad
 
 ### Roles
 
-The extension adds three roles to the client `realm-management` of every realm. Keycloak keeps its own admin roles there, such as `manage-users` and `manage-organizations`.
+The extension adds five roles to the client `realm-management` of every realm. Keycloak keeps its own admin roles there, such as `manage-users` and `manage-organizations`.
 
 | Role | What it gives | Contains |
 |---|---|---|
 | `fuhito-view-structure` | Reads of the org structure | |
 | `fuhito-view-people` | Every read, the data of people included | `fuhito-view-structure` |
-| `fuhito-manage` | Every read and every write | `fuhito-view-people` |
+| `fuhito-manage` | Every read, and every write but a restore and an erase | `fuhito-view-people` |
+| `fuhito-restore` | `POST /restore`, and what `fuhito-manage` gives | `fuhito-manage` |
+| `fuhito-erase` | `DELETE /people/{id}/data` and `DELETE /users/{userId}/data`, and every read | `fuhito-view-people` |
 
 - Give a role to the service account of each application that calls the API. An application that only draws the tree gets `fuhito-view-structure`, and learns no grade, no status, and no staff number.
 - The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API by themselves. But some of them let their holder get it.
     - A holder of `manage-users` can give a role of the extension to itself or to any user, directly or through a group. Keycloak guards only its own admin roles against that. Such a holder can also set the password of a user who has the role, and log in as that user.
-    - A holder of `manage-clients` or of `manage-realm` can make another role contain a role of the extension, and can change or remove the three roles.
-    - So give `manage-users`, `manage-clients`, and `manage-realm` only to someone who may also have `fuhito-manage`.
+    - A holder of `manage-clients` or of `manage-realm` can make another role contain a role of the extension, and can change or remove the roles of the extension.
+    - So give `manage-users`, `manage-clients`, and `manage-realm` only to someone who may also have every role of the extension.
 - At its start, the extension looks at the roles that contain a role of the extension, and at the roles that these contain. For each pair that it did not set itself, it writes a warning to the log of Keycloak, with the ID of the realm and the names of the two roles. It refuses nothing, and it does not look again until the next start.
 - A write of the extension changes no user, group, role mapping, or organization of Keycloak. The one exception is a mask with `clearKeycloakName=true`, see "Data of Keycloak" below. So an application that writes the org structure needs no power over the users of Keycloak.
 - Applications decide what a user may do from the assignments in tokens and from the reads of the API. So a holder of `fuhito-manage` decides what these applications allow. Give the role only to the administrators and to the service accounts that write the data of record.
-- `realm-admin` contains `fuhito-manage`, so an administrator of the realm may do everything.
-- The master realm has a client `{realm}-realm` for each realm. It gets the same three roles, and the role `admin` of the master realm contains its `fuhito-manage`. An administrator in the master realm checks those the same way as the admin roles of Keycloak.
+- A restore and an erase each need a role of their own, and `fuhito-manage` gives neither.
+    - A restore can replace every row of the realm. It also sets what no other write sets, such as the version of a resource, the time of a mask, and the announcement of a change order.
+    - Nothing brings erased data back, not even a restore of an older export.
+    - So give `fuhito-restore` and `fuhito-erase` to the people and the tools that restore or erase, and not to an application that only writes the data of record.
+    - `fuhito-erase` does not contain `fuhito-manage`. So a tool for requests to delete personal data reads and erases, and does no other write. A mask needs `fuhito-manage`.
+- `realm-admin` contains `fuhito-manage`, `fuhito-restore`, and `fuhito-erase`, so an administrator of the realm may do everything.
+- The master realm has a client `{realm}-realm` for each realm. It gets the same five roles, and the role `admin` of the master realm contains its `fuhito-manage`, `fuhito-restore`, and `fuhito-erase`. An administrator in the master realm checks those the same way as the admin roles of Keycloak.
 - The extension adds the roles to every realm when the server starts, and to a new realm when it is created.
 - The roles have the prefix `fuhito-`, so that no role that Keycloak adds later has the same name.
 - Fine-grained admin permissions do not apply to the data of the extension. They still apply to the data of Keycloak below.
@@ -589,7 +597,7 @@ The database applies the filters, the order, and the page.
 | `/people/{id}/assignments` | Where a person works on a date |
 | `/people/{id}/history` | Every employment and assignment of a person |
 | `/people/{id}/mask` | Clears what identifies a person who left, and keeps the records |
-| `/people/{id}/data` | Erases everything about one person, for a request to delete personal data |
+| `/people/{id}/data` | Erases everything about one person, for a request to delete personal data. It needs `fuhito-erase` |
 | `/qualifications` | Licenses and certificates of users. The list finds them by kind and date |
 | `/reporting-lines` | Links from an assignment to a manager |
 | `/unit-roles` | Roles of employments over org units that are not membership. The list has the roles of a date across the realm, by role and org unit |
@@ -597,7 +605,7 @@ The database applies the filters, the order, and the page.
 | `/people/{id}/unit-roles` | The roles over org units of a person on a date |
 | `/attribute-definitions` | The names and types of the free attributes of each kind of resource |
 | `/ref-kinds` | The kinds of reference data, the fixed ones and the ones that the realm added |
-| `/export`, `/restore` | Every stored row of the realm in pages, and the load of such an export into an empty realm |
+| `/export`, `/restore` | Every stored row of the realm in pages, and the load of such an export into an empty realm. The load needs `fuhito-restore` |
 | `/external-ids` | The IDs that systems have for a resource, and the read that finds a resource by one |
 | `/people/{id}/managers` | The managers of a person on a date |
 | `/people/{id}/reports` | The direct reports of a person on a date |

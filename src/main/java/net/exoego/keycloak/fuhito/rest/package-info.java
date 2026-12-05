@@ -136,7 +136,8 @@
                         `externalReference`, fails with `invalid.too_long`, which names the field and the `max`.
 
                         A read of the org structure needs the role `fuhito-view-structure`. Every other read needs
-                        `fuhito-view-people`. A write needs `fuhito-manage`. The roles are in the client
+                        `fuhito-view-people`. A write needs `fuhito-manage`. A restore needs `fuhito-restore`,
+                        and an erase of the data of a person needs `fuhito-erase`. The roles are in the client
                         `realm-management` of the realm.
 
                         A write belongs to a change order when its request has the query parameter `changeOrder`.

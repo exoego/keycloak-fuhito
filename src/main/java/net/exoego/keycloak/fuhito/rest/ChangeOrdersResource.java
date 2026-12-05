@@ -218,9 +218,10 @@ public class ChangeOrdersResource {
     @Operation(
             operationId = "announceChangeOrder",
             summary = "Records that a change order was announced.",
-            description = "It sets `announcedAt` to now and `announcedByUserId` to the caller. It cannot be taken "
-                    + "back, and no request can set a time in the future. An application that announces on a set "
-                    + "day calls this on that day.")
+            description = "It sets `announcedAt` to now and `announcedByUserId` to the caller. No other write sets "
+                    + "them or takes them back. Only a restore sets them, as its export has them, and it needs the "
+                    + "role `fuhito-restore`. No request can set a time in the future. An application that "
+                    + "announces on a set day calls this on that day.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The changed order.")
     @BadRequest
