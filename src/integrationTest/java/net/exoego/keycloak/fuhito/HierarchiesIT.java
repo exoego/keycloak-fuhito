@@ -1,14 +1,23 @@
 package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HierarchiesIT {
 
@@ -39,10 +48,38 @@ class HierarchiesIT {
         String realmId = fresh.id();
 
         // No call of the extension came yet.
-        assertEquals(realmId, KeycloakEnvironment.sql("select id from fuhito_hierarchy where realm_id = '" + realmId
-                + "' and code = 'default'"));
-        assertEquals(realmId, Api.json(fresh.api.get("/hierarchies")).get(0).get("id").asText());
+        String id;
+        try (Connection connection = KeycloakEnvironment.connection();
+                PreparedStatement stored = connection.prepareStatement(
+                        "select id from fuhito_hierarchy where realm_id = ? and code = 'default'")) {
+            stored.setString(1, realmId);
+            try (ResultSet rows = stored.executeQuery()) {
+                assertTrue(rows.next());
+                id = rows.getString(1);
+            }
+        }
+        assertEquals(id, UUID.fromString(id).toString());
+        assertNotEquals(realmId, id);
+        assertEquals(id, Api.json(fresh.api.get("/hierarchies")).get(0).get("id").asText());
         assertEquals(1, fresh.api.count("/hierarchies/count"));
+    }
+
+    // Keycloak lets an administrator choose the ID of a realm. The default hierarchy once had that ID. Then "count"
+    // was the path of the count, and "a__b" ended the pages of the export, as a cursor joins its parts with "__".
+    @ParameterizedTest
+    @ValueSource(strings = {"count", "a__b"})
+    void theDefaultHierarchyDoesNotHaveTheIdOfItsRealm(String realmId) throws Exception {
+        TestRealm chosen = TestRealm.withId("hierarchies-chosen-id", realmId);
+        assertEquals(realmId, chosen.id());
+        created(chosen.api.post("/hierarchies", "{\"code\": \"matrix\", \"name\": \"x\"}"));
+
+        String id = Api.json(chosen.api.get("/hierarchies")).get(0).get("id").asText();
+
+        assertNotEquals(realmId, id);
+        assertEquals("default", Api.json(chosen.api.get("/hierarchies/" + id)).get("code").asText());
+        assertEquals(2, chosen.api.count("/hierarchies/count"));
+        assertEquals(Set.of("default", "matrix"),
+                Set.copyOf(ListsIT.follow(chosen.api, "/export/hierarchies?max=1", "code")));
     }
 
     @Test

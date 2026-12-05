@@ -46,8 +46,18 @@ final class TestRealm {
     }
 
     static TestRealm create(String prefix, Map<String, String> attributes) {
+        return create(prefix, null, attributes);
+    }
+
+    /** Creates a realm with an ID that an administrator chose. Keycloak makes the ID of any other realm. */
+    static TestRealm withId(String prefix, String id) {
+        return create(prefix, id, Map.of());
+    }
+
+    private static TestRealm create(String prefix, String id, Map<String, String> attributes) {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
         var realm = new RealmRepresentation();
+        realm.setId(id);
         realm.setRealm(prefix + "-" + UUID.randomUUID());
         realm.setEnabled(true);
         realm.setAttributes(new HashMap<>(attributes));

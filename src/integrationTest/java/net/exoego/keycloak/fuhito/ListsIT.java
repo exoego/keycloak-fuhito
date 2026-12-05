@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ListsIT {
 
-    private static List<String> follow(Api api, String path, String field) throws Exception {
+    static List<String> follow(Api api, String path, String field) throws Exception {
         List<String> values = new ArrayList<>();
         String next = path;
         while (next != null) {

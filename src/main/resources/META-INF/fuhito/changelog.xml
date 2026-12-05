@@ -1438,4 +1438,27 @@
     <changeSet id="0.1.0-without-projected-members" author="keycloak-fuhito">
         <dropTable tableName="FUHITO_PROJECTED_MEMBER"/>
     </changeSet>
+
+    <!-- The default hierarchy gets an ID of its own, as every other resource has. Before, it had the ID of its realm,
+         and Keycloak lets an administrator choose that ID. In a realm with the ID "count", the path of the hierarchy
+         was the path of the count. PostgreSQL checks the foreign key of the links when the statement ends, so one
+         statement changes the ID and every row that names it. -->
+    <changeSet id="0.1.0-default-hierarchy-id" author="keycloak-fuhito" dbms="postgresql">
+        <sql>
+            WITH moved AS MATERIALIZED (
+                SELECT ID AS OLD_ID, CAST(gen_random_uuid() AS VARCHAR(36)) AS NEW_ID
+                FROM FUHITO_HIERARCHY WHERE ID = REALM_ID
+            ), hierarchies AS (
+                UPDATE FUHITO_HIERARCHY h SET ID = m.NEW_ID FROM moved m WHERE h.ID = m.OLD_ID
+            ), external_ids AS (
+                UPDATE FUHITO_EXTERNAL_ID x SET RESOURCE_ID = m.NEW_ID FROM moved m
+                WHERE x.RESOURCE_KIND = 'HIERARCHY' AND x.RESOURCE_ID = m.OLD_ID
+            ), entries AS (
+                UPDATE FUHITO_CHANGE_LOG c
+                SET RESOURCE_ID = m.NEW_ID, RESOURCE_PATH = 'fuhito/hierarchies/' || m.NEW_ID FROM moved m
+                WHERE c.RESOURCE_TYPE = 'FUHITO_HIERARCHY' AND c.RESOURCE_ID = m.OLD_ID
+            )
+            UPDATE FUHITO_ORG_UNIT_LINK l SET HIERARCHY_ID = m.NEW_ID FROM moved m WHERE l.HIERARCHY_ID = m.OLD_ID
+        </sql>
+    </changeSet>
 </databaseChangeLog>

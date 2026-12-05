@@ -10,6 +10,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import liquibase.Scope;
@@ -96,6 +97,9 @@ class MigrationIT {
                     select table_name, character_maximum_length, is_nullable from information_schema.columns
                     where column_name = 'kc_org_id' order by table_name"""));
             assertEquals(List.of("unit-1 org-1"), rows(statement, "select id, kc_org_id from fuhito_org_unit"));
+            // The first change set gave the realm its default hierarchy with the ID of the realm.
+            assertEquals(List.of("default false"),
+                    rows(statement, "select code, id = realm_id from fuhito_hierarchy"));
             statement.execute("""
                     insert into fuhito_org_unit (id, realm_id, kc_org_id)
                     values ('unit-2', 'realm-1', repeat('o', 255))""");
@@ -165,6 +169,81 @@ class MigrationIT {
             assertEquals(List.of("0"), rows(statement, """
                     select count(*) from information_schema.columns
                     where table_name = 'fuhito_assignment' and column_name = 'version'"""));
+        }
+    }
+
+    // Keycloak runs the change set when it starts on a database whose default hierarchies have the IDs of their
+    // realms. Every row that names such a hierarchy follows it to its new ID.
+    @Test
+    void theDefaultHierarchyMovesFromTheIdOfItsRealmToAnIdOfItsOwn() throws Exception {
+        KeycloakEnvironment.sql("create database fuhito_default_hierarchy_id");
+        String parent;
+        String child;
+        try (KeycloakContainer keycloak = KeycloakEnvironment.keycloakOn("fuhito_default_hierarchy_id")) {
+            keycloak.start();
+            var realm = new RealmRepresentation();
+            // An administrator chose this ID. With it, the path of the hierarchy was the path of the count.
+            realm.setId("count");
+            realm.setRealm("migration");
+            realm.setEnabled(true);
+            TestRealm.withTimeZone(realm);
+            TestRealm.createRealm(keycloak.getKeycloakAdminClient(), realm);
+            Api api = api(keycloak);
+            String hierarchy = Api.json(api.get("/hierarchies")).get(0).get("id").asText();
+            parent = Api.json(api.post("/org-units", """
+                    {"primaryLanguage": "ja", "names": {"ja": {"name": "病院"}}, "validFrom": "2020-04-01"}"""))
+                    .get("id").asText();
+            child = Api.json(api.post("/org-units", """
+                    {"primaryLanguage": "ja", "names": {"ja": {"name": "病棟"}}, "parentId": "%s",
+                     "validFrom": "2020-04-01"}""".formatted(parent))).get("id").asText();
+            assertEquals(200, api.putWithVersion("/hierarchies/" + hierarchy, """
+                    {"name": "本務"}""").statusCode());
+            assertEquals(200, api.putWithVersion("/external-ids", """
+                    {"resourceType": "HIERARCHY", "resourceId": "%s", "source": "hr", "externalId": "H-1"}"""
+                    .formatted(hierarchy)).statusCode());
+            Coverage.save(keycloak);
+        }
+        try (Connection connection = KeycloakEnvironment.connection("fuhito_default_hierarchy_id");
+                Statement statement = connection.createStatement()) {
+            // The rows before the change set. This database has only default hierarchies.
+            statement.execute("delete from databasechangelog_fuhito where id = '0.1.0-default-hierarchy-id'");
+            statement.execute("""
+                    with hierarchies as (update fuhito_hierarchy set id = realm_id),
+                    external_ids as (update fuhito_external_id set resource_id = realm_id
+                        where resource_kind = 'HIERARCHY'),
+                    entries as (update fuhito_change_log
+                        set resource_id = realm_id, resource_path = 'fuhito/hierarchies/' || realm_id
+                        where resource_type = 'FUHITO_HIERARCHY')
+                    update fuhito_org_unit_link set hierarchy_id = realm_id""");
+            assertEquals(List.of("count 本務"),
+                    rows(statement, "select id, name from fuhito_hierarchy where realm_id = 'count'"));
+            assertEquals(List.of("count"), rows(statement, "select distinct hierarchy_id from fuhito_org_unit_link"));
+        }
+
+        try (KeycloakContainer keycloak = KeycloakEnvironment.keycloakOn("fuhito_default_hierarchy_id")) {
+            keycloak.start();
+            Api api = api(keycloak);
+
+            String id = Api.json(api.get("/hierarchies")).get(0).get("id").asText();
+
+            assertEquals(id, UUID.fromString(id).toString());
+            assertEquals("本務", Api.json(api.get("/hierarchies/" + id)).get("name").asText());
+            assertEquals(parent, Api.json(api.get("/org-units/" + child)).get("parentId").asText());
+            assertEquals(id, Api.json(api.get("/external-ids/lookup?resourceType=HIERARCHY&source=hr&externalId=H-1"))
+                    .get("resourceId").asText());
+            assertEquals(List.of("fuhito/hierarchies/" + id),
+                    Api.json(api.get("/change-log?resourceType=FUHITO_HIERARCHY&resourceId=" + id))
+                            .findValuesAsText("resourcePath").stream().distinct().toList());
+            Coverage.save(keycloak);
+        }
+        try (Connection connection = KeycloakEnvironment.connection("fuhito_default_hierarchy_id");
+                Statement statement = connection.createStatement()) {
+            // The realm of Keycloak itself has a default hierarchy too.
+            assertEquals(List.of("2 0"), rows(statement,
+                    "select count(*), count(*) filter (where id = realm_id) from fuhito_hierarchy"));
+            assertEquals(List.of("0"), rows(statement, """
+                    select count(*) from fuhito_org_unit_link l
+                    where not exists (select 1 from fuhito_hierarchy h where h.id = l.hierarchy_id)"""));
         }
     }
 
