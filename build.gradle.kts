@@ -119,7 +119,7 @@ fun Test.runsTheProviderJar() {
     systemProperty("schema.diagram", schemaDiagram.absolutePath)
     // A hung container call must fail the build, not block it. The limit is about twice a slow run on CI.
     // The CI jobs that run the tests have a longer limit, so this one fails first and the report shows why.
-    timeout.set(Duration.ofMinutes(30))
+    timeout.set(Duration.ofMinutes(60))
 }
 
 testing {

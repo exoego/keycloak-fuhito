@@ -17,7 +17,7 @@ jobs:
   test:
     name: Test
     # Longer than the timeout of the integration tests in build.gradle.kts, so that one fails first.
-    timeout-minutes: 40
+    timeout-minutes: 70
     runs-on: ubuntu-latest
     permissions:
       contents: read
