@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -35,8 +36,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     @Override
     public String defaultId() {
         return findByCode(Hierarchy.DEFAULT_CODE).map(Hierarchy::id).orElseGet(() -> {
-            // The ID of the realm, the same as the migration gives to the realms that it fills in.
-            Hierarchy created = new Hierarchy(realmId, Hierarchy.DEFAULT_CODE, "Default", 1);
+            Hierarchy created = new Hierarchy(UUID.randomUUID().toString(), Hierarchy.DEFAULT_CODE, "Default", 1);
             insert(created);
             return created.id();
         });
