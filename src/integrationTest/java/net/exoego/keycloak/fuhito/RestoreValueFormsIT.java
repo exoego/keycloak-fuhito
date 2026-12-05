@@ -1,6 +1,8 @@
 package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -125,6 +127,17 @@ class RestoreValueFormsIT {
                 time("people", "p-1", "/people/0", "maskedAt", "2024-03-01T00:00:00.000Z"),
                 time("erasures", "p-9", "/erasures/0", "erasedAt", "2024-03-01T23:59:60Z"),
                 time("erasures", "p-9", "/erasures/0", "erasedAt", "2024-03-01T00:00:00.1234567Z")));
+    }
+
+    // The server writes each time from its clock when the thing happens. So no export has a time after the restore.
+    @Test
+    void aTimeInTheFutureFailsTheRestoreAndNothingIsWritten() throws Exception {
+        String later = Instant.now().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS).toString();
+        assertEachBreaks("restore-future-times", List.of(
+                time("change-orders", "o-1", "/changeOrders/0", "createdAt", later),
+                time("change-orders", "o-1", "/changeOrders/0", "announcedAt", later),
+                time("people", "p-1", "/people/0", "maskedAt", later),
+                time("erasures", "p-9", "/erasures/0", "erasedAt", later)));
     }
 
     // A write stores the attributes without a name with null, so an export never gives one. The document defines only

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -110,16 +111,19 @@ public class RealmExportService {
 
     private final Stores stores;
     private final LongWrite longWrite;
+    private final Clock clock;
 
     /**
      * Creates the service.
      *
      * @param stores the stores of the realm
      * @param longWrite tells the storage when each row of a restore is done
+     * @param clock the clock for the time of a restore
      */
-    public RealmExportService(Stores stores, LongWrite longWrite) {
+    public RealmExportService(Stores stores, LongWrite longWrite, Clock clock) {
         this.stores = stores;
         this.longWrite = longWrite;
+        this.clock = clock;
     }
 
     /**
@@ -298,12 +302,12 @@ public class RealmExportService {
      * @return the number of rows of each list
      * @throws FuhitoException when the format is unknown, the realm has data and is not replaced, a value is empty or
      *         too long for its column, has spaces around it where a write rejects them, or is not in the form that a
-     *         write stores, a time is not in the form that an export gives, a choice or the names break a rule of a write, the
-     *         attributes of a row break a rule of a write against the definitions of the export, a period does not
-     *         end after it starts, two rows have the same key or overlap, a kind has the code of a fixed kind, a row
-     *         names a row that the export does not have or a reference item of another kind, an item has a mark that
-     *         its kind cannot have, a row breaks a rule between rows of the writes or between the fields of one row,
-     *         a username has no user, or the realm has no organization with an alias
+     *         write stores, a time is not in the form that an export gives or is in the future, a choice or the names
+     *         break a rule of a write, the attributes of a row break a rule of a write against the definitions of the
+     *         export, a period does not end after it starts, two rows have the same key or overlap, a kind has the
+     *         code of a fixed kind, a row names a row that the export does not have or a reference item of another
+     *         kind, an item has a mark that its kind cannot have, a row breaks a rule between rows of the writes or
+     *         between the fields of one row, a username has no user, or the realm has no organization with an alias
      */
     public Map<String, Integer> restore(RealmExport document, boolean replace, Consumer<String> linking) {
         return longWrite.run(() -> restoreLists(document, replace, linking));
@@ -317,7 +321,7 @@ public class RealmExportService {
         if (!replace && !stores.export().isEmpty()) {
             throw FuhitoException.conflict("restore.realm_not_empty", Map.of());
         }
-        RestoreCheck.requireValues(document, stores.export()::lengths);
+        RestoreCheck.requireValues(document, stores.export()::lengths, Instant.now(clock));
         RestoreCheck.requireReferences(document);
         RestoreKeys.require(document);
         RestoreKinds.require(document);

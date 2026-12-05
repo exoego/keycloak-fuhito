@@ -187,8 +187,7 @@ class DateRangeIT {
         assertEquals(0, Api.json(target.api.get("/export/change-orders")).size());
 
         ObjectNode edges = restored("0001-01-01", "0001-01-01T00:00:00Z", "9999-12-31");
-        ((ObjectNode) edges.get("changeOrders").get(0)).put("orderDate", "9999-12-31")
-                .put("announcedAt", "9999-12-31T23:59:59.999999Z");
+        ((ObjectNode) edges.get("changeOrders").get(0)).put("orderDate", "9999-12-31");
         HttpResponse<String> response = target.api.post("/restore", JSON.writeValueAsString(edges));
         assertEquals(200, response.statusCode(), response.body());
         JsonNode order = Api.json(target.api.get("/export/change-orders")).get(0);

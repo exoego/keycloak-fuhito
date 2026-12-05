@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -30,7 +31,8 @@ class RealmExportServiceTest {
                     return (RealmExportStore.Page<?>) (afterId, max) -> List.of();
                 });
         RealmExportService service = new RealmExportService(new RealmExportService.Stores(store, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null), LongWrite.NONE);
+                null, null, null, null, null, null, null, null, null, null, null, null), LongWrite.NONE,
+                Clock.systemUTC());
 
         for (String list : RealmExport.LISTS) {
             int before = read.size();
