@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -38,7 +39,8 @@ import net.exoego.keycloak.fuhito.domain.ReportingLine;
  * value and no text that cannot be stored, as a row of an import, each of its texts fits its column, each of its
  * choices and names is one that a write takes, and its period ends after it starts. A write stores some values in one
  * form, and a restore stores a value as the export has it. So such a value must be in that form already. A time
- * must be in the form that an export gives, because a restore stores the moment and not the text.
+ * must be in the form that an export gives, because a restore stores the moment and not the text. An ID must be in
+ * the form that the extension gives to a new resource, also where a row names another row by it.
  */
 final class RestoreCheck {
 
@@ -89,7 +91,9 @@ final class RestoreCheck {
      * text must fit its column, and a value that a write checks by a rule of its own, such as a code, a date, or a
      * name with no spaces around it, must pass the rule. A choice, such as the status of terms, and the names of a row
      * must be ones that a write takes. A time in another form than an export gives, such as a time with an offset,
-     * fails too. A version must be from 1 to {@link RealmExport#LARGEST_VERSION}, so that a write can count it up.
+     * fails too. So does an ID in another form than the extension gives to a new resource, which is the text of a
+     * UUID in lower case. A version must be from 1 to {@link RealmExport#LARGEST_VERSION}, so that a write can count
+     * it up.
      * The {@code validTo} of a row must be after its {@code validFrom}, as in a write. A row inside a row,
      * such as a version of an org unit, is named by the list and the ID that {@code restore.id_taken} gives it.
      *
@@ -238,7 +242,7 @@ final class RestoreCheck {
         Object stored;
         try {
             stored = rule(params.get("list"), field, value);
-        } catch (FuhitoException | DateTimeException e) {
+        } catch (FuhitoException | DateTimeException | IllegalArgumentException e) {
             throw FuhitoException.invalid("restore.bad_value", named).causedBy(e);
         }
         if (!Objects.equals(stored, value)) {
@@ -277,8 +281,15 @@ final class RestoreCheck {
                 ANY_DAY.with(null, Checks.unpadded(field, (String) value));
                 yield value;
             }
-            default -> value;
+            default -> field.equals("id") || field.endsWith("Id") ? id((String) value) : value;
         };
+    }
+
+    // The extension makes every ID as a UUID, and other code relies on that form. A cursor joins its values with
+    // "__", and a path names a resource by its ID. Java also reads 1-2-3-4-5 as a UUID, and gives it back in the one
+    // form that the extension makes.
+    private static String id(String value) {
+        return UUID.fromString(value).toString();
     }
 
     // A write gives 1 to a new resource and counts it up by one.

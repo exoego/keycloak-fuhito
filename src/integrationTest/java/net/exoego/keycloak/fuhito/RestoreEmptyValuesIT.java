@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
 import static net.exoego.keycloak.fuhito.RealmExportIT.named;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,20 +32,20 @@ class RestoreEmptyValuesIT {
     void anEmptyValueInAnyRowFailsTheRestoreAndNothingIsWritten() throws Exception {
         TestRealm target = TestRealm.create("restore-blank");
         ObjectNode emptyText = withPerson();
-        named(((ArrayNode) emptyText.get("people")).addObject().put("id", "p-2")).putObject("attributes")
+        named(((ArrayNode) emptyText.get("people")).addObject().put("id", uuid("p-2"))).putObject("attributes")
                 .put("note", "");
         ObjectNode spaces = withPerson();
-        spaces.putArray("hierarchies").addObject().put("id", "h-1").put("code", "project").put("name", " ");
+        spaces.putArray("hierarchies").addObject().put("id", uuid("h-1")).put("code", "project").put("name", " ");
         ObjectNode emptyList = withPerson();
-        ObjectNode unit = emptyList.putArray("orgUnits").addObject().put("id", "u-1");
-        named(unit.putArray("versions").addObject().put("id", "v-1").put("validFrom", "2020-04-01"))
+        ObjectNode unit = emptyList.putArray("orgUnits").addObject().put("id", uuid("u-1"));
+        named(unit.putArray("versions").addObject().put("id", uuid("v-1")).put("validFrom", "2020-04-01"))
                 .putObject("attributes").putArray("sites");
         unit.putArray("parents");
         unit.putArray("successors");
 
-        assertBlank(target.api, emptyText, "people", "p-2", "attributes.note");
-        assertBlank(target.api, spaces, "hierarchies", "h-1", "name");
-        assertBlank(target.api, emptyList, "org-unit-versions", "v-1", "attributes.sites");
+        assertBlank(target.api, emptyText, "people", uuid("p-2"), "attributes.note");
+        assertBlank(target.api, spaces, "hierarchies", uuid("h-1"), "name");
+        assertBlank(target.api, emptyList, "org-unit-versions", uuid("v-1"), "attributes.sites");
 
         // Not even the good person of each document was written.
         assertEquals(0, Api.json(target.api.get("/export/people")).size());
@@ -54,7 +55,7 @@ class RestoreEmptyValuesIT {
 
     private static ObjectNode withPerson() {
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        named(document.putArray("people").addObject().put("id", "p-1")).putObject("attributes");
+        named(document.putArray("people").addObject().put("id", uuid("p-1"))).putObject("attributes");
         return document;
     }
 

@@ -23,8 +23,8 @@ class RestoreKeysIT {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    // Every list with one row, and rows that the cases add to or change.
-    private static final String DOCUMENT = """
+    // Every list with one row, and rows that the cases add to or change. Each ID is the UUID of its name here.
+    private static final String DOCUMENT = RestoreIds.in("""
             {"format": "fuhito.export.v1",
              "refKinds": [{"id": "k-1", "code": "site", "primaryLanguage": "ja", "names": {"ja": {"name": "拠点"}}}],
              "refItems": [{"id": "role-1", "kind": "UNIT_ROLE", "code": "approver", "attributes": {},
@@ -58,12 +58,12 @@ class RestoreKeysIT {
              "changeOrders": [{"id": "o-1", "number": "N-1", "title": "異動", "effectiveDate": "2024-04-01",
                                "createdAt": "2024-03-01T00:00:00Z"}],
              "erasures": [{"personId": "p-9", "erasedAt": "2024-03-01T00:00:00Z"}]}
-            """;
+            """);
 
     private static final String NAMES = "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"X\"}}";
 
     private static final String HIERARCHY =
-            "insert into fuhito_hierarchy (id, realm_id, code, name) values ('h-1', ?, 'race', 'Race')";
+            "insert into fuhito_hierarchy (id, realm_id, code, name) values (?, ?, 'race', 'Race')";
 
     /**
      * A change of the document and the error that it gives.
@@ -71,9 +71,9 @@ class RestoreKeysIT {
      * @param at the JSON pointer of a list, which gets the row, or of a row, which gets its fields
      * @param row the row or the fields
      * @param list the list of the error
-     * @param id the ID of the row of the error
+     * @param id the name of the ID of the row of the error
      * @param field the field of the error
-     * @param other the ID of the other row of the error
+     * @param other the name of the ID of the other row of the error
      */
     record Case(String at, String row, String list, String id, String field, String other) {
     }
@@ -101,14 +101,15 @@ class RestoreKeysIT {
      *
      * @param document the document
      * @param pointer the JSON pointer of a list, which gets the row, or of a row, which gets its fields
-     * @param row the row or the fields
+     * @param row the row or the fields. An ID that is a name becomes the UUID of the name.
      */
     static void change(ObjectNode document, String pointer, String row) throws Exception {
         JsonNode at = document.at(pointer);
+        JsonNode changed = RestoreIds.in(JSON.readTree(row));
         if (at.isArray()) {
-            ((ArrayNode) at).add(JSON.readTree(row));
+            ((ArrayNode) at).add(changed);
         } else {
-            ((ObjectNode) at).setAll((ObjectNode) JSON.readTree(row));
+            ((ObjectNode) at).setAll((ObjectNode) changed);
         }
     }
 
@@ -123,8 +124,9 @@ class RestoreKeysIT {
                 assertEquals(400, response.statusCode(), change + " " + response.body());
                 JsonNode error = Api.json(response);
                 assertEquals(code, error.get("error").asText(), response.body());
-                assertEquals(JSON.valueToTree(Map.of("list", change.list(), "id", change.id(), "field",
-                        change.field(), "other", change.other())), error.get("params"), response.body());
+                assertEquals(JSON.valueToTree(Map.of("list", change.list(), "id", RestoreIds.uuid(change.id()),
+                        "field", change.field(), "other", RestoreIds.uuid(change.other()))), error.get("params"),
+                        response.body());
             }));
             HttpResponse<String> restored = target.api.post("/restore", DOCUMENT);
             assertEquals(200, restored.statusCode(), restored.body());
@@ -175,7 +177,8 @@ class RestoreKeysIT {
             try (Connection other = KeycloakEnvironment.connection();
                     PreparedStatement insert = other.prepareStatement(HIERARCHY)) {
                 other.setAutoCommit(false);
-                insert.setString(1, target.id());
+                insert.setString(1, RestoreIds.uuid("h-1"));
+                insert.setString(2, target.id());
                 insert.executeUpdate();
                 // The restore finds no row with the ID, and then waits for the other write to end.
                 restore = waitingFor(other, () -> target.api.post("/restore", DOCUMENT));

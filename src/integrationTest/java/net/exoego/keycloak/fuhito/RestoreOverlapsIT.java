@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import net.exoego.keycloak.fuhito.RestoreKeysIT.Case;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
 import static net.exoego.keycloak.fuhito.RestoreKeysIT.assertEachFails;
 import static net.exoego.keycloak.fuhito.RestoreKeysIT.target;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,7 +59,7 @@ class RestoreOverlapsIT {
 
     private static void assertTaken(TestRealm second) throws Exception {
         // Every row has another ID, but the assignment has the ID of the one of the first realm.
-        ObjectNode copy = (ObjectNode) JSON.readTree("""
+        ObjectNode copy = RestoreIds.in((ObjectNode) JSON.readTree("""
                 {"format": "fuhito.export.v1",
                  "refItems": [{"id": "corp-b", "kind": "UNIT_TYPE", "code": "corp", "legalEntity": true,
                    "attributes": {}, "versions": [{"id": "n-b", "primaryLanguage": "ja",
@@ -72,13 +73,14 @@ class RestoreOverlapsIT {
                                              "attributes": {}}]}],
                  "assignments": [{"assignmentId": "a-1", "periods": [{"rowId": "r-b", "employmentId": "e-b",
                                   "orgUnitId": "u-b", "validFrom": "2020-04-01", "attributes": {}}]}]}
-                """);
+                """));
 
         HttpResponse<String> response = second.api.post("/restore", JSON.writeValueAsString(copy));
 
         assertEquals(409, response.statusCode(), response.body());
         assertEquals("restore.id_taken", Api.json(response).get("error").asText());
-        assertEquals(JSON.valueToTree(Map.of("list", "assignments", "id", "a-1")), Api.json(response).get("params"));
+        assertEquals(JSON.valueToTree(Map.of("list", "assignments", "id", uuid("a-1"))),
+                Api.json(response).get("params"));
         assertEquals(0, Api.json(second.api.get("/export/people")).size());
     }
 }

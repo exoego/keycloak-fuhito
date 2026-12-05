@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
 import static net.exoego.keycloak.fuhito.ImportIT.ok;
 import static net.exoego.keycloak.fuhito.ImportIT.rows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -115,26 +116,26 @@ class ExternalEmployerIT {
     void aRestoreNeedsTheExternalEmployerInTheExportAndNoLegalEntityBesideIt() throws Exception {
         TestRealm target = TestRealm.create("export-agency-check");
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        document.putArray("people").addObject().put("id", "p-9").putObject("attributes");
-        ObjectNode employment = document.putArray("employments").addObject().put("id", "e-9").put("personId", "p-9")
-                .put("externalEmployerId", "r-9").put("validFrom", "2020-04-01");
+        document.putArray("people").addObject().put("id", uuid("p-9")).putObject("attributes");
+        ObjectNode employment = document.putArray("employments").addObject().put("id", uuid("e-9"))
+                .put("personId", uuid("p-9")).put("externalEmployerId", uuid("r-9")).put("validFrom", "2020-04-01");
 
         HttpResponse<String> unknown = target.api.post("/restore", JSON.writeValueAsString(document));
         assertEquals(400, unknown.statusCode(), unknown.body());
         assertEquals("restore.reference_unknown", Api.json(unknown).get("error").asText());
         assertEquals("externalEmployerId", Api.json(unknown).get("params").get("field").asText());
 
-        document.putArray("refItems").addObject().put("id", "r-9").put("kind", "EXTERNAL_EMPLOYER")
+        document.putArray("refItems").addObject().put("id", uuid("r-9")).put("kind", "EXTERNAL_EMPLOYER")
                 .put("code", "agency").putObject("attributes");
-        ObjectNode unit = document.putArray("orgUnits").addObject().put("id", "u-9");
+        ObjectNode unit = document.putArray("orgUnits").addObject().put("id", uuid("u-9"));
         unit.putArray("parents");
         unit.putArray("successors");
-        employment.put("employerId", "u-9");
+        employment.put("employerId", uuid("u-9"));
         HttpResponse<String> twice = target.api.post("/restore", JSON.writeValueAsString(document));
         assertEquals(400, twice.statusCode(), twice.body());
         assertEquals("restore.bad_value", Api.json(twice).get("error").asText());
-        assertEquals(JSON.valueToTree(Map.of("list", "employments", "id", "e-9", "field", "externalEmployerId",
-                "rule", "employment.employer_twice")), Api.json(twice).get("params"));
+        assertEquals(JSON.valueToTree(Map.of("list", "employments", "id", uuid("e-9"), "field",
+                "externalEmployerId", "rule", "employment.employer_twice")), Api.json(twice).get("params"));
         assertEquals(0, Api.json(target.api.get("/export/employments")).size());
     }
 }
