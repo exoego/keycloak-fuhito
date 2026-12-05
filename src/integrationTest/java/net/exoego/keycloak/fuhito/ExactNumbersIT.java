@@ -279,7 +279,8 @@ class ExactNumbersIT {
                     + String.join(", ", KEPT) + "]}"));
             assertEquals(200, restored.statusCode(), restored.body());
             List<String> elements = new ArrayList<>();
-            read(api, "/people/p-1").at("/attributes/sizes").forEach(element -> elements.add(number(element)));
+            read(api, "/people/" + RestoreIds.uuid("p-1")).at("/attributes/sizes")
+                    .forEach(element -> elements.add(number(element)));
             assertEquals(numbers(KEPT), elements);
         } finally {
             target.remove();

@@ -24,7 +24,7 @@ class RestorePeriodsIT {
      *
      * @param at the JSON pointer of the row
      * @param list the list of the error
-     * @param id the ID of the row
+     * @param id the name of the ID of the row
      */
     private record Row(String at, String list, String id) {
     }
@@ -55,7 +55,7 @@ class RestorePeriodsIT {
         document.set("qualifications", JSON.readTree("""
                 [{"id": "q-1", "personId": "p-1", "kindId": "license", "validFrom": "2020-04-01", "attributes": {}}]
                 """));
-        return document;
+        return RestoreIds.in(document);
     }
 
     @Test
@@ -67,8 +67,8 @@ class RestorePeriodsIT {
                     .map(row -> (Executable) () -> {
                         ObjectNode document = document();
                         ((ObjectNode) document.at(row.at())).put("validFrom", "2020-04-01").put("validTo", validTo);
-                        assertBadValue(target.api, document, Map.of("list", row.list(), "id", row.id(), "field",
-                                "validTo"));
+                        assertBadValue(target.api, document, Map.of("list", row.list(), "id",
+                                RestoreIds.uuid(row.id()), "field", "validTo"));
                     })));
             // Each case wrote nothing, so the document restores into the realm.
             HttpResponse<String> restored = target.api.post("/restore", JSON.writeValueAsString(document()));

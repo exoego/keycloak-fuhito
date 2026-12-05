@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
 import static net.exoego.keycloak.fuhito.RestoreRulesIT.assertEachBreaks;
 import static net.exoego.keycloak.fuhito.RestoreRulesIT.at;
 import static net.exoego.keycloak.fuhito.RestoreRulesIT.breaks;
@@ -93,7 +94,7 @@ class RestoreValueFormsIT {
             assertEquals(List.of("iw", "ja"), keys(export.at("/people/0/names")));
             JsonNode head = null;
             for (JsonNode unit : export.get("orgUnits")) {
-                if (unit.get("id").asText().equals("u-1")) {
+                if (unit.get("id").asText().equals(uuid("u-1"))) {
                     head = unit;
                 }
             }

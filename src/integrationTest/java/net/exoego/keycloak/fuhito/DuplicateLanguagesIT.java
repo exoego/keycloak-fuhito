@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
 import static net.exoego.keycloak.fuhito.ImportIT.ok;
 import static net.exoego.keycloak.fuhito.ImportIT.rows;
 import static net.exoego.keycloak.fuhito.LanguageTagsIT.keys;
@@ -320,14 +321,16 @@ class DuplicateLanguagesIT {
     void aRestoreWithTwoTagsOfOneLanguageFailsAndWritesNothing() throws Exception {
         TestRealm target = TestRealm.create("duplicate-languages-restore");
         ObjectNode person = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        ObjectNode row = person.putArray("people").addObject().put("id", "dup-lang-p").put("primaryLanguage", "ja");
+        String personId = uuid("dup-lang-p");
+        String versionId = uuid("dup-lang-v");
+        ObjectNode row = person.putArray("people").addObject().put("id", personId).put("primaryLanguage", "ja");
         ObjectNode names = row.putObject("names");
         names.putObject("ja").put("name", "伊藤");
         names.putObject("JA").put("name", "伊藤 次郎");
         row.putObject("attributes");
         ObjectNode unit = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        ObjectNode stored = unit.putArray("orgUnits").addObject().put("id", "dup-lang-u");
-        ObjectNode version = stored.putArray("versions").addObject().put("id", "dup-lang-v")
+        ObjectNode stored = unit.putArray("orgUnits").addObject().put("id", uuid("dup-lang-u"));
+        ObjectNode version = stored.putArray("versions").addObject().put("id", versionId)
                 .put("validFrom", "2026-04-01").put("primaryLanguage", "en");
         ObjectNode english = version.putObject("names");
         english.putObject("en-us").put("name", "Sales");
@@ -337,21 +340,21 @@ class DuplicateLanguagesIT {
         stored.putArray("successors");
 
         // A restore names the row.
-        assertFails(target, "restore.bad_value", Map.of("list", "people", "id", "dup-lang-p", "field", "names.JA",
+        assertFails(target, "restore.bad_value", Map.of("list", "people", "id", personId, "field", "names.JA",
                 "rule", "invalid.duplicate_language"),
                 () -> target.api.post("/restore", JSON.writeValueAsString(person)));
-        assertFails(target, "restore.bad_value", Map.of("list", "org-unit-versions", "id", "dup-lang-v", "field",
+        assertFails(target, "restore.bad_value", Map.of("list", "org-unit-versions", "id", versionId, "field",
                 "names.en-US", "rule", "invalid.duplicate_language"),
                 () -> target.api.post("/restore", JSON.writeValueAsString(unit)));
 
         names.remove("ja");
         // primaryLanguage is the same text as a key, as in a write. A restore stores each tag as the document has it.
-        assertFails(target, "restore.bad_value", Map.of("list", "people", "id", "dup-lang-p", "field",
+        assertFails(target, "restore.bad_value", Map.of("list", "people", "id", personId, "field",
                 "primaryLanguage", "rule", "invalid.primary_language"),
                 () -> target.api.post("/restore", JSON.writeValueAsString(person)));
         row.put("primaryLanguage", "JA");
         ok(target.api.post("/restore", JSON.writeValueAsString(person)));
-        JsonNode restored = Api.json(target.api.get("/people/dup-lang-p"));
+        JsonNode restored = Api.json(target.api.get("/people/" + personId));
         assertEquals("JA", restored.get("primaryLanguage").asText());
         assertEquals("伊藤 次郎", restored.get("names").get("JA").get("name").asText());
     }

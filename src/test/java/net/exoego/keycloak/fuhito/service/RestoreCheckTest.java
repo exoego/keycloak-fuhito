@@ -1,14 +1,18 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,6 +22,24 @@ class RestoreCheckTest {
 
     private static final Map<String, Integer> LENGTHS = Map.of("id", 36, "code", 64, "name", 255, "source", 64);
 
+    // A restore takes only the form of a UUID as an ID.
+    private static final String CHILD = id("u-2");
+    private static final String DEFINITION = id("d-1");
+    private static final String EMPLOYMENT = id("e-1");
+    private static final String EXTERNAL_ID = id("x-1");
+    private static final String HIERARCHY = id("h-1");
+    private static final String ITEM = id("i-1");
+    private static final String ITEM_NAMES = id("n-1");
+    private static final String LINK = id("l-1");
+    private static final String ORDER = id("o-1");
+    private static final String PERSON = id("p-1");
+    private static final String TERMS = id("t-1");
+    private static final String UNIT = id("u-1");
+
+    private static String id(String name) {
+        return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
     private static RealmExport of(List<RealmExport.HierarchyRow> hierarchies, List<RealmExport.Unit> units,
             List<RealmExport.EmploymentRow> employments, List<RealmExport.ExternalIdRow> externalIds,
             List<RealmExport.Definition> definitions) {
@@ -26,18 +48,40 @@ class RestoreCheckTest {
     }
 
     private static RealmExport hierarchy(String code, String name) {
-        return of(List.of(new RealmExport.HierarchyRow("h-1", 1L, code, name)), null, null, null, null);
+        return of(List.of(new RealmExport.HierarchyRow(HIERARCHY, 1L, code, name)), null, null, null, null);
+    }
+
+    private static RealmExport hierarchy(String id) {
+        return of(List.of(new RealmExport.HierarchyRow(id, 1L, "project", "Project")), null, null, null, null);
+    }
+
+    private static RealmExport link(String id, String parentId) {
+        return of(null, List.of(new RealmExport.Unit(CHILD, 1L, null, null, null, List.of(),
+                List.of(new RealmExport.Parent(id, "default", parentId, "2020-04-01", null)), List.of(), null)), null,
+                null, null);
+    }
+
+    private static RealmExport termsOf(String id, String employmentId) {
+        RealmExport.Terms terms = new RealmExport.Terms(id, "2020-04-01", null, null, null, "ACTIVE", null, null,
+                null, Map.of());
+        return of(null, null, List.of(new RealmExport.EmploymentRow(employmentId, 1L, PERSON, UNIT, null,
+                "2020-04-01", null, null, null, null, null, List.of(terms))), null, null);
+    }
+
+    private static RealmExport resource(String resourceId) {
+        return of(null, null, null,
+                List.of(new RealmExport.ExternalIdRow(EXTERNAL_ID, 1L, "PERSON", resourceId, "hr", "P-1")), null);
     }
 
     private static RealmExport unit(String source, String timeZone, String dayStart) {
-        return of(null, List.of(new RealmExport.Unit("u-1", 1L, source, timeZone, dayStart, List.of(), List.of(),
+        return of(null, List.of(new RealmExport.Unit(UNIT, 1L, source, timeZone, dayStart, List.of(), List.of(),
                 List.of(), null)), null, null, null);
     }
 
     private static RealmExport workPercent(String percent) {
-        RealmExport.Terms terms = new RealmExport.Terms("t-1", "2020-04-01", null, null, null, "ACTIVE", null,
+        RealmExport.Terms terms = new RealmExport.Terms(TERMS, "2020-04-01", null, null, null, "ACTIVE", null,
                 new BigDecimal(percent), null, Map.of());
-        return of(null, null, List.of(new RealmExport.EmploymentRow("e-1", 1L, "p-1", "u-1", null, "2020-04-01",
+        return of(null, null, List.of(new RealmExport.EmploymentRow(EMPLOYMENT, 1L, PERSON, UNIT, null, "2020-04-01",
                 null, null, null, null, null, List.of(terms))), null, null);
     }
 
@@ -50,9 +94,9 @@ class RestoreCheckTest {
     }
 
     private static RealmExport terms(String validFrom, String validTo, String contractEndDate, String status) {
-        RealmExport.Terms terms = new RealmExport.Terms("t-1", validFrom, validTo, null, null, status, null, null,
+        RealmExport.Terms terms = new RealmExport.Terms(TERMS, validFrom, validTo, null, null, status, null, null,
                 contractEndDate, Map.of());
-        return of(null, null, List.of(new RealmExport.EmploymentRow("e-1", 1L, "p-1", "u-1", null, "2020-04-01",
+        return of(null, null, List.of(new RealmExport.EmploymentRow(EMPLOYMENT, 1L, PERSON, UNIT, null, "2020-04-01",
                 null, null, null, null, null, List.of(terms))), null, null);
     }
 
@@ -61,44 +105,48 @@ class RestoreCheckTest {
     }
 
     private static RealmExport names(String validFrom, String validTo, String primaryLanguage) {
-        return new RealmExport(RealmExport.FORMAT, null, List.of(new RealmExport.Item("i-1", 1L, "JOB_TITLE", "chief",
-                0, Map.of(), true, false, false, false, false, List.of(new RealmExport.ItemNames("n-1", validFrom,
+        return new RealmExport(RealmExport.FORMAT, null, List.of(new RealmExport.Item(ITEM, 1L, "JOB_TITLE", "chief",
+                0, Map.of(), true, false, false, false, false, List.of(new RealmExport.ItemNames(ITEM_NAMES, validFrom,
                         validTo, primaryLanguage, Map.of("ja", new RefItemName("Chief")))))), null, null, null, null,
                 null, null, null, null, null, null, null, null);
     }
 
     private static RealmExport person(String primaryLanguage, Map<String, PersonName> names) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(new RealmExport.PersonRow(
-                "p-1", 1L, null, primaryLanguage, names, Map.of(), null, null)), null, null, null, null, null, null,
+                PERSON, 1L, null, primaryLanguage, names, Map.of(), null, null)), null, null, null, null, null, null,
                 null, null);
     }
 
     private static RealmExport erasure(String erasedAt) {
+        return erasure(PERSON, erasedAt);
+    }
+
+    private static RealmExport erasure(String personId, String erasedAt) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, List.of(new RealmExport.Erasure("p-1", erasedAt)));
+                null, null, List.of(new RealmExport.Erasure(personId, erasedAt)));
     }
 
     private static RealmExport externalId(String value) {
-        return of(null, null, null, List.of(new RealmExport.ExternalIdRow("x-1", 1L, "PERSON", "p-1", "hr", value)),
-                null);
+        return of(null, null, null,
+                List.of(new RealmExport.ExternalIdRow(EXTERNAL_ID, 1L, "PERSON", PERSON, "hr", value)), null);
     }
 
     private static RealmExport order(String externalReference) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
-                null, List.of(new RealmExport.Order("o-1", 1L, null, null, "April", null, null, "2024-04-01", null,
+                null, List.of(new RealmExport.Order(ORDER, 1L, null, null, "April", null, null, "2024-04-01", null,
                         null, externalReference, "2024-03-01T00:00:00Z", null, null)), null);
     }
 
     private static RealmExport attribute(String name) {
-        return of(null, null, null, null, List.of(new RealmExport.Definition("d-1", 1L, "PERSON", name, "STRING",
+        return of(null, null, null, null, List.of(new RealmExport.Definition(DEFINITION, 1L, "PERSON", name, "STRING",
                 null, false, false)));
     }
 
     private static RealmExport link(String hierarchy) {
-        return of(List.of(new RealmExport.HierarchyRow("h-1", 1L, "project", "Project")), List.of(
-                new RealmExport.Unit("u-1", 1L, null, null, null, List.of(), List.of(), List.of(), null),
-                new RealmExport.Unit("u-2", 1L, null, null, null, List.of(), List.of(new RealmExport.Parent("l-1",
-                        hierarchy, "u-1", "2020-04-01", null)), List.of(), null)), null, null, null);
+        return of(List.of(new RealmExport.HierarchyRow(HIERARCHY, 1L, "project", "Project")), List.of(
+                new RealmExport.Unit(UNIT, 1L, null, null, null, List.of(), List.of(), List.of(), null),
+                new RealmExport.Unit(CHILD, 1L, null, null, null, List.of(), List.of(new RealmExport.Parent(LINK,
+                        hierarchy, UNIT, "2020-04-01", null)), List.of(), null)), null, null, null);
     }
 
     private static void check(RealmExport document) {
@@ -120,33 +168,33 @@ class RestoreCheckTest {
     @Test
     void aTextFitsItsColumnByCharacters() {
         assertDoesNotThrow(() -> check(hierarchy("c".repeat(64), "𠮷".repeat(255))));
-        assertBadValue(hierarchy("c".repeat(65), "Project"), "hierarchies", "h-1", "code");
-        assertBadValue(hierarchy("project", "𠮷".repeat(256)), "hierarchies", "h-1", "name");
-        assertBadValue(unit("s".repeat(65), null, null), "org-units", "u-1", "source");
+        assertBadValue(hierarchy("c".repeat(65), "Project"), "hierarchies", HIERARCHY, "code");
+        assertBadValue(hierarchy("project", "𠮷".repeat(256)), "hierarchies", HIERARCHY, "name");
+        assertBadValue(unit("s".repeat(65), null, null), "org-units", UNIT, "source");
     }
 
     @Test
     void aValueBreaksTheRuleOfItsWrite() {
-        assertBadValue(hierarchy("a b", "Project"), "hierarchies", "h-1", "code");
-        assertBadValue(unit("h r", null, null), "org-units", "u-1", "source");
-        assertBadValue(unit(null, "Mars/Base", null), "org-units", "u-1", "timeZone");
-        assertBadValue(unit(null, null, "9am"), "org-units", "u-1", "dayStart");
-        assertBadValue(workPercent("1000"), "employment-terms", "t-1", "workPercent");
-        assertBadValue(externalId("x".repeat(256)), "external-ids", "x-1", "externalId");
-        assertBadValue(attribute(" beds"), "attribute-definitions", "d-1", "name");
+        assertBadValue(hierarchy("a b", "Project"), "hierarchies", HIERARCHY, "code");
+        assertBadValue(unit("h r", null, null), "org-units", UNIT, "source");
+        assertBadValue(unit(null, "Mars/Base", null), "org-units", UNIT, "timeZone");
+        assertBadValue(unit(null, null, "9am"), "org-units", UNIT, "dayStart");
+        assertBadValue(workPercent("1000"), "employment-terms", TERMS, "workPercent");
+        assertBadValue(externalId("x".repeat(256)), "external-ids", EXTERNAL_ID, "externalId");
+        assertBadValue(attribute(" beds"), "attribute-definitions", DEFINITION, "name");
         assertDoesNotThrow(() -> check(unit("hr", "Asia/Tokyo", "04:00")));
         assertDoesNotThrow(() -> check(workPercent("100.00")));
         assertDoesNotThrow(() -> check(externalId("x".repeat(255))));
         assertDoesNotThrow(() -> check(externalId("😀".repeat(255))));
-        assertBadValue(externalId("😀".repeat(256)), "external-ids", "x-1", "externalId");
+        assertBadValue(externalId("😀".repeat(256)), "external-ids", EXTERNAL_ID, "externalId");
     }
 
     @Test
     void aDateOrATimeIsOneThatAWriteTakes() {
         for (String date : List.of("-5000-01-01", "+10000-01-01", "0000-12-31", "someday")) {
-            assertBadValue(terms(date, null), "employment-terms", "t-1", "validFrom");
-            assertBadValue(terms("2020-04-01", date), "employment-terms", "t-1", "contractEndDate");
-            assertBadValue(erasure(date + "T00:00:00Z"), "erasures", "p-1", "erasedAt");
+            assertBadValue(terms(date, null), "employment-terms", TERMS, "validFrom");
+            assertBadValue(terms("2020-04-01", date), "employment-terms", TERMS, "contractEndDate");
+            assertBadValue(erasure(date + "T00:00:00Z"), "erasures", PERSON, "erasedAt");
         }
         assertDoesNotThrow(() -> check(terms("0001-01-01", "9999-12-31")));
         assertDoesNotThrow(() -> check(erasure("0001-01-01T00:00:00Z")));
@@ -164,45 +212,45 @@ class RestoreCheckTest {
                 "2024-03-01T00:00:00.123456789Z", "2024-03-01T00:00:00.1234567Z", "2024-03-01T00:00:00.12Z",
                 "2024-03-01T00:00:00.000Z", "2024-03-01T00:00:00.123000Z", "2024-03-01t00:00:00z",
                 "2024-02-29T24:00:00Z", "2024-03-01T23:59:60Z")) {
-            assertBadValue(erasure(time), "erasures", "p-1", "erasedAt");
+            assertBadValue(erasure(time), "erasures", PERSON, "erasedAt");
         }
     }
 
     @Test
     void aPeriodEndsAfterItStarts() {
-        assertBadValue(terms("2021-04-01", "2020-04-01", null), "employment-terms", "t-1", "validTo");
-        assertBadValue(terms("2020-04-01", "2020-04-01", null), "employment-terms", "t-1", "validTo");
+        assertBadValue(terms("2021-04-01", "2020-04-01", null), "employment-terms", TERMS, "validTo");
+        assertBadValue(terms("2020-04-01", "2020-04-01", null), "employment-terms", TERMS, "validTo");
         assertDoesNotThrow(() -> check(terms("2020-04-01", "2020-04-02", null)));
-        assertBadValue(names("2020-04-01", "2020-04-01"), "ref-item-names", "n-1", "validTo");
+        assertBadValue(names("2020-04-01", "2020-04-01"), "ref-item-names", ITEM_NAMES, "validTo");
         assertDoesNotThrow(() -> check(names(null, "0001-01-01")));
     }
 
     @Test
     void aChoiceIsOneThatAWriteTakes() {
-        assertBroken(terms("2020-04-01", null, null, "RETIRED"), "employment-terms", "t-1", "status",
+        assertBroken(terms("2020-04-01", null, null, "RETIRED"), "employment-terms", TERMS, "status",
                 "invalid.choice");
         assertDoesNotThrow(() -> check(terms("2020-04-01", null, null, "ON_LEAVE")));
     }
 
     @Test
     void theNamesOfARowAreOnesThatAWriteTakes() {
-        assertBroken(names(null, null, "en"), "ref-item-names", "n-1", "primaryLanguage",
+        assertBroken(names(null, null, "en"), "ref-item-names", ITEM_NAMES, "primaryLanguage",
                 "invalid.primary_language");
-        assertBroken(person(null, Map.of("ja", new PersonName("Hanako", null))), "people", "p-1", "primaryLanguage",
+        assertBroken(person(null, Map.of("ja", new PersonName("Hanako", null))), "people", PERSON, "primaryLanguage",
                 "invalid.required");
         assertDoesNotThrow(() -> check(person(null, null)));
     }
 
     @Test
     void aTextHasNoSpacesAroundItAsInAWrite() {
-        assertBadValue(hierarchy("project", "Project "), "hierarchies", "h-1", "name");
-        assertBadValue(unit(null, " Asia/Tokyo", null), "org-units", "u-1", "timeZone");
-        assertBadValue(unit(null, null, "04:00 "), "org-units", "u-1", "dayStart");
-        assertBadValue(externalId("P-1\n"), "external-ids", "x-1", "externalId");
-        assertBadValue(order("　DOC-9"), "change-orders", "o-1", "externalReference");
-        assertBroken(person("ja", Map.of("ja", new PersonName(" Hanako", null))), "people", "p-1", "names.ja.name",
+        assertBadValue(hierarchy("project", "Project "), "hierarchies", HIERARCHY, "name");
+        assertBadValue(unit(null, " Asia/Tokyo", null), "org-units", UNIT, "timeZone");
+        assertBadValue(unit(null, null, "04:00 "), "org-units", UNIT, "dayStart");
+        assertBadValue(externalId("P-1\n"), "external-ids", EXTERNAL_ID, "externalId");
+        assertBadValue(order("　DOC-9"), "change-orders", ORDER, "externalReference");
+        assertBroken(person("ja", Map.of("ja", new PersonName(" Hanako", null))), "people", PERSON, "names.ja.name",
                 "invalid.surrounding_space");
-        assertBroken(person("ja", Map.of("ja", new PersonName("Hanako", "はなこ　"))), "people", "p-1",
+        assertBroken(person("ja", Map.of("ja", new PersonName("Hanako", "はなこ　"))), "people", PERSON,
                 "names.ja.phoneticName", "invalid.surrounding_space");
         assertDoesNotThrow(() -> check(hierarchy("project", "My Project")));
         assertDoesNotThrow(() -> check(externalId("P 1")));
@@ -214,35 +262,56 @@ class RestoreCheckTest {
         assertDoesNotThrow(() -> check(person("JA", Map.of("JA", new PersonName("Hanako", null)))));
         assertDoesNotThrow(() -> check(person("en-us", Map.of("en-us", new PersonName("Hanako Yamada", null)))));
         assertDoesNotThrow(() -> check(person("iw", Map.of("iw", new PersonName("Hanako", null)))));
-        assertBroken(names(null, null, "JA"), "ref-item-names", "n-1", "primaryLanguage",
+        assertBroken(names(null, null, "JA"), "ref-item-names", ITEM_NAMES, "primaryLanguage",
                 "invalid.primary_language");
-        assertBroken(person("ja", Map.of("JA", new PersonName("Hanako", null))), "people", "p-1", "primaryLanguage",
+        assertBroken(person("ja", Map.of("JA", new PersonName("Hanako", null))), "people", PERSON, "primaryLanguage",
                 "invalid.primary_language");
         Map<String, PersonName> twice = new LinkedHashMap<>();
         twice.put("ja", new PersonName("花子", null));
         twice.put("JA", new PersonName("Hanako", null));
-        assertBroken(person("ja", twice), "people", "p-1", "names.JA", "invalid.duplicate_language");
+        assertBroken(person("ja", twice), "people", PERSON, "names.JA", "invalid.duplicate_language");
+    }
+
+    // A cursor joins its values with "__", a path names a resource by its ID, and "count" is a path of its own.
+    @ParameterizedTest
+    @ValueSource(strings = {"a__b", "count", "a/b", "x?y", "h-1", "1-2-3-4-5",
+            "9B2F4E0A-6C1D-4F3B-8A7E-5D2C1B0A9F8E", "9b2f4e0a6c1d4f3b8a7e5d2c1b0a9f8e",
+            "{9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e}", "9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8g"})
+    void anIdHasTheFormThatTheExtensionGivesToANewResource(String id) {
+        assertBadValue(hierarchy(id), "hierarchies", id, "id");
+        assertBadValue(link(id, UNIT), "org-unit-parents", id, "id");
+        assertBadValue(link(LINK, id), "org-unit-parents", LINK, "parentId");
+        assertBadValue(termsOf(id, EMPLOYMENT), "employment-terms", id, "id");
+        assertBadValue(termsOf(TERMS, id), "employments", id, "id");
+        assertBadValue(erasure(id, "2024-03-01T00:00:00Z"), "erasures", id, "personId");
+        assertBadValue(resource(id), "external-ids", EXTERNAL_ID, "resourceId");
+    }
+
+    @Test
+    void anIdOfAnotherSystemHasAnyForm() {
+        assertDoesNotThrow(() -> check(externalId("a__b")));
+        assertDoesNotThrow(() -> check(externalId("count")));
     }
 
     @Test
     void anEmploymentHasOneEmployer() {
         RealmExport document = new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(
-                new RealmExport.PersonRow("p-1", 1L, null, null, null, Map.of(), null, null)), List.of(
-                new RealmExport.EmploymentRow("e-1", 1L, "p-1", "u-1", "agency", "2020-04-01", null, null, null, null,
-                        null, List.of())), null, null, null, null, null, null, null);
+                new RealmExport.PersonRow(PERSON, 1L, null, null, null, Map.of(), null, null)), List.of(
+                new RealmExport.EmploymentRow(EMPLOYMENT, 1L, PERSON, UNIT, "agency", "2020-04-01", null, null, null,
+                        null, null, List.of())), null, null, null, null, null, null, null);
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreCheck.requireReferences(document));
         assertEquals("restore.bad_value", e.code());
-        assertEquals(Map.of("list", "employments", "id", "e-1", "field", "externalEmployerId", "rule",
+        assertEquals(Map.of("list", "employments", "id", EMPLOYMENT, "field", "externalEmployerId", "rule",
                 "employment.employer_twice"), e.params());
     }
 
     @Test
     void aUnitGivesTheListsOfItsParentsAndSuccessors() {
-        assertBadValue(of(null, List.of(new RealmExport.Unit("u-1", 1L, null, null, null, List.of(), null, List.of(),
-                null)), null, null, null), "org-units", "u-1", "parents");
-        assertBadValue(of(null, List.of(new RealmExport.Unit("u-1", 1L, null, null, null, List.of(), List.of(), null,
-                null)), null, null, null), "org-units", "u-1", "successors");
+        assertBadValue(of(null, List.of(new RealmExport.Unit(UNIT, 1L, null, null, null, List.of(), null, List.of(),
+                null)), null, null, null), "org-units", UNIT, "parents");
+        assertBadValue(of(null, List.of(new RealmExport.Unit(UNIT, 1L, null, null, null, List.of(), List.of(), null,
+                null)), null, null, null), "org-units", UNIT, "successors");
     }
 
     @Test

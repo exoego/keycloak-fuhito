@@ -58,9 +58,10 @@ class VersionLimitsIT {
             RestoreKeysIT.change(document, "/hierarchies/0", "{\"version\": 9007199254740991}");
             RestoreKeysIT.change(document, "/people/0", "{\"version\": 1}");
             ok(target.api.post("/restore", JSON.writeValueAsString(document)));
-            assertEquals(List.of(9007199254740991L, 1L), List.of(version(target.api.get("/hierarchies/h-1")),
-                    version(target.api.get("/people/p-1"))));
-            assertEquals(9007199254740992L, version(target.api.put("/hierarchies/h-1",
+            String hierarchy = "/hierarchies/" + RestoreIds.uuid("h-1");
+            assertEquals(List.of(9007199254740991L, 1L), List.of(version(target.api.get(hierarchy)),
+                    version(target.api.get("/people/" + RestoreIds.uuid("p-1")))));
+            assertEquals(9007199254740992L, version(target.api.put(hierarchy,
                     "{\"code\": \"project\", \"name\": \"Race\", \"version\": 9007199254740991}")));
         } finally {
             target.remove();

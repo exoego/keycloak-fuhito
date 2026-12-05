@@ -37,7 +37,7 @@ class RestoreRulesIT {
      * Changes of the document of {@link RestoreKeysIT} and the row of the error that they give.
      *
      * @param list the list of the error
-     * @param id the ID of the row of the error
+     * @param id the name of the ID of the row of the error, as {@link RestoreIds} takes it
      * @param field the field of the error
      * @param rule the error of a write for the rule, or null when a write has none
      * @param changes the changes
@@ -45,7 +45,8 @@ class RestoreRulesIT {
     record Case(String list, String id, String field, String rule, List<Change> changes) {
 
         Map<String, String> params() {
-            Map<String, String> params = new HashMap<>(Map.of("list", list, "id", id, "field", field));
+            Map<String, String> params = new HashMap<>(Map.of("list", list, "id", RestoreIds.uuid(id), "field",
+                    field));
             if (rule != null) {
                 params.put("rule", rule);
             }

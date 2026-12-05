@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
 import static net.exoego.keycloak.fuhito.RealmExportIT.named;
 import static net.exoego.keycloak.fuhito.RestoreMissingValuesIT.assertBadValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -177,11 +178,11 @@ class DateRangeIT {
         TestRealm target = TestRealm.create("date-range-restore");
         for (String date : OUTSIDE) {
             assertBadValue(target.api, restored(date, "2026-04-01T00:00:00Z", "2026-04-01"),
-                    Map.of("list", "change-orders", "id", "dates-o", "field", "effectiveDate"));
+                    Map.of("list", "change-orders", "id", uuid("dates-o"), "field", "effectiveDate"));
             assertBadValue(target.api, restored("2026-04-01", date + "T00:00:00Z", "2026-04-01"),
-                    Map.of("list", "change-orders", "id", "dates-o", "field", "createdAt"));
+                    Map.of("list", "change-orders", "id", uuid("dates-o"), "field", "createdAt"));
             assertBadValue(target.api, restored("2026-04-01", "2026-04-01T00:00:00Z", date),
-                    Map.of("list", "org-unit-versions", "id", "dates-v", "field", "validFrom"));
+                    Map.of("list", "org-unit-versions", "id", uuid("dates-v"), "field", "validFrom"));
         }
         assertEquals(0, Api.json(target.api.get("/export/change-orders")).size());
 
@@ -198,10 +199,10 @@ class DateRangeIT {
     // The IDs of a restore are unique in the database, so they differ from those of the other tests.
     private static ObjectNode restored(String effectiveDate, String createdAt, String validFrom) {
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        document.putArray("changeOrders").addObject().put("id", "dates-o").put("title", "日付の端")
+        document.putArray("changeOrders").addObject().put("id", uuid("dates-o")).put("title", "日付の端")
                 .put("effectiveDate", effectiveDate).put("createdAt", createdAt);
-        ObjectNode unit = document.putArray("orgUnits").addObject().put("id", "dates-u");
-        named(unit.putArray("versions").addObject().put("id", "dates-v").put("validFrom", validFrom))
+        ObjectNode unit = document.putArray("orgUnits").addObject().put("id", uuid("dates-u"));
+        named(unit.putArray("versions").addObject().put("id", uuid("dates-v")).put("validFrom", validFrom))
                 .putObject("attributes");
         unit.putArray("parents");
         unit.putArray("successors");
