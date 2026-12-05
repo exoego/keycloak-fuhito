@@ -717,7 +717,7 @@ public class CsvExportService {
             if (i > 0) {
                 csv.append(',');
             }
-            String cell = cells.get(i);
+            String cell = CsvCell.written(cells.get(i));
             if (cell.contains(",") || cell.contains("\"") || cell.contains("\n") || cell.contains("\r")) {
                 csv.append('"').append(cell.replace("\"", "\"\"")).append('"');
             } else {

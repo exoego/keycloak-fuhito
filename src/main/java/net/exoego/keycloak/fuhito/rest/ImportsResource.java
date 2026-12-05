@@ -78,6 +78,8 @@ public class ImportsResource {
                     + "`source` and `externalId` hold the system that made the thing and the ID that it has there. "
                     + "A thing that keeps no system that made it, such as a reporting line, has the first of its IDs "
                     + "by the name of the system. "
+                    + "A text that a spreadsheet would run as a formula has a `'` before it, and so has a text that "
+                    + "starts with `'` and the text `#CLEAR`. The import takes the first `'` of a cell away. "
                     + "The kinds, the definitions of attributes, the hierarchies, the people, the IDs of other "
                     + "systems, and the change orders have no date, so they take no `asOf`. "
                     + "The reference items have the names of the date. An export of `org-units` fails with 409 and "
@@ -122,7 +124,8 @@ public class ImportsResource {
             summary = "Loads one CSV file in one transaction.",
             description = "The first row has the column names, in English or in Japanese. An empty cell keeps the "
                     + "stored value, as a key that a JSON row leaves out does. The cell `#CLEAR` removes it, as "
-                    + "`null` in a JSON row does. A cell of a list separates its items with `|`. "
+                    + "`null` in a JSON row does. A cell that starts with `'` is the text after that `'`, as an "
+                    + "export writes a text that a spreadsheet would run as a formula. A cell of a list separates its items with `|`. "
                     + "In an item, `\\|` is a `|` and `\\\\` is a `\\`. A column name, a cell, and an item are read "
                     + "as they are, with no spaces removed. So a column name with spaces around it fails the file "
                     + "with `csv.bad_column`, a cell of only spaces fails the row with `invalid.blank`, and a cell "
