@@ -589,7 +589,7 @@ public class CsvImportService {
      * with null, as in a JSON row. A cell of only spaces fails, as such a text in a JSON row does.
      */
     private record Cells(Map<String, String> values, Map<String, String> headers, List<AttributeDefinition> defined,
-            Set<String> cleared) {
+            Set<String> cleared, Set<String> clears) {
 
         // The key of the row for a column with another name.
         private static final Map<String, String> KEYS = Map.of("assignmentKind", "kind");
@@ -603,20 +603,25 @@ public class CsvImportService {
             }
             Map<String, String> values = new LinkedHashMap<>();
             Set<String> cleared = new HashSet<>();
+            Set<String> clears = new HashSet<>();
             int i = 0;
             for (String column : columns.keySet()) {
                 // A row reads stored data by its cells, before the import checks the row.
-                String value = Checks.storable(column, i < cells.size() ? cells.get(i) : "");
+                String cell = Checks.storable(column, i < cells.size() ? cells.get(i) : "");
+                String value = CsvCell.read(cell);
                 i++;
                 if (!value.isEmpty()) {
                     Checks.optionalText(column, value);
                 }
                 values.put(column, value);
-                if (value.equals(CLEAR) && column.indexOf(':') < 0 && !column.startsWith(ATTRIBUTE_COLUMN)) {
-                    cleared.add(KEYS.getOrDefault(column, column));
+                if (cell.equals(CLEAR)) {
+                    clears.add(column);
+                    if (column.indexOf(':') < 0 && !column.startsWith(ATTRIBUTE_COLUMN)) {
+                        cleared.add(KEYS.getOrDefault(column, column));
+                    }
                 }
             }
-            return new Cells(values, columns, defined, cleared);
+            return new Cells(values, columns, defined, cleared, clears);
         }
 
         Set<String> nulls() {
@@ -699,7 +704,7 @@ public class CsvImportService {
         }
 
         List<String> list(String field) {
-            return ListCell.read(field, values.getOrDefault(field, ""));
+            return isClear(field) ? null : ListCell.read(field, values.getOrDefault(field, ""));
         }
 
         boolean blank(String field) {
@@ -707,12 +712,12 @@ public class CsvImportService {
         }
 
         private boolean isClear(String field) {
-            return values.getOrDefault(field, "").equals(CLEAR);
+            return clears.contains(field);
         }
 
         String text(String field) {
             String value = values.getOrDefault(field, "");
-            return value.isEmpty() || value.equals(CLEAR) ? null : value;
+            return value.isEmpty() || isClear(field) ? null : value;
         }
 
         // A number has the form of a number of JSON, as in a JSON row. Java would also read ５ and +5.
@@ -786,7 +791,7 @@ public class CsvImportService {
                     throw FuhitoException.invalid("invalid.duplicate_language",
                             Map.of("field", headers.get(column), "value", language));
                 }
-                if (field.equals("name") && value.equals(CLEAR)) {
+                if (field.equals("name") && isClear(column)) {
                     removed.add(language);
                     result.put(language, null);
                 } else {

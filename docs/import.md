@@ -240,6 +240,8 @@ curl -X POST \
 - **An empty cell keeps the stored value.** An empty parent keeps the stored parent, also one with no external ID of the source.
 - A cell is read as it is. The import removes no spaces from a cell. A cell of only spaces fails the row with `invalid.blank`, which names the column, as a text of only spaces in a JSON row does. A cell with spaces around a text fails as such a text in a JSON row does, for example `Sales ` for a name with `invalid.surrounding_space`, ` 5` for a number with `csv.bad_number`, and ` 2026-04-01` for a date with `invalid.date`. A row whose cells are all empty is left out, but a row of cells of only spaces fails.
 - The cell `#CLEAR` removes the stored value.
+- A cell that starts with `'` is the text after that `'`. So `'=1+1` is the text `=1+1`, `''x` is the text `'x`, and `'#CLEAR` is the text `#CLEAR`, which removes nothing. Only the first `'` of a cell is taken away. In a cell of a list, it is the first `'` of the cell, not of each item.
+- Every CSV export puts a `'` before a text that starts with `=`, `+`, `-`, `@`, a tab, a carriage return, or `'`, and before the text `#CLEAR`. A spreadsheet runs a cell that starts with one of the first six as a formula on the machine of the person who opens the file. With the `'`, it shows the text. A negative number such as `-5` or `-80.5` gets no `'`. So a file of an export loads again with no change. Another program that reads an export takes the first `'` away as the import does.
 - A file follows the rule of a JSON row.
 
 | JSON row | CSV cell |

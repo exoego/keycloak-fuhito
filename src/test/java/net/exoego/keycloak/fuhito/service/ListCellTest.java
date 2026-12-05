@@ -62,9 +62,9 @@ class ListCellTest {
     }
 
     @Test
-    void anEmptyCellAndClearHaveNoItems() {
+    void anEmptyCellHasNoItems() {
         assertNull(ListCell.read("successorIds", ""));
-        assertNull(ListCell.read("successorIds", "#CLEAR"));
+        assertEquals(List.of("#CLEAR"), ListCell.read("successorIds", "#CLEAR"));
         assertEquals(List.of(" #CLEAR "), ListCell.read("successorIds", " #CLEAR "));
     }
 

@@ -21,12 +21,12 @@ final class ListCell {
      *
      * @param column the column of the cell, which an error names
      * @param text the text of the cell
-     * @return null for an empty cell and for {@code #CLEAR}, or the items
+     * @return null for an empty cell, or the items
      * @throws FuhitoException when an item is empty, or when a backslash comes before a character other than a
      *     vertical bar or a backslash
      */
     static List<String> read(String column, String text) {
-        if (text.isEmpty() || text.equals(CsvImportService.CLEAR)) {
+        if (text.isEmpty()) {
             return null;
         }
         List<String> items = new ArrayList<>();
