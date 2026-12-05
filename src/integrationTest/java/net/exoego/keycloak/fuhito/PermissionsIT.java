@@ -61,6 +61,12 @@ class PermissionsIT {
 
     static Api administrator(Keycloak admin, String realm, String adminClient, String username,
             String... roles) {
+        return new Api(realm, client(admin, realm, adminClient, username, roles).tokenManager()
+                .getAccessTokenString());
+    }
+
+    /** Creates a user with roles of an admin client and logs it in, for calls to the admin API of Keycloak. */
+    static Keycloak client(Keycloak admin, String realm, String adminClient, String username, String... roles) {
         var credential = new CredentialRepresentation();
         credential.setType(CredentialRepresentation.PASSWORD);
         credential.setValue(PASSWORD);
@@ -93,7 +99,7 @@ class PermissionsIT {
                 .build();
         // Closing the client logs out, and that makes its token invalid. So it stays open until the tests end.
         CLIENTS.add(client);
-        return new Api(realm, client.tokenManager().getAccessTokenString());
+        return client;
     }
 
     @AfterAll
