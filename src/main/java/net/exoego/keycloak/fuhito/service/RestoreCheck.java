@@ -39,8 +39,9 @@ import net.exoego.keycloak.fuhito.domain.ReportingLine;
  * value and no text that cannot be stored, as a row of an import, each of its texts fits its column, each of its
  * choices and names is one that a write takes, and its period ends after it starts. A write stores some values in one
  * form, and a restore stores a value as the export has it. So such a value must be in that form already. A time
- * must be in the form that an export gives, because a restore stores the moment and not the text. An ID must be in
- * the form that the extension gives to a new resource, also where a row names another row by it.
+ * must be in the form that an export gives, because a restore stores the moment and not the text. It must not be in
+ * the future, because each time is of something that happened. An ID must be in the form that the extension gives to
+ * a new resource, also where a row names another row by it.
  */
 final class RestoreCheck {
 
@@ -91,22 +92,24 @@ final class RestoreCheck {
      * text must fit its column, and a value that a write checks by a rule of its own, such as a code, a date, or a
      * name with no spaces around it, must pass the rule. A choice, such as the status of terms, and the names of a row
      * must be ones that a write takes. A time in another form than an export gives, such as a time with an offset,
-     * fails too. So does an ID in another form than the extension gives to a new resource, which is the text of a
-     * UUID in lower case. A version must be from 1 to {@link RealmExport#LARGEST_VERSION}, so that a write can count
-     * it up.
+     * fails too. So does a time in the future. So does an ID in another form than the extension gives to a new
+     * resource, which is the text of a UUID in lower case. A version must be from 1 to
+     * {@link RealmExport#LARGEST_VERSION}, so that a write can count it up.
      * The {@code validTo} of a row must be after its {@code validFrom}, as in a write. A row inside a row,
      * such as a version of an org unit, is named by the list and the ID that {@code restore.id_taken} gives it.
      *
      * @param document the export
      * @param lengths gives the longest text of each field of a row of a list
+     * @param now the time of the restore
      * @throws FuhitoException when a row or a needed value is missing, a value is empty, a text cannot be stored or
      *         is too long for its column, a value breaks its rule or is not in the form that a write stores, a time
-     *         is not in the form that an export gives, a version is outside its range, a choice is unknown, the names
+     *         is not in the form that an export gives or is after {@code now}, a version is outside its range, a
+     *         choice is unknown, the names
      *         break a rule of a write, or a period does not end after it starts. The error names the list, the ID of the row when it has one, and
      *         the field. For a choice and the names, {@code rule} names the error of the write.
      */
-    static void requireValues(RealmExport document, Function<String, Map<String, Integer>> lengths) {
-        Values values = new Values(lengths);
+    static void requireValues(RealmExport document, Function<String, Map<String, Integer>> lengths, Instant now) {
+        Values values = new Values(lengths, now);
         values.check("ref-kinds", document.refKinds(), "id", "code");
         values.check("ref-items", document.refItems(), "id", "kind", "code", "attributes");
         all(document.refItems()).forEach(i -> values.check("ref-item-names", i.versions(), "id"));
@@ -176,7 +179,7 @@ final class RestoreCheck {
         });
     }
 
-    private record Values(Function<String, Map<String, Integer>> lengths) {
+    private record Values(Function<String, Map<String, Integer>> lengths, Instant now) {
 
         // The needed fields have columns that are not null, or are lists that an export always gives, and the first
         // one is the ID of the row. A list in a row holds the rows of the row, and a row may have none. Each of them
@@ -207,7 +210,7 @@ final class RestoreCheck {
                     throw new FuhitoException(e.reason(), e.code(), named).causedBy(e);
                 }
                 fields.forEach((field, value) -> {
-                    requireFit(params, field, value, longest.get(field));
+                    requireFit(params, field, value, longest.get(field), now);
                     if (value instanceof String text) {
                         RestoreRules.check(list, params.get("id"), field, () -> choice(list, field, text));
                     }
@@ -233,7 +236,8 @@ final class RestoreCheck {
 
     // A text must fit its column, and a value that a write checks by a rule of its own must pass the rule. A write
     // stores the value that the rule gives back.
-    private static void requireFit(Map<String, String> params, String field, Object value, Integer length) {
+    private static void requireFit(Map<String, String> params, String field, Object value, Integer length,
+            Instant now) {
         Map<String, String> named = new HashMap<>(params);
         named.put("field", field);
         if (value instanceof String text && length != null && !Checks.fits(text, length)) {
@@ -241,7 +245,7 @@ final class RestoreCheck {
         }
         Object stored;
         try {
-            stored = rule(params.get("list"), field, value);
+            stored = rule(params.get("list"), field, value, now);
         } catch (FuhitoException | DateTimeException | IllegalArgumentException e) {
             throw FuhitoException.invalid("restore.bad_value", named).causedBy(e);
         }
@@ -250,14 +254,14 @@ final class RestoreCheck {
         }
     }
 
-    private static Object rule(String list, String field, Object value) {
+    private static Object rule(String list, String field, Object value, Instant now) {
         if (value == null) {
             return null;
         }
         if (DATES.contains(field)) {
             Checks.optionalDate(field, (String) value);
         } else if (TIMES.contains(field)) {
-            return time((String) value);
+            return time((String) value, now);
         } else if (field.equals("version")) {
             return version((Long) value);
         }
@@ -301,10 +305,14 @@ final class RestoreCheck {
         return value;
     }
 
-    // An export gives a time as Instant writes it, and PostgreSQL keeps microseconds.
-    private static String time(String value) {
+    // An export gives a time as Instant writes it, and PostgreSQL keeps microseconds. Each time is of something that
+    // happened, such as an announcement, so no export has one in the future.
+    private static String time(String value, Instant now) {
         Instant time = Instant.parse(value);
         Checks.inRange(LocalDate.ofInstant(time, ZoneOffset.UTC));
+        if (time.isAfter(now)) {
+            throw new DateTimeException(value + " is in the future");
+        }
         return time.truncatedTo(ChronoUnit.MICROS).toString();
     }
 

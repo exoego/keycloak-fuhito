@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class RestoreCheckTest {
 
     private static final Map<String, Integer> LENGTHS = Map.of("id", 36, "code", 64, "name", 255, "source", 64);
+    private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 
     // A restore takes only the form of a UUID as an ID.
     private static final String CHILD = id("u-2");
@@ -132,9 +134,19 @@ class RestoreCheckTest {
     }
 
     private static RealmExport order(String externalReference) {
+        return order(externalReference, "2024-03-01T00:00:00Z", null);
+    }
+
+    private static RealmExport order(String externalReference, String createdAt, String announcedAt) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
                 null, List.of(new RealmExport.Order(ORDER, 1L, null, null, "April", null, null, "2024-04-01", null,
-                        null, externalReference, "2024-03-01T00:00:00Z", null, null)), null);
+                        null, externalReference, createdAt, announcedAt, null)), null);
+    }
+
+    private static RealmExport masked(String maskedAt) {
+        return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(new RealmExport.PersonRow(
+                PERSON, 1L, null, null, null, Map.of(), null, maskedAt)), null, null, null, null, null, null, null,
+                null);
     }
 
     private static RealmExport attribute(String name) {
@@ -150,7 +162,7 @@ class RestoreCheckTest {
     }
 
     private static void check(RealmExport document) {
-        RestoreCheck.requireValues(document, list -> LENGTHS);
+        RestoreCheck.requireValues(document, list -> LENGTHS, NOW);
     }
 
     private static void assertBadValue(RealmExport document, String list, String id, String field) {
@@ -198,7 +210,24 @@ class RestoreCheckTest {
         }
         assertDoesNotThrow(() -> check(terms("0001-01-01", "9999-12-31")));
         assertDoesNotThrow(() -> check(erasure("0001-01-01T00:00:00Z")));
-        assertDoesNotThrow(() -> check(erasure("9999-12-31T23:59:59.999999Z")));
+        assertDoesNotThrow(() -> RestoreCheck.requireValues(erasure("9999-12-31T23:59:59.999999Z"),
+                list -> LENGTHS, Instant.MAX));
+    }
+
+    // Each time is of something that happened. The server writes it from its clock, so no export has one after the
+    // time of the restore.
+    @Test
+    void aTimeIsNotAfterTheTimeOfTheRestore() {
+        String now = NOW.toString();
+        String later = "2026-01-01T00:00:00.000001Z";
+        assertDoesNotThrow(() -> check(erasure(now)));
+        assertDoesNotThrow(() -> check(masked(now)));
+        assertDoesNotThrow(() -> check(order(null, now, now)));
+        assertBadValue(erasure(later), "erasures", PERSON, "erasedAt");
+        assertBadValue(masked(later), "people", PERSON, "maskedAt");
+        assertBadValue(order(null, later, null), "change-orders", ORDER, "createdAt");
+        assertBadValue(order(null, now, later), "change-orders", ORDER, "announcedAt");
+        assertBadValue(order(null, now, "2099-01-01T00:00:00Z"), "change-orders", ORDER, "announcedAt");
     }
 
     // An export gives a time in UTC with Z, and with 3 or 6 digits of a second when it has a fraction.
