@@ -15,7 +15,7 @@ jobs:
   test:
     name: Test (Java ${{ matrix.java }}${{ matrix.keycloak && format(', Keycloak {0}', matrix.keycloak) || '' }})
     # Longer than the timeout of the integration tests in build.gradle.kts, so that one fails first.
-    timeout-minutes: 40
+    timeout-minutes: 70
     runs-on: ubuntu-latest
     permissions:
       contents: read
