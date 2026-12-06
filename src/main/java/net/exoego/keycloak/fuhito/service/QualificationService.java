@@ -35,6 +35,7 @@ public class QualificationService {
     private final UserDirectory users;
     private final Clock clock;
     private final AttributeRules attributeRules;
+    private final ExternalIdStore externalIdStore;
 
     /**
      * Creates the service.
@@ -64,13 +65,30 @@ public class QualificationService {
      */
     public QualificationService(QualificationStore store, ExternalIdStore externalIds, RefItemStore refItems,
             PersonStore people, UserDirectory users, Clock clock, AttributeRules attributeRules) {
+        this(store, externalIds, refItems, people, users, clock, attributeRules, SourceAccess.ANY);
+    }
+
+    private QualificationService(QualificationStore store, ExternalIdStore externalIds, RefItemStore refItems,
+            PersonStore people, UserDirectory users, Clock clock, AttributeRules attributeRules,
+            SourceAccess sources) {
         this.attributeRules = attributeRules;
         this.people = people;
         this.store = store;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.QUALIFICATION);
+        this.externalIdStore = externalIds;
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.QUALIFICATION, sources);
         this.refItems = refItems;
         this.users = users;
         this.clock = clock;
+    }
+
+    /**
+     * Returns the same operations for a caller that may write only for some systems.
+     *
+     * @param caller tells whether the caller may write for a system
+     * @return the operations
+     */
+    public QualificationService checking(SourceAccess caller) {
+        return new QualificationService(store, externalIdStore, refItems, people, users, clock, attributeRules, caller);
     }
 
     /**

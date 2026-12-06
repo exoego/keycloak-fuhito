@@ -124,7 +124,7 @@ final class EmploymentImport {
         String source = Checks.code("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
         Optional<EmploymentView> before = row.id() == null
-                ? ids.resourceOf(ExternalId.Kind.EMPLOYMENT, source, row.externalId()).flatMap(this::find)
+                ? ids.resourceForWrite(ExternalId.Kind.EMPLOYMENT, source, row.externalId()).flatMap(this::find)
                 : Optional.of(byId(row, source));
         String personId = personId(row, name, source, before);
         String employerId = employerId(row, source);
@@ -320,7 +320,7 @@ final class EmploymentImport {
             return row.employerId();
         }
         return row.employerExternalId() == null ? null
-                : ids.resourceOf(ExternalId.Kind.ORG_UNIT, source, row.employerExternalId())
+                : ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.employerExternalId())
                         .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.employerExternalId())));
     }
@@ -332,7 +332,7 @@ final class EmploymentImport {
         if (row.continuesEmploymentExternalId() == null) {
             return row.continuesEmploymentId();
         }
-        return ids.resourceOf(ExternalId.Kind.EMPLOYMENT, source, row.continuesEmploymentExternalId())
+        return ids.resourceForWrite(ExternalId.Kind.EMPLOYMENT, source, row.continuesEmploymentExternalId())
                 .orElseThrow(() -> FuhitoException.invalid("import.employment_unknown",
                         Map.of("employmentExternalId", row.continuesEmploymentExternalId())));
     }
@@ -350,7 +350,7 @@ final class EmploymentImport {
                     ? started.person(row.personId()).map(Person::id)
                             .orElseThrow(() -> FuhitoException.invalid("import.id_unknown",
                                     Map.of("id", row.personId())))
-                    : ids.resourceOf(ExternalId.Kind.PERSON, source, row.personExternalId())
+                    : ids.resourceForWrite(ExternalId.Kind.PERSON, source, row.personExternalId())
                             .orElseThrow(() -> FuhitoException.invalid("import.person_unknown",
                                     Map.of("personExternalId", row.personExternalId())));
             if (namesUser && !document.userId(row.userId(), row.username())

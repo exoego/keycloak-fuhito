@@ -171,7 +171,7 @@ final class OrgUnitImport {
     private List<String> successorIds(OrgUnitRow row, String source) {
         List<String> found = new ArrayList<>();
         for (String externalId : successorExternalIds(row)) {
-            found.add(ids.resourceOf(ExternalId.Kind.ORG_UNIT, source,
+            found.add(ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source,
                             Checks.required("successorExternalIds", externalId))
                     .orElseThrow(() -> FuhitoException.invalid("import.successor_unknown",
                             Map.of("successorExternalId", externalId))));
@@ -239,6 +239,7 @@ final class OrgUnitImport {
             }
             return row.parentId();
         }
+        ids.requireSource(source);
         Integer parentRow = rowByKey.get(source + "\\u0000" + row.parentExternalId());
         if (parentRow != null) {
             apply(parentRow);
@@ -346,7 +347,7 @@ final class OrgUnitImport {
     // A row with an ID changes that unit. An external ID beside it must be one of that unit.
     private Optional<String> stored(OrgUnitRow row, String source) {
         if (row.id() == null) {
-            return ids.resourceOf(ExternalId.Kind.ORG_UNIT, source, row.externalId());
+            return ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.externalId());
         }
         OrgUnit unit = units.unit(row.id())
                 .orElseThrow(() -> FuhitoException.invalid("import.id_unknown", Map.of("id", row.id())));

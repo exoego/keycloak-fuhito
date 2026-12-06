@@ -125,7 +125,7 @@ final class AssignmentImport {
         String source = Checks.code("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
         Optional<String> storedId = row.id() == null
-                ? ids.resourceOf(ExternalId.Kind.ASSIGNMENT, source, row.externalId())
+                ? ids.resourceForWrite(ExternalId.Kind.ASSIGNMENT, source, row.externalId())
                 : Optional.of(byId(row, source));
         Optional<Assignment> firstRow = storedId.map(id -> find(id).orElseThrow().rows().getFirst().row());
         String employmentId = employmentId(row, source, firstRow);
@@ -235,7 +235,7 @@ final class AssignmentImport {
             return stored.get().employmentId();
         }
         String externalId = Checks.required("employmentExternalId", row.employmentExternalId());
-        return ids.resourceOf(ExternalId.Kind.EMPLOYMENT, source, externalId)
+        return ids.resourceForWrite(ExternalId.Kind.EMPLOYMENT, source, externalId)
                 .orElseThrow(() -> FuhitoException.invalid("import.employment_unknown",
                         Map.of("employmentExternalId", externalId)));
     }
@@ -257,7 +257,7 @@ final class AssignmentImport {
             return stored.get().orgUnitId();
         }
         String externalId = Checks.required("orgUnitExternalId", row.orgUnitExternalId());
-        return ids.resourceOf(ExternalId.Kind.ORG_UNIT, source, externalId)
+        return ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, externalId)
                 .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", externalId)));
     }

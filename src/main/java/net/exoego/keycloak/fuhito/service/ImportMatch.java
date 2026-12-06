@@ -68,7 +68,7 @@ final class ImportMatch {
                     Map.of("externalId", Objects.requireNonNullElse(externalId, id)));
         }
         if (id == null) {
-            return externalIds.resourceOf(kind, source, externalId);
+            return externalIds.resourceForWrite(kind, source, externalId);
         }
         if (!exists.test(id)) {
             throw FuhitoException.invalid("import.id_unknown", Map.of("id", id));

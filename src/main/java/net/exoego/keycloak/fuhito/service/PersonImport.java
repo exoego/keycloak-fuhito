@@ -86,7 +86,7 @@ final class PersonImport {
         String userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
         Optional<Person> before = row.id() == null
-                ? ids.resourceOf(ExternalId.Kind.PERSON, source, row.externalId()).flatMap(this::find)
+                ? ids.resourceForWrite(ExternalId.Kind.PERSON, source, row.externalId()).flatMap(this::find)
                 : Optional.of(byId(row, source));
         if (before.isEmpty()) {
             // A row never finds a person by its user. The file must name the person of the user.

@@ -51,6 +51,7 @@ import net.exoego.keycloak.fuhito.store.RefItemStore;
 public class OrgUnitService {
 
     private final AttributeRules attributeRules;
+    private final SourceAccess sources;
     private final OrgUnitStore store;
     private final ExternalIdStore externalIdStore;
     private final ExternalIdWrites externalIds;
@@ -119,16 +120,18 @@ public class OrgUnitService {
     public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
             RefItemStore refItems, Today today, AttributeRules attributeRules, PlaceStore places) {
         this(store, externalIds, assignments, refItems, today, attributeRules, Items.of(refItems),
-                new DerivedPlaces(store, places, today, Set.of()));
+                new DerivedPlaces(store, places, today, Set.of()), SourceAccess.ANY);
     }
 
     private OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, Today today, AttributeRules attributeRules, Items items, DerivedPlaces places) {
+            RefItemStore refItems, Today today, AttributeRules attributeRules, Items items, DerivedPlaces places,
+            SourceAccess sources) {
         this.places = places;
         this.attributeRules = attributeRules;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ORG_UNIT);
+        this.sources = sources;
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ORG_UNIT, sources);
         this.assignments = assignments;
         this.refItems = refItems;
         this.items = items;
@@ -152,6 +155,17 @@ public class OrgUnitService {
     }
 
     /**
+     * Returns the same operations for a caller that may write only for some systems.
+     *
+     * @param caller tells whether the caller may write for a system
+     * @return the operations
+     */
+    public OrgUnitService checking(SourceAccess caller) {
+        return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items, places,
+                caller);
+    }
+
+    /**
      * Returns the check of free attributes of these operations, so that an import checks the names of a row with it.
      *
      * @return the check
@@ -168,7 +182,7 @@ public class OrgUnitService {
      */
     OrgUnitService remembering() {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules.remembering(),
-                items.remembering(), places);
+                items.remembering(), places, sources);
     }
 
     /**
@@ -180,7 +194,7 @@ public class OrgUnitService {
      */
     OrgUnitService writing(Collection<String> unitIds) {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items,
-                places.writing(unitIds));
+                places.writing(unitIds), sources);
     }
 
     /**
@@ -216,7 +230,7 @@ public class OrgUnitService {
      * @return the new units
      */
     NewOrgUnits newOrgUnits(ExternalIdWrites.Lookup ids) {
-        return new NewOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ORG_UNIT, ids));
+        return new NewOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ORG_UNIT, ids, sources));
     }
 
     /**

@@ -79,8 +79,21 @@ final class TestRealm {
         }
     }
 
-    /** Creates a realm with the keys of the tests. */
+    /** The systems that the tests write for. */
+    static final String SOURCES = "import hr sheet payroll scim ledger budget x-1 s";
+
+    /**
+     * Creates a realm with the keys of the tests. The client admin-cli of the realm and of the master realm may
+     * write for the systems of the tests, unless the test set that.
+     */
     static void createRealm(Keycloak admin, RealmRepresentation realm) {
+        Map<String, String> attributes = new HashMap<>();
+        if (realm.getAttributes() != null) {
+            attributes.putAll(realm.getAttributes());
+        }
+        attributes.putIfAbsent("fuhito.sources.admin-cli", SOURCES);
+        attributes.putIfAbsent("fuhito.masterSources.admin-cli", SOURCES);
+        realm.setAttributes(attributes);
         var keys = new MultivaluedHashMap<String, ComponentExportRepresentation>();
         keys.add("org.keycloak.keys.KeyProvider", key("rsa", "rsa", Map.of("privateKey", PRIVATE_KEY)));
         keys.add("org.keycloak.keys.KeyProvider", key("hmac", "hmac-generated", Map.of("algorithm", "HS512")));

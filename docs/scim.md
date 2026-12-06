@@ -50,6 +50,8 @@ For each user with a department attribute:
 4. Keep one assignment for the user that the sync owns. It is marked with the source `scim`.
 5. Give that assignment a solid reporting line to the manager.
 
+The sync writes for `scim` itself, and its caller names no system. So the client of the caller needs no system for a run, see [The systems that a client may write for](keycloak-integration.md#the-systems-that-a-client-may-write-for). In a realm that lists `scim` for no client, no other write makes a record of `scim`.
+
 When the attributes change:
 
 - A new department ends the assignment today and adds a new one.

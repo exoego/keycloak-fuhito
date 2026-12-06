@@ -65,7 +65,7 @@ final class ParentImport {
             throw FuhitoException.invalid("invalid.required", Map.of("field", "orgUnitExternalId"));
         }
         String unitId = row.orgUnitId() != null ? known(row.orgUnitId(), "import.id_unknown", "id")
-                : externalIds.resourceOf(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
+                : externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
                         .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
         // A parent keeps no source.
@@ -98,7 +98,7 @@ final class ParentImport {
         if (row.parentExternalId() == null) {
             return null;
         }
-        return externalIds.resourceOf(ExternalId.Kind.ORG_UNIT, source, row.parentExternalId())
+        return externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.parentExternalId())
                 .orElseThrow(() -> FuhitoException.invalid("import.parent_unknown",
                         Map.of("parentExternalId", row.parentExternalId())));
     }

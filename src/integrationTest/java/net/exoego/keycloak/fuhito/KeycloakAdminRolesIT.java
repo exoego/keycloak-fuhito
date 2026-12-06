@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -13,6 +14,7 @@ import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.RolesResource;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.PartialImportRepresentation;
+import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.RolesRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
@@ -158,5 +160,25 @@ class KeycloakAdminRolesIT {
         assertEquals(List.of(), extensionRoles(ofMaster).get("fuhito-view-structure").getUserMembers().stream()
                 .map(UserRepresentation::getUsername).toList());
         assertEquals(List.of(), contained(extensionRoles(ofMaster), "fuhito-view-people"));
+    }
+
+    @Test
+    void onlyAHolderOfManageRealmSetsARealmAttribute() {
+        Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
+        RealmResource ofUsers = PermissionsIT.client(admin, realm.name, MANAGEMENT, "users-admin", "manage-users")
+                .realm(realm.name);
+        RealmResource ofWriter = PermissionsIT.client(admin, realm.name, MANAGEMENT, "writer", "fuhito-manage")
+                .realm(realm.name);
+        RealmRepresentation settings = ofMaster.toRepresentation();
+        Map<String, String> attributes = new HashMap<>(settings.getAttributes());
+        attributes.put("fuhito.sources.writer", "hr payroll");
+        settings.setAttributes(attributes);
+
+        for (RealmResource caller : List.of(ofClients, ofUsers, ofWriter)) {
+            assertThrows(ForbiddenException.class, () -> caller.update(settings));
+        }
+        ofRealm.update(settings);
+
+        assertEquals("hr payroll", ofMaster.toRepresentation().getAttributes().get("fuhito.sources.writer"));
     }
 }

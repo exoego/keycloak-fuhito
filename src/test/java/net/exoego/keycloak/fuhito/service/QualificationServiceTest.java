@@ -208,4 +208,23 @@ class QualificationServiceTest {
         assertEquals("invalid.date",
                 assertThrows(FuhitoException.class, () -> service.ofUser("doctor", "x", false)).code());
     }
+
+    @Test
+    void aWriteAsksForTheSystemThatItUses() {
+        List<String> asked = new ArrayList<>();
+        QualificationService checking = service.checking(asked::add);
+
+        String id = checking.add(new QualificationValues("doctor", "specialist", "A-1", "2018-04-01", null, null,
+                "Q-1", "hr")).qualification().id();
+        checking.add(new QualificationValues("doctor", "narcotics-license", null, "2018-04-01", null, null, null,
+                "sheet"));
+        checking.add(of("nurse", "specialist", null, "2018-04-01", null));
+        // The stored system and the stored ID use no system.
+        checking.replace(id, new QualificationValues("doctor", "specialist", "A-2", "2018-04-01", null, null,
+                "Q-1", "hr"));
+        checking.replace(id, new QualificationValues("doctor", "specialist", "A-3", "2018-04-01", null, null,
+                "X-9", "payroll"));
+
+        assertEquals(List.of("hr", "sheet", "payroll"), asked);
+    }
 }

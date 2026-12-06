@@ -162,6 +162,7 @@ An org unit, a person, an employment, an assignment, and a qualification keep `s
 - A read of a resource gives `externalIds`, the list of every ID, and `source` when the resource keeps it. The ID of the system of `source` comes first, then the others by system. A resource with no ID has no `externalIds`. A read of many resources reads the IDs of all of them at once.
 - An ID is part of its resource. A change of an ID counts up the version of the resource, once in a write.
 - `PUT /external-ids` stores the ID of one system for one resource, and `DELETE /external-ids` removes it.
+- A client writes only for the systems that the realm lists for it. So the payroll sync cannot give, change, or remove an ID of the HR system. [The systems that a client may write for](keycloak-integration.md#the-systems-that-a-client-may-write-for) says how.
 - A resource has at most one ID for each system.
 - One ID of one system names one resource of a kind.
 - `GET /external-ids/lookup?resourceType=&source=&externalId=` finds the resource.

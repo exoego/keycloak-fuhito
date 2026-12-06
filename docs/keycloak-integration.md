@@ -249,6 +249,8 @@ The extension adds five roles to the client `realm-management` of every realm. K
 | `fuhito-erase` | `DELETE /people/{id}/data` and `DELETE /users/{userId}/data`, and every read | `fuhito-view-people` |
 
 - Give a role to the service account of each application that calls the API. An application that only draws the tree gets `fuhito-view-structure`, and learns no grade, no status, and no staff number.
+- Keycloak takes a token at its admin API only with the client scope `kc-admin-api`. The client `admin-cli` has it. A new client gets 401 until the scope is one of its default client scopes.
+- An application that writes also needs the systems that it writes for, see [The systems that a client may write for](#the-systems-that-a-client-may-write-for).
 - The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API by themselves. But some of them let their holder get it.
     - A holder of `manage-users` can give a role of the extension to itself or to any user, directly or through a group. Keycloak guards only its own admin roles against that. Such a holder can also set the password of a user who has the role, and log in as that user.
     - A holder of `manage-clients` can make a role of another client contain a role of the extension. A holder of `manage-realm` can make a role of the realm contain one, with a partial import.
@@ -272,6 +274,56 @@ The extension adds five roles to the client `realm-management` of every realm. K
 The org structure is the org units with their children, subtree, path, and history, the hierarchies, the reference items with the history of their names, their kinds, the definitions of free attributes, and the version.
 Every other read has data of people, and needs `fuhito-view-people`. The members of an org unit and the holders of roles over it are among them.
 A reader of the structure sees the ID of the Keycloak organization that an org unit links. A reader of people also sees its alias in an export. Neither tells anything else about the organization.
+
+### The systems that a client may write for
+
+A write names a system with `source`, such as `hr` or `payroll`. [IDs in other systems](concepts.md#ids-in-other-systems) says what a system is.
+The realm lists for each client the systems that the client may write for. The client is the one that the access token of the caller was issued to.
+Without the list, each holder of `fuhito-manage` could give the ID of the HR system to another person. The next file of the HR system would then change the wrong person.
+
+| Realm attribute | Client | Value | Default |
+|---|---|---|---|
+| `fuhito.sources.{clientId}` | A client of the realm | The names of the systems, with a space between them | None. The client writes for no system. |
+| `fuhito.masterSources.{clientId}` | A client of the master realm that calls for the realm | The same | The same |
+
+For example, the realm gives the HR sync and the payroll sync a client each.
+
+| Realm attribute | Value | What it gives |
+|---|---|---|
+| `fuhito.sources.hr-sync` | `hr` | The client `hr-sync` writes for `hr` |
+| `fuhito.sources.payroll-sync` | `payroll import` | The client `payroll-sync` writes for `payroll` and for `import` |
+
+A client needs a system only for a write that uses it.
+
+| Write | Uses the system of `source` |
+|---|---|
+| A create with `source`, with or without `externalId` | Yes |
+| A `PUT` of a resource, or `PUT /external-ids`, with an `externalId` that the resource does not have | Yes |
+| `DELETE /external-ids` of a stored ID | Yes |
+| A row of an import with no `id`. It finds its thing by `externalId`, or makes a new one | Yes |
+| A row of an import that names another thing by an external ID, such as `parentExternalId` or `personExternalId` | Yes |
+| A row of `externalIds` in an import that gives another ID, or that removes one | Yes |
+| A `PUT` with the `source` and the `externalId` that a read gave, or with neither | No |
+| `PUT /external-ids` with the ID that the resource has | No |
+| A row of an import with `id`, with the `source` and the `externalId` that the thing has, or with neither | No |
+| A row of an exported CSV file that is loaded again | No |
+| A create with no `source` | No |
+
+- A write that uses a system that the list does not have gets 403 with `source.not_allowed`. The error names the system in `source`, the client in `client`, and the realm attribute in `setting`. Nothing is written.
+- An import with one such row fails as a whole with that error. It is no error of a row in the report.
+- The caller learns that it may not write for a system before it learns that an ID names another resource.
+- No value stands for every system. List each one.
+- `import` is a system like any other. A document that names no `source` has it, so its client needs `import` in the list.
+- The removal of a resource takes its IDs with it and uses no system. A transfer to another employer gives the IDs to the copies and uses none.
+- A restore uses no system. It needs `fuhito-restore`.
+- The sync from user attributes uses no system. It writes for `scim` itself, and its caller names nothing. A client needs `scim` in its list only to write for `scim` in another write.
+- A read uses no system. `GET /external-ids/lookup` finds a resource by the ID of any system.
+- The list is for the client, and not for the user. A list for a public client such as `admin-cli` or `security-admin-console` holds for every user who logs in through it and has `fuhito-manage`.
+- The list goes by the client ID. A client that is removed and made again with the same client ID has the list again. So remove the realm attribute with the client.
+- A realm can have a client with the client ID of a client of the master realm. Each has a realm attribute of its own, so one never gets the systems of the other.
+- A holder of `manage-realm` sets realm attributes. A holder of only `manage-clients`, `manage-users`, or `fuhito-manage` does not, so a service account cannot give itself a system.
+- The realm attribute is read at each request.
+- A name of a system has letters, digits, `_`, `.`, and `-`, starts with a letter or a digit, and has at most 64 characters. A value with another part gets 409 with `source.setting_invalid` on each write that uses a system. The error names the realm attribute in `setting` and its value in `value`.
 
 ### Data of Keycloak
 
@@ -938,6 +990,7 @@ A failed request writes nothing. Only a sync from user attributes keeps the piec
 | Status | Meaning |
 |---|---|
 | 400 | A value in the request is bad |
+| 403 | The caller may not do this, for example write for a system that the realm does not list for its client |
 | 404 | The target does not exist in the realm |
 | 409 | The request conflicts with existing data |
 | 410 | A read of the change log would leave out a propagated change that is removed |

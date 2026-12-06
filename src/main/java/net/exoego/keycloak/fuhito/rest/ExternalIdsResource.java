@@ -121,7 +121,10 @@ public class ExternalIdsResource {
             summary = "Stores the ID of one system for a resource, or replaces it.",
             description = "A resource has at most one ID for each system. One ID of one system names one resource "
                     + "of a kind. The ID of the system that made the resource can change here too. A request that "
-                    + "replaces a stored ID needs the `version` of that ID that the caller read.")
+                    + "replaces a stored ID needs the `version` of that ID that the caller read. The client of the "
+                    + "caller must be allowed to write for the system, or the request gets 403 with "
+                    + "`source.not_allowed`. A request with the ID that the resource has changes nothing and needs "
+                    + "no system.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The stored ID.")
     @BadRequest
@@ -147,7 +150,8 @@ public class ExternalIdsResource {
             operationId = "deleteExternalId",
             summary = "Removes the ID of one system from a resource.",
             description = "The resource keeps the name of the system that made it in `source`, also when this ID "
-                    + "is the one of that system.")
+                    + "is the one of that system. The client of the caller must be allowed to write for the "
+                    + "system, or the request gets 403 with `source.not_allowed`.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "204", description = "The ID is gone.")
     @BadRequest

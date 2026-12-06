@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -260,5 +261,41 @@ class PersonServiceTest {
         assertEquals("invalid.required", failure(() -> service.create(withIds("C", "P-1", null))).code());
         String withSourceOnly = service.create(withIds("D", null, "hr")).person().id();
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERSON, withSourceOnly));
+    }
+
+    @Test
+    void aWriteAsksForTheSystemThatItUses() {
+        List<String> asked = new ArrayList<>();
+        PersonService checking = service.checking(asked::add);
+
+        String id = checking.create(withIds("山田 太郎", "P-1", "hr")).person().id();
+        checking.create(withIds("佐藤 花子", null, "sheet"));
+        checking.create(named("鈴木 一郎"));
+        // The stored system and the stored ID use no system.
+        checking.replace(id, withIds("山田 次郎", "P-1", "hr"));
+        checking.replace(id, withIds("山田 三郎", null, "hr"));
+        checking.replace(id, withIds("山田 四郎", "X-9", "payroll"));
+        checking.remembering().create(withIds("高橋 五郎", "P-2", "budget"));
+        checking.remembering().newPeople((source, value) -> Optional.empty())
+                .create(withIds("田中 六郎", "P-3", "ledger"));
+
+        assertEquals(List.of("hr", "sheet", "payroll", "budget", "ledger"), asked);
+    }
+
+    @Test
+    void aWriteForASystemThatTheCallerMayNotWriteForStoresNothing() {
+        PersonService denying = service.checking(source -> {
+            throw new IllegalStateException(source);
+        });
+        String id = service.create(withIds("山田 太郎", "P-1", "hr")).person().id();
+
+        assertEquals("hr", assertThrows(IllegalStateException.class,
+                () -> denying.create(withIds("佐藤 花子", "P-2", "hr"))).getMessage());
+        assertEquals("payroll", assertThrows(IllegalStateException.class,
+                () -> denying.replace(id, withIds("山田 次郎", "X-9", "payroll"))).getMessage());
+
+        assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "hr", "P-2"));
+        assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "payroll", "X-9"));
+        assertEquals("山田 太郎", service.get(id).person().names().byLanguage().get("ja").name());
     }
 }

@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -994,5 +995,37 @@ class EmploymentServiceTest {
         assertEquals(List.of("next"), propagated(transfer.cut()));
         assertEquals(transfer.assignmentIds(), assignments.endedOnStart(List.of("next")).get("next").stream()
                 .map(Assignment::assignmentId).toList());
+    }
+
+    @Test
+    void aWriteAsksForTheSystemThatItUses() {
+        List<String> asked = new ArrayList<>();
+        EmploymentService checking = service.checking(asked::add);
+
+        checking.start(new NewEmployment("alice", "2026-04-01", null, null, null, null, null, null, null, "E-1",
+                "hr"));
+        checking.remembering().start(new NewEmployment("bob", "2026-04-01", null, null, null, null, null, null,
+                null, null, "sheet"));
+        checking.newEmployments((source, value) -> Optional.empty()).start(new NewEmployment("bob", "2027-04-01",
+                "2027-05-01", null, null, null, null, null, null, "E-2", "payroll"), null);
+        service.start(new NewEmployment("alice", "2028-04-01", "2028-05-01", null, null, null, null, null, null,
+                "E-3", "budget"));
+
+        assertEquals(List.of("hr", "sheet", "payroll"), asked);
+    }
+
+    @Test
+    void aTransferGivesTheIdsToTheCopiesAndAsksForNoSystem() {
+        List<String> asked = new ArrayList<>();
+        String old = service.start(new NewEmployment("alice", "2020-04-01", null, null, null, null, null, null,
+                null, null, null, "HR-1", "hr", "company-y")).employment().id();
+        assignment("ward-row", "ward", old, "2020-04-01", null);
+        externalIds.insert(new ExternalId("row-a", ExternalId.Kind.ASSIGNMENT, "ward", "hr", "A-1", 1));
+
+        EmploymentService.Transfer transfer = service.checking(asked::add).transfer(old,
+                new TransferRequest("company-x", "2027-04-01", null, null));
+
+        assertEquals(List.of(), asked);
+        assertEquals(1, transfer.assignmentIds().size());
     }
 }

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -118,6 +119,9 @@ class ImportServiceTest {
     };
     private final AttributeDefinitionService definitions =
             new AttributeDefinitionService(definitionStore, values, refItems, kinds::isKnown);
+    // The systems that the import asked the caller for, and the ones that the caller may not write for.
+    private final List<String> askedSources = new ArrayList<>();
+    private final Set<String> deniedSources = new HashSet<>();
     // Whether the import runs, and how many of its rows are done.
     private boolean running;
     private int rowsDone;
@@ -127,7 +131,8 @@ class ImportServiceTest {
             new ImportService.Setup(kinds, definitions, hierarchies),
             new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, organizations), organizations,
                     managed::add),
-            new ImportService.Records(lines, roles, qualifications, new ExternalIdService(externalIdStore),
+            new ImportService.Records(lines, roles, qualifications,
+                    new ExternalIdService(externalIdStore, this::askForSource),
                     new ChangeOrderService(orderStore, null, users, Clock.systemUTC())), new LongWrite() {
                 @Override
                 public <T> T run(Supplier<T> work) {
@@ -154,6 +159,13 @@ class ImportServiceTest {
                 id -> personStore.find(id).map(person -> new ExternalId.Origin(person.source())));
         externalIdStore.records(ExternalId.Kind.EMPLOYMENT,
                 id -> employmentStore.find(id).map(employment -> new ExternalId.Origin(employment.source())));
+    }
+
+    private void askForSource(String source) {
+        if (deniedSources.contains(source)) {
+            throw new IllegalStateException(source);
+        }
+        askedSources.add(source);
     }
 
     // The record that an ID of a system names, as an import finds it.
@@ -2964,5 +2976,161 @@ class ImportServiceTest {
         assertEquals(List.of("invalid.blank note"), fields(rows("2026-05-01", "changeOrders", """
                 {"externalId": "O1", "note": " "}
                 """)));
+    }
+
+    // A document of the system "hr".
+    private ImportReport fromHr(String lists) {
+        return service.apply(ImportRows.read(ImportDocument.class,
+                "{\"effectiveDate\": \"2026-04-01\", \"source\": \"hr\", " + lists + "}"));
+    }
+
+    private void importRecordsOfHr() {
+        refItems.insert(new RefItem("approver-id", RefKind.UNIT_ROLE.name(), "approver", ItemNames.of("承認者"), 0,
+                Map.of(), true, false, false, false, false, 1, null, null));
+        refItems.insert(new RefItem("license-id", RefKind.QUALIFICATION.name(), "license", ItemNames.of("免許"), 0,
+                Map.of(), true, false, false, false, false, 1, null, null));
+        assertEquals(List.of(), errors(fromHr("""
+                "hierarchies": [{"externalId": "X", "code": "project", "name": "Project"}],
+                "orgUnits": [{"externalId": "H", "primaryLanguage": "ja", "names": {"ja": {"name": "病院"}}},
+                  {"externalId": "W", "parentExternalId": "H", "primaryLanguage": "ja",
+                   "names": {"ja": {"name": "病棟"}}},
+                  {"externalId": "O", "primaryLanguage": "ja", "names": {"ja": {"name": "旧病棟"}}}],
+                "people": [{"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}},
+                  {"externalId": "P2", "primaryLanguage": "ja", "names": {"ja": {"name": "佐藤"}}}],
+                "employments": [{"externalId": "E1", "personExternalId": "P1"}],
+                "assignments": [{"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "W",
+                  "primary": true}],
+                "qualifications": [{"externalId": "Q1", "personExternalId": "P1", "kind": "license"}],
+                "unitRoles": [{"externalId": "R1", "employmentExternalId": "E1", "orgUnitExternalId": "H",
+                  "role": "approver"}],
+                "reportingLines": [{"externalId": "L1", "assignmentExternalId": "A1",
+                  "managerPersonExternalId": "P2"}]
+                """)));
+    }
+
+    // The systems that one row asks the caller for.
+    private List<String> asked(String list, String row) {
+        askedSources.clear();
+        assertEquals(List.of(), errors(fromHr("\"" + list + "\": [" + row + "]")), list);
+        return List.copyOf(askedSources);
+    }
+
+    @Test
+    void aRowThatFindsItsThingByAnIdOfASystemAsksForTheSystem() {
+        importRecordsOfHr();
+
+        assertEquals(Set.of("hr"), Set.copyOf(askedSources));
+        for (String list : List.of("hierarchies", "orgUnits", "people", "employments", "assignments",
+                "qualifications", "unitRoles", "reportingLines")) {
+            String externalId = Map.of("hierarchies", "X", "orgUnits", "W", "people", "P1", "employments", "E1",
+                    "assignments", "A1", "qualifications", "Q1", "unitRoles", "R1", "reportingLines", "L1").get(list);
+            assertEquals(List.of("hr"), asked(list, "{\"externalId\": \"" + externalId + "\"}"), list);
+        }
+        // A row takes the system of the document unless it gives one.
+        assertEquals(List.of("sheet", "sheet"), asked("hierarchies",
+                "{\"source\": \"sheet\", \"externalId\": \"Y\", \"code\": \"matrix\", \"name\": \"Matrix\"}"));
+    }
+
+    @Test
+    void aRowWithTheIdOfItsThingAsksForNoSystem() {
+        importRecordsOfHr();
+        String hospital = stored(ExternalId.Kind.ORG_UNIT, "hr", "H");
+        String ward = stored(ExternalId.Kind.ORG_UNIT, "hr", "W");
+        String taro = stored(ExternalId.Kind.PERSON, "hr", "P1");
+        String hanako = stored(ExternalId.Kind.PERSON, "hr", "P2");
+        String employment = stored(ExternalId.Kind.EMPLOYMENT, "hr", "E1");
+        String assignment = stored(ExternalId.Kind.ASSIGNMENT, "hr", "A1");
+        askedSources.clear();
+
+        // The document names no system, so a row has "import" unless it gives the stored one.
+        ImportReport report = service.apply(ImportRows.read(ImportDocument.class, """
+                {"effectiveDate": "2026-04-01",
+                 "hierarchies": [{"id": "%s", "source": "hr", "externalId": "X", "name": "Projects"}],
+                 "orgUnits": [{"id": "%s", "source": "hr", "externalId": "W", "parentId": "%s",
+                   "names": {"ja": {"name": "新病棟"}}}],
+                 "orgUnitParents": [{"hierarchy": "default", "orgUnitId": "%s", "parentId": "%s"}],
+                 "people": [{"id": "%s", "names": {"ja": {"name": "山田 太郎"}}},
+                   {"id": "%s", "source": "hr", "externalId": "P2", "names": {"ja": {"name": "佐藤 花子"}}}],
+                 "employments": [{"id": "%s", "source": "hr", "externalId": "E1", "personId": "%s"}],
+                 "assignments": [{"id": "%s", "employmentId": "%s", "orgUnitId": "%s"}],
+                 "qualifications": [{"id": "%s", "source": "hr", "externalId": "Q1", "personId": "%s"}],
+                 "unitRoles": [{"id": "%s", "source": "hr", "externalId": "R1", "employmentId": "%s",
+                   "orgUnitId": "%s"}],
+                 "reportingLines": [{"id": "%s", "assignmentId": "%s", "managerPersonId": "%s"}],
+                 "externalIds": [{"resourceType": "PERSON", "resourceId": "%s", "source": "hr",
+                   "externalId": "P1"},
+                   {"resourceType": "PERSON", "resourceId": "%s", "source": "payroll", "externalId": null},
+                   {"resourceType": "PERSON", "resourceId": "%s", "source": "sheet"}]}
+                """.formatted(stored(ExternalId.Kind.HIERARCHY, "hr", "X"), ward, hospital, ward, hospital, taro,
+                hanako, employment, taro, assignment, employment, ward,
+                stored(ExternalId.Kind.QUALIFICATION, "hr", "Q1"), taro,
+                stored(ExternalId.Kind.UNIT_ROLE, "hr", "R1"), employment, hospital,
+                stored(ExternalId.Kind.REPORTING_LINE, "hr", "L1"), assignment, hanako, taro, taro, taro)));
+
+        assertEquals(List.of(), errors(report));
+        assertEquals(new Counts(0, 2, 0), report.counts().get("people"));
+        assertEquals(List.of(), askedSources);
+    }
+
+    @Test
+    void aRowThatNamesAnotherThingByAnIdOfASystemAsksForTheSystem() {
+        importRecordsOfHr();
+        String hospital = stored(ExternalId.Kind.ORG_UNIT, "hr", "H");
+        String ward = stored(ExternalId.Kind.ORG_UNIT, "hr", "W");
+
+        assertEquals(List.of("hr"), asked("orgUnits", "{\"id\": \"" + ward + "\", \"parentExternalId\": \"H\"}"));
+        assertEquals(Set.of("hr"), Set.copyOf(asked("orgUnits", "{\"id\": \""
+                + stored(ExternalId.Kind.ORG_UNIT, "hr", "O")
+                + "\", \"validTo\": \"2026-10-01\", \"successorExternalIds\": [\"W\"]}")));
+        assertEquals(List.of("hr"), asked("orgUnitParents",
+                "{\"hierarchy\": \"default\", \"orgUnitId\": \"" + ward + "\", \"parentExternalId\": \"H\"}"));
+        assertEquals(List.of("hr"), asked("orgUnitParents",
+                "{\"hierarchy\": \"default\", \"orgUnitExternalId\": \"W\", \"parentId\": \"" + hospital + "\"}"));
+        assertEquals(List.of("hr"), asked("employments", "{\"id\": \""
+                + stored(ExternalId.Kind.EMPLOYMENT, "hr", "E1") + "\", \"personExternalId\": \"P1\"}"));
+        assertEquals(List.of("hr", "hr", "hr"), asked("employments",
+                "{\"externalId\": \"E2\", \"personExternalId\": \"P2\", \"employerExternalId\": \"H\"}"));
+        assertEquals(List.of("hr", "hr"), asked("assignments", "{\"id\": \""
+                + stored(ExternalId.Kind.ASSIGNMENT, "hr", "A1")
+                + "\", \"employmentExternalId\": \"E1\", \"orgUnitExternalId\": \"W\"}"));
+        assertEquals(List.of("hr"), asked("qualifications", "{\"id\": \""
+                + stored(ExternalId.Kind.QUALIFICATION, "hr", "Q1") + "\", \"personExternalId\": \"P1\"}"));
+        assertEquals(List.of("hr", "hr"), asked("unitRoles", "{\"id\": \""
+                + stored(ExternalId.Kind.UNIT_ROLE, "hr", "R1")
+                + "\", \"employmentExternalId\": \"E1\", \"orgUnitExternalId\": \"H\"}"));
+        assertEquals(List.of("hr", "hr"), asked("reportingLines", "{\"id\": \""
+                + stored(ExternalId.Kind.REPORTING_LINE, "hr", "L1")
+                + "\", \"assignmentExternalId\": \"A1\", \"managerPersonExternalId\": \"P2\"}"));
+    }
+
+    @Test
+    void aRowOfTheIdsOfOtherSystemsAsksForTheSystemWhoseIdItGivesChangesOrRemoves() {
+        importRecordsOfHr();
+        String taro = "{\"resourceType\": \"PERSON\", \"resourceId\": \"" + stored(ExternalId.Kind.PERSON, "hr", "P1")
+                + "\", \"source\": \"payroll\", \"externalId\": ";
+
+        assertEquals(List.of("payroll"), asked("externalIds", taro + "\"X-1\"}"));
+        assertEquals(List.of(), asked("externalIds", taro + "\"X-1\"}"));
+        assertEquals(List.of("payroll"), asked("externalIds", taro + "\"X-2\"}"));
+        assertEquals(List.of("payroll"), asked("externalIds", taro + "null}"));
+        assertEquals(List.of(), asked("externalIds", taro + "null}"));
+    }
+
+    @Test
+    void aSystemThatTheCallerMayNotWriteForStopsTheImportAndIsNoErrorOfARow() {
+        importRecordsOfHr();
+        deniedSources.add("hr");
+
+        assertEquals("hr", assertThrows(IllegalStateException.class, () -> fromHr("""
+                "people": [{"source": "sheet", "externalId": "P8", "primaryLanguage": "ja",
+                  "names": {"ja": {"name": "高橋"}}},
+                  {"externalId": "P9", "primaryLanguage": "ja", "names": {"ja": {"name": "田中"}}}]
+                """)).getMessage());
+        assertEquals("hr", assertThrows(IllegalStateException.class, () -> fromHr("""
+                "orgUnits": [{"id": "%s", "parentExternalId": "H"}]
+                """.formatted(stored(ExternalId.Kind.ORG_UNIT, "hr", "W")))).getMessage());
+        assertEquals("hr", assertThrows(IllegalStateException.class, () -> fromHr("""
+                "externalIds": [{"resourceType": "PERSON", "resourceId": "%s", "externalId": "P-NEW"}]
+                """.formatted(stored(ExternalId.Kind.PERSON, "hr", "P1")))).getMessage());
     }
 }

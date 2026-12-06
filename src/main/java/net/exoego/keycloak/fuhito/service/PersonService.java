@@ -54,6 +54,7 @@ public class PersonService {
     private final UserDirectory users;
     private final Predicate<String> inUse;
     private final AttributeRules attributeRules;
+    private final SourceAccess sources;
 
     /**
      * Creates the service.
@@ -79,12 +80,28 @@ public class PersonService {
      */
     public PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
             Predicate<String> inUse, AttributeRules attributeRules) {
+        this(store, externalIds, users, inUse, attributeRules, SourceAccess.ANY);
+    }
+
+    private PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
+            Predicate<String> inUse, AttributeRules attributeRules, SourceAccess sources) {
         this.attributeRules = attributeRules;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.PERSON);
+        this.sources = sources;
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.PERSON, sources);
         this.users = users;
         this.inUse = inUse;
+    }
+
+    /**
+     * Returns the same operations for a caller that may write only for some systems.
+     *
+     * @param caller tells whether the caller may write for a system
+     * @return the operations
+     */
+    public PersonService checking(SourceAccess caller) {
+        return new PersonService(store, externalIdStore, users, inUse, attributeRules, caller);
     }
 
     /**
@@ -103,7 +120,7 @@ public class PersonService {
      * @return the operations
      */
     PersonService remembering() {
-        return new PersonService(store, externalIdStore, users, inUse, attributeRules.remembering());
+        return new PersonService(store, externalIdStore, users, inUse, attributeRules.remembering(), sources);
     }
 
     /**
@@ -177,7 +194,7 @@ public class PersonService {
      * @return the new people
      */
     NewPeople newPeople(ExternalIdWrites.Lookup ids) {
-        return new NewPeople(new ExternalIdWrites(externalIdStore, ExternalId.Kind.PERSON, ids));
+        return new NewPeople(new ExternalIdWrites(externalIdStore, ExternalId.Kind.PERSON, ids, sources));
     }
 
     /**

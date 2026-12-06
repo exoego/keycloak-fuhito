@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -868,5 +869,19 @@ class AssignmentServiceTest {
         int countedUp = store.countedUp.size();
         assertEquals(List.of(), service.add(post(yHospital, "2026-04-01", null)).propagated());
         assertEquals(countedUp, store.countedUp.size());
+    }
+
+    @Test
+    void aWriteAsksForTheSystemThatItUses() {
+        List<String> asked = new ArrayList<>();
+        AssignmentService checking = service.checking(asked::add);
+
+        checking.add(new AssignmentValues(employment, ward, "2026-04-01", null, null, null, null, null, null, null,
+                null, null, null, "A-1", "hr"));
+        checking.remembering().add(new AssignmentValues(employment, xHospital, "2026-04-01", null, null, null, null,
+                null, null, null, null, null, null, null, "sheet"));
+        checking.add(to(yHospital, "2026-04-01"));
+
+        assertEquals(List.of("hr", "sheet"), asked);
     }
 }
