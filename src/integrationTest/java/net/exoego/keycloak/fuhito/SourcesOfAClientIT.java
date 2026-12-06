@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -20,12 +21,14 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.representations.idm.ClientRepresentation;
+import org.keycloak.representations.idm.ClientScopeRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.keycloak.representations.userprofile.config.UPConfig;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The systems that a client may write for. Each caller is a service account of a client of its own, with the role
@@ -94,8 +97,7 @@ class SourcesOfAClientIT {
         if (realmOfClient.equals(MASTER)) {
             MASTER_CLIENTS.add(id);
         }
-        // The admin API of Keycloak takes only a token with this scope, and a new client does not have it.
-        ofRealm.clients().get(id).addDefaultClientScope(adminApiScope(realmOfClient));
+        adminApiScope(realmOfClient).ifPresent(scope -> ofRealm.clients().get(id).addDefaultClientScope(scope));
         String account = ofRealm.clients().get(id).getServiceAccountUser().getId();
         String roles = ofRealm.clients().findByClientId(adminClient).getFirst().getId();
         ofRealm.users().get(account).roles().clientLevel(roles)
@@ -103,12 +105,13 @@ class SourcesOfAClientIT {
         return Api.withTokensOf(target, login(realmOfClient, clientId));
     }
 
-    private static String adminApiScope(String realmOfClient) {
+    // Keycloak 26.8.2 takes only a token with this scope at its admin API, and a new client does not have it.
+    // Keycloak 26.8.0 has no such scope.
+    private static Optional<String> adminApiScope(String realmOfClient) {
         return KEYCLOAK.getKeycloakAdminClient().realm(realmOfClient).clientScopes().findAll().stream()
                 .filter(scope -> scope.getName().equals("kc-admin-api"))
-                .findFirst()
-                .orElseThrow()
-                .getId();
+                .map(ClientScopeRepresentation::getId)
+                .findFirst();
     }
 
     private static Keycloak login(String realmOfClient, String clientId) {
@@ -219,12 +222,14 @@ class SourcesOfAClientIT {
 
     @Test
     void theAdminApiTakesNoTokenOfAClientWithoutItsScope() throws Exception {
+        Optional<String> scope = adminApiScope(realm.name);
+        assumeTrue(scope.isPresent(), "this Keycloak has no client scope for its admin API");
         Api scoped = caller(realm.name, realm.name, "with-scope", MANAGEMENT, "fuhito-manage");
         var ofRealm = KEYCLOAK.getKeycloakAdminClient().realm(realm.name);
         String id = ofRealm.clients().findByClientId("with-scope").getFirst().getId();
         assertEquals(200, scoped.get("/people").statusCode());
 
-        ofRealm.clients().get(id).removeDefaultClientScope(adminApiScope(realm.name));
+        ofRealm.clients().get(id).removeDefaultClientScope(scope.get());
         Keycloak login = login(realm.name, "with-scope");
 
         assertEquals(401, Api.withTokensOf(realm.name, login).get("/people").statusCode());

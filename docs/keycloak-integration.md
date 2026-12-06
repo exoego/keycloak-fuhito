@@ -249,7 +249,7 @@ The extension adds five roles to the client `realm-management` of every realm. K
 | `fuhito-erase` | `DELETE /people/{id}/data` and `DELETE /users/{userId}/data`, and every read | `fuhito-view-people` |
 
 - Give a role to the service account of each application that calls the API. An application that only draws the tree gets `fuhito-view-structure`, and learns no grade, no status, and no staff number.
-- Keycloak takes a token at its admin API only with the client scope `kc-admin-api`. The client `admin-cli` has it. A new client gets 401 until the scope is one of its default client scopes.
+- Keycloak 26.8.2 takes a token at its Admin REST API only with the client scope `kc-admin-api`. The clients `admin-cli` and `security-admin-console` have it. Another client gets 401 until it has the scope. Keycloak 26.8.0 has no such scope and asks for none. See "Accessing the Admin REST API with your own clients" in the Server Administration Guide of Keycloak.
 - An application that writes also needs the systems that it writes for, see [The systems that a client may write for](#the-systems-that-a-client-may-write-for).
 - The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API by themselves. But some of them let their holder get it.
     - A holder of `manage-users` can give a role of the extension to itself or to any user, directly or through a group. Keycloak guards only its own admin roles against that. Such a holder can also set the password of a user who has the role, and log in as that user.
