@@ -1432,4 +1432,28 @@ class OrgUnitServiceTest {
                 "B", null, "tokyo", null), new OrgUnitChange("2026-05-01", null, "ja", ja("B"), null,
                 "closed", null, null, null))).code());
     }
+
+    @Test
+    void aWriteAsksForTheSystemThatItUses() {
+        List<String> asked = new ArrayList<>();
+        OrgUnitService checking = service.checking(asked::add);
+
+        String id = checking.create(new NewOrgUnit(null, "ja", ja("Ward"), null, null, "2026-04-01", null, null,
+                "U-1", "hr")).unit().id();
+        checking.create(new NewOrgUnit(null, "ja", ja("Clinic"), null, null, "2026-04-01", null, null, null,
+                "sheet"));
+        checking.create(named("Lab", null, "2026-04-01"));
+        OrgUnitChange change = new OrgUnitChange("2026-05-01", null, "ja", ja("Ward 2"), null, null, null);
+        // The stored system and the stored ID use no system.
+        checking.changeDetails(id, change, null, "hr", "U-1");
+        checking.changeDetails(id, change, null, "hr", null);
+        checking.changeDetails(id, change, null, "payroll", "X-9");
+        checking.remembering().create(new NewOrgUnit(null, "ja", ja("Shop"), null, null, "2026-04-01", null,
+                null, "U-2", "budget"));
+        checking.writing(List.of()).changeDetails(id, change, null, "ledger", "L-1");
+        checking.newOrgUnits((source, value) -> Optional.empty()).create(new NewOrgUnit(null, "ja", ja("Desk"),
+                null, null, "2026-04-01", null, null, "U-3", "s"));
+
+        assertEquals(List.of("hr", "sheet", "payroll", "budget", "ledger", "s"), asked);
+    }
 }

@@ -71,6 +71,29 @@ final class ListIds {
     }
 
     /**
+     * Finds the resource that a row names by an ID of a system, in place of the ID of the resource. The caller
+     * must be allowed to write for the system.
+     *
+     * @param kind the kind of resource
+     * @param source the name of the system
+     * @param externalId the ID in that system
+     * @return the ID of the resource, or empty when none has the ID
+     */
+    Optional<String> resourceForWrite(ExternalId.Kind kind, String source, String externalId) {
+        requireSource(source);
+        return resourceOf(kind, source, externalId);
+    }
+
+    /**
+     * Requires that the caller may write for a system, as a row that names a resource by an ID of the system needs.
+     *
+     * @param source the name of the system
+     */
+    void requireSource(String source) {
+        externalIds.requireSource(source);
+    }
+
+    /**
      * Creates a resource with an ID of a system, and notes the ID. The create finds the ID free as the list read
      * it. A create that fails may have written the ID, so the ID is read again when a later row names it.
      *

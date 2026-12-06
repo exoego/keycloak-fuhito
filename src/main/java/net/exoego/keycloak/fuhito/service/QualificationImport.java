@@ -106,7 +106,7 @@ final class QualificationImport {
     // A row with an ID changes that qualification. An external ID beside it must be one of it.
     private Optional<QualificationView> stored(QualificationRow row, String source) {
         if (row.id() == null) {
-            return externalIds.resourceOf(ExternalId.Kind.QUALIFICATION, source, row.externalId())
+            return externalIds.resourceForWrite(ExternalId.Kind.QUALIFICATION, source, row.externalId())
                     .flatMap(qualifications::find);
         }
         QualificationView view = qualifications.find(row.id())
@@ -132,7 +132,7 @@ final class QualificationImport {
             return row.personId();
         }
         if (row.personExternalId() != null) {
-            return externalIds.resourceOf(ExternalId.Kind.PERSON, source, row.personExternalId())
+            return externalIds.resourceForWrite(ExternalId.Kind.PERSON, source, row.personExternalId())
                     .orElseThrow(() -> FuhitoException.invalid("import.person_unknown",
                             Map.of("personExternalId", row.personExternalId())));
         }

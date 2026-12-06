@@ -141,7 +141,7 @@ final class UnitRoleImport {
                     .map(view -> view.role().employmentId()).orElseThrow(() -> FuhitoException.invalid(
                             "invalid.required", Map.of("field", "employmentExternalId")));
         }
-        return externalIds.resourceOf(ExternalId.Kind.EMPLOYMENT, source, row.employmentExternalId())
+        return externalIds.resourceForWrite(ExternalId.Kind.EMPLOYMENT, source, row.employmentExternalId())
                 .orElseThrow(() -> FuhitoException.invalid("import.employment_unknown",
                         Map.of("employmentExternalId", row.employmentExternalId())));
     }
@@ -159,7 +159,7 @@ final class UnitRoleImport {
                     .map(view -> view.role().orgUnitId()).orElseThrow(() -> FuhitoException.invalid(
                             "invalid.required", Map.of("field", "orgUnitExternalId")));
         }
-        return externalIds.resourceOf(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
+        return externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
                 .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", row.orgUnitExternalId())));
     }

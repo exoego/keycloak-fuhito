@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ExternalIdServiceTest {
 
     private final MemoryExternalIdStore store = new MemoryExternalIdStore();
-    private final ExternalIdService service = new ExternalIdService(store);
+    private final ExternalIdService service = new ExternalIdService(store, SourceAccess.ANY);
 
     @BeforeEach
     void createUnits() {
@@ -161,5 +161,63 @@ class ExternalIdServiceTest {
         assertEquals(List.of(Kind.ORG_UNIT, Kind.REF_ITEM, Kind.REF_KIND, Kind.HIERARCHY, Kind.ATTRIBUTE_DEFINITION),
                 Arrays.stream(Kind.values()).filter(kind -> ExternalIdService.isStructure(kind.name())).toList());
         assertEquals("invalid.choice", code(() -> ExternalIdService.isStructure("ROOM")));
+    }
+
+    @Test
+    void aWriteAsksForTheSystemWhoseIdItGivesChangesOrRemoves() {
+        List<String> asked = new ArrayList<>();
+        ExternalIdService checking = new ExternalIdService(store, asked::add);
+
+        checking.put("ORG_UNIT", "ward", "payroll", "P-9");
+        checking.put("ORG_UNIT", "ward", "hr", "W-2");
+        checking.remove("ORG_UNIT", "ward", "payroll");
+        checking.create(Kind.UNIT_ROLE, "sheet", "R-1", () -> "role", id -> id);
+        checking.write(Kind.UNIT_ROLE, "role", "sheet", "R-2", () -> "role");
+        assertEquals(Optional.of("ward"), checking.resourceForWrite(Kind.ORG_UNIT, "hr", "W-2"));
+        checking.requireSource("budget");
+
+        assertEquals(List.of("payroll", "hr", "payroll", "sheet", "sheet", "hr", "budget"), asked);
+    }
+
+    @Test
+    void aWriteThatGivesWhatIsStoredAsksForNoSystem() {
+        List<String> asked = new ArrayList<>();
+        ExternalIdService checking = new ExternalIdService(store, asked::add);
+        store.insert(new ExternalId("row-r", Kind.UNIT_ROLE, "role", "sheet", "R-1", 1));
+
+        assertFalse(checking.put("ORG_UNIT", "ward", "hr", "W-1").created());
+        checking.write(Kind.UNIT_ROLE, "role", "sheet", "R-1", () -> "role");
+        checking.write(Kind.UNIT_ROLE, "role", null, null, () -> "role");
+        checking.create(Kind.UNIT_ROLE, null, null, () -> "other", id -> id);
+        assertEquals(Optional.of("ward"), checking.resourceOf(Kind.ORG_UNIT, "hr", "W-1"));
+        assertEquals("ward", checking.find("ORG_UNIT", "hr", "W-1").resourceId());
+        assertEquals("external_id.not_found", code(() -> checking.remove("ORG_UNIT", "ward", "payroll")));
+
+        assertEquals(List.of(), asked);
+    }
+
+    @Test
+    void aWriteForASystemThatTheCallerMayNotWriteForStoresNothing() {
+        ExternalIdService checking = new ExternalIdService(store, source -> {
+            throw new IllegalStateException(source);
+        });
+
+        assertEquals("payroll", assertThrows(IllegalStateException.class,
+                () -> checking.put("ORG_UNIT", "ward", "payroll", "P-9")).getMessage());
+        // The caller learns that it may not write before it learns that the ID names another resource.
+        assertEquals("hr", assertThrows(IllegalStateException.class,
+                () -> checking.put("ORG_UNIT", "clinic", "hr", "W-1")).getMessage());
+        assertEquals("hr", assertThrows(IllegalStateException.class,
+                () -> checking.remove("ORG_UNIT", "ward", "hr")).getMessage());
+        List<String> created = new ArrayList<>();
+        assertEquals("sheet", assertThrows(IllegalStateException.class,
+                () -> checking.create(Kind.UNIT_ROLE, "sheet", "R-1", () -> {
+                    created.add("role");
+                    return "role";
+                }, id -> id)).getMessage());
+
+        assertEquals(List.of(), created);
+        assertEquals(List.of("hr=W-1 own"), summary(service.list("ORG_UNIT", "ward")));
+        assertEquals(List.of(), summary(service.list("ORG_UNIT", "clinic")));
     }
 }

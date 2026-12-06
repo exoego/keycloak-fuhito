@@ -76,6 +76,20 @@ The source of a row is the system of the external IDs that the row gives. A row 
 
 A CSV file of each list follows the same rule. A row of a CSV export has `source` and `externalId` together, only the `source` that the thing keeps, or neither. So an exported file loads again.
 
+The client of the caller must be allowed to write for the source of each row that uses it.
+
+| Row | Uses its source |
+|---|---|
+| A row with no `id` | Yes. It finds its thing by `externalId`, or makes a new one |
+| A row that names another thing by an external ID, such as `parentExternalId` or `personExternalId` | Yes |
+| A row of `externalIds` that gives another ID, or that removes one | Yes |
+| A row with `id` and no external ID, or only the `externalId` that the thing has | No |
+| A row of `externalIds` with the ID that the resource has | No |
+| A row of an exported CSV file | No. It has `id`, and it names every other thing by its ID |
+
+One row for a source that the client may not write for fails the whole import with 403 and `source.not_allowed`. The error is not in the report, and nothing is written. A dry run fails the same way.
+A document that names no `source` has `import`, so its client needs `import`. [The systems that a client may write for](keycloak-integration.md#the-systems-that-a-client-may-write-for) says how a realm lists them.
+
 ## People
 
 The list `people` loads people, also those with no Keycloak user, such as staff who left long ago or never log in. It comes before the employments.

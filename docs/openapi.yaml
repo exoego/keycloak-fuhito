@@ -4563,6 +4563,8 @@ components:
         The request conflicts with existing data.
         A write with an old version gets it with `version.conflict`.
         A realm with no usable time zone also gets this status on every request.
+        A write that uses a system gets it with `source.setting_invalid` when the realm
+        attribute with the systems of the client is no list of names of systems.
         A request that conflicted with another write at the same time gets
         `write.aborted`, with no values. PostgreSQL stopped it for a deadlock, for a
         wait for a lock past `lock_timeout`, or for a failed serialization. The same
@@ -4572,7 +4574,10 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     Forbidden:
-      description: The caller lacks the permission.
+      description: |
+        The caller lacks the permission.
+        A write for a system that the realm does not list for the client of the caller
+        gets it with `source.not_allowed`.
     ImportFailed:
       description: |
         A row failed, and the body is the report with every bad row.
@@ -4743,6 +4748,16 @@ info:
     `fuhito-view-people`. A write needs `fuhito-manage`. A restore needs `fuhito-restore`,
     and an erase of the data of a person needs `fuhito-erase`. The roles are in the client
     `realm-management` of the realm.
+
+    A write names a system with `source`. A write that uses a system also needs the realm to list
+    that system for the client of the caller. The list is the realm attribute
+    `fuhito.sources.{clientId}`, or `fuhito.masterSources.{clientId}` for a client of the master
+    realm, with a space between the names. A write uses a system when it creates a resource with
+    `source`, when it gives a resource an `externalId` that the resource does not have, when it
+    removes an ID, and when a row of an import has no `id` or names another thing by an external
+    ID. A write for a system that is not in the list gets 403 with `source.not_allowed`, which
+    names the system in `source`, the client in `client`, and the realm attribute in `setting`. A
+    write that gives only what is stored uses no system, and neither does a restore.
 
     A write belongs to a change order when its request has the query parameter `changeOrder`.
 
@@ -6820,10 +6835,13 @@ paths:
   /external-ids:
     put:
       summary: "Stores the ID of one system for a resource, or replaces it."
-      description: A resource has at most one ID for each system. One ID of one system
-        names one resource of a kind. The ID of the system that made the resource
-        can change here too. A request that replaces a stored ID needs the `version`
-        of that ID that the caller read.
+      description: "A resource has at most one ID for each system. One ID of one system\
+        \ names one resource of a kind. The ID of the system that made the resource\
+        \ can change here too. A request that replaces a stored ID needs the `version`\
+        \ of that ID that the caller read. The client of the caller must be allowed\
+        \ to write for the system, or the request gets 403 with `source.not_allowed`.\
+        \ A request with the ID that the resource has changes nothing and needs no\
+        \ system."
       operationId: putExternalId
       tags:
       - general
@@ -6902,7 +6920,8 @@ paths:
     delete:
       summary: Removes the ID of one system from a resource.
       description: "The resource keeps the name of the system that made it in `source`,\
-        \ also when this ID is the one of that system."
+        \ also when this ID is the one of that system. The client of the caller must\
+        \ be allowed to write for the system, or the request gets 403 with `source.not_allowed`."
       operationId: deleteExternalId
       tags:
       - general
@@ -7252,7 +7271,12 @@ paths:
         \ in the order change orders, kinds of reference data, definitions of attributes,\
         \ reference items, hierarchies, org units, parents in hierarchies, people,\
         \ qualifications, employments, roles over org units, assignments, reporting\
-        \ lines, IDs of other systems."
+        \ lines, IDs of other systems. The client of the caller must be allowed to\
+        \ write for the system of each row that uses it. A row uses its system when\
+        \ it has no `id`, and when it names another thing by an external ID. A row\
+        \ of `externalIds` uses it when it gives another ID or removes one. One such\
+        \ row for another system fails the whole import with 403 and `source.not_allowed`,\
+        \ and it is no error of a row in the report."
       operationId: applyImport
       tags:
       - bulk

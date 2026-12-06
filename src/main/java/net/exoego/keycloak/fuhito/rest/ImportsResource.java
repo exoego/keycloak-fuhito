@@ -216,7 +216,12 @@ public class ImportsResource {
                     + "new thing has nothing stored, so a missing key and `null` both give no value. The lists "
                     + "are applied in the order change orders, kinds of reference data, definitions of attributes, "
                     + "reference items, hierarchies, org units, parents in hierarchies, people, qualifications, "
-                    + "employments, roles over org units, assignments, reporting lines, IDs of other systems.")
+                    + "employments, roles over org units, assignments, reporting lines, IDs of other systems. The "
+                    + "client of the caller must be allowed to write for the system of each row that uses it. A row "
+                    + "uses its system when it has no `id`, and when it names another thing by an external ID. A "
+                    + "row of `externalIds` uses it when it gives another ID or removes one. One such row for "
+                    + "another system fails the whole import with 403 and `source.not_allowed`, and it is no error "
+                    + "of a row in the report.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
             responseCode = "200",

@@ -50,6 +50,7 @@ public class AssignmentService {
     private final ReportingLineStore reportingLines;
     private final Today today;
     private final AttributeRules attributeRules;
+    private final SourceAccess sources;
 
     /**
      * Creates the service where today is the date in UTC.
@@ -82,15 +83,34 @@ public class AssignmentService {
     public AssignmentService(AssignmentStore store, ExternalIdStore externalIds, EmploymentStore employments,
             OrgUnitStore orgUnits, RefItemStore refItems, ReportingLineStore reportingLines, Today today,
             AttributeRules attributeRules) {
+        this(store, externalIds, employments, orgUnits, refItems, reportingLines, today, attributeRules,
+                SourceAccess.ANY);
+    }
+
+    private AssignmentService(AssignmentStore store, ExternalIdStore externalIds, EmploymentStore employments,
+            OrgUnitStore orgUnits, RefItemStore refItems, ReportingLineStore reportingLines, Today today,
+            AttributeRules attributeRules, SourceAccess sources) {
         this.today = today;
         this.attributeRules = attributeRules;
         this.reportingLines = reportingLines;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ASSIGNMENT);
+        this.sources = sources;
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ASSIGNMENT, sources);
         this.employments = employments;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
+    }
+
+    /**
+     * Returns the same operations for a caller that may write only for some systems.
+     *
+     * @param caller tells whether the caller may write for a system
+     * @return the operations
+     */
+    public AssignmentService checking(SourceAccess caller) {
+        return new AssignmentService(store, externalIdStore, employments, orgUnits, refItems, reportingLines, today,
+                attributeRules, caller);
     }
 
     /**
@@ -110,7 +130,7 @@ public class AssignmentService {
      */
     AssignmentService remembering() {
         return new AssignmentService(store, externalIdStore, employments, orgUnits, refItems, reportingLines, today,
-                attributeRules.remembering());
+                attributeRules.remembering(), sources);
     }
 
     /**
@@ -150,7 +170,7 @@ public class AssignmentService {
      * @return the new assignments
      */
     NewAssignments newAssignments(ExternalIdWrites.Lookup ids) {
-        return new NewAssignments(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ASSIGNMENT, ids));
+        return new NewAssignments(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ASSIGNMENT, ids, sources));
     }
 
     /**

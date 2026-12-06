@@ -66,9 +66,8 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
         } catch (FuhitoException e) {
             timeSettingsError = e;
         }
-        return new FuhitoResource(realm.getId(),
-                new KeycloakRequestContext(request, realm, auth, adminEvent, entityManager, timeSettingsError),
-                entityManager, rule,
+        var context = new KeycloakRequestContext(request, realm, auth, adminEvent, entityManager, timeSettingsError);
+        return new FuhitoResource(realm.getId(), context, new ClientSources(realm, auth, context), entityManager, rule,
                 new UserDirectory() {
                     @Override
                     public boolean exists(String userId) {

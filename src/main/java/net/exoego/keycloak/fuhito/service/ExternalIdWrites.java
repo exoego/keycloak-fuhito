@@ -33,9 +33,11 @@ final class ExternalIdWrites {
     private final ExternalIdStore store;
     private final ExternalId.Kind kind;
     private final Lookup lookup;
+    private final SourceAccess sources;
 
-    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind) {
-        this(store, kind, (source, externalId) -> store.find(kind, source, externalId).map(ExternalId::resourceId));
+    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, SourceAccess sources) {
+        this(store, kind, (source, externalId) -> store.find(kind, source, externalId).map(ExternalId::resourceId),
+                sources);
     }
 
     /**
@@ -44,15 +46,18 @@ final class ExternalIdWrites {
      * @param store the storage of the IDs of the realm
      * @param kind the kind of resource
      * @param lookup finds the resource that an ID names
+     * @param sources tells whether the caller may write for a system
      */
-    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Lookup lookup) {
+    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Lookup lookup, SourceAccess sources) {
         this.store = store;
         this.kind = kind;
         this.lookup = lookup;
+        this.sources = sources;
     }
 
     /**
-     * Checks the system and the ID that a write gives, before anything is written.
+     * Checks the system and the ID that a write gives, before anything is written. The caller must be allowed to
+     * write for the system, unless the write gives a stored resource the ID that it has, or no ID.
      *
      * @param resourceId the ID of the resource, or null for a new one
      * @param source the name of the system, or null
@@ -64,10 +69,16 @@ final class ExternalIdWrites {
         String system = Checks.optionalCode("source", source);
         String value = ExternalIdService.value(externalId);
         if (value == null) {
+            if (resourceId == null && system != null) {
+                sources.require(system);
+            }
             return null;
         }
         Checks.required("source", system);
         Optional<String> taken = lookup.resourceOf(system, value);
+        if (resourceId == null || !taken.equals(Optional.of(resourceId))) {
+            sources.require(system);
+        }
         if (taken.isPresent() && !taken.get().equals(resourceId)) {
             throw FuhitoException.conflict("external_id.taken", Map.of("source", system, "externalId", value));
         }

@@ -73,7 +73,8 @@ class CsvImportServiceTest {
                             new HierarchyService(new MemoryHierarchyStore())),
                     new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, id -> false),
                             id -> false, id -> { }), new ImportService.Records(null, null, null,
-                            new ExternalIdService(externalIdStore), null), LongWrite.NONE), refItems, orgUnits,
+                            new ExternalIdService(externalIdStore, SourceAccess.ANY), null), LongWrite.NONE),
+                    refItems, orgUnits,
             people,
             definitions::list);
 

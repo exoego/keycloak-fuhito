@@ -140,6 +140,16 @@
                         and an erase of the data of a person needs `fuhito-erase`. The roles are in the client
                         `realm-management` of the realm.
 
+                        A write names a system with `source`. A write that uses a system also needs the realm to list
+                        that system for the client of the caller. The list is the realm attribute
+                        `fuhito.sources.{clientId}`, or `fuhito.masterSources.{clientId}` for a client of the master
+                        realm, with a space between the names. A write uses a system when it creates a resource with
+                        `source`, when it gives a resource an `externalId` that the resource does not have, when it
+                        removes an ID, and when a row of an import has no `id` or names another thing by an external
+                        ID. A write for a system that is not in the list gets 403 with `source.not_allowed`, which
+                        names the system in `source`, the client in `client`, and the realm attribute in `setting`. A
+                        write that gives only what is stored uses no system, and neither does a restore.
+
                         A write belongs to a change order when its request has the query parameter `changeOrder`.
 
                         A write of a stored resource names the `version` of the resource that the caller read.
@@ -243,7 +253,12 @@
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorRepresentation.class))),
                     @APIResponse(name = "Unauthorized", description = "The request has no valid token."),
-                    @APIResponse(name = "Forbidden", description = "The caller lacks the permission."),
+                    @APIResponse(name = "Forbidden",
+                            description = """
+                                    The caller lacks the permission.
+                                    A write for a system that the realm does not list for the client of the caller
+                                    gets it with `source.not_allowed`.
+                                    """),
                     @APIResponse(name = "NotFound", description = "The target does not exist in the realm.",
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorRepresentation.class))),
@@ -252,6 +267,8 @@
                                     The request conflicts with existing data.
                                     A write with an old version gets it with `version.conflict`.
                                     A realm with no usable time zone also gets this status on every request.
+                                    A write that uses a system gets it with `source.setting_invalid` when the realm
+                                    attribute with the systems of the client is no list of names of systems.
                                     A request that conflicted with another write at the same time gets
                                     `write.aborted`, with no values. PostgreSQL stopped it for a deadlock, for a
                                     wait for a lock past `lock_timeout`, or for a failed serialization. The same

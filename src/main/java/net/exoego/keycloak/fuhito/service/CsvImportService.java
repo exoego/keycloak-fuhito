@@ -551,8 +551,8 @@ public class CsvImportService {
     // A row matches a stored record by the ID of any system, so the row of a second system finds it too.
     private Optional<String> resourceOf(ExternalId.Kind kind, String source, String externalId,
             String defaultSource) {
-        return importService.records().externalIds().resourceOf(kind, source == null ? defaultSource : source,
-                externalId);
+        return importService.records().externalIds().resourceForWrite(kind,
+                source == null ? defaultSource : source, externalId);
     }
 
     private static <T> Optional<T> quietly(Supplier<T> read) {

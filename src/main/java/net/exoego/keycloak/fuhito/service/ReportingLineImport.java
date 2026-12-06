@@ -135,7 +135,7 @@ final class ReportingLineImport {
                     .map(ReportingLine::assignmentId).orElseThrow(() -> FuhitoException.invalid(
                             "invalid.required", Map.of("field", "assignmentExternalId")));
         }
-        return externalIds.resourceOf(ExternalId.Kind.ASSIGNMENT, source, row.assignmentExternalId())
+        return externalIds.resourceForWrite(ExternalId.Kind.ASSIGNMENT, source, row.assignmentExternalId())
                 .orElseThrow(() -> FuhitoException.invalid("import.assignment_unknown",
                         Map.of("assignmentExternalId", row.assignmentExternalId())));
     }
@@ -151,7 +151,7 @@ final class ReportingLineImport {
             return row.managerPersonId();
         }
         if (row.managerPersonExternalId() != null) {
-            return externalIds.resourceOf(ExternalId.Kind.PERSON, source, row.managerPersonExternalId())
+            return externalIds.resourceForWrite(ExternalId.Kind.PERSON, source, row.managerPersonExternalId())
                     .orElseThrow(() -> FuhitoException.invalid("import.person_unknown",
                             Map.of("personExternalId", row.managerPersonExternalId())));
         }

@@ -49,6 +49,7 @@ import net.exoego.keycloak.fuhito.store.UnitRoleStore;
 public class EmploymentService {
 
     private final AttributeRules attributeRules;
+    private final SourceAccess sources;
     private final EmploymentStore store;
     private final ExternalIdStore externalIds;
     private final AssignmentStore assignments;
@@ -93,6 +94,14 @@ public class EmploymentService {
     public EmploymentService(EmploymentStore store, ExternalIdStore externalIds, AssignmentStore assignments,
             RefItemStore refItems, PersonStore people, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
             Employers employers, AttributeRules attributeRules) {
+        this(store, externalIds, assignments, refItems, people, reportingLines, unitRoles, employers, attributeRules,
+                SourceAccess.ANY);
+    }
+
+    private EmploymentService(EmploymentStore store, ExternalIdStore externalIds, AssignmentStore assignments,
+            RefItemStore refItems, PersonStore people, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
+            Employers employers, AttributeRules attributeRules, SourceAccess sources) {
+        this.sources = sources;
         this.attributeRules = attributeRules;
         this.employers = employers;
         this.reportingLines = reportingLines;
@@ -102,6 +111,17 @@ public class EmploymentService {
         this.assignments = assignments;
         this.refItems = refItems;
         this.people = people;
+    }
+
+    /**
+     * Returns the same operations for a caller that may write only for some systems.
+     *
+     * @param caller tells whether the caller may write for a system
+     * @return the operations
+     */
+    public EmploymentService checking(SourceAccess caller) {
+        return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
+                employers, attributeRules, caller);
     }
 
     /**
@@ -122,7 +142,7 @@ public class EmploymentService {
      */
     EmploymentService remembering() {
         return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
-                new RememberedEmployers(employers), attributeRules.remembering());
+                new RememberedEmployers(employers), attributeRules.remembering(), sources);
     }
 
     /**
@@ -151,7 +171,8 @@ public class EmploymentService {
      *         exist or is of another person
      */
     EmploymentView start(NewEmployment request, String continuesEmploymentId) {
-        NewEmployments starts = new NewEmployments(new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT));
+        NewEmployments starts = new NewEmployments(
+                new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT, sources));
         String id = starts.start(request, continuesEmploymentId).id();
         starts.insert();
         return get(id);
@@ -164,7 +185,7 @@ public class EmploymentService {
      * @return the new employments
      */
     NewEmployments newEmployments(ExternalIdWrites.Lookup ids) {
-        return new NewEmployments(new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT, ids));
+        return new NewEmployments(new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT, ids, sources));
     }
 
     /**
