@@ -103,13 +103,14 @@ public class JpaPersonStore implements PersonStore {
         }
         if (text != null) {
             // A person with a Keycloak user often has no name of its own, and takes the name of the user.
+            // The username and the email stay out. No read of a person has them, and a count would tell them
+            // one letter at a time to a caller that Keycloak does not let view users.
             query.append("""
                      and (exists (select 1 from PersonNameEntity n where n.personId = p.id
                     and (lower(n.name) like :text escape '!' or lower(n.phoneticName) like :text escape '!'))
                     or exists (select 1 from UserEntity u
                     where u.id = p.userId and u.realmId = :realmId and (lower(u.firstName) like :text escape '!'
-                    or lower(u.lastName) like :text escape '!' or u.username like :text escape '!'
-                    or u.email like :text escape '!')))""");
+                    or lower(u.lastName) like :text escape '!')))""");
         }
         if (staffNumber != null) {
             query.append("""

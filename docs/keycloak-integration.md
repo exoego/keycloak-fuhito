@@ -343,6 +343,23 @@ A link says that an org unit stands for an organization. An application may trus
 
 An end of an org unit with a link asks for nothing more.
 
+A read asks for no permission of Keycloak. So a role of the extension reads the values below, which Keycloak itself gives only to a holder of `view-users` or `view-organizations`.
+
+| Value of Keycloak | Role | Where |
+|---|---|---|
+| The first name and the last name of a user that a person is linked to | `fuhito-view-people` | `name` of a person with no names in its record, and the text `q` of `GET /people` |
+| The username of a user that a person is linked to, and of the users that a change order names | `fuhito-view-people` | The lists `people` and `change-orders` of an export |
+| The alias of the Keycloak organization that an org unit is linked to | `fuhito-view-people` | The list `org-units` of an export |
+| Whether a user with an ID exists | `fuhito-view-people` | A read by user. It answers 404 and `user.not_found` for a user that it does not know |
+| Whether a user with a username exists | `fuhito-manage` | A row of an import with a username, also in a dry run. It fails with `import.username_unknown` for no user |
+| The first name and the last name of any user | `fuhito-manage` | A holder can link a person to any user, by ID or by username, and then read the person |
+
+- An export has the usernames and the aliases because a restore on another server finds a user by username and an organization by alias. The IDs differ there.
+- The API gives no email, no attribute, and no credential of a user, and no list of the users of the realm.
+- The text `q` of `GET /people` does not search the username or the email. No read of a person has them, and a count would tell them one letter at a time.
+- Asking for `view-users` here would not guard these values better. An application that reads people would then need a role that reads every user of the realm in Keycloak, with the email and the attributes.
+- So give `fuhito-view-people` and `fuhito-manage` only to an application that may know these values.
+
 ### Plans that are not announced
 
 A plan for a reorganization is often secret until it is announced.
