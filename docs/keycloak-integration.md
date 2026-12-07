@@ -149,6 +149,7 @@ The person stays linked to the removed user. So the records of the person keep `
 `POST /users/{userId}/mask` does the same for the person of a user.
 A masked person takes no value that a mask clears. `DELETE /people/{id}/mask` and `DELETE /users/{userId}/mask` take the mask away, and the cleared values stay cleared.
 A mask and an erase also remember the IDs that systems have for the person, so that the next file of a system does not make the person again. `DELETE /removed-ids` allows one ID again.
+An erase also remembers the Keycloak user of the person, so that no later write makes a person for the user again. `DELETE /removed-ids?userId=` allows the user again.
 See [personal-data.md](personal-data.md) for what it clears, what it keeps, and what it does not do.
 
 ### Erasing the data of one user
@@ -302,7 +303,7 @@ A client needs a system only for a write that uses it.
 | A create with `source`, with or without `externalId` | Yes |
 | A `PUT` of a resource, or `PUT /external-ids`, with an `externalId` that the resource does not have | Yes |
 | `DELETE /external-ids` of a stored ID | Yes |
-| `DELETE /removed-ids`, which allows an ID again that a mask or an erase removed | Yes |
+| `DELETE /removed-ids` with `source` and `externalId`, which allows an ID again that a mask or an erase removed | Yes |
 | A row of an import with no `id`. It finds its thing by `externalId`, or makes a new one | Yes |
 | A row of an import that names another thing by an external ID, such as `parentExternalId` or `personExternalId` | Yes |
 | A row of `externalIds` in an import that gives another ID, or that removes one | Yes |
@@ -311,6 +312,7 @@ A client needs a system only for a write that uses it.
 | A row of an import with `id`, with the `source` and the `externalId` that the thing has, or with neither | No |
 | A row of an exported CSV file that is loaded again | No |
 | A create with no `source` | No |
+| `DELETE /removed-ids` with `userId`, which allows a user again whose person was erased | No |
 
 - A write that uses a system that the list does not have gets 403 with `source.not_allowed`. The error names the system in `source`, the client in `client`, and the realm attribute in `setting`. Nothing is written.
 - An import with one such row fails as a whole with that error. It is no error of a row in the report.
@@ -664,7 +666,7 @@ The database applies the filters, the order, and the page.
 | `/ref-kinds` | The kinds of reference data, the fixed ones and the ones that the realm added |
 | `/export`, `/restore` | Every stored row of the realm in pages, and the load of such an export into an empty realm. The load needs `fuhito-restore` |
 | `/external-ids` | The IDs that systems have for a resource, and the read that finds a resource by one |
-| `/removed-ids` | A `DELETE` allows an ID of a person again that a mask or an erase removed. The list has no read |
+| `/removed-ids` | A `DELETE` allows an ID of a person again that a mask or an erase removed, or a user whose person was erased. The list has no read |
 | `/people/{id}/managers` | The managers of a person on a date |
 | `/people/{id}/reports` | The direct reports of a person on a date |
 | `/people/{id}/qualifications` | The qualifications of a person on a date, or all of them |
@@ -794,7 +796,7 @@ The realm stores the events when admin events are turned on in its settings.
 | `FUHITO_ORG_UNIT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/org-units/{id}`, and the same with `/parent`, `/end`, `/succession`, `/organization`, or `/time-settings` |
 | `FUHITO_PERSON` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/people/{id}` |
 | `FUHITO_PERSON_DATA` | `UPDATE` for a mask and for taking one away, `DELETE` for an erase | `fuhito/people/{id}/mask`, `fuhito/people/{id}/data` |
-| `FUHITO_REMOVED_ID` | `DELETE` when an ID is allowed again | `fuhito/removed-ids/{id}`. The ID is the one of the entry of the list, and tells nothing about the person |
+| `FUHITO_REMOVED_ID` | `DELETE` when an ID or a user is allowed again | `fuhito/removed-ids/{id}`. The ID is the one of the entry of the list, and tells nothing about the person |
 | `FUHITO_EMPLOYMENT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/employments/{id}`, and the same with `/terms`, `/end`, `/promotion`, `/leave`, `/return`, or `/transfer` |
 | `FUHITO_ASSIGNMENT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/assignments/{id}`, and the same with `/details`, `/end`, or `/move` |
 | `FUHITO_CHANGE_ORDER` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/change-orders/{id}`, and the same with `/announce` |

@@ -32,36 +32,44 @@ public class RemovedIdsResource {
     }
 
     /**
-     * Allows an ID again.
+     * Allows an ID or a user again.
      *
      * @param source the name of the system
      * @param externalId the ID in that system
+     * @param userId the ID of the Keycloak user
      * @return 204
      */
     @DELETE
     @Operation(
             operationId = "allowRemovedId",
-            summary = "Allows an ID of a person again that a mask or an erase removed.",
+            summary = "Allows an ID of a person again that a mask or an erase removed, or a user whose person "
+                    + "was erased.",
             description = "A mask and an erase remember each ID that a system has for the person. A later write "
                     + "that gives a person such an ID fails with 409 and `external_id.removed`, so that the next "
-                    + "file of that system does not bring the person back. This request takes one ID out of that "
-                    + "list, for a person who comes back. The client of the caller must be allowed to write for "
-                    + "the system, or the request gets 403 with `source.not_allowed`. An ID that is not in the "
-                    + "list gets 404 with `external_id.not_removed`. The entry of the change log has the user and "
-                    + "the time, and not the ID.")
+                    + "file of that system does not bring the person back. An erase also remembers the Keycloak "
+                    + "user of the person, and a later write that links a person to that user fails with 409 and "
+                    + "`person.user_erased`. This request takes one entry out of that list, for a person who "
+                    + "comes back. It names an ID with `source` and `externalId`, or a user with `userId`. For an "
+                    + "ID, the client of the caller must be allowed to write for the system, or the request gets "
+                    + "403 with `source.not_allowed`. An ID that is not in the list gets 404 with "
+                    + "`external_id.not_removed`, and such a user gets 404 with `person.user_not_erased`. The "
+                    + "entry of the change log has the user who called and the time, and neither the ID nor the "
+                    + "user that was allowed.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "204", description = "The ID is allowed again.")
     @BadRequest
     @NotFound
     @ApiErrors
     public Response allow(
-            @Parameter(description = "The name of the system.", required = true, schema = @Schema(maxLength = 64))
+            @Parameter(description = "The name of the system, for an ID.", schema = @Schema(maxLength = 64))
             @QueryParam("source") String source,
-            @Parameter(description = "The ID in that system.", required = true, schema = @Schema(maxLength = 255))
-            @QueryParam("externalId") String externalId) {
+            @Parameter(description = "The ID in that system.", schema = @Schema(maxLength = 255))
+            @QueryParam("externalId") String externalId,
+            @Parameter(description = "The ID of the Keycloak user, in place of `source` and `externalId`.")
+            @QueryParam("userId") String userId) {
         context.requireWrite();
         return Calls.run(context, () -> {
-            String entry = service.allow(source, externalId);
+            String entry = service.allow(source, externalId, userId);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, entry, "fuhito/removed-ids/" + entry, null);
             return Response.noContent().build();
         });

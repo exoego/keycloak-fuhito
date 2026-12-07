@@ -7,6 +7,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class RemovedIdHashTest {
 
@@ -23,6 +24,17 @@ class RemovedIdHashTest {
         // The value of HMAC-SHA256 with the bytes 0 to 31 as the key, over "person", "hr", and "P-1" on three lines.
         assertEquals("7606464487d7a305a76e670617ee0b3c533071cccf0ec58303be5fa6799e005e",
                 RemovedIdHash.ofPerson(key(0), "hr", "P-1"));
+    }
+
+    @Test
+    void theHashOfAUserIsHmacSha256OfItsId() {
+        // The value of HMAC-SHA256 with the bytes 0 to 31 as the key, over "user" and "u-1" on two lines.
+        assertEquals("a861e177b798a33f753b321cf8ad85967ab2633ec7cf9482fee4a4870a91e7d0",
+                RemovedIdHash.ofUser(key(0), "u-1"));
+        assertNotEquals(RemovedIdHash.ofUser(key(0), "u-1"), RemovedIdHash.ofUser(key(1), "u-1"));
+        assertNotEquals(RemovedIdHash.ofUser(key(0), "u-1"), RemovedIdHash.ofUser(key(0), "u-2"));
+        // A user is no ID of a system named "user".
+        assertNotEquals(RemovedIdHash.ofUser(key(0), "u-1"), RemovedIdHash.ofPerson(key(0), "user", "u-1"));
     }
 
     @Test

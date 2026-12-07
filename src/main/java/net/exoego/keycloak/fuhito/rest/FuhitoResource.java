@@ -167,7 +167,8 @@ public class FuhitoResource {
         this.context = context;
         this.sources = sources;
         this.removedIds = new JpaRemovedIds(entityManager, realmId);
-        this.guards = new Guards(sources, new JpaMaskedPeople(entityManager, realmId), removedIds);
+        this.guards = new Guards(sources, new JpaMaskedPeople(entityManager, realmId), removedIds,
+                removedIds);
         this.entityManager = entityManager;
         this.rule = rule;
         // The date of this clock is the date of the realm. Its instant is not a time stamp.

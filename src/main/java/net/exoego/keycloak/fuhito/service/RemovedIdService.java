@@ -24,6 +24,14 @@ public class RemovedIdService {
          * @return the ID of the entry that is gone, or empty when the list had none for the ID
          */
         Optional<String> forget(String source, String externalId);
+
+        /**
+         * Takes a Keycloak user out of the list.
+         *
+         * @param userId the ID of the user
+         * @return the ID of the entry that is gone, or empty when the list had none for the user
+         */
+        Optional<String> forgetUser(String userId);
     }
 
     private final Store store;
@@ -41,14 +49,29 @@ public class RemovedIdService {
     }
 
     /**
-     * Allows the ID that a system has for a person again. The next write may give it to a person.
+     * Allows an ID of a system again, or a Keycloak user whose person was erased. The request names one of them.
      *
-     * @param source the name of the system
-     * @param externalId the ID in that system
+     * @param source the name of the system, or null for a user
+     * @param externalId the ID in that system, or null for a user
+     * @param userId the ID of the user, or null for an ID of a system
      * @return the ID of the entry of the list that is gone. It tells nothing about the person.
-     * @throws FuhitoException when a value is bad, the caller may not write for the system, or the list has no such ID
+     * @throws FuhitoException when a value is bad, the request names both, the caller may not write for the system,
+     *         or the list has no such entry
      */
-    public String allow(String source, String externalId) {
+    public String allow(String source, String externalId, String userId) {
+        if (userId == null) {
+            return allowId(source, externalId);
+        }
+        if (source != null || externalId != null) {
+            throw FuhitoException.invalid("invalid.not_together",
+                    Map.of("field", "userId", "otherField", source != null ? "source" : "externalId"));
+        }
+        String user = Checks.unpadded("userId", Checks.optionalText("userId", userId));
+        return store.forgetUser(user).orElseThrow(() -> FuhitoException.notFound("person.user_not_erased",
+                Map.of("userId", user)));
+    }
+
+    private String allowId(String source, String externalId) {
         String system = Checks.code("source", source);
         String value = ExternalIdService.value(Checks.required("externalId", externalId));
         sources.require(system);

@@ -320,11 +320,43 @@ class PersonServiceTest {
     }
 
     @Test
+    void noPersonIsMadeForOrLinkedToAUserWhosePersonWasErased() {
+        String other = service.create(named("山田 太郎")).person().id();
+        String ofHanako = service.create(linked("hanako", "佐藤 花子")).person().id();
+        // Every user that is asked for was erased.
+        List<String> asked = new ArrayList<>();
+        PersonService guarding = service.checking(new Guards(SourceAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE,
+                asked::add));
+
+        for (Runnable write : List.<Runnable>of(
+                () -> guarding.create(linked("taro", "X")),
+                () -> guarding.forUser("taro"),
+                () -> guarding.replace(other, linked("taro", "山田 太郎")),
+                () -> guarding.remembering().newPeople((source, value) -> Optional.empty())
+                        .create(linked("taro", null)))) {
+            FuhitoException refused = failure(write);
+            assertEquals("person.user_erased", refused.code());
+            assertEquals(FuhitoException.Reason.CONFLICT, refused.reason());
+            assertEquals(Map.of("userId", "taro"), refused.params());
+        }
+        assertEquals(List.of("taro", "taro", "taro", "taro"), asked);
+        assertEquals(Optional.empty(), store.findByUser("taro"));
+
+        // A user that has a person is not asked for. A user that does not exist is unknown first.
+        guarding.replace(ofHanako, linked("hanako", "佐藤 はな"));
+        assertEquals(ofHanako, guarding.forUser("hanako").person().id());
+        assertEquals("person.user_taken", failure(() -> guarding.replace(other, linked("hanako", "X"))).code());
+        assertEquals("person.user_unknown", failure(() -> guarding.forUser("nobody")).code());
+        assertEquals(List.of("taro", "taro", "taro", "taro"), asked);
+    }
+
+    @Test
     void noPersonTakesAnIdThatAMaskOrAnEraseRemoved() {
         String id = service.create(withIds("山田 太郎", "P-2", "hr")).person().id();
         List<String> asked = new ArrayList<>();
         PersonService guarding = service.checking(new Guards(SourceAccess.ANY, MaskedPeople.NONE,
-                (source, externalId) -> asked.add(source + " " + externalId) && externalId.equals("P-1")));
+                (source, externalId) -> asked.add(source + " " + externalId) && externalId.equals("P-1"),
+                ErasedUsers.NONE));
 
         for (Runnable write : List.<Runnable>of(
                 () -> guarding.create(withIds("佐藤 花子", "P-1", "hr")),

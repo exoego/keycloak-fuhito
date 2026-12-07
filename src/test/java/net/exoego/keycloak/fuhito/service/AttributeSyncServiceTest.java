@@ -108,10 +108,15 @@ class AttributeSyncServiceTest {
     private final MemoryPersonStore people = MemoryPersonStore.anyUser();
 
     private MaskedPeople masked = MaskedPeople.NONE;
+    private ErasedUsers erased = ErasedUsers.NONE;
+
+    private Guards guards() {
+        return new Guards(SourceAccess.ANY, masked, RemovedIds.NONE, erased);
+    }
 
     private EmploymentService employments() {
         return new EmploymentService(employmentStore, externalIds, assignmentStore, refItems, people, lineStore,
-                new MemoryUnitRoleStore(), new AnyEmployer()).checking(new Guards(SourceAccess.ANY, masked, RemovedIds.NONE));
+                new MemoryUnitRoleStore(), new AnyEmployer()).checking(guards());
     }
 
     private AssignmentService assignments() {
@@ -137,7 +142,7 @@ class AttributeSyncServiceTest {
                 assignmentStore, employmentStore, orgUnitStore, refItems, this::known, people), clock);
         return new AttributeSyncService.Sources(source, this::known,
                 orgUnitStore, refItems, employmentStore, employments(), assignmentStore, assignments(), lineStore,
-                lineService, new PersonService(people, externalIds, this::known, id -> false));
+                lineService, new PersonService(people, externalIds, this::known, id -> false).checking(guards()));
     }
 
     @Test
@@ -244,6 +249,31 @@ class AttributeSyncServiceTest {
         assertEquals(bobBefore, assignmentsOf("bob"));
         // The plan, the piece that failed, and then each user of that piece alone.
         assertEquals(5, work.count);
+    }
+
+    @Test
+    void aUserWhosePersonWasErasedIsReportedAndThePieceGoesOn() {
+        erased = "bob"::equals;
+        set("alice", "med", null, null, null);
+        set("bob", "med", null, null, null);
+        set("carol", "med", null, null, null);
+        Transactions work = new Transactions();
+
+        SyncReport report = new AttributeSyncService(work).run();
+
+        assertEquals(List.of(new Failed("bob", "person.user_erased")), report.failed());
+        assertEquals(2, report.assignmentsAdded());
+        assertEquals(List.of(), employmentStore.findByUser("bob"));
+        assertEquals(Optional.empty(), people.findByUser("bob"));
+        // The plan, and one piece. No user of the piece runs a second time.
+        assertEquals(2, work.count);
+
+        // The user is allowed again.
+        erased = ErasedUsers.NONE;
+        SyncReport again = new AttributeSyncService(work).run();
+
+        assertEquals(List.of(), again.failed());
+        assertEquals(1, again.assignmentsAdded());
     }
 
     @Test
