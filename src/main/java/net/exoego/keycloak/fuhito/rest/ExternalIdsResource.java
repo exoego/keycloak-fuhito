@@ -79,6 +79,12 @@ public class ExternalIdsResource {
             @QueryParam("resourceId") String resourceId) {
         return Calls.run(context, () -> {
             requireRead(resourceType);
+            // A unit that starts after the last date that a limited caller may read stays unknown to it.
+            if (ExternalId.Kind.ORG_UNIT.name().equals(resourceType) && resourceId != null
+                    && limit.hidesUnit(resourceId, orgUnits::firstDate)) {
+                throw FuhitoException.notFound("external_id.resource_unknown",
+                        Map.of("resourceType", resourceType, "resourceId", resourceId));
+            }
             return service.list(resourceType, resourceId).stream().map(ExternalIdRepresentation::of).toList();
         });
     }
@@ -105,9 +111,8 @@ public class ExternalIdsResource {
         return Calls.run(context, () -> {
             requireRead(resourceType);
             ExternalIdService.View found = service.find(resourceType, source, externalId);
-            // A unit that starts after the last date that a limited caller may read stays unknown to it.
-            if (found.kind() == ExternalId.Kind.ORG_UNIT && limit.hides(
-                    orgUnits.history(found.resourceId()).versions().getFirst().version().period().from())) {
+            if (found.kind() == ExternalId.Kind.ORG_UNIT && limit.hidesUnit(found.resourceId(),
+                    orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.unknown",
                         Map.of("source", found.source(), "externalId", found.externalId()));
             }
