@@ -96,7 +96,7 @@ final class RestoreCheck {
      * resource, which is the text of a UUID in lower case. A version must be from 1 to
      * {@link RealmExport#LARGEST_VERSION}, so that a write can count it up.
      * The {@code validTo} of a row must be after its {@code validFrom}, as in a write. A row inside a row,
-     * such as a version of an org unit, is named by the list and the ID that {@code restore.id_taken} gives it.
+     * such as a version of an org unit, is named by its ID and by the list that {@code restore.id_taken} names for it.
      *
      * @param document the export
      * @param lengths gives the longest text of each field of a row of a list

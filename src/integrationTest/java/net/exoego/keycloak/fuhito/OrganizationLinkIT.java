@@ -218,6 +218,28 @@ class OrganizationLinkIT {
         assertEquals(organization, admin.realm(realm).organizations().get(organization).toRepresentation().getId());
     }
 
+    // Keycloak fails the read of an organization of another realm, and its message has the ID of this realm.
+    @Test
+    void anOrganizationOfAnotherRealmIsUnknown() throws Exception {
+        Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
+        String realm = createRealm(admin, true);
+        Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
+        String hospital = unit(api, "X病院");
+        String other = createRealm(admin, true);
+        String theirs = createOrganization(admin, other, "theirs");
+        // The cache of Keycloak has the organization now.
+        assertEquals("theirs", admin.realm(other).organizations().get(theirs).toRepresentation().getAlias());
+        String none = UUID.randomUUID().toString();
+        String path = "/org-units/" + hospital + "/organization";
+
+        HttpResponse<String> foreign = api.putWithVersion(path, "{\"organizationId\": \"" + theirs + "\"}");
+        HttpResponse<String> missing = api.putWithVersion(path, "{\"organizationId\": \"" + none + "\"}");
+
+        assertEquals("organization.unknown", errorOf(400, foreign));
+        assertEquals(missing.body().replace(none, theirs), foreign.body());
+        assertEquals("", organizationOf(api, hospital));
+    }
+
     @Test
     void aRealmWithoutOrganizationsWorksAndRejectsALink() throws Exception {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();

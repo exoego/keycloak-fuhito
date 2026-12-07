@@ -6,7 +6,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -298,18 +297,17 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Optional<String> takenId(String list, String field, Collection<String> ids) {
+    public boolean anyTaken(String list, String field, Collection<String> ids) {
         Class<?> table = TABLES.get(list);
         if (table == null || ids.isEmpty()) {
-            return Optional.empty();
+            return false;
         }
         String id = "x." + RENAMED.getOrDefault(list, Map.of()).getOrDefault(field, field);
-        return em.createQuery("select %s from %s x where %s".formatted(id, table.getSimpleName(),
+        return !em.createQuery("select %s from %s x where %s".formatted(id, table.getSimpleName(),
                         ManyIds.has(id, "ids")), String.class)
                 .setParameter("ids", ManyIds.of(ids))
                 .setMaxResults(1)
-                .getResultList().stream()
-                .findFirst();
+                .getResultList().isEmpty();
     }
 
     @Override

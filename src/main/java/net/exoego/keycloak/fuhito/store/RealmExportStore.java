@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
@@ -57,14 +56,15 @@ public interface RealmExportStore {
     Page<RealmKind> refKinds();
 
     /**
-     * Finds an ID that a row of the database has already, in any realm.
+     * Tells whether a row of the database has one of some IDs already, in any realm. It does not tell which ID,
+     * because the row can be one of another realm.
      *
      * @param list the list of an export, or a part of one such as {@code org-unit-versions}
      * @param field the field of a row of the list that has the IDs, such as {@code assignmentId}
      * @param ids the IDs
-     * @return one of the IDs that is taken, or empty when none is
+     * @return true when one of the IDs is taken
      */
-    Optional<String> takenId(String list, String field, Collection<String> ids);
+    boolean anyTaken(String list, String field, Collection<String> ids);
 
     /**
      * Returns the longest text that each field of a row of a list can have, as its column takes it.

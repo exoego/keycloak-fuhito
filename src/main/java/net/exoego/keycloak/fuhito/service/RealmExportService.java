@@ -448,12 +448,13 @@ public class RealmExportService {
                         field, "username", name))));
     }
 
-    // A copy into a second realm of the same database names the rows of the first one by their IDs.
+    // A copy into a second realm of the same database names the rows of the first one by their IDs. The error does
+    // not name the ID, because the row can be one of another realm.
     private void requireFreeIds(RealmExport document) {
         for (RestoreKeys.Ids ids : RestoreKeys.ids(document)) {
-            stores.export().takenId(ids.list(), ids.field(), ids.ids()).ifPresent(id -> {
-                throw FuhitoException.conflict("restore.id_taken", Map.of("list", ids.list(), "id", id));
-            });
+            if (stores.export().anyTaken(ids.list(), ids.field(), ids.ids())) {
+                throw FuhitoException.conflict("restore.id_taken", Map.of("list", ids.list()));
+            }
         }
     }
 
