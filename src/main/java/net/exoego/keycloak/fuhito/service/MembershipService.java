@@ -38,6 +38,10 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
 public class MembershipService {
 
 
+    // The dates of two units are never further apart. A time zone is at most 18 hours from UTC, and a day can start
+    // almost 24 hours late.
+    private static final int DAYS_APART = 3;
+
     private final AssignmentStore assignments;
     private final EmploymentStore employments;
     private final OrgUnitStore orgUnits;
@@ -183,9 +187,9 @@ public class MembershipService {
     private List<Member> assignmentsOf(List<Employment> ofOne, LocalDate asked, boolean includePath) {
         // With no date, each assignment is judged on the date of its own org unit.
         Map<LocalDate, List<Assignment>> rowsByDate = new LinkedHashMap<>();
-        List<Assignment> all = ofOne.stream()
-                .flatMap(employment -> assignments.rowsOfEmployment(employment.id()).stream())
-                .toList();
+        List<Assignment> all = assignments.rowsOfEmployments(ofOne.stream().map(Employment::id).toList(),
+                asked == null ? today.ofRealm().minusDays(DAYS_APART) : asked,
+                asked == null ? today.ofRealm().plusDays(DAYS_APART) : asked);
         Map<String, LocalDate> unitDates = asked == null
                 ? today.ofUnits(all.stream().map(Assignment::orgUnitId).toList()) : Map.of();
         all.forEach(row -> {
@@ -244,16 +248,18 @@ public class MembershipService {
 
     private UserHistory history(String personId, String userId, List<Employment> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
-        // The views of all assignments are read together, so each read of them is one statement for all.
-        List<AssignmentView> assignmentViews = assignmentService.getAll(ofUser.stream()
-                        .flatMap(employment -> assignments.rowsOfEmployment(employment.id()).stream())
+        // The views are read together, so each read of them is one statement for all.
+        List<String> employmentIds = ofUser.stream().map(Employment::id).toList();
+        Map<String, EmploymentView> employmentViews = employmentService.getAll(employmentIds);
+        List<AssignmentView> assignmentViews = assignmentService.getAll(
+                assignments.rowsOfEmployments(employmentIds).stream()
                         .map(Assignment::assignmentId)
                         .distinct()
                         .toList()).stream()
                 .sorted(Comparator.comparing((AssignmentView view) -> view.period().from())
                         .thenComparing(AssignmentView::assignmentId))
                 .toList();
-        return new UserHistory(personId, userId, ofUser.stream().map(e -> employmentService.get(e.id())).toList(),
+        return new UserHistory(personId, userId, employmentIds.stream().map(employmentViews::get).toList(),
                 assignmentViews);
     }
 

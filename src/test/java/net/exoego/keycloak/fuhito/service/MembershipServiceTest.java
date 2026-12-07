@@ -613,4 +613,21 @@ class MembershipServiceTest {
         assertEquals(List.of("nurse"), userIds(zoned.members(otherHospital, on("2026-07-01"))));
         assertEquals(List.of("doctor"), userIds(zoned.members(hospital, on(null))));
     }
+
+    @Test
+    void withNoDateAnAssignmentHoldsInTheUnitThatIsFarthestBehindTheRealm() {
+        // 00:30 on July 1 in the realm. It is still June 28 in the other hospital.
+        Clock base = Clock.fixed(Instant.parse("2026-06-30T06:30:00Z"), ZoneId.of("UTC"));
+        orgUnits.setTime(otherHospital, "-18:00", "23:59");
+        String endsInJune = assign(doctorEmployment, otherHospital, "2026-04-01", "physician", null, false, 0);
+        assignments.end(endsInJune, "2026-06-29");
+        String ended = assign(nurseEmployment, otherHospital, "2026-04-01", "nurse", null, false, 0);
+        assignments.end(ended, "2026-06-28");
+        MembershipService zoned = new MembershipService(assignmentStore, employmentStore, orgUnitStore, refItems,
+                knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.rule("+18:00", null), base));
+
+        assertEquals(List.of(endsInJune), zoned.assignmentsOf("doctor", null, false).stream()
+                .map(m -> m.assignment().assignmentId()).toList());
+        assertEquals(List.of(), zoned.assignmentsOf("nurse", null, false));
+    }
 }

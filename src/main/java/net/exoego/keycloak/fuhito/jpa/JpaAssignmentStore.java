@@ -85,6 +85,21 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
+    public List<Assignment> rowsOfEmployments(Collection<String> employmentIds, LocalDate first, LocalDate last) {
+        return AssignmentReads.of(em, em.createQuery("""
+                        select a from AssignmentEntity a where %s
+                        and a.validFrom <= :last and (a.validTo is null or a.validTo > :first)
+                        order by a.employmentId, a.validFrom, a.id"""
+                        .formatted(ManyIds.has("a.employmentId", "employmentIds")), AssignmentEntity.class)
+                .setParameter("employmentIds", ManyIds.of(employmentIds))
+                .setParameter("first", first)
+                .setParameter("last", last)
+                .getResultList().stream()
+                .filter(Rows.inRealm(realmId, a -> a.realmId))
+                .toList());
+    }
+
+    @Override
     public Map<String, List<Assignment>> endedOnStart(Collection<String> assignmentIds) {
         if (assignmentIds.isEmpty()) {
             return Map.of();

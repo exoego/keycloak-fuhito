@@ -88,16 +88,25 @@ Each entry has these fields. A field with no value is left out.
 | `assignmentId` | The ID of the assignment |
 | `orgUnitId`, `orgUnitName`, `orgUnitCode` | The org unit |
 | `orgUnitPath` | The units from the root down to the org unit, each with `id` and `name` |
-
-The names of units are in the language of the user. That is the language that the user picked, else the default language of the realm. A realm with no languages turned on gives English. A unit with no name in that language gives its primary name.
 | `jobTitle`, `occupation`, `kind` | The codes of the reference items |
 | `effectiveWorkLocation`, `effectiveCostCenter` | The codes of the work location and the cost center that apply today. They are the ones of the assignment, else of its org unit, else of the nearest unit above in the default hierarchy |
 | `head`, `primary` | The flags of the assignment |
 | `staffNumber` | The staff number of the employment. Only with the setting "Add staff number" |
 | `status` | The employment status today. Only with the setting "Add employment status" |
 
+The names of units are in the language of the user. That is the language that the user picked, else the default language of the realm. A realm with no languages turned on gives English. A unit with no name in that language gives its primary name.
+
 Every client that gets the token can read the claim. So the staff number and the status are off by default.
 The status tells, for example, that a person is on leave. The leave reason is never in the claim.
+
+Some admin roles of Keycloak read the claim without `fuhito-view-people`, also the staff number and the status.
+
+- A holder of `manage-clients` reads the claim of every user who logs in to a client of the holder.
+    - The holder can add a client scope that has the mapper to any client. The claim then follows the settings of that mapper.
+    - Before Keycloak 26.8.2, the holder can also add the mapper itself to any client, with both settings on.
+    - From Keycloak 26.8.2, only a holder of `manage-realm` adds, changes, or removes a mapper. The realm attribute `allowedProtocolMapperTypesForClientAdministrators` names the mappers that a holder of `manage-clients` may use too. Leave `fuhito-assignments-mapper` out of it.
+- A holder of both `view-clients` and `view-users` reads the claim of any user, and the user need not log in. Keycloak makes an example token of any user for a client that has the mapper.
+- So give these roles only to someone who may read the assignments, the staff number, and the status of every user.
 
 The claim grows with the number of assignments and the depth of the tree.
 Add the mapper only to clients that need it.
@@ -600,7 +609,7 @@ So a product cannot overwrite a change that another product made after its read.
 - For example, `PUT /employments/{id}/end` also locks the assignments, the reporting lines, and the roles over org units of the employment, and the assignments of the other employments of the person. A write of an assignment locks every assignment of the person, and so does `POST /staff`. Such a write can change `endedOnStart` of any of them. `POST /people/{id}/mask` also locks the employments, the assignments, and the qualifications of the person, and so does the removal of a user from Keycloak. `PUT /external-ids` locks the resource that has the ID.
 - `POST /employments/transfers` locks every employment of the old employer, with what the end of each one changes and every assignment of the people. With `endEmployer`, it locks the old employer too. `POST /reorganizations` locks every stored unit of its steps at the start.
 - A create has no stored row of its own. `POST /reporting-lines` locks its assignment, and `POST /unit-roles` locks its employment. So the second of two creates at the same moment reads what the first one stored. Two solid lines of one assignment end with one line and `reporting_line.solid_exists`, and two equal roles with one role and `unit_role.overlap`.
-- Two org units that get the same code at the same moment have no row to lock. On PostgreSQL the exclusion constraint stops the second write. `POST /org-units` and `PUT /org-units/{id}` then fail with 409 and `org_unit.code_taken`, as the check of the application does. `DELETE /org-units/{id}/end` and `POST /reorganizations` do not name the one code in the request, so they fail with 409 and `write.aborted`. The same request then gets the error of the check.
+- Two org units that get the same code at the same moment have no row to lock. On PostgreSQL the exclusion constraint stops the second write. `POST /org-units` and `PUT /org-units/{id}` then fail with 409 and `org_unit.code_taken`, as the check of the application does. `DELETE /org-units/{id}/end` and `POST /reorganizations` do not name the one code in the request, so they fail with 409 and `write.aborted`. When both writes store the code at once, PostgreSQL can also find a deadlock between them. Then any of these requests fails with `write.aborted`. Only one of the two writes is stored in each case. The same request then gets the error of the check.
 - Every write takes its locks in one order of kinds, and in the order of the IDs within one kind. So two writes that change the same resources wait for each other in turn, and never each for the other.
 - A second write with the same version at the same moment waits, reads the new version, and fails with 409. A write that waits for the lock of another resource reads what the first write left.
 - Each realm has one lock for its writes. A bulk write takes it alone, at its start and before anything else. The bulk writes are `POST /imports`, also as a dry run, `POST /imports/csv/{list}`, and `POST /restore`. The attribute sync takes it alone for each piece of users. Before them, it reads the users and its own rows while it shares the lock. So only a bulk write waits for that read, and the read waits for a bulk write that runs. A change of the realm attribute `fuhito.nameOrder` that puts the other part first takes it alone in the transaction of the change.
