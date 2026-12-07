@@ -113,6 +113,7 @@ public class RestoreResource {
                     schema = @Schema(type = SchemaType.OBJECT, additionalProperties = Integer.class)))
     @BadRequest
     @ApiErrors
+    @RestoreOnly
     public Map<String, Integer> restore(
             RealmExport body,
             @Parameter(

@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -49,12 +50,14 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
     public Object getResource(KeycloakSession session, RealmModel realm, AdminPermissionEvaluator auth,
             AdminEventBuilder adminEvent) {
         KeycloakRequestContext.checkLanguage(session);
-        return resource(session, session, realm, auth, adminEvent);
+        // The filter that runs before a body is read asks this context for the role.
+        return resource(session, session, realm, auth, adminEvent,
+                context -> session.setAttribute(BodyRoleFilter.CONTEXT, context));
     }
 
     // The request session knows the request. The other session does the reads and the writes.
     private FuhitoResource resource(KeycloakSession request, KeycloakSession session, RealmModel realm,
-            AdminPermissionEvaluator auth, AdminEventBuilder adminEvent) {
+            AdminPermissionEvaluator auth, AdminEventBuilder adminEvent, Consumer<KeycloakRequestContext> made) {
         var entityManager = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         StatementTimeout.limit(entityManager, statementTimeoutSeconds);
         var organizations = new KeycloakOrganizations(session);
@@ -67,6 +70,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
             timeSettingsError = e;
         }
         var context = new KeycloakRequestContext(request, realm, auth, adminEvent, entityManager, timeSettingsError);
+        made.accept(context);
         return new FuhitoResource(realm.getId(), context, new ClientSources(realm, auth, context), entityManager, rule,
                 new UserDirectory() {
                     @Override
@@ -152,7 +156,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                                     own.getContext().setRealm(ownRealm);
                                     T result = piece.apply(resource(request, own, ownRealm, auth,
                                             new AdminEventBuilder(ownRealm, auth.adminAuth(), own,
-                                                    request.getContext().getConnection())));
+                                                    request.getContext().getConnection()), context -> { }));
                                     if (rollBack) {
                                         own.getTransactionManager().setRollbackOnly();
                                     }

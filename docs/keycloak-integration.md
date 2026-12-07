@@ -397,6 +397,13 @@ A caller without the role gets 400 for such a header.
 
 ### Request bodies
 
+The role is checked before the body is read.
+JAX-RS reads the body of a request before it calls the endpoint, and the endpoint checks the role.
+So a request filter in the provider jar checks the role of every endpoint with a body first.
+These endpoints need `fuhito-manage`, and `POST /restore` needs `fuhito-restore`.
+A caller without the role gets 403 for any body, also for one that is not JSON, and the server does not read it.
+Keycloak still takes the bytes of the body, up to its own limit.
+
 The extension reads the JSON body of its own endpoints with a JAX-RS `MessageBodyReader` in the provider jar.
 Keycloak registers it when it builds the server with the jar.
 It reads only the records of the extension, which are the bodies of its endpoints.
