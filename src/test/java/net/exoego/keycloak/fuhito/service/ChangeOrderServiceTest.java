@@ -160,6 +160,84 @@ class ChangeOrderServiceTest {
     }
 
     @Test
+    void anOrderThatWasAnnouncedOrHasWritesKeepsItsDateItsApproverAndItsRequester() {
+        ChangeOrderValues values = new ChangeOrderValues("N-1", "personnel", "Old", "note", "2026-03-15",
+                "2026-04-01", "director", "hr", "DOC-1");
+        ChangeOrder announced = service.create(values);
+        ChangeOrder written = service.create(new ChangeOrderValues("N-2", "personnel", "Old", "note", "2026-03-15",
+                "2026-04-01", "director", "hr", "DOC-1"));
+        ChangeOrder unused = service.create(titled("Draft", "2026-04-01"));
+        service.announce(announced.id(), "hr");
+        ordersWithWrites.add(written.id());
+
+        Map<String, ChangeOrderValues> changes = Map.of(
+                "effectiveDate", new ChangeOrderValues(null, null, "Old", null, null, "2026-05-01", "director", "hr",
+                        null),
+                "approverUserId", new ChangeOrderValues(null, null, "Old", null, null, "2026-04-01", "hr", "hr",
+                        null),
+                "requesterUserId", new ChangeOrderValues(null, null, "Old", null, null, "2026-04-01", "director",
+                        null, null));
+        for (ChangeOrder order : List.of(announced, written)) {
+            changes.forEach((field, change) -> {
+                FuhitoException fixed = assertThrows(FuhitoException.class, () -> service.update(order.id(), change));
+                assertEquals("change_order.value_fixed", fixed.code());
+                assertEquals(FuhitoException.Reason.CONFLICT, fixed.reason());
+                assertEquals(Map.of("id", order.id(), "field", field), fixed.params());
+            });
+            // Every other value still changes.
+            ChangeOrder changed = service.update(order.id(), new ChangeOrderValues("N-9" + order.number(), "other",
+                    "New", null, "2026-03-16", "2026-04-01", "director", "hr", "DOC-2"));
+            assertEquals(List.of("other", "New", LocalDate.of(2026, 3, 16), "DOC-2"),
+                    List.of(changed.kind(), changed.title(), changed.orderDate(), changed.externalReference()));
+            assertNull(changed.note());
+        }
+        ChangeOrder changed = service.update(unused.id(), new ChangeOrderValues(null, null, "Draft", null, null,
+                "2026-05-01", "director", "hr", null));
+        assertEquals(List.of(LocalDate.of(2026, 5, 1), "director", "hr"),
+                List.of(changed.effectiveDate(), changed.approverUserId(), changed.requesterUserId()));
+    }
+
+    @Test
+    void anOrderKeepsAUserThatKeycloakRemoved() {
+        Set<String> users = new HashSet<>(Set.of("director", "hr"));
+        ChangeOrderService own = new ChangeOrderService(store, changeLog, users::contains,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        ChangeOrder order = own.create(new ChangeOrderValues(null, null, "Old", null, null, "2026-04-01", "director",
+                "hr", null));
+        users.clear();
+
+        ChangeOrder changed = own.update(order.id(), new ChangeOrderValues(null, null, "New", null, null,
+                "2026-04-01", "director", "hr", null));
+
+        assertEquals(List.of("New", "director", "hr"),
+                List.of(changed.title(), changed.approverUserId(), changed.requesterUserId()));
+        // A user that the order does not have yet is looked up, also the other user of the order.
+        FuhitoException swapped = assertThrows(FuhitoException.class, () -> own.update(order.id(),
+                new ChangeOrderValues(null, null, "New", null, null, "2026-04-01", "hr", "hr", null)));
+        assertEquals("change_order.user_unknown", swapped.code());
+        assertEquals(Map.of("field", "approverUserId", "userId", "hr"), swapped.params());
+    }
+
+    @Test
+    void aNoteHasAtMost4000Characters() {
+        String fits = "😀".repeat(4000);
+        ChangeOrder order = service.create(new ChangeOrderValues(null, null, "x", fits, null, "2026-04-01", null,
+                null, null));
+        assertEquals(fits, order.note());
+
+        for (String tooLong : List.of("😀".repeat(4001), "x".repeat(4001))) {
+            FuhitoException failed = failure(new ChangeOrderValues(null, null, "x", tooLong, null, "2026-04-01", null,
+                    null, null));
+            assertEquals("invalid.too_long", failed.code());
+            assertEquals(Map.of("field", "note", "max", "4000"), failed.params());
+            assertEquals("invalid.too_long", assertThrows(FuhitoException.class, () -> service.update(order.id(),
+                    new ChangeOrderValues(null, null, "x", tooLong, null, "2026-04-01", null, null, null))).code());
+        }
+        assertEquals("invalid.blank", failure(new ChangeOrderValues(null, null, "x", " ", null, "2026-04-01", null,
+                null, null)).code());
+    }
+
+    @Test
     void theNumberIsUniqueInTheRealm() {
         ChangeOrder first = service.create(new ChangeOrderValues("N-1", null, "First", null, null, "2026-04-01", null,
                 null, null));

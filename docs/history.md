@@ -323,6 +323,23 @@ So these two reads answer who approved a change.
 - `GET /change-log?resourceType=&resourceId=&kind=WRITE` lists the writes to one resource. Each entry has the ID of its change order.
 - `GET /change-orders/{id}/changes` lists the writes of one change order. A propagated change that such a write caused has the change order too, so the list has it as well.
 
+### What a change order says
+
+The extension does not verify the approver.
+
+- The approver and the requester are what the writer of the change order says. The extension checks only that the realm has the users. It does not ask them.
+- A caller with `fuhito-manage` can store a change order, and can name any stored change order in the `changeOrder` of a write.
+- So an entry of the change log says which change order its writer named. It is no proof that the approver approved that write.
+- An application that needs such a proof keeps the approval in its own workflow, and lets only that workflow write. It can store the reference of the approval in `externalReference`.
+
+A change order that is in use keeps the values that others rely on.
+
+- A change order is in use once it is announced, or once an entry of the change log names it.
+- From then on its `effectiveDate`, its `approverUserId`, and its `requesterUserId` do not change. A `PUT` or a row of an import with another value fails with 409 and `change_order.value_fixed`. The error names the `id` and the `field`.
+- The other values still change, so a typing mistake in the title or the note can be corrected.
+- A restore is the one exception. It stores a change order as its export has it.
+- A change order keeps the ID of a user that Keycloak removed. A write that leaves that ID as it is does not fail.
+
 ### Announcing a change order
 
 A planned transfer is often secret until a set day. That day is not the effective date.

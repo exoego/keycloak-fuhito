@@ -493,6 +493,7 @@ components:
           maxLength: 255
         note:
           type: string
+          maxLength: 4000
           description: A longer text.
         orderDate:
           type: string
@@ -500,14 +501,21 @@ components:
           format: date
         effectiveDate:
           type: string
-          description: The date from which the changes are true.
+          description: "The date from which the changes are true. Once the order is\
+            \ announced or an entry of the change log names it, a write with another\
+            \ value fails with 409 and `change_order.value_fixed`."
           format: date
         approverUserId:
           type: string
-          description: The ID of the Keycloak user who approved the order.
+          description: "The ID of the Keycloak user who approved the order. The extension\
+            \ checks only that the realm has the user. It does not ask the user. Once\
+            \ the order is announced or an entry of the change log names it, a write\
+            \ with another value fails with 409 and `change_order.value_fixed`."
         requesterUserId:
           type: string
-          description: The ID of the Keycloak user who asked for the order.
+          description: "The ID of the Keycloak user who asked for the order. Once\
+            \ the order is announced or an entry of the change log names it, a write\
+            \ with another value fails with 409 and `change_order.value_fixed`."
         externalReference:
           type: string
           maxLength: 255
@@ -5816,7 +5824,9 @@ paths:
       summary: Replaces the values of a change order.
       description: "With `source` and `externalId`, the order gets that ID of that\
         \ system. `source` with no `externalId` fails with 400 and `invalid.value_fixed`,\
-        \ because an order keeps no system that made it."
+        \ because an order keeps no system that made it. Once the order is announced\
+        \ or an entry of the change log names it, another `effectiveDate`, `approverUserId`,\
+        \ or `requesterUserId` fails with 409 and `change_order.value_fixed`."
       operationId: updateChangeOrder
       tags:
       - change-orders

@@ -133,7 +133,8 @@ class ImportServiceTest {
                     managed::add),
             new ImportService.Records(lines, roles, qualifications,
                     new ExternalIdService(externalIdStore, this::askForSource),
-                    new ChangeOrderService(orderStore, null, users, Clock.systemUTC())), new LongWrite() {
+                    new ChangeOrderService(orderStore, new MemoryChangeLogStore(), users, Clock.systemUTC())),
+            new LongWrite() {
                 @Override
                 public <T> T run(Supplier<T> work) {
                     running = true;

@@ -182,8 +182,7 @@ final class RestoreCheck {
     private record Values(Function<String, Map<String, Integer>> lengths, Instant now) {
 
         // The needed fields have columns that are not null, or are lists that an export always gives, and the first
-        // one is the ID of the row. A list in a row holds the rows of the row, and a row may have none. Each of them
-        // is checked as a row.
+        // one is the ID of the row. A list in a row holds the rows of the row, maybe none. Each is checked as a row.
         <T extends Record> void check(String list, List<T> rows, String... needed) {
             Map<String, Integer> longest = lengths.apply(list);
             for (T row : all(rows)) {
@@ -275,6 +274,7 @@ final class RestoreCheck {
             case "attribute-definitions.name" -> AttributeDefinitionService.name((String) value);
             case "external-ids.externalId" -> ExternalIdService.value((String) value);
             case "change-orders.externalReference" -> Checks.unpadded(field, (String) value);
+            case "change-orders.note" -> ChangeOrderService.note((String) value);
             case "employment-terms.workPercent", "assignments.allocationPercent" ->
                     Checks.optionalPercent(field, (BigDecimal) value);
             case "org-units.timeZone" -> {

@@ -141,6 +141,87 @@ class ChangeOrdersIT {
     }
 
     @Test
+    void anOrderThatWasAnnouncedOrHasWritesKeepsItsDateItsApproverAndItsRequester() throws Exception {
+        String body = "{\"title\": \"%s\", \"effectiveDate\": \"%s\", \"approverUserId\": %s, "
+                + "\"requesterUserId\": %s}";
+        String approver = "\"" + director + "\"";
+        String requester = "\"" + hr + "\"";
+        String announced = created(api.post("/change-orders", body.formatted("公表", "2027-04-01", approver,
+                requester))).get("id").asText();
+        String written = created(api.post("/change-orders", body.formatted("記録", "2027-04-01", approver,
+                requester))).get("id").asText();
+        String unused = created(api.post("/change-orders", body.formatted("下書き", "2027-04-01", approver,
+                requester))).get("id").asText();
+        assertEquals(200, api.postWithVersion("/change-orders/" + announced + "/announce", "").statusCode());
+        created(api.post("/people?changeOrder=" + written,
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"異動する人\"}}}"));
+
+        for (String id : List.of(announced, written)) {
+            String path = "/change-orders/" + id;
+            for (List<String> change : List.of(
+                    List.of("effectiveDate", body.formatted("訂正", "2027-05-01", approver, requester)),
+                    List.of("approverUserId", body.formatted("訂正", "2027-04-01", requester, requester)),
+                    List.of("approverUserId", body.formatted("訂正", "2027-04-01", "null", requester)),
+                    List.of("requesterUserId", body.formatted("訂正", "2027-04-01", approver, "null")))) {
+                HttpResponse<String> fixed = api.putWithVersion(path, change.get(1));
+                assertEquals("change_order.value_fixed", errorOf(409, fixed));
+                assertEquals(id, Api.json(fixed).get("params").get("id").asText());
+                assertEquals(change.get(0), Api.json(fixed).get("params").get("field").asText());
+            }
+            // Every other value still changes.
+            HttpResponse<String> changed = api.putWithVersion(path, "{\"title\": \"訂正\", \"note\": \"誤字の訂正\", "
+                    + "\"orderDate\": \"2027-03-15\", \"effectiveDate\": \"2027-04-01\", \"approverUserId\": "
+                    + approver + ", \"requesterUserId\": " + requester + "}");
+            assertEquals(200, changed.statusCode(), changed.body());
+            JsonNode order = Api.json(changed);
+            assertEquals(List.of("訂正", "誤字の訂正", "2027-03-15", director, hr), List.of("title", "note",
+                    "orderDate", "approverUserId", "requesterUserId").stream()
+                    .map(field -> order.get(field).asText()).toList());
+        }
+        HttpResponse<String> changed = api.putWithVersion("/change-orders/" + unused,
+                body.formatted("下書き", "2027-05-01", requester, "null"));
+        assertEquals(200, changed.statusCode(), changed.body());
+        assertEquals("2027-05-01", Api.json(changed).get("effectiveDate").asText());
+    }
+
+    @Test
+    void anOrderKeepsAUserThatKeycloakRemoved() throws Exception {
+        String gone = realm.user("left-the-company");
+        String path = "/change-orders/" + created(api.post("/change-orders", "{\"title\": \"承認\", "
+                + "\"effectiveDate\": \"2027-04-01\", \"approverUserId\": \"" + gone + "\"}")).get("id").asText();
+        realm.removeUser(gone);
+
+        HttpResponse<String> changed = api.putWithVersion(path, "{\"title\": \"訂正\", "
+                + "\"effectiveDate\": \"2027-04-01\", \"approverUserId\": \"" + gone + "\"}");
+
+        assertEquals(200, changed.statusCode(), changed.body());
+        assertEquals(List.of("訂正", gone),
+                List.of(Api.json(changed).get("title").asText(), Api.json(changed).get("approverUserId").asText()));
+        // The user is not one that another field can take.
+        assertEquals("change_order.user_unknown", errorOf(400, api.putWithVersion(path, "{\"title\": \"訂正\", "
+                + "\"effectiveDate\": \"2027-04-01\", \"approverUserId\": \"" + gone + "\", "
+                + "\"requesterUserId\": \"" + gone + "\"}")));
+    }
+
+    @Test
+    void aNoteHasAtMost4000Characters() throws Exception {
+        String body = "{\"title\": \"備考\", \"effectiveDate\": \"2027-04-01\", \"note\": \"%s\"}";
+        String fits = "😀".repeat(4000);
+        JsonNode order = created(api.post("/change-orders", body.formatted(fits)));
+        assertEquals(fits, order.get("note").asText());
+        String path = "/change-orders/" + order.get("id").asText();
+
+        for (String tooLong : List.of("😀".repeat(4001), "x".repeat(4001))) {
+            HttpResponse<String> response = api.post("/change-orders", body.formatted(tooLong));
+            assertEquals("invalid.too_long", errorOf(400, response));
+            assertEquals("note", Api.json(response).get("params").get("field").asText());
+            assertEquals("4000", Api.json(response).get("params").get("max").asText());
+            assertEquals("invalid.too_long", errorOf(400, api.putWithVersion(path, body.formatted(tooLong))));
+        }
+        assertEquals(fits, Api.json(api.get(path)).get("note").asText());
+    }
+
+    @Test
     void listsOrdersByEffectiveDate() throws Exception {
         TestRealm listRealm = TestRealm.create("change-orders-list");
         for (String date : List.of("2026-04-01", "2027-04-01", "2026-10-01")) {

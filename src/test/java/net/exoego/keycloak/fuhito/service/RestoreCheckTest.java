@@ -138,8 +138,16 @@ class RestoreCheckTest {
     }
 
     private static RealmExport order(String externalReference, String createdAt, String announcedAt) {
+        return order(null, externalReference, createdAt, announcedAt);
+    }
+
+    private static RealmExport noted(String note) {
+        return order(note, null, "2024-03-01T00:00:00Z", null);
+    }
+
+    private static RealmExport order(String note, String externalReference, String createdAt, String announcedAt) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
-                null, List.of(new RealmExport.Order(ORDER, 1L, null, null, "April", null, null, "2024-04-01", null,
+                null, List.of(new RealmExport.Order(ORDER, 1L, null, null, "April", note, null, "2024-04-01", null,
                         null, externalReference, createdAt, announcedAt, null)), null);
     }
 
@@ -199,6 +207,8 @@ class RestoreCheckTest {
         assertDoesNotThrow(() -> check(externalId("x".repeat(255))));
         assertDoesNotThrow(() -> check(externalId("😀".repeat(255))));
         assertBadValue(externalId("😀".repeat(256)), "external-ids", EXTERNAL_ID, "externalId");
+        assertDoesNotThrow(() -> check(noted("😀".repeat(4000))));
+        assertBadValue(noted("😀".repeat(4001)), "change-orders", ORDER, "note");
     }
 
     @Test
