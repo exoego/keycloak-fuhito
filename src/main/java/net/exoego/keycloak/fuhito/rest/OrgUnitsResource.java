@@ -411,7 +411,7 @@ public class OrgUnitsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.children(id, limit.checked(asOf), hierarchy, lateral,
+        return Calls.run(context, () -> represent(service.children(id, readable(id, asOf), hierarchy, lateral,
                 Page.of(first, max))));
     }
 
@@ -439,7 +439,7 @@ public class OrgUnitsResource {
                             + "Leave it out for both.")
             @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
-        return Calls.run(context, () -> new CountRepresentation(service.countChildren(id, limit.checked(asOf),
+        return Calls.run(context, () -> new CountRepresentation(service.countChildren(id, readable(id, asOf),
                 hierarchy, lateral)));
     }
 
@@ -477,7 +477,7 @@ public class OrgUnitsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.subtree(id, limit.checked(asOf), hierarchy, lateral,
+        return Calls.run(context, () -> represent(service.subtree(id, readable(id, asOf), hierarchy, lateral,
                 Page.of(first, max))));
     }
 
@@ -507,7 +507,7 @@ public class OrgUnitsResource {
                             + "Leave it out for both.")
             @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
-        return Calls.run(context, () -> new CountRepresentation(service.countSubtree(id, limit.checked(asOf),
+        return Calls.run(context, () -> new CountRepresentation(service.countSubtree(id, readable(id, asOf),
                 hierarchy, lateral)));
     }
 
@@ -532,7 +532,7 @@ public class OrgUnitsResource {
             @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.path(id, limit.checked(asOf), hierarchy)));
+        return Calls.run(context, () -> represent(service.path(id, readable(id, asOf), hierarchy)));
     }
 
     @PUT
@@ -859,8 +859,10 @@ public class OrgUnitsResource {
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireReadStructure();
-        return Calls.run(context, () -> OrgUnitSuccessionsRepresentation.of(
-                limit.readable(service.successions(id))));
+        return Calls.run(context, () -> {
+            readable(id, null);
+            return OrgUnitSuccessionsRepresentation.of(limit.readable(service.successions(id)));
+        });
     }
 
     // A read has the parent and the places that apply on its date. They can change inside its details, when the unit
@@ -928,7 +930,11 @@ public class OrgUnitsResource {
             @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(limit.readable(service.get(id, limit.checked(asOf), hierarchy))));
+        return Calls.run(context, () -> represent(limit.readable(service.get(id, readable(id, asOf), hierarchy))));
+    }
+
+    private String readable(String id, String asOf) {
+        return limit.checked(id, asOf, service::firstDate);
     }
 
     private long version(String id) {

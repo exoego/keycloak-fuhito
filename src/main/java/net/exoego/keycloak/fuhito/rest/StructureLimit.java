@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -49,6 +50,24 @@ final class StructureLimit {
             throw tooFarAhead(lastDay.get());
         }
         return asOf;
+    }
+
+    /**
+     * Requires that the caller may read an org unit on a date. The date is checked first, as for every caller. Then
+     * a unit that the caller may not know of fails as no unit does. A read on an early date would otherwise tell
+     * that the unit exists, with {@code org_unit.not_valid_on}.
+     *
+     * @param id the ID of the org unit
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param firstDate reads the first date of an org unit, or empty when the realm has no such unit
+     * @return the same date
+     */
+    String checked(String id, String asOf, Function<String, Optional<LocalDate>> firstDate) {
+        String date = checked(asOf);
+        if (hidesUnit(id, firstDate)) {
+            throw FuhitoException.notFound("org_unit.not_found", Map.of("id", id));
+        }
+        return date;
     }
 
     /**
@@ -110,13 +129,17 @@ final class StructureLimit {
     }
 
     /**
-     * Tells whether an org unit starts after the last date that the caller may read.
+     * Tells whether the caller may not know of an org unit. A unit that starts after the last date that the caller
+     * may read counts like a unit that the realm does not have. So the caller of this method answers both the same
+     * way, whatever else the request asks for. A caller with no limit costs no read.
      *
-     * @param firstDate the first date of the org unit
-     * @return true when the caller may not know of the unit yet
+     * @param id the ID of the org unit
+     * @param firstDate reads the first date of an org unit, or empty when the realm has no such unit
+     * @return true when the caller has a limit, and the realm has no such unit or the unit starts after the limit
      */
-    boolean hides(LocalDate firstDate) {
-        return lastDay().filter(firstDate::isAfter).isPresent();
+    boolean hidesUnit(String id, Function<String, Optional<LocalDate>> firstDate) {
+        Optional<LocalDate> lastDay = lastDay();
+        return lastDay.isPresent() && firstDate.apply(id).filter(first -> !first.isAfter(lastDay.get())).isEmpty();
     }
 
     private static List<OrgUnitSuccession> until(List<OrgUnitSuccession> links, LocalDate day) {

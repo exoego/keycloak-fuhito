@@ -782,6 +782,16 @@ public class OrgUnitService {
     }
 
     /**
+     * Returns the first date of an org unit.
+     *
+     * @param id the ID
+     * @return the first date, or empty when the realm has no such unit
+     */
+    public Optional<LocalDate> firstDate(String id) {
+        return Optional.ofNullable(store.livesOf(List.of(id)).get(id)).map(ValidPeriod::from);
+    }
+
+    /**
      * Returns the org units that an org unit follows, and the ones that follow it.
      *
      * @param id the ID

@@ -375,7 +375,12 @@ With this attribute, such a caller is limited in these ways.
 - The history of an org unit has every period, so a read of it gets 403 too. So does the history of a reference item.
 - The successions of an org unit leave out those after the limit.
 - An org unit shows no end of its details after the limit, because that is the date of a later change. A reference item shows no end of its names after the limit for the same reason.
-- `GET /external-ids/lookup` finds no org unit that starts after the limit.
+- An org unit that starts after the limit is unknown to the caller. A read by its ID answers as for no org unit, with 404 and `org_unit.not_found`. These are the unit itself, its children, its subtree, its path, and its successions.
+- `GET /external-ids` and `GET /external-ids/lookup` find no org unit that starts after the limit.
+
+The limit does not hide that a write happened.
+
+- The `version` of an org unit and of a reference item counts every write of the resource, also a write for a date after the limit. So the caller can see that an org unit or a reference item got a write. It cannot see what the write changed, or for which date.
 
 A read with no `asOf` reads today. For an org unit with its own time zone, that can be the day after the date of the realm.
 A caller with `fuhito-view-people` has no limit.
