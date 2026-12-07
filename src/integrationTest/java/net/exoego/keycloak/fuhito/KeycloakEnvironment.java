@@ -39,6 +39,9 @@ final class KeycloakEnvironment {
     static final KeycloakContainer KEYCLOAK = keycloakOn("keycloak")
             // The cleanup of the change log removes only what a test made old, so a test can wait for it.
             .withEnv("KC_SPI_ADMIN_REALM_RESTAPI_EXTENSION__FUHITO__CHANGE_LOG_CLEANUP_INTERVAL", "2")
+            // The tests make more than 400 realms. With the default of 10,000 entries, each request of an administrator
+            // of the master realm then takes seconds.
+            .withEnv("KC_CACHE_EMBEDDED_REALMS_MAX_COUNT", "100000")
             // As for a large restore. With the default, Keycloak refuses a large body before the extension does.
             .withCopyToContainer(Transferable.of("quarkus.http.limits.max-body-size=40M\n"),
                     "/opt/keycloak/conf/quarkus.properties");
