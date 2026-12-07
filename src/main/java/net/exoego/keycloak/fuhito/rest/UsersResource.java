@@ -84,10 +84,12 @@ public class UsersResource {
     @Path("{userId}/mask")
     @Operation(
             operationId = "maskUser",
-            summary = "Masks the personal data of a user who left. It cannot be undone.",
+            summary = "Masks the personal data of a user who left. What it clears does not come back.",
             description = "It clears the staff number, the numbers of qualifications, the external IDs, and the "
                     + "free attributes. Every record keeps its ID, its org unit, its job title, its occupation, and "
-                    + "its dates. The entries of the change log stay as they are.")
+                    + "its dates. The entries of the change log stay as they are. Afterwards a write that gives the "
+                    + "person or a record of the person one of the cleared values fails with 409 and "
+                    + "`person.masked`, until `DELETE /users/{userId}/mask` takes the mask away.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The person and the time of the masking.")
     @BadRequest
@@ -141,6 +143,31 @@ public class UsersResource {
                     True when this request emptied the name of the linked Keycloak user. \
                     False when the request did not ask for it, or the person has no linked user.""")
             boolean keycloakNameCleared) {
+    }
+
+    @DELETE
+    @Path("{userId}/mask")
+    @Operation(
+            operationId = "unmaskUser",
+            summary = "Takes the mask of the person of a user away.",
+            description = "What the mask cleared stays cleared. The person and the records of the person take every "
+                    + "write again. A user whose data is not masked gets 404 with `person.not_masked`.")
+    @Parameter(ref = "changeOrder")
+    @APIResponse(responseCode = "204", description = "The mask is gone.")
+    @BadRequest
+    @NotFound
+    @ApiErrors
+    public Response unmask(
+            @Parameter(description = "The ID of the Keycloak user.")
+            @PathParam("userId") String userId) {
+        context.requireWrite();
+        return Calls.run(context, () -> {
+            context.lock(data.ofUser(userId));
+            requireKnown(userId);
+            data.unmask(people.ofUser(userId).map(person -> person.id()).orElseThrow(
+                    () -> FuhitoException.notFound("person.not_masked", Map.of("id", userId))));
+            return Response.noContent().build();
+        });
     }
 
     @DELETE

@@ -9257,12 +9257,53 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /people/{id}/mask:
+    delete:
+      summary: Takes the mask of a person away.
+      description: "What the mask cleared stays cleared. The person and the records\
+        \ of the person take every write again, and the history of the person has\
+        \ no `maskedAt`. A person whose data is not masked gets 404 with `person.not_masked`."
+      operationId: unmaskPerson
+      tags:
+      - people
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - description: The version of the person that the caller read.
+        required: true
+        name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - $ref: "#/components/parameters/changeOrder"
+      responses:
+        "204":
+          description: The mask is gone.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
-      summary: Masks the personal data of a person who left. It cannot be undone.
+      summary: Masks the personal data of a person who left. What it clears does not
+        come back.
       description: "It clears the names, the staff number, the numbers of qualifications,\
         \ the external IDs, and the free attributes. Every record keeps its ID, its\
         \ org unit, its job title, its occupation, and its dates. The entries of the\
-        \ change log stay as they are."
+        \ change log stay as they are. Afterwards a write that gives the person or\
+        \ a record of the person one of the cleared values fails with 409 and `person.masked`,\
+        \ until `DELETE /people/{id}/mask` takes the mask away."
       operationId: maskPerson
       tags:
       - people
@@ -10986,12 +11027,46 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /users/{userId}/mask:
+    delete:
+      summary: Takes the mask of the person of a user away.
+      description: What the mask cleared stays cleared. The person and the records
+        of the person take every write again. A user whose data is not masked gets
+        404 with `person.not_masked`.
+      operationId: unmaskUser
+      tags:
+      - users
+      parameters:
+      - description: The ID of the Keycloak user.
+        name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/changeOrder"
+      responses:
+        "204":
+          description: The mask is gone.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
-      summary: Masks the personal data of a user who left. It cannot be undone.
+      summary: Masks the personal data of a user who left. What it clears does not
+        come back.
       description: "It clears the staff number, the numbers of qualifications, the\
         \ external IDs, and the free attributes. Every record keeps its ID, its org\
         \ unit, its job title, its occupation, and its dates. The entries of the change\
-        \ log stay as they are."
+        \ log stay as they are. Afterwards a write that gives the person or a record\
+        \ of the person one of the cleared values fails with 409 and `person.masked`,\
+        \ until `DELETE /users/{userId}/mask` takes the mask away."
       operationId: maskUser
       tags:
       - users

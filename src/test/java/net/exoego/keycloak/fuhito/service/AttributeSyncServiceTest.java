@@ -107,8 +107,11 @@ class AttributeSyncServiceTest {
 
     private final MemoryPersonStore people = MemoryPersonStore.anyUser();
 
+    private MaskedPeople masked = MaskedPeople.NONE;
+
     private EmploymentService employments() {
-        return new EmploymentService(employmentStore, externalIds, assignmentStore, refItems, people, lineStore, new MemoryUnitRoleStore(), new AnyEmployer());
+        return new EmploymentService(employmentStore, externalIds, assignmentStore, refItems, people, lineStore,
+                new MemoryUnitRoleStore(), new AnyEmployer()).checking(new Guards(SourceAccess.ANY, masked));
     }
 
     private AssignmentService assignments() {
@@ -632,6 +635,18 @@ class AttributeSyncServiceTest {
         run();
         assertEquals(List.of("Surgery 2020-04-01 null - primary", "Internal Medicine 2026-06-15 2026-06-16 -"),
                 assignmentsOf("alice"));
+    }
+
+    @Test
+    void aMaskedUserStartsWithNoStaffNumberAndStaysMasked() {
+        masked = new MaskedOnly(people.find("alice").orElseThrow().id());
+        set("alice", "med", null, null, "E-1");
+
+        SyncReport report = run();
+
+        assertEquals(List.of(), report.failed());
+        assertEquals(1, report.employmentsStarted());
+        assertNull(employmentStore.findByUser("alice").getFirst().staffNumber());
     }
 
     @Test

@@ -212,7 +212,7 @@ class QualificationServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        QualificationService checking = service.checking(asked::add);
+        QualificationService checking = service.checking(Guards.NONE.with(asked::add));
 
         String id = checking.add(new QualificationValues("doctor", "specialist", "A-1", "2018-04-01", null, null,
                 "Q-1", "hr")).qualification().id();
@@ -226,5 +226,32 @@ class QualificationServiceTest {
                 "X-9", "payroll"));
 
         assertEquals(List.of("hr", "sheet", "payroll"), asked);
+    }
+
+    @Test
+    void aMaskedPersonTakesNoNumberNoAttributeAndNoIdOfAQualification() {
+        String stored = service.add(of("doctor", "specialist", null, "2018-04-01", null)).qualification().id();
+        QualificationService guarding = service.checking(
+                new MaskedOnly("doctor").with(ExternalId.Kind.QUALIFICATION, stored, "doctor").guards());
+
+        assertEquals("doctor number", MaskedOnly.refused(
+                () -> guarding.add(of("doctor", "narcotics-license", "A-1", "2018-04-01", null))));
+        assertEquals("doctor attributes", MaskedOnly.refused(() -> guarding.add(new QualificationValues("doctor",
+                "narcotics-license", null, "2018-04-01", null, Map.of("issuer", "MHLW"), null, null))));
+        assertEquals("doctor externalId", MaskedOnly.refused(() -> guarding.add(new QualificationValues("doctor",
+                "narcotics-license", null, "2018-04-01", null, null, "Q-1", "hr"))));
+        assertEquals("doctor number", MaskedOnly.refused(
+                () -> guarding.replace(stored, of("doctor", "specialist", "A-2", "2018-04-01", null))));
+        assertEquals("doctor attributes", MaskedOnly.refused(() -> guarding.replace(stored, new QualificationValues(
+                "doctor", "specialist", null, "2018-04-01", null, Map.of("issuer", "MHLW"), null, null))));
+        assertEquals("doctor externalId", MaskedOnly.refused(() -> guarding.replace(stored, new QualificationValues(
+                "doctor", "specialist", null, "2018-04-01", null, null, "Q-2", "hr"))));
+
+        // A write that gives none of them passes, and so does a write of another person.
+        guarding.add(of("doctor", "narcotics-license", null, "2018-04-01", null));
+        guarding.replace(stored, of("doctor", "specialist", null, "2019-04-01", null));
+        guarding.add(new QualificationValues("nurse", "specialist", "N-1", "2018-04-01", null,
+                Map.of("issuer", "JNA"), "Q-3", "hr"));
+        assertEquals(1, store.findByPerson("nurse").size());
     }
 }

@@ -147,6 +147,7 @@ The person stays linked to the removed user. So the records of the person keep `
 
 `POST /people/{id}/mask` clears what identifies a person who left, and keeps every record.
 `POST /users/{userId}/mask` does the same for the person of a user.
+A masked person takes no value that a mask clears. `DELETE /people/{id}/mask` and `DELETE /users/{userId}/mask` take the mask away, and the cleared values stay cleared.
 See [personal-data.md](personal-data.md) for what it clears, what it keeps, and what it does not do.
 
 ### Erasing the data of one user
@@ -650,7 +651,7 @@ The database applies the filters, the order, and the page.
 | `/org-units/{id}/members` | Who works in an org unit on a date, with or without the units below |
 | `/people/{id}/assignments` | Where a person works on a date |
 | `/people/{id}/history` | Every employment and assignment of a person |
-| `/people/{id}/mask` | Clears what identifies a person who left, and keeps the records |
+| `/people/{id}/mask` | Clears what identifies a person who left, and keeps the records. A `DELETE` takes the mask away |
 | `/people/{id}/data` | Erases everything about one person, for a request to delete personal data. It needs `fuhito-erase` |
 | `/qualifications` | Licenses and certificates of users. The list finds them by kind and date |
 | `/reporting-lines` | Links from an assignment to a manager |
@@ -789,7 +790,7 @@ The realm stores the events when admin events are turned on in its settings.
 | `FUHITO_REF_ITEM` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/ref-items/{id}` |
 | `FUHITO_ORG_UNIT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/org-units/{id}`, and the same with `/parent`, `/end`, `/succession`, `/organization`, or `/time-settings` |
 | `FUHITO_PERSON` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/people/{id}` |
-| `FUHITO_PERSON_DATA` | `UPDATE` for a mask, `DELETE` for an erase | `fuhito/people/{id}/mask`, `fuhito/people/{id}/data` |
+| `FUHITO_PERSON_DATA` | `UPDATE` for a mask and for taking one away, `DELETE` for an erase | `fuhito/people/{id}/mask`, `fuhito/people/{id}/data` |
 | `FUHITO_EMPLOYMENT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/employments/{id}`, and the same with `/terms`, `/end`, `/promotion`, `/leave`, `/return`, or `/transfer` |
 | `FUHITO_ASSIGNMENT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/assignments/{id}`, and the same with `/details`, `/end`, or `/move` |
 | `FUHITO_CHANGE_ORDER` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/change-orders/{id}`, and the same with `/announce` |

@@ -34,7 +34,8 @@ A person with no Keycloak user has the name only in the person record.
 | The names in the person record | Stay | Cleared | Gone, with the person record |
 | Staff number, license numbers, the IDs in other systems, leave reasons, free attributes | Stay | Cleared | Gone |
 | The entries of the change log, which hold only IDs | Stay | Stay | Stay |
-| Can be undone | Yes | No | No |
+| Can be undone | Yes | No. The mask can be taken away, and the cleared values stay cleared | No |
+| Later writes of the cleared values | Pass | Fail until the mask is taken away | Nothing to write to |
 | Applications that refer to a record by ID | Find it | Find it | Find nothing |
 
 ### Keep
@@ -57,7 +58,37 @@ Masking removes what identifies the person directly, and keeps the structure of 
 - A leave reason such as sick leave tells of the health of the person. So the mask clears it, and keeps the status.
 - The history of the person has `maskedAt` afterwards.
 - The change log records who masked which person ID.
-- Masking again keeps the first time, and clears what was added since.
+- Masking again keeps the first time.
+
+#### A masked person takes no cleared value
+
+A file from the HR system often still has the person who left. Without a rule, the next import would write the name and the staff number back.
+So a write that gives a masked person a value that a mask clears fails with 409 and `person.masked`. The error has the person ID in `id` and the name of the value in `field`.
+
+| Value | `field` | Writes that fail |
+|---|---|---|
+| The names and the attributes of the person | `names`, `attributes` | `PUT /people/{id}` |
+| The staff number | `staffNumber` | A new employment, `POST /staff`, a transfer to another employer |
+| The leave reason and the attributes of the terms | `leaveReason`, `attributes` | A new employment, `PUT /employments/{id}/terms`, `POST /employments/{id}/leave` |
+| The attributes of an assignment | `attributes` | A new assignment, `PUT /assignments/{id}/details` |
+| The number and the attributes of a qualification | `number`, `attributes` | A new qualification, `PUT /qualifications/{id}` |
+| An ID that another system has for the person or for a record of the person | `externalId` | Every write that gives one, and `PUT /external-ids` |
+
+- The records of the person are the employments, the assignments, the qualifications, the roles over org units, and the reporting lines. A reporting line is a record of the person who reports and of the manager.
+- A row of an import that gives such a value gets the same error, and the import writes nothing. See [import.md](import.md).
+- Every other write passes. A date, an org unit, a job title, a grade, and a status can still be corrected, and a record can be removed.
+- A new employment with no staff number passes too. So a `POST /staff` with no staff number works, and the sync from user attributes starts the employment of a user who comes back without the staff number. The person stays masked.
+
+#### Taking the mask away
+
+A person who comes back needs the name and the staff number again. Take the mask away first.
+
+- `DELETE /people/{id}/mask?version=` takes the mask of a person away. `DELETE /users/{userId}/mask` does it for the person of a user.
+- It needs the role `fuhito-manage`.
+- What the mask cleared stays cleared. The caller writes the values again.
+- The history of the person has no `maskedAt` afterwards. A later mask sets a new time.
+- The change log records who took the mask of which person ID away.
+- A person with no mask gets 404 and `person.not_masked`.
 
 ### Erase
 

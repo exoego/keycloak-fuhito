@@ -1,0 +1,25 @@
+package net.exoego.keycloak.fuhito.service;
+
+/**
+ * The checks of a write that do not depend on its kind of resource.
+ *
+ * @param sources tells whether the caller may write for a system
+ * @param masked tells whose data is masked
+ */
+public record Guards(SourceAccess sources, MaskedPeople masked) {
+
+    /**
+     * Lets every write pass.
+     */
+    public static final Guards NONE = new Guards(SourceAccess.ANY, MaskedPeople.NONE);
+
+    /**
+     * Returns the same checks for another caller.
+     *
+     * @param caller tells whether the caller may write for a system
+     * @return the checks
+     */
+    public Guards with(SourceAccess caller) {
+        return new Guards(caller, masked);
+    }
+}

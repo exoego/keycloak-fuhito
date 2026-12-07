@@ -110,6 +110,20 @@ public class JpaUserDataMasker implements UserDataMasker {
         em.flush();
     }
 
+    @Override
+    public boolean unmask(String personId) {
+        int removed = em.createQuery("""
+                        delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId""")
+                .setParameter("realmId", realmId)
+                .setParameter("personId", personId)
+                .executeUpdate();
+        if (removed > 0) {
+            Rows.require(em, PersonEntity.class, personId, realmId, found -> found.realmId).countUp();
+            em.flush();
+        }
+        return removed > 0;
+    }
+
     // Lines where the person is the manager, and lines where the person reports. Each read takes its own index.
     private List<String> lineIds(String personId, List<String> assignmentIds) {
         Set<String> ids = new LinkedHashSet<>();

@@ -49,7 +49,7 @@ import net.exoego.keycloak.fuhito.store.UnitRoleStore;
 public class EmploymentService {
 
     private final AttributeRules attributeRules;
-    private final SourceAccess sources;
+    private final Guards guards;
     private final EmploymentStore store;
     private final ExternalIdStore externalIds;
     private final AssignmentStore assignments;
@@ -95,13 +95,13 @@ public class EmploymentService {
             RefItemStore refItems, PersonStore people, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
             Employers employers, AttributeRules attributeRules) {
         this(store, externalIds, assignments, refItems, people, reportingLines, unitRoles, employers, attributeRules,
-                SourceAccess.ANY);
+                Guards.NONE);
     }
 
     private EmploymentService(EmploymentStore store, ExternalIdStore externalIds, AssignmentStore assignments,
             RefItemStore refItems, PersonStore people, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
-            Employers employers, AttributeRules attributeRules, SourceAccess sources) {
-        this.sources = sources;
+            Employers employers, AttributeRules attributeRules, Guards guards) {
+        this.guards = guards;
         this.attributeRules = attributeRules;
         this.employers = employers;
         this.reportingLines = reportingLines;
@@ -114,14 +114,14 @@ public class EmploymentService {
     }
 
     /**
-     * Returns the same operations for a caller that may write only for some systems.
+     * Returns the same operations with the checks of a caller.
      *
-     * @param caller tells whether the caller may write for a system
+     * @param checks the checks of a write
      * @return the operations
      */
-    public EmploymentService checking(SourceAccess caller) {
+    public EmploymentService checking(Guards checks) {
         return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
-                employers, attributeRules, caller);
+                employers, attributeRules, checks);
     }
 
     /**
@@ -142,7 +142,7 @@ public class EmploymentService {
      */
     EmploymentService remembering() {
         return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
-                new RememberedEmployers(employers), attributeRules.remembering(), sources);
+                new RememberedEmployers(employers), attributeRules.remembering(), guards);
     }
 
     /**
@@ -172,7 +172,7 @@ public class EmploymentService {
      */
     EmploymentView start(NewEmployment request, String continuesEmploymentId) {
         NewEmployments starts = new NewEmployments(
-                new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT, sources));
+                new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT, guards));
         String id = starts.start(request, continuesEmploymentId).id();
         starts.insert();
         return get(id);
@@ -185,7 +185,7 @@ public class EmploymentService {
      * @return the new employments
      */
     NewEmployments newEmployments(ExternalIdWrites.Lookup ids) {
-        return new NewEmployments(new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT, ids, sources));
+        return new NewEmployments(new ExternalIdWrites(externalIds, ExternalId.Kind.EMPLOYMENT, ids, guards));
     }
 
     /**
@@ -259,6 +259,9 @@ public class EmploymentService {
                         .filter(e -> employer.equals(e.employer())).map(Employment::personId).toList());
             }
             ExternalId.Pair externalId = ids.check(null, request.source(), request.externalId());
+            guards.masked().requireNone(personId, "staffNumber", staffNumber);
+            guards.masked().requireNone(personId, "externalId", externalId);
+            requireUnmasked(personId, first);
             if (continuesEmploymentId != null) {
                 Employment previous = Optional.ofNullable(started.get(continuesEmploymentId))
                         .or(() -> store.find(continuesEmploymentId))
@@ -335,7 +338,7 @@ public class EmploymentService {
     public EmploymentView changeTerms(String id, TermsChange request) {
         Checks.required("body", request);
         LocalDate from = Checks.date("validFrom", request.validFrom());
-        get(id);
+        String personId = get(id).employment().personId();
         EmploymentTerms current = store.terms(id).stream()
                 .filter(t -> t.period().contains(from))
                 .findFirst()
@@ -343,15 +346,23 @@ public class EmploymentService {
                         Map.of("id", id, "date", from.toString())));
 
         if (current.period().from().equals(from)) {
-            store.updateTerms(terms(current.id(), id, current.period(), request, current));
+            EmploymentTerms corrected = terms(current.id(), id, current.period(), request, current);
+            requireUnmasked(personId, corrected);
+            store.updateTerms(corrected);
         } else {
             List<ValidPeriod> parts = current.period().splitAt(from);
             // Build the new terms first, so that a bad value fails before anything is written.
             EmploymentTerms next = terms(newId(), id, parts.get(1), request, current);
+            requireUnmasked(personId, next);
             store.updateTerms(current.withPeriod(parts.getFirst()));
             store.insertTerms(next);
         }
         return get(id);
+    }
+
+    private void requireUnmasked(String personId, EmploymentTerms terms) {
+        guards.masked().requireNone(personId, "leaveReason", terms.leaveReasonId());
+        guards.masked().requireNone(personId, "attributes", terms.attributes());
     }
 
     // Terms may keep a reference item that was deactivated after they got it.
@@ -660,6 +671,8 @@ public class EmploymentService {
         List<String> ids = moves.stream().map(move -> move.employment().id()).toList();
         Holding holding = holding(ids, date);
         List<String> staffNumbers = check(moves, employer, date, holding, endReason, reason);
+        moves.forEach(move -> guards.masked().requireNone(move.employment().personId(), "staffNumber",
+                move.staffNumber()));
         // Each old assignment becomes one new assignment, with every period from the date on.
         Map<String, String> newAssignmentIds = new HashMap<>();
         holding.rows().values().stream()

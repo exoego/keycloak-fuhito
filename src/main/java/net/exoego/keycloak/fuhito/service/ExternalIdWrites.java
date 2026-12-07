@@ -33,11 +33,11 @@ final class ExternalIdWrites {
     private final ExternalIdStore store;
     private final ExternalId.Kind kind;
     private final Lookup lookup;
-    private final SourceAccess sources;
+    private final Guards guards;
 
-    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, SourceAccess sources) {
+    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Guards guards) {
         this(store, kind, (source, externalId) -> store.find(kind, source, externalId).map(ExternalId::resourceId),
-                sources);
+                guards);
     }
 
     /**
@@ -46,38 +46,43 @@ final class ExternalIdWrites {
      * @param store the storage of the IDs of the realm
      * @param kind the kind of resource
      * @param lookup finds the resource that an ID names
-     * @param sources tells whether the caller may write for a system
+     * @param guards the checks of the caller and of the person of the resource
      */
-    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Lookup lookup, SourceAccess sources) {
+    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Lookup lookup, Guards guards) {
         this.store = store;
         this.kind = kind;
         this.lookup = lookup;
-        this.sources = sources;
+        this.guards = guards;
     }
 
     /**
      * Checks the system and the ID that a write gives, before anything is written. The caller must be allowed to
-     * write for the system, unless the write gives a stored resource the ID that it has, or no ID.
+     * write for the system, unless the write gives a stored resource the ID that it has, or no ID. A stored
+     * record of a masked person takes no other ID than it has.
      *
      * @param resourceId the ID of the resource, or null for a new one
      * @param source the name of the system, or null
      * @param externalId the ID in that system, or null when the write gives none
      * @return the ID to store, or null when the write gives none
-     * @throws FuhitoException when a value is bad, the ID has no system, or the ID names another resource
+     * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, or the
+     *         resource is a record of a masked person
      */
     ExternalId.Pair check(String resourceId, String source, String externalId) {
         String system = Checks.optionalCode("source", source);
         String value = ExternalIdService.value(externalId);
         if (value == null) {
             if (resourceId == null && system != null) {
-                sources.require(system);
+                guards.sources().require(system);
             }
             return null;
         }
         Checks.required("source", system);
         Optional<String> taken = lookup.resourceOf(system, value);
         if (resourceId == null || !taken.equals(Optional.of(resourceId))) {
-            sources.require(system);
+            guards.sources().require(system);
+            if (resourceId != null) {
+                guards.masked().requireNone(kind, resourceId, "externalId", value);
+            }
         }
         if (taken.isPresent() && !taken.get().equals(resourceId)) {
             throw FuhitoException.conflict("external_id.taken", Map.of("source", system, "externalId", value));
