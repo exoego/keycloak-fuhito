@@ -49,6 +49,21 @@ public interface AssignmentStore {
     }
 
     /**
+     * Lists the rows of all assignments of several employments that hold on at least one date of a range. The rows of
+     * one employment come oldest first.
+     *
+     * @param employmentIds the IDs of the employments
+     * @param first the first date of the range
+     * @param last the last date of the range
+     * @return the rows
+     */
+    default List<Assignment> rowsOfEmployments(Collection<String> employmentIds, LocalDate first, LocalDate last) {
+        return rowsOfEmployments(employmentIds).stream()
+                .filter(row -> !row.period().from().isAfter(last) && row.period().endsAfter(first))
+                .toList();
+    }
+
+    /**
      * Finds the assignments that end on the start of each of some assignments. Such an assignment is of the same
      * person, in any employment of the person. Its last row ends on the first date of the other assignment, and has
      * the primary flag of the first row of the other one.
