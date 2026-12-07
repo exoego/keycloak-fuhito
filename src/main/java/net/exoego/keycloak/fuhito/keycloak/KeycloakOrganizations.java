@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.ModelException;
 import org.keycloak.models.OrganizationModel;
 import org.keycloak.organization.OrganizationProvider;
 
@@ -21,12 +22,29 @@ final class KeycloakOrganizations implements OrganizationDirectory {
 
     @Override
     public boolean exists(String organizationId) {
-        return enabledProvider().map(provider -> provider.getById(organizationId)).isPresent();
+        return enabledProvider().flatMap(provider -> find(provider, organizationId)).isPresent();
     }
 
     @Override
     public Optional<String> aliasOf(String organizationId) {
-        return enabledProvider().map(provider -> provider.getById(organizationId)).map(OrganizationModel::getAlias);
+        return enabledProvider().flatMap(provider -> find(provider, organizationId))
+                .map(OrganizationModel::getAlias);
+    }
+
+    /**
+     * Finds an organization of the realm of a provider.
+     *
+     * @param provider the provider of the realm
+     * @param organizationId the ID of the organization
+     * @return the organization, or empty when the realm has none with the ID
+     */
+    static Optional<OrganizationModel> find(OrganizationProvider provider, String organizationId) {
+        try {
+            return Optional.ofNullable(provider.getById(organizationId));
+        } catch (ModelException e) {
+            // Keycloak throws for an organization of another realm. A caller must not tell it from no organization.
+            return Optional.empty();
+        }
     }
 
     @Override

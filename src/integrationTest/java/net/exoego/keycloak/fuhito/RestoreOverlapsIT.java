@@ -13,6 +13,7 @@ import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
 import static net.exoego.keycloak.fuhito.RestoreKeysIT.assertEachFails;
 import static net.exoego.keycloak.fuhito.RestoreKeysIT.target;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class RestoreOverlapsIT {
 
@@ -79,8 +80,9 @@ class RestoreOverlapsIT {
 
         assertEquals(409, response.statusCode(), response.body());
         assertEquals("restore.id_taken", Api.json(response).get("error").asText());
-        assertEquals(JSON.valueToTree(Map.of("list", "assignments", "id", uuid("a-1"))),
-                Api.json(response).get("params"));
+        // The row is one of another realm, so the answer does not name its ID.
+        assertEquals(JSON.valueToTree(Map.of("list", "assignments")), Api.json(response).get("params"));
+        assertFalse(response.body().contains(uuid("a-1")), response.body());
         assertEquals(0, Api.json(second.api.get("/export/people")).size());
     }
 }

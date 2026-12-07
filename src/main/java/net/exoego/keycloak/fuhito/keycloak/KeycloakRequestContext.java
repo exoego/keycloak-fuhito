@@ -36,7 +36,6 @@ import net.exoego.keycloak.fuhito.rest.StoppedStatement;
 import org.jboss.logging.Logger;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.models.KeycloakSession;
-import org.keycloak.models.OrganizationModel;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.organization.OrganizationProvider;
@@ -235,10 +234,8 @@ final class KeycloakRequestContext implements RequestContext {
     @Override
     public void requireManageOrganization(String organizationId) {
         OrganizationProvider provider = session.getProvider(OrganizationProvider.class);
-        OrganizationModel organization = provider == null || organizationId == null ? null
-                : provider.getById(organizationId);
-        if (organization != null) {
-            auth.orgs().requireManage(organization);
+        if (provider != null && organizationId != null) {
+            KeycloakOrganizations.find(provider, organizationId).ifPresent(auth.orgs()::requireManage);
         }
     }
 
