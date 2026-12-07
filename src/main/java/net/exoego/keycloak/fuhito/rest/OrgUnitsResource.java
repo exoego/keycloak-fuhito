@@ -103,6 +103,7 @@ public class OrgUnitsResource {
                     schema = @Schema(implementation = OrgUnitRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response create(OrgUnitRepresentation body) {
         context.requireWrite();
@@ -137,6 +138,7 @@ public class OrgUnitsResource {
             description = "The unit as it is on that date, with its parent in the `hierarchy` of the body.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation changeDetails(
             @Parameter(description = "The ID of the resource.")
@@ -171,6 +173,7 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The unit as it is on that date.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation move(
             @Parameter(description = "The ID of the resource.")
@@ -222,6 +225,7 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The unit as it is on its last date.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation end(
             @Parameter(description = "The ID of the resource.")
@@ -546,6 +550,7 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The link.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public OrganizationLinkRepresentation linkOrganization(
             @Parameter(description = "The ID of the resource.")
@@ -603,6 +608,7 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The settings of the org unit.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public TimeSettingsRepresentation setTime(
             @Parameter(description = "The ID of the resource.")

@@ -114,6 +114,7 @@ public class AttributeDefinitionsResource {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = AttributeDefinitionRepresentation.class)))
     @BadRequest
+    @ContentTooLarge
     @ApiErrors
     public Response create(AttributeDefinitionRepresentation body) {
         requireWrite(body != null && Boolean.TRUE.equals(body.required()));
@@ -147,6 +148,7 @@ public class AttributeDefinitionsResource {
     @APIResponse(responseCode = "200", description = "The changed definition.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public AttributeDefinitionRepresentation replace(
             @Parameter(description = "The ID of the resource.")

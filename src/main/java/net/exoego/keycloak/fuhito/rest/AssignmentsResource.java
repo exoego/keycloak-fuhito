@@ -167,6 +167,7 @@ public class AssignmentsResource {
                     schema = @Schema(implementation = AssignmentRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response add(AssignmentRepresentation body) {
         context.requireWrite();
@@ -236,6 +237,7 @@ public class AssignmentsResource {
     @APIResponse(responseCode = "200", description = "The assignment with the details of every period.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public AssignmentRepresentation changeDetails(
             @Parameter(description = "The ID of the resource.")
@@ -268,6 +270,7 @@ public class AssignmentsResource {
     @APIResponse(responseCode = "200", description = "The assignment with the details of every period.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public AssignmentRepresentation end(
             @Parameter(description = "The ID of the resource.")
@@ -303,6 +306,7 @@ public class AssignmentsResource {
                     schema = @Schema(implementation = MoveRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response move(
             @Parameter(description = "The ID of the assignment to the old org unit.")

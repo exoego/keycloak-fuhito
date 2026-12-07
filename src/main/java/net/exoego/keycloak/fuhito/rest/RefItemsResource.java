@@ -168,6 +168,7 @@ public class RefItemsResource {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = RefItemRepresentation.class)))
     @BadRequest
+    @ContentTooLarge
     @ApiErrors
     public Response create(RefItemRepresentation body) {
         context.requireWrite();
@@ -200,6 +201,7 @@ public class RefItemsResource {
     @APIResponse(responseCode = "200", description = "The changed item.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public RefItemRepresentation update(
             @Parameter(description = "The ID of the resource.")

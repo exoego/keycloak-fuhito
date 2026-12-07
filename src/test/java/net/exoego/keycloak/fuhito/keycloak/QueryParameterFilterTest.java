@@ -324,7 +324,7 @@ class QueryParameterFilterTest {
     }
 
     // Each operation of the OpenAPI document by its HTTP method and path.
-    private static Map<String, JsonNode> operations() throws Exception {
+    static Map<String, JsonNode> operations() throws Exception {
         JsonNode paths = document().get("paths");
         Map<String, JsonNode> operations = new TreeMap<>();
         for (Map.Entry<String, JsonNode> path : paths.properties()) {

@@ -145,6 +145,7 @@ public class QualificationsResource {
                     schema = @Schema(implementation = QualificationRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response add(QualificationRepresentation body) {
         context.requireWrite();
@@ -183,6 +184,7 @@ public class QualificationsResource {
     @APIResponse(responseCode = "200", description = "The changed qualification.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public QualificationRepresentation replace(
             @Parameter(description = "The ID of the resource.")

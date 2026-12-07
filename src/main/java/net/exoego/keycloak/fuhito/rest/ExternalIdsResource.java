@@ -134,6 +134,7 @@ public class ExternalIdsResource {
     @APIResponse(responseCode = "200", description = "The stored ID.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public ExternalIdRepresentation put(ExternalIdRepresentation body) {
         context.requireWrite();

@@ -212,6 +212,7 @@ public class EmploymentsResource {
                     schema = @Schema(implementation = EmploymentRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response start(EmploymentRepresentation body) {
         context.requireWrite();
@@ -262,6 +263,7 @@ public class EmploymentsResource {
     @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public EmploymentRepresentation changeTerms(
             @Parameter(description = "The ID of the resource.")
@@ -295,6 +297,7 @@ public class EmploymentsResource {
     @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public EmploymentRepresentation end(
             @Parameter(description = "The ID of the resource.")
@@ -327,6 +330,7 @@ public class EmploymentsResource {
                     schema = @Schema(implementation = PromotionRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public PromotionRepresentation promote(
             @Parameter(description = "The ID of the resource.")
@@ -360,6 +364,7 @@ public class EmploymentsResource {
     @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public EmploymentRepresentation startLeave(
             @Parameter(description = "The ID of the resource.")
@@ -385,6 +390,7 @@ public class EmploymentsResource {
     @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public EmploymentRepresentation endLeave(
             @Parameter(description = "The ID of the resource.")
@@ -422,6 +428,7 @@ public class EmploymentsResource {
                     schema = @Schema(implementation = TransferRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response transfer(
             @Parameter(description = "The ID of the employment at the old employer.")
@@ -452,6 +459,7 @@ public class EmploymentsResource {
                     schema = @Schema(implementation = TransfersRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response transferAll(TransfersRepresentation body) {
         context.requireWrite();

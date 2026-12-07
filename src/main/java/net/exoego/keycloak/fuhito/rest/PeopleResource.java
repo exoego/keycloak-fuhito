@@ -133,6 +133,7 @@ public class PeopleResource {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = PersonRepresentation.class)))
     @BadRequest
+    @ContentTooLarge
     @ApiErrors
     public Response create(PersonRepresentation body) {
         context.requireWrite();
@@ -173,6 +174,7 @@ public class PeopleResource {
     @APIResponse(responseCode = "200", description = "The changed person.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public PersonRepresentation replace(
             @Parameter(description = "The ID of the resource.")
@@ -427,6 +429,7 @@ public class PeopleResource {
     @APIResponse(responseCode = "200", description = "The person and the time of the masking.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public UsersResource.MaskRepresentation mask(
             @Parameter(description = "The ID of the resource.")

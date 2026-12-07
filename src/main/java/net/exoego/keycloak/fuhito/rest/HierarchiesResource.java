@@ -116,6 +116,7 @@ public class HierarchiesResource {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = HierarchyRepresentation.class)))
     @BadRequest
+    @ContentTooLarge
     @ApiErrors
     public Response create(HierarchyRepresentation body) {
         context.requireWrite();
@@ -142,6 +143,7 @@ public class HierarchiesResource {
     @APIResponse(responseCode = "200", description = "The changed hierarchy.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public HierarchyRepresentation rename(
             @Parameter(description = "The ID of the resource.")

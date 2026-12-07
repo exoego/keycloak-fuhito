@@ -61,6 +61,7 @@ public class ReorganizationsResource {
     @APIResponse(responseCode = "200", description = "What each step did.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public ReorganizationRepresentation apply(ReorganizationRepresentation body) {
         context.requireWrite(() -> body != null && ReorganizationService.changesOtherReads(body.steps()));
