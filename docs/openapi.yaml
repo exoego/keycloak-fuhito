@@ -8860,8 +8860,9 @@ paths:
         name: max
         in: query
       - description: "A text that the name or the phonetic name of any language has,\
-          \ in any case. For a person with a Keycloak user, also the first name, the\
-          \ last name, the username, or the email of the user."
+          \ in any case. For a person with a Keycloak user, also the first name or\
+          \ the last name of the user. The username and the email of the user are\
+          \ not searched."
         name: q
         in: query
         schema:
@@ -8943,8 +8944,9 @@ paths:
       - people
       parameters:
       - description: "A text that the name or the phonetic name of any language has,\
-          \ in any case. For a person with a Keycloak user, also the first name, the\
-          \ last name, the username, or the email of the user."
+          \ in any case. For a person with a Keycloak user, also the first name or\
+          \ the last name of the user. The username and the email of the user are\
+          \ not searched."
         name: q
         in: query
         schema:

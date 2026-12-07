@@ -223,8 +223,7 @@ class ReadsByIdPlansIT {
             String text = " and (exists (select 1 from fuhito_person_name n where n.person_id = p.id"
                     + " and (lower(n.name)" + like + " or lower(n.phonetic_name)" + like + "))"
                     + " or exists (select 1 from user_entity u where u.id = p.user_id and u.realm_id = " + REALM
-                    + " and (lower(u.first_name)" + like + " or lower(u.last_name)" + like
-                    + " or u.username" + like + " or u.email" + like + ")))";
+                    + " and (lower(u.first_name)" + like + " or lower(u.last_name)" + like + ")))";
             String staffNumber = " and exists (select 1 from fuhito_employment e where e.realm_id = " + REALM
                     + " and e.person_id = p.id and e.staff_number = 'S7')";
             String page = " order by p.id fetch first 100 rows only";

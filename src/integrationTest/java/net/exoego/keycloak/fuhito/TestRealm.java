@@ -138,9 +138,15 @@ final class TestRealm {
 
     /** Creates a user with a name and returns its ID. */
     String user(String username, String firstName, String lastName) {
+        return user(username, firstName, lastName, null);
+    }
+
+    /** Creates a user with a name and an email and returns its ID. */
+    String user(String username, String firstName, String lastName, String email) {
         var user = new UserRepresentation();
         user.setFirstName(firstName);
         user.setLastName(lastName);
+        user.setEmail(email);
         user.setUsername(username);
         user.setEnabled(true);
         try (Response response = admin.realm(name).users().create(user)) {
