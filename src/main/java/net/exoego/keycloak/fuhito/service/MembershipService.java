@@ -244,16 +244,18 @@ public class MembershipService {
 
     private UserHistory history(String personId, String userId, List<Employment> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
-        // The views of all assignments are read together, so each read of them is one statement for all.
-        List<AssignmentView> assignmentViews = assignmentService.getAll(ofUser.stream()
-                        .flatMap(employment -> assignments.rowsOfEmployment(employment.id()).stream())
+        // The views are read together, so each read of them is one statement for all.
+        List<String> employmentIds = ofUser.stream().map(Employment::id).toList();
+        Map<String, EmploymentView> employmentViews = employmentService.getAll(employmentIds);
+        List<AssignmentView> assignmentViews = assignmentService.getAll(
+                assignments.rowsOfEmployments(employmentIds).stream()
                         .map(Assignment::assignmentId)
                         .distinct()
                         .toList()).stream()
                 .sorted(Comparator.comparing((AssignmentView view) -> view.period().from())
                         .thenComparing(AssignmentView::assignmentId))
                 .toList();
-        return new UserHistory(personId, userId, ofUser.stream().map(e -> employmentService.get(e.id())).toList(),
+        return new UserHistory(personId, userId, employmentIds.stream().map(employmentViews::get).toList(),
                 assignmentViews);
     }
 
