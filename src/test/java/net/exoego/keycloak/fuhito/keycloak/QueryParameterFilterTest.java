@@ -336,7 +336,7 @@ class QueryParameterFilterTest {
     }
 
     // Each resource method of the extension by its HTTP method and path, as the OpenAPI document names them.
-    private static Map<String, Method> endpoints() {
+    static Map<String, Method> endpoints() {
         Map<String, Method> endpoints = new TreeMap<>();
         for (Method locator : FuhitoResource.class.getDeclaredMethods()) {
             Path path = locator.getAnnotation(Path.class);

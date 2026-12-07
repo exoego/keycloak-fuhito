@@ -64,7 +64,7 @@ final class KeycloakRequestContext implements RequestContext {
     private static final String[] READ_PEOPLE = {FuhitoRoles.VIEW_PEOPLE, FuhitoRoles.MANAGE, FuhitoRoles.RESTORE,
         FuhitoRoles.ERASE};
 
-    private static final String[] WRITE = {FuhitoRoles.MANAGE, FuhitoRoles.RESTORE};
+    static final String[] WRITE = {FuhitoRoles.MANAGE, FuhitoRoles.RESTORE};
 
     private static final Logger LOG = Logger.getLogger(KeycloakRequestContext.class);
 
@@ -107,7 +107,7 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     // Keycloak picks the client of the roles by the realm of the caller, the same as for its own admin roles.
-    private void requireRole(String... roles) {
+    void requireRole(String... roles) {
         if (!stoppable(() -> auth.hasOneAdminRole(roles))) {
             throw new ForbiddenException();
         }
