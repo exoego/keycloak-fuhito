@@ -34,15 +34,23 @@ public record ChangeOrderRepresentation(
         String kind,
         @Schema(maxLength = 255)
         String title,
-        @Schema(description = "A longer text.")
+        @Schema(description = "A longer text.", maxLength = 4000)
         String note,
         @Schema(description = "The date when the order was issued.", format = "date")
         String orderDate,
-        @Schema(description = "The date from which the changes are true.", format = "date")
+        @Schema(
+                description = "The date from which the changes are true. Once the order is announced or an entry of "
+                        + "the change log names it, a write with another value fails with 409 and "
+                        + "`change_order.value_fixed`.",
+                format = "date")
         String effectiveDate,
-        @Schema(description = "The ID of the Keycloak user who approved the order.")
+        @Schema(description = "The ID of the Keycloak user who approved the order. The extension checks only that "
+                + "the realm has the user. It does not ask the user. Once the order is announced or an entry of the "
+                + "change log names it, a write with another value fails with 409 and `change_order.value_fixed`.")
         String approverUserId,
-        @Schema(description = "The ID of the Keycloak user who asked for the order.")
+        @Schema(description = "The ID of the Keycloak user who asked for the order. Once the order is announced or "
+                + "an entry of the change log names it, a write with another value fails with 409 and "
+                + "`change_order.value_fixed`.")
         String requesterUserId,
         @Schema(description = "A reference to the order in another system.", maxLength = 255)
         String externalReference,

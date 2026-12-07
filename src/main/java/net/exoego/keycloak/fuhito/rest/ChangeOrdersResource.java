@@ -190,7 +190,9 @@ public class ChangeOrdersResource {
             summary = "Replaces the values of a change order.",
             description = "With `source` and `externalId`, the order gets that ID of that system. `source` with no "
                     + "`externalId` fails with 400 and `invalid.value_fixed`, because an order keeps no system that "
-                    + "made it.")
+                    + "made it. Once the order is announced or an entry of the change log names it, another "
+                    + "`effectiveDate`, `approverUserId`, or `requesterUserId` fails with 409 and "
+                    + "`change_order.value_fixed`.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The changed order.")
     @BadRequest

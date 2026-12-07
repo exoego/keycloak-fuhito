@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
 public class ChangeOrderService {
 
     private static final int MAX_EXTERNAL_REFERENCE_LENGTH = 255;
+    private static final int MAX_NOTE_LENGTH = 4000;
 
     private final ChangeOrderStore store;
     private final ChangeLogStore changeLog;
@@ -63,12 +65,44 @@ public class ChangeOrderService {
      * @param id the ID
      * @param request the new values
      * @return the changed order
-     * @throws FuhitoException when the order does not exist, a value is bad, or the number is taken
+     * @throws FuhitoException when the order does not exist, a value is bad, the number is taken, or the request
+     *         changes the effective date, the approver, or the requester of an order that was announced or that an
+     *         entry of the change log names
      */
     public ChangeOrder update(String id, ChangeOrderValues request) {
         ChangeOrder before = get(id);
-        store.update(checked(id, request, before.createdAt(), before));
+        ChangeOrder after = checked(id, request, before.createdAt(), before);
+        changedFixedValue(before, after)
+                .filter(field -> before.announcedAt() != null || changeLog.existsForChangeOrder(id))
+                .ifPresent(field -> {
+                    throw FuhitoException.conflict("change_order.value_fixed", Map.of("id", id, "field", field));
+                });
+        store.update(after);
         return get(id);
+    }
+
+    // An announcement and an entry of the change log say under which approval and for which date something was
+    // done. A later change of these values would change what they say.
+    private static Optional<String> changedFixedValue(ChangeOrder before, ChangeOrder after) {
+        if (!before.effectiveDate().equals(after.effectiveDate())) {
+            return Optional.of("effectiveDate");
+        }
+        if (!Objects.equals(before.approverUserId(), after.approverUserId())) {
+            return Optional.of("approverUserId");
+        }
+        return Objects.equals(before.requesterUserId(), after.requesterUserId()) ? Optional.empty()
+                : Optional.of("requesterUserId");
+    }
+
+    /**
+     * Checks the note of a change order.
+     *
+     * @param note the note, or null
+     * @return the note
+     * @throws FuhitoException when the note is empty or too long
+     */
+    static String note(String note) {
+        return Checks.optionalText("note", note, MAX_NOTE_LENGTH);
     }
 
     /**
@@ -161,11 +195,12 @@ public class ChangeOrderService {
         Checks.required("body", request);
         String number = Checks.optionalCode("number", request.number());
         ChangeOrder order = new ChangeOrder(id, number, Checks.optionalCode("kind", request.kind()),
-                Checks.name("title", request.title()), request.note(),
+                Checks.name("title", request.title()), note(request.note()),
                 Checks.optionalDate("orderDate", request.orderDate()),
                 Checks.date("effectiveDate", request.effectiveDate()),
-                knownUser("approverUserId", request.approverUserId()),
-                knownUser("requesterUserId", request.requesterUserId()),
+                knownUser("approverUserId", request.approverUserId(), before == null ? null : before.approverUserId()),
+                knownUser("requesterUserId", request.requesterUserId(),
+                        before == null ? null : before.requesterUserId()),
                 Checks.unpadded("externalReference", Checks.optionalText("externalReference",
                         request.externalReference(), MAX_EXTERNAL_REFERENCE_LENGTH)),
                 createdAt, before == null ? null : before.announcedAt(),
@@ -176,8 +211,10 @@ public class ChangeOrderService {
         return order;
     }
 
-    private String knownUser(String field, String userId) {
-        if (userId != null && !users.exists(userId)) {
+    // A user that the order has already is not looked up again. Keycloak may have removed the user since, and the
+    // order keeps its ID.
+    private String knownUser(String field, String userId, String stored) {
+        if (userId != null && !userId.equals(stored) && !users.exists(userId)) {
             throw FuhitoException.invalid("change_order.user_unknown", Map.of("field", field, "userId", userId));
         }
         return userId;
