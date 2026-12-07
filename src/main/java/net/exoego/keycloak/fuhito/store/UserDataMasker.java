@@ -25,4 +25,12 @@ public interface UserDataMasker {
      * @param now the time to record as the time of the masking
      */
     void mask(String personId, Instant now);
+
+    /**
+     * Takes the mask of a person away. What the mask cleared stays cleared.
+     *
+     * @param personId the ID of the person
+     * @return whether the data of the person was masked
+     */
+    boolean unmask(String personId);
 }

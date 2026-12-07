@@ -29,6 +29,7 @@ import net.exoego.keycloak.fuhito.jpa.JpaHierarchyStore;
 import net.exoego.keycloak.fuhito.jpa.JpaJobRunStore;
 import net.exoego.keycloak.fuhito.jpa.JpaLongRead;
 import net.exoego.keycloak.fuhito.jpa.JpaLongWrite;
+import net.exoego.keycloak.fuhito.jpa.JpaMaskedPeople;
 import net.exoego.keycloak.fuhito.jpa.JpaOrgUnitStore;
 import net.exoego.keycloak.fuhito.jpa.JpaPersonStore;
 import net.exoego.keycloak.fuhito.jpa.JpaPlaceStore;
@@ -52,6 +53,7 @@ import net.exoego.keycloak.fuhito.service.CsvExportService;
 import net.exoego.keycloak.fuhito.service.CsvImportService;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
+import net.exoego.keycloak.fuhito.service.Guards;
 import net.exoego.keycloak.fuhito.service.HierarchyService;
 import net.exoego.keycloak.fuhito.service.ImportService;
 import net.exoego.keycloak.fuhito.service.LegalEntityEmployers;
@@ -126,6 +128,7 @@ public class FuhitoResource {
     private final String realmId;
     private final RequestContext context;
     private final SourceAccess sources;
+    private final Guards guards;
     private final EntityManager entityManager;
     private final Clock clock;
     private final BusinessDay.Rule rule;
@@ -160,6 +163,7 @@ public class FuhitoResource {
         this.realmId = realmId;
         this.context = context;
         this.sources = sources;
+        this.guards = new Guards(sources, new JpaMaskedPeople(entityManager, realmId));
         this.entityManager = entityManager;
         this.rule = rule;
         // The date of this clock is the date of the realm. Its instant is not a time stamp.
@@ -339,7 +343,7 @@ public class FuhitoResource {
     }
 
     private ExternalIdService externalIdService() {
-        return new ExternalIdService(new JpaExternalIdStore(entityManager, realmId), sources);
+        return new ExternalIdService(new JpaExternalIdStore(entityManager, realmId), guards);
     }
 
     /**
@@ -389,27 +393,27 @@ public class FuhitoResource {
     }
 
     private AssignmentService assignmentService() {
-        return assignmentService(sources);
+        return assignmentService(guards);
     }
 
-    private AssignmentService assignmentService(SourceAccess caller) {
+    private AssignmentService assignmentService(Guards checks) {
         return new AssignmentService(new JpaAssignmentStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaEmploymentStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
-                today(), attributeRules()).checking(caller);
+                today(), attributeRules()).checking(checks);
     }
 
     private EmploymentService employmentService() {
-        return employmentService(sources);
+        return employmentService(guards);
     }
 
-    private EmploymentService employmentService(SourceAccess caller) {
+    private EmploymentService employmentService(Guards checks) {
         return new EmploymentService(new JpaEmploymentStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
                 new JpaPersonStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
                 new JpaUnitRoleStore(entityManager, realmId),
                 new LegalEntityEmployers(new JpaOrgUnitStore(entityManager, realmId),
-                        new JpaRefItemStore(entityManager, realmId)), attributeRules()).checking(caller);
+                        new JpaRefItemStore(entityManager, realmId)), attributeRules()).checking(checks);
     }
 
     /**
@@ -516,12 +520,13 @@ public class FuhitoResource {
     // The sync writes for its own system, whoever calls it.
     private AttributeSyncService.Parts syncParts() {
         ExternalIdService externalIds = externalIdService();
+        Guards ofSync = guards.with(SourceAccess.ANY);
         return new AttributeSyncService.Parts(new AttributeSyncService.Sources(
                 userAttributes, users, new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaEmploymentStore(entityManager, realmId),
-                employmentService(SourceAccess.ANY), new JpaAssignmentStore(entityManager, realmId),
-                assignmentService(SourceAccess.ANY), new JpaReportingLineStore(entityManager, realmId),
-                reportingLineService(), personService(SourceAccess.ANY)),
+                employmentService(ofSync), new JpaAssignmentStore(entityManager, realmId),
+                assignmentService(ofSync), new JpaReportingLineStore(entityManager, realmId),
+                reportingLineService(), personService(ofSync)),
                 today(), write -> Writes.record(context, externalIds, write));
     }
 
@@ -597,16 +602,16 @@ public class FuhitoResource {
     }
 
     private PersonService personService() {
-        return personService(sources);
+        return personService(guards);
     }
 
-    private PersonService personService(SourceAccess caller) {
+    private PersonService personService(Guards checks) {
         return new PersonService(new JpaPersonStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), users,
                 personId -> !new JpaEmploymentStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaQualificationStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaReportingLineStore(entityManager, realmId).findByManager(personId).isEmpty(),
-                attributeRules()).checking(caller);
+                attributeRules()).checking(checks);
     }
 
     /**
@@ -622,7 +627,7 @@ public class FuhitoResource {
     private QualificationService qualificationService() {
         return new QualificationService(new JpaQualificationStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId), new JpaPersonStore(entityManager, realmId), users,
-                clock, attributeRules()).checking(sources);
+                clock, attributeRules()).checking(guards);
     }
 
     private MembershipService membershipService() {

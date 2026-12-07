@@ -39,8 +39,8 @@ public class UserMaskingService {
     }
 
     /**
-     * Masks the data of a person. It cannot be undone.
-     * Masking again keeps the first time, and clears what was added since.
+     * Masks the data of a person. What it clears does not come back.
+     * Masking again keeps the first time.
      *
      * @param personId the ID of the person
      * @return the time of the first masking
@@ -56,6 +56,19 @@ public class UserMaskingService {
         Instant first = masker.maskedAt(personId).orElse(Instant.now(timestamps).truncatedTo(ChronoUnit.MILLIS));
         masker.mask(personId, first);
         return first;
+    }
+
+    /**
+     * Takes the mask of a person away, so that the person takes every write again. What the mask cleared stays
+     * cleared.
+     *
+     * @param personId the ID of the person
+     * @throws FuhitoException when the data of the person is not masked
+     */
+    public void unmask(String personId) {
+        if (!masker.unmask(personId)) {
+            throw FuhitoException.notFound("person.not_masked", Map.of("id", personId));
+        }
     }
 
     /**

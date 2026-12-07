@@ -50,7 +50,7 @@ public class AssignmentService {
     private final ReportingLineStore reportingLines;
     private final Today today;
     private final AttributeRules attributeRules;
-    private final SourceAccess sources;
+    private final Guards guards;
 
     /**
      * Creates the service where today is the date in UTC.
@@ -84,33 +84,33 @@ public class AssignmentService {
             OrgUnitStore orgUnits, RefItemStore refItems, ReportingLineStore reportingLines, Today today,
             AttributeRules attributeRules) {
         this(store, externalIds, employments, orgUnits, refItems, reportingLines, today, attributeRules,
-                SourceAccess.ANY);
+                Guards.NONE);
     }
 
     private AssignmentService(AssignmentStore store, ExternalIdStore externalIds, EmploymentStore employments,
             OrgUnitStore orgUnits, RefItemStore refItems, ReportingLineStore reportingLines, Today today,
-            AttributeRules attributeRules, SourceAccess sources) {
+            AttributeRules attributeRules, Guards guards) {
         this.today = today;
         this.attributeRules = attributeRules;
         this.reportingLines = reportingLines;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.sources = sources;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ASSIGNMENT, sources);
+        this.guards = guards;
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ASSIGNMENT, guards);
         this.employments = employments;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
     }
 
     /**
-     * Returns the same operations for a caller that may write only for some systems.
+     * Returns the same operations with the checks of a caller.
      *
-     * @param caller tells whether the caller may write for a system
+     * @param checks the checks of a write
      * @return the operations
      */
-    public AssignmentService checking(SourceAccess caller) {
+    public AssignmentService checking(Guards checks) {
         return new AssignmentService(store, externalIdStore, employments, orgUnits, refItems, reportingLines, today,
-                attributeRules, caller);
+                attributeRules, checks);
     }
 
     /**
@@ -130,7 +130,7 @@ public class AssignmentService {
      */
     AssignmentService remembering() {
         return new AssignmentService(store, externalIdStore, employments, orgUnits, refItems, reportingLines, today,
-                attributeRules.remembering(), sources);
+                attributeRules.remembering(), guards);
     }
 
     /**
@@ -170,7 +170,7 @@ public class AssignmentService {
      * @return the new assignments
      */
     NewAssignments newAssignments(ExternalIdWrites.Lookup ids) {
-        return new NewAssignments(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ASSIGNMENT, ids, sources));
+        return new NewAssignments(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ASSIGNMENT, ids, guards));
     }
 
     /**
@@ -260,6 +260,8 @@ public class AssignmentService {
             String assignmentId = newId();
             Assignment row = row(newId(), assignmentId, employmentId, orgUnitId, period, request, null,
                     Checks.optionalCode("source", request.source()));
+            guards.masked().requireNone(employment.personId(), "attributes", row.attributes());
+            guards.masked().requireNone(employment.personId(), "externalId", externalId);
             List<String> holders = claimPrimary(row, request, rowsOf(employmentId), endings);
             if (!holders.isEmpty()) {
                 switched.addAll(holders);
@@ -336,6 +338,7 @@ public class AssignmentService {
         if (current.period().from().equals(from)) {
             Assignment corrected = row(current.rowId(), id, current.employmentId(), current.orgUnitId(),
                     current.period(), request, current, current.source());
+            guards.masked().requireNone(ExternalId.Kind.ASSIGNMENT, id, "attributes", corrected.attributes());
             holders = claimPrimary(corrected, request, endings);
             store.update(corrected);
         } else {
@@ -343,6 +346,7 @@ public class AssignmentService {
             // Build the new row first, so that a bad value fails before anything is written.
             Assignment next = row(newId(), id, current.employmentId(), current.orgUnitId(), parts.get(1), request,
                     current, current.source());
+            guards.masked().requireNone(ExternalId.Kind.ASSIGNMENT, id, "attributes", next.attributes());
             holders = claimPrimary(next, request, endings);
             store.update(current.withPeriod(parts.getFirst()));
             store.insert(next);

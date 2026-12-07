@@ -36,6 +36,7 @@ public class QualificationService {
     private final Clock clock;
     private final AttributeRules attributeRules;
     private final ExternalIdStore externalIdStore;
+    private final Guards guards;
 
     /**
      * Creates the service.
@@ -65,30 +66,32 @@ public class QualificationService {
      */
     public QualificationService(QualificationStore store, ExternalIdStore externalIds, RefItemStore refItems,
             PersonStore people, UserDirectory users, Clock clock, AttributeRules attributeRules) {
-        this(store, externalIds, refItems, people, users, clock, attributeRules, SourceAccess.ANY);
+        this(store, externalIds, refItems, people, users, clock, attributeRules, Guards.NONE);
     }
 
     private QualificationService(QualificationStore store, ExternalIdStore externalIds, RefItemStore refItems,
             PersonStore people, UserDirectory users, Clock clock, AttributeRules attributeRules,
-            SourceAccess sources) {
+            Guards guards) {
+        this.guards = guards;
         this.attributeRules = attributeRules;
         this.people = people;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.QUALIFICATION, sources);
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.QUALIFICATION, guards);
         this.refItems = refItems;
         this.users = users;
         this.clock = clock;
     }
 
     /**
-     * Returns the same operations for a caller that may write only for some systems.
+     * Returns the same operations with the checks of a caller.
      *
-     * @param caller tells whether the caller may write for a system
+     * @param checks the checks of a write
      * @return the operations
      */
-    public QualificationService checking(SourceAccess caller) {
-        return new QualificationService(store, externalIdStore, refItems, people, users, clock, attributeRules, caller);
+    public QualificationService checking(Guards checks) {
+        return new QualificationService(store, externalIdStore, refItems, people, users, clock, attributeRules,
+                checks);
     }
 
     /**
@@ -116,6 +119,7 @@ public class QualificationService {
         ExternalId.Pair externalId = externalIds.check(null, request.source(), request.externalId());
         Qualification qualification = checked(UUID.randomUUID().toString(), person, request, null,
                 Checks.optionalCode("source", request.source()), 1);
+        guards.masked().requireNone(personId, "externalId", externalId);
         store.insert(qualification);
         externalIds.store(qualification.id(), externalId);
         return view(qualification);
@@ -232,9 +236,13 @@ public class QualificationService {
                         Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
         ValidPeriod period = Checks.period(Checks.date("validFrom", request.validFrom()),
                 Checks.optionalDate("validTo", request.validTo()));
-        return new Qualification(id, person.id(), person.userId(), kindId, Checks.optionalName("number", request.number()), period,
+        Qualification qualification = new Qualification(id, person.id(), person.userId(), kindId,
+                Checks.optionalName("number", request.number()), period,
                 attributeRules.check(AttributeDefinition.Target.QUALIFICATION, request.attributes()), source,
                 version);
+        guards.masked().requireNone(person.id(), "number", qualification.number());
+        guards.masked().requireNone(person.id(), "attributes", qualification.attributes());
+        return qualification;
     }
 
     /**

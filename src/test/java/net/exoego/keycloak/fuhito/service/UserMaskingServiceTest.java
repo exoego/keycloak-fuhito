@@ -35,6 +35,11 @@ class UserMaskingServiceTest {
             calls.add(userId + " " + now);
             marks.putIfAbsent(userId, now);
         }
+
+        @Override
+        public boolean unmask(String userId) {
+            return marks.remove(userId) != null;
+        }
     };
     private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
     private final EmploymentService employments = new EmploymentService(employmentStore, externalIds, new MemoryAssignmentStore(),
@@ -81,5 +86,19 @@ class UserMaskingServiceTest {
             assertEquals(Map.of("id", userId), e.params());
         }
         assertEquals(List.of(), calls);
+    }
+
+    @Test
+    void aMaskIsTakenAwayOnceAndAPersonWithNoneFails() {
+        employ("left", "2020-04-01", "2024-04-01");
+        service().mask("left");
+
+        service().unmask("left");
+
+        assertEquals(Optional.empty(), service().maskedAt("left"));
+        FuhitoException none = assertThrows(FuhitoException.class, () -> service().unmask("left"));
+        assertEquals("person.not_masked", none.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, none.reason());
+        assertEquals(Map.of("id", "left"), none.params());
     }
 }

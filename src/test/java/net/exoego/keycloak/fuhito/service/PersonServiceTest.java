@@ -266,7 +266,7 @@ class PersonServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        PersonService checking = service.checking(asked::add);
+        PersonService checking = service.checking(Guards.NONE.with(asked::add));
 
         String id = checking.create(withIds("山田 太郎", "P-1", "hr")).person().id();
         checking.create(withIds("佐藤 花子", null, "sheet"));
@@ -284,9 +284,9 @@ class PersonServiceTest {
 
     @Test
     void aWriteForASystemThatTheCallerMayNotWriteForStoresNothing() {
-        PersonService denying = service.checking(source -> {
+        PersonService denying = service.checking(Guards.NONE.with(source -> {
             throw new IllegalStateException(source);
-        });
+        }));
         String id = service.create(withIds("山田 太郎", "P-1", "hr")).person().id();
 
         assertEquals("hr", assertThrows(IllegalStateException.class,
@@ -297,5 +297,25 @@ class PersonServiceTest {
         assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "hr", "P-2"));
         assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "payroll", "X-9"));
         assertEquals("山田 太郎", service.get(id).person().names().byLanguage().get("ja").name());
+    }
+
+    @Test
+    void aMaskedPersonTakesNoNameNoAttributeAndNoId() {
+        String id = service.create(linked("taro", null)).person().id();
+        PersonService guarding = service.checking(new MaskedOnly(id).guards());
+
+        assertEquals(id + " names", MaskedOnly.refused(() -> guarding.replace(id, linked("taro", "山田 太郎"))));
+        assertEquals(id + " attributes", MaskedOnly.refused(() -> guarding.replace(id,
+                new PersonValues("taro", null, null, Map.of("desk", "3F"), null, null))));
+        assertEquals(id + " externalId", MaskedOnly.refused(() -> guarding.replace(id,
+                new PersonValues("taro", null, null, null, "P-1", "hr"))));
+        assertEquals(id + " names", MaskedOnly.refused(
+                () -> guarding.remembering().replace(id, linked("taro", "山田 太郎"))));
+
+        // A write that gives none of them passes, and so does a write of another person.
+        guarding.replace(id, linked("taro", null));
+        String other = guarding.create(named("佐藤 花子")).person().id();
+        guarding.replace(other, withIds("佐藤 はな", "P-2", "hr"));
+        assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERSON, id));
     }
 }

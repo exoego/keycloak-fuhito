@@ -28,7 +28,6 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
  */
 public class PersonService {
 
-
     /**
      * The person of a user, and whether this call created it.
      *
@@ -54,7 +53,7 @@ public class PersonService {
     private final UserDirectory users;
     private final Predicate<String> inUse;
     private final AttributeRules attributeRules;
-    private final SourceAccess sources;
+    private final Guards guards;
 
     /**
      * Creates the service.
@@ -80,28 +79,28 @@ public class PersonService {
      */
     public PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
             Predicate<String> inUse, AttributeRules attributeRules) {
-        this(store, externalIds, users, inUse, attributeRules, SourceAccess.ANY);
+        this(store, externalIds, users, inUse, attributeRules, Guards.NONE);
     }
 
     private PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
-            Predicate<String> inUse, AttributeRules attributeRules, SourceAccess sources) {
+            Predicate<String> inUse, AttributeRules attributeRules, Guards guards) {
         this.attributeRules = attributeRules;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.sources = sources;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.PERSON, sources);
+        this.guards = guards;
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.PERSON, guards);
         this.users = users;
         this.inUse = inUse;
     }
 
     /**
-     * Returns the same operations for a caller that may write only for some systems.
+     * Returns the same operations with the checks of a caller.
      *
-     * @param caller tells whether the caller may write for a system
+     * @param checks the checks of a write
      * @return the operations
      */
-    public PersonService checking(SourceAccess caller) {
-        return new PersonService(store, externalIdStore, users, inUse, attributeRules, caller);
+    public PersonService checking(Guards checks) {
+        return new PersonService(store, externalIdStore, users, inUse, attributeRules, checks);
     }
 
     /**
@@ -120,7 +119,7 @@ public class PersonService {
      * @return the operations
      */
     PersonService remembering() {
-        return new PersonService(store, externalIdStore, users, inUse, attributeRules.remembering(), sources);
+        return new PersonService(store, externalIdStore, users, inUse, attributeRules.remembering(), guards);
     }
 
     /**
@@ -194,7 +193,7 @@ public class PersonService {
      * @return the new people
      */
     NewPeople newPeople(ExternalIdWrites.Lookup ids) {
-        return new NewPeople(new ExternalIdWrites(externalIdStore, ExternalId.Kind.PERSON, ids, sources));
+        return new NewPeople(new ExternalIdWrites(externalIdStore, ExternalId.Kind.PERSON, ids, guards));
     }
 
     /**
@@ -292,6 +291,8 @@ public class PersonService {
         Person current = get(id).person();
         ExternalId.Pair externalId = externalIds.check(id, request.source(), request.externalId());
         Person replaced = checked(id, request, current.source(), current.version(), store::findByUser);
+        guards.masked().requireNone(id, "names", replaced.names());
+        guards.masked().requireNone(id, "attributes", replaced.attributes());
         store.update(replaced);
         externalIds.store(id, externalId);
         List<PropagatedChange> propagated = Objects.equals(current.userId(), replaced.userId()) ? List.of()

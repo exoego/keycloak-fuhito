@@ -99,6 +99,7 @@ The list `people` loads people, also those with no Keycloak user, such as staff 
 - A row of a stored person that names another user links the person to that user, as `PUT /people/{id}` does. A user who has another person fails with `person.user_taken`.
 - A row of an employment can name its person by `personExternalId`, with the same source. A person with no user is named this way. With a user as well, the user must be the one of that person, or the row fails with `import.user_mismatch`. `POST /employments` follows the same rule for `personId` and `userId`.
 - A row for a stored employment may leave out the person and the user. The employment keeps its person. Null for them fails with `invalid.required`.
+- A row that gives a masked person a value that a mask clears fails with `person.masked`. So does a row that gives such a value to a record of the person, in any list. The values are the names, the staff number, the leave reason, the number of a qualification, the attributes, and the IDs of other systems. Leave the person out of the file, or take the mask away first. See [personal-data.md](personal-data.md).
 
 ## JSON
 

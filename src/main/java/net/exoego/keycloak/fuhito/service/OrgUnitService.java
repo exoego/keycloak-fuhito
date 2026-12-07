@@ -131,7 +131,7 @@ public class OrgUnitService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.sources = sources;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ORG_UNIT, sources);
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ORG_UNIT, Guards.NONE.with(sources));
         this.assignments = assignments;
         this.refItems = refItems;
         this.items = items;
@@ -230,7 +230,8 @@ public class OrgUnitService {
      * @return the new units
      */
     NewOrgUnits newOrgUnits(ExternalIdWrites.Lookup ids) {
-        return new NewOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ORG_UNIT, ids, sources));
+        return new NewOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ORG_UNIT, ids,
+                Guards.NONE.with(sources)));
     }
 
     /**

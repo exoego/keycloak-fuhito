@@ -874,7 +874,7 @@ class AssignmentServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        AssignmentService checking = service.checking(asked::add);
+        AssignmentService checking = service.checking(Guards.NONE.with(asked::add));
 
         checking.add(new AssignmentValues(employment, ward, "2026-04-01", null, null, null, null, null, null, null,
                 null, null, null, "A-1", "hr"));
@@ -883,5 +883,33 @@ class AssignmentServiceTest {
         checking.add(to(yHospital, "2026-04-01"));
 
         assertEquals(List.of("hr", "sheet"), asked);
+    }
+
+    @Test
+    void aMaskedPersonTakesNoAttributeAndNoIdOfAnAssignment() {
+        String stored = service.add(to(ward, "2026-04-01")).view().assignmentId();
+        AssignmentService guarding = service.checking(
+                new MaskedOnly("alice").with(ExternalId.Kind.ASSIGNMENT, stored, "alice").guards());
+        Map<String, Object> desk = Map.of("desk", "3F");
+
+        assertEquals("alice attributes", MaskedOnly.refused(() -> guarding.add(new AssignmentValues(employment,
+                xHospital, "2026-04-01", null, null, null, null, null, null, null, null, null, desk, null, null))));
+        assertEquals("alice externalId", MaskedOnly.refused(() -> guarding.add(new AssignmentValues(employment,
+                xHospital, "2026-04-01", null, null, null, null, null, null, null, null, null, null, "A-1", "hr"))));
+        // A change of the first date of the details, and one of a later date.
+        assertEquals("alice attributes", MaskedOnly.refused(() -> guarding.changeDetails(stored,
+                new AssignmentValues(null, null, "2026-04-01", null, null, null, null, null, null, null, null, null,
+                        desk, null, null))));
+        assertEquals("alice attributes", MaskedOnly.refused(() -> guarding.changeDetails(stored,
+                new AssignmentValues(null, null, "2027-04-01", null, null, null, null, null, null, null, null, null,
+                        desk, null, null))));
+
+        // A write that gives none of them passes, and so does a write of an assignment of another person.
+        guarding.add(to(xHospital, "2026-04-01"));
+        guarding.changeDetails(stored, details("2027-04-01", null, true));
+        String other = service.add(to(yHospital, "2026-04-01")).view().assignmentId();
+        guarding.changeDetails(other, new AssignmentValues(null, null, "2026-04-01", null, null, null, null, null,
+                null, null, null, null, desk, null, null));
+        assertEquals(desk, store.rowsOf(List.of(other)).getFirst().attributes());
     }
 }

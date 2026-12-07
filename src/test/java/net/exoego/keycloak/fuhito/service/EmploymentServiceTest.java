@@ -1000,7 +1000,7 @@ class EmploymentServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        EmploymentService checking = service.checking(asked::add);
+        EmploymentService checking = service.checking(Guards.NONE.with(asked::add));
 
         checking.start(new NewEmployment("alice", "2026-04-01", null, null, null, null, null, null, null, "E-1",
                 "hr"));
@@ -1022,10 +1022,43 @@ class EmploymentServiceTest {
         assignment("ward-row", "ward", old, "2020-04-01", null);
         externalIds.insert(new ExternalId("row-a", ExternalId.Kind.ASSIGNMENT, "ward", "hr", "A-1", 1));
 
-        EmploymentService.Transfer transfer = service.checking(asked::add).transfer(old,
+        EmploymentService.Transfer transfer = service.checking(Guards.NONE.with(asked::add)).transfer(old,
                 new TransferRequest("company-x", "2027-04-01", null, null));
 
         assertEquals(List.of(), asked);
         assertEquals(1, transfer.assignmentIds().size());
+    }
+
+    @Test
+    void aMaskedPersonTakesNoStaffNumberNoLeaveReasonNoAttributeAndNoIdOfAnEmployment() {
+        item(RefKind.LEAVE_REASON, "sick", true);
+        String old = service.start(new NewEmployment("alice", "2020-04-01", null, null, null, null, null, null,
+                null, null, null, null, null, "company-y")).employment().id();
+        EmploymentService guarding = service.checking(new MaskedOnly("alice").guards());
+
+        assertEquals("alice staffNumber", MaskedOnly.refused(() -> guarding.start(new NewEmployment("alice",
+                "2030-04-01", null, "N-1", null, null, null, null, null, null, null))));
+        assertEquals("alice leaveReason", MaskedOnly.refused(() -> guarding.start(new NewEmployment("alice",
+                "2030-04-01", null, null, null, null, "ON_LEAVE", "sick", null, null, null, null, null))));
+        assertEquals("alice attributes", MaskedOnly.refused(() -> guarding.start(new NewEmployment("alice",
+                "2030-04-01", null, null, null, null, null, null, null, Map.of("desk", "3F"), null, null, null))));
+        assertEquals("alice externalId", MaskedOnly.refused(() -> guarding.start(new NewEmployment("alice",
+                "2030-04-01", null, null, null, null, null, null, null, "E-1", "hr"))));
+        // A change of the first date of the terms, and one of a later date.
+        assertEquals("alice leaveReason", MaskedOnly.refused(() -> guarding.changeTerms(old,
+                new TermsChange("2020-04-01", null, null, "ON_LEAVE", "sick", null, null))));
+        assertEquals("alice attributes", MaskedOnly.refused(() -> guarding.changeTerms(old,
+                new TermsChange("2021-04-01", null, null, null, null, Map.of("desk", "3F")))));
+        assertEquals("alice staffNumber", MaskedOnly.refused(() -> guarding.transfer(old,
+                new TransferRequest("company-x", "2027-04-01", "X-1", null))));
+
+        // A write that gives none of them passes, and so does a write of another person.
+        guarding.changeTerms(old, status("2021-04-01", "ON_LEAVE"));
+        guarding.changeTerms(old, status("2021-04-01", "ACTIVE"));
+        guarding.transfer(old, new TransferRequest("company-x", "2027-04-01", null, null));
+        guarding.start(new NewEmployment("bob", "2030-04-01", null, "N-2", null, null, "ON_LEAVE", "sick", null,
+                Map.of("desk", "4F"), "E-2", "hr", null));
+        assertEquals(List.of(), store.findByStaffNumber("N-1"));
+        assertEquals(2, store.findByPerson("alice").size());
     }
 }

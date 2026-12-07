@@ -417,10 +417,12 @@ public class PeopleResource {
     @Path("{id}/mask")
     @Operation(
             operationId = "maskPerson",
-            summary = "Masks the personal data of a person who left. It cannot be undone.",
+            summary = "Masks the personal data of a person who left. What it clears does not come back.",
             description = "It clears the names, the staff number, the numbers of qualifications, the external IDs, "
                     + "and the free attributes. Every record keeps its ID, its org unit, its job title, its "
-                    + "occupation, and its dates. The entries of the change log stay as they are.")
+                    + "occupation, and its dates. The entries of the change log stay as they are. Afterwards a write "
+                    + "that gives the person or a record of the person one of the cleared values fails with 409 and "
+                    + "`person.masked`, until `DELETE /people/{id}/mask` takes the mask away.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The person and the time of the masking.")
     @BadRequest
@@ -445,6 +447,33 @@ public class PeopleResource {
                 () -> clearKeycloakName && Calls.storableId(context) ? data.userOf(id) : null);
         return Calls.guarded(context, body, () -> version(id), () -> data.ofPerson(id),
                 () -> data.mask(service.get(id).person(), clearKeycloakName, user));
+    }
+
+    @DELETE
+    @Path("{id}/mask")
+    @Operation(
+            operationId = "unmaskPerson",
+            summary = "Takes the mask of a person away.",
+            description = "What the mask cleared stays cleared. The person and the records of the person take every "
+                    + "write again, and the history of the person has no `maskedAt`. A person whose data is not "
+                    + "masked gets 404 with `person.not_masked`.")
+    @Parameter(ref = "changeOrder")
+    @APIResponse(responseCode = "204", description = "The mask is gone.")
+    @BadRequest
+    @NotFound
+    @ApiErrors
+    public Response unmask(
+            @Parameter(description = "The ID of the resource.")
+            @PathParam("id") String id,
+            @Parameter(
+                    description = "The version of the person that the caller read.",
+                    required = true)
+            @QueryParam("version") Long version) {
+        context.requireWrite();
+        return Calls.guarded(context, version, () -> version(id), () -> data.ofPerson(id), () -> {
+            data.unmask(service.get(id).person().id());
+            return Response.noContent().build();
+        });
     }
 
     @DELETE

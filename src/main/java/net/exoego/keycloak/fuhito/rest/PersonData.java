@@ -72,6 +72,12 @@ final class PersonData {
         return mask;
     }
 
+    // The entry is an update, as the one of a mask is. A delete tells of an erase.
+    void unmask(String personId) {
+        masking.unmask(personId);
+        context.recordChange(Change.UPDATE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/mask", null);
+    }
+
     void erase(String personId) {
         erase.accept(personId);
         // The entry says that data was erased and by whom. It has nothing about the person but the ID.

@@ -1,0 +1,52 @@
+package net.exoego.keycloak.fuhito.service;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.FuhitoException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/** The masked people of a test, and the records that belong to them. */
+final class MaskedOnly implements MaskedPeople {
+
+    private final Set<String> people;
+    private final Map<String, String> records = new HashMap<>();
+
+    MaskedOnly(String... people) {
+        this.people = Set.of(people);
+    }
+
+    MaskedOnly with(ExternalId.Kind kind, String resourceId, String personId) {
+        records.put(kind + " " + resourceId, personId);
+        return this;
+    }
+
+    /** The checks of a caller that may write for every system. */
+    Guards guards() {
+        return new Guards(SourceAccess.ANY, this);
+    }
+
+    @Override
+    public boolean has(String personId) {
+        return people.contains(personId);
+    }
+
+    @Override
+    public Optional<String> ownerOf(ExternalId.Kind kind, String resourceId) {
+        return (kind == ExternalId.Kind.PERSON ? Optional.of(resourceId)
+                : Optional.ofNullable(records.get(kind + " " + resourceId))).filter(people::contains);
+    }
+
+    /** The person and the field of a write that a mask refuses. */
+    static String refused(Runnable write) {
+        FuhitoException refused = assertThrows(FuhitoException.class, write::run);
+        assertEquals("person.masked", refused.code());
+        assertEquals(FuhitoException.Reason.CONFLICT, refused.reason());
+        return refused.params().get("id") + " " + refused.params().get("field");
+    }
+}

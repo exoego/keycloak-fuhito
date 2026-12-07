@@ -12,13 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UserMaskIT {
 
-    private static JsonNode created(HttpResponse<String> response) throws Exception {
+    static JsonNode created(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
         return Api.json(response);
     }
 
     // An employment from 2020 to 2024 with every identifying value, an assignment, and a qualification.
-    private static List<String> hire(TestRealm realm, String userId, String unit, String staffNumber) throws Exception {
+    static List<String> hire(TestRealm realm, String userId, String unit, String staffNumber) throws Exception {
         Api api = realm.api;
         String employment = created(api.post("/employments", "{\"userId\": \"" + userId
                 + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"2024-04-01\", \"staffNumber\": \"" + staffNumber
@@ -36,7 +36,7 @@ class UserMaskIT {
         return List.of(employment, assignment, qualification);
     }
 
-    private static TestRealm realm() throws Exception {
+    static TestRealm realm() throws Exception {
         TestRealm realm = TestRealm.withEmployer("user-mask");
         realm.refItem("EMPLOYMENT_TYPE", "full-time", "常勤");
         realm.refItem("JOB_TITLE", "chief", "主任");

@@ -46,7 +46,7 @@ public class ExternalIdService {
     }
 
     private final ExternalIdStore store;
-    private final SourceAccess sources;
+    private final Guards guards;
 
     /**
      * Creates the service.
@@ -55,8 +55,18 @@ public class ExternalIdService {
      * @param sources tells whether the caller may write for a system
      */
     public ExternalIdService(ExternalIdStore store, SourceAccess sources) {
+        this(store, Guards.NONE.with(sources));
+    }
+
+    /**
+     * Creates the service with the checks of a caller.
+     *
+     * @param store the storage of the IDs of the realm
+     * @param guards the checks of a write
+     */
+    public ExternalIdService(ExternalIdStore store, Guards guards) {
         this.store = store;
-        this.sources = sources;
+        this.guards = guards;
     }
 
     /**
@@ -72,7 +82,7 @@ public class ExternalIdService {
     public Put put(String kind, String resourceId, String source, String externalId) {
         ExternalId.Kind of = kind(kind);
         ExternalId.Origin origin = originOf(of, Checks.required("resourceId", resourceId));
-        ExternalIdWrites writes = new ExternalIdWrites(store, of, sources);
+        ExternalIdWrites writes = new ExternalIdWrites(store, of, guards);
         ExternalId.Pair pair = writes.check(resourceId, Checks.code("source", source),
                 Checks.required("externalId", externalId));
         ExternalIdWrites.Stored stored = writes.store(resourceId, pair);
@@ -94,9 +104,10 @@ public class ExternalIdService {
      */
     public <T> T create(ExternalId.Kind kind, String source, String externalId, Supplier<T> create,
             Function<T, String> idOf) {
-        ExternalIdWrites writes = new ExternalIdWrites(store, kind, sources);
+        ExternalIdWrites writes = new ExternalIdWrites(store, kind, guards);
         ExternalId.Pair pair = writes.check(null, source, externalId);
         T created = create.get();
+        guards.masked().requireNone(kind, idOf.apply(created), "externalId", pair);
         writes.store(idOf.apply(created), pair);
         return created;
     }
@@ -115,7 +126,7 @@ public class ExternalIdService {
      * @throws FuhitoException when a value is bad, the ID has no system, or the ID names another resource
      */
     public <T> T write(ExternalId.Kind kind, String resourceId, String source, String externalId, Supplier<T> write) {
-        ExternalIdWrites writes = new ExternalIdWrites(store, kind, sources);
+        ExternalIdWrites writes = new ExternalIdWrites(store, kind, guards);
         ExternalId.Pair pair = writes.check(resourceId, source, externalId);
         T written = write.get();
         writes.store(resourceId, pair);
@@ -152,7 +163,7 @@ public class ExternalIdService {
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("external_id.not_found",
                         Map.of("source", String.valueOf(source), "resourceId", resourceId)));
-        sources.require(row.source());
+        guards.sources().require(row.source());
         store.delete(row.id());
         return new View(of, resourceId, row.source(), row.externalId(), false, row.id(), row.version());
     }
@@ -213,7 +224,7 @@ public class ExternalIdService {
      * @return the ID of the resource, or empty when none has the ID
      */
     Optional<String> resourceForWrite(ExternalId.Kind kind, String source, String externalId) {
-        sources.require(source);
+        guards.sources().require(source);
         return resourceOf(kind, source, externalId);
     }
 
@@ -223,7 +234,7 @@ public class ExternalIdService {
      * @param source the name of the system
      */
     void requireSource(String source) {
-        sources.require(source);
+        guards.sources().require(source);
     }
 
     /**
