@@ -128,16 +128,14 @@ public class PersonService {
      *
      * @param userId the ID of the user
      * @return the person
-     * @throws FuhitoException when no person is linked to the user and the user does not exist
+     * @throws FuhitoException when the user has no person, and does not exist or had its person erased
      */
     public Resolved forUser(String userId) {
         Checks.required("userId", userId);
-        Optional<Person> linked = store.findByUser(userId);
-        if (linked.isPresent()) {
-            return new Resolved(linked.get(), null);
-        }
-        PersonView created = create(new PersonValues(userId, null, null, null, null, null));
-        return new Resolved(created.person(), created);
+        return store.findByUser(userId).map(linked -> new Resolved(linked, null)).orElseGet(() -> {
+            PersonView created = create(new PersonValues(userId, null, null, null, null, null));
+            return new Resolved(created.person(), created);
+        });
     }
 
     /**
@@ -177,7 +175,7 @@ public class PersonService {
      *
      * @param request the values of the request. The person keeps the source as the system that made it.
      * @return the new person
-     * @throws FuhitoException when a value is bad, or the user or the external ID belongs to another person
+     * @throws FuhitoException when a value is bad, the user or the ID is taken, or the person of the user was erased
      */
     public PersonView create(PersonValues request) {
         NewPeople people = new NewPeople(externalIds);
@@ -421,8 +419,10 @@ public class PersonService {
             if (!users.exists(userId)) {
                 throw FuhitoException.invalid("person.user_unknown", Map.of("userId", userId));
             }
-            Optional<Person> linked = ofUser.apply(userId).filter(other -> !other.id().equals(id));
-            if (linked.isPresent()) {
+            Optional<Person> linked = ofUser.apply(userId);
+            if (linked.isEmpty()) {
+                guards.erased().requireNone(userId);
+            } else if (!linked.get().id().equals(id)) {
                 throw FuhitoException.conflict("person.user_taken",
                         Map.of("userId", userId, "personId", linked.get().id()));
             }

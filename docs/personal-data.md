@@ -34,6 +34,7 @@ A person with no Keycloak user has the name only in the person record.
 | The names in the person record | Stay | Cleared | Gone, with the person record |
 | Staff number, license numbers, the IDs in other systems, leave reasons, free attributes | Stay | Cleared | Gone |
 | A later write that gives a person one of its IDs in other systems | Passes | Fails until the ID is allowed again | Fails until the ID is allowed again |
+| A later write that names its Keycloak user | Finds the person | Finds the masked person | Fails until the user is allowed again |
 | The entries of the change log, which hold only IDs | Stay | Stay | Stay |
 | Can be undone | Yes | No. The mask can be taken away, and the cleared values stay cleared | No |
 | Later writes of the cleared values | Pass | Fail until the mask is taken away | Nothing to write to |
@@ -96,7 +97,7 @@ A person who comes back needs the name and the staff number again. Take the mask
 Erasing removes the person record, and every row about the person.
 The change log keeps its entries about the person, because they hold only IDs. It gets one more entry that says who erased the data of which person ID.
 The realm also keeps the person ID and the time of the erase. A restore uses them to erase the person again.
-Apart from them, it keeps only a hash of each ID that a system has for the person, as "The IDs that a mask or an erase removed" explains below.
+Apart from them, it keeps only a hash of each ID that a system has for the person and a hash of the ID of its Keycloak user, as "The IDs that a mask or an erase removed" explains below.
 An erase needs the role `fuhito-erase`. The role `fuhito-manage` is not enough, because nothing brings erased data back. A mask needs only `fuhito-manage`, because a restore of an export from before the mask brings the data back.
 
 ### The IDs that a mask or an erase removed
@@ -110,12 +111,23 @@ So a mask and an erase remember each ID that a system has for the person. A writ
 - A masked person who comes back needs both steps. Take the mask away, and allow the ID again.
 - The change log records who allowed an ID again and when. It does not record the ID.
 
-The realm keeps a hash of each ID, and nothing else about it.
+An erase also remembers the Keycloak user of the person. Keycloak often still has the user, and a write that names the user makes a person for a user that has none.
+So a write that makes a person for that user, or links a person to it, fails with 409 and `person.user_erased`.
+
+- This holds for a new person and a `PUT` of a person with `userId`, for a new employment, a new qualification, and `POST /staff` with `userId`, for a reporting line with `managerUserId`, for a mask of the user, and for a row of an import with `userId` or `username`.
+- The sync from user attributes lists the user in `failed` with `person.user_erased`, and goes on with the other users. So take the department away from the user, or remove the user from Keycloak. See [scim.md](scim.md).
+- A mask remembers no user, because the masked person stays the person of its user.
+- An erase of a user who has no person removes nothing and remembers nothing.
+- `DELETE /removed-ids?userId=` allows the user again, for a person who comes back. It needs `fuhito-manage`. A user who is not in the list gets 404 and `person.user_not_erased`.
+- The change log records who allowed a user again and when. It does not record the user.
+
+The realm keeps a hash of each ID and of each user, and nothing else about them.
 
 - A row of the list has no person and no time. The time would lead to the person, because the change log has the time of each mask and each erase.
 - The hash is HMAC-SHA256 with a key of the realm. The same ID gives another hash in another realm. No API gives the key or the list.
 - The hash is a pseudonym, and it does not hide the ID from someone who reads the database. That reader has the key too, and can try each ID that the system could have given. A million IDs take less than a second.
-- An export has neither the list nor the key. A restore keeps the list of the realm, and adds the IDs of the people that it erases again. A realm on another server that is filled from an export knows only those.
+- The same holds for a user. That reader has the users of the realm too, and can try each of them.
+- An export has neither the list nor the key. A restore keeps the list of the realm, and adds the IDs and the users of the people that it erases again. A realm on another server that is filled from an export knows only those.
 
 An export of the realm has the data of people as it is stored. An export taken before a mask or an erase still has what they removed. A restore of such an export erases those people again after the load, so erased data does not come back. A mask comes back as the export has it, because a masked person stays in use. A person masked after the export gets the data of the export back, and needs a mask again. Copies of the export file itself are not changed. Remove old export files that you no longer need.
 
@@ -125,7 +137,7 @@ The mask entry and the erase entry tell it which person ID to clean up. See [his
 ### Other copies
 
 - Keycloak keeps admin events with the representation of each write when the realm asks for it. A mask and an erase do not change them. Use the settings of admin events in Keycloak to limit what they keep and for how long.
-- The last run of the sync keeps the users and the values that matched nothing, until the next run replaces it.
+- The last run of the sync keeps the users and the values that matched nothing, until the next run replaces it. It also keeps each user that it could not handle, with the error. A user whose person was erased is among them with `person.user_erased`, for as long as the user has a department.
 
 ## What masking does not do
 

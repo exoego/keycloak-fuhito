@@ -144,6 +144,7 @@ public class AttributeSyncService {
         private int assignmentsEnded;
         private int reportingLinesChanged;
         private final List<Unmatched> unmatched = new ArrayList<>();
+        private final List<Failed> failed = new ArrayList<>();
 
         void add(Tally piece) {
             employmentsStarted += piece.employmentsStarted;
@@ -153,6 +154,7 @@ public class AttributeSyncService {
             assignmentsEnded += piece.assignmentsEnded;
             reportingLinesChanged += piece.reportingLinesChanged;
             unmatched.addAll(piece.unmatched);
+            failed.addAll(piece.failed);
         }
     }
 
@@ -162,6 +164,7 @@ public class AttributeSyncService {
 
     // The code of a piece whose realm Keycloak removed. No user can run there any more.
     private static final String REALM_GONE = "realm.not_found";
+    private static final String USER_ERASED = "person.user_erased";
 
     private final Work work;
     // The parts of the piece that runs now.
@@ -175,7 +178,6 @@ public class AttributeSyncService {
     private Set<String> usersFound = Set.of();
 
     private final Tally total = new Tally();
-    private final List<Failed> failed = new ArrayList<>();
     private final List<Write> writes = new ArrayList<>();
     private String employerId;
     // The period in which each org unit exists, read once for each unit that the run looks at.
@@ -242,9 +244,18 @@ public class AttributeSyncService {
             for (Values user : some) {
                 Optional<String> orgUnitId = plan.matcher().orgUnit(user);
                 if (orgUnitId.isPresent()) {
-                    // Every change for this user takes effect on the date of the matched org unit.
-                    sync(user, orgUnitId.get(), plan.matcher().jobTitle(user), plan.owned().get(user.userId()),
-                            today.ofUnit(orgUnitId.get()));
+                    try {
+                        // Every change for this user takes effect on the date of the matched org unit.
+                        sync(user, orgUnitId.get(), plan.matcher().jobTitle(user), plan.owned().get(user.userId()),
+                                today.ofUnit(orgUnitId.get()));
+                    } catch (FuhitoException e) {
+                        if (!USER_ERASED.equals(e.code())) {
+                            throw e;
+                        }
+                        // This check fails before the first write for the user. So the piece goes on, and the other
+                        // users of it do not run a second time on every run.
+                        tally.failed.add(new Failed(user.userId(), e.code()));
+                    }
                 }
             }
         });
@@ -259,7 +270,7 @@ public class AttributeSyncService {
         }));
         return new SyncReport(plan.users().size(), total.employmentsStarted, total.assignmentsAdded,
                 total.assignmentsMoved, total.assignmentsChanged, total.assignmentsEnded, total.reportingLinesChanged,
-                List.copyOf(total.unmatched), List.copyOf(failed), List.copyOf(writes));
+                List.copyOf(total.unmatched), List.copyOf(total.failed), List.copyOf(writes));
     }
 
     // An error of the database can spoil the transaction of the whole piece. So after a failure, each user of the
@@ -276,7 +287,7 @@ public class AttributeSyncService {
                     try {
                         total.add(tallied(List.of(one), body));
                     } catch (RuntimeException e) {
-                        failed.add(failure(userOf.apply(one), e));
+                        total.failed.add(failure(userOf.apply(one), e));
                     }
                 }
             }

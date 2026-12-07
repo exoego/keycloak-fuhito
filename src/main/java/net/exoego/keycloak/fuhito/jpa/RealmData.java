@@ -172,14 +172,15 @@ public final class RealmData {
      * Deletes every row about one person. These are the employments of the person with their terms, assignments, and roles over
      * org units, the qualifications, the reporting lines, and the person record itself with its names.
      * The entries of the change log stay, because they hold only IDs. The realm remembers the IDs that systems
-     * have for the person as hashes, so that a later write does not bring the person back.
+     * have for the person and the user of the person as hashes, so that a later write does not bring the person
+     * back.
      *
      * @param em the entity manager
      * @param realmId the ID of the realm
      * @param personId the ID of the person
      */
     public static void deletePerson(EntityManager em, String realmId, String personId) {
-        new JpaRemovedIds(em, realmId).rememberOf(personId);
+        new JpaRemovedIds(em, realmId).rememberErased(personId);
         // The versions of the assignments go after the rows that refer to them. A version left behind would give a
         // later assignment with the same ID the old version. The IDs come from rows of the realm, so the delete finds
         // the versions by their IDs alone.

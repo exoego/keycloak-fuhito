@@ -1,27 +1,29 @@
 package net.exoego.keycloak.fuhito.jpa;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 import jakarta.persistence.EntityManager;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.service.ErasedUsers;
 import net.exoego.keycloak.fuhito.service.RemovedIdHash;
 import net.exoego.keycloak.fuhito.service.RemovedIdService;
 import net.exoego.keycloak.fuhito.service.RemovedIds;
 
 /**
- * Keeps the IDs that a mask or an erase removed as hashes, for one request. The first question takes one read of
- * that hash. The second one reads every hash of the realm, so a list of writes takes no read for each row. A realm
- * with no key has no removed ID, and answers with the read of the key alone.
+ * Keeps the IDs that a mask or an erase removed, and the users whose person was erased, as hashes, for one request.
+ * The first question takes one read of that hash. The second one reads every hash of the realm, so a list of writes
+ * takes no read for each row. A realm with no key has no hash, and answers with the read of the key alone.
  */
-public class JpaRemovedIds implements RemovedIds, RemovedIdService.Store {
+public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.Store {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -44,10 +46,76 @@ public class JpaRemovedIds implements RemovedIds, RemovedIdService.Store {
 
     @Override
     public boolean has(String source, String externalId) {
+        return known(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
+    }
+
+    @Override
+    public boolean has(String userId) {
+        return known(secret -> RemovedIdHash.ofUser(secret, userId));
+    }
+
+    @Override
+    public Optional<String> forget(String source, String externalId) {
+        return forget(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
+    }
+
+    @Override
+    public Optional<String> forgetUser(String userId) {
+        return forget(secret -> RemovedIdHash.ofUser(secret, userId));
+    }
+
+    // A mask calls this before it removes the IDs that systems have for the person.
+    void rememberIdsOf(String personId) {
+        remember(idsOf(personId));
+    }
+
+    // An erase calls this before it removes the person. A masked person stays the person of its user, so only an
+    // erase remembers the user.
+    void rememberErased(String personId) {
+        List<Function<byte[], String>> hashes = new ArrayList<>(idsOf(personId));
+        em.createQuery("select p.userId from PersonEntity p where p.id = :id and p.realmId = :realmId", String.class)
+                .setParameter("id", personId)
+                .setParameter("realmId", realmId)
+                .getResultList().stream()
+                .filter(userId -> userId != null)
+                .forEach(userId -> hashes.add(secret -> RemovedIdHash.ofUser(secret, userId)));
+        remember(hashes);
+    }
+
+    private List<Function<byte[], String>> idsOf(String personId) {
+        return em.createQuery("""
+                        select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERSON'
+                        and x.resourceId = :personId""", ExternalIdEntity.class)
+                .setParameter("realmId", realmId)
+                .setParameter("personId", personId)
+                .getResultList().stream()
+                .<Function<byte[], String>>map(row -> secret -> RemovedIdHash.ofPerson(secret, row.source,
+                        row.externalId))
+                .toList();
+    }
+
+    private void remember(List<Function<byte[], String>> hashes) {
+        if (hashes.isEmpty()) {
+            return;
+        }
+        byte[] secret = key().orElseGet(this::newKey);
+        for (Function<byte[], String> hash : hashes) {
+            em.createQuery("""
+                            insert into RemovedIdEntity (id, realmId, hash) values (:id, :realmId, :hash)
+                            on conflict (realmId, hash) do nothing""")
+                    .setParameter("id", UUID.randomUUID().toString())
+                    .setParameter("realmId", realmId)
+                    .setParameter("hash", hash.apply(secret))
+                    .executeUpdate();
+        }
+        forgetAnswers();
+    }
+
+    private boolean known(Function<byte[], String> hashed) {
         if (key().isEmpty()) {
             return false;
         }
-        String hash = RemovedIdHash.ofPerson(key.get(), source, externalId);
+        String hash = hashed.apply(key.get());
         if (all == null && (asked.isEmpty() || asked.containsKey(hash))) {
             return asked.computeIfAbsent(hash, one -> find(one).isPresent());
         }
@@ -58,43 +126,13 @@ public class JpaRemovedIds implements RemovedIds, RemovedIdService.Store {
         return all.contains(hash);
     }
 
-    @Override
-    public Optional<String> forget(String source, String externalId) {
-        if (key().isEmpty()) {
-            return Optional.empty();
-        }
-        Optional<String> id = find(RemovedIdHash.ofPerson(key.get(), source, externalId));
+    private Optional<String> forget(Function<byte[], String> hashed) {
+        Optional<String> id = key().flatMap(secret -> find(hashed.apply(secret)));
         id.ifPresent(found -> em.createQuery("delete from RemovedIdEntity r where r.id = :id")
                 .setParameter("id", found)
                 .executeUpdate());
         forgetAnswers();
         return id;
-    }
-
-    // A mask and an erase call this before they remove the IDs that systems have for the person.
-    void rememberOf(String personId) {
-        Collection<ExternalId.Pair> ids = em.createQuery("""
-                        select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERSON'
-                        and x.resourceId = :personId""", ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
-                .setParameter("personId", personId)
-                .getResultList().stream()
-                .map(row -> new ExternalId.Pair(row.source, row.externalId))
-                .toList();
-        if (ids.isEmpty()) {
-            return;
-        }
-        byte[] secret = key().orElseGet(this::newKey);
-        for (ExternalId.Pair id : ids) {
-            em.createQuery("""
-                            insert into RemovedIdEntity (id, realmId, hash) values (:id, :realmId, :hash)
-                            on conflict (realmId, hash) do nothing""")
-                    .setParameter("id", UUID.randomUUID().toString())
-                    .setParameter("realmId", realmId)
-                    .setParameter("hash", RemovedIdHash.ofPerson(secret, id.source(), id.externalId()))
-                    .executeUpdate();
-        }
-        forgetAnswers();
     }
 
     private void forgetAnswers() {
