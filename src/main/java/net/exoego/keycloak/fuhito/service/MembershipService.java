@@ -38,6 +38,10 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
 public class MembershipService {
 
 
+    // The dates of two units are never further apart. A time zone is at most 18 hours from UTC, and a day can start
+    // almost 24 hours late.
+    private static final int DAYS_APART = 3;
+
     private final AssignmentStore assignments;
     private final EmploymentStore employments;
     private final OrgUnitStore orgUnits;
@@ -183,9 +187,9 @@ public class MembershipService {
     private List<Member> assignmentsOf(List<Employment> ofOne, LocalDate asked, boolean includePath) {
         // With no date, each assignment is judged on the date of its own org unit.
         Map<LocalDate, List<Assignment>> rowsByDate = new LinkedHashMap<>();
-        List<Assignment> all = ofOne.stream()
-                .flatMap(employment -> assignments.rowsOfEmployment(employment.id()).stream())
-                .toList();
+        List<Assignment> all = assignments.rowsOfEmployments(ofOne.stream().map(Employment::id).toList(),
+                asked == null ? today.ofRealm().minusDays(DAYS_APART) : asked,
+                asked == null ? today.ofRealm().plusDays(DAYS_APART) : asked);
         Map<String, LocalDate> unitDates = asked == null
                 ? today.ofUnits(all.stream().map(Assignment::orgUnitId).toList()) : Map.of();
         all.forEach(row -> {
