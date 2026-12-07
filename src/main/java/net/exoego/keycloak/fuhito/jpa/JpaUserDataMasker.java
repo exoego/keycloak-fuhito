@@ -89,6 +89,7 @@ public class JpaUserDataMasker implements UserDataMasker {
         PersonNames.replace(em, realmId, personId, null);
         person.attributes = new LinkedHashMap<>();
         person.countUp();
+        new JpaRemovedIds(em, realmId).rememberOf(personId);
         removeExternalIds("PERSON", List.of(personId));
         removeExternalIds("EMPLOYMENT", employmentIds);
         removeExternalIds("ASSIGNMENT", assignmentIds);

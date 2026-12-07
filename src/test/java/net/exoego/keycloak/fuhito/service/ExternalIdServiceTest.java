@@ -240,4 +240,17 @@ class ExternalIdServiceTest {
         assertEquals(List.of(), store.ofResource(Kind.EMPLOYMENT, "old"));
         assertEquals(List.of(), store.ofResource(Kind.PERSON, "left"));
     }
+
+    @Test
+    void onlyAPersonIsRefusedAnIdThatAMaskOrAnEraseRemoved() {
+        store.resource(Kind.PERSON, "back", null);
+        ExternalIdService guarding = new ExternalIdService(store,
+                new Guards(SourceAccess.ANY, MaskedPeople.NONE, (source, externalId) -> externalId.equals("P-1")));
+
+        assertEquals("external_id.removed", code(() -> guarding.put("PERSON", "back", "hr", "P-1")));
+
+        assertTrue(guarding.put("ORG_UNIT", "clinic", "hr", "P-1").created());
+        assertTrue(guarding.put("PERSON", "back", "hr", "P-2").created());
+        assertEquals(List.of("hr=P-2"), summary(guarding.list("PERSON", "back")));
+    }
 }

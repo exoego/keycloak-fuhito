@@ -318,4 +318,30 @@ class PersonServiceTest {
         guarding.replace(other, withIds("佐藤 はな", "P-2", "hr"));
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERSON, id));
     }
+
+    @Test
+    void noPersonTakesAnIdThatAMaskOrAnEraseRemoved() {
+        String id = service.create(withIds("山田 太郎", "P-2", "hr")).person().id();
+        List<String> asked = new ArrayList<>();
+        PersonService guarding = service.checking(new Guards(SourceAccess.ANY, MaskedPeople.NONE,
+                (source, externalId) -> asked.add(source + " " + externalId) && externalId.equals("P-1")));
+
+        for (Runnable write : List.<Runnable>of(
+                () -> guarding.create(withIds("佐藤 花子", "P-1", "hr")),
+                () -> guarding.replace(id, withIds("山田 太郎", "P-1", "payroll")),
+                () -> guarding.remembering().newPeople((source, value) -> Optional.empty())
+                        .create(withIds("鈴木 一郎", "P-1", "sheet")))) {
+            FuhitoException refused = failure(write);
+            assertEquals("external_id.removed", refused.code());
+            assertEquals(FuhitoException.Reason.CONFLICT, refused.reason());
+            assertEquals("P-1", refused.params().get("externalId"));
+        }
+        assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1"), asked);
+
+        // The ID that the person has is not asked for, and another ID passes.
+        guarding.replace(id, withIds("山田 次郎", "P-2", "hr"));
+        guarding.create(withIds("高橋 五郎", "P-3", "hr"));
+        assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1", "hr P-3"), asked);
+        assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "hr", "P-1"));
+    }
 }

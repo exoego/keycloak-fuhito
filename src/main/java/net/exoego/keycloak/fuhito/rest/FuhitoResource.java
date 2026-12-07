@@ -37,6 +37,7 @@ import net.exoego.keycloak.fuhito.jpa.JpaRealmExportStore;
 import net.exoego.keycloak.fuhito.jpa.JpaRealmKindStore;
 import net.exoego.keycloak.fuhito.jpa.JpaQualificationStore;
 import net.exoego.keycloak.fuhito.jpa.JpaRefItemStore;
+import net.exoego.keycloak.fuhito.jpa.JpaRemovedIds;
 import net.exoego.keycloak.fuhito.jpa.JpaResourceRemoval;
 import net.exoego.keycloak.fuhito.jpa.JpaReportingLineStore;
 import net.exoego.keycloak.fuhito.jpa.JpaUnitRoleStore;
@@ -68,6 +69,7 @@ import net.exoego.keycloak.fuhito.service.RealmKindService;
 import net.exoego.keycloak.fuhito.service.QualificationService;
 import net.exoego.keycloak.fuhito.service.RefItemService;
 import net.exoego.keycloak.fuhito.service.RemovalService;
+import net.exoego.keycloak.fuhito.service.RemovedIdService;
 import net.exoego.keycloak.fuhito.service.ReorganizationService;
 import net.exoego.keycloak.fuhito.service.ReportingLineService;
 import net.exoego.keycloak.fuhito.service.SourceAccess;
@@ -129,6 +131,7 @@ public class FuhitoResource {
     private final RequestContext context;
     private final SourceAccess sources;
     private final Guards guards;
+    private final JpaRemovedIds removedIds;
     private final EntityManager entityManager;
     private final Clock clock;
     private final BusinessDay.Rule rule;
@@ -163,7 +166,8 @@ public class FuhitoResource {
         this.realmId = realmId;
         this.context = context;
         this.sources = sources;
-        this.guards = new Guards(sources, new JpaMaskedPeople(entityManager, realmId));
+        this.removedIds = new JpaRemovedIds(entityManager, realmId);
+        this.guards = new Guards(sources, new JpaMaskedPeople(entityManager, realmId), removedIds);
         this.entityManager = entityManager;
         this.rule = rule;
         // The date of this clock is the date of the realm. Its instant is not a time stamp.
@@ -340,6 +344,16 @@ public class FuhitoResource {
     public ExternalIdsResource externalIds() {
         return new ExternalIdsResource(context, externalIdService(), orgUnitService(), realmKinds(),
                 new StructureLimit(context, today()));
+    }
+
+    /**
+     * Returns the IDs of people that a mask or an erase removed.
+     *
+     * @return the sub-resource
+     */
+    @Path("removed-ids")
+    public RemovedIdsResource removedIds() {
+        return new RemovedIdsResource(context, new RemovedIdService(removedIds, sources));
     }
 
     private ExternalIdService externalIdService() {

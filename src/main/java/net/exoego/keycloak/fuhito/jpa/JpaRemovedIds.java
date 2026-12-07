@@ -1,0 +1,138 @@
+package net.exoego.keycloak.fuhito.jpa;
+
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.service.RemovedIdHash;
+import net.exoego.keycloak.fuhito.service.RemovedIdService;
+import net.exoego.keycloak.fuhito.service.RemovedIds;
+
+/**
+ * Keeps the IDs that a mask or an erase removed as hashes, for one request. The first question takes one read of
+ * that hash. The second one reads every hash of the realm, so a list of writes takes no read for each row. A realm
+ * with no key has no removed ID, and answers with the read of the key alone.
+ */
+public class JpaRemovedIds implements RemovedIds, RemovedIdService.Store {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final EntityManager em;
+    private final String realmId;
+    private Optional<byte[]> key;
+    private final Map<String, Boolean> asked = new HashMap<>();
+    private Set<String> all;
+
+    /**
+     * Creates the list of one realm.
+     *
+     * @param em the entity manager of the request
+     * @param realmId the ID of the realm
+     */
+    public JpaRemovedIds(EntityManager em, String realmId) {
+        this.em = em;
+        this.realmId = realmId;
+    }
+
+    @Override
+    public boolean has(String source, String externalId) {
+        if (key().isEmpty()) {
+            return false;
+        }
+        String hash = RemovedIdHash.ofPerson(key.get(), source, externalId);
+        if (all == null && (asked.isEmpty() || asked.containsKey(hash))) {
+            return asked.computeIfAbsent(hash, one -> find(one).isPresent());
+        }
+        if (all == null) {
+            all = new HashSet<>(em.createQuery("select r.hash from RemovedIdEntity r where r.realmId = :realmId",
+                    String.class).setParameter("realmId", realmId).getResultList());
+        }
+        return all.contains(hash);
+    }
+
+    @Override
+    public Optional<String> forget(String source, String externalId) {
+        if (key().isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<String> id = find(RemovedIdHash.ofPerson(key.get(), source, externalId));
+        id.ifPresent(found -> em.createQuery("delete from RemovedIdEntity r where r.id = :id")
+                .setParameter("id", found)
+                .executeUpdate());
+        forgetAnswers();
+        return id;
+    }
+
+    // A mask and an erase call this before they remove the IDs that systems have for the person.
+    void rememberOf(String personId) {
+        Collection<ExternalId.Pair> ids = em.createQuery("""
+                        select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERSON'
+                        and x.resourceId = :personId""", ExternalIdEntity.class)
+                .setParameter("realmId", realmId)
+                .setParameter("personId", personId)
+                .getResultList().stream()
+                .map(row -> new ExternalId.Pair(row.source, row.externalId))
+                .toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        byte[] secret = key().orElseGet(this::newKey);
+        for (ExternalId.Pair id : ids) {
+            em.createQuery("""
+                            insert into RemovedIdEntity (id, realmId, hash) values (:id, :realmId, :hash)
+                            on conflict (realmId, hash) do nothing""")
+                    .setParameter("id", UUID.randomUUID().toString())
+                    .setParameter("realmId", realmId)
+                    .setParameter("hash", RemovedIdHash.ofPerson(secret, id.source(), id.externalId()))
+                    .executeUpdate();
+        }
+        forgetAnswers();
+    }
+
+    private void forgetAnswers() {
+        asked.clear();
+        all = null;
+    }
+
+    private Optional<String> find(String hash) {
+        return em.createQuery("select r.id from RemovedIdEntity r where r.realmId = :realmId and r.hash = :hash",
+                        String.class)
+                .setParameter("realmId", realmId)
+                .setParameter("hash", hash)
+                .getResultList().stream()
+                .findFirst();
+    }
+
+    private Optional<byte[]> key() {
+        if (key == null) {
+            key = em.createQuery("select k.secret from RemovedIdKeyEntity k where k.realmId = :realmId", String.class)
+                    .setParameter("realmId", realmId)
+                    .getResultList().stream()
+                    .findFirst()
+                    .map(Base64.getDecoder()::decode);
+        }
+        return key;
+    }
+
+    // Two requests can make the first key of a realm at the same time. The second one waits and takes the first.
+    private byte[] newKey() {
+        byte[] secret = new byte[32];
+        RANDOM.nextBytes(secret);
+        em.createQuery("""
+                        insert into RemovedIdKeyEntity (realmId, secret) values (:realmId, :secret)
+                        on conflict (realmId) do nothing""")
+                .setParameter("realmId", realmId)
+                .setParameter("secret", Base64.getEncoder().encodeToString(secret))
+                .executeUpdate();
+        key = null;
+        return key().orElseThrow();
+    }
+}

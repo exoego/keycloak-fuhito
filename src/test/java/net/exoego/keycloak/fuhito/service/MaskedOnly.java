@@ -28,7 +28,7 @@ final class MaskedOnly implements MaskedPeople {
 
     /** The checks of a caller that may write for every system. */
     Guards guards() {
-        return new Guards(SourceAccess.ANY, this);
+        return new Guards(SourceAccess.ANY, this, RemovedIds.NONE);
     }
 
     @Override
