@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito;
 
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -210,9 +211,19 @@ final class Api {
     }
 
     HttpResponse<String> postBytes(String path, String contentType, byte[] body) throws Exception {
+        return post(path, contentType, BodyPublishers.ofByteArray(body));
+    }
+
+    /** Sends a body without {@code Content-Length}. */
+    HttpResponse<String> postChunked(String path, String contentType, byte[] body) throws Exception {
+        return post(path, contentType, BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(body)));
+    }
+
+    private HttpResponse<String> post(String path, String contentType, HttpRequest.BodyPublisher body)
+            throws Exception {
         var request = HttpRequest.newBuilder(
                         URI.create(serverUrl + "/admin/realms/" + realm + "/fuhito" + path))
-                .POST(BodyPublishers.ofByteArray(body))
+                .POST(body)
                 .header("Content-Type", contentType)
                 .header("Authorization", "Bearer " + token.get());
         if (acceptLanguage != null) {

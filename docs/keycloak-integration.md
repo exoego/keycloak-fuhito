@@ -409,6 +409,14 @@ These endpoints need `fuhito-manage`, and `POST /restore` needs `fuhito-restore`
 A caller without the role gets 403 for any body, also for one that is not JSON, and the server does not read it.
 Keycloak still takes the bytes of the body, up to its own limit.
 
+Every endpoint but `POST /restore` takes a body of at most 10 MiB, which is the default limit of Keycloak.
+A larger body fails with 413 and `request.too_large`, which gives the largest number of bytes in `max`.
+A large restore needs a higher limit of Keycloak, and Keycloak has only one limit for all requests.
+So a second request filter keeps the limit for the other endpoints of the extension.
+A body with a `Content-Length` is refused before it is read.
+A chunked body has no length, so it is refused when the server has read 10 MiB of it.
+A limit of Keycloak that is lower still holds. Keycloak then answers with 413 and an empty body.
+
 The extension reads the JSON body of its own endpoints with a JAX-RS `MessageBodyReader` in the provider jar.
 Keycloak registers it when it builds the server with the jar.
 It reads only the records of the extension, which are the bodies of its endpoints.

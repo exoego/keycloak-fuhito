@@ -109,6 +109,10 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
             try {
                 return parser.nextToken() == null ? null : reader.readValue(parser);
             } catch (JsonProcessingException e) {
+                // Jackson wraps the error of a body that is too large.
+                if (e.getCause() instanceof ErrorResponseException refused) {
+                    throw refused;
+                }
                 Optional<String> key = duplicateKey(parser, e);
                 if (key.isPresent()) {
                     throw error(DUPLICATE_KEY, Map.of("field", key.get()));

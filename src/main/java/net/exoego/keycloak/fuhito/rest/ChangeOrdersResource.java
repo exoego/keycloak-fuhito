@@ -170,6 +170,7 @@ public class ChangeOrdersResource {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ChangeOrderRepresentation.class)))
     @BadRequest
+    @ContentTooLarge
     @ApiErrors
     public Response create(ChangeOrderRepresentation body) {
         context.requireWrite();
@@ -197,6 +198,7 @@ public class ChangeOrdersResource {
     @APIResponse(responseCode = "200", description = "The changed order.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public ChangeOrderRepresentation update(
             @Parameter(description = "The ID of the resource.")
@@ -228,6 +230,7 @@ public class ChangeOrdersResource {
     @APIResponse(responseCode = "200", description = "The changed order.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public ChangeOrderRepresentation announce(
             @Parameter(description = "The ID of the resource.")

@@ -147,6 +147,7 @@ public class UnitRolesResource {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = UnitRoleRepresentation.class)))
     @BadRequest
+    @ContentTooLarge
     @ApiErrors
     public Response add(UnitRoleRepresentation body) {
         context.requireWrite();
@@ -184,6 +185,7 @@ public class UnitRolesResource {
     @APIResponse(responseCode = "200", description = "The role with its new end.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public UnitRoleRepresentation end(
             @Parameter(description = "The ID of the resource.")

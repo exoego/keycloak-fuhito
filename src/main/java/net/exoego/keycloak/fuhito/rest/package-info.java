@@ -276,6 +276,14 @@
                                     """,
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorRepresentation.class))),
+                    @APIResponse(name = "ContentTooLarge",
+                            description = """
+                                    The body has more than 10 MiB. The error is `request.too_large`, with the
+                                    largest number of bytes in `max`. When the limit of Keycloak itself refuses the
+                                    body, the response is empty.
+                                    """,
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(implementation = ErrorRepresentation.class))),
                     @APIResponse(name = "ServiceUnavailable",
                             description = """
                                     PostgreSQL stopped a statement of the request because it ran past

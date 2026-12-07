@@ -152,6 +152,7 @@ public class ImportsResource {
             responseCode = "200",
             description = "The rows were written, or the request was a dry run without errors.")
     @APIResponse(responseCode = "400", ref = "ImportFailed")
+    @ContentTooLarge
     @ApiErrors
     public ImportReportRepresentation applyCsv(
             @Parameter(
@@ -230,6 +231,7 @@ public class ImportsResource {
             responseCode = "200",
             description = "The rows were written, or the request was a dry run without errors.")
     @APIResponse(responseCode = "400", ref = "ImportFailed")
+    @ContentTooLarge
     @ApiErrors
     public ImportReportRepresentation apply(ImportDocument body) {
         context.requireBulkWrite();

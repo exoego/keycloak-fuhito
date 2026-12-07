@@ -72,6 +72,7 @@ public class ReportingLinesResource {
                     schema = @Schema(implementation = ReportingLineRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response add(ReportingLineRepresentation body) {
         context.requireWrite();
@@ -110,6 +111,7 @@ public class ReportingLinesResource {
     @APIResponse(responseCode = "200", description = "The changed line.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public ReportingLineRepresentation end(
             @Parameter(description = "The ID of the resource.")

@@ -13,6 +13,7 @@ import java.util.concurrent.CompletableFuture;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.testcontainers.containers.Network;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,7 +38,10 @@ final class KeycloakEnvironment {
 
     static final KeycloakContainer KEYCLOAK = keycloakOn("keycloak")
             // The cleanup of the change log removes only what a test made old, so a test can wait for it.
-            .withEnv("KC_SPI_ADMIN_REALM_RESTAPI_EXTENSION__FUHITO__CHANGE_LOG_CLEANUP_INTERVAL", "2");
+            .withEnv("KC_SPI_ADMIN_REALM_RESTAPI_EXTENSION__FUHITO__CHANGE_LOG_CLEANUP_INTERVAL", "2")
+            // As for a large restore. With the default, Keycloak refuses a large body before the extension does.
+            .withCopyToContainer(Transferable.of("quarkus.http.limits.max-body-size=40M\n"),
+                    "/opt/keycloak/conf/quarkus.properties");
 
     static {
         POSTGRES.start();

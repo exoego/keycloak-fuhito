@@ -72,6 +72,7 @@ public class StaffResource {
                     schema = @Schema(implementation = StaffRepresentation.class)))
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public Response add(StaffRepresentation body) {
         context.requireWrite();

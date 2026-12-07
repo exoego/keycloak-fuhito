@@ -85,6 +85,7 @@ public class RefKindsResource {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = RefKindRepresentation.class)))
     @BadRequest
+    @ContentTooLarge
     @ApiErrors
     public Response create(RefKindRepresentation body) {
         context.requireWrite();
@@ -111,6 +112,7 @@ public class RefKindsResource {
     @APIResponse(responseCode = "200", description = "The changed kind.")
     @BadRequest
     @NotFound
+    @ContentTooLarge
     @ApiErrors
     public RefKindRepresentation rename(
             @Parameter(description = "The code of the kind.")

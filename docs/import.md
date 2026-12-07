@@ -566,7 +566,7 @@ Each write has its own entry in the change log.
 An import is one transaction. It holds the lock of its realm alone from its start to its end.
 
 - The other writes of the realm wait for it. Each one that waits holds a connection of the pool that Keycloak shares with every realm. A write that waits past the time limit of a statement fails with 503. See "The time limit of a statement" in [keycloak-integration.md](keycloak-integration.md).
-- An import has no limit of rows of its own. Keycloak refuses a body of more than 10 MiB with 413.
+- An import has no limit of rows of its own. Its body has at most 10 MiB, also when the limit of Keycloak is higher. See "Request bodies" in [keycloak-integration.md](keycloak-integration.md).
 - Keycloak ends a transaction after 300 seconds by default. An import that runs longer fails with the status 500 and writes nothing. The server option `transaction-default-timeout` of Keycloak sets that time.
 - On a test machine, a file of 10 MiB with new rows took 24 seconds. A file that changes stored assignments takes much longer for each row, and one of 10 MiB did not end in 300 seconds. See [performance.md](performance.md#an-import-at-the-body-limit-of-keycloak).
 - So send a large load in several files, and at a time when few other writes come. A dry run holds the lock as long as the import itself.
@@ -580,7 +580,7 @@ This copies a realm to a test environment, moves it to another Keycloak, or brin
 - Put the lists together under their names in camel case, such as `refKinds`, with `"format": "fuhito.export.v1"`. `POST /restore` takes that document.
 - A restore needs the role `fuhito-restore`, with or without `replace`. The role `fuhito-manage` is not enough, because a restore can replace every row of the realm, and it sets what no other write sets. See "Roles" in [keycloak-integration.md](keycloak-integration.md).
 - A restore takes the whole document in one request, and runs in one transaction. Keycloak refuses a body of more than 10 MiB with 413 and an empty body. An export of about 5,000 rows of each list is that large. A larger export needs three settings of Keycloak. Each has a margin of about 50% over what was measured.
-  - The raw Quarkus property `quarkus.http.limits.max-body-size` in `conf/quarkus.properties` must be 1.5 times the size of the document. It holds for every request to Keycloak, also for those with no login. So raise it only for the restore if you can.
+  - The raw Quarkus property `quarkus.http.limits.max-body-size` in `conf/quarkus.properties` must be 1.5 times the size of the document. It holds for every request to Keycloak, also for those with no login. The other endpoints of the extension keep their limit of 10 MiB. So raise it only for the restore if you can.
   - The restore holds the whole document in memory until it ends. Keycloak needs about 150 MB plus 7 times the size of the document of heap, beyond what it uses otherwise.
   - `transaction-default-timeout` is 5 minutes by default. It must be 1.5 times the time of the restore.
 
