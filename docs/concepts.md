@@ -49,7 +49,7 @@ The free attributes of a person stay in the extension for the same reason. See [
 An employment and a qualification belong to a person. The manager of a reporting line is a person.
 A write can name the person by the ID of a Keycloak user. The person of that user is then used, and created when the user has none.
 Reads, the mask, and the erase work by person. Each has a shortcut by the ID of a Keycloak user.
-`GET /people?q=` finds people by a part of the name or the phonetic name of any language, in any case. A person with a Keycloak user is also found by the first name, the last name, the username, or the email of the user. `GET /people?staffNumber=` finds the people with an employment that has the number. A masked person has no name to find.
+`GET /people?q=` finds people by a part of the name or the phonetic name of any language, in any case. A person with a Keycloak user is also found by the first name or the last name of the user. The username and the email of the user are not searched, because no read of a person has them. `GET /people?staffNumber=` finds the people with an employment that has the number. A masked person has no name to find.
 
 | Term | Japanese | Meaning |
 |---|---|---|

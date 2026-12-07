@@ -79,8 +79,8 @@ public class PeopleResource {
             @Parameter(description = "The ID of a Keycloak user, to return only the person that is linked to it.")
             @QueryParam("userId") String userId,
             @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
-                    + "a person with a Keycloak user, also the first name, the last name, the username, or the email "
-                    + "of the user.")
+                    + "a person with a Keycloak user, also the first name or the last name of the user. The username "
+                    + "and the email of the user are not searched.")
             @QueryParam("q") String q,
             @Parameter(description = "A staff number that an employment of the person has.")
             @QueryParam("staffNumber") String staffNumber,
@@ -111,8 +111,8 @@ public class PeopleResource {
             @Parameter(description = "The ID of a Keycloak user, to count only the person that is linked to it.")
             @QueryParam("userId") String userId,
             @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
-                    + "a person with a Keycloak user, also the first name, the last name, the username, or the email "
-                    + "of the user.")
+                    + "a person with a Keycloak user, also the first name or the last name of the user. The username "
+                    + "and the email of the user are not searched.")
             @QueryParam("q") String q,
             @Parameter(description = "A staff number that an employment of the person has.")
             @QueryParam("staffNumber") String staffNumber) {

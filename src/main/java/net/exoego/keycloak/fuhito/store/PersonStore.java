@@ -62,8 +62,8 @@ public interface PersonStore {
      * Finds people of the realm, ordered by ID.
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
-     * @param text a text that the name or the phonetic name of any language, or the name, the username, or the
-     *        email of the Keycloak user has, in any case, or null for any
+     * @param text a text that the name or the phonetic name of any language, or the first or the last name of
+     *        the Keycloak user has, in any case, or null for any
      * @param staffNumber a staff number that an employment of the person has, or null for any
      * @param afterId the ID of the person that the list goes on after, or null to start at the first one
      * @param first the number of people to skip
@@ -76,8 +76,8 @@ public interface PersonStore {
      * Counts the people that {@link #search} finds on all pages together.
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
-     * @param text a text that the name or the phonetic name of any language, or the name, the username, or the
-     *        email of the Keycloak user has, in any case, or null for any
+     * @param text a text that the name or the phonetic name of any language, or the first or the last name of
+     *        the Keycloak user has, in any case, or null for any
      * @param staffNumber a staff number that an employment of the person has, or null for any
      * @return the number of people
      */

@@ -306,6 +306,27 @@ class PeopleIT {
         assertEquals(List.of(), ok(scratchApi.get("/people?q=hanako")).findValuesAsText("id"));
     }
 
+    // No read of a person has the username or the email of its user. A search by them would tell them to a caller
+    // that Keycloak does not let view users, one letter at a time.
+    @Test
+    void theUsernameAndTheEmailOfTheUserAreNotSearched() throws Exception {
+        TestRealm scratch = TestRealm.create("people-search-user");
+        Api scratchApi = scratch.api;
+        String user = scratch.user("u4711", "Ichiro", "Tsuzuki", "nurse.ward3@example.com");
+        String person = created(scratchApi.post("/people", "{\"userId\": \"" + user + "\"}")).get("id").asText();
+        String countByUser = "/people/count?userId=" + user;
+
+        for (String text : List.of("u4711", "u47", "nurse.ward3@example.com", "nurse", "example.com")) {
+            assertEquals(List.of(), ok(scratchApi.get("/people?q=" + text)).findValuesAsText("id"), text);
+            assertEquals(0, scratchApi.count("/people/count?q=" + text), text);
+            assertEquals(0, scratchApi.count(countByUser + "&q=" + text), text);
+        }
+        for (String text : List.of("ichiro", "tsuz")) {
+            assertEquals(List.of(person), ok(scratchApi.get("/people?q=" + text)).findValuesAsText("id"), text);
+            assertEquals(1, scratchApi.count(countByUser + "&q=" + text), text);
+        }
+    }
+
     @Test
     void theUserIsOneMoreFilterOfThePeople() throws Exception {
         TestRealm scratch = TestRealm.withEmployer("people-user");
