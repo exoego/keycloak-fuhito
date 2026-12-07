@@ -97,6 +97,15 @@ The names of units are in the language of the user. That is the language that th
 Every client that gets the token can read the claim. So the staff number and the status are off by default.
 The status tells, for example, that a person is on leave. The leave reason is never in the claim.
 
+Some admin roles of Keycloak read the claim without `fuhito-view-people`, also the staff number and the status.
+
+- A holder of `manage-clients` reads the claim of every user who logs in to a client of the holder.
+    - The holder can add a client scope that has the mapper to any client. The claim then follows the settings of that mapper.
+    - Before Keycloak 26.8.2, the holder can also add the mapper itself to any client, with both settings on.
+    - From Keycloak 26.8.2, only a holder of `manage-realm` adds, changes, or removes a mapper. The realm attribute `allowedProtocolMapperTypesForClientAdministrators` names the mappers that a holder of `manage-clients` may use too. Leave `fuhito-assignments-mapper` out of it.
+- A holder of both `view-clients` and `view-users` reads the claim of any user, and the user need not log in. Keycloak makes an example token of any user for a client that has the mapper.
+- So give these roles only to someone who may read the assignments, the staff number, and the status of every user.
+
 The claim grows with the number of assignments and the depth of the tree.
 Add the mapper only to clients that need it.
 The claim is as old as the token. An application that needs the state of this minute should call the API.
