@@ -85,7 +85,9 @@ public class ImportsResource {
                     + "The reference items have the names of the date. An export of `org-units` fails with 409 and "
                     + "`csv.export_changed` when another write gives a unit a name in a new language while the file "
                     + "is written. Export it again.")
-    @APIResponse(responseCode = "200", description = "The CSV, in UTF-8 with a byte order mark.")
+    @APIResponse(responseCode = "200", description = "The CSV, in UTF-8 with a byte order mark. It is written "
+            + "while the rows are read, so the response has no `Content-Length`. A failure after the first byte ends "
+            + "the response early.")
     @BadRequest
     @ApiErrors
     public Response exportCsv(
@@ -110,7 +112,8 @@ public class ImportsResource {
                     schema = @Schema(enumeration = {"en", "ja"}, defaultValue = "en"))
             @QueryParam("header") String header) {
         context.requireRead();
-        return Calls.run(context, () -> Response.ok(csvExport.write(list, asOf, header))
+        // The request is checked here, so a bad one gets its error. The rows are read while the body is written.
+        return Calls.run(context, () -> Response.ok(new CsvBody(context, csvExport.rows(list, asOf, header)))
                 .type("text/csv; charset=UTF-8")
                 .header("Content-Disposition", "attachment; filename=\"" + list + ".csv\"")
                 .build());

@@ -229,6 +229,30 @@ class StoppedStatementsIT {
                 + " failed with 503 request.timed_out. " + CANCELED);
     }
 
+    // The CSV export reads its rows while it writes the body. A read that stops before the first byte went out still
+    // gets the error of the request.
+    @Test
+    void aCsvExportThatPostgreSqlStopsBeforeItsFirstByteGets503() throws Exception {
+        TestRealm realm = TestRealm.create("stopped-export");
+        id(realm.api.post("/org-units", UNIT.formatted("A")));
+
+        HttpResponse<String> response;
+        try (Connection holder = connection()) {
+            holder.setAutoCommit(false);
+            try (Statement statement = holder.createStatement()) {
+                statement.execute("lock table fuhito_org_unit in access exclusive mode");
+            }
+            CompletableFuture<HttpResponse<String>> read = waitingFor(holder,
+                    () -> realm.api.get("/imports/csv/org-units"));
+            cancelWaiterOf(holder);
+            response = read.get(60, TimeUnit.SECONDS);
+            holder.rollback();
+        }
+
+        assertError(503, "request.timed_out", "The operation timed out. Try it again later, or review the time limit "
+                + "of the database.", response);
+    }
+
     @Test
     void aWriteThatLosesADeadlockGets409() throws Exception {
         TestRealm realm = TestRealm.create("stopped-deadlock");
