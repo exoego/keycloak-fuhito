@@ -15,11 +15,13 @@ import net.exoego.keycloak.fuhito.jpa.JpaRefItemStore;
 import net.exoego.keycloak.fuhito.service.Member;
 import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.UnitDays;
+import org.jboss.logging.Logger;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.ClientSessionContext;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.ProtocolMapperModel;
 import org.keycloak.models.UserSessionModel;
+import org.keycloak.models.utils.KeycloakModelUtils;
 import org.keycloak.protocol.oidc.mappers.AbstractOIDCProtocolMapper;
 import org.keycloak.protocol.oidc.mappers.OIDCAccessTokenMapper;
 import org.keycloak.protocol.oidc.mappers.OIDCAttributeMapperHelper;
@@ -54,6 +56,8 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
      * The setting that adds the employment status to each entry.
      */
     public static final String INCLUDE_STATUS = "fuhito.include.status";
+
+    private static final Logger LOG = Logger.getLogger(AssignmentsProtocolMapper.class);
 
     private static final List<ProviderConfigProperty> CONFIG = new ArrayList<>();
 
@@ -106,20 +110,29 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         String claim = mappingModel.getConfig().get(OIDCAttributeMapperHelper.TOKEN_CLAIM_NAME);
         boolean staffNumber = Boolean.parseBoolean(mappingModel.getConfig().get(INCLUDE_STAFF_NUMBER));
         boolean status = Boolean.parseBoolean(mappingModel.getConfig().get(INCLUDE_STATUS));
-        token.getOtherClaims().put(claim == null || claim.isBlank() ? DEFAULT_CLAIM : claim,
-                assignments(session, userSession, staffNumber, status));
+        String name = claim == null || claim.isBlank() ? DEFAULT_CLAIM : claim;
+        Locale locale = session.getContext().resolveLocale(userSession.getUser());
+        String language = locale == null ? null : locale.toLanguageTag();
+        try {
+            // An error of the database rolls its transaction back. In the one of the login, the client would get a
+            // token whose session is not stored.
+            token.getOtherClaims().put(name, KeycloakModelUtils.runJobInTransactionWithResult(
+                    session.getKeycloakSessionFactory(),
+                    own -> assignments(own, userSession, language, staffNumber, status)));
+        } catch (RuntimeException e) {
+            LOG.errorf(e, "A token of the user with the ID %s has no claim %s, because the read of the assignments"
+                    + " failed.", userSession.getUser().getId(), name);
+        }
     }
 
-    private static List<Map<String, Object>> assignments(KeycloakSession session, UserSessionModel userSession,
-            boolean staffNumber, boolean status) {
-        EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
+    private static List<Map<String, Object>> assignments(KeycloakSession own, UserSessionModel userSession,
+            String language, boolean staffNumber, boolean status) {
+        EntityManager em = own.getProvider(JpaConnectionProvider.class).getEntityManager();
         String realmId = userSession.getRealm().getId();
         var orgUnits = new JpaOrgUnitStore(em, realmId);
         MembershipService membership = new MembershipService(new JpaAssignmentStore(em, realmId),
                 new JpaEmploymentStore(em, realmId), orgUnits, new JpaRefItemStore(em, realmId), userId -> true,
                 new UnitDays(orgUnits, RealmTime.ruleOrUtc(userSession.getRealm()), Clock.systemUTC()));
-        Locale locale = session.getContext().resolveLocale(userSession.getUser());
-        String language = locale == null ? null : locale.toLanguageTag();
         return membership.assignmentsOf(userSession.getUser().getId(), null, true).stream()
                 .map(member -> entry(member, language, staffNumber, status))
                 .toList();

@@ -5,11 +5,15 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.Statement;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,6 +29,9 @@ import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -79,6 +86,10 @@ class TokenMapperIT {
         client.setDirectAccessGrantsEnabled(true);
         client.setProtocolMappers(List.of(mapper, unnamed, blank));
         admin.realm(realm).clients().create(client).close();
+        // This client reads the assignments once for each login.
+        client.setClientId("one-read");
+        client.setProtocolMappers(List.of(unnamed));
+        admin.realm(realm).clients().create(client).close();
     }
 
     private static String user(String username) {
@@ -108,7 +119,12 @@ class TokenMapperIT {
     }
 
     private static JsonNode tokens(String username) throws Exception {
-        String form = "grant_type=password&client_id=app&scope=openid&username=" + username + "&password=" + PASSWORD;
+        return tokens("app", username);
+    }
+
+    private static JsonNode tokens(String client, String username) throws Exception {
+        String form = "grant_type=password&client_id=" + client + "&scope=openid&username=" + username + "&password="
+                + PASSWORD;
         HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
                         URI.create(KEYCLOAK.getAuthServerUrl() + "/realms/" + realm + "/protocol/openid-connect/token"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
@@ -237,6 +253,36 @@ class TokenMapperIT {
 
         assertTrue(org.isArray());
         assertEquals(0, org.size());
+    }
+
+    @Test
+    void aLoginGoesOnWithoutTheClaimWhenTheReadFails() throws Exception {
+        String user = user("unlucky");
+        post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}");
+
+        JsonNode tokens;
+        try (Connection holder = KeycloakEnvironment.connection()) {
+            holder.setAutoCommit(false);
+            try (Statement lock = holder.createStatement()) {
+                lock.execute("lock table fuhito_assignment in access exclusive mode");
+            }
+            CompletableFuture<JsonNode> login = waitingFor(holder, () -> tokens("one-read", "unlucky"));
+            assertEquals("true", sql("select pg_cancel_backend(" + waiterOf(holder) + ")"));
+            tokens = login.get(60, TimeUnit.SECONDS);
+            holder.rollback();
+        }
+
+        String token = tokens.get("access_token").asText();
+        assertFalse(claims(token).has("assignments"));
+        assertTrue(KEYCLOAK.getLogs().contains("A token of the user with the ID " + user
+                + " has no claim assignments, because the read of the assignments failed."));
+        // Keycloak takes the token only when it stored the session of the login.
+        HttpResponse<String> userInfo = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(
+                        KEYCLOAK.getAuthServerUrl() + "/realms/" + realm + "/protocol/openid-connect/userinfo"))
+                .header("Authorization", "Bearer " + token)
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, userInfo.statusCode(), userInfo.body());
+        assertTrue(claims(tokens("one-read", "unlucky").get("access_token").asText()).has("assignments"));
     }
 
     // The admin console reads this to offer the mapper and to show its help.
