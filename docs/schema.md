@@ -327,6 +327,15 @@ erDiagram
     FUHITO_REALM_WRITE {
         varchar(36) REALM_ID PK
     }
+    FUHITO_REMOVED_ID {
+        varchar(36) ID PK
+        varchar(36) REALM_ID
+        varchar(64) HASH
+    }
+    FUHITO_REMOVED_ID_KEY {
+        varchar(36) REALM_ID PK
+        varchar(44) SECRET
+    }
     FUHITO_USER_MASK {
         varchar(36) ID PK
         varchar(36) REALM_ID

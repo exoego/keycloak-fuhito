@@ -29,7 +29,7 @@ class RealmRemovalIT {
             "fuhito_org_unit_version", "fuhito_org_unit_version_name", "fuhito_org_unit_link", "fuhito_org_unit_succession", "fuhito_employment", "fuhito_employment_terms",
             "fuhito_assignment", "fuhito_assignment_version", "fuhito_change_order", "fuhito_change_log", "fuhito_change_log_counter", "fuhito_qualification",
             "fuhito_reporting_line", "fuhito_unit_role", "fuhito_user_mask", "fuhito_person", "fuhito_person_name", "fuhito_erasure",
-            "fuhito_realm_write");
+            "fuhito_realm_write", "fuhito_removed_id", "fuhito_removed_id_key");
 
     private static final String UNIT = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"%s\"}}, "
             + "\"validFrom\": \"2026-04-01\"}";
@@ -208,7 +208,9 @@ class RealmRemovalIT {
         assertEquals(201, api.post("/change-orders",
                 "{\"title\": \"Order\", \"effectiveDate\": \"2026-04-01\"}").statusCode());
         assertEquals(201, api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Visitor\"}}}").statusCode());
-        var erased = api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Erased\"}}}");
+        // The erase remembers the ID that a system has for the person.
+        var erased = api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Erased\"}}, "
+                + "\"source\": \"hr\", \"externalId\": \"E-1\"}");
         assertEquals(201, erased.statusCode(), erased.body());
         assertEquals(204, api.deleteWithVersion("/people/" + Api.json(erased).get("id").asText() + "/data").statusCode());
         String staff = realm.user("staff");

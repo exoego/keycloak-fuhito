@@ -18,6 +18,8 @@ public final class RealmData {
 
     // Children come before the rows they refer to.
     static final List<Class<?>> ENTITIES = List.of(
+            RemovedIdEntity.class,
+            RemovedIdKeyEntity.class,
             ErasureEntity.class,
             UserMaskEntity.class,
             ReportingLineEntity.class,
@@ -47,9 +49,9 @@ public final class RealmData {
             HierarchyEntity.class);
 
     // The record of what happened, and the state of jobs, stay over a restore. So do the records of erases, which
-    // the restore does again. The masks come back as the export has them.
+    // the restore does again, and the removed IDs, which no export has. The masks come back as the export has them.
     private static final Set<Class<?>> KEPT_BY_RESTORE = Set.of(ChangeLogEntity.class, ChangeLogCounterEntity.class,
-            JobRunEntity.class, ErasureEntity.class);
+            JobRunEntity.class, ErasureEntity.class, RemovedIdEntity.class, RemovedIdKeyEntity.class);
 
     // The rows of a person are found by the person alone. Each delete checks the realm of its rows against the realm
     // of the person.
@@ -169,13 +171,15 @@ public final class RealmData {
     /**
      * Deletes every row about one person. These are the employments of the person with their terms, assignments, and roles over
      * org units, the qualifications, the reporting lines, and the person record itself with its names.
-     * The entries of the change log stay, because they hold only IDs.
+     * The entries of the change log stay, because they hold only IDs. The realm remembers the IDs that systems
+     * have for the person as hashes, so that a later write does not bring the person back.
      *
      * @param em the entity manager
      * @param realmId the ID of the realm
      * @param personId the ID of the person
      */
     public static void deletePerson(EntityManager em, String realmId, String personId) {
+        new JpaRemovedIds(em, realmId).rememberOf(personId);
         // The versions of the assignments go after the rows that refer to them. A version left behind would give a
         // later assignment with the same ID the old version. The IDs come from rows of the realm, so the delete finds
         // the versions by their IDs alone.

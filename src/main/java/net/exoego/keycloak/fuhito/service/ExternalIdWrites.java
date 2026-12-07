@@ -58,14 +58,15 @@ final class ExternalIdWrites {
     /**
      * Checks the system and the ID that a write gives, before anything is written. The caller must be allowed to
      * write for the system, unless the write gives a stored resource the ID that it has, or no ID. A stored
-     * record of a masked person takes no other ID than it has.
+     * record of a masked person takes no other ID than it has. No person takes an ID that a mask or an erase
+     * removed, until it is allowed again.
      *
      * @param resourceId the ID of the resource, or null for a new one
      * @param source the name of the system, or null
      * @param externalId the ID in that system, or null when the write gives none
      * @return the ID to store, or null when the write gives none
-     * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, or the
-     *         resource is a record of a masked person
+     * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, the
+     *         resource is a record of a masked person, or a mask or an erase removed the ID
      */
     ExternalId.Pair check(String resourceId, String source, String externalId) {
         String system = Checks.optionalCode("source", source);
@@ -82,6 +83,9 @@ final class ExternalIdWrites {
             guards.sources().require(system);
             if (resourceId != null) {
                 guards.masked().requireNone(kind, resourceId, "externalId", value);
+            }
+            if (kind == ExternalId.Kind.PERSON) {
+                guards.removed().requireNone(system, value);
             }
         }
         if (taken.isPresent() && !taken.get().equals(resourceId)) {

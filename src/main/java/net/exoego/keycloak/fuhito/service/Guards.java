@@ -5,13 +5,14 @@ package net.exoego.keycloak.fuhito.service;
  *
  * @param sources tells whether the caller may write for a system
  * @param masked tells whose data is masked
+ * @param removed tells which IDs of people a mask or an erase removed
  */
-public record Guards(SourceAccess sources, MaskedPeople masked) {
+public record Guards(SourceAccess sources, MaskedPeople masked, RemovedIds removed) {
 
     /**
      * Lets every write pass.
      */
-    public static final Guards NONE = new Guards(SourceAccess.ANY, MaskedPeople.NONE);
+    public static final Guards NONE = new Guards(SourceAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE);
 
     /**
      * Returns the same checks for another caller.
@@ -20,6 +21,6 @@ public record Guards(SourceAccess sources, MaskedPeople masked) {
      * @return the checks
      */
     public Guards with(SourceAccess caller) {
-        return new Guards(caller, masked);
+        return new Guards(caller, masked, removed);
     }
 }

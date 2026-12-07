@@ -111,7 +111,7 @@ class AttributeSyncServiceTest {
 
     private EmploymentService employments() {
         return new EmploymentService(employmentStore, externalIds, assignmentStore, refItems, people, lineStore,
-                new MemoryUnitRoleStore(), new AnyEmployer()).checking(new Guards(SourceAccess.ANY, masked));
+                new MemoryUnitRoleStore(), new AnyEmployer()).checking(new Guards(SourceAccess.ANY, masked, RemovedIds.NONE));
     }
 
     private AssignmentService assignments() {

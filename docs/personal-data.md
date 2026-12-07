@@ -33,6 +33,7 @@ A person with no Keycloak user has the name only in the person record.
 | Org units, job titles, occupations, dates | Stay | Stay | Gone |
 | The names in the person record | Stay | Cleared | Gone, with the person record |
 | Staff number, license numbers, the IDs in other systems, leave reasons, free attributes | Stay | Cleared | Gone |
+| A later write that gives a person one of its IDs in other systems | Passes | Fails until the ID is allowed again | Fails until the ID is allowed again |
 | The entries of the change log, which hold only IDs | Stay | Stay | Stay |
 | Can be undone | Yes | No. The mask can be taken away, and the cleared values stay cleared | No |
 | Later writes of the cleared values | Pass | Fail until the mask is taken away | Nothing to write to |
@@ -94,8 +95,27 @@ A person who comes back needs the name and the staff number again. Take the mask
 
 Erasing removes the person record, and every row about the person.
 The change log keeps its entries about the person, because they hold only IDs. It gets one more entry that says who erased the data of which person ID.
-The realm also keeps the person ID and the time of the erase, and nothing else. A restore uses them to erase the person again.
+The realm also keeps the person ID and the time of the erase. A restore uses them to erase the person again.
+Apart from them, it keeps only a hash of each ID that a system has for the person, as "The IDs that a mask or an erase removed" explains below.
 An erase needs the role `fuhito-erase`. The role `fuhito-manage` is not enough, because nothing brings erased data back. A mask needs only `fuhito-manage`, because a restore of an export from before the mask brings the data back.
+
+### The IDs that a mask or an erase removed
+
+The system that sent a person often still has the person. Its next file would make the person again, with the name and the staff number.
+So a mask and an erase remember each ID that a system has for the person. A write that gives a person such an ID fails with 409 and `external_id.removed`.
+
+- A row of an import with such an ID gets the error, and the import writes nothing. So take the person out of what the system sends.
+- Only the IDs of the person are remembered. The IDs of the employments and of the other records are not.
+- `DELETE /removed-ids?source=&externalId=` allows one ID again, for a person who comes back. It needs `fuhito-manage`, and a client that may write for the system. An ID that is not in the list gets 404 and `external_id.not_removed`.
+- A masked person who comes back needs both steps. Take the mask away, and allow the ID again.
+- The change log records who allowed an ID again and when. It does not record the ID.
+
+The realm keeps a hash of each ID, and nothing else about it.
+
+- A row of the list has no person and no time. The time would lead to the person, because the change log has the time of each mask and each erase.
+- The hash is HMAC-SHA256 with a key of the realm. The same ID gives another hash in another realm. No API gives the key or the list.
+- The hash is a pseudonym, and it does not hide the ID from someone who reads the database. That reader has the key too, and can try each ID that the system could have given. A million IDs take less than a second.
+- An export has neither the list nor the key. A restore keeps the list of the realm, and adds the IDs of the people that it erases again. A realm on another server that is filled from an export knows only those.
 
 An export of the realm has the data of people as it is stored. An export taken before a mask or an erase still has what they removed. A restore of such an export erases those people again after the load, so erased data does not come back. A mask comes back as the export has it, because a masked person stays in use. A person masked after the export gets the data of the export back, and needs a mask again. Copies of the export file itself are not changed. Remove old export files that you no longer need.
 

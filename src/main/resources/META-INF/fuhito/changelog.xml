@@ -1461,4 +1461,32 @@
             UPDATE FUHITO_ORG_UNIT_LINK l SET HIERARCHY_ID = m.NEW_ID FROM moved m WHERE l.HIERARCHY_ID = m.OLD_ID
         </sql>
     </changeSet>
+
+    <!-- A file of another system often still has a person that a mask or an erase cleared. So the realm keeps what
+         tells that an ID was removed, and nothing else. A row has no person and no time, because the change log has
+         the time of each mask and each erase. The hash is taken with a key of the realm, so the same ID gives
+         another hash in another realm. -->
+    <changeSet id="0.1.0-removed-ids" author="keycloak-fuhito">
+        <createTable tableName="FUHITO_REMOVED_ID_KEY">
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REMOVED_ID_KEY" nullable="false"/>
+            </column>
+            <column name="SECRET" type="VARCHAR(44)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="FUHITO_REMOVED_ID">
+            <column name="ID" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REMOVED_ID" nullable="false"/>
+            </column>
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="HASH" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="FUHITO_REMOVED_ID" columnNames="REALM_ID, HASH"
+                             constraintName="UK_FUHITO_REMOVED_ID_HASH"/>
+    </changeSet>
 </databaseChangeLog>
