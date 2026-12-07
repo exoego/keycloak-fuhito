@@ -89,6 +89,8 @@ class CsvExportPagesIT {
             HttpResponse<String> exported = api.get("/imports/csv/" + list.getKey()
                     + (undated.contains(list.getKey()) ? "" : "?asOf=2026-05-01"));
             assertEquals(200, exported.statusCode(), list.getKey() + " " + exported.body());
+            // The body is written while the rows are read, so its length is not known when the response starts.
+            assertTrue(exported.headers().firstValue("Content-Length").isEmpty(), list.getKey());
             List<String> lines = exported.body().lines().toList();
             assertTrue(lines.size() - 1 >= ROWS, list.getKey() + " has " + (lines.size() - 1) + " rows");
             HttpResponse<String> again = api.postBytes("/imports/csv/" + list.getKey() + "?effectiveDate=2026-05-01",

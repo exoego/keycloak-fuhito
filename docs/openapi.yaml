@@ -7371,7 +7371,9 @@ paths:
         in: query
       responses:
         "200":
-          description: "The CSV, in UTF-8 with a byte order mark."
+          description: "The CSV, in UTF-8 with a byte order mark. It is written while\
+            \ the rows are read, so the response has no `Content-Length`. A failure\
+            \ after the first byte ends the response early."
           content:
             text/csv: {}
         "400":
