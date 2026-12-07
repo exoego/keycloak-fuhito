@@ -77,6 +77,8 @@ Add it to a client or to a client scope, the same as any other mapper.
 - The primary assignment comes first.
 - A user with two employments at the same time can have a primary assignment in each. Then the one of the employment that started first comes first. The same order holds for `GET /users/{userId}/assignments`.
 - A user with no assignment gets an empty list.
+- When the read of the assignments fails, for example for an error of the database, the token has no claim and the login goes on. The log has a line at ERROR with the ID of the user. So a missing claim means that the assignments are not known. It does not mean that the user has none.
+- The read runs in a transaction of its own, so it takes its own connection of the pool while it runs.
 - Each assignment is judged on the date of its own org unit. That is the date of the realm unless a unit sets its own time zone. See "What today is" below.
 
 Each entry has these fields. A field with no value is left out.
