@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaEmploymentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaOrgUnitStore;
@@ -19,16 +20,21 @@ import org.jboss.logging.Logger;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.ClientSessionContext;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.ProtocolMapperContainerModel;
 import org.keycloak.models.ProtocolMapperModel;
+import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserSessionModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
+import org.keycloak.protocol.ProtocolMapperConfigException;
 import org.keycloak.protocol.oidc.mappers.AbstractOIDCProtocolMapper;
 import org.keycloak.protocol.oidc.mappers.OIDCAccessTokenMapper;
 import org.keycloak.protocol.oidc.mappers.OIDCAttributeMapperHelper;
 import org.keycloak.protocol.oidc.mappers.OIDCIDTokenMapper;
 import org.keycloak.protocol.oidc.mappers.UserInfoTokenMapper;
 import org.keycloak.provider.ProviderConfigProperty;
+import org.keycloak.representations.AccessToken;
 import org.keycloak.representations.IDToken;
+import org.keycloak.util.JsonSerialization;
 
 /**
  * Adds the assignments of the user that hold today to tokens.
@@ -57,6 +63,17 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
      */
     public static final String INCLUDE_STATUS = "fuhito.include.status";
 
+    /**
+     * The setting with the most bytes that the claim has in an access token or an ID token.
+     */
+    public static final String MAX_BYTES = "fuhito.max.bytes";
+
+    /**
+     * The most bytes of the claim when the mapper has no setting for it.
+     * Servers that take 8 KiB of headers by default then still take the token.
+     */
+    public static final int DEFAULT_MAX_BYTES = 4096;
+
     private static final Logger LOG = Logger.getLogger(AssignmentsProtocolMapper.class);
 
     private static final List<ProviderConfigProperty> CONFIG = new ArrayList<>();
@@ -70,6 +87,10 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         CONFIG.add(new ProviderConfigProperty(INCLUDE_STATUS, "Add employment status",
                 "Adds the employment status to each entry, for example that the user is on leave. Every client"
                         + " that gets the token can read it.", ProviderConfigProperty.BOOLEAN_TYPE, "false"));
+        CONFIG.add(new ProviderConfigProperty(MAX_BYTES, "Maximum size of the claim",
+                "The most bytes that the claim may have as JSON. An access token or an ID token gets no claim when it"
+                        + " would be larger. The user info response has no limit.",
+                ProviderConfigProperty.INTEGER_TYPE, String.valueOf(DEFAULT_MAX_BYTES)));
     }
 
     /**
@@ -105,24 +126,73 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
     }
 
     @Override
+    public void validateConfig(KeycloakSession session, RealmModel realm, ProtocolMapperContainerModel client,
+            ProtocolMapperModel mapperModel) throws ProtocolMapperConfigException {
+        maxBytes(mapperModel);
+    }
+
+    // The response is a body, so the limit of a header does not apply.
+    @Override
+    public AccessToken transformUserInfoToken(AccessToken token, ProtocolMapperModel mappingModel,
+            KeycloakSession session, UserSessionModel userSession, ClientSessionContext clientSessionCtx) {
+        if (OIDCAttributeMapperHelper.includeInUserInfo(mappingModel)) {
+            setClaim(token, mappingModel, userSession, session, Integer.MAX_VALUE);
+        }
+        return token;
+    }
+
+    @Override
     protected void setClaim(IDToken token, ProtocolMapperModel mappingModel, UserSessionModel userSession,
             KeycloakSession session, ClientSessionContext clientSessionCtx) {
-        String claim = mappingModel.getConfig().get(OIDCAttributeMapperHelper.TOKEN_CLAIM_NAME);
+        try {
+            setClaim(token, mappingModel, userSession, session, maxBytes(mappingModel));
+        } catch (ProtocolMapperConfigException e) {
+            // Keycloak does not check the mappers of a client or a realm that it creates as a whole.
+            LOG.errorf("A token of the user with the ID %s has no claim %s. %s", userSession.getUser().getId(),
+                    claimName(mappingModel), e.getMessage());
+        }
+    }
+
+    private static void setClaim(IDToken token, ProtocolMapperModel mappingModel, UserSessionModel userSession,
+            KeycloakSession session, int maxBytes) {
         boolean staffNumber = Boolean.parseBoolean(mappingModel.getConfig().get(INCLUDE_STAFF_NUMBER));
         boolean status = Boolean.parseBoolean(mappingModel.getConfig().get(INCLUDE_STATUS));
-        String name = claim == null || claim.isBlank() ? DEFAULT_CLAIM : claim;
+        String name = claimName(mappingModel);
         Locale locale = session.getContext().resolveLocale(userSession.getUser());
         String language = locale == null ? null : locale.toLanguageTag();
         try {
             // An error of the database rolls its transaction back. In the one of the login, the client would get a
             // token whose session is not stored.
-            token.getOtherClaims().put(name, KeycloakModelUtils.runJobInTransactionWithResult(
-                    session.getKeycloakSessionFactory(),
-                    own -> assignments(own, userSession, language, staffNumber, status)));
+            var claim = KeycloakModelUtils.runJobInTransactionWithResult(session.getKeycloakSessionFactory(),
+                    own -> assignments(own, userSession, language, staffNumber, status));
+            int bytes = Unchecked.io(() -> JsonSerialization.writeValueAsBytes(claim)).length;
+            if (bytes > maxBytes) {
+                LOG.warnf("A token of the user with the ID %s has no claim %s, because it would have %d bytes and the"
+                        + " mapper allows %d.", userSession.getUser().getId(), name, bytes, maxBytes);
+                return;
+            }
+            token.getOtherClaims().put(name, claim);
         } catch (RuntimeException e) {
             LOG.errorf(e, "A token of the user with the ID %s has no claim %s, because the read of the assignments"
                     + " failed.", userSession.getUser().getId(), name);
         }
+    }
+
+    private static String claimName(ProtocolMapperModel mapper) {
+        String claim = mapper.getConfig().get(OIDCAttributeMapperHelper.TOKEN_CLAIM_NAME);
+        return claim == null || claim.isBlank() ? DEFAULT_CLAIM : claim;
+    }
+
+    private static int maxBytes(ProtocolMapperModel mapper) throws ProtocolMapperConfigException {
+        String bytes = mapper.getConfig() == null ? null : mapper.getConfig().get(MAX_BYTES);
+        if (bytes == null || bytes.isBlank()) {
+            return DEFAULT_MAX_BYTES;
+        }
+        if (!bytes.matches("[1-9][0-9]{0,8}")) {
+            throw new ProtocolMapperConfigException("The maximum size of the claim must be a whole number of bytes from"
+                    + " 1 to 999999999.", "fuhito.max.bytes.invalid");
+        }
+        return Integer.parseInt(bytes);
     }
 
     private static List<Map<String, Object>> assignments(KeycloakSession own, UserSessionModel userSession,

@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -136,6 +137,47 @@ class TokenMapperIT {
 
     private static JsonNode claims(String jwt) throws Exception {
         return JSON.readTree(new String(Base64.getUrlDecoder().decode(jwt.split("\\.", -1)[1]), StandardCharsets.UTF_8));
+    }
+
+    private static JsonNode userInfo(String token) throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(
+                        KEYCLOAK.getAuthServerUrl() + "/realms/" + realm + "/protocol/openid-connect/userinfo"))
+                .header("Authorization", "Bearer " + token)
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode(), response.body());
+        return JSON.readTree(response.body());
+    }
+
+    private static ProtocolMapperRepresentation everywhere(String maxBytes) {
+        var mapper = new ProtocolMapperRepresentation();
+        mapper.setName("org assignments everywhere");
+        mapper.setProtocol("openid-connect");
+        mapper.setProtocolMapper("fuhito-assignments-mapper");
+        var config = new HashMap<>(Map.of("access.token.claim", "true", "id.token.claim", "true",
+                "userinfo.token.claim", "true"));
+        if (maxBytes != null) {
+            config.put("fuhito.max.bytes", maxBytes);
+        }
+        mapper.setConfig(config);
+        return mapper;
+    }
+
+    private static String client(String clientId, ProtocolMapperRepresentation... mappers) {
+        var client = new ClientRepresentation();
+        client.setClientId(clientId);
+        client.setPublicClient(true);
+        client.setDirectAccessGrantsEnabled(true);
+        client.setProtocolMappers(List.of(mappers));
+        try (Response response = admin.realm(realm).clients().create(client)) {
+            return CreatedResponseUtil.getCreatedId(response);
+        }
+    }
+
+    private static void assign(String employment, String unitName) throws Exception {
+        String unit = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + unitName
+                + "\"}}, \"validFrom\": \"2020-04-01\"}");
+        post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+                + "\", \"validFrom\": \"2020-04-01\"}");
     }
 
     private static String post(String path, String body) throws Exception {
@@ -277,12 +319,77 @@ class TokenMapperIT {
         assertTrue(KEYCLOAK.getLogs().contains("A token of the user with the ID " + user
                 + " has no claim assignments, because the read of the assignments failed."));
         // Keycloak takes the token only when it stored the session of the login.
-        HttpResponse<String> userInfo = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(
-                        KEYCLOAK.getAuthServerUrl() + "/realms/" + realm + "/protocol/openid-connect/userinfo"))
-                .header("Authorization", "Bearer " + token)
-                .build(), HttpResponse.BodyHandlers.ofString());
-        assertEquals(200, userInfo.statusCode(), userInfo.body());
+        userInfo(token);
         assertTrue(claims(tokens("one-read", "unlucky").get("access_token").asText()).has("assignments"));
+    }
+
+    @Test
+    void aTokenHasNoClaimOverTheLimitAndTheUserInfoStillHasIt() throws Exception {
+        String user = user("limited");
+        assign(post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"), "上限の部署");
+        JsonNode claim = claims(tokens("one-read", "limited").get("access_token").asText()).get("assignments");
+        assertEquals(1, claim.size());
+        int bytes = JSON.writeValueAsBytes(claim).length;
+        client("just-fits", everywhere(String.valueOf(bytes)));
+        client("one-byte-over", everywhere(String.valueOf(bytes - 1)));
+
+        JsonNode fits = tokens("just-fits", "limited");
+        JsonNode over = tokens("one-byte-over", "limited");
+
+        assertEquals(claim, claims(fits.get("access_token").asText()).get("assignments"));
+        assertEquals(claim, claims(fits.get("id_token").asText()).get("assignments"));
+        assertFalse(claims(over.get("access_token").asText()).has("assignments"));
+        assertFalse(claims(over.get("id_token").asText()).has("assignments"));
+        assertEquals(claim, userInfo(over.get("access_token").asText()).get("assignments"));
+        assertTrue(KEYCLOAK.getLogs().contains("A token of the user with the ID " + user
+                + " has no claim assignments, because it would have " + bytes + " bytes and the mapper allows "
+                + (bytes - 1) + "."));
+    }
+
+    @Test
+    void aMapperWithNoLimitOfItsOwnAllows4096Bytes() throws Exception {
+        client("default-limit", everywhere(null));
+        String employment = post("/employments", "{\"userId\": \"" + user("collector")
+                + "\", \"validFrom\": \"2020-04-01\"}");
+
+        int bytes = 0;
+        int withClaim = 0;
+        for (int i = 1; bytes <= 4096; i++) {
+            assign(employment, "兼務先" + i);
+            String token = tokens("default-limit", "collector").get("access_token").asText();
+            JsonNode all = userInfo(token).get("assignments");
+            assertEquals(i, all.size());
+            bytes = JSON.writeValueAsBytes(all).length;
+            boolean hasClaim = claims(token).has("assignments");
+            assertEquals(bytes <= 4096, hasClaim, bytes + " bytes");
+            withClaim += hasClaim ? 1 : 0;
+        }
+
+        assertTrue(withClaim > 1, withClaim + " tokens with the claim");
+    }
+
+    @Test
+    void theLimitIsAWholeNumberOfBytes() throws Exception {
+        String user = user("misconfigured");
+        var mappers = admin.realm(realm).clients().get(client("checked")).getProtocolMappers();
+        for (String bad : List.of("0", "-1", "4k", "1.5", " 4096", "1000000000")) {
+            try (Response response = mappers.createMapper(everywhere(bad))) {
+                assertEquals(400, response.getStatus(), bad);
+                assertEquals("The maximum size of the claim must be a whole number of bytes from 1 to 999999999.",
+                        JSON.readTree(response.readEntity(String.class)).get("error_description").asText());
+            }
+        }
+        try (Response response = mappers.createMapper(everywhere("999999999"))) {
+            assertEquals(201, response.getStatus());
+        }
+
+        // Keycloak does not ask the mapper about its settings when the client comes with it.
+        client("unchecked", everywhere("4k"));
+        String token = tokens("unchecked", "misconfigured").get("access_token").asText();
+
+        assertFalse(claims(token).has("assignments"));
+        assertTrue(KEYCLOAK.getLogs().contains("A token of the user with the ID " + user + " has no claim assignments."
+                + " The maximum size of the claim must be a whole number of bytes from 1 to 999999999."));
     }
 
     // The admin console reads this to offer the mapper and to show its help.
@@ -298,6 +405,11 @@ class TokenMapperIT {
         assertTrue(mapper.getHelpText().contains("org unit assignments"), mapper.getHelpText());
         assertTrue(mapper.getHelpText().contains("the work location and the cost center that apply"),
                 mapper.getHelpText());
-        assertFalse(mapper.getProperties().isEmpty());
+        var limit = mapper.getProperties().stream()
+                .filter(property -> property.getName().equals("fuhito.max.bytes"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Integer", limit.getType());
+        assertEquals("4096", limit.getDefaultValue());
     }
 }

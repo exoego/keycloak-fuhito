@@ -77,7 +77,9 @@ Add it to a client or to a client scope, the same as any other mapper.
 - The primary assignment comes first.
 - A user with two employments at the same time can have a primary assignment in each. Then the one of the employment that started first comes first. The same order holds for `GET /users/{userId}/assignments`.
 - A user with no assignment gets an empty list.
-- When the read of the assignments fails, for example for an error of the database, the token has no claim and the login goes on. The log has a line at ERROR with the ID of the user. So a missing claim means that the assignments are not known. It does not mean that the user has none.
+- When the read of the assignments fails, for example for an error of the database, the token has no claim and the login goes on. The log has a line at ERROR with the ID of the user.
+- The claim has a limit in the access token and the ID token. See "The size of the claim" below.
+- A missing claim means that the assignments are not known. It does not mean that the user has none.
 - The read runs in a transaction of its own, so it takes its own connection of the pool while it runs.
 - Each assignment is judged on the date of its own org unit. That is the date of the realm unless a unit sets its own time zone. See "What today is" below.
 
@@ -108,11 +110,39 @@ Some admin roles of Keycloak read the claim without `fuhito-view-people`, also t
 - A holder of both `view-clients` and `view-users` reads the claim of any user, and the user need not log in. Keycloak makes an example token of any user for a client that has the mapper.
 - So give these roles only to someone who may read the assignments, the staff number, and the status of every user.
 
-The claim grows with the number of assignments and the depth of the tree.
 Add the mapper only to clients that need it.
 The claim is as old as the token. An application that needs the state of this minute should call the API.
 
 The mapper does not need Keycloak Organizations.
+
+### The size of the claim
+
+The claim grows with the number of assignments, the depth of the tree, and the length of the names.
+An application sends the access token in a header, and many servers refuse a header of more than about 8 KiB.
+So the setting "Maximum size of the claim" of the mapper limits the claim. Its key is `fuhito.max.bytes`.
+
+- It counts the bytes of the value of the claim as JSON in UTF-8. The default is 4096, and a value is a whole number from 1 to 999999999.
+- A larger claim is left out of the access token and the ID token as a whole. It is never cut, because a part of the list looks like the whole list.
+- The log then has a line at WARN with the ID of the user, the size, and the limit.
+- The user info response has no limit, because it is a body and not a header. An application that finds no claim in a token reads the user info with that token. It gets the assignments of the user who logged in, and needs no role of the extension. The setting "Add to userinfo" must be on for that.
+- Keycloak checks the setting when a mapper is added or changed. It does not check it when a client or a realm is created together with its mappers. With a wrong value, the tokens have no claim and the log has a line at ERROR.
+
+With the default, the claim holds this many assignments. They have an org unit code, a job title, an occupation, a work location, and a cost center, and Japanese names.
+
+| Depth of the org unit | Assignments | Length of the access token |
+|---|---|---|
+| 4 | 6 | 6,494 |
+| 8 | 4 | 6,531 |
+
+The token without the claim has about 1,400 characters, and each realm role of the user with a name of 20 letters adds about 31.
+These servers take a token of this many characters with their default settings.
+
+| Server | Longest token |
+|---|---|
+| Tomcat 11.0 | 8,100 |
+| nginx 1.30 | 8,168 |
+| Apache httpd 2.4 | 8,169 |
+| Node.js 24 | 16,320 |
 
 ## Keycloak Organizations
 
