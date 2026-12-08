@@ -155,6 +155,31 @@ Measured with 50,001 org units and 500,000 people.
 
 With the cursor, a late page of the members costs as much as the first page. It does not get cheaper than that, because every page still walks the tree below the org unit.
 
+## A page of a list on a server with many realms
+
+The lists of people, employments, assignments, unit roles, and qualifications are in the order of the ID. The IDs of all realms are mixed in that order. Before, PostgreSQL often read the rows of every realm in that order and kept the ones of the realm. So the last page of a realm of 1,000 people cost as much as the last page of the largest realm of the server.
+Measured on 2026-12-08 on top of commit `a24651d6`, with the twelve realms of "The search of people by a text" below. The IDs of the rows were random, as the extension makes them. The largest realm was read first, because PostgreSQL then keeps one plan for all realms. Each number is the median of eight requests for 100 rows after eight others. Each cell has the ms before and after.
+
+| Read | 1,000 people | 20,000 people | 50,000 people | 500,000 people |
+|---|---|---|---|---|
+| People, first page | 27, 3 | 8, 3 | 7, 3 | 7, 4 |
+| People, last page | 234, 3 | 237, 6 | 237, 12 | 262, 162 |
+| Employments, first page | 39, 4 | 8, 4 | 7, 4 | 7, 4 |
+| Employments, last page | 275, 4 | 401, 9 | 560, 15 | 2,331, 189 |
+| Assignments, first page | 130, 16 | 27, 19 | 22, 17 | 25, 18 |
+| Assignments, last page | 880, 17 | 886, 25 | 889, 35 | 922, 423 |
+| Unit roles, first page | 17, 3 | 5, 3 | 4, 4 | no unit roles |
+| Unit roles, a page near the end | 82, 4 | 141, 7 | 235, 22 | no unit roles |
+| Qualifications, first page | 34, 4 | 5, 3 | 4, 4 | 4, 3 |
+| Qualifications, last page | 280, 3 | 404, 6 | 564, 15 | 2,381, 189 |
+
+- The lists now compare `REALM_ID || ''`, so they take the indexes of the export, such as `IDX_FUHITO_PERSON_EXPORT`. The assignments got `IDX_FUHITO_ASSIGNMENT_LIST`.
+- A row of an employment, a unit role, or a qualification comes with the user of its person. Before, the database looked up the person of every skipped row too. Now it cuts the page from the IDs, and looks up the persons of the page alone.
+- The number of rows of a page is a parameter, which PostgreSQL does not know when it makes one plan for all values. It then expected a tenth of the realm and read whole tables for the join, which took 50 ms in a realm of any size. So the query also has the fixed limit of 1,000, the largest page.
+- The search of employments by the end of the contract is as before. With the page cut from the IDs, its first page in the realm of 1,000 people took 1,542 ms in place of 6.
+
+The parameter `first` has no limit. The largest `first` costs about as much as the last page, and some lists have no cursor.
+
 ## The search of people by a text
 
 `GET /people?q=` finds a text anywhere in a name, so it reads the names of every person of the realm. Before, it read the names of every realm, and a search with few matches also read the people of every realm.

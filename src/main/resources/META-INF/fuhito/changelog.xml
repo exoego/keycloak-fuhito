@@ -1515,4 +1515,11 @@
     <changeSet id="0.1.0-person-name-realm-index" author="keycloak-fuhito" dbms="postgresql">
         <sql>CREATE INDEX IDX_FUHITO_PERSON_NAME_REALM ON FUHITO_PERSON_NAME ((REALM_ID || ''), PERSON_ID)</sql>
     </changeSet>
+
+    <!-- The list of assignments reads the rows of the realm in the order of the assignment. Without this index, it read
+         the rows of every realm. The other lists in the order of the ID take the indexes of
+         0.1.0-export-page-indexes, and this one is on REALM_ID || '' for the same reason. -->
+    <changeSet id="0.1.0-assignment-list-index" author="keycloak-fuhito" dbms="postgresql">
+        <sql>CREATE INDEX IDX_FUHITO_ASSIGNMENT_LIST ON FUHITO_ASSIGNMENT ((REALM_ID || ''), ASSIGNMENT_ID)</sql>
+    </changeSet>
 </databaseChangeLog>

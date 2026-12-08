@@ -93,13 +93,11 @@ public class JpaPersonStore implements PersonStore {
 
     private <T> TypedQuery<T> searchQuery(String userId, String text, String staffNumber, String afterId,
             boolean count, Class<T> type) {
-        // A text alone can match few people or none. With the plain realm, PostgreSQL then read the people of every
-        // realm in the order of the ID. With "|| ''", it takes IDX_FUHITO_PERSON_EXPORT, which has only the realm. A
-        // search by a user or a staff number finds its people by these.
+        // A search by a user or a staff number finds its people by these.
         boolean textAlone = text != null && userId == null && staffNumber == null;
         StringBuilder query = new StringBuilder(count ? "select count(p)" : "select p")
-                .append(" from PersonEntity p where ").append(textAlone ? "(p.realmId || '')" : "p.realmId")
-                .append(" = :realmId");
+                .append(" from PersonEntity p where ")
+                .append(textAlone ? Rows.ofPage("p.realmId") : "p.realmId = :realmId");
         if (userId != null) {
             query.append(" and p.userId = :userId");
         }
@@ -148,12 +146,12 @@ public class JpaPersonStore implements PersonStore {
     @Override
     public List<Person> list(String afterId, int first, int max) {
         // The cursor makes the database start in the index at the ID, so a late page costs as much as the first.
-        var query = afterId == null
-                ? em.createQuery("select p from PersonEntity p where p.realmId = :realmId order by p.id",
-                        PersonEntity.class)
-                : em.createQuery("""
-                        select p from PersonEntity p where p.realmId = :realmId and p.id > :afterId
-                        order by p.id""", PersonEntity.class).setParameter("afterId", afterId);
+        var query = em.createQuery("select p from PersonEntity p where %s%s order by p.id"
+                .formatted(Rows.ofPage("p.realmId"), afterId == null ? "" : " and p.id > :afterId"),
+                PersonEntity.class);
+        if (afterId != null) {
+            query.setParameter("afterId", afterId);
+        }
         return withNames(em, realmId, query.setParameter("realmId", realmId)
                 .setFirstResult(first)
                 .setMaxResults(max)

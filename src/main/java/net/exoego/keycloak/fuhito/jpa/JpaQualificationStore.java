@@ -50,9 +50,9 @@ public class JpaQualificationStore implements QualificationStore {
     // Each piece is a fixed text. The values of the search go in as parameters.
     private <T> TypedQuery<T> searchQuery(QualificationStore.Search search, String afterId, boolean count,
             Class<T> type) {
-        StringBuilder text = new StringBuilder(count ? "select count(q) from QualificationEntity q"
-                : "select q, p.userId from QualificationEntity q join q.person p")
-                .append(" where q.realmId = :realmId");
+        StringBuilder text = new StringBuilder(count
+                ? "select count(q) from QualificationEntity q where q.realmId = :realmId"
+                : "select q.id as id from QualificationEntity q where " + Rows.ofPage("q.realmId"));
         if (search.kindId() != null) {
             text.append(" and q.kindId = :kindId");
         }
@@ -62,10 +62,10 @@ public class JpaQualificationStore implements QualificationStore {
         if (afterId != null) {
             text.append(" and q.id > :afterId");
         }
-        if (!count) {
-            text.append(" order by q.id");
-        }
-        TypedQuery<T> query = em.createQuery(text.toString(), type).setParameter("realmId", realmId);
+        TypedQuery<T> query = em.createQuery(count ? text.toString()
+                : Rows.pageOfIds("r, p.userId", "QualificationEntity", "join r.person p",
+                        text.append(" order by q.id").toString()), type)
+                .setParameter("realmId", realmId);
         if (search.kindId() != null) {
             query.setParameter("kindId", search.kindId());
         }
@@ -81,8 +81,7 @@ public class JpaQualificationStore implements QualificationStore {
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
     public List<Qualification> search(QualificationStore.Search search, String afterId, int first, int max) {
-        return searchQuery(search, afterId, false, Object[].class)
-                .setFirstResult(first).setMaxResults(max)
+        return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
                 .map(row -> toDomain((QualificationEntity) row[0], (String) row[1]))
                 .toList();

@@ -161,19 +161,27 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     // Each piece is a fixed text. The values of the search go in as parameters.
-    private <T> TypedQuery<T> searchQuery(String select, UnitRoleStore.Search search, String afterId,
+    private <T> TypedQuery<T> searchQuery(UnitRoleStore.Search search, String afterId, boolean count,
             Class<T> type) {
-        StringBuilder where = new StringBuilder("r.").append(TreeQuery.onDate("r"));
+        // A search by a role or an org unit finds its unit roles by these.
+        StringBuilder text = new StringBuilder(count ? "select count(r)" : "select r.id as id")
+                .append(" from UnitRoleEntity r where ")
+                .append(count || search.roleId() != null || search.orgUnitId() != null ? "r.realmId = :realmId"
+                        : Rows.ofPage("r.realmId"))
+                .append(" and r.").append(TreeQuery.onDate("r"));
         if (search.roleId() != null) {
-            where.append(search.orgUnitId() == null ? " and r.roleId = :roleId" : " and " + ROLE_OF_UNIT);
+            text.append(search.orgUnitId() == null ? " and r.roleId = :roleId" : " and " + ROLE_OF_UNIT);
         }
         if (search.orgUnitId() != null) {
-            where.append(" and r.orgUnitId = :orgUnitId");
+            text.append(" and r.orgUnitId = :orgUnitId");
         }
         if (afterId != null) {
-            where.append(" and r.id > :afterId");
+            text.append(" and r.id > :afterId");
         }
-        TypedQuery<T> query = em.createQuery(select.formatted(where), type)
+        TypedQuery<T> query = em.createQuery(count ? text.toString()
+                : Rows.pageOfIds("r, e.personId, p.userId", "UnitRoleEntity",
+                        "join EmploymentEntity e on e.id = r.employmentId join PersonEntity p on p.id = e.personId",
+                        text.append(" order by r.id").toString()), type)
                 .setParameter("realmId", realmId)
                 .setParameter("date", search.date());
         if (search.roleId() != null) {
@@ -190,15 +198,12 @@ public class JpaUnitRoleStore implements UnitRoleStore {
 
     @Override
     public List<UnitRole> searchOn(UnitRoleStore.Search search, String afterId, int first, int max) {
-        return list(searchQuery(WITH_PERSON + " order by r.id", search, afterId, Object[].class)
-                .setFirstResult(first)
-                .setMaxResults(max));
+        return list(Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max));
     }
 
     @Override
     public long countSearchOn(UnitRoleStore.Search search) {
-        return searchQuery("select count(r) from UnitRoleEntity r where r.realmId = :realmId and %s", search, null,
-                Long.class).getSingleResult();
+        return searchQuery(search, null, true, Long.class).getSingleResult();
     }
 
     @Override
