@@ -181,15 +181,19 @@ public class JpaEmploymentStore implements EmploymentStore {
 
     // Each piece is a fixed text. The values of the search go in as parameters. A read by an employer takes the realm
     // from the employer, for the reason in Rows.ofUnit. An employment has one employer, so a search by both finds none.
+    // A search by a staff number finds its employments by it. A search by the end of the contract does not page through
+    // the IDs. PostgreSQL then read the employments or the terms of every realm in the order of the employment.
     private static String searchText(EmploymentStore.Search search, String afterId, boolean count) {
+        boolean wholeRealm = !count && search.staffNumber() == null && !search.byContractEnd();
         StringBuilder text = new StringBuilder(count ? "select count(e) from EmploymentEntity e where "
-                : "select e, p.userId from EmploymentEntity e join e.person p where ")
+                : search.byContractEnd() ? "select e, p.userId from EmploymentEntity e join e.person p where "
+                : "select e.id as id from EmploymentEntity e where ")
                 .append(search.employerId() != null
                         ? "e.employerId = :employerId and " + Rows.ofUnit("e.realmId", "employerId")
                         : search.externalEmployerId() != null
                         ? "e.externalEmployerId = :externalEmployerId and "
                                 + Rows.ofRecord("e.realmId", "RefItemEntity", "id", "externalEmployerId")
-                        : "e.realmId = :realmId");
+                        : wholeRealm ? Rows.ofPage("e.realmId") : "e.realmId = :realmId");
         if (search.employerId() != null && search.externalEmployerId() != null) {
             text.append(" and e.externalEmployerId = :externalEmployerId");
         }
@@ -213,7 +217,12 @@ public class JpaEmploymentStore implements EmploymentStore {
         if (afterId != null) {
             text.append(" and e.id > :afterId");
         }
-        return count ? text.toString() : text.append(" order by e.id").toString();
+        if (count) {
+            return text.toString();
+        }
+        text.append(" order by e.id");
+        return search.byContractEnd() ? text.append(" offset :first rows fetch first :max rows only").toString()
+                : Rows.pageOfIds("r, p.userId", "EmploymentEntity", "join r.person p", text.toString());
     }
 
     private <T> TypedQuery<T> searchQuery(EmploymentStore.Search search, String afterId, boolean count,
@@ -250,8 +259,7 @@ public class JpaEmploymentStore implements EmploymentStore {
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
     public List<Employment> search(EmploymentStore.Search search, String afterId, int first, int max) {
-        return searchQuery(search, afterId, false, Object[].class)
-                .setFirstResult(first).setMaxResults(max)
+        return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
                 .map(row -> toDomain((EmploymentEntity) row[0], (String) row[1]))
                 .toList();

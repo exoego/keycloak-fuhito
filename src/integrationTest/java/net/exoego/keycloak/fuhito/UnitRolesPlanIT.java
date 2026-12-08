@@ -41,6 +41,10 @@ class UnitRolesPlanIT {
     private static final String EMPLOYMENTS = "select e.id from fuhito_employment e where e.person_id = " + PERSON;
     private static final String OF_PERSON_ON = " e.person_id = %s and %s".formatted(PERSON, ON);
     private static final String PAGE = " offset 0 rows fetch first 100 rows only";
+    // The IDs of a page of searchOn. ListPagesPlanIT checks how the page finds the rows of its IDs.
+    private static final String SEARCH = """
+            select l.id from (select r.id from fuhito_unit_role r where r.realm_id = 'ex-new-realm' and %s
+            order by r.id offset 0 rows fetch first 1000 rows only) l order by l.id fetch first 100 rows only""";
     private static final String COUNT_OF_UNIT = """
             select count(r.id) from fuhito_unit_role r where r.realm_id = 'ex-new-realm'
             and r.org_unit_id = 'ex-new-unit-7' and""";
@@ -48,10 +52,7 @@ class UnitRolesPlanIT {
     private static final Set<String> OF_PERSON_ON_DATE = Set.of("idx_fuhito_employment_person",
             "idx_fuhito_unit_role_employment", "pk_fuhito_person");
     private static final Set<String> BY_UNIT = Set.of("idx_fuhito_unit_role_org_unit");
-    private static final Set<String> BY_UNIT_WITH_PERSON = Set.of("idx_fuhito_unit_role_org_unit",
-            "pk_fuhito_employment", "pk_fuhito_person");
-    private static final Set<String> BY_ROLE_WITH_PERSON = Set.of("idx_fuhito_unit_role_role",
-            "pk_fuhito_employment", "pk_fuhito_person");
+    private static final Set<String> BY_ROLE = Set.of("idx_fuhito_unit_role_role");
 
     // Each read with the indexes of its plan.
     private static final Map<String, Set<String>> READS = new LinkedHashMap<>();
@@ -82,17 +83,15 @@ class UnitRolesPlanIT {
         // countSearchOn of JpaUnitRoleStore.
         READS.put("select distinct x.realm_id from fuhito_unit_role x where x.org_unit_id = 'ex-new-unit-7'", BY_UNIT);
         READS.put(COUNT_OF_UNIT + " (r.valid_to is null or r.valid_to > '2026-04-01')", BY_UNIT);
-        READS.put(WITH_PERSON + " " + ON + " and r.org_unit_id = 'ex-new-unit-7' order by r.id" + PAGE,
-                BY_UNIT_WITH_PERSON);
+        READS.put(SEARCH.formatted(ON + " and r.org_unit_id = 'ex-new-unit-7'"), BY_UNIT);
         READS.put(COUNT_OF_UNIT + " " + ON, BY_UNIT);
         // searchOn with the role alone, from the start and after an ID, and searchOn and countSearchOn with the role
         // and the org unit.
-        READS.put(WITH_PERSON + " " + ON + " and r.role_id = 'ex-new-role-2' order by r.id" + PAGE,
-                BY_ROLE_WITH_PERSON);
-        READS.put(WITH_PERSON + " " + ON + " and r.role_id = 'ex-new-role-2' and r.id > 'ex-new-unit-role-3'"
-                + " order by r.id" + PAGE, BY_ROLE_WITH_PERSON);
-        READS.put(WITH_PERSON + " " + ON + " and r.role_id || '' = 'ex-new-role-2' and r.org_unit_id = 'ex-new-unit-7'"
-                + " order by r.id" + PAGE, BY_UNIT_WITH_PERSON);
+        READS.put(SEARCH.formatted(ON + " and r.role_id = 'ex-new-role-2'"), BY_ROLE);
+        READS.put(SEARCH.formatted(ON + " and r.role_id = 'ex-new-role-2' and r.id > 'ex-new-unit-role-3'"),
+                BY_ROLE);
+        READS.put(SEARCH.formatted(ON + " and r.role_id || '' = 'ex-new-role-2' and r.org_unit_id = 'ex-new-unit-7'"),
+                BY_UNIT);
         READS.put(COUNT_OF_UNIT + " " + ON + " and r.role_id || '' = 'ex-new-role-2'", BY_UNIT);
     }
 

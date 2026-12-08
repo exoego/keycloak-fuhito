@@ -197,8 +197,9 @@ public class JpaAssignmentStore implements AssignmentStore {
             Class<T> type) {
         StringBuilder text = new StringBuilder(count ? "select count(a)" : "select a")
                 .append(" from AssignmentEntity a where ")
-                .append(search.orgUnitId() == null ? "a.realmId = :realmId"
-                        : "a.orgUnitId = :orgUnitId and " + Rows.ofUnit("a.realmId", "orgUnitId"))
+                .append(search.orgUnitId() != null
+                        ? "a.orgUnitId = :orgUnitId and " + Rows.ofUnit("a.realmId", "orgUnitId")
+                        : count ? "a.realmId = :realmId" : Rows.ofPage("a.realmId"))
                 .append(" and a.").append(TreeQuery.onDate("a"));
         if (search.jobTitleId() != null) {
             text.append(" and a.jobTitleId = :jobTitleId");

@@ -275,7 +275,7 @@ class SchemaIT {
             String employer = "Index Cond: ((employer_id)::text = 'ex-new-unit-2'::text)";
             String unit = "Index Cond: (((org_unit_id)::text = 'ex-new-unit-7'::text) AND (valid_from <= ";
             assertPlanHas(statement, """
-                    explain select * from fuhito_employment e where e.employer_id = 'ex-new-unit-2'
+                    explain select e.id from fuhito_employment e where e.employer_id = 'ex-new-unit-2'
                     and %s order by e.id fetch first 100 rows only""".formatted(realmOfUnit("e", "ex-new-unit-2")),
                     employer, "Index Cond: ((id)::text = 'ex-new-unit-2'::text)");
             assertPlanHas(statement, """

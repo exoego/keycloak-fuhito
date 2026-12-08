@@ -51,9 +51,9 @@ class ExternalEmployerPlanIT {
                     .formatted(agency, ofItem(agency));
             String onDate = " and e.valid_from <= '2026-04-01' and (e.valid_to is null or e.valid_to > '2026-04-01')";
             for (String query : List.of(
-                    "select * " + byAgency + " order by e.id fetch first 100 rows only",
-                    "select * " + byAgency + onDate + " order by e.id fetch first 100 rows only",
-                    "select * " + byAgency + " and e.id > 'ex-new-dispatched-50' order by e.id"
+                    "select e.id " + byAgency + " order by e.id fetch first 100 rows only",
+                    "select e.id " + byAgency + onDate + " order by e.id fetch first 100 rows only",
+                    "select e.id " + byAgency + " and e.id > 'ex-new-dispatched-50' order by e.id"
                             + " fetch first 100 rows only",
                     "select count(e.id) " + byAgency + onDate,
                     // The count of the list with no date is also the check whether the item is in use.

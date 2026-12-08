@@ -4,6 +4,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.service.Page;
 
 /**
  * Keeps the rows of other realms out of a write or a read.
@@ -60,6 +62,45 @@ final class Rows {
         String realmOfRecord = "(select distinct realmRecord.realmId from %s realmRecord where realmRecord.%s = :%s)"
                 .formatted(entity, keyPath, keyParameter);
         return "%1$s = %2$s and %2$s = :realmId".formatted(realmPath, realmOfRecord);
+    }
+
+    /**
+     * The condition in HQL that a row is of the realm, for a page of the rows of a realm in the order of the ID. With
+     * the plain realm, PostgreSQL read the rows of every realm in that order, so a late page of a small realm read
+     * the whole table. With {@code || ''}, it takes the index on that expression and the ID, which has only the rows
+     * of the realm.
+     *
+     * @param realmPath the path of the realm of the row
+     * @return the condition
+     */
+    static String ofPage(String realmPath) {
+        return "(%s || '') = :realmId".formatted(realmPath);
+    }
+
+    /**
+     * The query in HQL of a page that also reads other tables. The page is cut from the IDs alone. Otherwise, the
+     * database would look up the rows of the other tables for every skipped row too. PostgreSQL does not know the
+     * parameter {@code max} when it makes a plan for all values. It then expected a tenth of the rows of the realm, and
+     * read whole tables to join them. So a fixed limit, the largest page, tells it how few rows come.
+     *
+     * @param select what the query reads, of the row {@code r} and of the other tables
+     * @param entity the entity of the rows
+     * @param joins the joins from {@code r} to the other tables
+     * @param ids the query of all IDs, with the name {@code id} and in the order of the ID
+     * @return the query, with the parameters that {@link #bindPage} sets
+     */
+    static String pageOfIds(String select, String entity, String joins, String ids) {
+        return """
+                select %s from (
+                    select largest.id as id from (%s offset :first rows fetch first %d rows only) largest
+                    order by largest.id fetch first :max rows only) k
+                join %s r on r.id = k.id %s order by r.id""".formatted(select, ids, Page.LARGEST_MAX, entity, joins);
+    }
+
+    // The page refuses a max above the fixed limit of pageOfIds, which would lose rows.
+    static <T> TypedQuery<T> bindPage(TypedQuery<T> query, int first, int max) {
+        Page page = new Page(first, max);
+        return query.setParameter("first", page.first()).setParameter("max", page.max());
     }
 
     // The services find a row through its realm before they change it, so a miss here is a bug.
