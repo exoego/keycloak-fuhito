@@ -1509,4 +1509,10 @@
             CREATE INDEX IDX_FUHITO_UNIT_ROLE_TO ON FUHITO_UNIT_ROLE (REALM_ID, VALID_TO) WHERE VALID_TO IS NOT NULL
         </sql>
     </changeSet>
+
+    <!-- A search of people by a text reads the names of the realm. Without this index, it read the names of every
+         realm. It is on REALM_ID || '' for the reason in 0.1.0-export-page-indexes. -->
+    <changeSet id="0.1.0-person-name-realm-index" author="keycloak-fuhito" dbms="postgresql">
+        <sql>CREATE INDEX IDX_FUHITO_PERSON_NAME_REALM ON FUHITO_PERSON_NAME ((REALM_ID || ''), PERSON_ID)</sql>
+    </changeSet>
 </databaseChangeLog>

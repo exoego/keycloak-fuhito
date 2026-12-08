@@ -93,8 +93,13 @@ public class JpaPersonStore implements PersonStore {
 
     private <T> TypedQuery<T> searchQuery(String userId, String text, String staffNumber, String afterId,
             boolean count, Class<T> type) {
+        // A text alone can match few people or none. With the plain realm, PostgreSQL then read the people of every
+        // realm in the order of the ID. With "|| ''", it takes IDX_FUHITO_PERSON_EXPORT, which has only the realm. A
+        // search by a user or a staff number finds its people by these.
+        boolean textAlone = text != null && userId == null && staffNumber == null;
         StringBuilder query = new StringBuilder(count ? "select count(p)" : "select p")
-                .append(" from PersonEntity p where p.realmId = :realmId");
+                .append(" from PersonEntity p where ").append(textAlone ? "(p.realmId || '')" : "p.realmId")
+                .append(" = :realmId");
         if (userId != null) {
             query.append(" and p.userId = :userId");
         }
@@ -105,12 +110,14 @@ public class JpaPersonStore implements PersonStore {
             // A person with a Keycloak user often has no name of its own, and takes the name of the user.
             // The username and the email stay out. No read of a person has them, and a count would tell them
             // one letter at a time to a caller that Keycloak does not let view users.
+            // The realm of the names lets PostgreSQL take IDX_FUHITO_PERSON_NAME_REALM. Without it, a search read the
+            // names of every realm. With "exists" in place of "in", PostgreSQL took the count for so costly that it
+            // compiled it, which took 100 ms in a realm of any size.
             query.append("""
-                     and (exists (select 1 from PersonNameEntity n where n.personId = p.id
+                     and (p.id in (select n.personId from PersonNameEntity n where (n.realmId || '') = :realmId
                     and (lower(n.name) like :text escape '!' or lower(n.phoneticName) like :text escape '!'))
-                    or exists (select 1 from UserEntity u
-                    where u.id = p.userId and u.realmId = :realmId and (lower(u.firstName) like :text escape '!'
-                    or lower(u.lastName) like :text escape '!')))""");
+                    or p.userId in (select u.id from UserEntity u where u.realmId = :realmId
+                    and (lower(u.firstName) like :text escape '!' or lower(u.lastName) like :text escape '!')))""");
         }
         if (staffNumber != null) {
             query.append("""
