@@ -93,8 +93,13 @@ public class JpaPersonStore implements PersonStore {
 
     private <T> TypedQuery<T> searchQuery(String userId, String text, String staffNumber, String afterId,
             boolean count, Class<T> type) {
+        // A text alone can match few people or none. With the plain realm, PostgreSQL then read the people of every
+        // realm in the order of the ID. With "|| ''", it takes IDX_FUHITO_PERSON_EXPORT, which has only the realm. A
+        // search by a user or a staff number finds its people by these.
+        boolean textAlone = text != null && userId == null && staffNumber == null;
         StringBuilder query = new StringBuilder(count ? "select count(p)" : "select p")
-                .append(" from PersonEntity p where p.realmId = :realmId");
+                .append(" from PersonEntity p where ").append(textAlone ? "(p.realmId || '')" : "p.realmId")
+                .append(" = :realmId");
         if (userId != null) {
             query.append(" and p.userId = :userId");
         }

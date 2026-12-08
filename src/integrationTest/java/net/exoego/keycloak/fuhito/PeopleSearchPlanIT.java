@@ -16,14 +16,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PeopleSearchPlanIT {
 
     private static final String BY_TEXT = """
-             from fuhito_person p where p.realm_id = 'ex-old-realm' and (exists (select 1 from fuhito_person_name n
-            where (n.realm_id || '') = 'ex-old-realm' and n.person_id = p.id and (lower(n.name) like '%zzz%' escape '!'
-            or lower(n.phonetic_name) like '%zzz%' escape '!')) or exists (select 1 from user_entity u
+             from fuhito_person p where (p.realm_id || '') = 'ex-old-realm' and (exists (select 1
+            from fuhito_person_name n where (n.realm_id || '') = 'ex-old-realm' and n.person_id = p.id
+            and (lower(n.name) like '%zzz%' escape '!' or lower(n.phonetic_name) like '%zzz%' escape '!'))
+            or exists (select 1 from user_entity u
             where u.id = p.user_id and u.realm_id = 'ex-old-realm' and (lower(u.first_name) like '%zzz%' escape '!'
             or lower(u.last_name) like '%zzz%' escape '!')))""";
 
     @Test
-    void aSearchInASmallRealmDoesNotReadTheNamesOfALargeOne() throws Exception {
+    void aSearchInASmallRealmDoesNotReadThePeopleOfALargeOne() throws Exception {
         try (Connection connection = KeycloakEnvironment.connection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
@@ -37,6 +38,7 @@ class PeopleSearchPlanIT {
                     "explain select p.*" + BY_TEXT + " order by p.id fetch first 100 rows only",
                     "explain select count(p.id)" + BY_TEXT)) {
                 String plan = plan(statement, explain);
+                assertTrue(plan.contains("idx_fuhito_person_export"), plan);
                 assertTrue(plan.contains("idx_fuhito_person_name_realm"), plan);
                 assertFalse(plan.contains("Seq Scan on fuhito_person_name"), plan);
             }
