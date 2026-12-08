@@ -1489,4 +1489,24 @@
         <addUniqueConstraint tableName="FUHITO_REMOVED_ID" columnNames="REALM_ID, HASH"
                              constraintName="UK_FUHITO_REMOVED_ID_HASH"/>
     </changeSet>
+
+    <!-- The read of what takes effect on a date finds the rows by the realm and the date. Without these indexes, it
+         read the versions of the realm for every date, and the links and the unit roles of every realm. No other read
+         names an end with no open end, so no other read can take an index of VALID_TO. Many reads name a start, so
+         the indexes of VALID_FROM are on REALM_ID || '' for the reason in 0.1.0-export-page-indexes. -->
+    <changeSet id="0.1.0-effective-change-indexes" author="keycloak-fuhito" dbms="postgresql">
+        <sql>
+            CREATE INDEX IDX_FUHITO_ORG_UNIT_VERSION_TO ON FUHITO_ORG_UNIT_VERSION (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
+        <sql>CREATE INDEX IDX_FUHITO_ORG_UNIT_LINK_FROM ON FUHITO_ORG_UNIT_LINK ((REALM_ID || ''), VALID_FROM)</sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_ORG_UNIT_LINK_TO ON FUHITO_ORG_UNIT_LINK (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
+        <sql>CREATE INDEX IDX_FUHITO_UNIT_ROLE_FROM ON FUHITO_UNIT_ROLE ((REALM_ID || ''), VALID_FROM)</sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_UNIT_ROLE_TO ON FUHITO_UNIT_ROLE (REALM_ID, VALID_TO) WHERE VALID_TO IS NOT NULL
+        </sql>
+    </changeSet>
 </databaseChangeLog>
