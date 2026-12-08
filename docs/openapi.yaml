@@ -2554,7 +2554,8 @@ components:
           type: boolean
           description: "True when this request emptied the name of the linked Keycloak\
             \ user. False when the request did not ask for it, or the person has no\
-            \ linked user."
+            \ linked user. When it is false and `userId` is there, responses show\
+            \ the name that Keycloak still has, if any."
     Member:
       required:
       - assignmentId
@@ -9383,12 +9384,13 @@ paths:
     post:
       summary: Masks the personal data of a person who left. What it clears does not
         come back.
-      description: "It clears the names, the staff number, the numbers of qualifications,\
-        \ the external IDs, and the free attributes. Every record keeps its ID, its\
-        \ org unit, its job title, its occupation, and its dates. The entries of the\
-        \ change log stay as they are. Afterwards a write that gives the person or\
-        \ a record of the person one of the cleared values fails with 409 and `person.masked`,\
-        \ until `DELETE /people/{id}/mask` takes the mask away."
+      description: "It clears the names, the staff number, the leave reasons, the\
+        \ end reasons, the numbers of qualifications, the external IDs, and the free\
+        \ attributes. Every record keeps its ID, its org unit, its job title, its\
+        \ occupation, and its dates. The entries of the change log stay as they are.\
+        \ Afterwards a write that gives the person or a record of the person one of\
+        \ the cleared values fails with 409 and `person.masked`, until `DELETE /people/{id}/mask`\
+        \ takes the mask away."
       operationId: maskPerson
       tags:
       - people
@@ -11225,12 +11227,13 @@ paths:
     post:
       summary: Masks the personal data of a user who left. What it clears does not
         come back.
-      description: "It clears the staff number, the numbers of qualifications, the\
-        \ external IDs, and the free attributes. Every record keeps its ID, its org\
-        \ unit, its job title, its occupation, and its dates. The entries of the change\
-        \ log stay as they are. Afterwards a write that gives the person or a record\
-        \ of the person one of the cleared values fails with 409 and `person.masked`,\
-        \ until `DELETE /users/{userId}/mask` takes the mask away."
+      description: "It clears the names, the staff number, the leave reasons, the\
+        \ end reasons, the numbers of qualifications, the external IDs, and the free\
+        \ attributes. Every record keeps its ID, its org unit, its job title, its\
+        \ occupation, and its dates. The entries of the change log stay as they are.\
+        \ Afterwards a write that gives the person or a record of the person one of\
+        \ the cleared values fails with 409 and `person.masked`, until `DELETE /users/{userId}/mask`\
+        \ takes the mask away."
       operationId: maskUser
       tags:
       - users

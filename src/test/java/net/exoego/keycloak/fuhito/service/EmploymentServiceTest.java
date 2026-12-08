@@ -1030,8 +1030,9 @@ class EmploymentServiceTest {
     }
 
     @Test
-    void aMaskedPersonTakesNoStaffNumberNoLeaveReasonNoAttributeAndNoIdOfAnEmployment() {
+    void aMaskedPersonTakesNoStaffNumberNoReasonNoAttributeAndNoIdOfAnEmployment() {
         item(RefKind.LEAVE_REASON, "sick", true);
+        item(RefKind.END_REASON, "resignation", true);
         String old = service.start(new NewEmployment("alice", "2020-04-01", null, null, null, null, null, null,
                 null, null, null, null, null, "company-y")).employment().id();
         EmploymentService guarding = service.checking(new MaskedOnly("alice").guards());
@@ -1051,6 +1052,11 @@ class EmploymentServiceTest {
                 new TermsChange("2021-04-01", null, null, null, null, Map.of("desk", "3F")))));
         assertEquals("alice staffNumber", MaskedOnly.refused(() -> guarding.transfer(old,
                 new TransferRequest("company-x", "2027-04-01", "X-1", null))));
+        assertEquals("alice endReason", MaskedOnly.refused(() -> guarding.transfer(old,
+                new TransferRequest("company-x", "2027-04-01", null, "resignation"))));
+        assertEquals("alice endReason", MaskedOnly.refused(() -> guarding.transferAll(new TransferAllRequest(
+                "company-y", "company-x", "2027-04-01", "resignation", false, null))));
+        assertEquals("alice endReason", MaskedOnly.refused(() -> guarding.end(old, "2027-04-01", "resignation")));
 
         // A write that gives none of them passes, and so does a write of another person.
         guarding.changeTerms(old, status("2021-04-01", "ON_LEAVE"));

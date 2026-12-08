@@ -420,10 +420,11 @@ public class PeopleResource {
     @Operation(
             operationId = "maskPerson",
             summary = "Masks the personal data of a person who left. What it clears does not come back.",
-            description = "It clears the names, the staff number, the numbers of qualifications, the external IDs, "
-                    + "and the free attributes. Every record keeps its ID, its org unit, its job title, its "
-                    + "occupation, and its dates. The entries of the change log stay as they are. Afterwards a write "
-                    + "that gives the person or a record of the person one of the cleared values fails with 409 and "
+            description = "It clears the names, the staff number, the leave reasons, the end reasons, the numbers of "
+                    + "qualifications, the external IDs, and the free attributes. Every record keeps its ID, its org "
+                    + "unit, its job title, its occupation, and its dates. The entries of the change log stay as they "
+                    + "are. Afterwards a write that gives the person or a record of the person one of the cleared "
+                    + "values fails with 409 and "
                     + "`person.masked`, until `DELETE /people/{id}/mask` takes the mask away.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The person and the time of the masking.")
