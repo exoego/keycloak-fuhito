@@ -1,7 +1,7 @@
 # The image that scripts/redocly.sh runs. It holds Redocly CLI and nothing else.
 # The build has the network and no project file. The check runs from this image with no network.
 
-FROM node:26-slim@sha256:0c6375bcc1ee170c22bd04e11b7c1ff9afc3bb16a865a2629308ceb4b72380ff
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 # renovate: datasource=npm depName=@redocly/cli
 ARG REDOCLY_VERSION=2.86.0
 RUN npm install --prefix /opt/redocly --ignore-scripts --no-audit --no-fund --loglevel=error \
