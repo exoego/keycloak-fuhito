@@ -155,6 +155,21 @@ Measured with 50,001 org units and 500,000 people.
 
 With the cursor, a late page of the members costs as much as the first page. It does not get cheaper than that, because every page still walks the tree below the org unit.
 
+## The search of people by a text
+
+`GET /people?q=` finds a text anywhere in a name, so it reads the names of every person of the realm. Before, it read the names of every realm.
+Now the search also names the realm of the names, and `IDX_FUHITO_PERSON_NAME_REALM` finds them.
+Measured on 2026-12-08 with the eleven realms of "After the indexes on the realm and the dates" above. The people of the realm of 50,000 have Keycloak users, whose names the search reads too. Each number is the median of eight requests after eight others, in ms.
+
+| Read | 1,000 people, before | After | 20,000 people, before | After | 50,000 people, before | After |
+|---|---|---|---|---|---|---|
+| A text that no name has | 39 | 3 | 55 | 22 | 69 | 42 |
+| A text that one name has | 41 | 4 | 59 | 24 | 74 | 46 |
+| A text that every name has, first 100 | 68 | 5 | 70 | 13 | 66 | 18 |
+| The count of a text that no name has | 59 | 10 | 60 | 15 | 78 | 43 |
+
+The search of org units, `GET /org-units?q=`, does not name the realm of the names. It reads them by the versions of the realm, or reads the whole table when PostgreSQL takes that for cheaper. With the realm of the names, the search in a new realm of 5,001 org units took 60 seconds in place of 31 ms while the statistics were old. PostgreSQL took the realm for empty and compared every version with every name.
+
 ## The filter by work location and cost center
 
 `GET /org-units/{id}/members` takes `workLocation` and `costCenter`. The value that applies to a member is the one of the assignment, else of its org unit, else of the nearest unit above in the default hierarchy.
