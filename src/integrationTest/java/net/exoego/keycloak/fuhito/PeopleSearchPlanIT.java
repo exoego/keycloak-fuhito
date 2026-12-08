@@ -16,12 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PeopleSearchPlanIT {
 
     private static final String BY_TEXT = """
-             from fuhito_person p where (p.realm_id || '') = 'ex-old-realm' and (exists (select 1
-            from fuhito_person_name n where (n.realm_id || '') = 'ex-old-realm' and n.person_id = p.id
+             from fuhito_person p where (p.realm_id || '') = 'ex-old-realm' and (p.id in (select n.person_id
+            from fuhito_person_name n where (n.realm_id || '') = 'ex-old-realm'
             and (lower(n.name) like '%zzz%' escape '!' or lower(n.phonetic_name) like '%zzz%' escape '!'))
-            or exists (select 1 from user_entity u
-            where u.id = p.user_id and u.realm_id = 'ex-old-realm' and (lower(u.first_name) like '%zzz%' escape '!'
-            or lower(u.last_name) like '%zzz%' escape '!')))""";
+            or p.user_id in (select u.id from user_entity u where u.realm_id = 'ex-old-realm'
+            and (lower(u.first_name) like '%zzz%' escape '!' or lower(u.last_name) like '%zzz%' escape '!')))""";
 
     @Test
     void aSearchInASmallRealmDoesNotReadThePeopleOfALargeOne() throws Exception {

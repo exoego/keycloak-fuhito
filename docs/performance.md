@@ -157,16 +157,20 @@ With the cursor, a late page of the members costs as much as the first page. It 
 
 ## The search of people by a text
 
-`GET /people?q=` finds a text anywhere in a name, so it reads the names of every person of the realm. Before, it read the names of every realm.
-Now the search also names the realm of the names, and `IDX_FUHITO_PERSON_NAME_REALM` finds them.
-Measured on 2026-12-08 with the eleven realms of "After the indexes on the realm and the dates" above. The people of the realm of 50,000 have Keycloak users, whose names the search reads too. Each number is the median of eight requests after eight others, in ms.
+`GET /people?q=` finds a text anywhere in a name, so it reads the names of every person of the realm. Before, it read the names of every realm, and a search with few matches also read the people of every realm.
+Measured on 2026-12-08 on top of commit `03b16103`, with the eleven realms of "After the indexes on the realm and the dates" above and one more of 500,000 people. The people of the realm of 50,000 have Keycloak users, whose names the search reads too. Each number is the median of eight requests after eight others. Each cell has the ms before and after.
 
-| Read | 1,000 people, before | After | 20,000 people, before | After | 50,000 people, before | After |
-|---|---|---|---|---|---|---|
-| A text that no name has | 39 | 3 | 55 | 22 | 69 | 42 |
-| A text that one name has | 41 | 4 | 59 | 24 | 74 | 46 |
-| A text that every name has, first 100 | 68 | 5 | 70 | 13 | 66 | 18 |
-| The count of a text that no name has | 59 | 10 | 60 | 15 | 78 | 43 |
+| Read | 1,000 people | 20,000 people | 50,000 people | 500,000 people |
+|---|---|---|---|---|
+| A text that no name has | 5, 4 | 165, 7 | 181, 29 | 169, 136 |
+| A text that one name has | 5, 4 | 176, 9 | 188, 31 | 186, 150 |
+| A text that every name has, first 100 | 7, 4 | 256, 10 | 253, 17 | 219, 161 |
+| The count of a text that no name has | 244, 3 | 245, 7 | 267, 28 | 268, 123 |
+| The count of a text that every name has | 319, 3 | 321, 10 | 329, 23 | 408, 258 |
+
+- The names are found by `IDX_FUHITO_PERSON_NAME_REALM`, and the people by `IDX_FUHITO_PERSON_EXPORT`. Both are on `REALM_ID || ''`.
+- The search finds the matching names with `in`, not with `exists`. With `exists`, PostgreSQL expected a cost for the count that is far too high, and compiled the statement with JIT. That took 100 ms of the 106 ms of the count in the realm of 1,000 people.
+- A longer text is not faster. A text of one letter that no name has takes as long as one of three letters.
 
 The search of org units, `GET /org-units?q=`, does not name the realm of the names. It reads them by the versions of the realm, or reads the whole table when PostgreSQL takes that for cheaper. With the realm of the names, the search in a new realm of 5,001 org units took 60 seconds in place of 31 ms while the statistics were old. PostgreSQL took the realm for empty and compared every version with every name.
 

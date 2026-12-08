@@ -111,14 +111,13 @@ public class JpaPersonStore implements PersonStore {
             // The username and the email stay out. No read of a person has them, and a count would tell them
             // one letter at a time to a caller that Keycloak does not let view users.
             // The realm of the names lets PostgreSQL take IDX_FUHITO_PERSON_NAME_REALM. Without it, a search read the
-            // names of every realm.
+            // names of every realm. With "exists" in place of "in", PostgreSQL took the count for so costly that it
+            // compiled it, which took 100 ms in a realm of any size.
             query.append("""
-                     and (exists (select 1 from PersonNameEntity n where (n.realmId || '') = :realmId
-                    and n.personId = p.id and (lower(n.name) like :text escape '!'
-                    or lower(n.phoneticName) like :text escape '!'))
-                    or exists (select 1 from UserEntity u
-                    where u.id = p.userId and u.realmId = :realmId and (lower(u.firstName) like :text escape '!'
-                    or lower(u.lastName) like :text escape '!')))""");
+                     and (p.id in (select n.personId from PersonNameEntity n where (n.realmId || '') = :realmId
+                    and (lower(n.name) like :text escape '!' or lower(n.phoneticName) like :text escape '!'))
+                    or p.userId in (select u.id from UserEntity u where u.realmId = :realmId
+                    and (lower(u.firstName) like :text escape '!' or lower(u.lastName) like :text escape '!')))""");
         }
         if (staffNumber != null) {
             query.append("""
