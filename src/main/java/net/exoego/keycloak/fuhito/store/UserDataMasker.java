@@ -17,9 +17,9 @@ public interface UserDataMasker {
     Optional<Instant> maskedAt(String personId);
 
     /**
-     * Clears the staff number, the numbers of qualifications, the external IDs, and the free attributes of the
-     * employments, assignments, and qualifications of a person. Every ID, the org units, the job titles, the
-     * occupations, and the dates stay.
+     * Clears the names of a person, and the staff numbers, the leave reasons, the end reasons, the numbers of
+     * qualifications, the external IDs, and the free attributes of the person and of its records. Every ID, the org
+     * units, the job titles, the occupations, and the dates stay.
      *
      * @param personId the ID of the person
      * @param now the time to record as the time of the masking

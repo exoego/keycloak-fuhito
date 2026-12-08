@@ -53,6 +53,7 @@ public class JpaUserDataMasker implements UserDataMasker {
         for (EmploymentEntity employment : employments) {
             employmentIds.add(employment.id);
             employment.staffNumber = null;
+            employment.endReasonId = null;
             employment.countUp();
         }
         List<String> assignmentIds = new ArrayList<>();

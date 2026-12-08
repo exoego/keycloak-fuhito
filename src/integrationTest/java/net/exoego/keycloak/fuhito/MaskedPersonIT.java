@@ -134,6 +134,9 @@ class MaskedPersonIT {
                 terms + ", \"leaveReason\": \"sick-leave\"}"));
         refused("attributes", api.putWithVersion("/employments/" + employment + "/terms",
                 terms + ", \"attributes\": {\"理由\": \"育休\"}}"));
+        String end = "{\"validTo\": \"2024-04-01\"";
+        refused("endReason", api.putWithVersion("/employments/" + employment + "/end",
+                end + ", \"endReason\": \"dismissal\"}"));
         String details = "{\"validFrom\": \"2020-04-01\", \"jobTitle\": \"chief\", \"occupation\": \"nurse\", "
                 + "\"primary\": true";
         refused("attributes", api.putWithVersion("/assignments/" + assignment + "/details",
@@ -149,12 +152,14 @@ class MaskedPersonIT {
 
         // A write that gives none of them passes, also the start of a new employment.
         assertEquals(200, api.putWithVersion("/employments/" + employment + "/terms", terms + "}").statusCode());
+        assertEquals(200, api.putWithVersion("/employments/" + employment + "/end", end + "}").statusCode());
         assertEquals(200, api.putWithVersion("/assignments/" + assignment + "/details", details + "}").statusCode());
         assertEquals(200, api.put("/qualifications/" + qualification,
                 read("/qualifications/" + qualification).toString()).statusCode());
         JsonNode history = Api.json(api.get("/people/" + person + "/history"));
         assertTrue(history.has("maskedAt"));
         assertFalse(history.toString().contains("staffNumber"), history.toString());
+        assertFalse(history.toString().contains("endReason"), history.toString());
     }
 
     @Test
@@ -204,6 +209,22 @@ class MaskedPersonIT {
                 + row(otherPerson, "佐藤 花子") + "], \"externalIds\": [" + String.join(", ", others) + "]}");
         assertEquals(200, passed.statusCode(), passed.body());
         assertEquals(others.size(), Api.json(passed).get("counts").get("externalIds").get("created").asInt());
+    }
+
+    @Test
+    void anImportGivesAnEmploymentOfAMaskedPersonNoEndReason() throws Exception {
+        String row = "{\"effectiveDate\": \"2030-04-01\", \"source\": \"hr\", \"employments\": [{\"id\": \"%s\", "
+                + "\"endReason\": \"dismissal\"}]}";
+
+        HttpResponse<String> response = api.post("/imports", row.formatted(RECORDS.get(0)[1]));
+
+        assertEquals(400, response.statusCode(), response.body());
+        JsonNode errors = Api.json(response).get("errors");
+        assertEquals(1, errors.size(), response.body());
+        assertEquals("person.masked", errors.get(0).get("error").asText(), response.body());
+        assertEquals(person, errors.get(0).get("params").get("id").asText(), response.body());
+        assertEquals("endReason", errors.get(0).get("params").get("field").asText(), response.body());
+        assertEquals(200, api.post("/imports", row.formatted(OTHER_RECORDS.get(0)[1])).statusCode());
     }
 
     @Test

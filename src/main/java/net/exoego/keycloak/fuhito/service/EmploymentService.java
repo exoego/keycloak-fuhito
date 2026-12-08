@@ -461,8 +461,9 @@ public class EmploymentService {
      * @param validTo the first date on which the employment no longer holds, as {@code YYYY-MM-DD}
      * @param endReason the code of the end reason, or null
      * @return the employment with all its terms, and the records of it that the end changed
-     * @throws FuhitoException when the date is not after the start of the employment, a value is bad, or the
-     *         employment would hold on the start of an employment that continues it
+     * @throws FuhitoException when the date is not after the start of the employment, a value is bad, the employment
+     *         would hold on the start of an employment that continues it, or the request gives a masked person a
+     *         reason
      */
     public Ended end(String id, String validTo, String endReason) {
         return end(id, validTo, endReason, true);
@@ -485,6 +486,7 @@ public class EmploymentService {
             throw FuhitoException.notFound("employment.not_valid_on", Map.of("id", id, "date", validTo));
         }
         RefItem reason = usableItem(RefKind.END_REASON, endReason, employment.endReasonId());
+        guards.masked().requireNone(employment.personId(), "endReason", reason);
         if (checkNext) {
             requireEndsByNext(employment, to);
         }
@@ -671,8 +673,11 @@ public class EmploymentService {
         List<String> ids = moves.stream().map(move -> move.employment().id()).toList();
         Holding holding = holding(ids, date);
         List<String> staffNumbers = check(moves, employer, date, holding, endReason, reason);
-        moves.forEach(move -> guards.masked().requireNone(move.employment().personId(), "staffNumber",
-                move.staffNumber()));
+        String reasonId = reason.map(RefItem::id).orElse(null);
+        moves.forEach(move -> {
+            guards.masked().requireNone(move.employment().personId(), "staffNumber", move.staffNumber());
+            guards.masked().requireNone(move.employment().personId(), "endReason", reasonId);
+        });
         // Each old assignment becomes one new assignment, with every period from the date on.
         Map<String, String> newAssignmentIds = new HashMap<>();
         holding.rows().values().stream()
@@ -696,7 +701,6 @@ public class EmploymentService {
         copies.forEach(copy -> copy.gone().forEach((kind, copyIds) ->
                 gone.computeIfAbsent(kind, any -> new HashMap<>()).putAll(copyIds)));
         externalIds.moveAll(gone);
-        String reasonId = reason.map(RefItem::id).orElse(null);
         EndedOnStartChanges endings = new EndedOnStartChanges(assignments);
         Map<String, CutRecords> ended = writeEnd(olds, date, any -> reasonId, rows, endings);
         store.insertAll(copies.stream().map(Copy::started).toList());

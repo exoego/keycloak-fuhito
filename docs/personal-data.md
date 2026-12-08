@@ -15,7 +15,9 @@ Which way a law requires depends on the law, the country, and the reason for kee
 | The number of a license or certificate | Qualifications |
 | The ID in another system | The IDs that systems have for people, employments, assignments, qualifications, reporting lines, and roles over org units |
 | Why the person was on leave | Employment terms |
+| Why an employment ended | Employments |
 | Free values that the realm defines | The attributes of people, employment terms, assignments, and qualifications |
+| Text that can name the person | The title, the note, and the external reference of change orders |
 | Where and when the person worked, with job title and occupation | Employments, assignments, reporting lines, and roles over org units |
 
 The change log keeps who wrote, when, and the IDs of what was written. It keeps no other data about a person.
@@ -32,7 +34,7 @@ A person with no Keycloak user has the name only in the person record.
 | Records and their IDs | Stay | Stay | Gone |
 | Org units, job titles, occupations, dates | Stay | Stay | Gone |
 | The names in the person record | Stay | Cleared | Gone, with the person record |
-| Staff number, license numbers, the IDs in other systems, leave reasons, free attributes | Stay | Cleared | Gone |
+| Staff number, license numbers, the IDs in other systems, leave reasons, end reasons, free attributes | Stay | Cleared | Gone |
 | A later write that gives a person one of its IDs in other systems | Passes | Fails until the ID is allowed again | Fails until the ID is allowed again |
 | A later write that names its Keycloak user | Finds the person | Finds the masked person | Fails until the user is allowed again |
 | The entries of the change log, which hold only IDs | Stay | Stay | Stay |
@@ -58,6 +60,7 @@ Masking removes what identifies the person directly, and keeps the structure of 
 - A user from a read-only user store cannot be changed. The mask then fails with `person.keycloak_name_read_only` and writes nothing. Mask without the parameter, and remove the name in the store that owns the user.
 - Keycloak may ask a user with no name to fill the profile at the next login.
 - A leave reason such as sick leave tells of the health of the person. So the mask clears it, and keeps the status.
+- An end reason such as a dismissal tells as much. So the mask clears it, and keeps the end date. A count of the people who left by reason needs the reasons, so take it before the mask.
 - The history of the person has `maskedAt` afterwards.
 - The change log records who masked which person ID.
 - Masking again keeps the first time.
@@ -72,6 +75,7 @@ So a write that gives a masked person a value that a mask clears fails with 409 
 | The names and the attributes of the person | `names`, `attributes` | `PUT /people/{id}` |
 | The staff number | `staffNumber` | A new employment, `POST /staff`, a transfer to another employer |
 | The leave reason and the attributes of the terms | `leaveReason`, `attributes` | A new employment, `PUT /employments/{id}/terms`, `POST /employments/{id}/leave` |
+| The end reason | `endReason` | `PUT /employments/{id}/end`, a transfer to another employer |
 | The attributes of an assignment | `attributes` | A new assignment, `PUT /assignments/{id}/details` |
 | The number and the attributes of a qualification | `number`, `attributes` | A new qualification, `PUT /qualifications/{id}` |
 | An ID that another system has for the person or for a record of the person | `externalId` | Every write that gives one, and `PUT /external-ids` |
@@ -80,6 +84,7 @@ So a write that gives a masked person a value that a mask clears fails with 409 
 - A row of an import that gives such a value gets the same error, and the import writes nothing. See [import.md](import.md).
 - Every other write passes. A date, an org unit, a job title, a grade, and a status can still be corrected, and a record can be removed.
 - A new employment with no staff number passes too. So a `POST /staff` with no staff number works, and the sync from user attributes starts the employment of a user who comes back without the staff number. The person stays masked.
+- A transfer of all people of an employer with an end reason fails when one of them is masked, and moves nobody. Take the mask of that person away first.
 
 #### Taking the mask away
 
@@ -98,6 +103,7 @@ Erasing removes the person record, and every row about the person.
 The change log keeps its entries about the person, because they hold only IDs. It gets one more entry that says who erased the data of which person ID.
 The realm also keeps the person ID and the time of the erase. A restore uses them to erase the person again.
 Apart from them, it keeps only a hash of each ID that a system has for the person and a hash of the ID of its Keycloak user, as "The IDs that a mask or an erase removed" explains below.
+Change orders stay as they are. See "Change orders" below.
 An erase needs the role `fuhito-erase`. The role `fuhito-manage` is not enough, because nothing brings erased data back. A mask needs only `fuhito-manage`, because a restore of an export from before the mask brings the data back.
 
 ### The IDs that a mask or an erase removed
@@ -134,6 +140,13 @@ An export of the realm has the data of people as it is stored. An export taken b
 A system that follows the change log may hold copies of the cleared or removed data.
 The mask entry and the erase entry tell it which person ID to clean up. See [history.md](history.md).
 
+### Change orders
+
+A change order is a record of an instruction and not of one person. So neither a mask nor an erase changes it.
+
+- The title, the note, and the external reference are free text, and they can name the person. Correct them with `PUT /change-orders/{id}`, also when the change order is in use.
+- `approverUserId`, `requesterUserId`, and `announcedByUserId` keep the ID of a user who was masked or erased. The approver and the requester of a change order in use do not change. See "What a change order says" in [history.md](history.md).
+
 ### Other copies
 
 - Keycloak keeps admin events with the representation of each write when the realm asks for it. A mask and an erase do not change them. Use the settings of admin events in Keycloak to limit what they keep and for how long.
@@ -146,6 +159,7 @@ Masking is not always enough to make data anonymous. Check these points before r
 - **A small org unit can identify a person by structure alone.** "The head of ward 3 from 2020 to 2024" is one person, with or without a staff number.
 - **The user ID stays.** An application that stores the same ID next to a name can still tell who it was. Masking in the extension does not reach that application.
 - **A user ID from a user federation can hold a username.** The ID of a user that Keycloak made itself is random. The ID of a federated user has the form `f:{provider}:{external id}`.
+- **Change orders are not masked.** Their text can name the person, as "Change orders" above explains.
 - **Names of org units and reference items are not masked.** A unit that is named after a person keeps that name.
 - **Qualifications keep their kind and their dates.** A rare kind of qualification can point to one person.
 

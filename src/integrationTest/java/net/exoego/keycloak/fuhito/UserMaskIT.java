@@ -26,6 +26,8 @@ class UserMaskIT {
                 + "\"externalId\": \"HR-" + staffNumber + "\", \"source\": \"hr\"}")).get("id").asText();
         assertEquals(200, api.putWithVersion("/employments/" + employment + "/terms", "{\"validFrom\": \"2022-04-01\", "
                 + "\"employmentType\": \"full-time\", \"status\": \"ON_LEAVE\", \"leaveReason\": \"sick-leave\", \"attributes\": {\"理由\": \"育休\"}}").statusCode());
+        assertEquals(200, api.putWithVersion("/employments/" + employment + "/end",
+                "{\"validTo\": \"2024-04-01\", \"endReason\": \"dismissal\"}").statusCode());
         String assignment = created(api.post("/assignments", "{\"employmentId\": \"" + employment
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2020-04-01\", \"jobTitle\": \"chief\", "
                 + "\"occupation\": \"nurse\", \"primary\": true, \"attributes\": {\"内線\": \"ext-1234\"}, "
@@ -43,6 +45,7 @@ class UserMaskIT {
         realm.refItem("OCCUPATION", "nurse", "看護師");
         realm.refItem("QUALIFICATION", "license", "免許");
         realm.refItem("LEAVE_REASON", "sick-leave", "病気休職");
+        realm.refItem("END_REASON", "dismissal", "解雇");
         realm.attribute("EMPLOYMENT_TERMS", "住所", "STRING");
         realm.attribute("EMPLOYMENT_TERMS", "理由", "STRING");
         realm.attribute("ASSIGNMENT", "内線", "STRING");
@@ -60,6 +63,7 @@ class UserMaskIT {
         List<String> ids = hire(realm, left, unit, "N-001");
         List<String> otherIds = hire(realm, other, unit, "N-002");
         JsonNode otherBefore = Api.json(api.get("/users/" + other + "/history"));
+        assertEquals("dismissal", otherBefore.get("employments").get(0).get("endReason").asText());
         assertFalse(Api.json(api.get("/users/" + left + "/history")).has("maskedAt"));
         HttpResponse<String> logBefore = api.get("/change-log?max=1000");
 
@@ -93,6 +97,7 @@ class UserMaskIT {
 
         // What identifies the person is gone.
         assertFalse(employment.has("staffNumber"));
+        assertFalse(employment.has("endReason"));
         assertEquals(List.of(), Api.externalIds(employment));
         assertEquals("hr", employment.get("source").asText());
         employment.get("terms").forEach(terms -> assertEquals(0, terms.get("attributes").size()));
@@ -104,12 +109,13 @@ class UserMaskIT {
         assertEquals(0, qualification.get("attributes").size());
 
         // The change log never had the personal data. The mask leaves its entries as they are.
-        for (String secret : List.of("N-001", "N-002", "東京都", "育休", "ext-1234", "sick-leave", "ON_LEAVE")) {
+        for (String secret : List.of("N-001", "N-002", "東京都", "育休", "ext-1234", "sick-leave", "ON_LEAVE",
+                "dismissal")) {
             assertFalse(logBefore.body().contains(secret), secret);
         }
         JsonNode earlier = Api.json(logBefore);
         assertEquals(earlier, Api.json(api.get("/change-log?max=" + earlier.size())));
-        assertEquals(2, Api.json(api.get("/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + ids.get(0))).size());
+        assertEquals(3, Api.json(api.get("/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + ids.get(0))).size());
 
         // The other user is untouched.
         assertEquals(otherBefore, Api.json(api.get("/users/" + other + "/history")));
