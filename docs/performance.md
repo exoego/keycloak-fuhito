@@ -67,6 +67,20 @@ The same run then gave these numbers. The other reads did not change.
 | Effective changes of one day | 18 | 11 |
 | Effective changes of five years, first 1,000 | 234 | 46 |
 
+Later, the end of the versions of org units, and both dates of the links of org units and of the unit roles, got such an index too.
+Before, this read went through the links and the unit roles of every realm, so it grew with the other realms of the server.
+Measured on 2026-12-08 on top of commit `fc0d86e0`, with the realm of the first table, a realm of 1,000 people and 601 org units, and nine more realms of 20,000 people and 20,001 org units each. Every employment had one unit role. Each number is the median of eight requests after eight others.
+
+| Read | Realm | Before in ms | After in ms |
+|---|---|---|---|
+| Effective changes of a day with no change | 1,000 people | 38 | 3 |
+| Effective changes of a day with no change | 50,000 people | 37 | 3 |
+| Effective changes of a day on which 15,000 people moved | 50,000 people | 111 | 34 |
+| Effective changes of six years, first 100 | 50,000 people | 421 | 70 |
+| Count of the effective changes of six years | 50,000 people | 442 | 76 |
+
+The indexes of the starts are on `REALM_ID || ''`, as the ones of the export are. Many reads of links and unit roles name the realm and a start, and none of them can take these indexes while the statistics are old.
+
 ## A realm ten times as large
 
 `PEOPLE=500000 UNITS=50000 scripts/bench/run.sh` fills a realm with 50,001 org units, 500,000 people, 650,000 assignment rows, and 2,000,000 entries of the change log.

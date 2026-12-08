@@ -16,27 +16,39 @@ import net.exoego.keycloak.fuhito.store.EffectiveChangeStore;
  */
 public class JpaEffectiveChangeStore implements EffectiveChangeStore {
 
-    private record Source(String entity, String idField, Kind kind) {
+    // Only this read compares REALM_ID || '' with a start, so only it takes the indexes of the starts in the change set
+    // 0.1.0-effective-change-indexes.
+    private static final String REALM_OF_START = "(x.realmId || '')";
+
+    private record Source(String entity, String idField, Kind kind, String realmOfStart) {
+
+        Source(String entity, String idField, Kind kind) {
+            this(entity, idField, kind, "x.realmId");
+        }
 
         // A change on a date ends one row and starts the next. The union keeps one entry for both.
-        String select(String dateField) {
+        Stream<String> selects() {
+            return Stream.of(select("validFrom", realmOfStart), select("validTo", "x.realmId"));
+        }
+
+        private String select(String dateField, String realm) {
             return """
                     select x.%1$s as date, '%2$s' as kind, x.%3$s as resourceId from %4$s x
-                    where x.realmId = :realmId and x.%1$s >= :from and x.%1$s < :to
-                    """.formatted(dateField, kind.name(), idField, entity);
+                    where %5$s = :realmId and x.%1$s >= :from and x.%1$s < :to
+                    """.formatted(dateField, kind.name(), idField, entity, realm);
         }
     }
 
     private static final String CHANGES = Stream.of(
                     new Source("OrgUnitVersionEntity", "orgUnitId", Kind.ORG_UNIT),
-                    new Source("OrgUnitLinkEntity", "childId", Kind.ORG_UNIT),
+                    new Source("OrgUnitLinkEntity", "childId", Kind.ORG_UNIT, REALM_OF_START),
                     new Source("EmploymentEntity", "id", Kind.EMPLOYMENT),
                     new Source("EmploymentTermsEntity", "employmentId", Kind.EMPLOYMENT),
                     new Source("AssignmentEntity", "assignmentId", Kind.ASSIGNMENT),
                     new Source("ReportingLineEntity", "id", Kind.REPORTING_LINE),
                     new Source("QualificationEntity", "id", Kind.QUALIFICATION),
-                    new Source("UnitRoleEntity", "id", Kind.UNIT_ROLE))
-            .flatMap(source -> Stream.of(source.select("validFrom"), source.select("validTo")))
+                    new Source("UnitRoleEntity", "id", Kind.UNIT_ROLE, REALM_OF_START))
+            .flatMap(Source::selects)
             .collect(Collectors.joining("union\n"));
 
     private static final String QUERY = CHANGES + "order by date, kind, resourceId";
