@@ -4,6 +4,17 @@ This document explains how the extension plugs into Keycloak.
 The integration tests check the tables, the entities, and the admin REST API against Keycloak 26.8.
 The notes on `kc.sh` come from the Keycloak documentation.
 
+## What an operator must know
+
+Read these points before the extension holds data of real people.
+
+- **The data of people is stored as clear text.** Names, phonetic names, staff numbers, the numbers of qualifications, and free attributes are plain values in the tables of the extension. The extension encrypts nothing. So encrypt the disks and the backups of the database, and limit who can read its tables. See "What is stored about a person" in [personal-data.md](personal-data.md).
+- **The removal of a user in Keycloak does not erase the person.** The record stays, with the names and the attributes that it has. Only `DELETE /people/{id}/data` and `DELETE /users/{userId}/data` erase it. See "Three ways" in [personal-data.md](personal-data.md).
+- **Every administrator gets every role of the extension.** Each holder of `realm-admin`, and each holder of the role `admin` of the master realm, can read, write, restore, and erase from the first start on. There is no way to opt out. The extension adds its roles to these two again at each start. So an administrator who must not see the data of people needs single admin roles of Keycloak in place of `realm-admin`. Some of these also lead to the roles of the extension, see [Roles](#roles).
+- **Keep `/admin` away from the internet.** The endpoints are under `/admin/realms/{realm}/fuhito`. Users need `/realms` and `/resources` to log in, and not `/admin`. Block the path at the reverse proxy. The option `hostname-admin` of Keycloak does not block it. See "Configuring a reverse proxy" in the guides of Keycloak.
+- **Send a token with a role of the extension only to Keycloak.** A product that gets the token of a service account from another product could call the API with it until the token ends. Keycloak looks at the roles of the service account and of its client, and not at who sends the token. So use one client for the calls to the extension, and another one for the calls to other products. Give a role of the extension only to the first one.
+- **An event listener of your own must wait for the commit.** A dry run of the sync from user attributes makes the admin events of its writes, and then rolls back. Keycloak stores and logs none of them. A listener that sends an event on at once would send them, against the contract of `EventListenerProvider`.
+
 ## Unsupported Keycloak APIs
 
 The extension uses these Keycloak APIs that Keycloak does not promise to keep stable.

@@ -76,6 +76,8 @@ Set the realm attribute `fuhito.sources.{clientId}` to the names of the systems,
 A client with no such realm attribute writes for no system.
 See [docs/keycloak-integration.md](docs/keycloak-integration.md).
 
+Before a realm holds data of real people, read [What an operator must know](docs/keycloak-integration.md#what-an-operator-must-know).
+
 ## Build
 
 ```sh
