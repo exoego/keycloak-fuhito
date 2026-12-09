@@ -108,7 +108,6 @@ class ChecksTest {
     @Test
     void keepsAName() {
         assertEquals("内 科", Checks.name("name", "内 科"));
-        assertEquals("line 1\nline 2", Checks.name("name", "line 1\nline 2"));
         assertEquals(" 内科 ", Checks.name("name", " 内科 "));
     }
 

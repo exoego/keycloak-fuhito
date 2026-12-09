@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.TextChecks;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 /**
@@ -138,13 +139,14 @@ public class ExternalIdService {
      *
      * @param externalId the ID, or null for none
      * @return the same ID
-     * @throws FuhitoException when the ID is blank, too long, or has spaces around it
+     * @throws FuhitoException when the ID is blank or too long, or has a form that
+     *         {@link TextChecks#externalId(String, String)} refuses
      */
     static String value(String externalId) {
         if (externalId != null && (externalId.isBlank() || !Checks.fits(externalId, MAX_EXTERNAL_ID_LENGTH))) {
             throw FuhitoException.invalid("external_id.bad_value", Map.of("externalId", externalId));
         }
-        return Checks.unpadded("externalId", externalId);
+        return TextChecks.externalId("externalId", externalId);
     }
 
     /**

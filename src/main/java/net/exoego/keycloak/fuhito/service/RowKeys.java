@@ -5,6 +5,7 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.TextChecks;
 
 /**
  * Checks the keys by which a row of an import names stored things, before the import reads stored data by them. A
@@ -22,7 +23,7 @@ final class RowKeys {
      *
      * @param row the row
      * @throws FuhitoException when {@code source} is no code, the {@code externalId} of the row is bad, or an ID of
-     *         a system that the row names has spaces around it. The error names the field.
+     *         a system that the row names has a form that a write never stores. The error names the field.
      */
     static void require(Record row) {
         for (RecordComponent component : row.getClass().getRecordComponents()) {
@@ -33,9 +34,9 @@ final class RowKeys {
             } else if (field.equals("externalId")) {
                 ExternalIdService.value((String) value);
             } else if (field.endsWith("ExternalId")) {
-                Checks.unpadded(field, (String) value);
+                TextChecks.externalId(field, (String) value);
             } else if (field.endsWith("ExternalIds") && value != null) {
-                ((List<?>) value).forEach(item -> Checks.unpadded(field, (String) item));
+                ((List<?>) value).forEach(item -> TextChecks.externalId(field, (String) item));
             }
         }
     }

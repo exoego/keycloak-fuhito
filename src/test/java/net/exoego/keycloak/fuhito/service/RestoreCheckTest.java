@@ -281,6 +281,16 @@ class RestoreCheckTest {
     }
 
     @Test
+    void aNameAndAnExternalIdHaveTheFormOfAWrite() {
+        assertBadValue(hierarchy("project", "My\nProject"), "hierarchies", HIERARCHY, "name");
+        assertBadValue(externalId("P\u200B1"), "external-ids", EXTERNAL_ID, "externalId");
+        assertBadValue(externalId("\u30D5\u3099"), "external-ids", EXTERNAL_ID, "externalId");
+        assertBroken(person("ja", Map.of("ja", new PersonName("Ha\tnako", null))), "people", PERSON, "names.ja.name",
+                "invalid.hidden_character");
+        assertDoesNotThrow(() -> check(externalId("\u30D6")));
+    }
+
+    @Test
     void aTextHasNoSpacesAroundItAsInAWrite() {
         assertBadValue(hierarchy("project", "Project "), "hierarchies", HIERARCHY, "name");
         assertBadValue(unit(null, " Asia/Tokyo", null), "org-units", UNIT, "timeZone");

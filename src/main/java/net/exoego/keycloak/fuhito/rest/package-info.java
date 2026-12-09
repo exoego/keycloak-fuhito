@@ -36,7 +36,18 @@
                         The database cannot store NUL (U+0000) or half of a surrogate pair, such as `"\\ud800"`.
                         A text with one fails with 400 and `invalid.character`, which names the field and the code
                         point. This holds for every text of every write, also for a key in `attributes`. Other
-                        characters, such as control characters, emoji, and combining marks, are stored as sent.
+                        characters, such as emoji and combining marks, are stored as sent, apart from the next rule.
+
+                        A name, `externalId`, and the `name` of an attribute definition take no hidden character. One
+                        fails with 400 and `invalid.hidden_character`, which names the field and the code point.
+                        Hidden characters are the control characters, every line break, and the format characters of
+                        Unicode (the category Cf), such as a zero-width space. The names are the ones of the rule on
+                        white space above, with the `title` of a change order and the `number` of a qualification.
+                        They take U+200C and U+200D, because names in some scripts need them. `externalId` must also
+                        be in the Unicode form NFC, or it fails with 400 and `invalid.not_nfc`. No write changes a
+                        text to NFC.
+
+                        A name and a value can hold HTML. An application that shows them escapes them.
 
                         A body that gives one key twice in one object fails with 400 and `invalid.duplicate_key`,
                         which names the key with its path, such as `names.ja` or `orgUnits[1].names.ja`. No value
@@ -235,7 +246,9 @@
                                     In a write, an empty text, a text of only spaces, or an empty array gets
                                     `invalid.blank`. A text with white space at its start or end gets
                                     `invalid.surrounding_space`. A text with NUL or half of a surrogate pair gets
-                                    `invalid.character`. A body that gives one key twice in one object gets
+                                    `invalid.character`. A name or an external ID with a hidden character gets
+                                    `invalid.hidden_character`, and an external ID that is not in NFC gets
+                                    `invalid.not_nfc`. A body that gives one key twice in one object gets
                                     `invalid.duplicate_key`, and a body with a key that it does not have gets
                                     `invalid.unknown_key`. A value of another JSON type than its field gets
                                     `invalid.type`. A whole number outside the range of its field gets

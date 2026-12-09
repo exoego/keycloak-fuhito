@@ -145,20 +145,22 @@ public final class Checks {
     }
 
     /**
-     * Requires a name that is not blank and not too long, with no spaces around it. Length counts characters, not
-     * bytes.
+     * Requires a name that is not blank and not too long, with no spaces around it and no hidden character. Length
+     * counts characters, not bytes. A name may have the two joiners U+200C and U+200D, because names in Persian and
+     * in scripts of India need them.
      *
      * @param field the name of the field, for the error
      * @param value the name
      * @return the same name
-     * @throws FuhitoException when the name is missing, blank, too long, or has spaces around it
+     * @throws FuhitoException when the name is missing, blank, too long, has spaces around it, or has a hidden
+     *         character, as {@link TextChecks#visible(String, String)} finds it
      */
     public static String name(String field, String value) {
         required(field, value);
         if (value.isBlank() || !fits(value, MAX_NAME_LENGTH)) {
             throw FuhitoException.invalid("invalid.name", Map.of("field", field));
         }
-        return unpadded(field, value);
+        return TextChecks.visibleName(field, unpadded(field, value));
     }
 
     /**
@@ -232,16 +234,8 @@ public final class Checks {
      * @throws FuhitoException when the text has NUL or half of a surrogate pair. The error names the code point.
      */
     public static String storable(String field, String value) {
-        if (value != null) {
-            value.codePoints()
-                    .filter(c -> c == 0 || Character.getType(c) == Character.SURROGATE)
-                    .findFirst()
-                    .ifPresent(c -> {
-                        throw FuhitoException.invalid("invalid.character",
-                                Map.of("field", field, "codePoint", String.format(Locale.ROOT, "U+%04X", c)));
-                    });
-        }
-        return value;
+        return TextChecks.without(field, value, c -> c == 0 || Character.getType(c) == Character.SURROGATE,
+                "invalid.character");
     }
 
     /**
@@ -278,7 +272,7 @@ public final class Checks {
      * @param field the name of the field, for the error
      * @param value the name, or null
      * @return the same name, or null
-     * @throws FuhitoException when the name is blank, too long, or has spaces around it
+     * @throws FuhitoException when the name is bad, as {@link #name(String, String)} says
      */
     public static String optionalName(String field, String value) {
         return value == null ? null : name(field, value);

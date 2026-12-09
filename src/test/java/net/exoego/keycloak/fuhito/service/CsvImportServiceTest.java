@@ -474,12 +474,13 @@ class CsvImportServiceTest {
         assertEquals(List.of("line 4 row 2 invalid.blank", "line 6 row 4 invalid.surrounding_space",
                 "line 7 row 5 csv.too_many_cells", "line 8 row 6 invalid.blank",
                 "line 2 row 0 invalid.surrounding_space", "line 3 row 1 invalid.surrounding_space",
-                "line 5 row 3 invalid.surrounding_space", "line 9 row 7 invalid.surrounding_space"), errors(result));
+                "line 5 row 3 invalid.surrounding_space", "line 9 row 7 invalid.surrounding_space",
+                "line 11 row 8 invalid.hidden_character"), errors(result));
         assertEquals(List.of(Map.of("field", "name"), Map.of("field", "externalId"),
                 Map.of("columns", "4", "cells", "5"), Map.of("field", "externalId"), Map.of("field", "names.ja.name"),
-                Map.of("field", "names.ja.name"), Map.of("field", "timeZone"), Map.of("field", "names.ja.name")),
+                Map.of("field", "names.ja.name"), Map.of("field", "timeZone"), Map.of("field", "names.ja.name"),
+                Map.of("field", "names.ja.name", "codePoint", "U+000A")),
                 result.errors().stream().map(e -> e.error().params()).toList());
-        assertEquals("line 1\nline 2", unit("H", "2026-04-01").version().names().primary().name());
     }
 
     // The import and the cells of the primary names find a stored unit by these keys.
