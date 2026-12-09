@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.TextChecks;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 import net.exoego.keycloak.fuhito.store.AttributeValueStore;
@@ -376,14 +377,15 @@ public class AttributeDefinitionService implements AttributeRules {
      *
      * @param name the name
      * @return the same name
-     * @throws FuhitoException when the name is missing, blank, too long, or has spaces around it
+     * @throws FuhitoException when the name is missing, blank, too long, has spaces around it, or has a hidden
+     *         character
      */
     static String name(String name) {
         Checks.required("name", name);
         if (name.isBlank() || !name.strip().equals(name) || !Checks.fits(name, MAX_NAME_LENGTH)) {
             throw FuhitoException.invalid("attribute.bad_name", Map.of("name", name));
         }
-        return name;
+        return TextChecks.visible("name", name);
     }
 
     private static void requireUnpadded(String field, AttributeDefinition definition, Object value) {

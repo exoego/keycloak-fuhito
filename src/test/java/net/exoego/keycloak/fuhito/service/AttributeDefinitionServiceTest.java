@@ -153,6 +153,8 @@ class AttributeDefinitionServiceTest {
 
         assertEquals("attribute.name_taken", code(() -> service.create("ORG_UNIT", "beds", "STRING", null, null, null, null)));
         assertEquals("attribute.bad_name", code(() -> service.create("ORG_UNIT", " beds", "STRING", null, null, null, null)));
+        assertEquals("invalid.hidden_character", code(() -> service.create("ORG_UNIT", "be\nds", "STRING", null, null,
+                null, null)));
         assertEquals("attribute.bad_name", code(() -> service.create("ORG_UNIT", "x".repeat(65), "STRING", null, null,
                 null, null)));
         assertEquals("attribute.ref_kind", code(() -> service.create("ORG_UNIT", "kind", "REF_ITEM", null, null, null, null)));

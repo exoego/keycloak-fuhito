@@ -221,28 +221,29 @@ class InvalidCharacterIT {
         TestRealm realm = TestRealm.create("char-kept");
         Api api = realm.api;
         realm.attribute("ORG_UNIT", "note", "STRING");
-        // Control characters, a line separator, emoji with a skin tone, a ZWJ sequence, a flag, a variation
-        // selector, and a combining mark.
-        String text = new String(new int[] {'a', 0x01, 0x1F, 0x7F, 0x2028, 0x1F600, 0x1F44D, 0x1F3FD, 0x1F468,
-            0x200D, 0x1F469, 0x200D, 0x1F467, 0x1F1EF, 0x1F1F5, 0x2764, 0xFE0F, 0x304B, 0x3099}, 0, 19);
+        // Emoji with a skin tone, a flag, and a variation selector. A name also takes a ZWJ sequence and a combining
+        // mark, and a free text takes control characters and a line separator too.
+        String id = new String(new int[] {'a', 0x1F600, 0x1F44D, 0x1F3FD, 0x1F1EF, 0x1F1F5, 0x2764, 0xFE0F}, 0, 8);
+        String name = id + new String(new int[] {0x1F468, 0x200D, 0x1F469, 0x200D, 0x1F467, 0x304B, 0x3099}, 0, 7);
+        String text = new String(new int[] {'a', 0x01, 0x1F, 0x7F, 0x2028}, 0, 5) + name;
         ObjectNode body = JSON.createObjectNode().put("primaryLanguage", "ja").put("validFrom", "2020-04-01")
-                .put("source", "hr").put("externalId", text);
-        body.putObject("names").putObject("ja").put("name", text).put("shortName", text);
+                .put("source", "hr").put("externalId", id);
+        body.putObject("names").putObject("ja").put("name", name).put("shortName", name);
         body.putObject("attributes").put("note", text);
         HttpResponse<String> created = api.post("/org-units", JSON.writeValueAsString(body));
         HttpResponse<String> order = api.post("/change-orders", JSON.writeValueAsString(JSON.createObjectNode()
-                .put("title", text).put("note", text).put("externalReference", text)
+                .put("title", name).put("note", text).put("externalReference", text)
                 .put("effectiveDate", "2026-04-01")));
 
         ok(created);
         ok(order);
         JsonNode unit = Api.json(api.get("/org-units/" + Api.json(created).get("id").asText()
                 + "?asOf=2020-04-01"));
-        assertEquals(List.of(text, text, text, "hr=" + text), List.of(unit.get("name").asText(),
+        assertEquals(List.of(name, name, text, "hr=" + id), List.of(unit.get("name").asText(),
                 unit.get("shortName").asText(), unit.get("attributes").get("note").asText(),
                 Api.externalIds(unit).getFirst()));
         JsonNode stored = Api.json(api.get("/change-orders/" + Api.json(order).get("id").asText()));
-        assertEquals(List.of(text, text, text), List.of(stored.get("title").asText(), stored.get("note").asText(),
+        assertEquals(List.of(name, text, text), List.of(stored.get("title").asText(), stored.get("note").asText(),
                 stored.get("externalReference").asText()));
         ObjectNode export = RealmExportIT.export(api);
         HttpResponse<String> restored = api.post("/restore?replace=true", JSON.writeValueAsString(export));

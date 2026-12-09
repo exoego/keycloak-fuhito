@@ -165,6 +165,7 @@ An org unit, a person, an employment, an assignment, and a qualification keep `s
 - A client writes only for the systems that the realm lists for it. So the payroll sync cannot give, change, or remove an ID of the HR system. [The systems that a client may write for](keycloak-integration.md#the-systems-that-a-client-may-write-for) says how.
 - A resource has at most one ID for each system.
 - One ID of one system names one resource of a kind.
+- An ID finds only the same text. So an ID has no hidden character and is in the Unicode form NFC. Another ID fails with `invalid.hidden_character` or `invalid.not_nfc`. See [import.md](import.md).
 - `GET /external-ids/lookup?resourceType=&source=&externalId=` finds the resource.
 - `GET /external-ids?resourceType=&resourceId=` lists every ID of one resource, the ID of the system that made it first. That one has `own`.
 - The import matches a row by the ID of any system. A file of the payroll system finds a person that the HR system made, when the person has an ID of the payroll system.
@@ -185,6 +186,8 @@ A realm defines each name with `POST /attribute-definitions` before a write give
 - A text of the type `STRING` that starts or ends with white space fails with `invalid.surrounding_space`, also an element of a list and a `fillValue`. White space is what `String.strip()` of Java removes, so a tab, a line break, and the full-width space count, and a no-break space does not. The error names the field, for example `attributes.shifts`. A write stores a text as it is sent, so a read gives back the same text. A space or a line break inside a text is kept.
 - A name with null has no value. Every write stores the attributes without it, as an import does. So `"attributes": {"note": null}` and `"attributes": {}` store the same row. A required name with null fails with `attribute.required`.
 - A text with NUL (U+0000) or with half of a surrogate pair fails with `invalid.character`, as in every other field, because the database cannot store it as sent. This holds for the name of a definition and for a key in `attributes` too. The error names the field and the code point.
+- The name of a definition with a hidden character, such as a line break or a zero-width space, fails with `invalid.hidden_character`. A value keeps such characters.
+- A text is stored as it is sent, so a value can hold HTML, and so can a name. The API answers with JSON and escapes nothing for a web page. An application that shows a value or a name escapes it.
 - Every write of the resource is checked against the definitions. A value of the wrong type fails with `attribute.bad_value`. A missing required one fails with `attribute.required`.
 - A name with no definition fails with `attribute.unknown`, also with null. This holds for a REST write and for a JSON import, also for a row that changes nothing else. A CSV file has a column for each name, and a column of a name with no definition fails the file with `csv.bad_column`.
 - An object has no type. Split it into several names, such as `addressZip` and `addressCity`.

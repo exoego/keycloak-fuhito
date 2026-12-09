@@ -1553,6 +1553,19 @@ class ImportServiceTest {
     }
 
     @Test
+    void aKeyInAnotherFormFailsBeforeTheImportLooksItUp() {
+        importUnits("2026-04-01", unit("\u30D6", "Club", null));
+
+        ImportReport units = importUnits("2026-05-01", unit("\u30D5\u3099", "Club", null),
+                unit("W", "Ward", "\u30D5\u3099"),
+                new OrgUnitRow(null, "K", null, "ja", ja("Clinic"), null, null, null, null, null, null, null, null,
+                        List.of("H\u200B"), null, null, null, null, null, null));
+
+        assertEquals(List.of("invalid.not_nfc externalId", "invalid.not_nfc parentExternalId",
+                "invalid.hidden_character successorExternalIds"), fields(units));
+    }
+
+    @Test
     void aRowOfAnIdWritesAKindOfReferenceDataByItsCodeAndTheLastRemovalLeavesNoIds() {
         service.apply(kinds(List.of(new RefKindRow(null, null, "SITE", "site", "ja",
                 Map.of("ja", new RefKindName("拠点"))))));
