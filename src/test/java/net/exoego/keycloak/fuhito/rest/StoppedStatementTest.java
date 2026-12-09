@@ -36,6 +36,18 @@ class StoppedStatementTest {
         assertEquals("deadlock detected", message(new IllegalStateException(batch)));
     }
 
+    // PgJDBC puts the values of a batch into its message, and PostgreSQL puts the ones of the key on the next line.
+    @Test
+    void theMessageOfABrokenRuleHasNoValueOfTheRow() {
+        var batch = new BatchUpdateException("Batch entry 0 insert into fuhito_external_id values (('N-1')) was "
+                + "aborted: ERROR: duplicate key", "23505", new int[0]);
+        batch.setNextException(new SQLException("ERROR: duplicate key value violates unique constraint \"uk\"\n"
+                + "  Detail: Key (external_id)=(N-1) already exists.", "23505"));
+
+        assertEquals("duplicate key value violates unique constraint \"uk\"",
+                message(new IllegalStateException(batch)));
+    }
+
     @Test
     void findsNothingWithoutAnSqlState() {
         assertEquals(Optional.empty(), StoppedStatement.of(new IllegalStateException(new SQLException("no state"))));

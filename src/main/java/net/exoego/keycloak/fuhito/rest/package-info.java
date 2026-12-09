@@ -284,8 +284,10 @@
                                     attribute with the systems of the client is no list of names of systems.
                                     A request that conflicted with another write at the same time gets
                                     `write.aborted`, with no values. PostgreSQL stopped it for a deadlock, for a
-                                    wait for a lock past `lock_timeout`, or for a failed serialization. The same
-                                    request can succeed when it is sent again later.
+                                    wait for a lock past `lock_timeout`, for a failed serialization, or for a rule
+                                    of the database, such as a unique key. The same request can succeed when it is
+                                    sent again later, or gets the error of what is wrong, such as
+                                    `external_id.taken`.
                                     """,
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorRepresentation.class))),

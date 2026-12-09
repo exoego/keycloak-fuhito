@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import jakarta.ws.rs.core.Response;
 
@@ -10,15 +11,26 @@ import jakarta.ws.rs.core.Response;
  * A statement of a request that PostgreSQL stopped. The same request can succeed when it is sent again later.
  *
  * <p>A statement that lost a deadlock, that waited for a lock past {@code lock_timeout}, or that could not be
- * serialized fails with 409 and {@code write.aborted}. A statement that ran past {@code statement_timeout}, also
- * while it waited for a lock, or that an administrator stopped, fails with 503 and {@code request.timed_out}.
+ * serialized fails with 409 and {@code write.aborted}. So does a statement that broke a rule of the database, such as
+ * a unique key. A write checks such a rule first, so it breaks one only together with another write.
+ *
+ * <p>A statement that ran past {@code statement_timeout}, also while it waited for a lock, or that an administrator
+ * stopped, fails with 503 and {@code request.timed_out}.
  *
  * @param status the status of the response
  * @param code the error code
  * @param sqlState the SQL state of PostgreSQL
- * @param message the first line of the message of PostgreSQL, without its severity
+ * @param message the first line of the message of PostgreSQL, without its severity. The next lines can have values of
+ *        a row.
  */
 public record StoppedStatement(Response.Status status, String code, String sqlState, String message) {
+
+    /**
+     * The class of the SQL states of a broken rule of the database.
+     */
+    static final String BROKEN_RULE = "23";
+
+    private static final Set<String> ABORTED = Set.of("40P01", "55P03", "40001");
 
     /**
      * Finds the statement that PostgreSQL stopped, in the causes of an error.
@@ -31,17 +43,13 @@ public record StoppedStatement(Response.Status status, String code, String sqlSt
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof SQLException sql && sql.getSQLState() != null) {
                 String state = sql.getSQLState();
-                switch (state) {
-                    case "40P01", "55P03", "40001" -> {
-                        return Optional.of(new StoppedStatement(Response.Status.CONFLICT, "write.aborted", state,
-                                message(sql)));
-                    }
-                    case "57014" -> {
-                        return Optional.of(new StoppedStatement(Response.Status.SERVICE_UNAVAILABLE,
-                                "request.timed_out", state, message(sql)));
-                    }
-                    default -> {
-                    }
+                if (state.equals("57014")) {
+                    return Optional.of(new StoppedStatement(Response.Status.SERVICE_UNAVAILABLE, "request.timed_out",
+                            state, message(sql)));
+                }
+                if (ABORTED.contains(state) || state.startsWith(BROKEN_RULE)) {
+                    return Optional.of(new StoppedStatement(Response.Status.CONFLICT, "write.aborted", state,
+                            message(sql)));
                 }
             }
         }
