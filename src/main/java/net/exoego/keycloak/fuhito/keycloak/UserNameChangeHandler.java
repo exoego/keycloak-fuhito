@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
+import org.jboss.logging.Logger;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
@@ -24,6 +25,8 @@ import org.keycloak.models.utils.KeycloakModelUtils;
  * the person gives that name.
  */
 final class UserNameChangeHandler {
+
+    private static final Logger LOG = Logger.getLogger(UserNameChangeHandler.class);
 
     private UserNameChangeHandler() {
     }
@@ -39,8 +42,8 @@ final class UserNameChangeHandler {
         RealmModel realm = session.realms().getRealm(realmId);
         // A write of the API may have given the person names before the lock.
         if (person.equals(RealmData.personNamedByUser(em, realmId, userId))
-                && !UserNames.of(realm, session.users().getUserById(realm, userId))
-                        .equals(committedName(session.getKeycloakSessionFactory(), realmId, userId))) {
+                && !committedName(session.getKeycloakSessionFactory(), realmId, userId)
+                        .equals(Optional.of(UserNames.of(realm, session.users().getUserById(realm, userId))))) {
             RealmData.countUpPerson(em, realmId, person.get());
             new JpaChangeLogStore(em, realmId).append(ChangeLogEntry.propagated(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), DerivedValue.PERSON_NAME, person.get(),
@@ -50,11 +53,19 @@ final class UserNameChangeHandler {
 
     // No event has the name from before the change. Another transaction still reads it, until this one commits.
     // The lock of the person keeps a second change of the user waiting until then.
-    private static String committedName(KeycloakSessionFactory factory, String realmId, String userId) {
-        return KeycloakModelUtils.runJobInTransactionWithResult(factory, own -> {
-            RealmModel realm = own.realms().getRealm(realmId);
-            own.getContext().setRealm(realm);
-            return UserNames.of(realm, own.users().getUserById(realm, userId));
-        });
+    // Keycloak hides the error of a listener and commits the change. So a read that fails must not stop the listener.
+    private static Optional<String> committedName(KeycloakSessionFactory factory, String realmId, String userId) {
+        try {
+            return Optional.of(KeycloakModelUtils.runJobInTransactionWithResult(factory, own -> {
+                RealmModel realm = own.realms().getRealm(realmId);
+                own.getContext().setRealm(realm);
+                return UserNames.of(realm, own.users().getUserById(realm, userId));
+            }));
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "In the realm with the ID %s, the extension could not read the name that the user with the "
+                    + "ID %s had before an update. It records a change of the name, also when the name is the same.",
+                    realmId, userId);
+            return Optional.empty();
+        }
     }
 }
