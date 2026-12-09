@@ -13,6 +13,7 @@ Read these points before the extension holds data of real people.
 - **Every administrator gets every role of the extension.** Each holder of `realm-admin`, and each holder of the role `admin` of the master realm, can read, write, restore, and erase from the first start on. There is no way to opt out. The extension adds its roles to these two again at each start. So an administrator who must not see the data of people needs single admin roles of Keycloak in place of `realm-admin`. Some of these also lead to the roles of the extension, see [Roles](#roles).
 - **Keep `/admin` away from the internet.** The endpoints are under `/admin/realms/{realm}/fuhito`. Users need `/realms` and `/resources` to log in, and not `/admin`. Block the path at the reverse proxy. The option `hostname-admin` of Keycloak does not block it. See "Configuring a reverse proxy" in the guides of Keycloak.
 - **Send a token with a role of the extension only to Keycloak.** A product that gets the token of a service account from another product could call the API with it until the token ends. Keycloak looks at the roles of the service account and of its client, and not at who sends the token. So use one client for the calls to the extension, and another one for the calls to other products. Give a role of the extension only to the first one.
+- **Keep the user cache of Keycloak on.** Without it, many changes of the names of users at once can use up the connections of the server. See [A change of the name in Keycloak](#a-change-of-the-name-in-keycloak).
 - **An event listener of your own must wait for the commit.** A dry run of the sync from user attributes makes the admin events of its writes, and then rolls back. Keycloak stores and logs none of them. A listener that sends an event on at once would send them, against the contract of `EventListenerProvider`.
 
 ## Unsupported Keycloak APIs
@@ -801,7 +802,15 @@ The removal of the user takes the name away too. See "Removal of a realm or a us
 
 The extension learns of a change from the events that Keycloak sends in the transaction of the change.
 Its event listener is global, so Keycloak calls it in every realm. A realm does not need to store events or to list the listener.
-No event has the name from before the change. So the extension reads the user in a transaction of its own, which still sees the name that Keycloak had before, and compares the two names.
+The event of an administrator does not have the name from before the change. So the extension reads the user in a transaction of its own, which still sees the name that Keycloak had before, and compares the two names.
+
+The user cache of Keycloak mostly answers that read. Without the cache, the read takes a second connection of the pool while the change holds one. When as many changes run at once as the pool has connections, each of them waits for a connection that another one holds.
+
+- The read then fails when the pool stops the wait. On a test server with 10 connections, 10 changes at once waited for 20 seconds. No other request of the server got a connection during that time.
+- A read that fails counts as a change of the name. So the change log never misses a new name. The person can get a new version and a propagated change when the name is the same.
+- The log of Keycloak then has a warning with the IDs of the realm and of the user, and with the cause.
+
+So keep the user cache on. The option `spi-user-cache--default--enabled` of Keycloak turns it off.
 
 A change that sends no event gives no propagated change. The read of the person then changes with no new version.
 These facts come from the source code of Keycloak 26.8.0 and 26.8.2.
