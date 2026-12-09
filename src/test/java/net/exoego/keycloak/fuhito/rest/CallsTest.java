@@ -57,7 +57,11 @@ class CallsTest {
     }
 
     private static Failed failed(RuntimeException error) {
-        return assertThrows(Failed.class, () -> Calls.run(CONTEXT, "rule.broken", () -> {
+        return failed("rule.broken", error);
+    }
+
+    private static Failed failed(String ruleCode, RuntimeException error) {
+        return assertThrows(Failed.class, () -> Calls.run(CONTEXT, ruleCode, () -> {
             throw error;
         }));
     }
@@ -86,20 +90,32 @@ class CallsTest {
         assertEquals(Map.of("constraint", "UK_FUHITO_ORG_UNIT_CODE"), failed.body().params());
     }
 
+    // A foreign key, a unique key, an exclusion constraint, and a column that takes no null.
     @ParameterizedTest
-    @CsvSource({"y-hospital, org_unit.code_taken", ", write.aborted"})
-    void aCodeThatAnotherWriteStoredAtTheSameMomentFailsAsTheCheckDoes(String code, String error) {
+    @ValueSource(strings = {"23503", "23505", "23P01", "23502"})
+    void aBrokenRuleWithNoCodeFailsAsAWriteAtTheSameMoment(String state) {
+        Failed failed = failed(null, fromDatabase("ERROR: broken\n  Detail: Key (value)=(N-1) exists.", state));
+
+        assertNull(failed.response);
+        assertEquals(new StoppedStatement(Response.Status.CONFLICT, "write.aborted", state, "broken"), failed.stopped);
+    }
+
+    private static Failed codeTaken(String code) {
         RuntimeException broken = fromDatabase("ERROR: conflicting key value violates exclusion constraint "
                 + "\"ex_fuhito_org_unit_version_code\"", "23P01");
+        return assertThrows(Failed.class, () -> Calls.run(CONTEXT, () -> Calls.codeFree(CONTEXT, code, () -> {
+            throw broken;
+        })));
+    }
 
-        Failed failed = assertThrows(Failed.class, () -> Calls.run(CONTEXT, () -> Calls.codeFree(CONTEXT, code,
-                () -> {
-                    throw broken;
-                })));
+    @Test
+    void aCodeThatAnotherWriteStoredAtTheSameMomentFailsAsTheCheckDoes() {
+        Failed failed = codeTaken("y-hospital");
 
         assertEquals(409, failed.response.getStatus());
-        assertEquals(error, failed.body().error());
-        assertEquals(code == null ? Map.of() : Map.of("code", code), failed.body().params());
+        assertEquals("org_unit.code_taken", failed.body().error());
+        assertEquals(Map.of("code", "y-hospital"), failed.body().params());
+        assertEquals("write.aborted", codeTaken(null).stopped.code());
     }
 
     @Test

@@ -58,13 +58,14 @@ final class Calls {
     }
 
     /**
-     * Runs an operation and turns its failure into an error response. A rule of the database that the operation
-     * breaks, such as a unique key, fails with 409 and the code, with the name of the rule in {@code constraint}.
-     * A statement that PostgreSQL stopped fails as {@link StoppedStatement} says.
+     * Runs an operation and turns its failure into an error response. A statement that PostgreSQL stopped fails as
+     * {@link StoppedStatement} says. With a code, a rule of the database that the operation breaks, such as a unique
+     * key, fails with 409 and that code in place of {@code write.aborted}, with the name of the rule in
+     * {@code constraint}.
      *
      * @param <T> the type of the result
      * @param context the request
-     * @param ruleCode the code of the error of a broken rule of the database, or null to let Keycloak answer
+     * @param ruleCode the code of the error of a broken rule of the database, or null for {@code write.aborted}
      * @param operation the operation
      * @return the result
      */
@@ -80,15 +81,12 @@ final class Calls {
             if (anotherWriteCameFirst(e)) {
                 throw failure(context, FuhitoException.conflict("version.conflict", Map.of()).causedBy(e));
             }
-            Optional<StoppedStatement> stopped = StoppedStatement.of(e);
-            if (stopped.isPresent()) {
-                throw context.failure(stopped.get());
-            }
             Optional<String> rule = ruleCode == null ? Optional.empty() : brokenRule(e);
-            if (rule.isEmpty()) {
-                throw e;
+            if (rule.isPresent()) {
+                throw failure(context, FuhitoException.conflict(ruleCode, Map.of("constraint", rule.get()))
+                        .causedBy(e));
             }
-            throw failure(context, FuhitoException.conflict(ruleCode, Map.of("constraint", rule.get())).causedBy(e));
+            throw StoppedStatement.of(e).map(context::failure).orElse(e);
         }
     }
 
@@ -99,10 +97,11 @@ final class Calls {
      *
      * @param <T> the type of the result
      * @param context the request
-     * @param code the code that the write stores, or null when the request does not name it
+     * @param code the code that the write stores, or null when the request does not name it. The write then fails
+     *        as every other broken rule does.
      * @param write the write
      * @return the result
-     * @throws FuhitoException with {@code org_unit.code_taken}, or with {@code write.aborted} when the code is null
+     * @throws FuhitoException with {@code org_unit.code_taken}
      */
     static <T> T codeFree(RequestContext context, String code, Supplier<T> write) {
         try {
@@ -110,11 +109,10 @@ final class Calls {
             context.flush();
             return result;
         } catch (RuntimeException e) {
-            if (brokenRule(e).filter(CODE_RULE::equals).isEmpty()) {
+            if (code == null || brokenRule(e).filter(CODE_RULE::equals).isEmpty()) {
                 throw e;
             }
-            throw (code == null ? FuhitoException.conflict("write.aborted", Map.of())
-                    : FuhitoException.conflict("org_unit.code_taken", Map.of("code", code))).causedBy(e);
+            throw FuhitoException.conflict("org_unit.code_taken", Map.of("code", code)).causedBy(e);
         }
     }
 
@@ -122,7 +120,8 @@ final class Calls {
     // it in the next error, after the values of the batch.
     private static Optional<String> brokenRule(Throwable e) {
         for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sql && sql.getSQLState() != null && sql.getSQLState().startsWith("23")) {
+            if (cause instanceof SQLException sql && sql.getSQLState() != null
+                    && sql.getSQLState().startsWith(StoppedStatement.BROKEN_RULE)) {
                 Matcher name = RULE.matcher(String.valueOf(
                         Objects.requireNonNullElse(sql.getNextException(), sql).getMessage()));
                 return Optional.of(name.find() ? name.group().toUpperCase(Locale.ROOT) : "");
