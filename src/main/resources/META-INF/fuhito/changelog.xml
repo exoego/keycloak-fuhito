@@ -836,26 +836,10 @@
         </sql>
     </changeSet>
 
-    <!-- The exclusion constraints below need btree_gist. A database user that may not create it keeps working.
-         The application checks the same rules, and these two change sets run again at the next start. Rows that
-         break a rule make 0.1.0-no-overlap wait too, with a warning in the log. The later change sets that add a
-         constraint of it again wait until it is there. -->
-    <changeSet id="0.1.0-btree-gist" author="keycloak-fuhito" dbms="postgresql" failOnError="false">
+    <changeSet id="0.1.0-btree-gist" author="keycloak-fuhito" dbms="postgresql">
         <sql>CREATE EXTENSION IF NOT EXISTS btree_gist</sql>
     </changeSet>
-    <!-- A database that gets btree_gist late runs this change set after 0.1.0-period-of-service. So the column of
-         the period of service has the name that the table has then. -->
     <changeSet id="0.1.0-no-overlap" author="keycloak-fuhito" dbms="postgresql">
-        <validCheckSum>1:any</validCheckSum>
-        <preConditions onFail="CONTINUE">
-            <customPrecondition className="net.exoego.keycloak.fuhito.jpa.NoOverlappingRows">
-                <param name="constraints"
-                       value="EX_FUHITO_ORG_UNIT_VERSION_PERIOD EX_FUHITO_ORG_UNIT_VERSION_CODE
-                              EX_FUHITO_ORG_UNIT_LINK_PERIOD EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-                              EX_FUHITO_ASSIGNMENT_PERIOD EX_FUHITO_ASSIGNMENT_PRIMARY
-                              EX_FUHITO_UNIT_ROLE_PERIOD"/>
-            </customPrecondition>
-        </preConditions>
         <sql>
             ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD
             EXCLUDE USING gist (ORG_UNIT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
@@ -870,25 +854,22 @@
             EXCLUDE USING gist (HIERARCHY_ID WITH =, CHILD_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
         </sql>
         <sql>
+            ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
+            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+        </sql>
+        <sql>
             ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD
             EXCLUDE USING gist (ASSIGNMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
         </sql>
-        <sql splitStatements="false">
-            DO $$
-            DECLARE period_of_service TEXT := CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_schema = current_schema() AND table_name = 'fuhito_assignment'
-                AND column_name = 'period_of_service_id') THEN 'PERIOD_OF_SERVICE_ID' ELSE 'EMPLOYMENT_ID' END;
-            BEGIN
-                EXECUTE format('ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-                    EXCLUDE USING gist (%s WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)',
-                    period_of_service);
-                EXECUTE format('ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PRIMARY
-                    EXCLUDE USING gist (%s WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;) WHERE (IS_PRIMARY)',
-                    period_of_service);
-                EXECUTE format('ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
-                    EXCLUDE USING gist (%s WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
-                    daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)', period_of_service);
-            END $$
+        <sql>
+            ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PRIMARY
+            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (IS_PRIMARY)
+        </sql>
+        <sql>
+            ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
+            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
+            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
         </sql>
     </changeSet>
 
@@ -928,15 +909,8 @@
         <dropColumn tableName="FUHITO_REF_ITEM" columnName="NAMES_I18N"/>
     </changeSet>
 
-    <!-- The same as 0.1.0-no-overlap, for the names of a reference item. 0.1.0-ref-item-names-by-language
-         gives the table one row for each language, which this constraint does not fit. A precondition is not part
-         of the checksum. -->
+    <!-- The same as 0.1.0-no-overlap, for the names of a reference item. -->
     <changeSet id="0.1.0-ref-item-names-no-overlap" author="keycloak-fuhito" dbms="postgresql">
-        <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
-            <sqlCheck expectedResult="1">SELECT count(*) FROM information_schema.columns
-                WHERE table_name = 'fuhito_ref_item_name' AND column_name = 'names_i18n'</sqlCheck>
-        </preConditions>
         <sql>
             ALTER TABLE FUHITO_REF_ITEM_NAME ADD CONSTRAINT EX_FUHITO_REF_ITEM_NAME_PERIOD
             EXCLUDE USING gist (REF_ITEM_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
@@ -1094,12 +1068,6 @@
 
     <!-- The same as 0.1.0-no-overlap, for the names of a reference item. Every period has one primary row. -->
     <changeSet id="0.1.0-ref-item-names-by-language-no-overlap" author="keycloak-fuhito" dbms="postgresql">
-        <preConditions onFail="CONTINUE">
-            <customPrecondition className="net.exoego.keycloak.fuhito.jpa.NoOverlappingRows">
-                <param name="constraints"
-                       value="EX_FUHITO_REF_ITEM_NAME_PERIOD"/>
-            </customPrecondition>
-        </preConditions>
         <sql>
             ALTER TABLE FUHITO_REF_ITEM_NAME ADD CONSTRAINT EX_FUHITO_REF_ITEM_NAME_PERIOD
             EXCLUDE USING gist (REF_ITEM_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;) WHERE (IS_PRIMARY)
@@ -1182,26 +1150,13 @@
     <!-- The index of the exclusion constraint on the terms now serves only the constraint. PostgreSQL takes an index
          with a condition only for a read that has the condition too, and no read names the ID with the employment.
          Every row has an ID, so the constraint still covers every row. Before, a lookup of the terms of an
-         employment often took this index, and was five to ten times slower than in UK_FUHITO_EMPLOYMENT_TERMS_FROM.
-         Like 0.1.0-no-overlap, this change set waits for btree_gist, and takes the column by its name then. -->
+         employment often took this index, and was five to ten times slower than in UK_FUHITO_EMPLOYMENT_TERMS_FROM. -->
     <changeSet id="0.1.0-employment-terms-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <validCheckSum>1:any</validCheckSum>
-        <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
-                WHERE conname = 'ex_fuhito_employment_terms_period'</sqlCheck>
-        </preConditions>
         <sql>ALTER TABLE FUHITO_EMPLOYMENT_TERMS DROP CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD</sql>
-        <sql splitStatements="false">
-            DO $$
-            DECLARE period_of_service TEXT := CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_schema = current_schema() AND table_name = 'fuhito_assignment'
-                AND column_name = 'period_of_service_id') THEN 'PERIOD_OF_SERVICE_ID' ELSE 'EMPLOYMENT_ID' END;
-            BEGIN
-                EXECUTE format('ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-                    EXCLUDE USING gist (%s WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-                    WHERE (ID IS NOT NULL)', period_of_service);
-            END $$
+        <sql>
+            ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
+            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (ID IS NOT NULL)
         </sql>
     </changeSet>
 
@@ -1210,14 +1165,8 @@
          true. A join by the ID makes ID IS NOT NULL true, and the names join the versions by the ID. No read names
          the range of the period, so the condition is on the range. A range is never null, so the constraint still
          covers every row. Before, a lookup of the versions of an org unit often took this index, and was two to five
-         times slower than in UK_FUHITO_ORG_UNIT_VERSION_FROM. Like 0.1.0-no-overlap, this change set waits for
-         btree_gist. -->
+         times slower than in UK_FUHITO_ORG_UNIT_VERSION_FROM. -->
     <changeSet id="0.1.0-org-unit-version-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
-                WHERE conname = 'ex_fuhito_org_unit_version_period'</sqlCheck>
-        </preConditions>
         <sql>ALTER TABLE FUHITO_ORG_UNIT_VERSION DROP CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD</sql>
         <sql>
             ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD
@@ -1229,13 +1178,8 @@
     <!-- The index of the exclusion constraint on the links now serves only the constraint, as the one of the versions
          does. With fresh statistics, every lookup of the parent of a unit took this index, and the reads were two to
          nine times slower than with UK_FUHITO_ORG_UNIT_LINK_FROM. A read by the child alone now takes the unique key
-         with a skip scan, or reads the table. Like 0.1.0-no-overlap, this change set waits for btree_gist. -->
+         with a skip scan, or reads the table. -->
     <changeSet id="0.1.0-org-unit-link-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
-                WHERE conname = 'ex_fuhito_org_unit_link_period'</sqlCheck>
-        </preConditions>
         <sql>ALTER TABLE FUHITO_ORG_UNIT_LINK DROP CONSTRAINT EX_FUHITO_ORG_UNIT_LINK_PERIOD</sql>
         <sql>
             ALTER TABLE FUHITO_ORG_UNIT_LINK ADD CONSTRAINT EX_FUHITO_ORG_UNIT_LINK_PERIOD
@@ -1366,14 +1310,8 @@
 
     <!-- The index of the exclusion constraint on the rows of assignments now serves only the constraint, as the one of
          the links does. With old and with fresh statistics, every lookup of the rows of an assignment by its ID took
-         this index, and the reads were two to five times slower than with UK_FUHITO_ASSIGNMENT_FROM. Like
-         0.1.0-no-overlap, this change set waits for btree_gist. -->
+         this index, and the reads were two to five times slower than with UK_FUHITO_ASSIGNMENT_FROM. -->
     <changeSet id="0.1.0-assignment-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
-                WHERE conname = 'ex_fuhito_assignment_period'</sqlCheck>
-        </preConditions>
         <sql>ALTER TABLE FUHITO_ASSIGNMENT DROP CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD</sql>
         <sql>
             ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD
@@ -1395,27 +1333,14 @@
          assignments does. With old and with fresh statistics, every read of unit roles by the employment or by the
          org unit took this index, and the reads took 1.4 to 3.5 times as long as with
          IDX_FUHITO_UNIT_ROLE_EMPLOYMENT or IDX_FUHITO_UNIT_ROLE_ORG_UNIT. A read by the role alone took it with old
-         statistics, and now reads the table in no more time. Like 0.1.0-no-overlap, this change set waits for
-         btree_gist, and takes the column by its name then. -->
+         statistics, and now reads the table in no more time. -->
     <changeSet id="0.1.0-unit-role-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <validCheckSum>1:any</validCheckSum>
-        <preConditions onFail="CONTINUE">
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
-            <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
-                WHERE conname = 'ex_fuhito_unit_role_period'</sqlCheck>
-        </preConditions>
         <sql>ALTER TABLE FUHITO_UNIT_ROLE DROP CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD</sql>
-        <sql splitStatements="false">
-            DO $$
-            DECLARE period_of_service TEXT := CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_schema = current_schema() AND table_name = 'fuhito_assignment'
-                AND column_name = 'period_of_service_id') THEN 'PERIOD_OF_SERVICE_ID' ELSE 'EMPLOYMENT_ID' END;
-            BEGIN
-                EXECUTE format('ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
-                    EXCLUDE USING gist (%s WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
-                    daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-                    WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)', period_of_service);
-            END $$
+        <sql>
+            ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
+            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
+            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
         </sql>
     </changeSet>
 

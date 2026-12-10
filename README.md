@@ -63,7 +63,7 @@ Access control is out of scope. The caller decides who may do what with the data
 |---|---|
 | Keycloak | 26.8 or later |
 | Java | 21 or later |
-| Database | PostgreSQL |
+| Database | PostgreSQL with the extension `btree_gist`, see [Overlap rules in PostgreSQL](docs/keycloak-integration.md#overlap-rules-in-postgresql) |
 
 ## Set up a realm
 
