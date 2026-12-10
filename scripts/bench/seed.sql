@@ -73,8 +73,10 @@ INSERT INTO fuhito_person (id, realm_id, attributes)
 SELECT 'p-' || n, :'realm', '{}' FROM generate_series(0, :people - 1) n;
 INSERT INTO fuhito_person_name (person_id, language, realm_id, is_primary, name)
 SELECT 'p-' || n, 'en', :'realm', true, 'Person ' || n FROM generate_series(0, :people - 1) n;
-INSERT INTO fuhito_period_of_service (id, realm_id, valid_from, staff_number, person_id, employer_id)
-SELECT 'e-' || n, :'realm', DATE '2020-04-01', 'S' || n, 'p-' || n, 'u-0' FROM generate_series(0, :people - 1) n;
+INSERT INTO fuhito_employment (id, realm_id, person_id, employer_id, staff_number)
+SELECT 'm-' || n, :'realm', 'p-' || n, 'u-0', 'S' || n FROM generate_series(0, :people - 1) n;
+INSERT INTO fuhito_period_of_service (id, realm_id, employment_id, valid_from, person_id, employer_id)
+SELECT 'e-' || n, :'realm', 'm-' || n, DATE '2020-04-01', 'p-' || n, 'u-0' FROM generate_series(0, :people - 1) n;
 INSERT INTO fuhito_employment_terms (id, realm_id, period_of_service_id, valid_from, employment_type_id, status, work_percent, attributes)
 SELECT 't-' || n, :'realm', 'e-' || n, DATE '2020-04-01', 'bench-full', 'ACTIVE', 100, '{}' FROM generate_series(0, :people - 1) n;
 
