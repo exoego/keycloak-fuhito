@@ -8,7 +8,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -151,19 +151,19 @@ public interface RealmExportStore {
     Map<String, Instant> maskedAt(Collection<String> personIds);
 
     /**
-     * Pages through the employments.
+     * Pages through the periods of service.
      *
      * @return the pages
      */
-    Page<Employment> employments();
+    Page<PeriodOfService> periodsOfService();
 
     /**
-     * Lists every set of terms of some employments.
+     * Lists every set of terms of some periods of service.
      *
-     * @param employmentIds the IDs
-     * @return the terms, by employment and then oldest first
+     * @param periodOfServiceIds the IDs
+     * @return the terms, by period of service and then oldest first
      */
-    List<EmploymentTerms> termsOf(Collection<String> employmentIds);
+    List<EmploymentTerms> termsOf(Collection<String> periodOfServiceIds);
 
     /**
      * Pages through the IDs of the assignments.

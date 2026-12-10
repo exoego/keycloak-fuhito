@@ -44,8 +44,8 @@ final class Versions {
         Rows.require(em, PersonEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void employment(EntityManager em, String realmId, String id) {
-        Rows.require(em, EmploymentEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void periodOfService(EntityManager em, String realmId, String id) {
+        Rows.require(em, PeriodOfServiceEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
     static void qualification(EntityManager em, String realmId, String id) {
@@ -170,7 +170,7 @@ final class Versions {
         switch (kind) {
             case ORG_UNIT -> orgUnit(em, realmId, resourceId);
             case PERSON -> person(em, realmId, resourceId);
-            case EMPLOYMENT -> employment(em, realmId, resourceId);
+            case PERIOD_OF_SERVICE -> periodOfService(em, realmId, resourceId);
             case QUALIFICATION -> qualification(em, realmId, resourceId);
             case ASSIGNMENT -> assignment(em, realmId, resourceId);
             case REPORTING_LINE -> reportingLine(em, realmId, resourceId);

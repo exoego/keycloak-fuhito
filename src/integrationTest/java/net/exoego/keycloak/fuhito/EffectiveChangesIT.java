@@ -20,7 +20,7 @@ class EffectiveChangesIT {
     private static Api api;
     private static String hospital;
     private static String ward;
-    private static String employment;
+    private static String periodOfService;
     private static String assignment;
     private static String qualification;
 
@@ -36,7 +36,7 @@ class EffectiveChangesIT {
         assertEquals(200, api.putWithVersion("/org-units/" + ward, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"東病棟\"}}, \"validFrom\": \"2030-10-01\"}").statusCode());
         JsonNode added = Api.json(api.post("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + ward
                 + "\", \"validFrom\": \"2030-04-01\"}"));
-        employment = added.get("employment").get("id").asText();
+        periodOfService = added.get("periodOfService").get("id").asText();
         assignment = added.get("assignment").get("id").asText();
         assertEquals(200, api.putWithVersion("/assignments/" + assignment + "/end", "{\"validTo\": \"2031-04-01\"}").statusCode());
         qualification = id(api.post("/qualifications", "{\"userId\": \"" + nurse
@@ -63,8 +63,8 @@ class EffectiveChangesIT {
 
         HttpResponse<String> response = api.get("/effective-changes?from=2030-04-01");
 
-        assertEquals(List.of("2030-04-01 FUHITO_ASSIGNMENT " + assignment, "2030-04-01 FUHITO_EMPLOYMENT " + employment,
-                "2030-04-01 FUHITO_ORG_UNIT " + units.get(0), "2030-04-01 FUHITO_ORG_UNIT " + units.get(1)),
+        assertEquals(List.of("2030-04-01 FUHITO_ASSIGNMENT " + assignment, "2030-04-01 FUHITO_ORG_UNIT " + units.get(0),
+                "2030-04-01 FUHITO_ORG_UNIT " + units.get(1), "2030-04-01 FUHITO_PERIOD_OF_SERVICE " + periodOfService),
                 entries(response));
         assertEquals("fuhito/assignments/" + assignment, Api.json(response).get(0).get("resourcePath").asText());
     }

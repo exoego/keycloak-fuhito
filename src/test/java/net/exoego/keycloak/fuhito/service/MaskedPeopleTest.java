@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class MaskedPeopleTest {
 
-    private final MaskedPeople masked = new MaskedOnly("left").with(Kind.EMPLOYMENT, "old", "left")
-            .with(Kind.EMPLOYMENT, "new", "stays");
+    private final MaskedPeople masked = new MaskedOnly("left").with(Kind.PERIOD_OF_SERVICE, "old", "left")
+            .with(Kind.PERIOD_OF_SERVICE, "new", "stays");
 
     @Test
     void aMaskedPersonTakesNoValueAndAnotherPersonTakesAny() {
@@ -31,20 +31,20 @@ class MaskedPeopleTest {
     @Test
     void aRecordOfAMaskedPersonTakesNoValueAndAnotherRecordTakesAny() {
         assertEquals("left externalId",
-                MaskedOnly.refused(() -> masked.requireNone(Kind.EMPLOYMENT, "old", "externalId", "E-1")));
+                MaskedOnly.refused(() -> masked.requireNone(Kind.PERIOD_OF_SERVICE, "old", "externalId", "E-1")));
         assertEquals("left externalId",
                 MaskedOnly.refused(() -> masked.requireNone(Kind.PERSON, "left", "externalId", "P-1")));
 
-        masked.requireNone(Kind.EMPLOYMENT, "old", "externalId", null);
-        masked.requireNone(Kind.EMPLOYMENT, "new", "externalId", "E-2");
-        masked.requireNone(Kind.EMPLOYMENT, "unknown", "externalId", "E-3");
+        masked.requireNone(Kind.PERIOD_OF_SERVICE, "old", "externalId", null);
+        masked.requireNone(Kind.PERIOD_OF_SERVICE, "new", "externalId", "E-2");
+        masked.requireNone(Kind.PERIOD_OF_SERVICE, "unknown", "externalId", "E-3");
         masked.requireNone(Kind.ORG_UNIT, "old", "externalId", "U-1");
     }
 
     @Test
     void noneKnowsNoMaskedPerson() {
         assertFalse(MaskedPeople.NONE.has("left"));
-        assertEquals(Optional.empty(), MaskedPeople.NONE.ownerOf(Kind.EMPLOYMENT, "old"));
+        assertEquals(Optional.empty(), MaskedPeople.NONE.ownerOf(Kind.PERIOD_OF_SERVICE, "old"));
         MaskedPeople.NONE.requireNone("left", "staffNumber", "N-1");
         MaskedPeople.NONE.requireNone(Kind.PERSON, "left", "externalId", "P-1");
     }

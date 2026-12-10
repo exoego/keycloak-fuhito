@@ -23,7 +23,7 @@ import net.exoego.keycloak.fuhito.jpa.JpaAttributeValues;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeOrderStore;
 import net.exoego.keycloak.fuhito.jpa.JpaEffectiveChangeStore;
-import net.exoego.keycloak.fuhito.jpa.JpaEmploymentStore;
+import net.exoego.keycloak.fuhito.jpa.JpaPeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.jpa.JpaExternalIdStore;
 import net.exoego.keycloak.fuhito.jpa.JpaHierarchyStore;
 import net.exoego.keycloak.fuhito.jpa.JpaJobRunStore;
@@ -271,13 +271,13 @@ public class FuhitoResource {
     }
 
     /**
-     * Returns the employments of the realm.
+     * Returns the periods of service of the realm.
      *
      * @return the sub-resource
      */
-    @Path("employments")
-    public EmploymentsResource employments() {
-        return new EmploymentsResource(context, employmentService(), externalIdService(), personService(),
+    @Path("periods-of-service")
+    public PeriodsOfServiceResource periodsOfService() {
+        return new PeriodsOfServiceResource(context, employmentService(), externalIdService(), personService(),
                 assignmentService(),
                 orgUnitService(), new PromotionService(employmentService(), assignmentService(),
                         new JpaAssignmentStore(entityManager, realmId)), new LeaveService(employmentService()),
@@ -386,7 +386,7 @@ public class FuhitoResource {
                 new JpaRealmExportStore(entityManager, realmId), new JpaRealmKindStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaAttributeDefinitionStore(entityManager, realmId),
                 new JpaHierarchyStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
-                new JpaPersonStore(entityManager, realmId), new JpaEmploymentStore(entityManager, realmId),
+                new JpaPersonStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
                 new JpaAssignmentStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
                 new JpaUnitRoleStore(entityManager, realmId), new JpaQualificationStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaChangeOrderStore(entityManager, realmId),
@@ -413,7 +413,8 @@ public class FuhitoResource {
 
     private AssignmentService assignmentService(Guards checks) {
         return new AssignmentService(new JpaAssignmentStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaEmploymentStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
+                new JpaExternalIdStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
+                new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
                 today(), attributeRules()).checking(checks);
     }
@@ -423,7 +424,7 @@ public class FuhitoResource {
     }
 
     private EmploymentService employmentService(Guards checks) {
-        return new EmploymentService(new JpaEmploymentStore(entityManager, realmId),
+        return new EmploymentService(new JpaPeriodOfServiceStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
                 new JpaPersonStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
                 new JpaUnitRoleStore(entityManager, realmId),
@@ -453,15 +454,15 @@ public class FuhitoResource {
 
     private UnitRoleService unitRoleService() {
         return new UnitRoleService(new JpaUnitRoleStore(entityManager, realmId), new UnitRoleService.Sources(
-                new JpaEmploymentStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
+                new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId)), today());
     }
 
     private ReportingLineService reportingLineService() {
         return new ReportingLineService(new JpaReportingLineStore(entityManager, realmId),
                 new ReportingLineService.Sources(new JpaAssignmentStore(entityManager, realmId),
-                        new JpaEmploymentStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
-                        new JpaRefItemStore(entityManager, realmId), users,
+                        new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager,
+                        realmId), new JpaRefItemStore(entityManager, realmId), users,
                         new JpaPersonStore(entityManager, realmId)),
                 clock);
     }
@@ -538,7 +539,7 @@ public class FuhitoResource {
         Guards ofSync = guards.with(SourceAccess.ANY);
         return new AttributeSyncService.Parts(new AttributeSyncService.Sources(
                 userAttributes, users, new JpaOrgUnitStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), new JpaEmploymentStore(entityManager, realmId),
+                new JpaRefItemStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
                 employmentService(ofSync), new JpaAssignmentStore(entityManager, realmId),
                 assignmentService(ofSync), new JpaReportingLineStore(entityManager, realmId),
                 reportingLineService(), personService(ofSync)),
@@ -554,7 +555,7 @@ public class FuhitoResource {
     public ImportsResource imports() {
         var refItemStore = new JpaRefItemStore(entityManager, realmId);
         var orgUnitStore = new JpaOrgUnitStore(entityManager, realmId);
-        var people = new ImportService.People(employmentService(), new JpaEmploymentStore(entityManager, realmId),
+        var people = new ImportService.People(employmentService(), new JpaPeriodOfServiceStore(entityManager, realmId),
                 assignmentService(), new JpaAssignmentStore(entityManager, realmId), users, personService());
         var importService = new ImportService(refItemService(), refItemStore,
                 orgUnitService(), orgUnitStore, people, new ImportService.Setup(realmKinds(), attributeRules(),
@@ -602,7 +603,7 @@ public class FuhitoResource {
 
     private PersonData personData() {
         return new PersonData(context, new UserMaskingService(new JpaUserDataMasker(entityManager, realmId),
-                new JpaEmploymentStore(entityManager, realmId), clock, Clock.systemUTC()), users, erasePerson,
+                new JpaPeriodOfServiceStore(entityManager, realmId), clock, Clock.systemUTC()), users, erasePerson,
                 personService(), writeScopes());
     }
 
@@ -623,7 +624,7 @@ public class FuhitoResource {
     private PersonService personService(Guards checks) {
         return new PersonService(new JpaPersonStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), users,
-                personId -> !new JpaEmploymentStore(entityManager, realmId).findByPerson(personId).isEmpty()
+                personId -> !new JpaPeriodOfServiceStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaQualificationStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaReportingLineStore(entityManager, realmId).findByManager(personId).isEmpty(),
                 attributeRules()).checking(checks);
@@ -647,7 +648,7 @@ public class FuhitoResource {
 
     private MembershipService membershipService() {
         return new MembershipService(new JpaAssignmentStore(entityManager, realmId),
-                new JpaEmploymentStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
+                new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), users, today());
     }
 

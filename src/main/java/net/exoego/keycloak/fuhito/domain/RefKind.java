@@ -21,7 +21,7 @@ public enum RefKind {
     OCCUPATION,
 
     /**
-     * The category of an employment contract, for example "full-time" or "temporary".
+     * The category of a period of service contract, for example "full-time" or "temporary".
      */
     EMPLOYMENT_TYPE,
 
@@ -31,7 +31,7 @@ public enum RefKind {
     GRADE,
 
     /**
-     * Why an employment ended, for example "resignation".
+     * Why a period of service ended, for example "resignation".
      */
     END_REASON,
 

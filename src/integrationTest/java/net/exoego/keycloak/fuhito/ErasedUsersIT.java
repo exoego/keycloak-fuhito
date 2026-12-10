@@ -68,7 +68,7 @@ class ErasedUsersIT {
         realm.refItem("QUALIFICATION", "license", "免許");
         String leaver = staff(realm, "leaver");
         String stays = staff(realm, "stays");
-        assertEquals(2, sync(api, "").get("employmentsStarted").asInt());
+        assertEquals(2, sync(api, "").get("periodsOfServiceStarted").asInt());
         String assignment = Api.json(api.get("/users/" + stays + "/assignments")).get(0).get("assignmentId")
                 .asText();
         HttpResponse<String> visitor = api.post("/people", "{" + NAMES + "}");
@@ -85,7 +85,7 @@ class ErasedUsersIT {
             JsonNode report = sync(api, query);
             assertEquals(List.of(leaver), report.get("failed").findValuesAsText("userId"), report.toString());
             assertEquals(List.of("person.user_erased"), report.get("failed").findValuesAsText("error"));
-            assertEquals(0, report.get("employmentsStarted").asInt());
+            assertEquals(0, report.get("periodsOfServiceStarted").asInt());
             assertEquals(2, report.get("users").asInt());
         }
         assertEquals("DONE", Api.json(api.get("/attribute-sync/last-run")).get("state").asText());
@@ -97,7 +97,7 @@ class ErasedUsersIT {
         List<HttpResponse<String>> refused = List.of(
                 api.post("/people", "{" + user + "}"),
                 api.put("/people/" + linked.get("id").asText(), linked.toString()),
-                api.post("/employments", "{" + user + ", \"validFrom\": \"2030-04-01\"}"),
+                api.post("/periods-of-service", "{" + user + ", \"validFrom\": \"2030-04-01\"}"),
                 api.post("/staff", "{" + user + ", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2030-04-01\"}"),
                 api.post("/qualifications", "{" + user + ", \"kind\": \"license\", \"validFrom\": \"2030-04-01\"}"),
                 api.post("/reporting-lines", "{\"assignmentId\": \"" + assignment + "\", \"managerUserId\": \""
@@ -108,7 +108,7 @@ class ErasedUsersIT {
         }
         HttpResponse<String> file = api.post("/imports", "{\"effectiveDate\": \"2030-04-01\", \"source\": \"hr\", "
                 + "\"people\": [{\"externalId\": \"P-9\", \"username\": \"leaver\"}], "
-                + "\"employments\": [{\"externalId\": \"E-9\", \"username\": \"leaver\"}]}");
+                + "\"periodsOfService\": [{\"externalId\": \"E-9\", \"username\": \"leaver\"}]}");
         assertEquals(400, file.statusCode(), file.body());
         assertEquals(List.of("person.user_erased", "person.user_erased"),
                 Api.json(file).get("errors").findValuesAsText("error"), file.body());
@@ -128,7 +128,7 @@ class ErasedUsersIT {
 
         JsonNode back = sync(api, "");
         assertEquals(0, back.get("failed").size(), back.toString());
-        assertEquals(1, back.get("employmentsStarted").asInt());
+        assertEquals(1, back.get("periodsOfServiceStarted").asInt());
         assertEquals(1, Api.json(api.get("/people?userId=" + leaver)).size());
     }
 

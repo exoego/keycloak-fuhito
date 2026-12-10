@@ -11,7 +11,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public record EffectiveChangeRepresentation(
         @Schema(description = "The date that a period of the resource starts or ends on.", format = "date")
         String effectiveDate,
-        @Schema(enumeration = {"FUHITO_ORG_UNIT", "FUHITO_EMPLOYMENT", "FUHITO_ASSIGNMENT", "FUHITO_REPORTING_LINE",
+        @Schema(enumeration = {"FUHITO_ORG_UNIT", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT",
+        "FUHITO_REPORTING_LINE",
                 "FUHITO_QUALIFICATION", "FUHITO_UNIT_ROLE"})
         String resourceType,
         String resourceId,
@@ -21,7 +22,7 @@ public record EffectiveChangeRepresentation(
     static EffectiveChangeRepresentation of(EffectiveChange change) {
         ResourceType type = switch (change.kind()) {
             case ORG_UNIT -> OrgUnitsResource.RESOURCE_TYPE;
-            case EMPLOYMENT -> EmploymentsResource.RESOURCE_TYPE;
+            case PERIOD_OF_SERVICE -> PeriodsOfServiceResource.RESOURCE_TYPE;
             case ASSIGNMENT -> AssignmentsResource.RESOURCE_TYPE;
             case REPORTING_LINE -> ReportingLinesResource.RESOURCE_TYPE;
             case QUALIFICATION -> QualificationsResource.RESOURCE_TYPE;
@@ -29,7 +30,7 @@ public record EffectiveChangeRepresentation(
         };
         String collection = switch (change.kind()) {
             case ORG_UNIT -> "org-units";
-            case EMPLOYMENT -> "employments";
+            case PERIOD_OF_SERVICE -> "periods-of-service";
             case ASSIGNMENT -> "assignments";
             case REPORTING_LINE -> "reporting-lines";
             case QUALIFICATION -> "qualifications";

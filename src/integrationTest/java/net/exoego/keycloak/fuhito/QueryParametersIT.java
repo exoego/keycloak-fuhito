@@ -121,7 +121,8 @@ class QueryParametersIT {
             assertEquals(201, staff.statusCode(), staff.body());
             assertEquals(201, api.post("/qualifications", "{\"userId\": \"" + user + "\", \"kind\": \"license\", "
                     + "\"validFrom\": \"2020-04-01\"}").statusCode());
-            assertEquals(201, api.post("/unit-roles", "{\"employmentId\": \"" + Api.json(staff).get("employment")
+            assertEquals(201, api.post("/unit-roles", "{\"periodOfServiceId\": \"" + Api.json(staff).get(
+                    "periodOfService")
                     .get("id").asText() + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"approver\", "
                     + "\"validFrom\": \"2020-04-01\"}").statusCode());
         }
@@ -129,7 +130,7 @@ class QueryParametersIT {
         // The first page skips no entry with first. The links go on with after.
         for (String list : List.of("/org-units?asOf=2026-04-01&first=0&max=1",
                 "/org-units/" + ward + "/members?asOf=2026-04-01&includeDescendants=true&first=0&max=1",
-                "/people?first=0&max=1", "/employments?asOf=2026-04-01&first=0&max=1",
+                "/people?first=0&max=1", "/periods-of-service?asOf=2026-04-01&first=0&max=1",
                 "/assignments?asOf=2026-04-01&orgUnitId=" + ward + "&first=0&max=1",
                 "/qualifications?asOf=2026-04-01&kind=license&first=0&max=1",
                 "/unit-roles?asOf=2026-04-01&role=approver&first=0&max=1", "/export/org-units?max=1")) {

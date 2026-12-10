@@ -18,8 +18,8 @@ public record EffectiveChange(LocalDate date, Kind kind, String resourceId) {
     public enum Kind {
         /** The details of an org unit, or its parent. */
         ORG_UNIT,
-        /** An employment, or its terms. */
-        EMPLOYMENT,
+        /** A period of service, or its terms. */
+        PERIOD_OF_SERVICE,
         /** An assignment. */
         ASSIGNMENT,
         /** A reporting line. */

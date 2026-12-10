@@ -20,7 +20,8 @@ class RestoreKeysTest {
                     null, Map.of()));
         }
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null,
-                List.of(new RealmExport.EmploymentRow("e-1", 1L, "p-1", "u-1", null, "2020-04-01", null, null, null,
+                List.of(new RealmExport.PeriodOfServiceRow("e-1", 1L, "p-1", "u-1", null, "2020-04-01", null, null,
+                null,
                         null, null, terms)), null, null, null, null, null, null, null);
     }
 

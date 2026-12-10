@@ -11,7 +11,7 @@ import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
@@ -20,7 +20,7 @@ import net.exoego.keycloak.fuhito.domain.ReportingLine.Kind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -36,12 +36,12 @@ public class ReportingLineService {
      * The stores that the service reads besides its own.
      *
      * @param assignments the storage of assignments of the realm
-     * @param employments the storage of employments of the realm
+     * @param periodsOfService the storage of periods of service of the realm
      * @param orgUnits the storage of org units of the realm
      * @param refItems the storage of reference items of the realm
      * @param users the users of the realm
      */
-    public record Sources(AssignmentStore assignments, EmploymentStore employments, OrgUnitStore orgUnits,
+    public record Sources(AssignmentStore assignments, PeriodOfServiceStore periodsOfService, OrgUnitStore orgUnits,
             RefItemStore refItems, UserDirectory users, PersonStore people) {
     }
 
@@ -92,7 +92,7 @@ public class ReportingLineService {
         Person manager = sources.people().find(managerPersonId).orElseThrow(() -> FuhitoException.invalid(
                 "reporting_line.manager_unknown", Map.of("managerPersonId", managerPersonId)));
         ReportingLineRules.requireNotSelf(managerPersonId,
-                employmentOf(rows.getFirst()).map(Employment::personId).orElse(null));
+                periodOfServiceOf(rows.getFirst()).map(PeriodOfService::personId).orElse(null));
         if (lineKind == Kind.SOLID) {
             ReportingLineRules.requireNoOtherSolid(assignmentId, period, store.findByAssignment(assignmentId));
         }
@@ -199,7 +199,7 @@ public class ReportingLineService {
      * A head, and a member of a unit with no head, take the head of the nearest unit above that has one.
      * An assignment in a lateral unit gets no derived manager, and the head of a lateral unit is nobody's derived
      * manager.
-     * A head is absent while the status of the employment is not {@code ACTIVE}. A present acting head leads the
+     * A head is absent while the status of the period of service is not {@code ACTIVE}. A present acting head leads the
      * unit while its assignment holds, and the other heads look above the unit. With no present acting head, the
      * present heads lead.
      *
@@ -310,11 +310,11 @@ public class ReportingLineService {
                 .toList();
     }
 
-    private Optional<Employment> employmentOf(Assignment row) {
-        return sources.employments().find(row.employmentId());
+    private Optional<PeriodOfService> periodOfServiceOf(Assignment row) {
+        return sources.periodsOfService().find(row.periodOfServiceId());
     }
 
-    // A user with no person has no employment, so nobody reports to them and they report to nobody.
+    // A user with no person has no period of service, so nobody reports to them and they report to nobody.
     private Optional<String> personOf(String userId) {
         return sources.people().findByUser(userId).map(Person::id);
     }
@@ -335,27 +335,28 @@ public class ReportingLineService {
     private final class Snapshot {
 
         private final LocalDate date;
-        private final Map<String, Optional<Employment>> employments = new HashMap<>();
+        private final Map<String, Optional<PeriodOfService>> periodsOfService = new HashMap<>();
 
         Snapshot(LocalDate date) {
             this.date = date;
         }
 
-        private Optional<Employment> employment(Assignment row) {
-            return employments.computeIfAbsent(row.employmentId(), id -> employmentOf(row));
+        private Optional<PeriodOfService> periodOfService(Assignment row) {
+            return periodsOfService.computeIfAbsent(row.periodOfServiceId(), id -> periodOfServiceOf(row));
         }
 
         String personOf(Assignment row) {
-            return employment(row).map(Employment::personId).orElse(null);
+            return periodOfService(row).map(PeriodOfService::personId).orElse(null);
         }
 
         String userOf(Assignment row) {
-            return employment(row).map(Employment::userId).orElse(null);
+            return periodOfService(row).map(PeriodOfService::userId).orElse(null);
         }
 
         List<Assignment> rowsOfPerson(String personId) {
-            return sources.employments().findByPerson(personId).stream()
-                    .flatMap(employment -> sources.assignments().rowsOfEmployment(employment.id()).stream())
+            return sources.periodsOfService().findByPerson(personId).stream()
+                    .flatMap(periodOfService -> sources.assignments().rowsOfPeriodOfService(periodOfService.id())
+                    .stream())
                     .filter(row -> row.period().contains(date))
                     .toList();
         }
@@ -367,7 +368,7 @@ public class ReportingLineService {
         }
 
         private boolean present(Assignment row) {
-            return sources.employments().terms(row.employmentId()).stream()
+            return sources.periodsOfService().terms(row.periodOfServiceId()).stream()
                     .anyMatch(terms -> terms.period().contains(date) && terms.status() == EmploymentStatus.ACTIVE);
         }
 

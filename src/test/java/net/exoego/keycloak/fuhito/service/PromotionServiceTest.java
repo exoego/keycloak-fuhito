@@ -14,7 +14,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
-import net.exoego.keycloak.fuhito.service.EmploymentView.TermsView;
+import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 import net.exoego.keycloak.fuhito.service.PromotionService.Promotion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,24 +32,25 @@ class PromotionServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneId.of("Asia/Tokyo"));
 
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
-    private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
-    private final EmploymentService employments = new EmploymentService(employmentStore, externalIds, assignmentStore, refItems,
+    private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
+            assignmentStore, refItems,
             MemoryPersonStore.linked(Set.of("nurse")), new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
-    private final AssignmentService assignments = new AssignmentService(assignmentStore, externalIds, employmentStore,
-            orgUnitStore, refItems, new MemoryReportingLineStore());
+    private final AssignmentService assignments = new AssignmentService(assignmentStore, externalIds,
+            periodOfServiceStore, orgUnitStore, refItems, new MemoryReportingLineStore());
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
-    private final PromotionService service = new PromotionService(employments, assignments, assignmentStore);
+    private final PromotionService service = new PromotionService(periodsOfService, assignments, assignmentStore);
 
-    private String employment;
+    private String periodOfService;
     private String ward;
     private String committee;
 
     @BeforeEach
     void employTheNurse() {
         assignmentStore.orgUnits = orgUnitStore;
-        assignmentStore.employments = employmentStore;
+        assignmentStore.periodsOfService = periodOfServiceStore;
         for (String[] item : new String[][] {{"OCCUPATION", "nurse"}, {"JOB_TITLE", "staff"}, {"JOB_TITLE", "chief"},
                 {"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g1"}, {"GRADE", "g2"}, {"ASSIGNMENT_KIND", "regular"},
                 {"WORK_LOCATION", "home"}, {"COST_CENTER", "cc-1"}}) {
@@ -60,14 +61,14 @@ class PromotionServiceTest {
                 null, null, null, null)).unit().id();
         String committee = orgUnits.create(new NewOrgUnit(null, "ja", ja("Committee"), null, null,
                 "2026-04-01", null, null, null, null)).unit().id();
-        employment = employments.start(new NewEmployment("nurse", "2026-04-01", null, "N-1", "part-time", "g1",
-                "ON_LEAVE", null, new BigDecimal("50"), "2027-03-31", Map.of("shift", "night"), null, null, null))
-                .employment().id();
-        this.ward = assignments.add(new AssignmentValues(employment, ward, "2026-04-01", null, "staff", "nurse",
+        periodOfService = periodsOfService.start(new NewPeriodOfService("nurse", "2026-04-01", null, "N-1", "part-time",
+                "g1", "ON_LEAVE", null, new BigDecimal("50"), "2027-03-31", Map.of("shift", "night"), null, null, null))
+                .periodOfService().id();
+        this.ward = assignments.add(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "staff", "nurse",
                 "regular", "home", "cc-1", false, true, null, new BigDecimal("80"), 3, Map.of("desk", "A"), null,
                 null)).view().assignmentId();
-        this.committee = assignments.add(new AssignmentValues(employment, committee, "2026-04-01", null, null, null,
-                null, false, false, null, null, null, null, null, null)).view().assignmentId();
+        this.committee = assignments.add(new AssignmentValues(periodOfService, committee, "2026-04-01", null, null,
+                null, null, false, false, null, null, null, null, null, null)).view().assignmentId();
     }
 
     private static PromotionRequest request(String validFrom, String grade, String jobTitle, String assignmentId,
@@ -75,15 +76,15 @@ class PromotionServiceTest {
         return new PromotionRequest(validFrom, grade, jobTitle, assignmentId, head);
     }
 
-    private FuhitoException failure(String employmentId, PromotionRequest request) {
-        return assertThrows(FuhitoException.class, () -> service.promote(employmentId, request));
+    private FuhitoException failure(String periodOfServiceId, PromotionRequest request) {
+        return assertThrows(FuhitoException.class, () -> service.promote(periodOfServiceId, request));
     }
 
     @Test
     void aPromotionSetsTheGradeAndTheJobTitleAndKeepsEverythingElse() {
-        Promotion promotion = service.promote(employment, request("2026-10-01", "g2", "chief", null, true));
+        Promotion promotion = service.promote(periodOfService, request("2026-10-01", "g2", "chief", null, true));
 
-        List<TermsView> terms = promotion.employment().terms();
+        List<TermsView> terms = promotion.periodOfService().terms();
         assertEquals(List.of("g1", "g2"), terms.stream().map(TermsView::grade).toList());
         assertEquals("2026-10-01", terms.get(1).terms().period().from().toString());
         assertEquals("part-time", terms.get(1).employmentType());
@@ -112,71 +113,74 @@ class PromotionServiceTest {
 
     @Test
     void aPromotionCanChangeOnlyOnePart() {
-        Promotion onlyGrade = service.promote(employment, request("2026-10-01", "g2", null, null, null));
+        Promotion onlyGrade = service.promote(periodOfService, request("2026-10-01", "g2", null, null, null));
         assertNull(onlyGrade.assignment());
         assertEquals(1, assignments.get(ward).rows().size());
 
         // The request can name another assignment than the primary one. The job title stays without one.
-        Promotion onlyHead = service.promote(employment, request("2026-11-01", null, null, committee, true));
+        Promotion onlyHead = service.promote(periodOfService, request("2026-11-01", null, null, committee, true));
         assertEquals(committee, onlyHead.assignment().assignmentId());
         assertTrue(onlyHead.assignment().rows().getLast().row().head());
         assertNull(onlyHead.assignment().rows().getLast().jobTitle());
-        assertEquals(2, onlyHead.employment().terms().size());
+        assertEquals(2, onlyHead.periodOfService().terms().size());
 
         // The head flag stays when the request has only a job title.
-        Promotion onlyTitle = service.promote(employment, request("2026-12-01", null, "chief", committee, null));
+        Promotion onlyTitle = service.promote(periodOfService, request("2026-12-01", null, "chief", committee, null));
         assertTrue(onlyTitle.assignment().rows().getLast().row().head());
         assertEquals("chief", onlyTitle.assignment().rows().getLast().jobTitle());
     }
 
     @Test
     void anAssignmentWithNoJobTitleAndNoHeadFailsAndWritesNothing() {
-        String otherEmployment = employments.start(new NewEmployment("nurse", "2026-04-01", null, null, null, null,
-                null, null, null, null, null)).employment().id();
-        String ofOther = assignments.add(new AssignmentValues(otherEmployment,
+        String otherPeriodOfService = periodsOfService.start(new NewPeriodOfService("nurse", "2026-04-01", null, null,
+                null, null, null, null, null, null, null)).periodOfService().id();
+        String ofOther = assignments.add(new AssignmentValues(otherPeriodOfService,
                 assignments.get(ward).rows().getFirst().row().orgUnitId(), "2026-04-01", null, null, null, null, null,
                 false, null, null, null, null, null, null)).view().assignmentId();
 
         for (String assignmentId : List.of(ward, committee, ofOther, "nope")) {
             for (String grade : new String[] {"g2", null}) {
-                FuhitoException e = failure(employment, request("2026-10-01", grade, null, assignmentId, null));
+                FuhitoException e = failure(periodOfService, request("2026-10-01", grade, null, assignmentId, null));
                 assertEquals(FuhitoException.Reason.INVALID, e.reason());
-                assertEquals("employment.promotion_assignment_unused", e.code());
+                assertEquals("period_of_service.promotion_assignment_unused", e.code());
                 assertEquals(Map.of("assignmentId", assignmentId), e.params());
             }
         }
 
-        assertEquals(1, employments.get(employment).terms().size());
+        assertEquals(1, periodsOfService.get(periodOfService).terms().size());
         assertEquals(1, assignments.get(ward).rows().size());
         assertEquals(1, assignments.get(committee).rows().size());
-        // With a job title, the assignment must be one of the employment on the date.
+        // With a job title, the assignment must be one of the period of service on the date.
         for (String assignmentId : List.of(ofOther, "nope")) {
-            assertEquals("employment.assignment_not_on",
-                    failure(employment, request("2026-10-01", "g2", "chief", assignmentId, null)).code());
+            assertEquals("period_of_service.assignment_not_on",
+                    failure(periodOfService, request("2026-10-01", "g2", "chief", assignmentId, null)).code());
         }
-        assertEquals(1, employments.get(employment).terms().size());
+        assertEquals(1, periodsOfService.get(periodOfService).terms().size());
     }
 
     @Test
     void aBadPromotionWritesNothing() {
-        assertEquals("employment.promotion_empty", failure(employment, request("2026-10-01", null, null, null, null))
+        assertEquals("period_of_service.promotion_empty", failure(periodOfService, request("2026-10-01", null, null,
+                null, null))
                 .code());
-        assertEquals("invalid.required", failure(employment, null).code());
-        assertEquals("employment.not_found", failure("nope", request("2026-10-01", "g2", null, null, null)).code());
-        assertEquals("employment.not_valid_on",
-                failure(employment, request("2026-03-01", "g2", null, null, null)).code());
+        assertEquals("invalid.required", failure(periodOfService, null).code());
+        assertEquals("period_of_service.not_found", failure("nope", request("2026-10-01", "g2", null, null, null)).code(
+                ));
+        assertEquals("period_of_service.not_valid_on",
+                failure(periodOfService, request("2026-03-01", "g2", null, null, null)).code());
         // The grade is good and the assignment is not. Nothing is written.
-        FuhitoException other = failure(employment, request("2026-10-01", "g2", "chief", "nope", null));
-        assertEquals("employment.assignment_not_on", other.code());
+        FuhitoException other = failure(periodOfService, request("2026-10-01", "g2", "chief", "nope", null));
+        assertEquals("period_of_service.assignment_not_on", other.code());
         assertEquals("nope", other.params().get("assignmentId"));
-        assertEquals(1, employments.get(employment).terms().size());
-        assertEquals("ref_item.unknown", failure(employment, request("2026-10-01", "g9", null, null, null)).code());
+        assertEquals(1, periodsOfService.get(periodOfService).terms().size());
+        assertEquals("ref_item.unknown", failure(periodOfService, request("2026-10-01", "g9", null, null, null)).code(
+                ));
 
         // With no primary assignment on the date, the request must name the assignment.
         assignments.end(ward, "2026-09-01");
-        assertEquals("employment.no_primary_assignment",
-                failure(employment, request("2026-10-01", null, "chief", null, null)).code());
-        assertEquals("chief", service.promote(employment, request("2026-10-01", null, "chief", committee, null))
+        assertEquals("period_of_service.no_primary_assignment",
+                failure(periodOfService, request("2026-10-01", null, "chief", null, null)).code());
+        assertEquals("chief", service.promote(periodOfService, request("2026-10-01", null, "chief", committee, null))
                 .assignment().rows().getLast().jobTitle());
     }
 }

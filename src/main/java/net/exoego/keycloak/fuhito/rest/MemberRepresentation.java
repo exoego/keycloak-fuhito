@@ -14,12 +14,13 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @Schema(
         name = "Member",
         description = "One assignment of one person on one date.",
-        requiredProperties = {"assignmentId", "employmentId", "personId", "seconded", "orgUnitId", "orgUnitName", "validFrom", "head", "primary", "displayOrder", "status"})
+        requiredProperties = {"assignmentId", "periodOfServiceId", "personId", "seconded", "orgUnitId", "orgUnitName",
+        "validFrom", "head", "primary", "displayOrder", "status"})
 public record MemberRepresentation(
         String assignmentId,
         @Schema(description = "The version of the assignment.", readOnly = true)
         Long version,
-        String employmentId,
+        String periodOfServiceId,
         @Schema(description = "The ID of the person.")
         String personId,
         @Schema(description = "The ID of the Keycloak user that the person is linked to.")
@@ -69,7 +70,7 @@ public record MemberRepresentation(
         String effectiveCostCenter,
         @Schema(description = "True when the person leads the org unit.")
         boolean head,
-        @Schema(description = "True when this is the main assignment of the employment.")
+        @Schema(description = "True when this is the main assignment of the period of service.")
         boolean primary,
         @Schema(
                 description = "The share of the person's work in percent.",
@@ -82,7 +83,7 @@ public record MemberRepresentation(
         @Schema(description = "Free values that the realm defines.")
         Map<String, Object> attributes,
         @Schema(
-                description = "The assignments of the same person, in any of the person's employments, whose "
+                description = "The assignments of the same person, in any of the person's periods of service, whose "
                         + "`validTo` is the first date of the whole assignment and that have the same primary flag, "
                         + "by `assignmentId`. A move gives the old assignment, and so do a transfer and a merger of "
                         + "employers. A gap gives none. It is missing when there is none.")
@@ -124,10 +125,10 @@ public record MemberRepresentation(
             Map<String, List<Assignment>> endedOnStart) {
         var row = member.assignment();
         var terms = member.terms();
-        return new MemberRepresentation(row.assignmentId(), row.version(), row.employmentId(),
-                member.employment().personId(), member.employment().userId(),
-                member.employment().employer().legalEntityId(), member.externalEmployer(), member.seconded(),
-                member.employment().staffNumber(), row.orgUnitId(),
+        return new MemberRepresentation(row.assignmentId(), row.version(), row.periodOfServiceId(),
+                member.periodOfService().personId(), member.periodOfService().userId(),
+                member.periodOfService().employer().legalEntityId(), member.externalEmployer(), member.seconded(),
+                member.periodOfService().staffNumber(), row.orgUnitId(),
                 member.orgUnit().version().names().in(language).name(), member.orgUnitPath() == null ? null
                         : member.orgUnitPath().stream().map(unit -> PathEntry.of(unit, language)).toList(),
                 row.period().from().toString(), Objects.toString(row.period().to(), null),

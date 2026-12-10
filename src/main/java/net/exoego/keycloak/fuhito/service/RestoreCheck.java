@@ -57,7 +57,7 @@ final class RestoreCheck {
     private final Set<String> refItems;
     private final Set<String> orgUnits;
     private final Set<String> people;
-    private final Set<String> employments;
+    private final Set<String> periodsOfService;
     private final Set<String> assignments;
     private final Set<String> qualifications;
     private final Set<String> lines;
@@ -72,7 +72,7 @@ final class RestoreCheck {
         refItems = ids(document.refItems(), RealmExport.Item::id);
         orgUnits = ids(document.orgUnits(), RealmExport.Unit::id);
         people = ids(document.people(), RealmExport.PersonRow::id);
-        employments = ids(document.employments(), RealmExport.EmploymentRow::id);
+        periodsOfService = ids(document.periodsOfService(), RealmExport.PeriodOfServiceRow::id);
         assignments = ids(document.assignments(), RealmExport.AssignmentRows::assignmentId);
         qualifications = ids(document.qualifications(), RealmExport.QualificationRow::id);
         lines = ids(document.reportingLines(), RealmExport.Line::id);
@@ -122,15 +122,15 @@ final class RestoreCheck {
             values.check("org-unit-successions", unit.successors(), "id", "successorId", "effectiveDate");
         }
         values.check("people", document.people(), "id", "attributes");
-        values.check("employments", document.employments(), "id", "personId", "validFrom");
-        all(document.employments()).forEach(e -> values.check("employment-terms", e.terms(), "id", "validFrom",
+        values.check("periods-of-service", document.periodsOfService(), "id", "personId", "validFrom");
+        all(document.periodsOfService()).forEach(e -> values.check("employment-terms", e.terms(), "id", "validFrom",
                 "status", "attributes"));
         values.check("assignments", document.assignments(), "assignmentId");
-        all(document.assignments()).forEach(a -> values.check("assignments", a.periods(), "rowId", "employmentId",
+        all(document.assignments()).forEach(a -> values.check("assignments", a.periods(), "rowId", "periodOfServiceId",
                 "orgUnitId", "validFrom", "attributes"));
         values.check("reporting-lines", document.reportingLines(), "id", "assignmentId", "managerPersonId", "kind",
                 "validFrom");
-        values.check("unit-roles", document.unitRoles(), "id", "employmentId", "orgUnitId", "roleId", "validFrom");
+        values.check("unit-roles", document.unitRoles(), "id", "periodOfServiceId", "orgUnitId", "roleId", "validFrom");
         values.check("qualifications", document.qualifications(), "id", "personId", "kindId", "validFrom",
                 "attributes");
         values.check("external-ids", document.externalIds(), "id", "resourceType", "resourceId", "source",
@@ -266,8 +266,9 @@ final class RestoreCheck {
         }
         return switch (list + "." + field) {
             case "ref-kinds.code", "ref-items.code", "hierarchies.code", "org-unit-versions.code", "org-units.source",
-                    "people.source", "employments.source", "employments.staffNumber", "assignments.source",
-                    "qualifications.source", "external-ids.source", "change-orders.number", "change-orders.kind" ->
+                    "people.source", "periods-of-service.source", "periods-of-service.staffNumber",
+                    "assignments.source", "qualifications.source", "external-ids.source", "change-orders.number",
+                    "change-orders.kind" ->
                     Checks.code(field, (String) value);
             case "hierarchies.name", "qualifications.number", "change-orders.title" ->
                     Checks.name(field, (String) value);
@@ -354,26 +355,28 @@ final class RestoreCheck {
             }
             all(unit.successors()).forEach(s -> required("org-units", "successorId", s.successorId(), orgUnits));
         }
-        for (RealmExport.EmploymentRow e : all(document.employments())) {
-            required("employments", "personId", e.personId(), people);
+        for (RealmExport.PeriodOfServiceRow e : all(document.periodsOfService())) {
+            required("periods-of-service", "personId", e.personId(), people);
             if (e.externalEmployerId() == null) {
-                required("employments", "employerId", e.employerId(), orgUnits);
+                required("periods-of-service", "employerId", e.employerId(), orgUnits);
             } else if (e.employerId() != null) {
-                throw RestoreRules.broken("employments", e.id(), "externalEmployerId", "employment.employer_twice");
+                throw RestoreRules.broken("periods-of-service", e.id(), "externalEmployerId",
+                        "period_of_service.employer_twice");
             } else {
-                required("employments", "externalEmployerId", e.externalEmployerId(), refItems);
+                required("periods-of-service", "externalEmployerId", e.externalEmployerId(), refItems);
             }
-            optional("employments", "endReasonId", e.endReasonId(), refItems);
-            optional("employments", "continuesEmploymentId", e.continuesEmploymentId(), employments);
+            optional("periods-of-service", "endReasonId", e.endReasonId(), refItems);
+            optional("periods-of-service", "continuesPeriodOfServiceId", e.continuesPeriodOfServiceId(),
+                    periodsOfService);
             for (RealmExport.Terms t : all(e.terms())) {
-                optional("employments", "employmentTypeId", t.employmentTypeId(), refItems);
-                optional("employments", "gradeId", t.gradeId(), refItems);
-                optional("employments", "leaveReasonId", t.leaveReasonId(), refItems);
+                optional("periods-of-service", "employmentTypeId", t.employmentTypeId(), refItems);
+                optional("periods-of-service", "gradeId", t.gradeId(), refItems);
+                optional("periods-of-service", "leaveReasonId", t.leaveReasonId(), refItems);
             }
         }
         for (RealmExport.AssignmentRows a : all(document.assignments())) {
             for (RealmExport.Period p : all(a.periods())) {
-                required("assignments", "employmentId", p.employmentId(), employments);
+                required("assignments", "periodOfServiceId", p.periodOfServiceId(), periodsOfService);
                 required("assignments", "orgUnitId", p.orgUnitId(), orgUnits);
                 optional("assignments", "jobTitleId", p.jobTitleId(), refItems);
                 optional("assignments", "occupationId", p.occupationId(), refItems);
@@ -387,7 +390,7 @@ final class RestoreCheck {
             required("reporting-lines", "managerPersonId", l.managerPersonId(), people);
         }
         for (RealmExport.Role r : all(document.unitRoles())) {
-            required("unit-roles", "employmentId", r.employmentId(), employments);
+            required("unit-roles", "periodOfServiceId", r.periodOfServiceId(), periodsOfService);
             required("unit-roles", "orgUnitId", r.orgUnitId(), orgUnits);
             required("unit-roles", "roleId", r.roleId(), refItems);
         }
@@ -399,7 +402,7 @@ final class RestoreCheck {
             Set<String> named = switch (Optional.ofNullable(x.resourceType()).orElse("")) {
                 case "ORG_UNIT" -> orgUnits;
                 case "PERSON" -> people;
-                case "EMPLOYMENT" -> employments;
+                case "PERIOD_OF_SERVICE" -> periodsOfService;
                 case "ASSIGNMENT" -> assignments;
                 case "QUALIFICATION" -> qualifications;
                 case "REPORTING_LINE" -> lines;

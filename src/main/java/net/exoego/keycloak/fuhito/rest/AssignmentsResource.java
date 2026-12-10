@@ -158,7 +158,7 @@ public class AssignmentsResource {
     }
 
     @POST
-    @Operation(operationId = "addAssignment", summary = "Adds an assignment of an employment to an org unit.")
+    @Operation(operationId = "addAssignment", summary = "Adds an assignment of a period of service to an org unit.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
             responseCode = "201",
@@ -173,7 +173,7 @@ public class AssignmentsResource {
         context.requireWrite();
         return Calls.run(context, () -> {
             Calls.body(body);
-            context.lock(scopes.assignmentsOfPerson(body.employmentId()));
+            context.lock(scopes.assignmentsOfPerson(body.periodOfServiceId()));
             AssignmentService.Written added = service.add(body.toValues());
             var assignment = represent(added.view());
             // The list is known only once the assignment is there. A failure rolls the write back.
@@ -232,7 +232,7 @@ public class AssignmentsResource {
     @Operation(
             operationId = "changeAssignmentDetails",
             summary = "Replaces the details of an assignment from the `validFrom` date of the body.",
-            description = "The employment and the org unit do not change.")
+            description = "The period of service and the org unit do not change.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The assignment with the details of every period.")
     @BadRequest
@@ -265,7 +265,7 @@ public class AssignmentsResource {
                     + "the reporting lines of the assignment on the date, and removes the ones that would start "
                     + "later. Each of them gets an entry of its own in the change log. A later end of a "
                     + "primary assignment that would then share a date with another primary assignment of the "
-                    + "employment fails with 409 and `assignment.primary_exists`.")
+                    + "period of service fails with 409 and `assignment.primary_exists`.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The assignment with the details of every period.")
     @BadRequest
@@ -291,7 +291,7 @@ public class AssignmentsResource {
     @Operation(
             operationId = "moveAssignment",
             summary = "Moves a person to another org unit on a date, in one write.",
-            description = "The assignment ends on the date. A new assignment of the same employment to the new "
+            description = "The assignment ends on the date. A new assignment of the same period of service to the new "
                     + "org unit starts on the same date, and its `endedOnStart` lists the old one. It "
                     + "keeps the occupation, the kind, the primary flag, the allocation, and the attributes. It "
                     + "keeps the job title unless the request gives one. The head flag, the display order, the "
@@ -331,9 +331,9 @@ public class AssignmentsResource {
     @Operation(
             operationId = "removeAssignmentEnd",
             summary = "Removes the end of an assignment.",
-            description = "The assignment then lasts as long as its employment. A primary assignment that would "
-                    + "then share a date with another primary assignment of the employment, as after a move, fails "
-                    + "with 409 and `assignment.primary_exists`.")
+            description = "The assignment then lasts as long as its period of service. A primary assignment that would "
+                    + "then share a date with another primary assignment of the period of service, as after a move, "
+                    + "fails " + "with 409 and `assignment.primary_exists`.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The assignment with the details of every period.")
     @BadRequest

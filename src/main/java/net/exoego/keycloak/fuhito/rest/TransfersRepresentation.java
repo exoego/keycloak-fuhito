@@ -24,7 +24,7 @@ public record TransfersRepresentation(
         String toEmployerId,
         @Schema(description = "The first date at the new employer.", format = "date", writeOnly = true)
         String validFrom,
-        @Schema(description = "The code of the end reason of the old employments.", writeOnly = true)
+        @Schema(description = "The code of the end reason of the old periods of service.", writeOnly = true)
         String endReason,
         @Schema(
                 description = "True to keep the staff number of each person. A number that the new employer has "
@@ -33,33 +33,33 @@ public record TransfersRepresentation(
                 writeOnly = true)
         Boolean keepStaffNumbers,
         @Schema(
-                description = "New staff numbers, by the ID of the old employment. They win over "
+                description = "New staff numbers, by the ID of the old period of service. They win over "
                         + "`keepStaffNumbers`.",
                 writeOnly = true)
         Map<String, String> staffNumbers,
         @Schema(
                 description = "True to also end the old employer on the date. The request is rejected when an "
-                        + "employment, a child org unit, or an assignment would still be there.",
+                        + "period of service, a child org unit, or an assignment would still be there.",
                 defaultValue = "false",
                 writeOnly = true)
         Boolean endEmployer,
         @Schema(description = "The number of people who moved.", readOnly = true)
         Integer transferred,
-        @Schema(description = "The old and the new employment of each person.", readOnly = true)
-        List<Moved> employments,
+        @Schema(description = "The old and the new period of service of each person.", readOnly = true)
+        List<Moved> periodsOfService,
         @Schema(description = "The old employer with its end, when the request asked for it.", readOnly = true)
         OrgUnitRepresentation endedEmployer) {
 
     @Schema(
-            name = "MovedEmployment",
+            name = "MovedPeriodOfService",
             description = "One person who moved to the new employer.",
-            requiredProperties = {"personId", "endedEmploymentId", "startedEmploymentId"})
+            requiredProperties = {"personId", "endedPeriodOfServiceId", "startedPeriodOfServiceId"})
     public record Moved(
             String personId,
-            @Schema(description = "The ID of the employment at the old employer.")
-            String endedEmploymentId,
-            @Schema(description = "The ID of the employment at the new employer.")
-            String startedEmploymentId) {
+            @Schema(description = "The ID of the period of service at the old employer.")
+            String endedPeriodOfServiceId,
+            @Schema(description = "The ID of the period of service at the new employer.")
+            String startedPeriodOfServiceId) {
     }
 
     TransferAllRequest toRequest() {
@@ -67,8 +67,8 @@ public record TransfersRepresentation(
                 Boolean.TRUE.equals(keepStaffNumbers), staffNumbers);
     }
 
-    static TransfersRepresentation of(List<Moved> employments, OrgUnitRepresentation endedEmployer) {
-        return new TransfersRepresentation(null, null, null, null, null, null, null, employments.size(), employments,
-                endedEmployer);
+    static TransfersRepresentation of(List<Moved> periodsOfService, OrgUnitRepresentation endedEmployer) {
+        return new TransfersRepresentation(null, null, null, null, null, null, null, periodsOfService.size(),
+                periodsOfService, endedEmployer);
     }
 }

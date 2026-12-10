@@ -49,10 +49,10 @@ class TokenClaimReadersIT {
         clerk = createClerk();
         String unit = created(realm.api.post("/org-units", "{\"primaryLanguage\": \"en\", \"names\": {\"en\": "
                 + "{\"name\": \"Ward\"}}, \"validFrom\": \"2020-04-01\"}"));
-        String employment = created(realm.api.post("/employments", "{\"userId\": \"" + clerk
+        String periodOfService = created(realm.api.post("/periods-of-service", "{\"userId\": \"" + clerk
                 + "\", \"validFrom\": \"2020-04-01\", \"staffNumber\": \"S-77\"}"));
-        created(realm.api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
-                + "\", \"primary\": true, \"validFrom\": \"2020-04-01\"}"));
+        created(realm.api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \""
+                + unit + "\", \"primary\": true, \"validFrom\": \"2020-04-01\"}"));
 
         var mapper = new ProtocolMapperRepresentation();
         mapper.setName("org assignments");

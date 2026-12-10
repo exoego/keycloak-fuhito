@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class EmploymentsIT {
+class PeriodsOfServiceIT {
 
     private static TestRealm realm;
     private static TestRealm otherRealm;
@@ -24,8 +24,8 @@ class EmploymentsIT {
 
     @BeforeAll
     static void createRealms() throws Exception {
-        realm = TestRealm.withEmployer("employments");
-        otherRealm = TestRealm.withEmployer("employments");
+        realm = TestRealm.withEmployer("periods-of-service");
+        otherRealm = TestRealm.withEmployer("periods-of-service");
         api = realm.api;
         nurse = realm.user("nurse");
         doctor = realm.user("doctor");
@@ -45,35 +45,35 @@ class EmploymentsIT {
     }
 
     @Test
-    void startsAnEmploymentWithOnlyAUserAndADate() throws Exception {
-        JsonNode employment = created(api.post("/employments",
+    void startsAPeriodOfServiceWithOnlyAUserAndADate() throws Exception {
+        JsonNode periodOfService = created(api.post("/periods-of-service",
                 "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\"}"));
 
-        assertEquals(nurse, employment.get("userId").asText());
-        assertEquals("2026-04-01", employment.get("validFrom").asText());
-        assertFalse(employment.has("validTo"));
-        assertFalse(employment.has("staffNumber"));
-        assertEquals(1, employment.get("terms").size());
-        JsonNode terms = employment.get("terms").get(0);
+        assertEquals(nurse, periodOfService.get("userId").asText());
+        assertEquals("2026-04-01", periodOfService.get("validFrom").asText());
+        assertFalse(periodOfService.has("validTo"));
+        assertFalse(periodOfService.has("staffNumber"));
+        assertEquals(1, periodOfService.get("terms").size());
+        JsonNode terms = periodOfService.get("terms").get(0);
         assertEquals("ACTIVE", terms.get("status").asText());
         assertEquals("2026-04-01", terms.get("validFrom").asText());
         assertFalse(terms.has("employmentType"));
-        assertEquals(employment, Api.json(api.get("/employments/" + employment.get("id").asText())));
+        assertEquals(periodOfService, Api.json(api.get("/periods-of-service/" + periodOfService.get("id").asText())));
     }
 
     @Test
-    void startsATemporaryPartTimeEmployment() throws Exception {
+    void startsATemporaryPartTimePeriodOfService() throws Exception {
         realm.attribute("EMPLOYMENT_TERMS", "note", "STRING");
-        JsonNode employment = created(api.post("/employments", "{\"userId\": \"" + doctor + "\", "
+        JsonNode periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + doctor + "\", "
                 + "\"validFrom\": \"2026-04-01\", \"validTo\": \"2027-04-01\", \"staffNumber\": \"000777\", "
                 + "\"employmentType\": \"temporary\", \"grade\": \"g3\", \"workPercent\": 60.5, "
                 + "\"attributes\": {\"note\": \"週3日\"}, \"externalId\": \"E-777\", \"source\": \"hr\"}"));
 
-        assertEquals("2027-04-01", employment.get("validTo").asText());
-        assertEquals("000777", employment.get("staffNumber").asText());
-        assertEquals(List.of("hr=E-777"), Api.externalIds(employment));
-        assertEquals("hr", employment.get("source").asText());
-        JsonNode terms = employment.get("terms").get(0);
+        assertEquals("2027-04-01", periodOfService.get("validTo").asText());
+        assertEquals("000777", periodOfService.get("staffNumber").asText());
+        assertEquals(List.of("hr=E-777"), Api.externalIds(periodOfService));
+        assertEquals("hr", periodOfService.get("source").asText());
+        JsonNode terms = periodOfService.get("terms").get(0);
         assertEquals("temporary", terms.get("employmentType").asText());
         assertEquals("g3", terms.get("grade").asText());
         assertEquals(60.5, terms.get("workPercent").asDouble());
@@ -81,26 +81,28 @@ class EmploymentsIT {
         assertEquals("2027-04-01", terms.get("validTo").asText());
 
         // The same person may be rehired with the same staff number. Another person may not take it.
-        created(api.post("/employments", "{\"userId\": \"" + doctor
+        created(api.post("/periods-of-service", "{\"userId\": \"" + doctor
                 + "\", \"validFrom\": \"2028-04-01\", \"staffNumber\": \"000777\"}"));
-        assertEquals("employment.staff_number_taken", errorOf(409, api.post("/employments",
+        assertEquals("period_of_service.staff_number_taken", errorOf(409, api.post("/periods-of-service",
                 "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\", \"staffNumber\": \"000777\"}")));
     }
 
     @Test
     void changesTermsForALeaveAReturnAndANewEmploymentType() throws Exception {
-        String id = created(api.post("/employments", "{\"userId\": \"" + nurse
+        String id = created(api.post("/periods-of-service", "{\"userId\": \"" + nurse
                 + "\", \"validFrom\": \"2026-04-01\", \"employmentType\": \"temporary\", \"workPercent\": 50}"))
                 .get("id").asText();
 
         // Parental leave from October, back in April as full-time staff.
-        HttpResponse<String> leave = api.putWithVersion("/employments/" + id + "/terms",
-                "{\"validFrom\": \"2026-10-01\", \"employmentType\": \"temporary\", \"status\": \"ON_LEAVE\", \"workPercent\": 50}");
+        HttpResponse<String> leave = api.putWithVersion("/periods-of-service/" + id + "/terms",
+                "{\"validFrom\": \"2026-10-01\", \"employmentType\": \"temporary\", \"status\": \"ON_LEAVE\", "
+                + "\"workPercent\": 50}");
         assertEquals(200, leave.statusCode(), leave.body());
-        JsonNode employment = Api.json(api.putWithVersion("/employments/" + id + "/terms",
-                "{\"validFrom\": \"2027-04-01\", \"employmentType\": \"full-time\", \"grade\": \"g3\", \"workPercent\": 100}"));
+        JsonNode periodOfService = Api.json(api.putWithVersion("/periods-of-service/" + id + "/terms",
+                "{\"validFrom\": \"2027-04-01\", \"employmentType\": \"full-time\", \"grade\": \"g3\", "
+                + "\"workPercent\": 100}"));
 
-        JsonNode terms = employment.get("terms");
+        JsonNode terms = periodOfService.get("terms");
         assertEquals(3, terms.size());
         assertEquals("ACTIVE", terms.get(0).get("status").asText());
         assertEquals("2026-10-01", terms.get(0).get("validTo").asText());
@@ -111,11 +113,11 @@ class EmploymentsIT {
         assertEquals("full-time", terms.get(2).get("employmentType").asText());
         assertEquals("g3", terms.get(2).get("grade").asText());
         assertFalse(terms.get(2).has("validTo"));
-        assertFalse(employment.has("validTo"));
-        assertEquals(employment, Api.json(api.get("/employments/" + id)));
+        assertFalse(periodOfService.has("validTo"));
+        assertEquals(periodOfService, Api.json(api.get("/periods-of-service/" + id)));
 
         // A change on the first date of stored terms corrects them.
-        JsonNode corrected = Api.json(api.putWithVersion("/employments/" + id + "/terms",
+        JsonNode corrected = Api.json(api.putWithVersion("/periods-of-service/" + id + "/terms",
                 "{\"validFrom\": \"2026-10-01\", \"status\": \"SUSPENDED\"}"));
         assertEquals(3, corrected.get("terms").size());
         assertEquals("SUSPENDED", corrected.get("terms").get(1).get("status").asText());
@@ -124,16 +126,22 @@ class EmploymentsIT {
 
     @Test
     void rejectsABadChangeOfTerms() throws Exception {
-        String id = created(api.post("/employments", "{\"userId\": \"" + nurse
+        String id = created(api.post("/periods-of-service", "{\"userId\": \"" + nurse
                 + "\", \"validFrom\": \"2026-04-01\", \"validTo\": \"2027-04-01\"}")).get("id").asText();
 
-        assertEquals("employment.not_valid_on", errorOf(404, api.putWithVersion("/employments/" + id + "/terms", "{\"validFrom\": \"2027-04-01\"}")));
-        assertEquals("employment.not_valid_on", errorOf(404, api.putWithVersion("/employments/" + id + "/terms", "{\"validFrom\": \"2026-03-31\"}")));
-        assertEquals("invalid.required", errorOf(400, api.putWithVersion("/employments/" + id + "/terms", "{}")));
-        assertEquals("invalid.choice", errorOf(400, api.putWithVersion("/employments/" + id + "/terms", "{\"validFrom\": \"2026-10-01\", \"status\": \"x\"}")));
-        assertEquals("employment.not_found", errorOf(404, api.putWithVersion("/employments/nope/terms", "{\"validFrom\": \"2026-10-01\"}")));
-        assertEquals("employment.not_found", errorOf(404, otherRealm.api.putWithVersion("/employments/" + id + "/terms", "{\"validFrom\": \"2026-10-01\"}")));
-        assertEquals(1, Api.json(api.get("/employments/" + id)).get("terms").size());
+        assertEquals("period_of_service.not_valid_on", errorOf(404, api.putWithVersion("/periods-of-service/" + id
+                + "/terms", "{\"validFrom\": \"2027-04-01\"}")));
+        assertEquals("period_of_service.not_valid_on", errorOf(404, api.putWithVersion("/periods-of-service/" + id
+                + "/terms", "{\"validFrom\": \"2026-03-31\"}")));
+        assertEquals("invalid.required", errorOf(400, api.putWithVersion("/periods-of-service/" + id + "/terms",
+                "{}")));
+        assertEquals("invalid.choice", errorOf(400, api.putWithVersion("/periods-of-service/" + id + "/terms",
+                "{\"validFrom\": \"2026-10-01\", \"status\": \"x\"}")));
+        assertEquals("period_of_service.not_found", errorOf(404, api.putWithVersion("/periods-of-service/nope/terms",
+                "{\"validFrom\": \"2026-10-01\"}")));
+        assertEquals("period_of_service.not_found", errorOf(404, otherRealm.api.putWithVersion("/periods-of-service/"
+                + id + "/terms", "{\"validFrom\": \"2026-10-01\"}")));
+        assertEquals(1, Api.json(api.get("/periods-of-service/" + id)).get("terms").size());
     }
 
     @Test
@@ -142,15 +150,20 @@ class EmploymentsIT {
         String reason = "retirement-" + System.nanoTime();
         realm.refItem("END_REASON", reason, "定年");
         String user = realm.user("leaver-" + System.nanoTime());
-        String id = created(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2026-04-01\"}"))
+        String id = created(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"validFrom\": \"2026-04-01\"}"))
                 .get("id").asText();
-        String unit = created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"総務課\"}}, \"validFrom\": \"2026-04-01\"}")).get("id").asText();
-        String assignment = "{\"employmentId\": \"" + id + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"";
+        String unit = created(api.post("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"総務課\"}},"
+                        + " \"validFrom\": \"2026-04-01\"}")).get("id").asText();
+        String assignment = "{\"periodOfServiceId\": \"" + id + "\", \"orgUnitId\": \"" + unit
+                + "\", \"validFrom\": \"";
         String open = created(api.post("/assignments", assignment + "2026-04-01\"}")).get("id").asText();
         String future = created(api.post("/assignments", assignment + "2028-04-01\"}")).get("id").asText();
-        assertEquals(200, api.putWithVersion("/employments/" + id + "/terms", "{\"validFrom\": \"2028-04-01\", \"status\": \"ON_LEAVE\"}").statusCode());
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + id + "/terms",
+                "{\"validFrom\": \"2028-04-01\", \"status\": \"ON_LEAVE\"}").statusCode());
 
-        HttpResponse<String> response = api.putWithVersion("/employments/" + id + "/end",
+        HttpResponse<String> response = api.putWithVersion("/periods-of-service/" + id + "/end",
                 "{\"validTo\": \"2027-04-01\", \"endReason\": \"" + reason + "\"}");
 
         assertEquals(200, response.statusCode(), response.body());
@@ -162,85 +175,93 @@ class EmploymentsIT {
         assertEquals("2027-04-01", Api.json(api.get("/assignments/" + open)).get("validTo").asText());
         assertEquals("assignment.not_found", errorOf(404, api.get("/assignments/" + future)));
 
-        // A rehire is a new employment of the same user. The old one stays readable.
-        String rehire = created(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2029-04-01\"}"))
+        // A rehire is a new period of service of the same user. The old one stays readable.
+        String rehire = created(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"validFrom\": \"2029-04-01\"}"))
                 .get("id").asText();
-        assertEquals(ended, Api.json(api.get("/employments/" + id)));
-        assertFalse(Api.json(api.get("/employments/" + rehire)).has("validTo"));
+        assertEquals(ended, Api.json(api.get("/periods-of-service/" + id)));
+        assertFalse(Api.json(api.get("/periods-of-service/" + rehire)).has("validTo"));
 
         // The resignation is taken back.
-        JsonNode reopened = Api.json(api.deleteWithVersion("/employments/" + id + "/end"));
+        JsonNode reopened = Api.json(api.deleteWithVersion("/periods-of-service/" + id + "/end"));
         assertFalse(reopened.has("validTo"));
         assertFalse(reopened.has("endReason"));
         assertFalse(reopened.get("terms").get(0).has("validTo"));
     }
 
     @Test
-    void extendsAFixedTermEmploymentAndRejectsABadEnd() throws Exception {
+    void extendsAFixedTermPeriodOfServiceAndRejectsABadEnd() throws Exception {
         String user = realm.user("contract-" + System.nanoTime());
-        String id = created(api.post("/employments", "{\"userId\": \"" + user
-                + "\", \"validFrom\": \"2026-04-01\", \"validTo\": \"2027-04-01\", \"employmentType\": \"temporary\"}")).get("id").asText();
+        String id = created(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"validFrom\": \"2026-04-01\", \"validTo\": \"2027-04-01\", \"employmentType\": \"temporary\"}"))
+                .get("id").asText();
 
-        JsonNode extended = Api.json(api.putWithVersion("/employments/" + id + "/end", "{\"validTo\": \"2028-04-01\"}"));
+        JsonNode extended = Api.json(api.putWithVersion("/periods-of-service/" + id + "/end",
+                "{\"validTo\": \"2028-04-01\"}"));
 
         assertEquals("2028-04-01", extended.get("validTo").asText());
         assertEquals("2028-04-01", extended.get("terms").get(0).get("validTo").asText());
         assertEquals("temporary", extended.get("terms").get(0).get("employmentType").asText());
-        assertEquals("employment.not_valid_on", errorOf(404, api.putWithVersion("/employments/" + id + "/end", "{\"validTo\": \"2026-04-01\"}")));
-        assertEquals("ref_item.unknown", errorOf(400, api.putWithVersion("/employments/" + id + "/end", "{\"validTo\": \"2027-04-01\", \"endReason\": \"nope\"}")));
-        assertEquals("invalid.required", errorOf(400, api.putWithVersion("/employments/" + id + "/end", "{}")));
-        assertEquals("employment.not_found", errorOf(404, otherRealm.api.putWithVersion("/employments/" + id + "/end", "{\"validTo\": \"2027-04-01\"}")));
-        assertEquals("employment.not_found", errorOf(404, otherRealm.api.deleteWithVersion("/employments/" + id + "/end")));
-        assertEquals(extended, Api.json(api.get("/employments/" + id)));
+        assertEquals("period_of_service.not_valid_on", errorOf(404, api.putWithVersion("/periods-of-service/" + id
+                + "/end", "{\"validTo\": \"2026-04-01\"}")));
+        assertEquals("ref_item.unknown", errorOf(400, api.putWithVersion("/periods-of-service/" + id + "/end",
+                "{\"validTo\": \"2027-04-01\", \"endReason\": \"nope\"}")));
+        assertEquals("invalid.required", errorOf(400, api.putWithVersion("/periods-of-service/" + id + "/end", "{}")));
+        assertEquals("period_of_service.not_found", errorOf(404, otherRealm.api.putWithVersion("/periods-of-service/"
+                + id + "/end", "{\"validTo\": \"2027-04-01\"}")));
+        assertEquals("period_of_service.not_found", errorOf(404, otherRealm.api.deleteWithVersion("/periods-of-service/"
+                + id + "/end")));
+        assertEquals(extended, Api.json(api.get("/periods-of-service/" + id)));
     }
 
     @Test
     void aFixedTermContractHasAnEndThatTheListFiltersBy() throws Exception {
         TestRealm contracts = TestRealm.withEmployer("employments-contracts");
-        String first = created(contracts.api.post("/employments", "{\"userId\": \"" + contracts.user("aide")
+        String first = created(contracts.api.post("/periods-of-service", "{\"userId\": \"" + contracts.user("aide")
                 + "\", \"validFrom\": \"2025-04-01\", \"contractEndDate\": \"2026-03-31\"}")).get("id").asText();
-        String second = created(contracts.api.post("/employments", "{\"userId\": \"" + contracts.user("clerk")
+        String second = created(contracts.api.post("/periods-of-service", "{\"userId\": \"" + contracts.user("clerk")
                 + "\", \"validFrom\": \"2025-04-01\", \"contractEndDate\": \"2026-04-30\"}")).get("id").asText();
-        created(contracts.api.post("/employments", "{\"userId\": \"" + contracts.user("doctor")
+        created(contracts.api.post("/periods-of-service", "{\"userId\": \"" + contracts.user("doctor")
                 + "\", \"validFrom\": \"2025-04-01\"}"));
 
-        JsonNode renewed = Api.json(contracts.api.putWithVersion("/employments/" + first + "/terms",
+        JsonNode renewed = Api.json(contracts.api.putWithVersion("/periods-of-service/" + first + "/terms",
                 "{\"validFrom\": \"2026-04-01\", \"contractEndDate\": \"2027-03-31\"}"));
 
         assertFalse(renewed.has("validTo"));
         assertEquals(List.of("2026-03-31", "2027-03-31"), renewed.get("terms").findValuesAsText("contractEndDate"));
-        assertEquals(List.of(first), Api.json(contracts.api.get("/employments?asOf=2026-03-01"
+        assertEquals(List.of(first), Api.json(contracts.api.get("/periods-of-service?asOf=2026-03-01"
                 + "&contractEndFrom=2026-03-01&contractEndTo=2026-04-01")).findValuesAsText("id"));
-        assertEquals(List.of(second), Api.json(contracts.api.get("/employments?asOf=2026-03-01"
+        assertEquals(List.of(second), Api.json(contracts.api.get("/periods-of-service?asOf=2026-03-01"
                 + "&contractEndFrom=2026-04-01")).findValuesAsText("id"));
         // With no asOf, the terms of today decide. The renewal of the first one holds from 2026.
-        assertEquals(List.of(first), Api.json(contracts.api.get("/employments?contractEndFrom=2027-01-01"
+        assertEquals(List.of(first), Api.json(contracts.api.get("/periods-of-service?contractEndFrom=2027-01-01"
                 + "&contractEndTo=2027-04-01")).findValuesAsText("id"));
-        assertEquals(2, contracts.api.count("/employments/count?asOf=2026-03-01&contractEndTo=2027-01-01"));
-        assertEquals("employment.contract_end_before_terms", errorOf(400, contracts.api.putWithVersion("/employments/"
+        assertEquals(2, contracts.api.count("/periods-of-service/count?asOf=2026-03-01&contractEndTo=2027-01-01"));
+        assertEquals("period_of_service.contract_end_before_terms", errorOf(400, contracts.api.putWithVersion(
+                "/periods-of-service/"
                 + second + "/terms", "{\"validFrom\": \"2026-06-01\", \"contractEndDate\": \"2026-05-31\"}")));
-        assertEquals("invalid.period", errorOf(400, contracts.api.get("/employments?contractEndFrom=2026-04-01"
+        assertEquals("invalid.period", errorOf(400, contracts.api.get("/periods-of-service?contractEndFrom=2026-04-01"
                 + "&contractEndTo=2026-04-01")));
-        assertEquals("invalid.period", errorOf(400, contracts.api.get("/employments/count?contractEndFrom=2026-04-01"
-                + "&contractEndTo=2026-04-01")));
+        assertEquals("invalid.period", errorOf(400, contracts.api.get(
+                "/periods-of-service/count?contractEndFrom=2026-04-01" + "&contractEndTo=2026-04-01")));
     }
 
     @Test
     void rejectsBadRequests() throws Exception {
         String user = "\"userId\": \"" + nurse + "\"";
-        assertEquals("person.user_unknown", errorOf(400, api.post("/employments",
+        assertEquals("person.user_unknown", errorOf(400, api.post("/periods-of-service",
                 "{\"userId\": \"no-such-user\", \"validFrom\": \"2026-04-01\"}")));
-        assertEquals("invalid.required", errorOf(400, api.post("/employments", "{" + user + "}")));
-        assertEquals("invalid.period", errorOf(400, api.post("/employments",
+        assertEquals("invalid.required", errorOf(400, api.post("/periods-of-service", "{" + user + "}")));
+        assertEquals("invalid.period", errorOf(400, api.post("/periods-of-service",
                 "{" + user + ", \"validFrom\": \"2026-04-01\", \"validTo\": \"2026-03-01\"}")));
-        assertEquals("ref_item.unknown", errorOf(400, api.post("/employments",
+        assertEquals("ref_item.unknown", errorOf(400, api.post("/periods-of-service",
                 "{" + user + ", \"validFrom\": \"2026-04-01\", \"employmentType\": \"g3\"}")));
-        assertEquals("invalid.choice", errorOf(400, api.post("/employments",
+        assertEquals("invalid.choice", errorOf(400, api.post("/periods-of-service",
                 "{" + user + ", \"validFrom\": \"2026-04-01\", \"status\": \"GONE\"}")));
-        assertEquals("invalid.percent", errorOf(400, api.post("/employments",
+        assertEquals("invalid.percent", errorOf(400, api.post("/periods-of-service",
                 "{" + user + ", \"validFrom\": \"2026-04-01\", \"workPercent\": 0}")));
-        assertEquals("employment.not_found", errorOf(404, api.get("/employments/no-such-id")));
-        assertEquals(401, new Api(realm.name, null).post("/employments", "{}").statusCode());
+        assertEquals("period_of_service.not_found", errorOf(404, api.get("/periods-of-service/no-such-id")));
+        assertEquals(401, new Api(realm.name, null).post("/periods-of-service", "{}").statusCode());
     }
 
     @Test
@@ -249,13 +270,14 @@ class EmploymentsIT {
         for (String field : List.of("staffNumber", "employmentType", "grade", "contractEndDate", "validTo",
                 "externalEmployer")) {
             for (String empty : List.of("", " ")) {
-                HttpResponse<String> response = api.post("/employments", user + "\"" + field + "\": \"" + empty + "\"}");
+                HttpResponse<String> response = api.post("/periods-of-service", user + "\"" + field + "\": \"" + empty
+                        + "\"}");
                 assertEquals("invalid.blank", errorOf(400, response), field);
                 assertEquals(field, Api.json(response).get("params").get("field").asText());
             }
         }
-        String id = created(api.post("/employments", user + "\"staffNumber\": \"E-EMPTY\"}")).get("id").asText();
-        String path = "/employments/" + id;
+        String id = created(api.post("/periods-of-service", user + "\"staffNumber\": \"E-EMPTY\"}")).get("id").asText();
+        String path = "/periods-of-service/" + id;
         HttpResponse<String> terms = api.putWithVersion(path + "/terms",
                 "{\"validFrom\": \"2026-10-01\", \"leaveReason\": \"\", \"status\": \"ON_LEAVE\"}");
         assertEquals("invalid.blank", errorOf(400, terms));
@@ -276,41 +298,41 @@ class EmploymentsIT {
     void anEmptyListFailsInTheAttributesOfTheTerms() throws Exception {
         realm.textList("EMPLOYMENT_TERMS", "shifts");
         String user = "{\"userId\": \"" + realm.user("empty-lists") + "\", \"validFrom\": \"2026-04-01\", ";
-        HttpResponse<String> start = api.post("/employments", user + "\"attributes\": {\"shifts\": []}}");
+        HttpResponse<String> start = api.post("/periods-of-service", user + "\"attributes\": {\"shifts\": []}}");
         assertEquals("invalid.blank", errorOf(400, start));
         assertEquals("attributes.shifts", Api.json(start).get("params").get("field").asText());
 
-        String id = created(api.post("/employments", user + "\"attributes\": {\"shifts\": [\"night\"]}}"))
+        String id = created(api.post("/periods-of-service", user + "\"attributes\": {\"shifts\": [\"night\"]}}"))
                 .get("id").asText();
-        HttpResponse<String> terms = api.putWithVersion("/employments/" + id + "/terms",
+        HttpResponse<String> terms = api.putWithVersion("/periods-of-service/" + id + "/terms",
                 "{\"validFrom\": \"2026-10-01\", \"attributes\": {\"shifts\": []}}");
         assertEquals("invalid.blank", errorOf(400, terms));
         assertEquals("attributes.shifts", Api.json(terms).get("params").get("field").asText());
-        JsonNode kept = Api.json(api.get("/employments/" + id));
+        JsonNode kept = Api.json(api.get("/periods-of-service/" + id));
         assertEquals(1, kept.get("terms").size());
         assertEquals("night", kept.get("terms").get(0).get("attributes").get("shifts").get(0).asText());
     }
 
     @Test
-    void oneRealmDoesNotSeeTheUsersOrEmploymentsOfAnother() throws Exception {
-        String id = created(api.post("/employments",
+    void oneRealmDoesNotSeeTheUsersOrPeriodsOfServiceOfAnother() throws Exception {
+        String id = created(api.post("/periods-of-service",
                 "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
 
-        assertEquals("employment.not_found", errorOf(404, otherRealm.api.get("/employments/" + id)));
-        assertEquals("person.user_unknown", errorOf(400, otherRealm.api.post("/employments",
+        assertEquals("period_of_service.not_found", errorOf(404, otherRealm.api.get("/periods-of-service/" + id)));
+        assertEquals("person.user_unknown", errorOf(400, otherRealm.api.post("/periods-of-service",
                 "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\"}")));
     }
 
     @Test
     void anEmploymentTypeInUseCannotBeDeleted() throws Exception {
-        created(api.post("/employments", "{\"userId\": \"" + nurse
+        created(api.post("/periods-of-service", "{\"userId\": \"" + nurse
                 + "\", \"validFrom\": \"2026-04-01\", \"employmentType\": \"full-time\"}"));
 
         assertEquals("ref_item.in_use", errorOf(409, api.deleteWithVersion("/ref-items/" + fullTimeId)));
     }
 
     @Test
-    void anEmploymentNamesItsEmployerWhenTheRealmHasSeveralLegalEntities() throws Exception {
+    void aPeriodOfServiceNamesItsEmployerWhenTheRealmHasSeveralLegalEntities() throws Exception {
         TestRealm group = TestRealm.create("employments-group");
         Api groupApi = group.api;
         String taro = group.user("taro");
@@ -318,45 +340,48 @@ class EmploymentsIT {
         String start = "\"validFrom\": \"2026-04-01\"";
 
         // With no legal entity, nobody can be employed.
-        assertEquals("employment.no_legal_entity",
-                errorOf(400, groupApi.post("/employments", "{\"userId\": \"" + taro + "\", " + start + "}")));
+        assertEquals("period_of_service.no_legal_entity",
+                errorOf(400, groupApi.post("/periods-of-service", "{\"userId\": \"" + taro + "\", " + start + "}")));
 
         // With one, the request need not name it.
         String corporation = group.legalEntity("医療法人X会");
-        JsonNode first = created(groupApi.post("/employments",
+        JsonNode first = created(groupApi.post("/periods-of-service",
                 "{\"userId\": \"" + taro + "\", \"staffNumber\": \"1001\", " + start + "}"));
         assertEquals(corporation, first.get("employerId").asText());
-        assertEquals(corporation, Api.json(groupApi.get("/employments/" + first.get("id").asText())).get("employerId").asText());
+        assertEquals(corporation, Api.json(groupApi.get("/periods-of-service/" + first.get("id").asText())).get(
+                "employerId").asText());
 
         // With two, it must.
         String company = group.legalEntity("株式会社Yサービス");
-        String ward = created(groupApi.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}}, \"parentId\": \"" + corporation
+        String ward = created(groupApi.post("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}}, \"parentId\": \"" + corporation
                 + "\", " + start + "}")).get("id").asText();
-        assertEquals("employment.employer_required",
-                errorOf(400, groupApi.post("/employments", "{\"userId\": \"" + jiro + "\", " + start + "}")));
-        assertEquals("employment.employer_required", errorOf(400, groupApi.post("/staff",
+        assertEquals("period_of_service.employer_required",
+                errorOf(400, groupApi.post("/periods-of-service", "{\"userId\": \"" + jiro + "\", " + start + "}")));
+        assertEquals("period_of_service.employer_required", errorOf(400, groupApi.post("/staff",
                 "{\"userId\": \"" + jiro + "\", \"orgUnitId\": \"" + ward + "\", " + start + "}")));
-        assertEquals("employment.employer_not_legal_entity", errorOf(400, groupApi.post("/employments",
+        assertEquals("period_of_service.employer_not_legal_entity", errorOf(400, groupApi.post("/periods-of-service",
                 "{\"userId\": \"" + jiro + "\", \"employerId\": \"" + ward + "\", " + start + "}")));
-        assertEquals("employment.employer_unknown", errorOf(400, groupApi.post("/employments",
+        assertEquals("period_of_service.employer_unknown", errorOf(400, groupApi.post("/periods-of-service",
                 "{\"userId\": \"" + jiro + "\", \"employerId\": \"nope\", " + start + "}")));
 
         // Each legal entity gives its own staff numbers. The ward is where the person works, not who employs.
-        JsonNode seconded = created(groupApi.post("/staff", "{\"userId\": \"" + jiro + "\", \"employerId\": \"" + company
-                + "\", \"orgUnitId\": \"" + ward + "\", \"staffNumber\": \"1001\", " + start + "}"));
-        assertEquals(company, seconded.get("employment").get("employerId").asText());
-        assertEquals("employment.staff_number_taken", errorOf(409, groupApi.post("/employments",
+        JsonNode seconded = created(groupApi.post("/staff", "{\"userId\": \"" + jiro + "\", \"employerId\": \""
+                + company + "\", \"orgUnitId\": \"" + ward + "\", \"staffNumber\": \"1001\", " + start + "}"));
+        assertEquals(company, seconded.get("periodOfService").get("employerId").asText());
+        assertEquals("period_of_service.staff_number_taken", errorOf(409, groupApi.post("/periods-of-service",
                 "{\"userId\": \"" + jiro + "\", \"employerId\": \"" + corporation + "\", \"staffNumber\": \"1001\", "
                         + "\"validFrom\": \"2027-04-01\"}")));
         // Jiro works outside the employer, so the assignment is a secondment. Taro works for the corporation.
-        created(groupApi.post("/assignments", "{\"employmentId\": \"" + first.get("id").asText() + "\", \"orgUnitId\": \""
-                + ward + "\", \"primary\": true, \"displayOrder\": 1, " + start + "}"));
+        created(groupApi.post("/assignments", "{\"periodOfServiceId\": \"" + first.get("id").asText()
+                + "\", \"orgUnitId\": \"" + ward + "\", \"primary\": true, \"displayOrder\": 1, " + start + "}"));
         JsonNode members = Api.json(groupApi.get("/org-units/" + ward + "/members?asOf=2026-04-01"));
         assertEquals(List.of(jiro, taro), members.findValuesAsText("userId"));
         assertEquals(List.of(company, corporation), members.findValuesAsText("employerId"));
         assertTrue(members.get(0).get("seconded").asBoolean());
         assertFalse(members.get(1).get("seconded").asBoolean());
-        assertTrue(Api.json(groupApi.get("/users/" + jiro + "/assignments?asOf=2026-04-01")).get(0).get("seconded").asBoolean());
+        assertTrue(Api.json(groupApi.get("/users/" + jiro + "/assignments?asOf=2026-04-01")).get(0).get("seconded")
+                .asBoolean());
         // The list can keep one side of the secondment, in one unit and below one.
         assertEquals(List.of(jiro), Api.json(groupApi.get("/org-units/" + ward
                 + "/members?asOf=2026-04-01&seconded=true")).findValuesAsText("userId"));
@@ -371,8 +396,8 @@ class EmploymentsIT {
                 + "/members?includeDescendants=true&asOf=2026-04-01")).size());
 
         // An end does not change the employer.
-        assertEquals(company, Api.json(groupApi.putWithVersion("/employments/" + seconded.get("employment").get("id").asText() + "/end",
-                "{\"validTo\": \"2030-04-01\"}")).get("employerId").asText());
+        assertEquals(company, Api.json(groupApi.putWithVersion("/periods-of-service/" + seconded.get("periodOfService")
+                .get("id").asText() + "/end", "{\"validTo\": \"2030-04-01\"}")).get("employerId").asText());
     }
 
     @Test
@@ -390,104 +415,118 @@ class EmploymentsIT {
         String hanako = group.user("hanako");
         String start = "\"validFrom\": \"2026-04-01\"";
 
-        JsonNode dispatched = created(groupApi.post("/employments", "{\"userId\": \"" + taro
+        JsonNode dispatched = created(groupApi.post("/periods-of-service", "{\"userId\": \"" + taro
                 + "\", \"externalEmployer\": \"staffing\", \"staffNumber\": \"1001\", " + start + "}"));
         String id = dispatched.get("id").asText();
         assertFalse(dispatched.has("employerId"));
         assertEquals("staffing", dispatched.get("externalEmployer").asText());
-        assertEquals(dispatched, Api.json(groupApi.get("/employments/" + id)));
-        assertEquals(List.of("staffing"), Api.json(groupApi.get("/users/" + taro + "/history")).get("employments")
+        assertEquals(dispatched, Api.json(groupApi.get("/periods-of-service/" + id)));
+        assertEquals(List.of("staffing"), Api.json(groupApi.get("/users/" + taro + "/history")).get("periodsOfService")
                 .findValuesAsText("externalEmployer"));
 
         // Each employer gives its own staff numbers, also an agency.
-        created(groupApi.post("/employments", "{\"userId\": \"" + jiro
+        created(groupApi.post("/periods-of-service", "{\"userId\": \"" + jiro
                 + "\", \"externalEmployer\": \"contracting\", \"staffNumber\": \"1001\", " + start + "}"));
-        JsonNode direct = created(groupApi.post("/employments", "{\"userId\": \"" + jiro
+        JsonNode direct = created(groupApi.post("/periods-of-service", "{\"userId\": \"" + jiro
                 + "\", \"staffNumber\": \"1001\", " + start + "}"));
         assertEquals(corporation, direct.get("employerId").asText());
         assertFalse(direct.has("externalEmployer"));
-        assertEquals("employment.staff_number_taken", errorOf(409, groupApi.post("/employments", "{\"userId\": \""
+        assertEquals("period_of_service.staff_number_taken", errorOf(409, groupApi.post("/periods-of-service",
+                "{\"userId\": \""
                 + hanako + "\", \"externalEmployer\": \"staffing\", \"staffNumber\": \"1001\", " + start + "}")));
 
-        assertEquals("employment.employer_twice", errorOf(400, groupApi.post("/employments", "{\"userId\": \""
+        assertEquals("period_of_service.employer_twice", errorOf(400, groupApi.post("/periods-of-service",
+                "{\"userId\": \""
                 + hanako + "\", \"employerId\": \"" + corporation + "\", \"externalEmployer\": \"staffing\", "
                 + start + "}")));
-        assertEquals("employment.employer_twice", errorOf(400, groupApi.post("/staff", "{\"userId\": \"" + hanako
+        assertEquals("period_of_service.employer_twice", errorOf(400, groupApi.post("/staff", "{\"userId\": \"" + hanako
                 + "\", \"employerId\": \"" + corporation + "\", \"externalEmployer\": \"staffing\", \"orgUnitId\": \""
                 + corporation + "\", " + start + "}")));
-        assertEquals("employment.external_employer_unknown", errorOf(400, groupApi.post("/employments",
+        assertEquals("period_of_service.external_employer_unknown", errorOf(400, groupApi.post("/periods-of-service",
                 "{\"userId\": \"" + hanako + "\", \"externalEmployer\": \"nope\", " + start + "}")));
-        assertEquals("employment.external_employer_inactive", errorOf(400, groupApi.post("/employments",
+        assertEquals("period_of_service.external_employer_inactive", errorOf(400, groupApi.post("/periods-of-service",
                 "{\"userId\": \"" + hanako + "\", \"externalEmployer\": \"closed\", " + start + "}")));
-        assertEquals(0, Api.json(groupApi.get("/users/" + hanako + "/history")).get("employments").size());
+        assertEquals(0, Api.json(groupApi.get("/users/" + hanako + "/history")).get("periodsOfService").size());
 
-        // The list keeps the employments of one agency. A code that the realm does not have fails.
-        assertEquals(List.of(id), Api.json(groupApi.get("/employments?externalEmployer=staffing"))
+        // The list keeps the periods of service of one agency. A code that the realm does not have fails.
+        assertEquals(List.of(id), Api.json(groupApi.get("/periods-of-service?externalEmployer=staffing"))
                 .findValuesAsText("id"));
-        assertEquals(1, groupApi.count("/employments/count?externalEmployer=staffing&asOf=2026-04-01"));
-        assertEquals(0, groupApi.count("/employments/count?externalEmployer=closed"));
-        assertEquals(0, groupApi.count("/employments/count?externalEmployer=staffing&employerId=" + corporation));
-        assertEquals("ref_item.unknown", errorOf(400, groupApi.get("/employments?externalEmployer=nope")));
-        assertEquals("ref_item.unknown", errorOf(400, groupApi.get("/employments/count?externalEmployer=nope")));
+        assertEquals(1, groupApi.count("/periods-of-service/count?externalEmployer=staffing&asOf=2026-04-01"));
+        assertEquals(0, groupApi.count("/periods-of-service/count?externalEmployer=closed"));
+        assertEquals(0, groupApi.count("/periods-of-service/count?externalEmployer=staffing&employerId="
+                + corporation));
+        assertEquals("ref_item.unknown", errorOf(400, groupApi.get("/periods-of-service?externalEmployer=nope")));
+        assertEquals("ref_item.unknown", errorOf(400, groupApi.get("/periods-of-service/count?externalEmployer=nope")));
 
-        // A transfer cannot move the person of an agency. A merger reads the employments of an org unit only.
+        // A transfer cannot move the person of an agency. A merger reads the periods of service of an org unit only.
         String company = group.legalEntity("株式会社Yサービス");
-        assertEquals("employment.transfer_external", errorOf(400, groupApi.postWithVersion("/employments/" + id
-                + "/transfer", "{\"employerId\": \"" + company + "\", \"validFrom\": \"2027-04-01\"}")));
-        JsonNode merger = created(groupApi.post("/employments/transfers", "{\"fromEmployerId\": \"" + corporation
+        assertEquals("period_of_service.transfer_external", errorOf(400, groupApi.postWithVersion("/periods-of-service/"
+                + id + "/transfer", "{\"employerId\": \"" + company + "\", \"validFrom\": \"2027-04-01\"}")));
+        JsonNode merger = created(groupApi.post("/periods-of-service/transfers", "{\"fromEmployerId\": \"" + corporation
                 + "\", \"toEmployerId\": \"" + company + "\", \"validFrom\": \"2027-04-01\"}"));
         assertEquals(List.of(direct.get("id").asText()),
-                merger.get("employments").findValuesAsText("endedEmploymentId"));
-        assertEquals(dispatched, Api.json(groupApi.get("/employments/" + id)));
+                merger.get("periodsOfService").findValuesAsText("endedPeriodOfServiceId"));
+        assertEquals(dispatched, Api.json(groupApi.get("/periods-of-service/" + id)));
 
-        // A move to direct employment ends one employment and starts another.
-        assertEquals("2027-04-01", Api.json(groupApi.putWithVersion("/employments/" + id + "/end",
+        // A move to direct employment ends one period of service and starts another.
+        assertEquals("2027-04-01", Api.json(groupApi.putWithVersion("/periods-of-service/" + id + "/end",
                 "{\"validTo\": \"2027-04-01\"}")).get("validTo").asText());
-        assertEquals(company, created(groupApi.post("/employments", "{\"userId\": \"" + taro + "\", \"employerId\": \""
+        assertEquals(company, created(groupApi.post("/periods-of-service", "{\"userId\": \"" + taro
+                + "\", \"employerId\": \""
                 + company + "\", \"validFrom\": \"2027-04-01\"}")).get("employerId").asText());
     }
 
     @Test
-    void anEmployerStaysALegalEntityWhileAnEmploymentNamesIt() throws Exception {
+    void anEmployerStaysALegalEntityWhileAPeriodOfServiceNamesIt() throws Exception {
         TestRealm scratch = TestRealm.create("employments-keep-entity");
         Api scratchApi = scratch.api;
         String company = scratch.legalEntity("株式会社Z");
         String type = Api.json(scratchApi.get("/ref-items?kind=UNIT_TYPE")).get(0).get("id").asText();
         scratch.refItem("UNIT_TYPE", "department", "部");
-        String employment = created(scratchApi.post("/employments", "{\"userId\": \"" + scratch.user("taro")
+        String periodOfService = created(scratchApi.post("/periods-of-service", "{\"userId\": \"" + scratch.user("taro")
                 + "\", \"validFrom\": \"2026-04-01\", \"validTo\": \"2028-04-01\"}")).get("id").asText();
 
-        assertEquals("ref_item.legal_entity_in_use", errorOf(409, scratchApi.putWithVersion("/ref-items/" + type, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"法人\"}}}")));
-        assertEquals(200, scratchApi.putWithVersion("/ref-items/" + type, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"会社\"}}, \"legalEntity\": true}").statusCode());
+        assertEquals("ref_item.legal_entity_in_use", errorOf(409, scratchApi.putWithVersion("/ref-items/" + type,
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"法人\"}}}")));
+        assertEquals(200, scratchApi.putWithVersion("/ref-items/" + type,
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"会社\"}}, \"legalEntity\": true}")
+                .statusCode());
         assertEquals("org_unit.is_employer", errorOf(409, scratchApi.putWithVersion("/org-units/" + company,
-                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社Z\"}}, \"unitType\": \"department\", \"validFrom\": \"2026-01-01\"}")));
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社Z\"}}, \"unitType\": "
+                + "\"department\", \"validFrom\": \"2026-01-01\"}")));
         assertEquals("org_unit.is_employer", errorOf(409, scratchApi.putWithVersion("/org-units/" + company,
-                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社Z\"}}, \"validFrom\": \"2026-01-01\"}")));
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社Z\"}}, \"validFrom\": "
+                + "\"2026-01-01\"}")));
         assertEquals(200, scratchApi.putWithVersion("/org-units/" + company,
-                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Z社\"}}, \"unitType\": \"legal-entity\", \"validFrom\": \"2026-01-01\"}").statusCode());
-        assertEquals("org_unit.has_employments",
-                errorOf(409, scratchApi.putWithVersion("/org-units/" + company + "/end", "{\"validTo\": \"2028-03-31\"}")));
-        assertEquals(company, Api.json(scratchApi.get("/employments/" + employment)).get("employerId").asText());
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Z社\"}}, \"unitType\": "
+                + "\"legal-entity\", \"validFrom\": \"2026-01-01\"}").statusCode());
+        assertEquals("org_unit.has_periods_of_service",
+                errorOf(409, scratchApi.putWithVersion("/org-units/" + company + "/end",
+                "{\"validTo\": \"2028-03-31\"}")));
+        assertEquals(company, Api.json(scratchApi.get("/periods-of-service/" + periodOfService)).get("employerId")
+                .asText());
 
-        // The company can end on the day after the last day of the employment.
-        assertEquals(200, scratchApi.putWithVersion("/org-units/" + company + "/end", "{\"validTo\": \"2028-04-01\"}").statusCode());
+        // The company can end on the day after the last day of the period of service.
+        assertEquals(200, scratchApi.putWithVersion("/org-units/" + company + "/end", "{\"validTo\": \"2028-04-01\"}")
+                .statusCode());
     }
 
     @Test
-    void anEmploymentEndsByTheEndOfItsEmployer() throws Exception {
+    void aPeriodOfServiceEndsByTheEndOfItsEmployer() throws Exception {
         TestRealm closing = TestRealm.create("employments-closing");
         String company = closing.legalEntity("閉鎖予定の会社");
         assertEquals(200, closing.api.putWithVersion("/org-units/" + company + "/end", "{\"validTo\": \"2030-04-01\"}")
                 .statusCode());
         String user = closing.user("staff-of-closing");
 
-        assertEquals("employment.employer_ends", errorOf(409, closing.api.post("/employments",
+        assertEquals("period_of_service.employer_ends", errorOf(409, closing.api.post("/periods-of-service",
                 "{\"userId\": \"" + user + "\", \"validFrom\": \"2026-04-01\"}")));
-        String id = created(closing.api.post("/employments", "{\"userId\": \"" + user
+        String id = created(closing.api.post("/periods-of-service", "{\"userId\": \"" + user
                 + "\", \"validFrom\": \"2026-04-01\", \"validTo\": \"2030-04-01\"}")).get("id").asText();
-        assertEquals("employment.employer_ends", errorOf(409, closing.api.deleteWithVersion("/employments/" + id + "/end")));
-        assertEquals("employment.employer_ends", errorOf(409, closing.api.putWithVersion("/employments/" + id + "/end",
-                "{\"validTo\": \"2031-04-01\"}")));
+        assertEquals("period_of_service.employer_ends", errorOf(409, closing.api.deleteWithVersion(
+                "/periods-of-service/" + id + "/end")));
+        assertEquals("period_of_service.employer_ends", errorOf(409, closing.api.putWithVersion("/periods-of-service/"
+                + id + "/end", "{\"validTo\": \"2031-04-01\"}")));
     }
 
     @Test
@@ -498,33 +537,35 @@ class EmploymentsIT {
         String company = group.legalEntity("株式会社Yサービス");
         group.refItem("END_REASON", "transfer", "転籍");
         group.refItem("UNIT_ROLE", "hr-contact", "人事担当");
-        String kitchen = created(groupApi.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"栄養科\"}}, \"parentId\": \"" + corporation
+        String kitchen = created(groupApi.post("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"栄養科\"}}, \"parentId\": \"" + corporation
                 + "\", \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         String suzuki = group.user("suzuki");
         String chief = group.user("chief");
         JsonNode hired = created(groupApi.post("/staff", "{\"userId\": \"" + suzuki + "\", \"employerId\": \"" + company
-                + "\", \"orgUnitId\": \"" + kitchen + "\", \"staffNumber\": \"Y-1001\", \"validFrom\": \"2020-04-01\"}"));
-        String old = hired.get("employment").get("id").asText();
+                + "\", \"orgUnitId\": \"" + kitchen
+                + "\", \"staffNumber\": \"Y-1001\", \"validFrom\": \"2020-04-01\"}"));
+        String old = hired.get("periodOfService").get("id").asText();
         String oldAssignment = hired.get("assignment").get("id").asText();
         created(groupApi.post("/reporting-lines", "{\"assignmentId\": \"" + oldAssignment + "\", \"managerUserId\": \""
                 + chief + "\", \"validFrom\": \"2020-04-01\"}"));
-        created(groupApi.post("/unit-roles", "{\"employmentId\": \"" + old + "\", \"orgUnitId\": \"" + kitchen
+        created(groupApi.post("/unit-roles", "{\"periodOfServiceId\": \"" + old + "\", \"orgUnitId\": \"" + kitchen
                 + "\", \"role\": \"hr-contact\", \"validFrom\": \"2020-04-01\"}"));
         // A leave that is planned for 2029 must not get lost.
-        assertEquals(200, groupApi.putWithVersion("/employments/" + old + "/terms",
+        assertEquals(200, groupApi.putWithVersion("/periods-of-service/" + old + "/terms",
                 "{\"validFrom\": \"2029-04-01\", \"status\": \"ON_LEAVE\"}").statusCode());
 
-        String transferPath = "/employments/" + old + "/transfer";
-        assertEquals("employment.same_employer", errorOf(400, groupApi.postWithVersion(transferPath,
+        String transferPath = "/periods-of-service/" + old + "/transfer";
+        assertEquals("period_of_service.same_employer", errorOf(400, groupApi.postWithVersion(transferPath,
                 "{\"employerId\": \"" + company + "\", \"validFrom\": \"2027-04-01\"}")));
-        assertEquals("employment.employer_not_legal_entity", errorOf(400, groupApi.postWithVersion(transferPath,
+        assertEquals("period_of_service.employer_not_legal_entity", errorOf(400, groupApi.postWithVersion(transferPath,
                 "{\"employerId\": \"" + kitchen + "\", \"validFrom\": \"2027-04-01\"}")));
-        assertEquals("employment.not_valid_on", errorOf(404, groupApi.postWithVersion(transferPath,
+        assertEquals("period_of_service.not_valid_on", errorOf(404, groupApi.postWithVersion(transferPath,
                 "{\"employerId\": \"" + corporation + "\", \"validFrom\": \"2020-04-01\"}")));
         assertEquals(400, groupApi.postWithVersion(transferPath, "{\"validFrom\": \"2027-04-01\"}").statusCode());
-        assertEquals(404, groupApi.postWithVersion("/employments/nope/transfer",
+        assertEquals(404, groupApi.postWithVersion("/periods-of-service/nope/transfer",
                 "{\"employerId\": \"" + corporation + "\", \"validFrom\": \"2027-04-01\"}").statusCode());
-        assertEquals(1, Api.json(groupApi.get("/users/" + suzuki + "/history")).get("employments").size());
+        assertEquals(1, Api.json(groupApi.get("/users/" + suzuki + "/history")).get("periodsOfService").size());
 
         JsonNode transfer = created(groupApi.postWithVersion(transferPath, "{\"employerId\": \"" + corporation
                 + "\", \"validFrom\": \"2027-04-01\", \"staffNumber\": \"X-2040\", \"endReason\": \"transfer\"}"));
@@ -537,7 +578,7 @@ class EmploymentsIT {
         String next = started.get("id").asText();
         assertEquals(corporation, started.get("employerId").asText());
         assertEquals("X-2040", started.get("staffNumber").asText());
-        assertEquals(old, started.get("continuesEmploymentId").asText());
+        assertEquals(old, started.get("continuesPeriodOfServiceId").asText());
         assertEquals("2027-04-01", started.get("validFrom").asText());
         assertEquals(List.of("ACTIVE", "ON_LEAVE"), started.get("terms").findValuesAsText("status"));
         assertEquals(List.of("2027-04-01", "2029-04-01"), started.get("terms").findValuesAsText("validFrom"));
@@ -545,14 +586,14 @@ class EmploymentsIT {
         // The person still works in the same place, under the same manager, with no day between.
         JsonNode assignment = transfer.get("assignments").get(0);
         assertEquals(1, transfer.get("assignments").size());
-        assertEquals(next, assignment.get("employmentId").asText());
+        assertEquals(next, assignment.get("periodOfServiceId").asText());
         assertEquals(kitchen, assignment.get("orgUnitId").asText());
         assertEquals("2027-04-01", assignment.get("validFrom").asText());
         assertEquals(1, transfer.get("reportingLines").size());
         assertEquals(assignment.get("id").asText(), transfer.get("reportingLines").get(0).get("assignmentId").asText());
         // The role goes over too, and the change log has it like every other part.
         JsonNode role = transfer.get("unitRoles").get(0);
-        assertEquals(next, role.get("employmentId").asText());
+        assertEquals(next, role.get("periodOfServiceId").asText());
         assertEquals("hr-contact", role.get("role").asText());
         assertEquals(List.of("CREATE"), Api.json(groupApi.get("/change-log?resourceType=FUHITO_UNIT_ROLE&resourceId="
                 + role.get("id").asText())).findValuesAsText("operation"));
@@ -561,42 +602,43 @@ class EmploymentsIT {
         assertEquals(List.of(chief),
                 Api.json(groupApi.get("/users/" + suzuki + "/managers?asOf=2027-04-01")).findValuesAsText("userId"));
         JsonNode history = Api.json(groupApi.get("/users/" + suzuki + "/history"));
-        assertEquals(List.of(old, next), history.get("employments").findValuesAsText("id").subList(0, 2));
-        assertEquals(2, history.get("employments").size());
+        assertEquals(List.of(old, next), history.get("periodsOfService").findValuesAsText("id").subList(0, 2));
+        assertEquals(2, history.get("periodsOfService").size());
 
         // Every part of the transfer is in the change log.
         assertEquals(List.of("CREATE", "UPDATE", "UPDATE"), Api.json(groupApi.get(
-                "/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + old)).findValuesAsText("operation"));
+                "/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + old)).findValuesAsText("operation"));
         assertEquals(List.of("CREATE"), Api.json(groupApi.get(
-                "/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + next)).findValuesAsText("operation"));
+                "/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + next)).findValuesAsText("operation"));
         assertEquals(List.of("CREATE"), Api.json(groupApi.get("/change-log?resourceType=FUHITO_ASSIGNMENT&resourceId="
                 + assignment.get("id").asText())).findValuesAsText("operation"));
-        assertEquals(List.of("CREATE"), Api.json(groupApi.get("/change-log?resourceType=FUHITO_REPORTING_LINE&resourceId="
+        assertEquals(List.of("CREATE"), Api.json(groupApi.get(
+                "/change-log?resourceType=FUHITO_REPORTING_LINE&resourceId="
                 + transfer.get("reportingLines").get(0).get("id").asText())).findValuesAsText("operation"));
     }
 
     @Test
-    void anEndCannotOpenAgainAnEmploymentThatATransferEnded() throws Exception {
+    void anEndCannotOpenAgainAPeriodOfServiceThatATransferEnded() throws Exception {
         TestRealm group = TestRealm.create("employments-reopen");
         Api groupApi = group.api;
         String corporation = group.legalEntity("医療法人X会");
         String company = group.legalEntity("株式会社Yサービス");
         String user = group.user("tanaka");
-        String old = created(groupApi.post("/employments", "{\"userId\": \"" + user + "\", \"employerId\": \""
+        String old = created(groupApi.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"employerId\": \""
                 + company + "\", \"validFrom\": \"2020-04-01\"}")).get("id").asText();
-        created(groupApi.postWithVersion("/employments/" + old + "/transfer", "{\"employerId\": \"" + corporation
+        created(groupApi.postWithVersion("/periods-of-service/" + old + "/transfer", "{\"employerId\": \"" + corporation
                 + "\", \"validFrom\": \"2027-04-01\"}"));
-        String end = "/employments/" + old + "/end";
+        String end = "/periods-of-service/" + old + "/end";
 
         HttpResponse<String> later = groupApi.putWithVersion(end, "{\"validTo\": \"2027-10-01\"}");
-        assertEquals("employment.continues_holds", errorOf(409, later));
+        assertEquals("period_of_service.continues_holds", errorOf(409, later));
         JsonNode params = Api.json(later).get("params");
         assertEquals(old, params.get("id").asText());
         assertEquals("2027-04-01", params.get("date").asText());
-        assertEquals("employment.continues_holds", errorOf(409, groupApi.deleteWithVersion(end)));
-        assertEquals("2027-04-01", Api.json(groupApi.get("/employments/" + old)).get("validTo").asText());
+        assertEquals("period_of_service.continues_holds", errorOf(409, groupApi.deleteWithVersion(end)));
+        assertEquals("2027-04-01", Api.json(groupApi.get("/periods-of-service/" + old)).get("validTo").asText());
 
-        // An end before the start of the new employment leaves a gap, which is fine. So is an end on that start.
+        // An end before the start of the new period of service leaves a gap, which is fine. So is an end on that start.
         assertEquals("2027-03-01", Api.json(groupApi.putWithVersion(end, "{\"validTo\": \"2027-03-01\"}"))
                 .get("validTo").asText());
         assertEquals("2027-04-01", Api.json(groupApi.putWithVersion(end, "{\"validTo\": \"2027-04-01\"}"))
@@ -609,40 +651,46 @@ class EmploymentsIT {
         Api groupApi = group.api;
         String corporation = group.legalEntity("医療法人X会");
         String company = group.legalEntity("株式会社Yサービス");
-        String kitchen = created(groupApi.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"栄養科\"}}, \"parentId\": \"" + corporation
+        String kitchen = created(groupApi.post("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"栄養科\"}}, \"parentId\": \"" + corporation
                 + "\", \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         String sato = group.user("sato");
         String suzuki = group.user("suzuki");
         String ofSato = created(groupApi.post("/staff", "{\"userId\": \"" + sato + "\", \"employerId\": \"" + company
                 + "\", \"orgUnitId\": \"" + kitchen + "\", \"staffNumber\": \"Y-1\", \"validFrom\": \"2020-04-01\"}"))
-                .get("employment").get("id").asText();
-        String ofSuzuki = created(groupApi.post("/staff", "{\"userId\": \"" + suzuki + "\", \"employerId\": \"" + company
+                .get("periodOfService").get("id").asText();
+        String ofSuzuki = created(groupApi.post("/staff", "{\"userId\": \"" + suzuki + "\", \"employerId\": \""
+                + company
                 + "\", \"orgUnitId\": \"" + kitchen + "\", \"staffNumber\": \"Y-2\", \"validFrom\": \"2021-04-01\"}"))
-                .get("employment").get("id").asText();
+                .get("periodOfService").get("id").asText();
         String merger = "{\"fromEmployerId\": \"" + company + "\", \"toEmployerId\": \"" + corporation
                 + "\", \"validFrom\": \"2028-04-01\", \"keepStaffNumbers\": true, \"endEmployer\": true";
 
         // The company cannot end while it employs people.
-        assertEquals("org_unit.has_employments",
-                errorOf(409, groupApi.putWithVersion("/org-units/" + company + "/end", "{\"validTo\": \"2028-04-01\"}")));
+        assertEquals("org_unit.has_periods_of_service",
+                errorOf(409, groupApi.putWithVersion("/org-units/" + company + "/end",
+                "{\"validTo\": \"2028-04-01\"}")));
         // A bad part rejects the whole merger, and nobody moves.
-        assertEquals("employment.not_transferred",
-                errorOf(400, groupApi.post("/employments/transfers", merger + ", \"staffNumbers\": {\"nope\": \"1\"}}")));
-        assertEquals(1, Api.json(groupApi.get("/users/" + sato + "/history")).get("employments").size());
+        assertEquals("period_of_service.not_transferred",
+                errorOf(400, groupApi.post("/periods-of-service/transfers", merger
+                + ", \"staffNumbers\": {\"nope\": \"1\"}}")));
+        assertEquals(1, Api.json(groupApi.get("/users/" + sato + "/history")).get("periodsOfService").size());
 
-        JsonNode result = created(groupApi.post("/employments/transfers",
+        JsonNode result = created(groupApi.post("/periods-of-service/transfers",
                 merger + ", \"staffNumbers\": {\"" + ofSuzuki + "\": \"X-9\"}}"));
 
         assertEquals(2, result.get("transferred").asInt());
-        assertEquals(List.of(ofSato, ofSuzuki), result.get("employments").findValuesAsText("endedEmploymentId"));
+        assertEquals(List.of(ofSato, ofSuzuki), result.get("periodsOfService").findValuesAsText(
+                "endedPeriodOfServiceId"));
         assertEquals("2028-04-01", result.get("endedEmployer").get("validTo").asText());
-        JsonNode newOfSato = Api.json(groupApi.get("/employments/"
-                + result.get("employments").get(0).get("startedEmploymentId").asText()));
+        JsonNode newOfSato = Api.json(groupApi.get("/periods-of-service/"
+                + result.get("periodsOfService").get(0).get("startedPeriodOfServiceId").asText()));
         assertEquals(corporation, newOfSato.get("employerId").asText());
         assertEquals("Y-1", newOfSato.get("staffNumber").asText());
-        assertEquals(ofSato, newOfSato.get("continuesEmploymentId").asText());
-        assertEquals("X-9", Api.json(groupApi.get("/employments/"
-                + result.get("employments").get(1).get("startedEmploymentId").asText())).get("staffNumber").asText());
+        assertEquals(ofSato, newOfSato.get("continuesPeriodOfServiceId").asText());
+        assertEquals("X-9", Api.json(groupApi.get("/periods-of-service/"
+                + result.get("periodsOfService").get(1).get("startedPeriodOfServiceId").asText())).get("staffNumber")
+                .asText());
 
         // Both still work in the kitchen. From the date, they are no guests there.
         JsonNode before = Api.json(groupApi.get("/org-units/" + kitchen + "/members?asOf=2028-03-31"));
@@ -659,7 +707,7 @@ class EmploymentsIT {
 
     // The first assignment starts after the date, so that the end removes it, or holds on the date and stays.
     @Test
-    void aMergerOfTwoEmploymentsOfOnePersonKeepsTheDatesBetweenTheirAssignments() throws Exception {
+    void aMergerOfTwoPeriodsOfServiceOfOnePersonKeepsTheDatesBetweenTheirAssignments() throws Exception {
         for (String start : List.of("2027-06-01", "2027-01-01")) {
             TestRealm group = TestRealm.create("employments-merger-link");
             try {
@@ -671,21 +719,23 @@ class EmploymentsIT {
                 String sato = group.user("sato");
                 List<String> olds = new ArrayList<>();
                 for (String from : List.of("2020-04-01", "2021-04-01")) {
-                    olds.add(created(groupApi.post("/employments", "{\"userId\": \"" + sato + "\", \"employerId\": \""
+                    olds.add(created(groupApi.post("/periods-of-service", "{\"userId\": \"" + sato
+                            + "\", \"employerId\": \""
                             + corporation + "\", \"validFrom\": \"" + from + "\"}")).get("id").asText());
                 }
-                created(groupApi.post("/assignments", "{\"employmentId\": \"" + olds.get(0) + "\", \"orgUnitId\": \""
+                created(groupApi.post("/assignments", "{\"periodOfServiceId\": \"" + olds.get(0)
+                        + "\", \"orgUnitId\": \""
                         + ward + "\", \"validFrom\": \"" + start + "\", \"validTo\": \"2027-09-01\"}"));
                 HttpResponse<String> imported = groupApi.post("/imports", "{\"effectiveDate\": \"2027-09-01\", "
-                        + "\"source\": \"sheet\", \"assignments\": [{\"externalId\": \"B\", \"employmentId\": \""
+                        + "\"source\": \"sheet\", \"assignments\": [{\"externalId\": \"B\", \"periodOfServiceId\": \""
                         + olds.get(1) + "\", \"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2027-09-01\"}]}");
                 assertEquals(200, imported.statusCode(), imported.body());
 
-                JsonNode merger = created(groupApi.post("/employments/transfers", "{\"fromEmployerId\": \""
+                JsonNode merger = created(groupApi.post("/periods-of-service/transfers", "{\"fromEmployerId\": \""
                         + corporation + "\", \"toEmployerId\": \"" + company + "\", \"validFrom\": \"2027-04-01\"}"));
 
-                assertEquals(olds, merger.get("employments").findValuesAsText("endedEmploymentId"));
-                List<String> news = merger.get("employments").findValuesAsText("startedEmploymentId");
+                assertEquals(olds, merger.get("periodsOfService").findValuesAsText("endedPeriodOfServiceId"));
+                List<String> news = merger.get("periodsOfService").findValuesAsText("startedPeriodOfServiceId");
                 JsonNode history = Api.json(groupApi.get("/users/" + sato + "/history"));
                 JsonNode copyOfSecond = onlyAssignmentOf(history, news.get(1));
                 assertEquals(List.of(onlyAssignmentOf(history, news.get(0)).get("id").asText()),
@@ -700,10 +750,10 @@ class EmploymentsIT {
         }
     }
 
-    private static JsonNode onlyAssignmentOf(JsonNode history, String employmentId) {
+    private static JsonNode onlyAssignmentOf(JsonNode history, String periodOfServiceId) {
         List<JsonNode> found = new ArrayList<>();
         history.get("assignments").forEach(assignment -> {
-            if (employmentId.equals(assignment.get("employmentId").asText())) {
+            if (periodOfServiceId.equals(assignment.get("periodOfServiceId").asText())) {
                 found.add(assignment);
             }
         });

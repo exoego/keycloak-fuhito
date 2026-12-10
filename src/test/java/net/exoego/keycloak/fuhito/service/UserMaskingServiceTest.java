@@ -41,15 +41,17 @@ class UserMaskingServiceTest {
             return marks.remove(userId) != null;
         }
     };
-    private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
-    private final EmploymentService employments = new EmploymentService(employmentStore, externalIds, new MemoryAssignmentStore(),
+    private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
+    private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
+            new MemoryAssignmentStore(),
             new MemoryRefItemStore(), MemoryPersonStore.anyUser(), new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
     private UserMaskingService service() {
-        return new UserMaskingService(masker, employmentStore, clock, clock);
+        return new UserMaskingService(masker, periodOfServiceStore, clock, clock);
     }
 
     private void employ(String userId, String from, String to) {
-        employments.start(new NewEmployment(userId, from, to, null, null, null, null, null, null, null, null));
+        periodsOfService.start(new NewPeriodOfService(userId, from, to, null, null, null, null, null, null, null,
+                null));
     }
 
     @Test
@@ -69,7 +71,7 @@ class UserMaskingServiceTest {
     }
 
     @Test
-    void aUserWithNoEmploymentCanBeMasked() {
+    void aUserWithNoPeriodOfServiceCanBeMasked() {
         assertEquals(Instant.parse("2026-06-15T03:00:00.123Z"), service().mask("still-here"));
     }
 

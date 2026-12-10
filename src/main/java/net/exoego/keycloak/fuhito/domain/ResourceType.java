@@ -12,8 +12,8 @@ public enum ResourceType {
     /** The data of a person that a mask hides or a removal deletes. */
     FUHITO_PERSON_DATA,
     FUHITO_REMOVED_ID,
-    /** An employment. */
-    FUHITO_EMPLOYMENT,
+    /** A period of service. */
+    FUHITO_PERIOD_OF_SERVICE,
     /** An assignment. */
     FUHITO_ASSIGNMENT,
     /** A qualification. */

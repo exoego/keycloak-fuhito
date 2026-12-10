@@ -11,7 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * The conditions of an employment for a period.
+ * The conditions of a period of service for a period.
  */
 @Entity
 @Table(name = "FUHITO_EMPLOYMENT_TERMS")
@@ -24,8 +24,8 @@ public class EmploymentTermsEntity {
     @Column(name = "REALM_ID", nullable = false, length = 36)
     String realmId;
 
-    @Column(name = "EMPLOYMENT_ID", nullable = false, length = 36)
-    String employmentId;
+    @Column(name = "PERIOD_OF_SERVICE_ID", nullable = false, length = 36)
+    String periodOfServiceId;
 
     @Column(name = "VALID_FROM", nullable = false)
     LocalDate validFrom;

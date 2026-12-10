@@ -145,7 +145,8 @@ public interface RequestContext {
      * end of the transaction. A second write to one of them then waits for the first one.
      * The rows are locked in one fixed order, as {@link #lock(Map)} does.
      *
-     * @param others the IDs of the other resources by the first part of their path, for example {@code employments}
+     * @param others the IDs of the other resources by the first part of their path, for example {@code
+     *         periods-of-service}
      */
     void lockTarget(Map<String, ? extends Collection<String>> others);
 

@@ -26,7 +26,8 @@ class RealmRemovalIT {
 
     private static final List<String> TABLES = List.of("fuhito_hierarchy", "fuhito_ref_item", "fuhito_ref_item_name",
             "fuhito_attribute_definition", "fuhito_ref_kind", "fuhito_ref_kind_name", "fuhito_external_id", "fuhito_job_run", "fuhito_org_unit",
-            "fuhito_org_unit_version", "fuhito_org_unit_version_name", "fuhito_org_unit_link", "fuhito_org_unit_succession", "fuhito_employment", "fuhito_employment_terms",
+            "fuhito_org_unit_version", "fuhito_org_unit_version_name", "fuhito_org_unit_link",
+            "fuhito_org_unit_succession", "fuhito_period_of_service", "fuhito_employment_terms",
             "fuhito_assignment", "fuhito_assignment_version", "fuhito_change_order", "fuhito_change_log", "fuhito_change_log_counter", "fuhito_qualification",
             "fuhito_reporting_line", "fuhito_unit_role", "fuhito_user_mask", "fuhito_person", "fuhito_person_name", "fuhito_erasure",
             "fuhito_realm_write", "fuhito_removed_id", "fuhito_removed_id_key");
@@ -218,14 +219,14 @@ class RealmRemovalIT {
         assertEquals(201, api.post("/qualifications", "{\"userId\": \"" + staff
                 + "\", \"kind\": \"license\", \"validFrom\": \"2020-04-01\"}").statusCode());
         String former = realm.user("former");
-        assertEquals(201, api.post("/employments", "{\"userId\": \"" + former
+        assertEquals(201, api.post("/periods-of-service", "{\"userId\": \"" + former
                 + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"2021-04-01\"}").statusCode());
         assertEquals(200, api.post("/users/" + former + "/mask", "").statusCode());
-        var employment = api.post("/employments", "{\"userId\": \"" + staff
+        var periodOfService = api.post("/periods-of-service", "{\"userId\": \"" + staff
                 + "\", \"validFrom\": \"2026-04-01\"}");
-        assertEquals(201, employment.statusCode(), employment.body());
-        var assignment = api.post("/assignments", "{\"employmentId\": \"" + Api.json(employment).get("id").asText()
-                + "\", \"orgUnitId\": \"" + Api.json(parent).get("id").asText()
+        assertEquals(201, periodOfService.statusCode(), periodOfService.body());
+        var assignment = api.post("/assignments", "{\"periodOfServiceId\": \"" + Api.json(periodOfService).get("id")
+                .asText() + "\", \"orgUnitId\": \"" + Api.json(parent).get("id").asText()
                 + "\", \"validFrom\": \"2026-04-01\"}");
         assertEquals(201, assignment.statusCode(), assignment.body());
         assertEquals(201, api.post("/reporting-lines", "{\"assignmentId\": \"" + Api.json(assignment).get("id").asText()
@@ -241,8 +242,8 @@ class RealmRemovalIT {
         var synced = api.post("/attribute-sync/run", "");
         assertEquals(200, synced.statusCode(), synced.body());
         realm.refItem("UNIT_ROLE", "approver", "Approver");
-        assertEquals(201, api.post("/unit-roles", "{\"employmentId\": \"" + Api.json(employment).get("id").asText()
-                + "\", \"orgUnitId\": \"" + Api.json(parent).get("id").asText()
+        assertEquals(201, api.post("/unit-roles", "{\"periodOfServiceId\": \"" + Api.json(periodOfService).get("id")
+                .asText() + "\", \"orgUnitId\": \"" + Api.json(parent).get("id").asText()
                 + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}").statusCode());
     }
 

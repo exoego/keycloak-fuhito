@@ -21,7 +21,7 @@ class SourceWithNoExternalIdIT {
     private static final String NAMES = "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"拠点\"}}";
 
     // What the new resources name. The manager is a user with no person yet.
-    private record Staff(String unit, String employment, String assignment, String manager) {
+    private record Staff(String unit, String periodOfService, String assignment, String manager) {
     }
 
     // A kind of resource, the path or the list that makes one, and the values of a new one.
@@ -37,8 +37,8 @@ class SourceWithNoExternalIdIT {
                 + "{\"ja\": {\"name\": \"地域\"}}}").statusCode());
         JsonNode staff = Api.json(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2020-04-01\"}"));
-        return new Staff(unit, staff.get("employment").get("id").asText(), staff.get("assignment").get("id").asText(),
-                realm.user("boss"));
+        return new Staff(unit, staff.get("periodOfService").get("id").asText(), staff.get("assignment").get("id")
+                .asText(), realm.user("boss"));
     }
 
     // The status, the code, and the field of the error, or of the error of the first bad row of an import.
@@ -70,7 +70,7 @@ class SourceWithNoExternalIdIT {
                         + "\"beds\", \"type\": \"NUMBER\"}"),
                 new New("HIERARCHY", "/hierarchies", "{\"code\": \"project\", \"name\": \"P\"}"),
                 new New("CHANGE_ORDER", "/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\"}"),
-                new New("UNIT_ROLE", "/unit-roles", "{\"employmentId\": \"" + staff.employment() + "\", "
+                new New("UNIT_ROLE", "/unit-roles", "{\"periodOfServiceId\": \"" + staff.periodOfService() + "\", "
                         + "\"orgUnitId\": \"" + staff.unit() + "\", \"role\": \"approver\", "
                         + "\"validFrom\": \"2020-04-01\"}"),
                 // The create of the line would make a person for the manager.
@@ -115,7 +115,7 @@ class SourceWithNoExternalIdIT {
                 new New("REF_ITEM", "refItems", "\"kind\": \"area\", \"code\": \"tokyo\", " + NAMES),
                 new New("HIERARCHY", "hierarchies", "\"code\": \"project\", \"name\": \"P\""),
                 new New("CHANGE_ORDER", "changeOrders", "\"title\": \"異動\""),
-                new New("UNIT_ROLE", "unitRoles", "\"employmentId\": \"" + staff.employment() + "\", "
+                new New("UNIT_ROLE", "unitRoles", "\"periodOfServiceId\": \"" + staff.periodOfService() + "\", "
                         + "\"orgUnitId\": \"" + staff.unit() + "\", \"role\": \"approver\""),
                 new New("REPORTING_LINE", "reportingLines", "\"assignmentId\": \"" + staff.assignment() + "\", "
                         + "\"managerUsername\": \"boss\""));
@@ -157,7 +157,8 @@ class SourceWithNoExternalIdIT {
                 new New("REF_ITEM", "ref-items", "source,kind,code,primaryLanguage,name\r\nhr,area,tokyo,ja,東京\r\n"),
                 new New("HIERARCHY", "hierarchies", "source,code,name\r\nhr,project,P\r\n"),
                 new New("CHANGE_ORDER", "change-orders", "source,title\r\nhr,異動\r\n"),
-                new New("UNIT_ROLE", "unit-roles", "source,employmentId,orgUnitId,role\r\nhr," + staff.employment()
+                new New("UNIT_ROLE", "unit-roles", "source,periodOfServiceId,orgUnitId,role\r\nhr," + staff
+                .periodOfService()
                         + "," + staff.unit() + ",approver\r\n"),
                 new New("REPORTING_LINE", "reporting-lines", "source,assignmentId,managerUsername\r\nhr,"
                         + staff.assignment() + ",boss\r\n"));

@@ -137,8 +137,8 @@ public class UnitRolesResource {
     @POST
     @Operation(
             operationId = "addUnitRole",
-            summary = "Gives an employment a role over an org unit.",
-            description = "The role is not membership. The end of the employment ends the role, and a transfer "
+            summary = "Gives a period of service a role over an org unit.",
+            description = "The role is not membership. The end of the period of service ends the role, and a transfer "
                     + "to another employer carries it.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
@@ -154,9 +154,10 @@ public class UnitRolesResource {
         return Calls.run(context, () -> {
             Calls.body(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.lockParent(context, "employments", body.employmentId());
+            Writes.lockParent(context, "periods-of-service", body.periodOfServiceId());
             var role = represent(externalIds.create(ExternalId.Kind.UNIT_ROLE, body.source(), body.externalId(),
-                    () -> service.add(body.employmentId(), body.orgUnitId(), body.role(), body.includesDescendants(),
+                    () -> service.add(body.periodOfServiceId(), body.orgUnitId(), body.role(), body.includesDescendants(
+                    ),
                             body.validFrom(), body.validTo()),
                     view -> view.role().id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, role.id(), path(role.id()), role);

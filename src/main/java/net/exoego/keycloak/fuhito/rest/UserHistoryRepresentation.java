@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @Schema(
         name = "UserHistory",
         description = "Everything that is stored about one person over time.",
-        requiredProperties = {"employments", "assignments"})
+        requiredProperties = {"periodsOfService", "assignments"})
 public record UserHistoryRepresentation(
         @Schema(description = "The ID of the person. A user with no person has none.")
         String personId,
@@ -25,21 +25,22 @@ public record UserHistoryRepresentation(
                         + "was.",
                 format = "date-time")
         String maskedAt,
-        @Schema(description = "The employments with their terms, oldest first.")
-        List<EmploymentRepresentation> employments,
+        @Schema(description = "The periods of service with their terms, oldest first.")
+        List<PeriodOfServiceRepresentation> periodsOfService,
         @Schema(description = "The assignments with their details, oldest first.")
         List<AssignmentRepresentation> assignments) {
 
-    // The IDs of every employment and of every assignment are read with one query for each.
+    // The IDs of every period of service and of every assignment are read with one query for each.
     static UserHistoryRepresentation of(UserHistory history, Optional<Instant> maskedAt,
             ExternalIdService externalIds) {
-        ExternalIdLists employmentIds = externalIds.lists(ExternalId.Kind.EMPLOYMENT,
-                history.employments().stream().map(view -> view.employment().id()).toList());
+        ExternalIdLists periodOfServiceIds = externalIds.lists(ExternalId.Kind.PERIOD_OF_SERVICE,
+                history.periodsOfService().stream().map(view -> view.periodOfService().id()).toList());
         ExternalIdLists assignmentIds = externalIds.lists(ExternalId.Kind.ASSIGNMENT,
                 history.assignments().stream().map(AssignmentView::assignmentId).toList());
         return new UserHistoryRepresentation(history.personId(), history.userId(),
                 maskedAt.map(Instant::toString).orElse(null),
-                history.employments().stream().map(view -> EmploymentRepresentation.of(view, employmentIds))
+                history.periodsOfService().stream().map(view -> PeriodOfServiceRepresentation.of(view,
+                periodOfServiceIds))
                         .toList(),
                 history.assignments().stream().map(view -> AssignmentRepresentation.of(view, assignmentIds))
                         .toList());

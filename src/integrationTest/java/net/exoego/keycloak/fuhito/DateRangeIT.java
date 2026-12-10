@@ -95,13 +95,13 @@ class DateRangeIT {
     }
 
     @Test
-    void anEmploymentFromTheLastDateKeepsItsEmployerALegalEntity() throws Exception {
+    void aPeriodOfServiceFromTheLastDateKeepsItsEmployerALegalEntity() throws Exception {
         TestRealm realm = TestRealm.create("date-range-employer");
         String company = realm.legalEntity("最後の日の雇用主");
         realm.refItem("UNIT_TYPE", "department", "部");
-        HttpResponse<String> employment = realm.api.post("/employments", "{\"userId\": \"" + realm.user("last-day")
-                + "\", \"employerId\": \"" + company + "\", \"validFrom\": \"9999-12-31\"}");
-        assertEquals(201, employment.statusCode(), employment.body());
+        HttpResponse<String> periodOfService = realm.api.post("/periods-of-service", "{\"userId\": \"" + realm.user(
+                "last-day") + "\", \"employerId\": \"" + company + "\", \"validFrom\": \"9999-12-31\"}");
+        assertEquals(201, periodOfService.statusCode(), periodOfService.body());
 
         HttpResponse<String> changed = realm.api.putWithVersion("/org-units/" + company, "{\"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"最後の日の雇用主\"}}, \"unitType\": \"department\", "

@@ -23,7 +23,7 @@ public record ChangeLogRepresentation(
                 enumeration = {"WRITE", "PROPAGATED"})
         String kind,
         @Schema(description = "The ID of the user who did the write. It is absent when no user did it, as for a "
-                + "propagated change or for the end of the employments of a user that Keycloak removed.")
+                + "propagated change or for the end of the periods of service of a user that Keycloak removed.")
         String actorUserId,
         @Schema(examples = {"FUHITO_ORG_UNIT"})
         String resourceType,

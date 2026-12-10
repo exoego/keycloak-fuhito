@@ -10,7 +10,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         description = "A request to move a person to another employer on a date, and its response.",
         requiredProperties = {"version", "employerId", "validFrom"})
 public record TransferRepresentation(
-        @Schema(description = "The version of the employment at the old employer that the caller read.",
+        @Schema(description = "The version of the period of service at the old employer that the caller read.",
                 writeOnly = true)
         Long version,
         @Schema(
@@ -26,24 +26,24 @@ public record TransferRepresentation(
                 pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
                 writeOnly = true)
         String staffNumber,
-        @Schema(description = "The code of the end reason of the old employment.", writeOnly = true)
+        @Schema(description = "The code of the end reason of the old period of service.", writeOnly = true)
         String endReason,
-        @Schema(description = "The employment at the old employer, with its end.", readOnly = true)
-        EmploymentRepresentation ended,
-        @Schema(description = "The employment at the new employer.", readOnly = true)
-        EmploymentRepresentation started,
-        @Schema(description = "The assignments that the new employment got.", readOnly = true)
+        @Schema(description = "The period of service at the old employer, with its end.", readOnly = true)
+        PeriodOfServiceRepresentation ended,
+        @Schema(description = "The period of service at the new employer.", readOnly = true)
+        PeriodOfServiceRepresentation started,
+        @Schema(description = "The assignments that the new period of service got.", readOnly = true)
         List<AssignmentRepresentation> assignments,
         @Schema(description = "The reporting lines that the new assignments got.", readOnly = true)
         List<ReportingLineRepresentation> reportingLines,
-        @Schema(description = "The roles over org units that the new employment got.", readOnly = true)
+        @Schema(description = "The roles over org units that the new period of service got.", readOnly = true)
         List<UnitRoleRepresentation> unitRoles) implements Versioned {
 
     TransferRequest toRequest() {
         return new TransferRequest(employerId, validFrom, staffNumber, endReason);
     }
 
-    static TransferRepresentation of(EmploymentRepresentation ended, EmploymentRepresentation started,
+    static TransferRepresentation of(PeriodOfServiceRepresentation ended, PeriodOfServiceRepresentation started,
             List<AssignmentRepresentation> assignments, List<ReportingLineRepresentation> reportingLines,
             List<UnitRoleRepresentation> unitRoles) {
         return new TransferRepresentation(null, null, null, null, null, ended, started, assignments, reportingLines,

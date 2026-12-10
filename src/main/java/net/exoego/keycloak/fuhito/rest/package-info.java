@@ -131,7 +131,7 @@
                         A write that names one thing in two ways, such as a unit of a reorganization step by `id` and
                         by `unitRef`, fails with 400 and `invalid.twice`. The error names the two fields in `field`
                         and `otherField`. No value is dropped. An employer named by `employerId` and by
-                        `externalEmployer` fails with `employment.employer_twice`.
+                        `externalEmployer` fails with `period_of_service.employer_twice`.
 
                         A read that gives two values that do not go together, such as `asOf` and `all=true`, fails
                         with 400 and `invalid.not_together`. The error names the two in `field` and `otherField`.
@@ -204,11 +204,12 @@
                     description = "The lists that a realm defines, such as unit types and occupations, and the "
                             + "definitions of free attributes."),
             @Tag(name = Tags.ORG_UNITS, description = "Org units, their tree on a date, and their history."),
-            @Tag(name = Tags.EMPLOYMENTS, description = "Employments of users, with their terms over time."),
-            @Tag(name = Tags.ASSIGNMENTS, description = "Assignments of employments to org units."),
+            @Tag(name = Tags.PERIODS_OF_SERVICE,
+                    description = "Periods of service of users, with their terms over time."),
+            @Tag(name = Tags.ASSIGNMENTS, description = "Assignments of periods of service to org units."),
             @Tag(name = Tags.REPORTING_LINES, description = "Links from an assignment to a manager."),
             @Tag(name = Tags.UNIT_ROLES,
-                    description = "Roles of employments over org units that are not membership."),
+                    description = "Roles of periods of service over org units that are not membership."),
             @Tag(name = Tags.QUALIFICATIONS, description = "Licenses and certificates of users."),
             @Tag(name = Tags.PEOPLE, description = "The people that the realm knows, with or without a Keycloak user."),
             @Tag(name = Tags.USERS, description = "What is stored about one user."),
@@ -223,7 +224,7 @@
                     @Schema(name = "RefKind", implementation = RefKind.class,
                             description = "The kinds of reference items. Each realm defines its own items for each kind."),
                     @Schema(name = "EmploymentStatus", implementation = EmploymentStatus.class,
-                            description = "Whether a person works during a period of an employment."),
+                            description = "Whether a person works during a period of a period of service."),
                     @Schema(name = "ReportingKind", implementation = ReportingLine.Kind.class,
                             description = """
                                     `SOLID` is the main manager. An assignment has at most one at a time.

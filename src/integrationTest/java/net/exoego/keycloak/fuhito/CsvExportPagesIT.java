@@ -46,8 +46,8 @@ class CsvExportPagesIT {
             assertEquals(200, response.getStatus());
         }
         Map<String, List<Map<String, Object>>> lists = new LinkedHashMap<>();
-        for (String list : List.of("orgUnits", "people", "employments", "assignments", "reportingLines", "unitRoles",
-                "qualifications", "changeOrders")) {
+        for (String list : List.of("orgUnits", "people", "periodsOfService", "assignments", "reportingLines",
+                "unitRoles", "qualifications", "changeOrders")) {
             lists.put(list, new ArrayList<>());
         }
         for (int i = 0; i < ROWS; i++) {
@@ -55,13 +55,13 @@ class CsvExportPagesIT {
                     "names", Map.of("ja", Map.of("name", "病棟" + i)), "parentId", employer));
             // A person with no names shows the name of the Keycloak user.
             lists.get("people").add(Map.of("externalId", "P" + i, "username", "user" + i));
-            lists.get("employments").add(Map.of("externalId", "E" + i, "personExternalId", "P" + i,
+            lists.get("periodsOfService").add(Map.of("externalId", "E" + i, "personExternalId", "P" + i,
                     "staffNumber", "S" + i));
-            lists.get("assignments").add(Map.of("externalId", "A" + i, "employmentExternalId", "E" + i,
+            lists.get("assignments").add(Map.of("externalId", "A" + i, "periodOfServiceExternalId", "E" + i,
                     "orgUnitExternalId", "U" + i, "primary", true));
             lists.get("reportingLines").add(Map.of("externalId", "L" + i, "assignmentExternalId", "A" + i,
                     "managerPersonExternalId", "P" + ((i + 1) % ROWS)));
-            lists.get("unitRoles").add(Map.of("externalId", "R" + i, "employmentExternalId", "E" + i,
+            lists.get("unitRoles").add(Map.of("externalId", "R" + i, "periodOfServiceExternalId", "E" + i,
                     "orgUnitExternalId", "U" + i, "role", "approver"));
             lists.get("qualifications").add(Map.of("externalId", "Q" + i, "personExternalId", "P" + i,
                     "kind", "license", "number", "N" + i));
@@ -77,7 +77,7 @@ class CsvExportPagesIT {
         Map<String, String> countsOf = new LinkedHashMap<>();
         countsOf.put("org-units", "orgUnits");
         countsOf.put("people", "people");
-        countsOf.put("employments", "employments");
+        countsOf.put("periods-of-service", "periodsOfService");
         countsOf.put("assignments", "assignments");
         countsOf.put("reporting-lines", "reportingLines");
         countsOf.put("unit-roles", "unitRoles");

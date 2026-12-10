@@ -34,7 +34,8 @@ class BodySizeIT {
     void aBodyOfMoreThan10MebibytesIsRefusedBeforeItIsRead() throws Exception {
         Api api = TestRealm.create("body-size").api;
 
-        for (String path : List.of("/imports", "/reorganizations", "/employments/transfers", "/people", CSV_IMPORT)) {
+        for (String path : List.of("/imports", "/reorganizations", "/periods-of-service/transfers", "/people",
+                CSV_IMPORT)) {
             assertTooLarge(api.postBytes(path, path.equals(CSV_IMPORT) ? CSV : JSON, notJson(MAX + 1)));
             assertEquals(400, api.postBytes(path, path.equals(CSV_IMPORT) ? CSV : JSON, notJson(MAX)).statusCode(),
                     path);

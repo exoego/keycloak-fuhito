@@ -202,7 +202,7 @@ class FixedValuesIT {
 
     // Resources with a value in each field that only a response fills.
     private record Stored(String parent, String unit, String organization, String nurse, String person, String item,
-            String hierarchy, String definition, String qualification, String order, String employment,
+            String hierarchy, String definition, String qualification, String order, String periodOfService,
             String assignment) {
 
         String ofUnit() {
@@ -217,8 +217,8 @@ class FixedValuesIT {
             return "/assignments/" + assignment;
         }
 
-        String ofEmployment() {
-            return "/employments/" + employment;
+        String ofPeriodOfService() {
+            return "/periods-of-service/" + periodOfService;
         }
 
         List<String> paths() {
@@ -276,16 +276,16 @@ class FixedValuesIT {
         String order = created(api.post("/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\""
                 + fromHr.formatted("O1") + "}"));
         ok(api.postWithVersion("/change-orders/" + order + "/announce", ""));
-        String employment = created(api.post("/employments", "{\"personId\": \"" + person + "\", "
+        String periodOfService = created(api.post("/periods-of-service", "{\"personId\": \"" + person + "\", "
                 + "\"validFrom\": \"2020-04-01\"}"));
-        ok(api.putWithVersion("/employments/" + employment + "/terms", "{\"validFrom\": \"2025-04-01\", "
+        ok(api.putWithVersion("/periods-of-service/" + periodOfService + "/terms", "{\"validFrom\": \"2025-04-01\", "
                 + "\"workPercent\": 50}"));
-        String assignment = created(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", "
+        String assignment = created(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", "
                 + "\"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2020-04-01\"}"));
         ok(api.putWithVersion("/assignments/" + assignment + "/details", "{\"validFrom\": \"2025-04-01\", "
                 + "\"displayOrder\": 1}"));
         return new Stored(parent, unit, organization, nurse, person, item, hierarchy, definition, qualification, order,
-                employment, assignment);
+                periodOfService, assignment);
     }
 
     // Another value of each field that only a response fills, in a read of its resource.
@@ -334,7 +334,8 @@ class FixedValuesIT {
         for (String field : List.of("validTo", "effectiveWorkLocation", "effectiveCostCenter")) {
             cases.add(new Case(stored.ofAssignment() + "/details", details, field, "\"2026-04-01\""));
         }
-        cases.addAll(List.of(new Case(stored.ofEmployment() + "/terms", period(read(api, stored.ofEmployment()),
+        cases.addAll(List.of(new Case(stored.ofPeriodOfService() + "/terms", period(read(api, stored.ofPeriodOfService(
+                )),
                         "terms"), "validTo", "\"2026-04-01\""),
                 new Case(ofUnit + "/organization", stored.link(), "orgUnitId", other),
                 new Case(ofUnit + "/time-settings", stored.time(), "orgUnitId", other),
@@ -385,7 +386,8 @@ class FixedValuesIT {
         }
         ok(api.put(stored.ofAssignment() + "/details", period(read(api, stored.ofAssignment()), "periods")
                 .toString()));
-        ok(api.put(stored.ofEmployment() + "/terms", period(read(api, stored.ofEmployment()), "terms").toString()));
+        ok(api.put(stored.ofPeriodOfService() + "/terms", period(read(api, stored.ofPeriodOfService()), "terms")
+                .toString()));
         ok(api.putWithVersion(ofUnit + "/organization", stored.link().toString()));
         ok(api.putWithVersion(ofUnit + "/time-settings", stored.time().toString()));
         ok(api.put("/external-ids", read(api, OF_EXTERNAL_ID).toString()));

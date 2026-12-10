@@ -119,7 +119,7 @@ public class JpaPersonStore implements PersonStore {
         }
         if (staffNumber != null) {
             query.append("""
-                     and exists (select 1 from EmploymentEntity e where e.realmId = :realmId
+                     and exists (select 1 from PeriodOfServiceEntity e where e.realmId = :realmId
                     and e.personId = p.id and e.staffNumber = :staffNumber)""");
         }
         if (!count) {
@@ -192,18 +192,19 @@ public class JpaPersonStore implements PersonStore {
     @Override
     public List<PropagatedChange> countUpReadsOfUser(String personId) {
         List<PropagatedChange> changed = new ArrayList<>();
-        List<String> employmentIds = new ArrayList<>();
-        for (EmploymentEntity employment : ofPerson("select e from EmploymentEntity e where e.personId = :personId",
-                EmploymentEntity.class, personId, e -> e.realmId)) {
-            employment.countUp();
-            employmentIds.add(employment.id);
-            changed.add(new PropagatedChange(DerivedValue.EMPLOYMENT_USER_ID, employment.id));
+        List<String> periodOfServiceIds = new ArrayList<>();
+        for (PeriodOfServiceEntity periodOfService : ofPerson(
+                "select e from PeriodOfServiceEntity e where e.personId = :personId",
+                PeriodOfServiceEntity.class, personId, e -> e.realmId)) {
+            periodOfService.countUp();
+            periodOfServiceIds.add(periodOfService.id);
+            changed.add(new PropagatedChange(DerivedValue.PERIOD_OF_SERVICE_USER_ID, periodOfService.id));
         }
-        if (!employmentIds.isEmpty()) {
+        if (!periodOfServiceIds.isEmpty()) {
             Set<String> assignmentIds = em.createQuery("""
                             select a.realmId, a.assignmentId from AssignmentEntity a where %s"""
-                            .formatted(ManyIds.has("a.employmentId", "ids")), Object[].class)
-                    .setParameter("ids", ManyIds.of(employmentIds)).getResultList().stream()
+                            .formatted(ManyIds.has("a.periodOfServiceId", "ids")), Object[].class)
+                    .setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                     .map(row -> (String) row[1])
                     .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -211,8 +212,8 @@ public class JpaPersonStore implements PersonStore {
             assignmentIds.forEach(id -> changed.add(new PropagatedChange(DerivedValue.ASSIGNMENT_USER_ID, id)));
             em.createQuery("""
                             select r from UnitRoleEntity r where r.realmId = :realmId and %s"""
-                            .formatted(ManyIds.has("r.employmentId", "ids")), UnitRoleEntity.class)
-                    .setParameter("realmId", realmId).setParameter("ids", ManyIds.of(employmentIds))
+                            .formatted(ManyIds.has("r.periodOfServiceId", "ids")), UnitRoleEntity.class)
+                    .setParameter("realmId", realmId).setParameter("ids", ManyIds.of(periodOfServiceIds))
                     .getResultList()
                     .forEach(role -> {
                         role.countUp();

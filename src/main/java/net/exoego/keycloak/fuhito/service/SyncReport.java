@@ -8,7 +8,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * What a sync from user attributes did, or would do.
  *
  * @param users the number of users with a department
- * @param employmentsStarted the number of employments that were started
+ * @param periodsOfServiceStarted the number of periods of service that were started
  * @param assignmentsAdded the number of assignments that were added for users who had none from the sync
  * @param assignmentsMoved the number of users whose assignment ended and started again in another org unit
  * @param assignmentsChanged the number of assignments whose job title changed. One that lost its title counts too.
@@ -18,7 +18,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param failed the users that the sync could not handle
  * @param writes the writes that the sync did, when it ran in the transaction of the caller
  */
-public record SyncReport(int users, int employmentsStarted, int assignmentsAdded, int assignmentsMoved,
+public record SyncReport(int users, int periodsOfServiceStarted, int assignmentsAdded, int assignmentsMoved,
         int assignmentsChanged, int assignmentsEnded, int reportingLinesChanged, List<Unmatched> unmatched,
         List<Failed> failed, List<ImportReport.Write> writes) {
 

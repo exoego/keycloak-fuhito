@@ -77,20 +77,23 @@ class ReadAsBodyIT {
         assertFalse(ok(api.get("/ref-items/" + item + "/history")).has("externalIds"));
 
         // These resources have no replace, so a create takes the read after a delete.
-        String employment = createdAgain(api, "/employments", createdWithNoId(api, "/employments", "{\"personId\": \""
-                + person + "\", \"validFrom\": \"2020-04-01\"}").get("id").asText());
-        String assignment = createdAgain(api, "/assignments", createdWithNoId(api, "/assignments", "{\"employmentId\": \""
-                + employment + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2020-04-01\"}").get("id").asText());
+        String periodOfService = createdAgain(api, "/periods-of-service", createdWithNoId(api, "/periods-of-service",
+                "{\"personId\": \"" + person + "\", \"validFrom\": \"2020-04-01\"}").get("id").asText());
+        String assignment = createdAgain(api, "/assignments", createdWithNoId(api, "/assignments",
+                "{\"periodOfServiceId\": \""
+                + periodOfService + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2020-04-01\"}").get("id")
+                .asText());
         // The read names the manager by the person and by the user, and a create takes both.
         createdAgain(api, "/reporting-lines", createdWithNoId(api, "/reporting-lines", "{\"assignmentId\": \""
                 + assignment + "\", \"managerUserId\": \"" + realm.user("boss") + "\", \"validFrom\": \"2020-04-01\"}")
                 .get("id").asText());
-        createdAgain(api, "/unit-roles", createdWithNoId(api, "/unit-roles", "{\"employmentId\": \"" + employment
+        createdAgain(api, "/unit-roles", createdWithNoId(api, "/unit-roles", "{\"periodOfServiceId\": \""
+                + periodOfService
                 + "\", \"orgUnitId\": \"" + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}")
                 .get("id").asText());
         // A read of a person with a user names the person by both IDs, and a create takes both.
-        createdAgain(api, "/employments", createdWithNoId(api, "/employments", "{\"userId\": \"" + nurse + "\", "
-                + "\"validFrom\": \"2020-04-01\"}").get("id").asText());
+        createdAgain(api, "/periods-of-service", createdWithNoId(api, "/periods-of-service", "{\"userId\": \"" + nurse
+                + "\", " + "\"validFrom\": \"2020-04-01\"}").get("id").asText());
         createdAgain(api, "/qualifications", ofUser);
     }
 
@@ -140,11 +143,11 @@ class ReadAsBodyIT {
                 + "\"validFrom\": \"2025-04-01\"}"));
         String person = createdWithNoId(api, "/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"Nurse\"}}}").get("id").asText();
-        String ofEmployment = "/employments/" + createdWithNoId(api, "/employments", "{\"personId\": \"" + person
-                + "\", \"validFrom\": \"2020-04-01\"}").get("id").asText();
-        ok(api.putWithVersion(ofEmployment + "/terms", "{\"validFrom\": \"2025-04-01\", \"workPercent\": 50}"));
-        String ofAssignment = "/assignments/" + createdWithNoId(api, "/assignments", "{\"employmentId\": \""
-                + ofEmployment.substring("/employments/".length()) + "\", \"orgUnitId\": \"" + unit + "\", "
+        String ofPeriodOfService = "/periods-of-service/" + createdWithNoId(api, "/periods-of-service",
+                "{\"personId\": \"" + person + "\", \"validFrom\": \"2020-04-01\"}").get("id").asText();
+        ok(api.putWithVersion(ofPeriodOfService + "/terms", "{\"validFrom\": \"2025-04-01\", \"workPercent\": 50}"));
+        String ofAssignment = "/assignments/" + createdWithNoId(api, "/assignments", "{\"periodOfServiceId\": \""
+                + ofPeriodOfService.substring("/periods-of-service/".length()) + "\", \"orgUnitId\": \"" + unit + "\", "
                 + "\"validFrom\": \"2020-04-01\"}").get("id").asText();
         ok(api.putWithVersion(ofAssignment + "/details", "{\"validFrom\": \"2025-04-01\", \"displayOrder\": 1}"));
 
@@ -152,7 +155,7 @@ class ReadAsBodyIT {
             JsonNode read = ok(api.get(ofUnit + "?asOf=" + asOf));
             assertEquals(withoutVersion(read), withoutVersion(ok(api.put(ofUnit, read.toString()))), asOf);
         }
-        String[][] periods = {{ofAssignment, "periods", "/details"}, {ofEmployment, "terms", "/terms"}};
+        String[][] periods = {{ofAssignment, "periods", "/details"}, {ofPeriodOfService, "terms", "/terms"}};
         for (String[] resource : periods) {
             for (int i = 0; i < 2; i++) {
                 JsonNode read = ok(api.get(resource[0]));

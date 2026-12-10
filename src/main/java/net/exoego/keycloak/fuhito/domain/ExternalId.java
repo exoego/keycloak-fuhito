@@ -26,8 +26,8 @@ public record ExternalId(String id, Kind kind, String resourceId, String source,
         ORG_UNIT,
         /** A person. */
         PERSON,
-        /** An employment. */
-        EMPLOYMENT,
+        /** A period of service. */
+        PERIOD_OF_SERVICE,
         /** An assignment. */
         ASSIGNMENT,
         /** A qualification. */

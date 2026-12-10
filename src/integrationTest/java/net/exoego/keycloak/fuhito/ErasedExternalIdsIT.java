@@ -44,8 +44,8 @@ class ErasedExternalIdsIT {
             assertEquals(201, response.statusCode(), response.body());
             JsonNode staff = Api.json(response);
             records.put(name, new ArrayList<>(List.of(
-                    new String[] {"PERSON", staff.get("employment").get("personId").asText()},
-                    new String[] {"EMPLOYMENT", staff.get("employment").get("id").asText()},
+                    new String[] {"PERSON", staff.get("periodOfService").get("personId").asText()},
+                    new String[] {"PERIOD_OF_SERVICE", staff.get("periodOfService").get("id").asText()},
                     new String[] {"ASSIGNMENT", staff.get("assignment").get("id").asText()})));
         }
         List<String[]> erased = records.get("erased");
@@ -53,7 +53,7 @@ class ErasedExternalIdsIT {
         String from = "\", \"validFrom\": \"2020-04-01\"}";
         erased.add(new String[] {"QUALIFICATION", id(api.post("/qualifications", "{\"userId\": \""
                 + userIds.get("erased") + "\", \"kind\": \"license" + from))});
-        erased.add(new String[] {"UNIT_ROLE", id(api.post("/unit-roles", "{\"employmentId\": \"" + erased.get(1)[1]
+        erased.add(new String[] {"UNIT_ROLE", id(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + erased.get(1)[1]
                 + "\", \"orgUnitId\": \"" + unit + "\", \"role\": \"approver" + from))});
         // A line where the person reports, and a line where the person is the manager.
         erased.add(new String[] {"REPORTING_LINE", id(api.post("/reporting-lines", "{\"assignmentId\": \""

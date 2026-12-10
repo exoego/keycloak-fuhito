@@ -38,7 +38,7 @@ final class Api {
             .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
             .build();
     // The first part of the path of each resource with a version.
-    private static final Set<String> VERSIONED = Set.of("org-units", "employments", "assignments", "people",
+    private static final Set<String> VERSIONED = Set.of("org-units", "periods-of-service", "assignments", "people",
             "qualifications", "reporting-lines", "unit-roles", "ref-items", "ref-kinds", "hierarchies",
             "attribute-definitions", "change-orders");
 
@@ -99,7 +99,7 @@ final class Api {
     }
 
     /**
-     * Reads the version of a resource, for example {@code /employments/{id}}. It is null when the read fails.
+     * Reads the version of a resource, for example {@code /periods-of-service/{id}}. It is null when the read fails.
      * An org unit is read with its history, which has every date.
      */
     Long version(String resource) throws Exception {
@@ -176,8 +176,9 @@ final class Api {
         return BODIES.writeValueAsString(object);
     }
 
-    // The resource is the first two parts of the path, for example /employments/{id} of /employments/{id}/terms.
-    // An ID of another system is named by the fields of the body, or of the query of a DELETE.
+    // The resource is the first two parts of the path, for example /periods-of-service/{id} of
+    // /periods-of-service/{id}/terms. An ID of another system is named by the fields of the body, or of the query of a
+    // DELETE.
     private Long versionOf(String path, JsonNode fields) throws Exception {
         String[] parts = path.split("\\?", -1)[0].split("/", -1);
         if (parts.length == 2 && parts[1].equals("external-ids")) {

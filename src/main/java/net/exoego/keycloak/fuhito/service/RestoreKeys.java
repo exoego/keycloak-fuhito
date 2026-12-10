@@ -61,8 +61,8 @@ final class RestoreKeys {
                 ids("org-unit-successions", "id", flat(units, RealmExport.Unit::successors),
                         RealmExport.Succession::id),
                 ids("people", "id", document.people(), RealmExport.PersonRow::id),
-                ids("employments", "id", document.employments(), RealmExport.EmploymentRow::id),
-                ids("employment-terms", "id", flat(document.employments(), RealmExport.EmploymentRow::terms),
+                ids("periods-of-service", "id", document.periodsOfService(), RealmExport.PeriodOfServiceRow::id),
+                ids("employment-terms", "id", flat(document.periodsOfService(), RealmExport.PeriodOfServiceRow::terms),
                         RealmExport.Terms::id),
                 ids("assignments", "assignmentId", assignments, RealmExport.AssignmentRows::assignmentId),
                 ids("assignments", "rowId", flat(assignments, RealmExport.AssignmentRows::periods),
@@ -120,17 +120,17 @@ final class RestoreKeys {
         apart("org-unit-parents", "hierarchy", children(document.orgUnits(), RealmExport.Unit::id,
                 RealmExport.Unit::parents).stream().map(c -> dated(c.row().id(),
                 List.of(c.parentId(), c.row().hierarchy()), c.row().validFrom(), c.row().validTo())));
-        apart("employment-terms", "validFrom", children(document.employments(), RealmExport.EmploymentRow::id,
-                RealmExport.EmploymentRow::terms).stream()
+        apart("employment-terms", "validFrom", children(document.periodsOfService(), RealmExport.PeriodOfServiceRow::id,
+                RealmExport.PeriodOfServiceRow::terms).stream()
                 .map(c -> dated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
         List<Child<RealmExport.Period>> rows = children(document.assignments(),
                 RealmExport.AssignmentRows::assignmentId, RealmExport.AssignmentRows::periods);
         apart("assignments", "validFrom", rows.stream()
                 .map(c -> dated(c.row().rowId(), c.parentId(), c.row().validFrom(), c.row().validTo())));
         apart("assignments", "primary", rows.stream().filter(c -> c.row().primary())
-                .map(c -> dated(c.row().rowId(), c.row().employmentId(), c.row().validFrom(), c.row().validTo())));
+                .map(c -> dated(c.row().rowId(), c.row().periodOfServiceId(), c.row().validFrom(), c.row().validTo())));
         apart("unit-roles", "roleId", all(document.unitRoles()).stream().map(r -> dated(r.id(),
-                List.of(r.employmentId(), r.orgUnitId(), r.roleId()), r.validFrom(), r.validTo())));
+                List.of(r.periodOfServiceId(), r.orgUnitId(), r.roleId()), r.validFrom(), r.validTo())));
     }
 
     /**

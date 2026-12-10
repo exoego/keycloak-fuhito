@@ -28,8 +28,8 @@ class RoleBeforeBodyIT {
                 "fuhito-manage");
         Api restorer = PermissionsIT.administrator(admin, realm.name, "realm-management", "restorer",
                 "fuhito-restore");
-        List<String> posts = List.of("/imports", "/restore", "/reorganizations", "/employments/transfers", "/people",
-                "/org-units", "/change-orders", "/staff");
+        List<String> posts = List.of("/imports", "/restore", "/reorganizations", "/periods-of-service/transfers",
+                "/people", "/org-units", "/change-orders", "/staff");
         List<String> puts = List.of("/people/p", "/org-units/u", "/org-units/u/organization", "/change-orders/o");
 
         // The answer is the one of an endpoint that checks the role itself.

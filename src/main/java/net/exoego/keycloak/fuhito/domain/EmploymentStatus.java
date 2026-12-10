@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.domain;
 
 /**
- * Whether a person works during a period of an employment.
+ * Whether a person works during a period of a period of service.
  */
 public enum EmploymentStatus {
 

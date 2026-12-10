@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * An end reason comes only with the end of an employment, in an import and in REST.
+ * An end reason comes only with the end of a period of service, in an import and in REST.
  */
 class EndReasonIT {
 
@@ -23,7 +23,7 @@ class EndReasonIT {
             {"effectiveDate": "2026-04-01", "source": "sheet",
              "refItems": [{"externalId": "END_REASON.resignation", "kind": "END_REASON", "code": "resignation",
                "primaryLanguage": "ja", "names": {"ja": {"name": "退職"}}}],
-             "employments": [
+             "periodsOfService": [
                {"externalId": "E-open", "username": "open"},
                {"externalId": "E-ended", "username": "ended", "validTo": "2027-04-01", "endReason": "resignation"}
              ]}
@@ -39,7 +39,7 @@ class EndReasonIT {
     }
 
     private static HttpResponse<String> csv(Api api, String file) throws Exception {
-        return api.postBytes("/imports/csv/employments?effectiveDate=2026-04-01&source=sheet",
+        return api.postBytes("/imports/csv/periods-of-service?effectiveDate=2026-04-01&source=sheet",
                 "text/csv; charset=UTF-8", file.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -58,8 +58,8 @@ class EndReasonIT {
         return Api.json(response).get("id").asText();
     }
 
-    private static JsonNode employment(Api api, String externalId) throws Exception {
-        return ok(api.get("/employments/" + lookup(api, "EMPLOYMENT", externalId)));
+    private static JsonNode periodOfService(Api api, String externalId) throws Exception {
+        return ok(api.get("/periods-of-service/" + lookup(api, "PERIOD_OF_SERVICE", externalId)));
     }
 
     @Test
@@ -68,7 +68,7 @@ class EndReasonIT {
         ObjectNode before = RealmExportIT.export(api);
 
         HttpResponse<String> response = api.withAcceptLanguage("ja").post("/imports", """
-                {"effectiveDate": "2026-04-01", "source": "sheet", "employments": [
+                {"effectiveDate": "2026-04-01", "source": "sheet", "periodsOfService": [
                   {"externalId": "E-new", "username": "new", "endReason": "resignation"},
                   {"externalId": "E-next", "username": "next", "validTo": null, "endReason": "resignation"},
                   {"externalId": "E-ended", "validTo": null, "endReason": "resignation"},
@@ -76,7 +76,7 @@ class EndReasonIT {
                 ]}
                 """);
 
-        String code = "employment.end_reason_without_end resignation";
+        String code = "period_of_service.end_reason_without_end resignation";
         assertEquals(List.of("0 " + code, "1 " + code, "2 " + code, "3 " + code), errors(response));
         assertEquals("終了理由「resignation」は validTo に終了日があるときだけ指定できます。",
                 Api.json(response).get("errors").get(0).get("message").asText());
@@ -96,7 +96,7 @@ class EndReasonIT {
                 E-open,,,resignation
                 """);
 
-        String code = "employment.end_reason_without_end resignation";
+        String code = "period_of_service.end_reason_without_end resignation";
         assertEquals(List.of("0 " + code, "1 " + code, "2 " + code, "3 " + code), errors(response));
         assertEquals("The end reason \"resignation\" needs an end date in validTo.",
                 Api.json(response).get("errors").get(0).get("message").asText());
@@ -108,7 +108,7 @@ class EndReasonIT {
         Api api = started("end-reason-ok").api;
 
         ok(api.post("/imports", """
-                {"effectiveDate": "2026-04-01", "source": "sheet", "employments": [
+                {"effectiveDate": "2026-04-01", "source": "sheet", "periodsOfService": [
                   {"externalId": "E-new", "username": "new", "validTo": "2027-04-01", "endReason": "resignation"},
                   {"externalId": "E-open", "validTo": "2027-04-01", "endReason": "resignation"},
                   {"externalId": "E-ended", "validTo": null}
@@ -121,38 +121,38 @@ class EndReasonIT {
                 """));
 
         for (String ended : List.of("E-new", "E-next")) {
-            JsonNode employment = employment(api, ended);
-            assertEquals("2027-04-01", employment.get("validTo").asText(), employment.toString());
-            assertEquals("resignation", employment.get("endReason").asText(), employment.toString());
+            JsonNode periodOfService = periodOfService(api, ended);
+            assertEquals("2027-04-01", periodOfService.get("validTo").asText(), periodOfService.toString());
+            assertEquals("resignation", periodOfService.get("endReason").asText(), periodOfService.toString());
         }
         for (String open : List.of("E-open", "E-ended")) {
-            JsonNode employment = employment(api, open);
-            assertFalse(employment.has("validTo"), employment.toString());
-            assertFalse(employment.has("endReason"), employment.toString());
+            JsonNode periodOfService = periodOfService(api, open);
+            assertFalse(periodOfService.has("validTo"), periodOfService.toString());
+            assertFalse(periodOfService.has("endReason"), periodOfService.toString());
         }
     }
 
     @Test
-    void aRestEndNeedsADateAndOnlyTheEndOfAnEmploymentTakesAReason() throws Exception {
+    void aRestEndNeedsADateAndOnlyTheEndOfAPeriodOfServiceTakesAReason() throws Exception {
         TestRealm realm = started("end-reason-rest");
         Api api = realm.api;
-        String open = lookup(api, "EMPLOYMENT", "E-open");
+        String open = lookup(api, "PERIOD_OF_SERVICE", "E-open");
         String unit = created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"総務課\"}}, \"validFrom\": \"2026-04-01\"}"));
         String empty = created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"庶務課\"}}, \"validFrom\": \"2026-04-01\"}"));
-        String assignment = created(api.post("/assignments", "{\"employmentId\": \"" + open + "\", \"orgUnitId\": \""
-                + unit + "\", \"validFrom\": \"2026-04-01\"}"));
+        String assignment = created(api.post("/assignments", "{\"periodOfServiceId\": \"" + open
+                + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2026-04-01\"}"));
         String line = created(api.post("/reporting-lines", "{\"assignmentId\": \"" + assignment
                 + "\", \"managerUserId\": \"" + realm.user("manager") + "\", \"validFrom\": \"2026-04-01\"}"));
         realm.refItem("UNIT_ROLE", "safety", "安全管理者");
-        String role = created(api.post("/unit-roles", "{\"employmentId\": \"" + open + "\", \"orgUnitId\": \""
+        String role = created(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + open + "\", \"orgUnitId\": \""
                 + unit + "\", \"role\": \"safety\", \"validFrom\": \"2026-04-01\"}"));
         ObjectNode before = RealmExportIT.export(api);
 
         for (String body : List.of("{\"endReason\": \"resignation\"}",
                 "{\"validTo\": null, \"endReason\": \"resignation\"}")) {
-            HttpResponse<String> response = api.putWithVersion("/employments/" + open + "/end", body);
+            HttpResponse<String> response = api.putWithVersion("/periods-of-service/" + open + "/end", body);
             assertEquals(400, response.statusCode(), response.body());
             assertEquals("invalid.required", Api.json(response).get("error").asText());
             assertEquals("validTo", Api.json(response).get("params").get("field").asText());

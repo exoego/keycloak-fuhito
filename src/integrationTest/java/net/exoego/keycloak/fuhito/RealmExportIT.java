@@ -20,7 +20,7 @@ class RealmExportIT {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final List<String> LISTS = List.of("ref-kinds", "ref-items", "attribute-definitions",
-            "hierarchies", "org-units", "people", "employments", "assignments", "reporting-lines", "unit-roles",
+            "hierarchies", "org-units", "people", "periods-of-service", "assignments", "reporting-lines", "unit-roles",
             "qualifications", "external-ids", "change-orders", "erasures");
     private static final List<String> USERS = List.of("nurse", "doctor", "former");
 
@@ -108,14 +108,14 @@ class RealmExportIT {
         JsonNode nurse = Api.json(api.post("/staff", "{\"userId\": \"" + ids.get("nurse") + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2020-04-01\", \"jobTitle\": \"chief\", \"costCenter\": \"cc-ward\", "
                 + "\"contractEndDate\": \"2030-03-31\"}"));
-        String nurseEmployment = nurse.get("employment").get("id").asText();
-        ok(api.postWithVersion("/employments/" + nurseEmployment + "/leave", "{\"validFrom\": \"2022-04-01\", "
-                + "\"validTo\": \"2023-04-01\", \"reason\": \"parental\"}"));
+        String nursePeriodOfService = nurse.get("periodOfService").get("id").asText();
+        ok(api.postWithVersion("/periods-of-service/" + nursePeriodOfService + "/leave",
+                "{\"validFrom\": \"2022-04-01\", " + "\"validTo\": \"2023-04-01\", \"reason\": \"parental\"}"));
         JsonNode doctor = Api.json(api.post("/staff", "{\"userId\": \"" + ids.get("doctor")
                 + "\", \"orgUnitId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}"));
         ok(api.post("/reporting-lines", "{\"assignmentId\": \"" + nurse.get("assignment").get("id").asText()
                 + "\", \"managerUserId\": \"" + ids.get("doctor") + "\", \"validFrom\": \"2021-04-01\"}"));
-        ok(api.post("/unit-roles", "{\"employmentId\": \"" + doctor.get("employment").get("id").asText()
+        ok(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + doctor.get("periodOfService").get("id").asText()
                 + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
         ok(api.post("/qualifications", "{\"userId\": \"" + ids.get("nurse") + "\", \"kind\": \"license\", "
                 + "\"number\": \"1\", \"validFrom\": \"2010-04-01\"}"));
@@ -123,7 +123,7 @@ class RealmExportIT {
                 + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}"));
         ok(api.post("/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2024-04-01\", \"approverUserId\": \""
                 + ids.get("doctor") + "\"}"));
-        ok(api.post("/employments", "{\"userId\": \"" + ids.get("former")
+        ok(api.post("/periods-of-service", "{\"userId\": \"" + ids.get("former")
                 + "\", \"validFrom\": \"2010-04-01\", \"validTo\": \"2015-04-01\"}"));
         ok(api.post("/users/" + ids.get("former") + "/mask", ""));
         ok(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田 花子\", \"phoneticName\": \"やまだ はなこ\"}, \"en\": {\"name\": \"Hanako Yamada\"}}, \"attributes\": {\"site\": [\"tokyo\"]}}"));
@@ -131,7 +131,7 @@ class RealmExportIT {
         ObjectNode first = export(api);
         assertTrue(first.get("attributeDefinitions").get(0).get("multiple").asBoolean(), first.toString());
         // The leave keeps the end of the contract, so all three terms of the nurse have it.
-        assertEquals(3, first.get("employments").findValuesAsText("contractEndDate").stream()
+        assertEquals(3, first.get("periodsOfService").findValuesAsText("contractEndDate").stream()
                 .filter("2030-03-31"::equals).count(), first.toString());
         assertEquals(2, first.get("orgUnits").get(0).get("versions").size() + first.get("orgUnits").get(1)
                 .get("versions").size() + first.get("orgUnits").get(2).get("versions").size()
@@ -288,7 +288,7 @@ class RealmExportIT {
             people.put(username, id(realm.api.post("/people", "{\"userId\": \"" + realm.user(username)
                     + "\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"" + username + "\"}}}")));
         }
-        // A mask needs a person with no open employment.
+        // A mask needs a person with no open period of service.
         String assignment = Api.json(realm.api.post("/staff", "{\"personId\": \"" + people.get("erased")
                 + "\", \"orgUnitId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}")).get("assignment").get("id").asText();
         ObjectNode before = export(realm.api);

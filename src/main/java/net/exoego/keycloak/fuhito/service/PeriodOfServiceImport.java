@@ -15,48 +15,48 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
-import net.exoego.keycloak.fuhito.service.ImportDocument.EmploymentRow;
+import net.exoego.keycloak.fuhito.service.ImportDocument.PeriodOfServiceRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
 /**
- * The list of employments of one document. The writes of the list come into the report in the order of its rows,
- * once the new employments are stored.
+ * The list of periods of service of one document. The writes of the list come into the report in the order of its rows,
+ * once the new periods of service are stored.
  */
-final class EmploymentImport {
+final class PeriodOfServiceImport {
 
-    private static final String EMPLOYMENTS = "employments";
+    private static final String PERIODS_OF_SERVICE = "periodsOfService";
 
     private final PeopleImport document;
     private final ListIds ids;
     // The rows change no org unit, so the employer of a date is the same for all of them.
     private final EmploymentService service;
     private final AttributeRules rules;
-    private final EmploymentService.NewEmployments started;
-    private final Map<String, Optional<EmploymentView>> stored = new HashMap<>();
+    private final EmploymentService.NewPeriodsOfService started;
+    private final Map<String, Optional<PeriodOfServiceView>> stored = new HashMap<>();
     private final Map<String, Boolean> units = new HashMap<>();
     private final List<Supplier<Write>> writes = new ArrayList<>();
-    private final Map<String, EmploymentView> views = new HashMap<>();
-    // The new employments that continue another, by row. The rows that set an end, by employment.
-    private final Map<Integer, Employment> continuing = new HashMap<>();
+    private final Map<String, PeriodOfServiceView> views = new HashMap<>();
+    // The new periods of service that continue another, by row. The rows that set an end, by period of service.
+    private final Map<Integer, PeriodOfService> continuing = new HashMap<>();
     private final Map<String, Integer> ends = new HashMap<>();
 
-    EmploymentImport(PeopleImport document) {
+    PeriodOfServiceImport(PeopleImport document) {
         this.document = document;
         this.ids = new ListIds(document.externalIds);
         this.service = document.people.employmentService().remembering();
         this.rules = service.attributeRules();
-        this.started = service.newEmployments(
-                (source, value) -> ids.resourceOf(ExternalId.Kind.EMPLOYMENT, source, value));
+        this.started = service.newPeriodsOfService(
+                (source, value) -> ids.resourceOf(ExternalId.Kind.PERIOD_OF_SERVICE, source, value));
     }
 
-    void run(List<EmploymentRow> rows) {
-        document.report.startList(EMPLOYMENTS);
+    void run(List<PeriodOfServiceRow> rows) {
+        document.report.startList(PERIODS_OF_SERVICE);
         read(rows);
         Set<String> seen = new HashSet<>();
         Map<Integer, Outcome> outcomes = new HashMap<>();
@@ -64,43 +64,44 @@ final class EmploymentImport {
             try {
                 outcomes.put(i, apply(EmptyValues.checked(rows.get(i)), i, seen));
             } catch (FuhitoException e) {
-                document.report.error(EMPLOYMENTS, i, e);
+                document.report.error(PERIODS_OF_SERVICE, i, e);
             }
             document.rowDone.run();
         }
         started.insert();
         unended().forEach((row, e) -> {
             outcomes.remove(row);
-            document.report.error(EMPLOYMENTS, row, e);
+            document.report.error(PERIODS_OF_SERVICE, row, e);
         });
-        outcomes.values().forEach(outcome -> document.report.count(EMPLOYMENTS, outcome));
+        outcomes.values().forEach(outcome -> document.report.count(PERIODS_OF_SERVICE, outcome));
         views.putAll(started.views());
         writes.forEach(write -> document.report.write(write.get()));
         document.rowDone.run();
     }
 
-    // The stored employments that the rows name. The people and the staff numbers of the new ones.
-    private void read(List<EmploymentRow> rows) {
-        List<EmploymentRow> given = rows.stream().filter(EmptyValues::passes).toList();
-        for (EmploymentRow row : given) {
+    // The stored periods of service that the rows name. The people and the staff numbers of the new ones.
+    private void read(List<PeriodOfServiceRow> rows) {
+        List<PeriodOfServiceRow> given = rows.stream().filter(EmptyValues::passes).toList();
+        for (PeriodOfServiceRow row : given) {
             String source = document.sourceOf(row.source());
-            ids.want(ExternalId.Kind.EMPLOYMENT, source, row.externalId())
-                    .want(ExternalId.Kind.EMPLOYMENT, source, row.continuesEmploymentExternalId())
+            ids.want(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.externalId())
+                    .want(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.continuesPeriodOfServiceExternalId())
                     .want(ExternalId.Kind.PERSON, source, row.personExternalId())
                     .want(ExternalId.Kind.ORG_UNIT, source, row.employerExternalId());
         }
         ids.read();
         List<Set<String>> named = given.stream()
-                .map(row -> document.named(ids, row.id(), ExternalId.Kind.EMPLOYMENT, row.source(), row.externalId()))
+                .map(row -> document.named(ids, row.id(), ExternalId.Kind.PERIOD_OF_SERVICE, row.source(), row
+                .externalId()))
                 .toList();
-        Set<String> employmentIds = new HashSet<>();
-        named.forEach(employmentIds::addAll);
-        Map<String, EmploymentView> found = service.getAll(employmentIds);
-        employmentIds.forEach(id -> stored.put(id, Optional.ofNullable(found.get(id))));
+        Set<String> periodOfServiceIds = new HashSet<>();
+        named.forEach(periodOfServiceIds::addAll);
+        Map<String, PeriodOfServiceView> found = service.getAll(periodOfServiceIds);
+        periodOfServiceIds.forEach(id -> stored.put(id, Optional.ofNullable(found.get(id))));
         Set<String> personIds = new HashSet<>();
         Set<String> staffNumbers = new HashSet<>();
         for (int i = 0; i < given.size(); i++) {
-            EmploymentRow row = given.get(i);
+            PeriodOfServiceRow row = given.get(i);
             if (row.personId() != null) {
                 personIds.add(row.personId());
             }
@@ -115,88 +116,90 @@ final class EmploymentImport {
         started.read(personIds, staffNumbers);
     }
 
-    private Optional<EmploymentView> find(String id) {
-        return stored.computeIfAbsent(id, key -> document.people.employments().find(key).map(e -> service.get(key)));
+    private Optional<PeriodOfServiceView> find(String id) {
+        return stored.computeIfAbsent(id, key -> document.people.periodsOfService().find(key).map(e -> service.get(
+                key)));
     }
 
-    private Outcome apply(EmploymentRow row, int index, Set<String> seen) {
+    private Outcome apply(PeriodOfServiceRow row, int index, Set<String> seen) {
         document.requireFirst(seen, row.source(), row.externalId(), row.id());
         String source = Checks.code("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
-        Optional<EmploymentView> before = row.id() == null
-                ? ids.resourceForWrite(ExternalId.Kind.EMPLOYMENT, source, row.externalId()).flatMap(this::find)
+        Optional<PeriodOfServiceView> before = row.id() == null
+                ? ids.resourceForWrite(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.externalId()).flatMap(this::find)
                 : Optional.of(byId(row, source));
         String personId = personId(row, name, source, before);
         String employerId = employerId(row, source);
         String continues = continued(row, source);
         if (before.isEmpty()) {
             requireEnd(row.validTo(), row.endReason());
-            NewEmployment request = new NewEmployment(personId,
+            NewPeriodOfService request = new NewPeriodOfService(personId,
                     row.validFrom() == null ? document.effectiveDate : row.validFrom(), row.validTo(),
                     row.staffNumber(), row.employmentType(), row.grade(), row.status(), row.leaveReason(),
                     row.workPercent(), row.contractEndDate(),
                     Merged.attributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
                     row.externalId(), source, employerId, row.externalEmployer());
-            Employment employment = ids.create(ExternalId.Kind.EMPLOYMENT, source, row.externalId(),
-                    () -> started.start(request, continues), Employment::id);
-            String id = employment.id();
+            PeriodOfService periodOfService = ids.create(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.externalId(),
+                    () -> started.start(request, continues), PeriodOfService::id);
+            String id = periodOfService.id();
             boolean ended = row.endReason() != null;
-            // The new employment has no end reason until the end that the row gives.
-            writes.add(() -> new Write.OfEmployment(true, "", ended ? withoutEndReason(views.get(id)) : views.get(id)));
+            // The new period of service has no end reason until the end that the row gives.
+            writes.add(() -> new Write.OfPeriodOfService(true, "", ended ? withoutEndReason(views.get(id)) : views.get(
+                    id)));
             if (ended) {
                 started.endReason(id, row.endReason());
-                writes.add(() -> new Write.OfEmployment(false, "/end", views.get(id)));
+                writes.add(() -> new Write.OfPeriodOfService(false, "/end", views.get(id)));
             }
             if (continues != null) {
-                continuing.put(index, employment);
+                continuing.put(index, periodOfService);
             }
             return Outcome.CREATED;
         }
         return change(row, index, name, before.get(), personId, employerId, continues);
     }
 
-    private Outcome change(EmploymentRow row, int index, String name, EmploymentView before, String personId,
+    private Outcome change(PeriodOfServiceRow row, int index, String name, PeriodOfServiceView before, String personId,
             String employerId, String continues) {
-        Employment employment = before.employment();
-        String id = employment.id();
-        if (!employment.personId().equals(personId)) {
+        PeriodOfService periodOfService = before.periodOfService();
+        String id = periodOfService.id();
+        if (!periodOfService.personId().equals(personId)) {
             throw FuhitoException.conflict("import.user_mismatch", Map.of("externalId", name));
         }
         // The employer never changes. A transfer to another employer is the way to move a person. The code of an
         // external employer is compared, so a row may name an item that is no longer active. Null names none.
         boolean givesEmployer = row.gives("employerExternalId", row.employerExternalId())
                 || row.gives("employerId", row.employerId());
-        if ((givesEmployer && !Objects.equals(employerId, employment.employer().legalEntityId()))
+        if ((givesEmployer && !Objects.equals(employerId, periodOfService.employer().legalEntityId()))
                 || (row.gives("externalEmployer", row.externalEmployer())
                         && !Objects.equals(row.externalEmployer(), before.externalEmployer()))) {
             throw FuhitoException.conflict("import.employer_mismatch", Map.of("externalId", name));
         }
-        boolean givesContinued = row.gives("continuesEmploymentExternalId", row.continuesEmploymentExternalId())
-                || row.gives("continuesEmploymentId", row.continuesEmploymentId());
-        if (givesContinued && !Objects.equals(continues, employment.continuesEmploymentId())) {
+        boolean givesContinued = row.gives("continuesPeriodOfServiceExternalId", row.continuesPeriodOfServiceExternalId(
+                )) || row.gives("continuesPeriodOfServiceId", row.continuesPeriodOfServiceId());
+        if (givesContinued && !Objects.equals(continues, periodOfService.continuesPeriodOfServiceId())) {
             throw FuhitoException.conflict("import.continues_mismatch", Map.of("externalId", name));
         }
-        ImportMatch.start(row, id, employment.period().from(), row.validFrom());
-        String storedEnd = Objects.toString(employment.period().to(), null);
+        ImportMatch.start(row, id, periodOfService.period().from(), row.validFrom());
+        String storedEnd = Objects.toString(periodOfService.period().to(), null);
         String validTo = row.or("validTo", row.validTo(), storedEnd);
         requireEnd(validTo, row.endReason());
         boolean changed = false;
-        // An employment that ended by the effective date has no terms to compare. One that starts later can only
+        // A period of service that ended by the effective date has no terms to compare. One that starts later can only
         // come again as it is, for example in the document that made it.
         LocalDate date = Checks.date("effectiveDate", document.effectiveDate);
-        boolean endsBefore = employment.period().to() != null && !employment.period().to().isAfter(date);
+        boolean endsBefore = periodOfService.period().to() != null && !periodOfService.period().to().isAfter(date);
         if (!endsBefore) {
-            boolean later = employment.period().from().isAfter(date);
-            LocalDate on = later ? employment.period().from() : date;
-            EmploymentView.TermsView terms = before.terms().stream()
+            boolean later = periodOfService.period().from().isAfter(date);
+            LocalDate on = later ? periodOfService.period().from() : date;
+            PeriodOfServiceView.TermsView terms = before.terms().stream()
                     .filter(t -> t.terms().period().contains(on))
                     .findFirst()
-                    .orElseThrow(() -> FuhitoException.notFound("employment.not_valid_on",
+                    .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
                             Map.of("id", id, "date", document.effectiveDate)));
             TermsChange wanted = terms(row, terms);
             if (!sameTerms(wanted, terms)) {
                 if (later) {
-                    throw FuhitoException.notFound("employment.not_valid_on",
+                    throw FuhitoException.notFound("period_of_service.not_valid_on",
                             Map.of("id", id, "date", document.effectiveDate));
                 }
                 written("/terms", id, () -> service.changeTerms(id, wanted));
@@ -211,7 +214,7 @@ final class EmploymentImport {
             started.insert();
             EmploymentService.Ended ended = service.end(id, validTo, endReason, false);
             stored.remove(id);
-            writes.add(() -> new Write.OfEmployment(false, "/end", ended.view(), ended.cut().propagated()));
+            writes.add(() -> new Write.OfPeriodOfService(false, "/end", ended.view(), ended.cut().propagated()));
             ended.cut().writes(document.people.assignmentService()).forEach(write -> writes.add(() -> write));
             ends.put(id, index);
             changed = true;
@@ -220,21 +223,21 @@ final class EmploymentImport {
     }
 
     /**
-     * Requires that only an employment with an end has an end reason. A row that removes the end and gives no reason
-     * removes the stored one with the end.
+     * Requires that only a period of service with an end has an end reason. A row that removes the end and gives no
+     * reason removes the stored one with the end.
      *
-     * @param validTo the end of the employment, or null
+     * @param validTo the end of the period of service, or null
      * @param endReason the end reason, or null
-     * @throws FuhitoException when the employment has an end reason and no end
+     * @throws FuhitoException when the period of service has an end reason and no end
      */
     static void requireEnd(String validTo, String endReason) {
         if (validTo == null && endReason != null) {
-            throw FuhitoException.invalid("employment.end_reason_without_end", Map.of("endReason", endReason));
+            throw FuhitoException.invalid("period_of_service.end_reason_without_end", Map.of("endReason", endReason));
         }
     }
 
     // A status that is not a leave drops the stored reason, unless the row gives one.
-    private TermsChange terms(EmploymentRow row, EmploymentView.TermsView terms) {
+    private TermsChange terms(PeriodOfServiceRow row, PeriodOfServiceView.TermsView terms) {
         var stored = terms.terms();
         String status = row.or("status", row.status(), stored.status().name());
         boolean hasReason = row.gives("leaveReason", row.leaveReason())
@@ -248,69 +251,70 @@ final class EmploymentImport {
                 Merged.attributes(row, row.attributes(), stored.attributes(), rules, Target.EMPLOYMENT_TERMS));
     }
 
-    // An employment that another one continues must end by the start of that one. The row that ends it may come
+    // A period of service that another one continues must end by the start of that one. The row that ends it may come
     // after the row of the new one, so the check looks at what the whole list made. It also keeps a later end from
-    // opening such an employment again.
+    // opening such a period of service again.
     private Map<Integer, FuhitoException> unended() {
         if (continuing.isEmpty() && ends.isEmpty()) {
             return Map.of();
         }
         Set<String> ids = new HashSet<>(ends.keySet());
-        continuing.values().forEach(next -> ids.add(next.continuesEmploymentId()));
-        Map<String, Employment> found = new HashMap<>();
-        document.people.employments().findAll(ids).forEach(employment -> found.put(employment.id(), employment));
+        continuing.values().forEach(next -> ids.add(next.continuesPeriodOfServiceId()));
+        Map<String, PeriodOfService> found = new HashMap<>();
+        document.people.periodsOfService().findAll(ids).forEach(periodOfService -> found.put(periodOfService.id(),
+                periodOfService));
         Map<Integer, FuhitoException> failed = new TreeMap<>();
         continuing.forEach((row, next) -> holds(found, next).ifPresent(e -> failed.put(row, e)));
         if (ends.isEmpty()) {
             return failed;
         }
         // A new one is checked on its own row.
-        Set<String> newIds = continuing.values().stream().map(Employment::id).collect(Collectors.toSet());
-        for (Employment next : service.continuing(ends.keySet().stream().map(found::get).toList())) {
+        Set<String> newIds = continuing.values().stream().map(PeriodOfService::id).collect(Collectors.toSet());
+        for (PeriodOfService next : service.continuing(ends.keySet().stream().map(found::get).toList())) {
             if (!newIds.contains(next.id())) {
-                holds(found, next).ifPresent(e -> failed.putIfAbsent(ends.get(next.continuesEmploymentId()), e));
+                holds(found, next).ifPresent(e -> failed.putIfAbsent(ends.get(next.continuesPeriodOfServiceId()), e));
             }
         }
         return failed;
     }
 
-    private static Optional<FuhitoException> holds(Map<String, Employment> found, Employment next) {
-        Employment previous = found.get(next.continuesEmploymentId());
+    private static Optional<FuhitoException> holds(Map<String, PeriodOfService> found, PeriodOfService next) {
+        PeriodOfService previous = found.get(next.continuesPeriodOfServiceId());
         return EmploymentService.stillHolds(previous.id(), previous.period(), next.period().from());
     }
 
-    private void written(String suffix, String id, Supplier<EmploymentView> write) {
+    private void written(String suffix, String id, Supplier<PeriodOfServiceView> write) {
         started.insert();
-        EmploymentView after = write.get();
+        PeriodOfServiceView after = write.get();
         stored.remove(id);
-        writes.add(() -> new Write.OfEmployment(false, suffix, after));
+        writes.add(() -> new Write.OfPeriodOfService(false, suffix, after));
     }
 
-    private static EmploymentView withoutEndReason(EmploymentView view) {
-        Employment e = view.employment();
-        return new EmploymentView(new Employment(e.id(), e.personId(), e.userId(), e.employer(), e.period(),
-                e.staffNumber(), null, e.source(), e.continuesEmploymentId(), e.version()), view.externalEmployer(),
-                null, view.terms());
+    private static PeriodOfServiceView withoutEndReason(PeriodOfServiceView view) {
+        PeriodOfService e = view.periodOfService();
+        return new PeriodOfServiceView(new PeriodOfService(e.id(), e.personId(), e.userId(), e.employer(), e.period(),
+                e.staffNumber(), null, e.source(), e.continuesPeriodOfServiceId(), e.version()), view.externalEmployer(
+                ), null, view.terms());
     }
 
-    // A row with an ID changes that employment. An external ID beside it must be one of that employment.
-    private EmploymentView byId(EmploymentRow row, String source) {
-        EmploymentView view = find(row.id())
+    // A row with an ID changes that period of service. An external ID beside it must be one of that period of service.
+    private PeriodOfServiceView byId(PeriodOfServiceRow row, String source) {
+        PeriodOfServiceView view = find(row.id())
                 .orElseThrow(() -> FuhitoException.invalid("import.id_unknown", Map.of("id", row.id())));
-        ImportMatch.source(row.id(), view.employment().source(), row.source(), row.externalId(),
-                row.personExternalId(), row.employerExternalId(), row.continuesEmploymentExternalId());
-        PeopleImport.requireNames(ids, ExternalId.Kind.EMPLOYMENT, row.id(), source, row.externalId());
+        ImportMatch.source(row.id(), view.periodOfService().source(), row.source(), row.externalId(),
+                row.personExternalId(), row.employerExternalId(), row.continuesPeriodOfServiceExternalId());
+        PeopleImport.requireNames(ids, ExternalId.Kind.PERIOD_OF_SERVICE, row.id(), source, row.externalId());
         return view;
     }
 
-    // The ID of the legal entity that a row names. The rule for a new employment checks the external employer.
-    private String employerId(EmploymentRow row, String source) {
+    // The ID of the legal entity that a row names. The rule for a new period of service checks the external employer.
+    private String employerId(PeriodOfServiceRow row, String source) {
         if (row.employerExternalId() != null && row.employerId() != null) {
             throw FuhitoException.invalid("import.employer_twice",
                     Map.of("employerExternalId", row.employerExternalId(), "employerId", row.employerId()));
         }
         if (row.externalEmployer() != null && (row.employerExternalId() != null || row.employerId() != null)) {
-            throw FuhitoException.invalid("employment.employer_twice",
+            throw FuhitoException.invalid("period_of_service.employer_twice",
                     Map.of("externalEmployer", row.externalEmployer()));
         }
         if (row.employerId() != null) {
@@ -325,21 +329,21 @@ final class EmploymentImport {
                                 Map.of("orgUnitExternalId", row.employerExternalId())));
     }
 
-    private String continued(EmploymentRow row, String source) {
-        if (row.continuesEmploymentExternalId() != null && row.continuesEmploymentId() != null) {
+    private String continued(PeriodOfServiceRow row, String source) {
+        if (row.continuesPeriodOfServiceExternalId() != null && row.continuesPeriodOfServiceId() != null) {
             throw FuhitoException.invalid("import.continues_twice", Map.of());
         }
-        if (row.continuesEmploymentExternalId() == null) {
-            return row.continuesEmploymentId();
+        if (row.continuesPeriodOfServiceExternalId() == null) {
+            return row.continuesPeriodOfServiceId();
         }
-        return ids.resourceForWrite(ExternalId.Kind.EMPLOYMENT, source, row.continuesEmploymentExternalId())
-                .orElseThrow(() -> FuhitoException.invalid("import.employment_unknown",
-                        Map.of("employmentExternalId", row.continuesEmploymentExternalId())));
+        return ids.resourceForWrite(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.continuesPeriodOfServiceExternalId())
+                .orElseThrow(() -> FuhitoException.invalid("import.period_of_service_unknown",
+                        Map.of("periodOfServiceExternalId", row.continuesPeriodOfServiceExternalId())));
     }
 
     // A row names a person of the list of people, or a Keycloak user. The person of a user is used, and created
-    // when the user has none. A row for a stored employment may name nobody.
-    private String personId(EmploymentRow row, String name, String source, Optional<EmploymentView> before) {
+    // when the user has none. A row for a stored period of service may name nobody.
+    private String personId(PeriodOfServiceRow row, String name, String source, Optional<PeriodOfServiceView> before) {
         boolean namesUser = row.userId() != null || row.username() != null;
         if (row.personExternalId() != null && row.personId() != null) {
             throw FuhitoException.invalid("import.person_twice",
@@ -362,7 +366,7 @@ final class EmploymentImport {
         boolean givesPerson = row.gives("userId", row.userId()) || row.gives("username", row.username())
                 || row.gives("personExternalId", row.personExternalId()) || row.gives("personId", row.personId());
         if (!givesPerson && before.isPresent()) {
-            return before.get().employment().personId();
+            return before.get().periodOfService().personId();
         }
         PersonService.Resolved resolved = document.people.personService()
                 .forUser(document.userId(row.userId(), row.username()));
@@ -373,12 +377,11 @@ final class EmploymentImport {
         return resolved.person().id();
     }
 
-    private static boolean sameTerms(TermsChange wanted, EmploymentView.TermsView terms) {
+    private static boolean sameTerms(TermsChange wanted, PeriodOfServiceView.TermsView terms) {
         var stored = terms.terms();
         String status = wanted.status() == null ? "ACTIVE" : wanted.status();
         return Objects.equals(wanted.employmentType(), terms.employmentType())
-                && Objects.equals(wanted.grade(), terms.grade())
-                && status.equals(stored.status().name())
+                && Objects.equals(wanted.grade(), terms.grade()) && status.equals(stored.status().name())
                 && Objects.equals(wanted.leaveReason(), terms.leaveReason())
                 && PeopleImport.sameNumber(wanted.workPercent(), stored.workPercent())
                 && Objects.equals(wanted.contractEndDate(), Objects.toString(stored.contractEndDate(), null))

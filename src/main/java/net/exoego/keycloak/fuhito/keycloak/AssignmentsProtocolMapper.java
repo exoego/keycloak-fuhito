@@ -10,7 +10,7 @@ import java.util.Map;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
-import net.exoego.keycloak.fuhito.jpa.JpaEmploymentStore;
+import net.exoego.keycloak.fuhito.jpa.JpaPeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.jpa.JpaOrgUnitStore;
 import net.exoego.keycloak.fuhito.jpa.JpaRefItemStore;
 import net.exoego.keycloak.fuhito.service.Member;
@@ -82,7 +82,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         OIDCAttributeMapperHelper.addTokenClaimNameConfig(CONFIG);
         OIDCAttributeMapperHelper.addIncludeInTokensConfig(CONFIG, AssignmentsProtocolMapper.class);
         CONFIG.add(new ProviderConfigProperty(INCLUDE_STAFF_NUMBER, "Add staff number",
-                "Adds the staff number of the employment to each entry. Every client that gets the token can"
+                "Adds the staff number of the period of service to each entry. Every client that gets the token can"
                         + " read it.", ProviderConfigProperty.BOOLEAN_TYPE, "false"));
         CONFIG.add(new ProviderConfigProperty(INCLUDE_STATUS, "Add employment status",
                 "Adds the employment status to each entry, for example that the user is on leave. Every client"
@@ -201,7 +201,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         String realmId = userSession.getRealm().getId();
         var orgUnits = new JpaOrgUnitStore(em, realmId);
         MembershipService membership = new MembershipService(new JpaAssignmentStore(em, realmId),
-                new JpaEmploymentStore(em, realmId), orgUnits, new JpaRefItemStore(em, realmId), userId -> true,
+                new JpaPeriodOfServiceStore(em, realmId), orgUnits, new JpaRefItemStore(em, realmId), userId -> true,
                 new UnitDays(orgUnits, RealmTime.ruleOrUtc(userSession.getRealm()), Clock.systemUTC()));
         return membership.assignmentsOf(userSession.getUser().getId(), null, true).stream()
                 .map(member -> entry(member, language, staffNumber, status))
@@ -227,7 +227,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         entry.put("head", row.head());
         entry.put("primary", row.primary());
         if (staffNumber) {
-            putIfPresent(entry, "staffNumber", member.employment().staffNumber());
+            putIfPresent(entry, "staffNumber", member.periodOfService().staffNumber());
         }
         if (status) {
             entry.put("status", member.terms().status().name());

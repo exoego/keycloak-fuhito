@@ -31,42 +31,44 @@ public interface AssignmentStore {
     List<Assignment> rowsOf(Collection<String> assignmentIds);
 
     /**
-     * Lists all rows of all assignments of an employment, oldest first.
+     * Lists all rows of all assignments of a period of service, oldest first.
      *
-     * @param employmentId the ID of the employment
+     * @param periodOfServiceId the ID of the period of service
      * @return the rows
      */
-    List<Assignment> rowsOfEmployment(String employmentId);
+    List<Assignment> rowsOfPeriodOfService(String periodOfServiceId);
 
     /**
-     * Lists all rows of all assignments of several employments. The rows of one employment come oldest first.
+     * Lists all rows of all assignments of several periods of service. The rows of one period of service come oldest
+     * first.
      *
-     * @param employmentIds the IDs of the employments
+     * @param periodOfServiceIds the IDs of the periods of service
      * @return the rows
      */
-    default List<Assignment> rowsOfEmployments(Collection<String> employmentIds) {
-        return employmentIds.stream().distinct().flatMap(id -> rowsOfEmployment(id).stream()).toList();
+    default List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds) {
+        return periodOfServiceIds.stream().distinct().flatMap(id -> rowsOfPeriodOfService(id).stream()).toList();
     }
 
     /**
-     * Lists the rows of all assignments of several employments that hold on at least one date of a range. The rows of
-     * one employment come oldest first.
+     * Lists the rows of all assignments of several periods of service that hold on at least one date of a range. The
+     * rows of one period of service come oldest first.
      *
-     * @param employmentIds the IDs of the employments
+     * @param periodOfServiceIds the IDs of the periods of service
      * @param first the first date of the range
      * @param last the last date of the range
      * @return the rows
      */
-    default List<Assignment> rowsOfEmployments(Collection<String> employmentIds, LocalDate first, LocalDate last) {
-        return rowsOfEmployments(employmentIds).stream()
+    default List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds, LocalDate first,
+            LocalDate last) {
+        return rowsOfPeriodsOfService(periodOfServiceIds).stream()
                 .filter(row -> !row.period().from().isAfter(last) && row.period().endsAfter(first))
                 .toList();
     }
 
     /**
      * Finds the assignments that end on the start of each of some assignments. Such an assignment is of the same
-     * person, in any employment of the person. Its last row ends on the first date of the other assignment, and has
-     * the primary flag of the first row of the other one.
+     * person, in any period of service of the person. Its last row ends on the first date of the other assignment, and
+     * has the primary flag of the first row of the other one.
      *
      * @param assignmentIds the IDs of the assignments
      * @return the last row of each assignment that ends on the start of one of them, by the ID of that one, in the
@@ -75,13 +77,14 @@ public interface AssignmentStore {
     Map<String, List<Assignment>> endedOnStart(Collection<String> assignmentIds);
 
     /**
-     * Lists the first row of each assignment of the people of some employments, in every employment of each person.
+     * Lists the first row of each assignment of the people of some periods of service, in every period of service of
+     * each person.
      *
-     * @param employmentIds the IDs of the employments
-     * @return the first rows by the ID of each of the employments. An employment of a person with no assignment is
-     *         left out.
+     * @param periodOfServiceIds the IDs of the periods of service
+     * @return the first rows by the ID of each of the periods of service. A period of service of a person with no
+     *         assignment is left out.
      */
-    Map<String, List<Assignment>> firstRowsOfPeople(Collection<String> employmentIds);
+    Map<String, List<Assignment>> firstRowsOfPeople(Collection<String> periodOfServiceIds);
 
     /**
      * Counts up the versions of assignments whose read changed although no write changed their rows. An assignment

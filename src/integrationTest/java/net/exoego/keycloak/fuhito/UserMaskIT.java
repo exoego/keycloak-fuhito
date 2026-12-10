@@ -17,25 +17,26 @@ class UserMaskIT {
         return Api.json(response);
     }
 
-    // An employment from 2020 to 2024 with every identifying value, an assignment, and a qualification.
+    // A period of service from 2020 to 2024 with every identifying value, an assignment, and a qualification.
     static List<String> hire(TestRealm realm, String userId, String unit, String staffNumber) throws Exception {
         Api api = realm.api;
-        String employment = created(api.post("/employments", "{\"userId\": \"" + userId
+        String periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + userId
                 + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"2024-04-01\", \"staffNumber\": \"" + staffNumber
                 + "\", \"employmentType\": \"full-time\", \"attributes\": {\"住所\": \"東京都\"}, "
                 + "\"externalId\": \"HR-" + staffNumber + "\", \"source\": \"hr\"}")).get("id").asText();
-        assertEquals(200, api.putWithVersion("/employments/" + employment + "/terms", "{\"validFrom\": \"2022-04-01\", "
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
+                "{\"validFrom\": \"2022-04-01\", "
                 + "\"employmentType\": \"full-time\", \"status\": \"ON_LEAVE\", \"leaveReason\": \"sick-leave\", \"attributes\": {\"理由\": \"育休\"}}").statusCode());
-        assertEquals(200, api.putWithVersion("/employments/" + employment + "/end",
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + periodOfService + "/end",
                 "{\"validTo\": \"2024-04-01\", \"endReason\": \"dismissal\"}").statusCode());
-        String assignment = created(api.post("/assignments", "{\"employmentId\": \"" + employment
+        String assignment = created(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2020-04-01\", \"jobTitle\": \"chief\", "
                 + "\"occupation\": \"nurse\", \"primary\": true, \"attributes\": {\"内線\": \"ext-1234\"}, "
                 + "\"externalId\": \"A-" + staffNumber + "\", \"source\": \"hr\"}")).get("id").asText();
         String qualification = created(api.post("/qualifications", "{\"userId\": \"" + userId
                 + "\", \"kind\": \"license\", \"number\": \"第" + staffNumber + "号\", \"validFrom\": \"2010-05-01\", "
                 + "\"attributes\": {\"発行\": \"東京都\"}}")).get("id").asText();
-        return List.of(employment, assignment, qualification);
+        return List.of(periodOfService, assignment, qualification);
     }
 
     static TestRealm realm() throws Exception {
@@ -63,7 +64,7 @@ class UserMaskIT {
         List<String> ids = hire(realm, left, unit, "N-001");
         List<String> otherIds = hire(realm, other, unit, "N-002");
         JsonNode otherBefore = Api.json(api.get("/users/" + other + "/history"));
-        assertEquals("dismissal", otherBefore.get("employments").get(0).get("endReason").asText());
+        assertEquals("dismissal", otherBefore.get("periodsOfService").get(0).get("endReason").asText());
         assertFalse(Api.json(api.get("/users/" + left + "/history")).has("maskedAt"));
         HttpResponse<String> logBefore = api.get("/change-log?max=1000");
 
@@ -77,13 +78,14 @@ class UserMaskIT {
         // Every record is still there with the same ID, and the structure is intact.
         JsonNode history = Api.json(api.get("/users/" + left + "/history"));
         assertEquals(maskedAt, history.get("maskedAt").asText());
-        JsonNode employment = history.get("employments").get(0);
-        assertEquals(ids.get(0), employment.get("id").asText());
-        assertEquals(left, employment.get("userId").asText());
-        assertEquals("2020-04-01", employment.get("validFrom").asText());
-        assertEquals("2024-04-01", employment.get("validTo").asText());
-        assertEquals(List.of("ACTIVE", "ON_LEAVE"), employment.get("terms").findValuesAsText("status"));
-        assertEquals(List.of("full-time", "full-time"), employment.get("terms").findValuesAsText("employmentType"));
+        JsonNode periodOfService = history.get("periodsOfService").get(0);
+        assertEquals(ids.get(0), periodOfService.get("id").asText());
+        assertEquals(left, periodOfService.get("userId").asText());
+        assertEquals("2020-04-01", periodOfService.get("validFrom").asText());
+        assertEquals("2024-04-01", periodOfService.get("validTo").asText());
+        assertEquals(List.of("ACTIVE", "ON_LEAVE"), periodOfService.get("terms").findValuesAsText("status"));
+        assertEquals(List.of("full-time", "full-time"), periodOfService.get("terms").findValuesAsText(
+                "employmentType"));
         JsonNode assignment = history.get("assignments").get(0);
         assertEquals(ids.get(1), assignment.get("id").asText());
         assertEquals(unit, assignment.get("orgUnitId").asText());
@@ -96,12 +98,12 @@ class UserMaskIT {
                 Api.json(api.get("/org-units/" + unit + "/members?asOf=2021-04-01")).findValuesAsText("userId").stream().sorted().toList());
 
         // What identifies the person is gone.
-        assertFalse(employment.has("staffNumber"));
-        assertFalse(employment.has("endReason"));
-        assertEquals(List.of(), Api.externalIds(employment));
-        assertEquals("hr", employment.get("source").asText());
-        employment.get("terms").forEach(terms -> assertEquals(0, terms.get("attributes").size()));
-        employment.get("terms").forEach(terms -> assertFalse(terms.has("leaveReason")));
+        assertFalse(periodOfService.has("staffNumber"));
+        assertFalse(periodOfService.has("endReason"));
+        assertEquals(List.of(), Api.externalIds(periodOfService));
+        assertEquals("hr", periodOfService.get("source").asText());
+        periodOfService.get("terms").forEach(terms -> assertEquals(0, terms.get("attributes").size()));
+        periodOfService.get("terms").forEach(terms -> assertFalse(terms.has("leaveReason")));
         assertEquals(List.of(), Api.externalIds(assignment));
         assertEquals("hr", assignment.get("source").asText());
         assertEquals(0, assignment.get("periods").get(0).get("attributes").size());
@@ -115,7 +117,8 @@ class UserMaskIT {
         }
         JsonNode earlier = Api.json(logBefore);
         assertEquals(earlier, Api.json(api.get("/change-log?max=" + earlier.size())));
-        assertEquals(3, Api.json(api.get("/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + ids.get(0))).size());
+        assertEquals(3, Api.json(api.get("/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + ids.get(0)))
+                .size());
 
         // The other user is untouched.
         assertEquals(otherBefore, Api.json(api.get("/users/" + other + "/history")));
@@ -123,7 +126,7 @@ class UserMaskIT {
 
         // The log says who masked whom. Masking again keeps the first time.
         String person = Api.json(response).get("personId").asText();
-        assertEquals(person, employment.get("personId").asText());
+        assertEquals(person, periodOfService.get("personId").asText());
         JsonNode maskLog = Api.json(api.get("/change-log?resourceType=FUHITO_PERSON_DATA&resourceId=" + person));
         assertEquals(List.of("UPDATE"), maskLog.findValuesAsText("operation"));
         assertEquals("fuhito/people/" + person + "/mask", maskLog.get(0).get("resourcePath").asText());
@@ -179,16 +182,18 @@ class UserMaskIT {
         String employed = realm.user("employed");
         List<String> removedIds = hire(realm, removed, unit, "N-010");
         hire(realm, employed, unit, "N-020");
-        created(api.post("/employments", "{\"userId\": \"" + employed + "\", \"validFrom\": \"2025-04-01\", \"staffNumber\": \"N-020\"}"));
+        created(api.post("/periods-of-service", "{\"userId\": \"" + employed
+                + "\", \"validFrom\": \"2025-04-01\", \"staffNumber\": \"N-020\"}"));
         realm.removeUser(removed);
 
         assertEquals(200, api.post("/users/" + removed + "/mask", "").statusCode());
-        assertFalse(Api.json(api.get("/employments/" + removedIds.get(0))).has("staffNumber"));
+        assertFalse(Api.json(api.get("/periods-of-service/" + removedIds.get(0))).has("staffNumber"));
 
         HttpResponse<String> rejected = api.post("/users/" + employed + "/mask", "");
         assertEquals(409, rejected.statusCode(), rejected.body());
         assertEquals("person.still_employed", Api.json(rejected).get("error").asText());
-        assertEquals("N-020", Api.json(api.get("/users/" + employed + "/history")).get("employments").get(0).get("staffNumber").asText());
+        assertEquals("N-020", Api.json(api.get("/users/" + employed + "/history")).get("periodsOfService").get(0).get(
+                "staffNumber").asText());
         assertEquals(404, api.post("/users/no-such-user/mask", "").statusCode());
         assertEquals(401, new Api(realm.name, null).post("/users/" + removed + "/mask", "").statusCode());
 

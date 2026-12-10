@@ -46,7 +46,7 @@ public final class RowLocks {
         ROWS.put("org-units", new Rows(OrgUnitEntity.class, "id"));
         ROWS.put("people", new Rows(PersonEntity.class, "id"));
         ROWS.put("qualifications", new Rows(QualificationEntity.class, "id"));
-        ROWS.put("employments", new Rows(EmploymentEntity.class, "id"));
+        ROWS.put("periods-of-service", new Rows(PeriodOfServiceEntity.class, "id"));
         ROWS.put("unit-roles", new Rows(UnitRoleEntity.class, "id"));
         ROWS.put("assignments", new Rows(AssignmentVersionEntity.class, "id"));
         ROWS.put("reporting-lines", new Rows(ReportingLineEntity.class, "id"));

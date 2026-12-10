@@ -31,7 +31,7 @@ class RealmTimeIT {
         throw new AssertionError("no zone is on another date than UTC");
     }
 
-    // Hires a user in the past and removes the user. Returns the end date of the employment, which is today.
+    // Hires a user in the past and removes the user. Returns the end date of the period of service, which is today.
     private static String endedOn(TestRealm realm) throws Exception {
         String user = realm.user("someone");
         realm.legalEntity("法人");
@@ -40,8 +40,9 @@ class RealmTimeIT {
                 + "\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, staff.statusCode(), staff.body());
         realm.removeUser(user);
-        // Removal ends the employment on the date of the realm.
-        return Api.json(realm.api.get("/users/" + user + "/history")).get("employments").get(0).get("validTo").asText();
+        // Removal ends the period of service on the date of the realm.
+        return Api.json(realm.api.get("/users/" + user + "/history")).get("periodsOfService").get(0).get("validTo")
+                .asText();
     }
 
     @Test

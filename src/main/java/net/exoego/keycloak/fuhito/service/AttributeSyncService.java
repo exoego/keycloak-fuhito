@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -29,7 +29,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.service.SyncReport.Failed;
 import net.exoego.keycloak.fuhito.service.SyncReport.Unmatched;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
@@ -47,7 +47,7 @@ import org.jboss.logging.Logger;
 public class AttributeSyncService {
 
     /**
-     * The source of the employments and assignments that the sync makes.
+     * The source of the periods of service and assignments that the sync makes.
      */
     public static final String SOURCE = "scim";
 
@@ -58,15 +58,15 @@ public class AttributeSyncService {
      * @param users the users of the realm
      * @param orgUnits the storage of org units of the realm
      * @param refItems the storage of reference items of the realm
-     * @param employments the storage of employments of the realm
-     * @param employmentService the operations on employments of the realm
+     * @param periodsOfService the storage of periods of service of the realm
+     * @param employmentService the operations on periods of service of the realm
      * @param assignments the storage of assignments of the realm
      * @param assignmentService the operations on assignments of the realm
      * @param lines the storage of reporting lines of the realm
      * @param lineService the operations on reporting lines of the realm
      */
     public record Sources(UserAttributeSource attributes, UserDirectory users, OrgUnitStore orgUnits,
-            RefItemStore refItems, EmploymentStore employments, EmploymentService employmentService,
+            RefItemStore refItems, PeriodOfServiceStore periodsOfService, EmploymentService employmentService,
             AssignmentStore assignments, AssignmentService assignmentService, ReportingLineStore lines,
             ReportingLineService lineService, PersonService personService) {
     }
@@ -137,7 +137,7 @@ public class AttributeSyncService {
     }
 
     private static final class Tally {
-        private int employmentsStarted;
+        private int periodsOfServiceStarted;
         private int assignmentsAdded;
         private int assignmentsMoved;
         private int assignmentsChanged;
@@ -147,7 +147,7 @@ public class AttributeSyncService {
         private final List<Failed> failed = new ArrayList<>();
 
         void add(Tally piece) {
-            employmentsStarted += piece.employmentsStarted;
+            periodsOfServiceStarted += piece.periodsOfServiceStarted;
             assignmentsAdded += piece.assignmentsAdded;
             assignmentsMoved += piece.assignmentsMoved;
             assignmentsChanged += piece.assignmentsChanged;
@@ -173,7 +173,7 @@ public class AttributeSyncService {
     private Consumer<Write> record;
     private Tally tally;
     // What the users of the piece that runs now need, read for all of them at once.
-    private Map<String, List<Employment>> employmentsOfUsers = Map.of();
+    private Map<String, List<PeriodOfService>> periodsOfServiceOfUsers = Map.of();
     private Map<String, List<ReportingLine>> linesOfAssignments = Map.of();
     private Set<String> usersFound = Set.of();
 
@@ -268,7 +268,7 @@ public class AttributeSyncService {
             retire(entry.getValue(), today.ofUnit(entry.getValue().orgUnitId()));
             tally.assignmentsEnded++;
         }));
-        return new SyncReport(plan.users().size(), total.employmentsStarted, total.assignmentsAdded,
+        return new SyncReport(plan.users().size(), total.periodsOfServiceStarted, total.assignmentsAdded,
                 total.assignmentsMoved, total.assignmentsChanged, total.assignmentsEnded, total.reportingLinesChanged,
                 List.copyOf(total.unmatched), List.copyOf(total.failed), List.copyOf(writes));
     }
@@ -326,7 +326,7 @@ public class AttributeSyncService {
             throw FuhitoException.conflict("sync.attribute_editable_by_user",
                     Map.of("attributes", String.join(", ", editable)));
         }
-        // With no setting, the rule for a new employment takes the only legal entity of the realm.
+        // With no setting, the rule for a new period of service takes the only legal entity of the realm.
         employerId = settings.employerCode() == null ? null : from.orgUnits()
                 .findUnitByCode(settings.employerCode(), today.ofRealm())
                 .map(OrgUnit::id)
@@ -336,8 +336,9 @@ public class AttributeSyncService {
     }
 
     private void readAhead(List<Values> users, Map<String, Assignment> owned) {
-        employmentsOfUsers = from.employments().findByUsers(users.stream().map(Values::userId).toList()).stream()
-                .collect(Collectors.groupingBy(Employment::userId));
+        periodsOfServiceOfUsers = from.periodsOfService().findByUsers(users.stream().map(Values::userId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(PeriodOfService::userId));
         linesOfAssignments = from.lines().findByAssignments(users.stream()
                         .map(user -> owned.get(user.userId()))
                         .filter(Objects::nonNull)
@@ -377,21 +378,21 @@ public class AttributeSyncService {
         }
         List<Assignment> rows = List.copyOf(byAssignment.values());
         // A person with no Keycloak user has no attributes to follow, so the sync leaves their rows alone.
-        Map<String, String> userByEmployment = from.employments()
-                .usersOfEmployments(rows.stream().map(Assignment::employmentId).distinct().toList());
+        Map<String, String> userByPeriodOfService = from.periodsOfService()
+                .usersOfPeriodsOfService(rows.stream().map(Assignment::periodOfServiceId).distinct().toList());
         Map<String, Assignment> result = new HashMap<>();
         rows.stream()
-                .filter(row -> userByEmployment.containsKey(row.employmentId()))
-                .forEach(row -> result.put(userByEmployment.get(row.employmentId()), row));
+                .filter(row -> userByPeriodOfService.containsKey(row.periodOfServiceId()))
+                .forEach(row -> result.put(userByPeriodOfService.get(row.periodOfServiceId()), row));
         return result;
     }
 
     private void sync(Values user, String orgUnitId, RefItem title, Assignment current, LocalDate unitDate) {
-        Employment employment = employmentOf(user, unitDate);
-        String employmentId = employment.id();
-        // An employment that started on the date of another org unit can start after the date of this one.
-        // Nothing can be assigned before the employment starts.
-        LocalDate today = later(unitDate, employment.period().from());
+        PeriodOfService periodOfService = periodOfServiceOf(user, unitDate);
+        String periodOfServiceId = periodOfService.id();
+        // A period of service that started on the date of another org unit can start after the date of this one.
+        // Nothing can be assigned before the period of service starts.
+        LocalDate today = later(unitDate, periodOfService.period().from());
         // The unit may have closed by then.
         if (today.isAfter(unitDate) && !lifeOf(orgUnitId).contains(today)) {
             unknownDepartment(user);
@@ -399,11 +400,11 @@ public class AttributeSyncService {
         }
         String assignmentId;
         if (current == null) {
-            assignmentId = add(employment, orgUnitId, titleCode(user, title, null), today);
+            assignmentId = add(periodOfService, orgUnitId, titleCode(user, title, null), today);
             tally.assignmentsAdded++;
-        } else if (!current.orgUnitId().equals(orgUnitId) || !current.employmentId().equals(employmentId)) {
+        } else if (!current.orgUnitId().equals(orgUnitId) || !current.periodOfServiceId().equals(periodOfServiceId)) {
             retire(current, today);
-            assignmentId = add(employment, orgUnitId, titleCode(user, title, null), today);
+            assignmentId = add(periodOfService, orgUnitId, titleCode(user, title, null), today);
             tally.assignmentsMoved++;
         } else {
             assignmentId = current.assignmentId();
@@ -441,29 +442,30 @@ public class AttributeSyncService {
         return a.isBefore(b) ? b : a;
     }
 
-    private Employment employmentOf(Values user, LocalDate today) {
-        List<Employment> all = employmentsOfUsers.getOrDefault(user.userId(), List.of());
-        Optional<Employment> active = all.stream()
-                .filter(employment -> employment.period().contains(today))
+    private PeriodOfService periodOfServiceOf(Values user, LocalDate today) {
+        List<PeriodOfService> all = periodsOfServiceOfUsers.getOrDefault(user.userId(), List.of());
+        Optional<PeriodOfService> active = all.stream()
+                .filter(periodOfService -> periodOfService.period().contains(today))
                 .findFirst()
-                // One that holds today for another org unit is the same employment, a few hours early.
+                // One that holds today for another org unit is the same period of service, a few hours early.
                 .or(() -> all.stream()
-                        .filter(employment -> this.today.everywhere().stream().anyMatch(employment.period()::contains))
+                        .filter(periodOfService -> this.today.everywhere().stream().anyMatch(periodOfService.period(
+                        )::contains))
                         .findFirst());
         if (active.isPresent()) {
             return active.get();
         }
         String personId = personOf(user.userId());
-        EmploymentView started;
+        PeriodOfServiceView started;
         try {
             started = start(personId, user.employeeNumber(), today);
         } catch (FuhitoException e) {
             // A staff number with a bad form, or one that another user has, must not stop the user.
             started = start(personId, null, today);
         }
-        tally.employmentsStarted++;
-        record.accept(new Write.OfEmployment(true, "", started));
-        return started.employment();
+        tally.periodsOfServiceStarted++;
+        record.accept(new Write.OfPeriodOfService(true, "", started));
+        return started.periodOfService();
     }
 
     // The person of a user. It is created when the user has none.
@@ -475,20 +477,20 @@ public class AttributeSyncService {
         return person.person().id();
     }
 
-    // The sync finds an employment by its user, so it needs no external ID. An ID would block a user who comes back,
-    // because the old employment keeps it.
-    private EmploymentView start(String personId, String staffNumber, LocalDate today) {
-        return from.employmentService().start(new NewEmployment(personId, today.toString(), null, staffNumber,
+    // The sync finds a period of service by its user, so it needs no external ID. An ID would block a user who comes
+    // back, because the old period of service keeps it.
+    private PeriodOfServiceView start(String personId, String staffNumber, LocalDate today) {
+        return from.employmentService().start(new NewPeriodOfService(personId, today.toString(), null, staffNumber,
                 null, null, null, null, null, null, null, SOURCE, employerId));
     }
 
     // The assignment of the sync is the primary one, unless the user has a primary assignment from elsewhere.
     // It ends with its org unit, because the unit must exist on every date of the assignment.
-    private String add(Employment employment, String orgUnitId, String jobTitle, LocalDate today) {
-        boolean hasPrimary = from.assignments().rowsOfEmployment(employment.id()).stream()
+    private String add(PeriodOfService periodOfService, String orgUnitId, String jobTitle, LocalDate today) {
+        boolean hasPrimary = from.assignments().rowsOfPeriodOfService(periodOfService.id()).stream()
                 .anyMatch(row -> row.primary() && row.period().overlaps(ValidPeriod.startingAt(today)));
-        LocalDate end = firstEnd(lifeOf(orgUnitId).to(), employment.period().to());
-        AssignmentService.Written added = from.assignmentService().add(new AssignmentValues(employment.id(),
+        LocalDate end = firstEnd(lifeOf(orgUnitId).to(), periodOfService.period().to());
+        AssignmentService.Written added = from.assignmentService().add(new AssignmentValues(periodOfService.id(),
                 orgUnitId, today.toString(), Objects.toString(end, null), jobTitle, null, null, null, !hasPrimary,
                 false, null, null, null, null, SOURCE));
         written(added, true, "");

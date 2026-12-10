@@ -37,15 +37,15 @@ class RestoreAttributesTest {
                         of.get("v-1"))), List.of(), List.of(), null);
         RealmExport.Terms terms = new RealmExport.Terms("t-1", "2020-04-01", null, null, null, "ACTIVE", null, null,
                 null, of.get("t-1"));
-        RealmExport.EmploymentRow employment = new RealmExport.EmploymentRow("e-1", 1L, "p-1", "u-1", null,
-                "2020-04-01", null, null, null, null, null, List.of(terms));
+        RealmExport.PeriodOfServiceRow periodOfService = new RealmExport.PeriodOfServiceRow("e-1", 1L, "p-1", "u-1",
+                null, "2020-04-01", null, null, null, null, null, List.of(terms));
         RealmExport.AssignmentRows assignment = new RealmExport.AssignmentRows("a-1", 1L, List.of(
                 new RealmExport.Period("r-1", "e-1", "u-1", "2020-04-01", null, null, null, null, null, null, false,
                         true, null, 0, of.get("r-1"), null)));
         return new RealmExport(RealmExport.FORMAT, null, List.of(item("g1", "GRADE", "g1", of.get("g1")),
                 item("approver", "UNIT_ROLE", "approver", Map.of())), definitions, null, List.of(unit),
                 List.of(new RealmExport.PersonRow("p-1", 1L, null, null, null, of.get("p-1"), null, null)),
-                List.of(employment), List.of(assignment), null, null,
+                List.of(periodOfService), List.of(assignment), null, null,
                 List.of(new RealmExport.QualificationRow("q-1", 1L, "p-1", "lic", null, "2020-04-01", null,
                         of.get("q-1"), null)), null, null, null);
     }

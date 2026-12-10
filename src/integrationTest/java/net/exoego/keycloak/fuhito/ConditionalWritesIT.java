@@ -35,17 +35,17 @@ class ConditionalWritesIT {
     void aWriteNeedsTheVersionThatTheCallerRead() throws Exception {
         TestRealm realm = TestRealm.withEmployer("versions-required");
         Api api = realm.api;
-        String id = ok(api.post("/employments", "{\"userId\": \"" + realm.user("nurse")
+        String id = ok(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("nurse")
                 + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
-        String terms = "/employments/" + id + "/terms";
-        assertEquals(1, version(api, "/employments/" + id));
+        String terms = "/periods-of-service/" + id + "/terms";
+        assertEquals(1, version(api, "/periods-of-service/" + id));
 
         // A write with no version fails, and writes nothing.
         JsonNode none = error(400, api.put(terms, "{\"validFrom\": \"2026-10-01\", \"workPercent\": 50}"));
         assertEquals("version.required", none.get("error").asText());
         assertEquals("The write needs the version of the resource that the caller read. Read the resource, and "
                 + "send its version with the write.", none.get("message").asText());
-        assertEquals(1, version(api, "/employments/" + id));
+        assertEquals(1, version(api, "/periods-of-service/" + id));
 
         // The version that the caller read lets the write go on, and the write counts it up.
         JsonNode changed = ok(api.put(terms, "{\"version\": 1, \"validFrom\": \"2026-10-01\", \"workPercent\": 50}"));
@@ -59,34 +59,34 @@ class ConditionalWritesIT {
         assertEquals("読み込んだ後にリソースが変わりました。読み直して、いまのバージョンで書き込み直してください。",
                 Api.json(api.withAcceptLanguage("ja").put(terms, "{\"version\": 1, \"validFrom\": \"2026-10-01\"}"))
                         .get("message").asText());
-        assertEquals("50", ok(api.get("/employments/" + id)).get("terms").get(1).get("workPercent").asText());
-        assertEquals(2, version(api, "/employments/" + id));
+        assertEquals("50", ok(api.get("/periods-of-service/" + id)).get("terms").get(1).get("workPercent").asText());
+        assertEquals(2, version(api, "/periods-of-service/" + id));
         // A newer version than the one stored is not the one stored either.
         assertEquals("version.conflict", error(409, api.put(terms, "{\"version\": 3, \"validFrom\": \"2026-10-01\"}"))
                 .get("error").asText());
 
         // A missing body and an unknown resource fail as before.
         assertEquals("invalid.required", error(400, api.put(terms, "")).get("error").asText());
-        assertEquals("employment.not_found", error(404, api.put("/employments/nope/terms",
+        assertEquals("period_of_service.not_found", error(404, api.put("/periods-of-service/nope/terms",
                 "{\"validFrom\": \"2026-10-01\"}")).get("error").asText());
 
         // A DELETE names the version in the query.
-        assertEquals(200, api.put("/employments/" + id + "/end", "{\"version\": 2, \"validTo\": \"2027-04-01\"}")
+        assertEquals(200, api.put("/periods-of-service/" + id + "/end", "{\"version\": 2, \"validTo\": \"2027-04-01\"}")
                 .statusCode());
-        String end = "/employments/" + id + "/end";
+        String end = "/periods-of-service/" + id + "/end";
         assertEquals("version.required", error(400, api.delete(end)).get("error").asText());
         // A version that is no number fails as such, and not as a write with no version.
         assertEquals("invalid.type", error(400, api.delete(end + "?version=x")).get("error").asText());
         assertEquals("version.conflict", error(409, api.delete(end + "?version=2")).get("error").asText());
         assertEquals(4, ok(api.delete(end + "?version=3")).get("version").asLong());
-        String other = ok(api.post("/employments", "{\"userId\": \"" + realm.user("clerk")
+        String other = ok(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("clerk")
                 + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
-        assertEquals("version.required", error(400, api.delete("/employments/" + other)).get("error").asText());
-        assertEquals("version.conflict", error(409, api.delete("/employments/" + other + "?version=2"))
+        assertEquals("version.required", error(400, api.delete("/periods-of-service/" + other)).get("error").asText());
+        assertEquals("version.conflict", error(409, api.delete("/periods-of-service/" + other + "?version=2"))
                 .get("error").asText());
-        assertEquals(200, api.get("/employments/" + other).statusCode());
-        assertEquals(204, api.delete("/employments/" + other + "?version=1").statusCode());
-        assertEquals(404, api.get("/employments/" + other).statusCode());
+        assertEquals(200, api.get("/periods-of-service/" + other).statusCode());
+        assertEquals(204, api.delete("/periods-of-service/" + other + "?version=1").statusCode());
+        assertEquals(404, api.get("/periods-of-service/" + other).statusCode());
 
         // A mask and an erase of a person are writes of the person too. A mask has only the version in its body.
         String person = ok(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Ann\"}}}")).get("id").asText();
@@ -126,20 +126,20 @@ class ConditionalWritesIT {
         JsonNode staff = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2026-04-01\"}"));
         String second = realm.legalEntity("第二法人");
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         String assignment = staff.get("assignment").get("id").asText();
-        // The assignment changes on its own, so its version is not the one of the employment.
+        // The assignment changes on its own, so its version is not the one of the period of service.
         ok(api.put("/assignments/" + assignment + "/details", "{\"version\": 1, \"validFrom\": \"2026-10-01\", "
                 + "\"displayOrder\": 2}"));
         ok(api.put("/assignments/" + assignment + "/details", "{\"version\": 2, \"validFrom\": \"2026-12-01\", "
                 + "\"displayOrder\": 3}"));
-        String transfer = "/employments/" + employment + "/transfer";
+        String transfer = "/periods-of-service/" + periodOfService + "/transfer";
         String body = "\"employerId\": \"" + second + "\", \"validFrom\": \"2027-04-01\"}";
 
         assertEquals("version.required", error(400, api.post(transfer, "{" + body)).get("error").asText());
         assertEquals("version.conflict", error(409, api.post(transfer, "{\"version\": 3, " + body)).get("error")
                 .asText());
-        // The version of the employment is enough, though the transfer also ends the assignment.
+        // The version of the period of service is enough, though the transfer also ends the assignment.
         JsonNode moved = ok(api.post(transfer, "{\"version\": 1, " + body));
         assertEquals(2, moved.get("ended").get("version").asLong());
         assertEquals(4, version(api, "/assignments/" + assignment));
@@ -257,13 +257,14 @@ class ConditionalWritesIT {
                 .get("resourceId").asText());
         assertEquals(1, Api.json(api.get("/org-units?q=1%E7%97%85%E6%A3%9F&asOf=2026-05-01")).size());
 
-        String employment = ok(api.post("/employments", "{\"userId\": \"" + realm.user("nurse")
+        String periodOfService = ok(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("nurse")
                 + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
         String leave = "{\"version\": 1, \"validFrom\": \"2026-10-01\"}";
-        ok(api.post("/employments/" + employment + "/leave", leave));
+        ok(api.post("/periods-of-service/" + periodOfService + "/leave", leave));
 
-        assertEquals("version.conflict", error(409, api.post("/employments/" + employment + "/leave", leave))
+        assertEquals("version.conflict", error(409, api.post("/periods-of-service/" + periodOfService + "/leave",
+                leave))
                 .get("error").asText());
-        assertEquals(2, Api.json(api.get("/employments/" + employment)).get("terms").size());
+        assertEquals(2, Api.json(api.get("/periods-of-service/" + periodOfService)).get("terms").size());
     }
 }

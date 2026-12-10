@@ -223,21 +223,22 @@ class ExternalIdServiceTest {
 
     @Test
     void aRecordOfAMaskedPersonTakesNoIdAndKeepsNoneThatItIsCreatedWith() {
-        store.resource(Kind.EMPLOYMENT, "old", null);
-        store.resource(Kind.EMPLOYMENT, "current", null);
+        store.resource(Kind.PERIOD_OF_SERVICE, "old", null);
+        store.resource(Kind.PERIOD_OF_SERVICE, "current", null);
         store.resource(Kind.PERSON, "left", null);
         ExternalIdService guarding = new ExternalIdService(store, new MaskedOnly("left")
-                .with(Kind.EMPLOYMENT, "old", "left").with(Kind.EMPLOYMENT, "new", "left").guards());
+                .with(Kind.PERIOD_OF_SERVICE, "old", "left").with(Kind.PERIOD_OF_SERVICE, "new", "left").guards());
 
-        assertEquals("left externalId", MaskedOnly.refused(() -> guarding.put("EMPLOYMENT", "old", "hr", "E-1")));
+        assertEquals("left externalId", MaskedOnly.refused(() -> guarding.put("PERIOD_OF_SERVICE", "old", "hr",
+                "E-1")));
         assertEquals("left externalId", MaskedOnly.refused(() -> guarding.put("PERSON", "left", "hr", "P-1")));
-        assertEquals("left externalId", MaskedOnly.refused(() -> guarding.create(Kind.EMPLOYMENT, "hr", "E-2",
+        assertEquals("left externalId", MaskedOnly.refused(() -> guarding.create(Kind.PERIOD_OF_SERVICE, "hr", "E-2",
                 () -> "new", id -> id)));
 
         // A record that is created with no ID passes, and so does a record of another person.
-        assertEquals("new", guarding.create(Kind.EMPLOYMENT, null, null, () -> "new", id -> id));
-        assertTrue(guarding.put("EMPLOYMENT", "current", "hr", "E-3").created());
-        assertEquals(List.of(), store.ofResource(Kind.EMPLOYMENT, "old"));
+        assertEquals("new", guarding.create(Kind.PERIOD_OF_SERVICE, null, null, () -> "new", id -> id));
+        assertTrue(guarding.put("PERIOD_OF_SERVICE", "current", "hr", "E-3").created());
+        assertEquals(List.of(), store.ofResource(Kind.PERIOD_OF_SERVICE, "old"));
         assertEquals(List.of(), store.ofResource(Kind.PERSON, "left"));
     }
 

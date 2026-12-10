@@ -25,13 +25,13 @@ class ImportContinuesIT {
                {"externalId": "M", "primaryLanguage": "ja", "names": {"ja": {"name": "検査科"}}, "parentExternalId": "X"},
                {"externalId": "L", "primaryLanguage": "ja", "names": {"ja": {"name": "給食課"}}, "parentExternalId": "Y"}
              ],
-             "employments": [
+             "periodsOfService": [
                {"externalId": "E1", "username": "sato", "employerExternalId": "X"},
                {"externalId": "E3", "username": "suzuki", "employerExternalId": "X"}
              ],
              "assignments": [
-               {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "K", "primary": true},
-               {"externalId": "A3", "employmentExternalId": "E3", "orgUnitExternalId": "K", "primary": true}
+               {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "K", "primary": true},
+               {"externalId": "A3", "periodOfServiceExternalId": "E3", "orgUnitExternalId": "K", "primary": true}
              ]}
             """;
 
@@ -54,65 +54,72 @@ class ImportContinuesIT {
     }
 
     @Test
-    void aRowFailsWhileTheEmploymentThatItContinuesHasNotEnded() throws Exception {
+    void aRowFailsWhileThePeriodOfServiceThatItContinuesHasNotEnded() throws Exception {
         TestRealm realm = twoCompanies("import-continues-holds");
         Api api = realm.api;
-        String e1 = lookup(api, "EMPLOYMENT", "E1");
-        String e3 = lookup(api, "EMPLOYMENT", "E3");
+        String e1 = lookup(api, "PERIOD_OF_SERVICE", "E1");
+        String e3 = lookup(api, "PERIOD_OF_SERVICE", "E3");
         String a1 = lookup(api, "ASSIGNMENT", "A1");
 
-        // Sato moves to company Y with no row that ends the old employment. The old employment of Suzuki ends a
-        // month after the new one starts.
+        // Sato moves to company Y with no row that ends the old period of service. The old period of service of Suzuki
+        // ends a month after the new one starts.
         HttpResponse<String> unended = api.post("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "employments": [
-                   {"externalId": "E2", "username": "sato", "employerExternalId": "Y", "continuesEmploymentExternalId": "E1"},
+                 "periodsOfService": [
+                   {"externalId": "E2", "username": "sato", "employerExternalId": "Y",
+                   "continuesPeriodOfServiceExternalId": "E1"},
                    {"externalId": "E3", "username": "suzuki", "employerExternalId": "X", "validTo": "2026-05-01"},
-                   {"externalId": "E4", "username": "suzuki", "employerExternalId": "Y", "continuesEmploymentExternalId": "E3"}
+                   {"externalId": "E4", "username": "suzuki", "employerExternalId": "Y",
+                   "continuesPeriodOfServiceExternalId": "E3"}
                  ]}
                 """);
 
-        assertEquals(List.of("employments[0] employment.continues_holds " + e1,
-                "employments[2] employment.continues_holds " + e3), errors(unended));
-        assertEquals("The employment \"" + e1 + "\" does not end by 2026-04-01, when the employment that continues "
+        assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1,
+                "periodsOfService[2] period_of_service.continues_holds " + e3), errors(unended));
+        assertEquals("The period of service \"" + e1
+                + "\" does not end by 2026-04-01, when the period of service that continues "
                 + "it starts. Its end must be on that date or before.",
                 Api.json(unended).get("errors").get(0).get("message").asText());
-        assertEquals("2", rows(realm, "fuhito_employment"));
+        assertEquals("2", rows(realm, "fuhito_period_of_service"));
 
-        // The row that ends the old employment of Sato comes after the row of the new one. Suzuki starts at company
-        // Y a month after the old employment ends. The old assignments end with the old employments.
+        // The row that ends the old period of service of Sato comes after the row of the new one. Suzuki starts at
+        // company Y a month after the old period of service ends. The old assignments end with the old periods of
+        // service.
         JsonNode moved = ok(api.post("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "employments": [
-                   {"externalId": "E2", "username": "sato", "employerExternalId": "Y", "continuesEmploymentExternalId": "E1"},
+                 "periodsOfService": [
+                   {"externalId": "E2", "username": "sato", "employerExternalId": "Y",
+                   "continuesPeriodOfServiceExternalId": "E1"},
                    {"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo": "2026-04-01"},
                    {"externalId": "E3", "username": "suzuki", "employerExternalId": "X", "validTo": "2026-04-01"},
                    {"externalId": "E4", "username": "suzuki", "employerExternalId": "Y", "validFrom": "2026-05-01",
-                    "continuesEmploymentExternalId": "E3"}
+                    "continuesPeriodOfServiceExternalId": "E3"}
                  ],
                  "assignments": [
-                   {"externalId": "A2", "employmentExternalId": "E2", "orgUnitExternalId": "L", "primary": true},
-                   {"externalId": "A4", "employmentExternalId": "E4", "orgUnitExternalId": "L", "primary": true,
+                   {"externalId": "A2", "periodOfServiceExternalId": "E2", "orgUnitExternalId": "L", "primary": true},
+                   {"externalId": "A4", "periodOfServiceExternalId": "E4", "orgUnitExternalId": "L", "primary": true,
                     "validFrom": "2026-05-01"}
                  ]}
                 """));
-        assertEquals(2, moved.get("counts").get("employments").get("created").asInt(), moved.toString());
-        assertEquals(2, moved.get("counts").get("employments").get("changed").asInt(), moved.toString());
+        assertEquals(2, moved.get("counts").get("periodsOfService").get("created").asInt(), moved.toString());
+        assertEquals(2, moved.get("counts").get("periodsOfService").get("changed").asInt(), moved.toString());
         assertEquals(2, moved.get("counts").get("assignments").get("created").asInt(), moved.toString());
-        assertEquals(e3, ok(api.get("/employments/" + lookup(api, "EMPLOYMENT", "E4"))).get("continuesEmploymentId")
+        assertEquals(e3, ok(api.get("/periods-of-service/" + lookup(api, "PERIOD_OF_SERVICE", "E4"))).get(
+                "continuesPeriodOfServiceId")
                 .asText());
         // The new assignment of Sato starts on the end of the old one. The one of Suzuki starts after a gap.
         assertEquals(List.of(a1), ok(api.get("/assignments/" + lookup(api, "ASSIGNMENT", "A2"))).get("endedOnStart")
                 .findValuesAsText("assignmentId"));
         assertFalse(ok(api.get("/assignments/" + lookup(api, "ASSIGNMENT", "A4"))).has("endedOnStart"));
 
-        // A later file cannot open the old employment again.
+        // A later file cannot open the old period of service again.
         HttpResponse<String> reopened = api.post("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "employments": [{"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo": "2026-10-01"}]}
+                 "periodsOfService": [{"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo":
+                 "2026-10-01"}]}
                 """);
-        assertEquals(List.of("employments[0] employment.continues_holds " + e1), errors(reopened));
-        assertEquals("2026-04-01", ok(api.get("/employments/" + e1)).get("validTo").asText());
+        assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1), errors(reopened));
+        assertEquals("2026-04-01", ok(api.get("/periods-of-service/" + e1)).get("validTo").asText());
     }
 
     // An assignment that is not primary may hold on beside the one that a move started.
@@ -122,22 +129,23 @@ class ImportContinuesIT {
         Api api = realm.api;
         ok(api.post("/imports", """
                 {"effectiveDate": "2020-04-01", "source": "sheet",
-                 "assignments": [{"externalId": "C3", "employmentExternalId": "E3", "orgUnitExternalId": "K"}]}
+                 "assignments": [{"externalId": "C3", "periodOfServiceExternalId": "E3", "orgUnitExternalId": "K"}]}
                 """));
-        String e1 = lookup(api, "EMPLOYMENT", "E1");
+        String e1 = lookup(api, "PERIOD_OF_SERVICE", "E1");
         String c3 = lookup(api, "ASSIGNMENT", "C3");
-        assertEquals(201, api.postWithVersion("/employments/" + e1 + "/transfer", "{\"employerId\": \""
+        assertEquals(201, api.postWithVersion("/periods-of-service/" + e1 + "/transfer", "{\"employerId\": \""
                 + lookup(api, "ORG_UNIT", "Y") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
         assertEquals(201, api.postWithVersion("/assignments/" + c3 + "/move", "{\"orgUnitId\": \""
                 + lookup(api, "ORG_UNIT", "M") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
 
         HttpResponse<String> reopened = api.post("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "employments": [{"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo": "2026-10-01"}],
+                 "periodsOfService": [{"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo":
+                 "2026-10-01"}],
                  "assignments": [{"externalId": "C3", "validTo": "2026-10-01"}]}
                 """);
 
-        assertEquals(List.of("employments[0] employment.continues_holds " + e1), errors(reopened));
+        assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1), errors(reopened));
         assertEquals("2026-04-01", ok(api.get("/assignments/" + c3)).get("validTo").asText());
         ok(api.post("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",

@@ -17,23 +17,23 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A nurse whose employment ends while it has an assignment, a role over an org unit, and a reporting line that hold,
- * and an assignment with its own role and line that would start later. The end ends the first ones and removes the
- * later ones. Each of them gets an entry of its own, as a part of the write that ends the employment.
+ * A nurse whose period of service ends while it has an assignment, a role over an org unit, and a reporting line that
+ * hold, and an assignment with its own role and line that would start later. The end ends the first ones and removes
+ * the later ones. Each of them gets an entry of its own, as a part of the write that ends the period of service.
  */
 class EndedRecordsIT {
 
     // The server decides what today is. The container runs in UTC.
     private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
 
-    private record Nurse(TestRealm realm, String user, String employment, String assignment, String role,
+    private record Nurse(TestRealm realm, String user, String periodOfService, String assignment, String role,
             String line, String later, String laterRole, String laterLine) {
 
         Api api() {
             return realm.api;
         }
 
-        // The entries that the end gives to the records of the employment, by type, operation, and path.
+        // The entries that the end gives to the records of the period of service, by type, operation, and path.
         Set<String> ended() {
             return Set.of(
                     "FUHITO_ASSIGNMENT UPDATE fuhito/assignments/" + assignment + "/end",
@@ -57,18 +57,18 @@ class EndedRecordsIT {
         String head = realm.user("head");
         JsonNode staff = created(api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + ward
                 + "\", \"validFrom\": \"" + from + "\"}"));
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         String assignment = staff.get("assignment").get("id").asText();
-        String laterAssignment = id(api.post("/assignments", "{\"employmentId\": \"" + employment
+        String laterAssignment = id(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + office + "\", \"validFrom\": \"" + later + "\"}"));
-        return new Nurse(realm, user, employment, assignment, role(api, employment, ward, from),
-                line(api, assignment, head, from), laterAssignment, role(api, employment, office, later),
+        return new Nurse(realm, user, periodOfService, assignment, role(api, periodOfService, ward, from),
+                line(api, assignment, head, from), laterAssignment, role(api, periodOfService, office, later),
                 line(api, laterAssignment, head, later));
     }
 
-    private static String role(Api api, String employment, String orgUnit, LocalDate from) throws Exception {
-        return id(api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + orgUnit
-                + "\", \"role\": \"safety\", \"validFrom\": \"" + from + "\"}"));
+    private static String role(Api api, String periodOfService, String orgUnit, LocalDate from) throws Exception {
+        return id(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \""
+                + orgUnit + "\", \"role\": \"safety\", \"validFrom\": \"" + from + "\"}"));
     }
 
     private static String line(Api api, String assignment, String manager, LocalDate from) throws Exception {
@@ -122,23 +122,23 @@ class EndedRecordsIT {
     }
 
     @Test
-    void anEndOfAnEmploymentGivesEachRecordThatItEndsOrRemovesAnEntryOfTheSameWrite() throws Exception {
+    void anEndOfAPeriodOfServiceGivesEachRecordThatItEndsOrRemovesAnEntryOfTheSameWrite() throws Exception {
         Nurse nurse = nurse("ended-records", LocalDate.of(2025, 4, 1), LocalDate.of(2031, 4, 1));
         Api api = nurse.api();
         String order = id(api.post("/change-orders", "{\"title\": \"退職\", \"effectiveDate\": \"2030-04-01\"}"));
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        ok(api.putWithVersion("/employments/" + nurse.employment() + "/end?changeOrder=" + order,
+        ok(api.putWithVersion("/periods-of-service/" + nurse.periodOfService() + "/end?changeOrder=" + order,
                 "{\"validTo\": \"2030-04-01\"}"));
 
         reads.assertEveryChangeIsLogged();
         List<JsonNode> entries = entriesAfter(api, last);
-        assertEquals("fuhito/employments/" + nurse.employment() + "/end", path(entries.getFirst()));
+        assertEquals("fuhito/periods-of-service/" + nurse.periodOfService() + "/end", path(entries.getFirst()));
         assertTrue(entries.getFirst().has("actorUserId"));
         assertEquals(order, entries.getFirst().get("changeOrderId").asText());
         Set<String> expected = new HashSet<>(nurse.ended());
-        expected.add("FUHITO_EMPLOYMENT UPDATE fuhito/employments/" + nurse.employment() + "/end");
+        expected.add("FUHITO_PERIOD_OF_SERVICE UPDATE fuhito/periods-of-service/" + nurse.periodOfService() + "/end");
         assertEquals(expected, described(entries));
         assertEquals(7, entries.size());
         assertEquals(7, api.count("/change-orders/" + order + "/changes/count"));
@@ -155,11 +155,11 @@ class EndedRecordsIT {
 
         reads.assertEveryChangeIsLogged();
         List<JsonNode> entries = entriesAfter(api, last);
-        assertEquals("fuhito/employments/" + nurse.employment() + "/end", path(entries.getFirst()));
+        assertEquals("fuhito/periods-of-service/" + nurse.periodOfService() + "/end", path(entries.getFirst()));
         assertFalse(entries.getFirst().has("actorUserId"));
         assertFalse(entries.getFirst().has("changeOrderId"));
         Set<String> expected = new HashSet<>(nurse.ended());
-        expected.add("FUHITO_EMPLOYMENT UPDATE fuhito/employments/" + nurse.employment() + "/end");
+        expected.add("FUHITO_PERIOD_OF_SERVICE UPDATE fuhito/periods-of-service/" + nurse.periodOfService() + "/end");
         assertEquals(expected, described(entries));
         assertEquals(TODAY.toString(), ok(api.get("/assignments/" + nurse.assignment())).get("validTo").asText());
     }
@@ -171,14 +171,15 @@ class EndedRecordsIT {
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        JsonNode report = ok(api.post("/imports", "{\"effectiveDate\": \"2030-04-01\", \"employments\": [{\"id\": \""
-                + nurse.employment() + "\", \"validTo\": \"2030-04-01\"}]}"));
+        JsonNode report = ok(api.post("/imports",
+                "{\"effectiveDate\": \"2030-04-01\", \"periodsOfService\": [{\"id\": \""
+                + nurse.periodOfService() + "\", \"validTo\": \"2030-04-01\"}]}"));
 
-        assertEquals(1, report.get("counts").get("employments").get("changed").asInt(), report.toString());
+        assertEquals(1, report.get("counts").get("periodsOfService").get("changed").asInt(), report.toString());
         reads.assertEveryChangeIsLogged();
         List<JsonNode> entries = entriesAfter(api, last);
         Set<String> expected = new HashSet<>(nurse.ended());
-        expected.add("FUHITO_EMPLOYMENT UPDATE fuhito/employments/" + nurse.employment() + "/end");
+        expected.add("FUHITO_PERIOD_OF_SERVICE UPDATE fuhito/periods-of-service/" + nurse.periodOfService() + "/end");
         assertEquals(expected, described(entries));
     }
 
@@ -190,15 +191,15 @@ class EndedRecordsIT {
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        JsonNode transfer = created(api.postWithVersion("/employments/" + nurse.employment() + "/transfer",
+        JsonNode transfer = created(api.postWithVersion("/periods-of-service/" + nurse.periodOfService() + "/transfer",
                 "{\"employerId\": \"" + other + "\", \"validFrom\": \"2030-04-01\"}"));
 
         reads.assertEveryChangeIsLogged();
         List<JsonNode> entries = entriesAfter(api, last);
-        assertEquals("fuhito/employments/" + nurse.employment() + "/transfer", path(entries.getFirst()));
+        assertEquals("fuhito/periods-of-service/" + nurse.periodOfService() + "/transfer", path(entries.getFirst()));
         Set<String> described = described(entries);
         assertTrue(described.containsAll(nurse.ended()), described.toString());
-        // The new employment, its two assignments, their lines, and its roles are new.
+        // The new period of service, its two assignments, their lines, and its roles are new.
         assertEquals(7, described.stream().filter(entry -> entry.contains(" CREATE ")).count(), described.toString());
         assertEquals(1 + 6 + 7, entries.size());
         assertEquals(2, transfer.get("assignments").size());
@@ -239,7 +240,7 @@ class EndedRecordsIT {
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        String claimant = id(api.post("/assignments", "{\"employmentId\": \"" + nurse.employment()
+        String claimant = id(api.post("/assignments", "{\"periodOfServiceId\": \"" + nurse.periodOfService()
                 + "\", \"orgUnitId\": \"" + ok(api.get("/assignments/" + nurse.later())).get("orgUnitId").asText()
                 + "\", \"validFrom\": \"2027-04-01\", \"primary\": true, \"switchPrimary\": true}"));
         ok(api.putWithVersion("/assignments/" + nurse.later() + "/details",

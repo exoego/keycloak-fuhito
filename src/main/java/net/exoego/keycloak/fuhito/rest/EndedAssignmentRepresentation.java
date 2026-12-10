@@ -18,7 +18,7 @@ public record EndedAssignmentRepresentation(
         String assignmentId,
         @Schema(description = "The ID of its org unit.")
         String orgUnitId,
-        @Schema(description = "True when it is the main assignment of its employment on its last day.")
+        @Schema(description = "True when it is the main assignment of its period of service on its last day.")
         Boolean primary) {
 
     // A write rejects an empty list, so a response that is sent back as a body must not have one.

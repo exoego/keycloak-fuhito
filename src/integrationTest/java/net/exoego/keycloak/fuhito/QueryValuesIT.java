@@ -40,9 +40,10 @@ class QueryValuesIT {
             Map.entry("GET /change-orders/count", List.of("from", "to")),
             Map.entry("GET /effective-changes", List.of("from", "to")),
             Map.entry("GET /effective-changes/count", List.of("from", "to")),
-            Map.entry("GET /employments", List.of("after", "asOf", "contractEndFrom", "contractEndTo", "employerId",
+            Map.entry("GET /periods-of-service", List.of("after", "asOf", "contractEndFrom", "contractEndTo",
+            "employerId",
                     "externalEmployer", "staffNumber")),
-            Map.entry("GET /employments/count", List.of("asOf", "contractEndFrom", "contractEndTo", "employerId",
+            Map.entry("GET /periods-of-service/count", List.of("asOf", "contractEndFrom", "contractEndTo", "employerId",
                     "externalEmployer", "staffNumber")),
             Map.entry("GET /export/{list}", List.of("after")),
             Map.entry("GET /external-ids", List.of("resourceId", "resourceType")),
@@ -90,7 +91,7 @@ class QueryValuesIT {
             // Every write takes the change order. These are some of them.
             Map.entry("POST /org-units", List.of("changeOrder")),
             Map.entry("PUT /org-units/{id}", List.of("changeOrder")),
-            Map.entry("DELETE /employments/{id}", List.of("changeOrder")),
+            Map.entry("DELETE /periods-of-service/{id}", List.of("changeOrder")),
             Map.entry("POST /imports", List.of("changeOrder")),
             Map.entry("POST /restore", List.of("changeOrder")));
 
@@ -133,10 +134,11 @@ class QueryValuesIT {
                {"externalId": "W", "primaryLanguage": "ja", "names": {"ja": {"name": "病棟"}},
                 "parentExternalId": "H", "validFrom": "2020-04-01"}],
              "people": [{"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}],
-             "employments": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
+             "periodsOfService": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
                               "workPercent": 80}],
              "assignments": [
-               {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "W", "validFrom": "2020-04-01",
+               {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "W", "validFrom":
+               "2020-04-01",
                 "allocationPercent": 50}]}
             """;
 

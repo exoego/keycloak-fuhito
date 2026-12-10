@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * An earlier end of an employment removes each assignment of it that would start on the end or later. That holds
+ * An earlier end of a period of service removes each assignment of it that would start on the end or later. That holds
  * also for an assignment that ends on the start of another assignment of the person.
  */
 class EndRemovalsIT {
@@ -24,7 +24,7 @@ class EndRemovalsIT {
      * assignment at company Y starts on the end of it.
      *
      * @param realm the realm
-     * @param old the ID of the employment at company X
+     * @param old the ID of the period of service at company X
      * @param assignment the ID of the assignment at company X
      * @param copy the ID of the assignment at company Y
      */
@@ -36,11 +36,11 @@ class EndRemovalsIT {
         Api api = realm.api;
         String x = realm.legalEntity("医療法人X会");
         String y = realm.legalEntity("株式会社Yサービス");
-        String old = id(api.post("/employments", "{\"userId\": \"" + realm.user("sato") + "\", \"employerId\": \""
-                + x + "\", \"validFrom\": \"2020-04-01\"}"));
-        String assignment = id(api.post("/assignments", "{\"employmentId\": \"" + old + "\", \"orgUnitId\": \""
+        String old = id(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("sato")
+                + "\", \"employerId\": \"" + x + "\", \"validFrom\": \"2020-04-01\"}"));
+        String assignment = id(api.post("/assignments", "{\"periodOfServiceId\": \"" + old + "\", \"orgUnitId\": \""
                 + unit(api, "病棟") + "\", \"validFrom\": \"2026-04-01\"}"));
-        HttpResponse<String> transfer = api.postWithVersion("/employments/" + old + "/transfer",
+        HttpResponse<String> transfer = api.postWithVersion("/periods-of-service/" + old + "/transfer",
                 "{\"employerId\": \"" + y + "\", \"validFrom\": \"2027-04-01\"}");
         assertEquals(201, transfer.statusCode(), transfer.body());
         JsonNode copy = Api.json(transfer).get("assignments").get(0);
@@ -74,7 +74,7 @@ class EndRemovalsIT {
         Moved moved = moved("end-removals-end");
         Api api = moved.realm().api;
 
-        HttpResponse<String> end = api.putWithVersion("/employments/" + moved.old() + "/end",
+        HttpResponse<String> end = api.putWithVersion("/periods-of-service/" + moved.old() + "/end",
                 "{\"validTo\": \"2026-01-01\"}");
 
         assertEquals(200, end.statusCode(), end.body());
@@ -86,19 +86,19 @@ class EndRemovalsIT {
     void anEarlierEndKeepsWhatStartedBeforeItAndItsExportRestores() throws Exception {
         Moved moved = moved("end-removals-kept");
         Api api = moved.realm().api;
-        // A move inside the old employment. The end removes both assignments of it.
-        String first = id(api.post("/assignments", "{\"employmentId\": \"" + moved.old() + "\", \"orgUnitId\": \""
+        // A move inside the old period of service. The end removes both assignments of it.
+        String first = id(api.post("/assignments", "{\"periodOfServiceId\": \"" + moved.old() + "\", \"orgUnitId\": \""
                 + unit(api, "検査科") + "\", \"validFrom\": \"2026-06-01\", \"validTo\": \"2026-09-01\"}"));
         HttpResponse<String> move = api.postWithVersion("/assignments/" + first + "/move", "{\"orgUnitId\": \""
                 + unit(api, "外来") + "\", \"validFrom\": \"2026-07-01\"}");
         assertEquals(201, move.statusCode(), move.body());
         String second = Api.json(move).get("started").get("id").asText();
 
-        HttpResponse<String> end = api.putWithVersion("/employments/" + moved.old() + "/end",
+        HttpResponse<String> end = api.putWithVersion("/periods-of-service/" + moved.old() + "/end",
                 "{\"validTo\": \"2026-05-01\"}");
 
         assertEquals(200, end.statusCode(), end.body());
-        // The assignment that started before the end ends with the employment and stays.
+        // The assignment that started before the end ends with the period of service and stays.
         assertEquals("2026-05-01", Api.json(api.get("/assignments/" + moved.assignment())).get("validTo").asText());
         assertEquals(404, api.get("/assignments/" + first).statusCode());
         assertEquals(404, api.get("/assignments/" + second).statusCode());

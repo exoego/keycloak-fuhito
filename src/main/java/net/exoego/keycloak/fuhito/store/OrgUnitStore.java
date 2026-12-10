@@ -262,23 +262,23 @@ public interface OrgUnitStore {
     long countSearchOn(String hierarchyId, Search search, LocalDate date);
 
     /**
-     * Counts the employments that name an org unit as their employer and start in a period.
+     * Counts the periods of service that name an org unit as their employer and start in a period.
      *
      * @param employerId the ID of the org unit
      * @param from the first date of the period
      * @param to the first date after the period, or null for no end
-     * @return the number of employments
+     * @return the number of periods of service
      */
-    long employmentsStartingIn(String employerId, LocalDate from, LocalDate to);
+    long periodsOfServiceStartingIn(String employerId, LocalDate from, LocalDate to);
 
     /**
-     * Counts the employments that name an org unit as their employer and still hold on a date or after it.
+     * Counts the periods of service that name an org unit as their employer and still hold on a date or after it.
      *
      * @param employerId the ID of the org unit
      * @param date the date
-     * @return the number of employments
+     * @return the number of periods of service
      */
-    long employmentsHoldingFrom(String employerId, LocalDate date);
+    long periodsOfServiceHoldingFrom(String employerId, LocalDate date);
 
     /**
      * Counts the roles over an org unit that hold on a date or after it.

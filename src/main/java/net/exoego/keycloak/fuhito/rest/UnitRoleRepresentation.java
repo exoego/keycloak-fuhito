@@ -12,9 +12,10 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  */
 @Schema(
         name = "UnitRole",
-        description = "A role that an employment holds over an org unit without being a member of it, such as the "
+        description = "A role that a period of service holds over an org unit without being a member of it, such as "
+        + "the "
                 + "HR contact of a division.",
-        requiredProperties = {"employmentId", "orgUnitId", "role", "validFrom"})
+        requiredProperties = {"periodOfServiceId", "orgUnitId", "role", "validFrom"})
 public record UnitRoleRepresentation(
         @Schema(readOnly = true)
         String id,
@@ -23,9 +24,9 @@ public record UnitRoleRepresentation(
                         + "change of an ID of another system.",
                 readOnly = true)
         Long version,
-        @Schema(description = "The ID of the employment that holds the role.")
-        String employmentId,
-        @Schema(description = "The ID of the person of the employment.", readOnly = true)
+        @Schema(description = "The ID of the period of service that holds the role.")
+        String periodOfServiceId,
+        @Schema(description = "The ID of the person of the period of service.", readOnly = true)
         String personId,
         @Schema(description = "The ID of the Keycloak user of the person.", readOnly = true)
         String userId,
@@ -40,7 +41,7 @@ public record UnitRoleRepresentation(
         @Schema(description = "The first date of the role.", format = "date")
         String validFrom,
         @Schema(
-                description = "The first date after the role. Leave it out to last as long as the employment.",
+                description = "The first date after the role. Leave it out to last as long as the period of service.",
                 format = "date")
         String validTo,
         @Schema(
@@ -62,7 +63,7 @@ public record UnitRoleRepresentation(
 
     static UnitRoleRepresentation of(UnitRoleService.View view, ExternalIdLists ids) {
         var role = view.role();
-        return new UnitRoleRepresentation(role.id(), role.version(), role.employmentId(), role.personId(),
+        return new UnitRoleRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
                 role.userId(), role.orgUnitId(), view.code(), role.includesDescendants(),
                 role.period().from().toString(), Objects.toString(role.period().to(), null), null, null,
                 ExternalIdPairRepresentation.of(ids.of(role.id(), null)));

@@ -96,39 +96,39 @@ class RestoreRulesIT {
     }
 
     @Test
-    void anEmploymentOrTermsThatBreakARuleOfAWriteFailTheRestoreAndNothingIsWritten() throws Exception {
+    void aPeriodOfServiceOrTermsThatBreakARuleOfAWriteFailTheRestoreAndNothingIsWritten() throws Exception {
         assertEachBreaks("restore-employments", List.of(
-                breaks("employments", "e-1", "endReasonId", "employment.end_reason_without_end",
+                breaks("periods-of-service", "e-1", "endReasonId", "period_of_service.end_reason_without_end",
                         at("/refItems", item("quit", "END_REASON", "")),
-                        at("/employments/0", "{\"endReasonId\": \"quit\"}")),
-                breaks("employments", "e-1", "validFrom", "employment.employer_unknown",
-                        at("/employments/0", "{\"validFrom\": \"2019-04-01\"}"),
-                        at("/employments/0/terms/0", "{\"validFrom\": \"2019-04-01\"}")),
-                breaks("employments", "e-1", "employerId", "employment.employer_not_legal_entity",
+                        at("/periodsOfService/0", "{\"endReasonId\": \"quit\"}")),
+                breaks("periods-of-service", "e-1", "validFrom", "period_of_service.employer_unknown",
+                        at("/periodsOfService/0", "{\"validFrom\": \"2019-04-01\"}"),
+                        at("/periodsOfService/0/terms/0", "{\"validFrom\": \"2019-04-01\"}")),
+                breaks("periods-of-service", "e-1", "employerId", "period_of_service.employer_not_legal_entity",
                         at("/orgUnits/0/versions/0", "{\"unitTypeId\": null}")),
-                breaks("employments", "e-1", "externalEmployerId", "employment.employer_twice",
+                breaks("periods-of-service", "e-1", "externalEmployerId", "period_of_service.employer_twice",
                         at("/refItems", item("agency", "EXTERNAL_EMPLOYER", "")),
-                        at("/employments/0", "{\"externalEmployerId\": \"agency\"}")),
-                breaks("employments", "e-1", "validTo", "employment.employer_ends",
+                        at("/periodsOfService/0", "{\"externalEmployerId\": \"agency\"}")),
+                breaks("periods-of-service", "e-1", "validTo", "period_of_service.employer_ends",
                         at("/orgUnits/2/versions/0", "{\"unitTypeId\": \"corp\"}"),
-                        at("/employments/0", "{\"employerId\": \"u-3\"}")),
-                breaks("employments", "e-1", "validTo", "employment.continues_holds",
-                        at("/employments", "{\"id\": \"e-2\", \"personId\": \"p-1\", \"employerId\": \"u-1\", "
-                                + "\"validFrom\": \"2022-04-01\", \"continuesEmploymentId\": \"e-1\", "
+                        at("/periodsOfService/0", "{\"employerId\": \"u-3\"}")),
+                breaks("periods-of-service", "e-1", "validTo", "period_of_service.continues_holds",
+                        at("/periodsOfService", "{\"id\": \"e-2\", \"personId\": \"p-1\", \"employerId\": \"u-1\", "
+                                + "\"validFrom\": \"2022-04-01\", \"continuesPeriodOfServiceId\": \"e-1\", "
                                 + "\"terms\": [" + TERMS + "]}")),
-                breaks("employments", "e-1", "terms", null, at("/employments/0", "{\"terms\": []}")),
+                breaks("periods-of-service", "e-1", "terms", null, at("/periodsOfService/0", "{\"terms\": []}")),
                 breaks("employment-terms", "t-1", "validFrom", null,
-                        at("/employments/0/terms/0", "{\"validFrom\": \"2019-04-01\"}")),
+                        at("/periodsOfService/0/terms/0", "{\"validFrom\": \"2019-04-01\"}")),
                 breaks("employment-terms", "t-2", "validFrom", null,
-                        at("/employments/0/terms/0", "{\"validTo\": \"2021-04-01\"}"),
-                        at("/employments/0/terms", TERMS)),
+                        at("/periodsOfService/0/terms/0", "{\"validTo\": \"2021-04-01\"}"),
+                        at("/periodsOfService/0/terms", TERMS)),
                 breaks("employment-terms", "t-1", "validTo", null,
-                        at("/employments/0/terms/0", "{\"validTo\": \"2021-04-01\"}")),
-                breaks("employment-terms", "t-1", "leaveReasonId", "employment.leave_reason_not_on_leave",
+                        at("/periodsOfService/0/terms/0", "{\"validTo\": \"2021-04-01\"}")),
+                breaks("employment-terms", "t-1", "leaveReasonId", "period_of_service.leave_reason_not_on_leave",
                         at("/refItems", item("sick", "LEAVE_REASON", "")),
-                        at("/employments/0/terms/0", "{\"leaveReasonId\": \"sick\"}")),
-                breaks("employment-terms", "t-1", "contractEndDate", "employment.contract_end_before_terms",
-                        at("/employments/0/terms/0", "{\"contractEndDate\": \"2019-04-01\"}"))));
+                        at("/periodsOfService/0/terms/0", "{\"leaveReasonId\": \"sick\"}")),
+                breaks("employment-terms", "t-1", "contractEndDate", "period_of_service.contract_end_before_terms",
+                        at("/periodsOfService/0/terms/0", "{\"contractEndDate\": \"2019-04-01\"}"))));
     }
 
     // Only the announcement sets announcedBy, and it sets announcedAt too. An export gives no username for an admin
@@ -145,11 +145,11 @@ class RestoreRulesIT {
                 breaks("assignments", "a-1", "periods", null, at("/assignments/0", "{\"periods\": []}")),
                 breaks("assignments", "r-2", "validFrom", null,
                         at("/assignments/0/periods/0", "{\"validTo\": \"2021-04-01\"}"),
-                        at("/assignments/0/periods", "{\"rowId\": \"r-2\", \"employmentId\": \"e-1\", "
+                        at("/assignments/0/periods", "{\"rowId\": \"r-2\", \"periodOfServiceId\": \"e-1\", "
                                 + "\"orgUnitId\": \"u-1\", \"validFrom\": \"2022-04-01\", \"attributes\": {}}")),
-                breaks("assignments", "r-1", "validTo", "assignment.outside_employment",
-                        at("/employments/0", "{\"validTo\": \"2021-04-01\"}"),
-                        at("/employments/0/terms/0", "{\"validTo\": \"2021-04-01\"}")),
+                breaks("assignments", "r-1", "validTo", "assignment.outside_period_of_service",
+                        at("/periodsOfService/0", "{\"validTo\": \"2021-04-01\"}"),
+                        at("/periodsOfService/0/terms/0", "{\"validTo\": \"2021-04-01\"}")),
                 breaks("assignments", "r-1", "validTo", "assignment.org_unit_not_valid",
                         at("/assignments/0/periods/0", "{\"orgUnitId\": \"u-3\"}")),
                 breaks("reporting-lines", "rl-1", "validFrom", "reporting_line.outside_assignment",
@@ -157,7 +157,7 @@ class RestoreRulesIT {
                         at("", "{\"reportingLines\": [{\"id\": \"rl-1\", \"assignmentId\": \"a-1\", "
                                 + "\"managerPersonId\": \"p-2\", \"kind\": \"SOLID\", "
                                 + "\"validFrom\": \"2019-04-01\"}]}")),
-                breaks("unit-roles", "ur-1", "validFrom", "unit_role.outside_employment",
+                breaks("unit-roles", "ur-1", "validFrom", "unit_role.outside_period_of_service",
                         at("/unitRoles/0", "{\"validFrom\": \"2019-04-01\"}")),
                 breaks("unit-roles", "ur-1", "validTo", "unit_role.org_unit_not_valid",
                         at("/unitRoles/0", "{\"orgUnitId\": \"u-3\"}"))));
@@ -195,15 +195,15 @@ class RestoreRulesIT {
     private static final String PERSON = "{\"id\": \"p-2\", \"attributes\": {}}";
 
     // p-2 works at the employer of p-1 from the same date.
-    private static final String EMPLOYMENT = "{\"id\": \"e-2\", \"personId\": \"p-2\", \"employerId\": \"u-1\", "
+    private static final String PERIOD_OF_SERVICE = "{\"id\": \"e-2\", \"personId\": \"p-2\", \"employerId\": \"u-1\", "
             + "\"validFrom\": \"2020-04-01\", \"terms\": [{\"id\": \"t-2\", \"validFrom\": \"2020-04-01\", "
             + "\"status\": \"ACTIVE\", \"attributes\": {}}]}";
 
     private static final String END = "{\"validTo\": \"2022-04-01\"}";
 
-    private static String row(String employmentId, String orgUnitId, String continues) {
-        return "{\"rowId\": \"r-2\", \"employmentId\": \"" + employmentId + "\", \"orgUnitId\": \"" + orgUnitId
-                + "\", \"validFrom\": \"2022-04-01\", " + continues + "\"attributes\": {}}";
+    private static String row(String periodOfServiceId, String orgUnitId, String continues) {
+        return "{\"rowId\": \"r-2\", \"periodOfServiceId\": \"" + periodOfServiceId + "\", \"orgUnitId\": \""
+                + orgUnitId + "\", \"validFrom\": \"2022-04-01\", " + continues + "\"attributes\": {}}";
     }
 
     private static String line(String id, String managerPersonId, String validFrom) {
@@ -214,16 +214,18 @@ class RestoreRulesIT {
     @Test
     void rowsOfTwoPeopleOrOfOneAssignmentThatBreakARuleOfAWriteFailTheRestoreAndNothingIsWritten() throws Exception {
         assertEachBreaks("restore-people", List.of(
-                breaks("employments", "e-2", "staffNumber", "employment.staff_number_taken", at("/people", PERSON),
-                        at("/employments/0", "{\"staffNumber\": \"S-1\"}"), at("/employments", EMPLOYMENT),
-                        at("/employments/1", "{\"staffNumber\": \"S-1\"}")),
-                breaks("employments", "e-2", "continuesEmploymentId", "employment.continues_other",
-                        at("/people", PERSON), at("/employments/0", END), at("/employments/0/terms/0", END),
-                        at("/assignments/0/periods/0", END), at("/unitRoles/0", END), at("/employments", EMPLOYMENT),
-                        at("/employments/1", "{\"validFrom\": \"2022-04-01\", \"continuesEmploymentId\": \"e-1\"}"),
-                        at("/employments/1/terms/0", "{\"validFrom\": \"2022-04-01\"}")),
-                breaks("assignments", "r-2", "employmentId", null, at("/people", PERSON),
-                        at("/employments", EMPLOYMENT), at("/assignments/0/periods/0", END),
+                breaks("periods-of-service", "e-2", "staffNumber", "period_of_service.staff_number_taken", at("/people",
+                PERSON),
+                        at("/periodsOfService/0", "{\"staffNumber\": \"S-1\"}"), at("/periodsOfService",
+                        PERIOD_OF_SERVICE), at("/periodsOfService/1", "{\"staffNumber\": \"S-1\"}")),
+                breaks("periods-of-service", "e-2", "continuesPeriodOfServiceId", "period_of_service.continues_other",
+                        at("/people", PERSON), at("/periodsOfService/0", END), at("/periodsOfService/0/terms/0", END),
+                        at("/assignments/0/periods/0", END), at("/unitRoles/0", END), at("/periodsOfService",
+                        PERIOD_OF_SERVICE), at("/periodsOfService/1",
+                        "{\"validFrom\": \"2022-04-01\", \"continuesPeriodOfServiceId\": \"e-1\"}"),
+                        at("/periodsOfService/1/terms/0", "{\"validFrom\": \"2022-04-01\"}")),
+                breaks("assignments", "r-2", "periodOfServiceId", null, at("/people", PERSON),
+                        at("/periodsOfService", PERIOD_OF_SERVICE), at("/assignments/0/periods/0", END),
                         at("/assignments/0/periods", row("e-2", "u-1", ""))),
                 breaks("assignments", "r-2", "orgUnitId", null, at("/assignments/0/periods/0", END),
                         at("/assignments/0/periods", row("e-1", "u-2", ""))),
@@ -297,23 +299,23 @@ class RestoreRulesIT {
         JsonNode hired = Api.json(api.post("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + ward
                 + "\", \"employerId\": \"" + first + "\", \"validFrom\": \"2020-04-01\", "
                 + "\"contractEndDate\": \"2030-03-31\"}"));
-        String employment = hired.get("employment").get("id").asText();
+        String periodOfService = hired.get("periodOfService").get("id").asText();
         String assignment = hired.get("assignment").get("id").asText();
         JsonNode boss = Api.json(api.post("/staff", "{\"userId\": \"" + doctor + "\", \"orgUnitId\": \"" + clinic
                 + "\", \"employerId\": \"" + first + "\", \"validFrom\": \"2020-04-01\"}"));
         ok(api.post("/reporting-lines", "{\"assignmentId\": \"" + assignment + "\", \"managerUserId\": \"" + doctor
                 + "\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.post("/unit-roles", "{\"employmentId\": \"" + boss.get("employment").get("id").asText()
+        ok(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + boss.get("periodOfService").get("id").asText()
                 + "\", \"orgUnitId\": \"" + committee + "\", \"role\": \"chair\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.postWithVersion("/employments/" + employment + "/leave", "{\"validFrom\": \"2021-04-01\", "
+        ok(api.postWithVersion("/periods-of-service/" + periodOfService + "/leave", "{\"validFrom\": \"2021-04-01\", "
                 + "\"validTo\": \"2021-10-01\", \"reason\": \"parental\"}"));
         ok(api.postWithVersion("/assignments/" + assignment + "/move", "{\"orgUnitId\": \"" + clinic
                 + "\", \"validFrom\": \"2022-04-01\"}"));
-        ok(api.postWithVersion("/employments/" + employment + "/transfer", "{\"employerId\": \"" + second
+        ok(api.postWithVersion("/periods-of-service/" + periodOfService + "/transfer", "{\"employerId\": \"" + second
                 + "\", \"validFrom\": \"2024-04-01\", \"endReason\": \"transfer\"}"));
         ObjectNode before = RealmExportIT.export(api);
-        assertTrue(before.get("employments").findValuesAsText("continuesEmploymentId").contains(employment),
-                before.toString());
+        assertTrue(before.get("periodsOfService").findValuesAsText("continuesPeriodOfServiceId").contains(
+                periodOfService), before.toString());
         // A read works out the assignments that end on the start of each one, so the export has no link.
         assertEquals(List.of(), before.get("assignments").findValuesAsText("continuesAssignmentId"));
 

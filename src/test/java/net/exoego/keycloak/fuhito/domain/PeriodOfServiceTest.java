@@ -11,16 +11,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class EmploymentTest {
+class PeriodOfServiceTest {
 
-    private static Employment of(Employer employer) {
-        return new Employment("e1", "p1", null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), null,
+    private static PeriodOfService of(Employer employer) {
+        return new PeriodOfService("e1", "p1", null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), null,
                 null, null, null, 1);
     }
 
     @Test
     void aPersonIsSecondedInAUnitOfAnotherLegalEntity() {
-        Employment ofA = of(Employer.legalEntity("company-a"));
+        PeriodOfService ofA = of(Employer.legalEntity("company-a"));
         assertTrue(ofA.secondedTo("company-b"));
         assertFalse(ofA.secondedTo("company-a"));
         // A unit that belongs to no legal entity gives no secondment.
@@ -28,8 +28,8 @@ class EmploymentTest {
     }
 
     @Test
-    void anEmploymentWithAnExternalEmployerIsNeverASecondment() {
-        Employment ofAgency = of(Employer.external("agency"));
+    void aPeriodOfServiceWithAnExternalEmployerIsNeverASecondment() {
+        PeriodOfService ofAgency = of(Employer.external("agency"));
         assertFalse(ofAgency.secondedTo("company-a"));
         assertFalse(ofAgency.secondedTo("agency"));
         assertFalse(ofAgency.secondedTo(null));

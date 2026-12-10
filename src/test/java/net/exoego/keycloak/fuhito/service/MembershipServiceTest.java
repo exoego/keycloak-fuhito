@@ -30,32 +30,32 @@ class MembershipServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneId.of("Asia/Tokyo"));
 
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
-    private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final Set<String> knownUsers = Set.of("doctor", "nurse", "clerk", "idle");
-    private final EmploymentService employments =
-            new EmploymentService(employmentStore, externalIds, assignmentStore, refItems, MemoryPersonStore.linked(knownUsers),
-            new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
+    private final EmploymentService periodsOfService =
+            new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, MemoryPersonStore
+            .linked(knownUsers), new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIds, employmentStore, orgUnitStore, refItems,
+            new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
             new MemoryReportingLineStore());
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
-    private final MembershipService service = new MembershipService(assignmentStore, employmentStore, orgUnitStore,
+    private final MembershipService service = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore,
             refItems, knownUsers::contains, CLOCK);
 
     private String hospital;
     private String nursing;
     private String ward;
     private String otherHospital;
-    private String doctorEmployment;
-    private String nurseEmployment;
-    private String clerkEmployment;
+    private String doctorPeriodOfService;
+    private String nursePeriodOfService;
+    private String clerkPeriodOfService;
 
     @BeforeEach
     void createTheHospital() {
         assignmentStore.orgUnits = orgUnitStore;
-        assignmentStore.employments = employmentStore;
+        assignmentStore.periodsOfService = periodOfServiceStore;
         orgUnitStore.refItems = refItems;
         // The marks are legal entity, acting head, lateral, and rollup.
         unitType("company", true, false, false);
@@ -74,9 +74,9 @@ class MembershipServiceTest {
         nursing = unit("Nursing", hospital);
         ward = unit("Ward", nursing);
         otherHospital = unit("Other Hospital", "company", null);
-        doctorEmployment = employ("doctor", "D-1", null, null);
-        nurseEmployment = employ("nurse", "N-1", "part-time", "g2");
-        clerkEmployment = employ("clerk", null, null, null);
+        doctorPeriodOfService = employ("doctor", "D-1", null, null);
+        nursePeriodOfService = employ("nurse", "N-1", "part-time", "g2");
+        clerkPeriodOfService = employ("clerk", null, null, null);
     }
 
     private void unitType(String code, boolean legalEntity, boolean lateral, boolean rollup) {
@@ -94,23 +94,24 @@ class MembershipServiceTest {
     }
 
     private String employ(String userId, String staffNumber, String employmentType, String grade) {
-        return employments.start(new NewEmployment(userId, "2026-04-01", null, staffNumber, employmentType, grade,
-                null, employmentType == null ? null : new BigDecimal("50"), null, null, null)).employment().id();
+        return periodsOfService.start(new NewPeriodOfService(userId, "2026-04-01", null, staffNumber, employmentType,
+                grade,
+                null, employmentType == null ? null : new BigDecimal("50"), null, null, null)).periodOfService().id();
     }
 
-    private String assign(String employmentId, String orgUnitId, String validFrom, String occupation, String jobTitle,
-            boolean primary, Integer displayOrder) {
-        return assignments.add(new AssignmentValues(employmentId, orgUnitId, validFrom, null, jobTitle, occupation,
+    private String assign(String periodOfServiceId, String orgUnitId, String validFrom, String occupation,
+            String jobTitle, boolean primary, Integer displayOrder) {
+        return assignments.add(new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, null, jobTitle, occupation,
                 "regular", jobTitle != null, primary, null, null, displayOrder, null, null, null)).view().assignmentId();
     }
 
     @Test
     void aPersonWhoWorksOutsideTheEmployerIsSeconded() {
         // The hospital employs the nurse, and the other hospital employs the doctor. Both work in the ward.
-        String ownStaff = employments.start(new NewEmployment("nurse", "2026-04-01", null, null, null, null, null, null,
-                null, null, null, null, hospital)).employment().id();
-        String guest = employments.start(new NewEmployment("doctor", "2026-04-01", null, null, null, null, null, null,
-                null, null, null, null, otherHospital)).employment().id();
+        String ownStaff = periodsOfService.start(new NewPeriodOfService("nurse", "2026-04-01", null, null, null, null,
+                null, null, null, null, null, null, hospital)).periodOfService().id();
+        String guest = periodsOfService.start(new NewPeriodOfService("doctor", "2026-04-01", null, null, null, null,
+                null, null, null, null, null, null, otherHospital)).periodOfService().id();
         assign(ownStaff, ward, "2026-04-01", null, null, true, 1);
         assign(guest, ward, "2026-04-01", null, null, false, 2);
         assign(guest, otherHospital, "2026-04-01", null, null, true, 1);
@@ -119,7 +120,7 @@ class MembershipServiceTest {
         assertEquals(List.of("nurse", "doctor"), userIds(inWard));
         assertEquals(List.of(false, true), inWard.stream().map(Member::seconded).toList());
         assertEquals(List.of(hospital, otherHospital),
-                inWard.stream().map(member -> member.employment().employer().legalEntityId()).toList());
+                inWard.stream().map(member -> member.periodOfService().employer().legalEntityId()).toList());
 
         // The list can keep one side only.
         assertEquals(List.of("doctor"), userIds(service.members(ward, seconded(true, false))));
@@ -156,14 +157,14 @@ class MembershipServiceTest {
         String union = unit("Union", "union", null);
         String kanto = unit("Kanto", "region", null);
         String committee = unit("Committee", "union", hospital);
-        String ofA = employments.start(new NewEmployment("idle", "2026-04-01", null, null, null, null, null, null,
-                null, null, null, null, companyA)).employment().id();
-        String ofH = employments.start(new NewEmployment("clerk", "2026-04-01", null, null, null, null, null, null,
-                null, null, null, null, holding)).employment().id();
-        String ofHospital = employments.start(new NewEmployment("nurse", "2026-04-01", null, null, null, null, null,
-                null, null, null, null, null, hospital)).employment().id();
-        String guest = employments.start(new NewEmployment("doctor", "2026-04-01", null, null, null, null, null, null,
-                null, null, null, null, otherHospital)).employment().id();
+        String ofA = periodsOfService.start(new NewPeriodOfService("idle", "2026-04-01", null, null, null, null, null,
+                null, null, null, null, null, companyA)).periodOfService().id();
+        String ofH = periodsOfService.start(new NewPeriodOfService("clerk", "2026-04-01", null, null, null, null, null,
+                null, null, null, null, null, holding)).periodOfService().id();
+        String ofHospital = periodsOfService.start(new NewPeriodOfService("nurse", "2026-04-01", null, null, null, null,
+                null, null, null, null, null, null, hospital)).periodOfService().id();
+        String guest = periodsOfService.start(new NewPeriodOfService("doctor", "2026-04-01", null, null, null, null,
+                null, null, null, null, null, null, otherHospital)).periodOfService().id();
         String inGroup = assign(ofA, group, "2026-04-01", null, null, true, 0);
         String inBranchB = assign(ofA, branchB, "2026-04-01", null, null, false, 0);
         String inBranchA = assign(ofA, branchA, "2026-04-01", null, null, false, 1);
@@ -220,9 +221,9 @@ class MembershipServiceTest {
 
     @Test
     void aCursorGoesOnAfterTheRowThatItNames() {
-        assign(doctorEmployment, hospital, "2026-04-01", null, null, true, 1);
-        assign(nurseEmployment, ward, "2026-04-01", null, null, true, 2);
-        assign(clerkEmployment, ward, "2026-04-01", null, null, true, 1);
+        assign(doctorPeriodOfService, hospital, "2026-04-01", null, null, true, 1);
+        assign(nursePeriodOfService, ward, "2026-04-01", null, null, true, 2);
+        assign(clerkPeriodOfService, ward, "2026-04-01", null, null, true, 1);
         List<Member> all = service.members(hospital, below("2026-04-01"));
         assertEquals(List.of("doctor", "clerk", "nurse"), userIds(all));
 
@@ -279,14 +280,14 @@ class MembershipServiceTest {
     }
 
     private static List<String> userIds(List<Member> members) {
-        return members.stream().map(m -> m.employment().userId()).toList();
+        return members.stream().map(m -> m.periodOfService().userId()).toList();
     }
 
     @Test
     void listsTheMembersOfAUnitOnADate() {
-        assign(nurseEmployment, ward, "2026-04-01", "nurse", null, true, 2);
-        assign(doctorEmployment, ward, "2026-04-01", "physician", "director", false, 1);
-        assign(clerkEmployment, ward, "2026-10-01", null, null, true, 0);
+        assign(nursePeriodOfService, ward, "2026-04-01", "nurse", null, true, 2);
+        assign(doctorPeriodOfService, ward, "2026-04-01", "physician", "director", false, 1);
+        assign(clerkPeriodOfService, ward, "2026-10-01", null, null, true, 0);
 
         List<Member> spring = service.members(ward, on("2026-04-01"));
         assertEquals(List.of("doctor", "nurse"), userIds(spring));
@@ -298,7 +299,7 @@ class MembershipServiceTest {
         assertEquals("director", doctor.jobTitle());
         assertEquals("regular", doctor.kind());
         assertTrue(doctor.assignment().head());
-        assertEquals("D-1", doctor.employment().staffNumber());
+        assertEquals("D-1", doctor.periodOfService().staffNumber());
         assertNull(doctor.employmentType());
         assertNull(doctor.grade());
         assertEquals("Ward", doctor.orgUnit().version().names().primary().name());
@@ -311,10 +312,10 @@ class MembershipServiceTest {
 
     @Test
     void listsDescendantsInTreeOrder() {
-        assign(clerkEmployment, ward, "2026-04-01", null, null, true, 0);
-        assign(nurseEmployment, nursing, "2026-04-01", "nurse", null, true, 5);
-        assign(doctorEmployment, hospital, "2026-04-01", "physician", "director", true, 9);
-        assign(doctorEmployment, otherHospital, "2026-04-01", "physician", null, false, 0);
+        assign(clerkPeriodOfService, ward, "2026-04-01", null, null, true, 0);
+        assign(nursePeriodOfService, nursing, "2026-04-01", "nurse", null, true, 5);
+        assign(doctorPeriodOfService, hospital, "2026-04-01", "physician", "director", true, 9);
+        assign(doctorPeriodOfService, otherHospital, "2026-04-01", "physician", null, false, 0);
 
         assertEquals(List.of("doctor", "nurse", "clerk"), userIds(service.members(hospital, below("2026-04-01"))));
         assertEquals(List.of("nurse", "clerk"), userIds(service.members(nursing, below("2026-04-01"))));
@@ -324,11 +325,11 @@ class MembershipServiceTest {
 
     @Test
     void filtersByOccupationJobTitleAndStatus() {
-        assign(nurseEmployment, ward, "2026-04-01", "nurse", null, true, 2);
-        assign(doctorEmployment, ward, "2026-04-01", "physician", "director", true, 1);
-        assign(clerkEmployment, ward, "2026-04-01", null, null, true, 3);
-        employments.changeTerms(nurseEmployment, new TermsChange("2026-10-01", "part-time", "g2", "ON_LEAVE", null,
-                null));
+        assign(nursePeriodOfService, ward, "2026-04-01", "nurse", null, true, 2);
+        assign(doctorPeriodOfService, ward, "2026-04-01", "physician", "director", true, 1);
+        assign(clerkPeriodOfService, ward, "2026-04-01", null, null, true, 3);
+        periodsOfService.changeTerms(nursePeriodOfService, new TermsChange("2026-10-01", "part-time", "g2", "ON_LEAVE",
+                null, null));
 
         assertEquals(List.of("nurse"), userIds(service.members(ward,
                 new MemberQuery("2026-04-01", false, "nurse", null, null, null, null))));
@@ -348,9 +349,9 @@ class MembershipServiceTest {
 
     @Test
     void listsTheAssignmentsOfADateAcrossTheRealm() {
-        String director = assign(doctorEmployment, hospital, "2026-04-01", "physician", "director", true, null);
-        String nurse = assign(nurseEmployment, ward, "2026-04-01", "nurse", null, true, null);
-        assign(clerkEmployment, otherHospital, "2026-05-01", null, null, true, null);
+        String director = assign(doctorPeriodOfService, hospital, "2026-04-01", "physician", "director", true, null);
+        String nurse = assign(nursePeriodOfService, ward, "2026-04-01", "nurse", null, true, null);
+        assign(clerkPeriodOfService, otherHospital, "2026-05-01", null, null, true, null);
 
         assertEquals(List.of(director), service.search(new MembershipService.Search(null, "director", null, null,
                 "2026-04-15"), Page.of(null, null), null).stream().map(member -> member.assignment().assignmentId()).toList());
@@ -368,9 +369,9 @@ class MembershipServiceTest {
 
     @Test
     void pagesTheMembers() {
-        assign(nurseEmployment, ward, "2026-04-01", null, null, true, 2);
-        assign(doctorEmployment, ward, "2026-04-01", null, null, true, 1);
-        assign(clerkEmployment, ward, "2026-04-01", null, null, true, 3);
+        assign(nursePeriodOfService, ward, "2026-04-01", null, null, true, 2);
+        assign(doctorPeriodOfService, ward, "2026-04-01", null, null, true, 1);
+        assign(clerkPeriodOfService, ward, "2026-04-01", null, null, true, 3);
 
         assertEquals(List.of("doctor", "nurse"), userIds(service.members(ward,
                 new MemberQuery("2026-04-01", false, null, null, null, null, 2))));
@@ -405,15 +406,15 @@ class MembershipServiceTest {
     }
 
     @Test
-    void withAPrimaryAssignmentInEachEmploymentTheOldestEmploymentComesFirst() {
+    void withAPrimaryAssignmentInEachPeriodOfServiceTheOldestPeriodOfServiceComesFirst() {
         // The doctor works for the hospital from April, and also for the other hospital from May.
-        String second = employments.start(new NewEmployment("doctor", "2026-05-01", null, null, null, null, null, null,
-                null, null, null, null, otherHospital)).employment().id();
+        String second = periodsOfService.start(new NewPeriodOfService("doctor", "2026-05-01", null, null, null, null,
+                null, null, null, null, null, null, otherHospital)).periodOfService().id();
         assign(second, otherHospital, "2026-05-01", null, null, true, 0);
         assign(second, hospital, "2026-05-01", null, null, false, 0);
-        // The primary assignment of the first employment starts later than the one of the second.
-        assign(doctorEmployment, ward, "2026-06-01", null, null, true, 0);
-        assign(doctorEmployment, nursing, "2026-06-01", null, null, false, 0);
+        // The primary assignment of the first period of service starts later than the one of the second.
+        assign(doctorPeriodOfService, ward, "2026-06-01", null, null, true, 0);
+        assign(doctorPeriodOfService, nursing, "2026-06-01", null, null, false, 0);
 
         List<Member> july = service.assignmentsOf("doctor", "2026-07-01", false);
 
@@ -424,9 +425,9 @@ class MembershipServiceTest {
 
     @Test
     void listsTheAssignmentsOfAUserWithThePrimaryFirst() {
-        assign(doctorEmployment, otherHospital, "2026-04-01", "physician", null, false, 0);
-        String primary = assign(doctorEmployment, ward, "2026-05-01", "physician", "director", true, 0);
-        assign(doctorEmployment, hospital, "2027-04-01", null, null, false, 0);
+        assign(doctorPeriodOfService, otherHospital, "2026-04-01", "physician", null, false, 0);
+        String primary = assign(doctorPeriodOfService, ward, "2026-05-01", "physician", "director", true, 0);
+        assign(doctorPeriodOfService, hospital, "2027-04-01", null, null, false, 0);
 
         List<Member> today = service.assignmentsOf("doctor", null, true);
 
@@ -447,33 +448,33 @@ class MembershipServiceTest {
 
     @Test
     void readsTheHistoryOfAUserAcrossARehire() {
-        String first = assign(clerkEmployment, ward, "2026-04-01", null, null, true, 0);
+        String first = assign(clerkPeriodOfService, ward, "2026-04-01", null, null, true, 0);
         assignments.changeDetails(first, new AssignmentValues(null, null, "2026-10-01", null, "director", null, null,
                 true, true, null, null, null, null, null, null));
-        String second = assign(clerkEmployment, hospital, "2026-07-01", null, null, false, 0);
-        employments.end(clerkEmployment, "2027-04-01", null);
-        String rehire = employments.start(new NewEmployment("clerk", "2028-04-01", null, null, null, null, null, null,
-                null, null, null)).employment().id();
+        String second = assign(clerkPeriodOfService, hospital, "2026-07-01", null, null, false, 0);
+        periodsOfService.end(clerkPeriodOfService, "2027-04-01", null);
+        String rehire = periodsOfService.start(new NewPeriodOfService("clerk", "2028-04-01", null, null, null, null,
+                null, null, null, null, null)).periodOfService().id();
         String third = assign(rehire, ward, "2028-04-01", null, null, true, 0);
 
-        UserHistory history = service.historyOf("clerk", employments, assignments);
+        UserHistory history = service.historyOf("clerk", periodsOfService, assignments);
 
         assertEquals("clerk", history.userId());
         assertEquals("clerk", history.personId());
         // The same history is read by person.
         Person clerk = new Person("clerk", "clerk", null, Map.of(), null, 1);
-        assertEquals(history, service.historyOfPerson(clerk, employments, assignments));
+        assertEquals(history, service.historyOfPerson(clerk, periodsOfService, assignments));
         assertEquals(service.assignmentsOf("clerk", "2026-06-01", true),
                 service.assignmentsOfPerson("clerk", "2026-06-01", true));
         assertEquals(List.of(), service.assignmentsOfPerson("nope", null, false));
-        assertEquals(List.of(clerkEmployment, rehire),
-                history.employments().stream().map(v -> v.employment().id()).toList());
+        assertEquals(List.of(clerkPeriodOfService, rehire),
+                history.periodsOfService().stream().map(v -> v.periodOfService().id()).toList());
         assertEquals(List.of(first, second, third),
                 history.assignments().stream().map(AssignmentView::assignmentId).toList());
         assertEquals(2, history.assignments().getFirst().rows().size());
-        assertEquals(List.of(), service.historyOf("idle", employments, assignments).employments());
+        assertEquals(List.of(), service.historyOf("idle", periodsOfService, assignments).periodsOfService());
         assertEquals("user.not_found", assertThrows(FuhitoException.class,
-                () -> service.historyOf("nope", employments, assignments)).code());
+                () -> service.historyOf("nope", periodsOfService, assignments)).code());
     }
 
     @Test
@@ -485,12 +486,12 @@ class MembershipServiceTest {
         String team = placedUnit("Team", sales, null, null);
         orgUnits.changeDetails(company, new OrgUnitChange("2026-10-01", null, "ja", ja("Company"), null,
                 "osaka", "cc-hq", null, null));
-        String idleEmployment = employ("idle", null, null, null);
-        String atTop = assignAt(doctorEmployment, company, null, null, false, 0);
-        String inTeam = assignAt(doctorEmployment, team, null, null, true, 1);
-        String atHome = assignAt(nurseEmployment, team, "home", null, true, 2);
-        String ownTokyo = assignAt(idleEmployment, team, "tokyo", null, true, 3);
-        String ownCostCenter = assignAt(clerkEmployment, branch, null, "cc-hq", true, 0);
+        String idlePeriodOfService = employ("idle", null, null, null);
+        String atTop = assignAt(doctorPeriodOfService, company, null, null, false, 0);
+        String inTeam = assignAt(doctorPeriodOfService, team, null, null, true, 1);
+        String atHome = assignAt(nursePeriodOfService, team, "home", null, true, 2);
+        String ownTokyo = assignAt(idlePeriodOfService, team, "tokyo", null, true, 3);
+        String ownCostCenter = assignAt(clerkPeriodOfService, branch, null, "cc-hq", true, 0);
 
         // The value of the unit, of a unit above, or of the assignment itself.
         assertEquals(List.of(atTop, inTeam, ownTokyo), placed(company, "2026-04-01", "tokyo", null));
@@ -517,7 +518,7 @@ class MembershipServiceTest {
         // In another hierarchy, the team is below a project. Its values still come from the default hierarchy.
         orgUnitStore.hierarchyCodes.put("matrix-id", "matrix");
         String project = placedUnit("Project", null, "osaka", null);
-        String inProject = assignAt(clerkEmployment, project, null, null, false, 0);
+        String inProject = assignAt(clerkPeriodOfService, project, null, null, false, 0);
         orgUnits.move(team, project, "2026-04-01", "matrix");
         assertEquals(List.of(inTeam, ownTokyo), assignmentIds(service.members(project, new MemberQuery("2026-04-01",
                 true, null, null, null, null, null, "matrix", null, null, "tokyo", null))));
@@ -537,9 +538,9 @@ class MembershipServiceTest {
     void eachMemberHasItsOwnValuesAndTheOnesThatApply() {
         String company = placedUnit("Company", null, "tokyo", "cc-hq");
         String sales = placedUnit("Sales", company, null, "cc-sales");
-        assignAt(doctorEmployment, company, null, null, true, 0);
-        assignAt(nurseEmployment, sales, "home", null, true, 1);
-        assignAt(clerkEmployment, ward, null, null, true, 0);
+        assignAt(doctorPeriodOfService, company, null, null, true, 0);
+        assignAt(nursePeriodOfService, sales, "home", null, true, 1);
+        assignAt(clerkPeriodOfService, ward, null, null, true, 0);
 
         int reads = orgUnitStore.defaultsReads;
         List<Member> members = service.members(company, below("2026-04-01"));
@@ -559,9 +560,9 @@ class MembershipServiceTest {
                 parentId, "2026-04-01", null, null, null, null)).unit().id();
     }
 
-    private String assignAt(String employmentId, String orgUnitId, String workLocation, String costCenter,
+    private String assignAt(String periodOfServiceId, String orgUnitId, String workLocation, String costCenter,
             boolean primary, int displayOrder) {
-        return assignments.add(new AssignmentValues(employmentId, orgUnitId, "2026-04-01", null, null, null,
+        return assignments.add(new AssignmentValues(periodOfServiceId, orgUnitId, "2026-04-01", null, null, null,
                 "regular", workLocation, costCenter, false, primary, null, null, displayOrder, null, null, null))
                 .view().assignmentId();
     }
@@ -582,7 +583,7 @@ class MembershipServiceTest {
 
     @Test
     void readsAMemberWhoseReferenceItemWasRemoved() {
-        assign(doctorEmployment, ward, "2026-04-01", "physician", null, true, 0);
+        assign(doctorPeriodOfService, ward, "2026-04-01", "physician", null, true, 0);
         refItems.delete("OCCUPATION-physician");
 
         assertNull(service.members(ward, on("2026-04-01")).getFirst().occupation());
@@ -593,11 +594,11 @@ class MembershipServiceTest {
         // 01:00 on July 1 in Tokyo. It is still June 30 in New York.
         Clock base = Clock.fixed(Instant.parse("2026-06-30T16:00:00Z"), ZoneId.of("UTC"));
         orgUnits.setTime(otherHospital, "America/New_York", null);
-        String endsInJune = assign(doctorEmployment, otherHospital, "2026-04-01", "physician", null, false, 0);
+        String endsInJune = assign(doctorPeriodOfService, otherHospital, "2026-04-01", "physician", null, false, 0);
         assignments.end(endsInJune, "2026-07-01");
-        String startsInJuly = assign(doctorEmployment, hospital, "2026-07-01", "physician", null, true, 0);
-        assign(nurseEmployment, otherHospital, "2026-07-01", "nurse", null, false, 0);
-        MembershipService zoned = new MembershipService(assignmentStore, employmentStore, orgUnitStore, refItems,
+        String startsInJuly = assign(doctorPeriodOfService, hospital, "2026-07-01", "physician", null, true, 0);
+        assign(nursePeriodOfService, otherHospital, "2026-07-01", "nurse", null, false, 0);
+        MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
                 knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.rule("Asia/Tokyo", null), base));
 
         List<Member> today = zoned.assignmentsOf("doctor", null, true);
@@ -619,11 +620,11 @@ class MembershipServiceTest {
         // 00:30 on July 1 in the realm. It is still June 28 in the other hospital.
         Clock base = Clock.fixed(Instant.parse("2026-06-30T06:30:00Z"), ZoneId.of("UTC"));
         orgUnits.setTime(otherHospital, "-18:00", "23:59");
-        String endsInJune = assign(doctorEmployment, otherHospital, "2026-04-01", "physician", null, false, 0);
+        String endsInJune = assign(doctorPeriodOfService, otherHospital, "2026-04-01", "physician", null, false, 0);
         assignments.end(endsInJune, "2026-06-29");
-        String ended = assign(nurseEmployment, otherHospital, "2026-04-01", "nurse", null, false, 0);
+        String ended = assign(nursePeriodOfService, otherHospital, "2026-04-01", "nurse", null, false, 0);
         assignments.end(ended, "2026-06-28");
-        MembershipService zoned = new MembershipService(assignmentStore, employmentStore, orgUnitStore, refItems,
+        MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
                 knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.rule("+18:00", null), base));
 
         assertEquals(List.of(endsInJune), zoned.assignmentsOf("doctor", null, false).stream()

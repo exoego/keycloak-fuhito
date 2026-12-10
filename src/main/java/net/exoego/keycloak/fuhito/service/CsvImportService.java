@@ -42,7 +42,7 @@ import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.service.ImportDocument.AssignmentRow;
 import net.exoego.keycloak.fuhito.service.ImportDocument.AttributeDefinitionRow;
 import net.exoego.keycloak.fuhito.service.ImportDocument.ChangeOrderRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.EmploymentRow;
+import net.exoego.keycloak.fuhito.service.ImportDocument.PeriodOfServiceRow;
 import net.exoego.keycloak.fuhito.service.ImportDocument.ExternalIdRow;
 import net.exoego.keycloak.fuhito.service.ImportDocument.HierarchyRow;
 import net.exoego.keycloak.fuhito.service.ImportDocument.OrgUnitParentRow;
@@ -98,13 +98,13 @@ public class CsvImportService {
             Map.entry("employmentType", "雇用形態"), Map.entry("grade", "等級"), Map.entry("status", "状態"),
             Map.entry("leaveReason", "休職理由"), Map.entry("workPercent", "勤務割合"),
             Map.entry("contractEndDate", "契約期間満了日"), Map.entry("endReason", "終了理由"),
-            Map.entry("employmentExternalId", "雇用の外部ID"), Map.entry("orgUnitExternalId", "組織の外部ID"),
+            Map.entry("periodOfServiceExternalId", "在籍期間の外部ID"), Map.entry("orgUnitExternalId", "組織の外部ID"),
             Map.entry("jobTitle", "役職"), Map.entry("occupation", "職種"), Map.entry("assignmentKind", "所属区分"),
             Map.entry("employerExternalId", "雇用主の外部ID"), Map.entry("legalEntity", "法人"), Map.entry("actingHead", "代行"),
             Map.entry("lateral", "横断"), Map.entry("rollup", "集計"), Map.entry("personExternalId", "人の外部ID"),
             Map.entry("head", "長"), Map.entry("primary", "主務"), Map.entry("allocationPercent", "配分割合"),
             Map.entry("id", "ID"), Map.entry("parentId", "親のID"), Map.entry("personId", "人のID"),
-            Map.entry("employerId", "雇用主のID"), Map.entry("employmentId", "雇用のID"),
+            Map.entry("employerId", "雇用主のID"), Map.entry("periodOfServiceId", "在籍期間のID"),
             Map.entry("orgUnitId", "組織のID"), Map.entry("target", "対象"), Map.entry("type", "型"),
             Map.entry("refKind", "参照の種類"), Map.entry("multiple", "複数"), Map.entry("required", "必須"),
             Map.entry("fillValue", "値のない行に入れる値"),
@@ -121,9 +121,8 @@ public class CsvImportService {
             Map.entry("requesterUserId", "申請者のユーザーID"), Map.entry("requesterUsername", "申請者のユーザー名"),
             Map.entry("externalReference", "外部の参照"), Map.entry("timeZone", "タイムゾーン"),
             Map.entry("dayStart", "日の始まり"), Map.entry("primaryLanguage", "主言語"),
-            Map.entry("continuesEmploymentExternalId", "引き継ぎ元の雇用の外部ID"),
-            Map.entry("continuesEmploymentId", "引き継ぎ元の雇用のID"),
-            Map.entry("externalEmployer", "外部の雇用主"));
+            Map.entry("continuesPeriodOfServiceExternalId", "引き継ぎ元の在籍期間の外部ID"),
+            Map.entry("continuesPeriodOfServiceId", "引き継ぎ元の在籍期間のID"), Map.entry("externalEmployer", "外部の雇用主"));
 
     // The lists that a file can hold, each with the resource whose attributes it sets.
     private enum Kind {
@@ -138,7 +137,7 @@ public class CsvImportService {
         CHANGE_ORDERS("changeOrders", null),
         REF_ITEMS("refItems", AttributeDefinition.Target.REF_ITEM),
         ORG_UNITS("orgUnits", AttributeDefinition.Target.ORG_UNIT),
-        EMPLOYMENTS("employments", AttributeDefinition.Target.EMPLOYMENT_TERMS),
+        PERIODS_OF_SERVICE("periodsOfService", AttributeDefinition.Target.EMPLOYMENT_TERMS),
         ASSIGNMENTS("assignments", AttributeDefinition.Target.ASSIGNMENT),
         PEOPLE("people", AttributeDefinition.Target.PERSON);
 
@@ -172,7 +171,8 @@ public class CsvImportService {
                     "requesterUsername", "externalReference")),
             Map.entry(Kind.QUALIFICATIONS, Set.of("id", "source", "externalId", "personExternalId", "personId",
                     "username", "kind", "number", "validFrom", "validTo")),
-            Map.entry(Kind.UNIT_ROLES, Set.of("id", "externalId", "source", "employmentExternalId", "employmentId",
+            Map.entry(Kind.UNIT_ROLES, Set.of("id", "externalId", "source", "periodOfServiceExternalId",
+            "periodOfServiceId",
                     "orgUnitExternalId", "orgUnitId", "role", "includesDescendants", "validFrom", "validTo")),
             Map.entry(Kind.REPORTING_LINES, Set.of("id", "externalId", "source", "assignmentExternalId",
                     "assignmentId", "managerPersonExternalId", "managerPersonId", "managerUsername", "kind",
@@ -183,13 +183,15 @@ public class CsvImportService {
                     "shortName", "phoneticName", "unitType", "workLocation", "costCenter", "parentExternalId",
                     "parentId", "displayOrder", "validFrom", "validTo", "successorExternalIds", "successorIds",
                     "organizationAlias", "timeZone", "dayStart")),
-            Map.entry(Kind.EMPLOYMENTS, Set.of("id", "externalId", "source", "username", "userId", "staffNumber",
+            Map.entry(Kind.PERIODS_OF_SERVICE, Set.of("id", "externalId", "source", "username", "userId", "staffNumber",
                     "employmentType", "grade", "status", "leaveReason", "workPercent", "contractEndDate", "validFrom",
                     "validTo", "endReason", "employerExternalId", "employerId", "externalEmployer",
-                    "personExternalId", "personId", "continuesEmploymentExternalId", "continuesEmploymentId")),
+                    "personExternalId", "personId", "continuesPeriodOfServiceExternalId",
+                    "continuesPeriodOfServiceId")),
             Map.entry(Kind.PEOPLE, Set.of("id", "externalId", "source", "username", "userId", "primaryLanguage",
                     "name", "phoneticName")),
-            Map.entry(Kind.ASSIGNMENTS, Set.of("id", "externalId", "source", "employmentExternalId", "employmentId",
+            Map.entry(Kind.ASSIGNMENTS, Set.of("id", "externalId", "source", "periodOfServiceExternalId",
+            "periodOfServiceId",
                     "orgUnitExternalId", "orgUnitId", "jobTitle", "occupation", "assignmentKind", "workLocation",
                     "costCenter", "head", "primary", "allocationPercent", "displayOrder", "validFrom", "validTo")));
 
@@ -338,7 +340,7 @@ public class CsvImportService {
             case CHANGE_ORDERS -> run(data, columns, defined, this::changeOrder, document);
             case REF_ITEMS -> run(data, columns, defined, cells -> refItem(cells, date, defaultSource), document);
             case ORG_UNITS -> run(data, columns, defined, cells -> orgUnit(cells, date, defaultSource), document);
-            case EMPLOYMENTS -> run(data, columns, defined, this::employment, document);
+            case PERIODS_OF_SERVICE -> run(data, columns, defined, this::periodOfService, document);
             case ASSIGNMENTS -> run(data, columns, defined, this::assignment, document);
             case PEOPLE -> run(data, columns, defined, cells -> person(cells, defaultSource), document);
         };
@@ -450,8 +452,8 @@ public class CsvImportService {
 
     private UnitRoleRow unitRole(Cells cells) {
         return new UnitRoleRow(cells.text("id"), cells.text("source"), cells.text("externalId"),
-                cells.text("employmentExternalId"), cells.text("employmentId"), cells.text("orgUnitExternalId"),
-                cells.text("orgUnitId"), cells.text("role"), cells.bool("includesDescendants"),
+                cells.text("periodOfServiceExternalId"), cells.text("periodOfServiceId"), cells.text(
+                "orgUnitExternalId"), cells.text("orgUnitId"), cells.text("role"), cells.bool("includesDescendants"),
                 cells.text("validFrom"), cells.text("validTo"), cells.nulls());
     }
 
@@ -528,24 +530,25 @@ public class CsvImportService {
                         CsvImportService::withPersonName), cells.attributes(), cells.text("id"), cells.nulls());
     }
 
-    private EmploymentRow employment(Cells cells) {
-        return new EmploymentRow(cells.text("source"), cells.text("externalId"), cells.text("username"),
+    private PeriodOfServiceRow periodOfService(Cells cells) {
+        return new PeriodOfServiceRow(cells.text("source"), cells.text("externalId"), cells.text("username"),
                 cells.text("userId"), cells.text("staffNumber"), cells.text("employmentType"), cells.text("grade"),
                 cells.text("status"), cells.text("leaveReason"), cells.decimal("workPercent"),
                 cells.text("contractEndDate"), cells.attributes(), cells.text("validFrom"), cells.text("validTo"),
                 cells.text("endReason"), cells.text("employerExternalId"), cells.text("personExternalId"),
                 cells.text("personId"), cells.text("employerId"), cells.text("id"),
-                cells.text("continuesEmploymentExternalId"), cells.text("continuesEmploymentId"),
+                cells.text("continuesPeriodOfServiceExternalId"), cells.text("continuesPeriodOfServiceId"),
                 cells.text("externalEmployer"), cells.nulls());
     }
 
     private AssignmentRow assignment(Cells cells) {
-        return new AssignmentRow(cells.text("source"), cells.text("externalId"), cells.text("employmentExternalId"),
+        return new AssignmentRow(cells.text("source"), cells.text("externalId"), cells.text(
+                "periodOfServiceExternalId"),
                 cells.text("orgUnitExternalId"), cells.text("jobTitle"), cells.text("occupation"),
                 cells.text("assignmentKind"), cells.bool("head"), cells.bool("primary"),
                 cells.decimal("allocationPercent"), cells.integer("displayOrder"), cells.attributes(),
-                cells.text("validFrom"), cells.text("validTo"), cells.text("employmentId"), cells.text("orgUnitId"),
-                cells.text("id"), cells.text("workLocation"), cells.text("costCenter"), cells.nulls());
+                cells.text("validFrom"), cells.text("validTo"), cells.text("periodOfServiceId"), cells.text(
+                "orgUnitId"), cells.text("id"), cells.text("workLocation"), cells.text("costCenter"), cells.nulls());
     }
 
     // A row matches a stored record by the ID of any system, so the row of a second system finds it too.

@@ -30,12 +30,13 @@ class NumberTextIT {
 
     // Every read with first or max, and every write with version. The check comes before the endpoint reads an ID.
     private static final List<String> LISTS = List.of("/assignments", "/change-log", "/change-orders/x/changes",
-            "/change-orders", "/effective-changes", "/employments", "/export/org-units", "/hierarchies",
+            "/change-orders", "/effective-changes", "/periods-of-service", "/export/org-units", "/hierarchies",
             "/org-units/x/children", "/org-units/x/members", "/org-units/x/role-holders", "/org-units/x/subtree",
             "/org-units", "/people/x/reports", "/people/x/unit-roles", "/people", "/qualifications", "/ref-items",
             "/unit-roles", "/users/x/reports", "/users/x/unit-roles");
     private static final List<String> WRITES = List.of("/assignments/x/end", "/assignments/x",
-            "/attribute-definitions/x", "/change-orders/x", "/employments/x/end", "/employments/x", "/external-ids",
+            "/attribute-definitions/x", "/change-orders/x", "/periods-of-service/x/end", "/periods-of-service/x",
+            "/external-ids",
             "/hierarchies/x", "/org-units/x/end", "/org-units/x/organization", "/org-units/x", "/people/x/data",
             "/people/x", "/qualifications/x", "/ref-items/x", "/ref-kinds/x", "/reporting-lines/x", "/unit-roles/x");
 
@@ -46,10 +47,11 @@ class NumberTextIT {
                {"externalId": "W", "primaryLanguage": "ja", "names": {"ja": {"name": "病棟"}},
                 "parentExternalId": "H", "validFrom": "2020-04-01"}],
              "people": [{"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}],
-             "employments": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
+             "periodsOfService": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
                               "workPercent": 80}],
              "assignments": [
-               {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "W", "validFrom": "2020-04-01",
+               {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "W", "validFrom":
+               "2020-04-01",
                 "allocationPercent": 50}]}
             """;
 
@@ -69,21 +71,21 @@ class NumberTextIT {
         return failure.toString();
     }
 
-    private static String employment(TestRealm realm) throws Exception {
+    private static String periodOfService(TestRealm realm) throws Exception {
         Api api = realm.api;
         String ward = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"病棟\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         HttpResponse<String> staff = api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2020-04-01\", \"staffNumber\": \"N-1\"}");
         assertEquals(201, staff.statusCode(), staff.body());
-        return Api.json(staff).get("employment").get("id").asText();
+        return Api.json(staff).get("periodOfService").get("id").asText();
     }
 
     @Test
     void aValueThatIsNoWholeNumberFails() throws Exception {
         TestRealm realm = TestRealm.withEmployer("number-type");
         Api api = realm.api;
-        String employment = "/employments/" + employment(realm);
+        String periodOfService = "/periods-of-service/" + periodOfService(realm);
         ObjectNode before = RealmExportIT.export(api);
 
         // JAX-RS answered 404, and a DELETE got version.required.
@@ -98,10 +100,10 @@ class NumberTextIT {
             assertEquals("400 invalid.type after integer", failure(api.get("/change-log?after=" + after)), after);
         }
         for (String version : List.of("abc", "2e0", "%EF%BC%92", "%2B2", "%202%20", "", "1.0")) {
-            assertEquals("400 invalid.type version integer", failure(api.delete(employment + "?version=" + version)),
-                    version);
+            assertEquals("400 invalid.type version integer", failure(api.delete(periodOfService + "?version="
+                    + version)), version);
         }
-        assertEquals("400 invalid.type version integer", failure(api.delete(employment + "?version")));
+        assertEquals("400 invalid.type version integer", failure(api.delete(periodOfService + "?version")));
         for (String list : LISTS) {
             assertEquals("400 invalid.type max integer", failure(api.get(list + "?max=abc")), list);
         }
@@ -115,7 +117,7 @@ class NumberTextIT {
     void aNumberOutsideTheLimitsOfTheDocumentFails() throws Exception {
         TestRealm realm = TestRealm.withEmployer("number-range");
         Api api = realm.api;
-        String employment = "/employments/" + employment(realm);
+        String periodOfService = "/periods-of-service/" + periodOfService(realm);
         ObjectNode before = RealmExportIT.export(api);
 
         // A page read 5000 as 1000, -1 as 0, and a first of -1 as 0. The change log took -1. JAX-RS answered 404 to
@@ -132,7 +134,7 @@ class NumberTextIT {
         }
         for (String version : List.of("9223372036854775808", "-9223372036854775809", "99999999999999999999")) {
             assertEquals("400 invalid.out_of_range version" + VERSION,
-                    failure(api.delete(employment + "?version=" + version)), version);
+                    failure(api.delete(periodOfService + "?version=" + version)), version);
         }
         for (String list : LISTS) {
             assertEquals("400 invalid.out_of_range max" + PAGE, failure(api.get(list + "?max=1001")), list);
@@ -147,7 +149,7 @@ class NumberTextIT {
     void aNumberAtEachLimitWorks() throws Exception {
         TestRealm realm = TestRealm.withEmployer("number-limits");
         Api api = realm.api;
-        employment(realm);
+        periodOfService(realm);
         String hierarchy = "/hierarchies/" + Api.json(api.post("/hierarchies", "{\"code\": \"project\", "
                 + "\"name\": \"プロジェクト\"}")).get("id").asText();
         int people = Api.json(api.get("/people")).size();
@@ -233,10 +235,10 @@ class NumberTextIT {
         }
         for (String cell : decimals) {
             failures.add(rowFailure(csv(api, "org-units", "外部ID,attributes.beds", "W,\"" + cell + "\"")));
-            failures.add(rowFailure(csv(api, "employments", "外部ID,勤務割合", "E1,\"" + cell + "\"")));
+            failures.add(rowFailure(csv(api, "periods-of-service", "外部ID,勤務割合", "E1,\"" + cell + "\"")));
             failures.add(rowFailure(csv(api, "assignments", "外部ID,配分割合", "A1,\"" + cell + "\"")));
             expected.add("400 line 2 orgUnits[0] csv.bad_number attributes.beds " + cell);
-            expected.add("400 line 2 employments[0] csv.bad_number workPercent " + cell);
+            expected.add("400 line 2 periodsOfService[0] csv.bad_number workPercent " + cell);
             expected.add("400 line 2 assignments[0] csv.bad_number allocationPercent " + cell);
         }
         assertEquals(expected, failures);
@@ -253,7 +255,7 @@ class NumberTextIT {
         assertEquals(Integer.MIN_VALUE, Api.json(api.get(unit)).get("displayOrder").asInt());
         assertEquals(50, Api.json(api.get(unit)).get("attributes").get("beds").asInt());
         assertEquals("200", rowFailure(csv(api, "org-units", "外部ID,表示順", "W,2147483647")));
-        assertEquals("200", rowFailure(csv(api, "employments", "外部ID,勤務割合", "E1,0.01")));
+        assertEquals("200", rowFailure(csv(api, "periods-of-service", "外部ID,勤務割合", "E1,0.01")));
         assertEquals("200", rowFailure(csv(api, "assignments", "外部ID,配分割合", "A1,1E+2")));
     }
 }

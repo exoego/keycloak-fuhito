@@ -31,11 +31,11 @@ import net.exoego.keycloak.fuhito.store.AssignmentStore;
 public final class EndedOnStartChanges {
 
     // The last row of an assignment, as the lists of the other assignments see it.
-    private record Ending(String employmentId, LocalDate to, boolean primary) {
+    private record Ending(String periodOfServiceId, LocalDate to, boolean primary) {
 
         static Ending of(List<Assignment> rows) {
             Assignment last = rows.stream().max(Comparator.comparing(row -> row.period().from())).orElseThrow();
-            return new Ending(last.employmentId(), last.period().to(), last.primary());
+            return new Ending(last.periodOfServiceId(), last.period().to(), last.primary());
         }
 
         boolean endsOnStartOf(Assignment first) {
@@ -108,14 +108,14 @@ public final class EndedOnStartChanges {
         if (changed.isEmpty()) {
             return Map.of();
         }
-        Map<String, String> employmentOf = new LinkedHashMap<>();
-        changed.forEach((id, was) -> employmentOf.put(id,
-                was.or(() -> Optional.ofNullable(after.get(id))).orElseThrow().employmentId()));
-        Map<String, List<Assignment>> firsts = store.firstRowsOfPeople(new LinkedHashSet<>(employmentOf.values()));
+        Map<String, String> periodOfServiceOf = new LinkedHashMap<>();
+        changed.forEach((id, was) -> periodOfServiceOf.put(id,
+                was.or(() -> Optional.ofNullable(after.get(id))).orElseThrow().periodOfServiceId()));
+        Map<String, List<Assignment>> firsts = store.firstRowsOfPeople(new LinkedHashSet<>(periodOfServiceOf.values()));
         Map<String, String> causes = new LinkedHashMap<>();
         changed.forEach((id, was) -> {
             Optional<Ending> now = Optional.ofNullable(after.get(id));
-            for (Assignment first : firsts.getOrDefault(employmentOf.get(id), List.of())) {
+            for (Assignment first : firsts.getOrDefault(periodOfServiceOf.get(id), List.of())) {
                 String other = first.assignmentId();
                 if (!other.equals(id) && !created.contains(other)
                         && was.filter(ending -> ending.endsOnStartOf(first)).isPresent()

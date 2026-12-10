@@ -19,7 +19,8 @@ public class JpaResourceRemoval implements ResourceRemoval {
             Kind.ORG_UNIT, Map.of(
                     "children", "select distinct x.realmId from OrgUnitLinkEntity x where x.parentId = :id",
                     "assignments", "select distinct x.realmId from AssignmentEntity x where x.orgUnitId = :id",
-                    "employments", "select distinct x.realmId from EmploymentEntity x where x.employerId = :id",
+                    "periods-of-service",
+                    "select distinct x.realmId from PeriodOfServiceEntity x where x.employerId = :id",
                     "unitRoles", "select distinct x.realmId from UnitRoleEntity x where x.orgUnitId = :id",
                     "successions", """
                             select distinct x.realmId from OrgUnitSuccessionEntity x
@@ -27,16 +28,17 @@ public class JpaResourceRemoval implements ResourceRemoval {
                     "organization", """
                             select distinct x.realmId from OrgUnitEntity x where x.id = :id
                             and x.keycloakOrganizationId is not null"""),
-            Kind.EMPLOYMENT, Map.of(
-                    "assignments", "select distinct x.realmId from AssignmentEntity x where x.employmentId = :id",
-                    "unitRoles", "select distinct x.realmId from UnitRoleEntity x where x.employmentId = :id",
+            Kind.PERIOD_OF_SERVICE, Map.of(
+                    "assignments", "select distinct x.realmId from AssignmentEntity x where x.periodOfServiceId = :id",
+                    "unitRoles", "select distinct x.realmId from UnitRoleEntity x where x.periodOfServiceId = :id",
                     CONTINUATION, """
-                            select distinct x.realmId from EmploymentEntity x where x.continuesEmploymentId = :id"""),
+                            select distinct x.realmId from PeriodOfServiceEntity x where x.continuesPeriodOfServiceId =
+                            :id"""),
             Kind.ASSIGNMENT, Map.of(
                     "reportingLines", """
                             select distinct x.realmId from ReportingLineEntity x where x.assignmentId = :id"""));
 
-    private static final String OF_EMPLOYMENT = Rows.ofRecord("x.realmId", "EmploymentEntity", "id", "id");
+    private static final String OF_PERIOD_OF_SERVICE = Rows.ofRecord("x.realmId", "PeriodOfServiceEntity", "id", "id");
 
     // For each kind, the rows that go with the resource, in an order that the foreign keys allow.
     private static final Map<Kind, List<String>> REMOVALS = Map.of(
@@ -51,12 +53,12 @@ public class JpaResourceRemoval implements ResourceRemoval {
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ORG_UNIT'
                     and x.resourceId = :id""",
                     "delete from OrgUnitEntity x where x.id = :id and " + Rows.ofUnit("x.realmId", "id")),
-            Kind.EMPLOYMENT, List.of(
-                    "delete from EmploymentTermsEntity x where x.employmentId = :id and " + OF_EMPLOYMENT,
+            Kind.PERIOD_OF_SERVICE, List.of(
+                    "delete from EmploymentTermsEntity x where x.periodOfServiceId = :id and " + OF_PERIOD_OF_SERVICE,
                     """
-                    delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'EMPLOYMENT'
+                    delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERIOD_OF_SERVICE'
                     and x.resourceId = :id""",
-                    "delete from EmploymentEntity x where x.id = :id and " + OF_EMPLOYMENT),
+                    "delete from PeriodOfServiceEntity x where x.id = :id and " + OF_PERIOD_OF_SERVICE),
             Kind.ASSIGNMENT, List.of(
                     """
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ASSIGNMENT'
@@ -69,7 +71,7 @@ public class JpaResourceRemoval implements ResourceRemoval {
     // The realms of the resource, found by the ID alone.
     private static final Map<Kind, String> EXISTS = Map.of(
             Kind.ORG_UNIT, "select x.realmId from OrgUnitEntity x where x.id = :id",
-            Kind.EMPLOYMENT, "select x.realmId from EmploymentEntity x where x.id = :id",
+            Kind.PERIOD_OF_SERVICE, "select x.realmId from PeriodOfServiceEntity x where x.id = :id",
             Kind.ASSIGNMENT, "select distinct x.realmId from AssignmentEntity x where x.assignmentId = :id");
 
     private final EntityManager em;

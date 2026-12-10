@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * A read of an assignment lists the assignments of the same person, in any employment, that end on its start with
- * the same primary flag.
+ * A read of an assignment lists the assignments of the same person, in any period of service, that end on its start
+ * with the same primary flag.
  */
 class EndedOnStartIT {
 
@@ -46,19 +46,20 @@ class EndedOnStartIT {
         return Api.json(response).get("id").asText();
     }
 
-    private static String employment(Api api, String userId, String employerId) throws Exception {
+    private static String periodOfService(Api api, String userId, String employerId) throws Exception {
         String employer = employerId == null ? "" : ", \"employerId\": \"" + employerId + "\"";
-        return id(api.post("/employments", "{\"userId\": \"" + userId + "\", \"validFrom\": \"2020-04-01\""
+        return id(api.post("/periods-of-service", "{\"userId\": \"" + userId + "\", \"validFrom\": \"2020-04-01\""
                 + employer + "}"));
     }
 
-    private static String assignment(Api api, String employmentId, String orgUnitId, String from, String to,
+    private static String assignment(Api api, String periodOfServiceId, String orgUnitId, String from, String to,
             boolean primary) throws Exception {
-        return id(api.post("/assignments", body(employmentId, orgUnitId, from, to, primary)));
+        return id(api.post("/assignments", body(periodOfServiceId, orgUnitId, from, to, primary)));
     }
 
-    private static String body(String employmentId, String orgUnitId, String from, String to, boolean primary) {
-        return "{\"employmentId\": \"" + employmentId + "\", \"orgUnitId\": \"" + orgUnitId + "\", \"validFrom\": \""
+    private static String body(String periodOfServiceId, String orgUnitId, String from, String to, boolean primary) {
+        return "{\"periodOfServiceId\": \"" + periodOfServiceId + "\", \"orgUnitId\": \"" + orgUnitId
+                + "\", \"validFrom\": \""
                 + from + "\"" + (to == null ? "" : ", \"validTo\": \"" + to + "\"") + ", \"primary\": " + primary
                 + "}";
     }
@@ -94,8 +95,8 @@ class EndedOnStartIT {
     @Test
     void aMoveGivesTheNewAssignmentTheOldOneInEveryRead() throws Exception {
         String user = realm.user("moved");
-        String employment = employment(api, user, null);
-        String old = assignment(api, employment, ward, "2020-04-01", null, true);
+        String periodOfService = periodOfService(api, user, null);
+        String old = assignment(api, periodOfService, ward, "2020-04-01", null, true);
 
         HttpResponse<String> move = api.postWithVersion("/assignments/" + old + "/move", "{\"orgUnitId\": \""
                 + clinic + "\", \"validFrom\": \"2026-04-01\"}");
@@ -132,9 +133,9 @@ class EndedOnStartIT {
     // Assignment A holds until September, and C starts then. A move of A in June adds A2, which ends when C starts.
     @Test
     void aMoveBeforeALaterAssignmentGivesThatOneTheNewAssignment() throws Exception {
-        String employment = employment(api, realm.user("later-first"), null);
-        String a = assignment(api, employment, ward, "2026-04-01", "2027-09-01", true);
-        String c = assignment(api, employment, lab, "2027-09-01", null, true);
+        String periodOfService = periodOfService(api, realm.user("later-first"), null);
+        String a = assignment(api, periodOfService, ward, "2026-04-01", "2027-09-01", true);
+        String c = assignment(api, periodOfService, lab, "2027-09-01", null, true);
         assertEquals(List.of(a), ended(api, c));
 
         HttpResponse<String> move = api.postWithVersion("/assignments/" + a + "/move", "{\"orgUnitId\": \""
@@ -146,7 +147,7 @@ class EndedOnStartIT {
         assertEquals(List.of(a2), ended(api, c));
         assertEquals(List.of(a), ended(api, a2));
         assertEquals(List.of(), ended(api, a));
-        // Two primary assignments of one employment never share a date, also when an end moves later.
+        // Two primary assignments of one period of service never share a date, also when an end moves later.
         for (String id : List.of(a2, a)) {
             HttpResponse<String> later = api.putWithVersion("/assignments/" + id + "/end",
                     "{\"validTo\": \"2027-12-01\"}");
@@ -161,14 +162,14 @@ class EndedOnStartIT {
 
     @Test
     void everyAssignmentThatEndsOnTheStartWithTheSameFlagCounts() throws Exception {
-        String employment = employment(api, realm.user("two-posts"), null);
-        String primary = assignment(api, employment, ward, "2020-04-01", "2026-04-01", true);
-        String lab2020 = assignment(api, employment, lab, "2020-04-01", "2026-04-01", false);
-        String clinic2020 = assignment(api, employment, clinic, "2020-04-01", "2026-04-01", false);
+        String periodOfService = periodOfService(api, realm.user("two-posts"), null);
+        String primary = assignment(api, periodOfService, ward, "2020-04-01", "2026-04-01", true);
+        String lab2020 = assignment(api, periodOfService, lab, "2020-04-01", "2026-04-01", false);
+        String clinic2020 = assignment(api, periodOfService, clinic, "2020-04-01", "2026-04-01", false);
 
-        String nextPrimary = assignment(api, employment, clinic, "2026-04-01", null, true);
-        String nextPost = assignment(api, employment, ward, "2026-04-01", null, false);
-        String afterGap = assignment(api, employment, lab, "2026-05-01", null, false);
+        String nextPrimary = assignment(api, periodOfService, clinic, "2026-04-01", null, true);
+        String nextPost = assignment(api, periodOfService, ward, "2026-04-01", null, false);
+        String afterGap = assignment(api, periodOfService, lab, "2026-05-01", null, false);
 
         assertEquals(List.of(primary), ended(api, nextPrimary));
         assertEquals(sorted(lab2020, clinic2020), ended(api, nextPost));
@@ -176,11 +177,11 @@ class EndedOnStartIT {
     }
 
     @Test
-    void anAssignmentOfAnotherEmploymentOfThePersonCountsAndOneOfAnotherPersonDoesNot() throws Exception {
+    void anAssignmentOfAnotherPeriodOfServiceOfThePersonCountsAndOneOfAnotherPersonDoesNot() throws Exception {
         String user = realm.user("two-contracts");
-        String first = employment(api, user, null);
-        String second = employment(api, user, null);
-        String other = employment(api, realm.user("someone-else"), null);
+        String first = periodOfService(api, user, null);
+        String second = periodOfService(api, user, null);
+        String other = periodOfService(api, realm.user("someone-else"), null);
         String ofFirst = assignment(api, first, ward, "2020-04-01", "2026-04-01", false);
         assignment(api, other, ward, "2020-04-01", "2026-04-01", false);
 
@@ -198,26 +199,26 @@ class EndedOnStartIT {
             String y = group.legalEntity("株式会社Yサービス");
             String z = group.legalEntity("株式会社Zケア");
             String unit = unit(groupApi, "病棟");
-            String sato = employment(groupApi, group.user("sato"), x);
+            String sato = periodOfService(groupApi, group.user("sato"), x);
             String ofSato = assignment(groupApi, sato, unit, "2020-04-01", null, true);
             String suzukiUser = group.user("suzuki");
-            String suzuki = employment(groupApi, suzukiUser, x);
+            String suzuki = periodOfService(groupApi, suzukiUser, x);
             String ofSuzuki = assignment(groupApi, suzuki, unit, "2020-04-01", null, true);
 
-            HttpResponse<String> transfer = groupApi.postWithVersion("/employments/" + sato + "/transfer",
+            HttpResponse<String> transfer = groupApi.postWithVersion("/periods-of-service/" + sato + "/transfer",
                     "{\"employerId\": \"" + y + "\", \"validFrom\": \"2026-04-01\"}");
             assertEquals(201, transfer.statusCode(), transfer.body());
             JsonNode copy = Api.json(transfer).get("assignments").get(0);
             assertEquals(List.of(ofSato), ended(copy));
             assertEquals(List.of(ofSato), ended(groupApi, copy.get("id").asText()));
 
-            HttpResponse<String> merger = groupApi.post("/employments/transfers", "{\"fromEmployerId\": \"" + x
+            HttpResponse<String> merger = groupApi.post("/periods-of-service/transfers", "{\"fromEmployerId\": \"" + x
                     + "\", \"toEmployerId\": \"" + z + "\", \"validFrom\": \"2027-04-01\"}");
             assertEquals(201, merger.statusCode(), merger.body());
-            String started = Api.json(merger).get("employments").get(0).get("startedEmploymentId").asText();
+            String started = Api.json(merger).get("periodsOfService").get(0).get("startedPeriodOfServiceId").asText();
             List<String> copies = new ArrayList<>();
             for (JsonNode read : Api.json(groupApi.get("/users/" + suzukiUser + "/history")).get("assignments")) {
-                if (read.get("employmentId").asText().equals(started)) {
+                if (read.get("periodOfServiceId").asText().equals(started)) {
                     copies.add(read.get("id").asText());
                     assertEquals(List.of(ofSuzuki), ended(read));
                 }
@@ -232,9 +233,9 @@ class EndedOnStartIT {
     @Test
     void aReadIsTheBodyOfACreateAndAnotherListFails() throws Exception {
         String user = realm.user("read-as-body");
-        String employment = employment(api, user, null);
-        String old = assignment(api, employment, ward, "2020-04-01", "2026-04-01", false);
-        String next = assignment(api, employment, clinic, "2026-04-01", null, false);
+        String periodOfService = periodOfService(api, user, null);
+        String old = assignment(api, periodOfService, ward, "2020-04-01", "2026-04-01", false);
+        String next = assignment(api, periodOfService, clinic, "2026-04-01", null, false);
         ObjectNode read = (ObjectNode) Api.json(api.get("/assignments/" + next));
         assertEquals(204, api.deleteWithVersion("/assignments/" + next).statusCode());
 
@@ -261,7 +262,7 @@ class EndedOnStartIT {
                     Api.json(failed).get("error").asText(), Api.json(failed).get("params").get("field").asText()));
         }
         // A new assignment that starts after a gap has none, so a list fails there too.
-        ObjectNode gap = (ObjectNode) JSON.readTree(body(employment, clinic, "2026-05-01", null, false));
+        ObjectNode gap = (ObjectNode) JSON.readTree(body(periodOfService, clinic, "2026-05-01", null, false));
         gap.set("endedOnStart", JSON.readTree(ofRead));
         HttpResponse<String> afterGap = api.post("/assignments", gap.toString());
         assertEquals(400, afterGap.statusCode(), afterGap.body());
@@ -271,10 +272,10 @@ class EndedOnStartIT {
 
     @Test
     void anImportRowCannotNameTheAssignmentThatItContinues() throws Exception {
-        String employment = employment(api, realm.user("import-row"), null);
+        String periodOfService = periodOfService(api, realm.user("import-row"), null);
         for (String field : List.of("continuesAssignmentId", "continuesAssignmentExternalId")) {
             HttpResponse<String> imported = api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"source\": "
-                    + "\"sheet\", \"assignments\": [{\"externalId\": \"A\", \"employmentId\": \"" + employment
+                    + "\"sheet\", \"assignments\": [{\"externalId\": \"A\", \"periodOfServiceId\": \"" + periodOfService
                     + "\", \"orgUnitId\": \"" + ward + "\", \"" + field + "\": \"x\"}]}");
             assertEquals(400, imported.statusCode(), imported.body());
             assertEquals("invalid.unknown_key", Api.json(imported).get("error").asText(), imported.body());

@@ -10,7 +10,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 
 /**
- * A role of an employment over an org unit, for a period.
+ * A role of a period of service over an org unit, for a period.
  */
 @Entity
 @Table(name = "FUHITO_UNIT_ROLE")
@@ -23,8 +23,8 @@ public class UnitRoleEntity implements VersionedRow {
     @Column(name = "REALM_ID", nullable = false, length = 36)
     String realmId;
 
-    @Column(name = "EMPLOYMENT_ID", nullable = false, length = 36)
-    String employmentId;
+    @Column(name = "PERIOD_OF_SERVICE_ID", nullable = false, length = 36)
+    String periodOfServiceId;
 
     @Column(name = "ORG_UNIT_ID", nullable = false, length = 36)
     String orgUnitId;

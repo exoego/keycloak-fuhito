@@ -33,7 +33,7 @@ class RealmExportPlanIT {
     private static final List<String[]> LISTS = List.of(new String[] {"ref_kind", "ref-kind"},
             new String[] {"ref_item", "item"}, new String[] {"attribute_definition", "definition"},
             new String[] {"hierarchy", "hierarchy"}, new String[] {"org_unit", "unit"},
-            new String[] {"person", "person"}, new String[] {"employment", "employment"},
+            new String[] {"person", "person"}, new String[] {"period_of_service", "employment"},
             new String[] {"assignment_version", "assignment"}, new String[] {"reporting_line", "line"},
             new String[] {"unit_role", "unit-role"}, new String[] {"qualification", "qualification"},
             new String[] {"external_id", "xid"}, new String[] {"change_order", "order"});
@@ -119,7 +119,8 @@ class RealmExportPlanIT {
                 insert into fuhito_reporting_line (id, realm_id, assignment_id, kind, valid_from, manager_person_id)
                 select '%1$s-line-' || i, '%1$s-realm', '%1$s-assignment-' || i, 'DOTTED', '2026-04-01',
                 '%1$s-person-' || (i / 10 + 1) from generate_series(1, %2$d) i""", """
-                insert into fuhito_unit_role (id, realm_id, employment_id, org_unit_id, role_id, includes_descendants,
+                insert into fuhito_unit_role (id, realm_id, period_of_service_id, org_unit_id, role_id,
+                includes_descendants,
                 valid_from) select '%1$s-unit-role-' || i, '%1$s-realm', '%1$s-employment-' || i, '%1$s-unit-' || i,
                 '%1$s-role', false, '2026-04-01' from generate_series(1, %2$d) i""", """
                 insert into fuhito_external_id (id, realm_id, resource_kind, resource_id, source, external_id)

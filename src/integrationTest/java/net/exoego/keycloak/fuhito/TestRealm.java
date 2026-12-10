@@ -178,7 +178,7 @@ final class TestRealm {
     }
 
     /**
-     * Creates a realm that has one legal entity. Such a realm can store employments, and a request need not
+     * Creates a realm that has one legal entity. Such a realm can store periods of service, and a request need not
      * name the employer.
      */
     static TestRealm withEmployer(String prefix) {

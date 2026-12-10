@@ -19,7 +19,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -50,7 +50,7 @@ public class CsvExportService {
     private static final int ROWS_AT_A_TIME = 1000;
     /** The lists, as the paths of the CSV export name them. */
     public static final List<String> LISTS = List.of("ref-kinds", "attribute-definitions", "ref-items",
-            "hierarchies", "org-units", "org-unit-parents", "people", "employments", "assignments",
+            "hierarchies", "org-units", "org-unit-parents", "people", "periods-of-service", "assignments",
             "reporting-lines", "unit-roles", "qualifications", "external-ids", "change-orders");
     private static final Set<String> UNDATED = Set.of("ref-kinds", "attribute-definitions", "hierarchies", "people",
             "external-ids", "change-orders");
@@ -59,7 +59,7 @@ public class CsvExportService {
     private final Supplier<List<RealmKindService.View>> kinds;
     private final OrgUnitService orgUnits;
     private final PersonService people;
-    private final EmploymentService employments;
+    private final EmploymentService periodsOfService;
     private final AssignmentService assignments;
     private final Today today;
     private final HierarchyService hierarchies;
@@ -79,7 +79,7 @@ public class CsvExportService {
      * @param kinds the kinds of reference items, the fixed ones and the ones of the realm
      * @param orgUnits the operations on org units of the realm
      * @param people the operations on people of the realm
-     * @param employments the operations on employments of the realm
+     * @param periodsOfService the operations on periods of service of the realm
      * @param assignments the operations on assignments of the realm
      * @param today what today is for the realm
      * @param hierarchies the operations on the hierarchies of the realm
@@ -94,7 +94,7 @@ public class CsvExportService {
      */
     public CsvExportService(RefItemService refItems, Supplier<List<RealmKindService.View>> kinds,
             OrgUnitService orgUnits,
-            PersonService people, EmploymentService employments, AssignmentService assignments, Today today,
+            PersonService people, EmploymentService periodsOfService, AssignmentService assignments, Today today,
             HierarchyService hierarchies, OrganizationDirectory organizations, ReportingLineService reportingLines,
             UnitRoleService unitRoles, QualificationService qualifications, ExternalIdService externalIds,
             ChangeOrderService changeOrders,
@@ -110,7 +110,7 @@ public class CsvExportService {
         this.kinds = kinds;
         this.orgUnits = orgUnits;
         this.people = people;
-        this.employments = employments;
+        this.periodsOfService = periodsOfService;
         this.assignments = assignments;
         this.today = today;
         this.definitions = definitions;
@@ -160,7 +160,7 @@ public class CsvExportService {
             case "ref-items" -> csv -> refItems(csv, asOf, japanese);
             case "org-units" -> csv -> orgUnits(csv, asOf, japanese);
             case "people" -> csv -> people(csv, japanese);
-            case "employments" -> csv -> employments(csv, asOf, japanese);
+            case "periods-of-service" -> csv -> periodsOfService(csv, asOf, japanese);
             case "assignments" -> csv -> assignments(csv, asOf, japanese);
             case "reporting-lines" -> csv -> reportingLines(csv, asOf, japanese);
             case "unit-roles" -> csv -> unitRoles(csv, asOf, japanese);
@@ -335,9 +335,9 @@ public class CsvExportService {
         });
     }
 
-    // The employments that hold on the date, with the terms of that date. The person and the employer are named by
-    // ID, as many have no external ID of the source of the row. An external employer is named by its code.
-    private void employments(Consumer<String> csv, String asOf, boolean japanese) {
+    // The periods of service that hold on the date, with the terms of that date. The person and the employer are named
+    // by ID, as many have no external ID of the source of the row. An external employer is named by its code.
+    private void periodsOfService(Consumer<String> csv, String asOf, boolean japanese) {
         LocalDate date = asOf == null ? today.ofRealm() : Checks.date("asOf", asOf);
         List<String> attributes = definitions.apply(AttributeDefinition.Target.EMPLOYMENT_TERMS).stream()
                 .map(AttributeDefinition::name)
@@ -345,7 +345,7 @@ public class CsvExportService {
         List<String> header = new ArrayList<>();
         for (String field : List.of("id", "externalId", "source", "personId", "staffNumber", "employerId",
                 "externalEmployer", "employmentType", "grade", "status", "leaveReason", "workPercent",
-                "contractEndDate", "validFrom", "validTo", "endReason", "continuesEmploymentId")) {
+                "contractEndDate", "validFrom", "validTo", "endReason", "continuesPeriodOfServiceId")) {
             header.add(column(field, japanese));
         }
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
@@ -353,28 +353,29 @@ public class CsvExportService {
         line(csv, header);
         String after = null;
         while (true) {
-            List<EmploymentView> page = employments.list(new EmploymentService.Search(null, null, date.toString()),
-                    Page.of(0, ROWS_AT_A_TIME), after);
-            ExternalIdLists ids = externalIds.lists(ExternalId.Kind.EMPLOYMENT,
-                    page.stream().map(view -> view.employment().id()).toList());
-            for (EmploymentView view : page) {
-                Employment employment = view.employment();
-                Optional<EmploymentView.TermsView> terms = view.terms().stream()
+            List<PeriodOfServiceView> page = periodsOfService.list(new EmploymentService.Search(null, null, date
+                    .toString()), Page.of(0, ROWS_AT_A_TIME), after);
+            ExternalIdLists ids = externalIds.lists(ExternalId.Kind.PERIOD_OF_SERVICE,
+                    page.stream().map(view -> view.periodOfService().id()).toList());
+            for (PeriodOfServiceView view : page) {
+                PeriodOfService periodOfService = view.periodOfService();
+                Optional<PeriodOfServiceView.TermsView> terms = view.terms().stream()
                         .filter(t -> t.terms().period().contains(date))
                         .findFirst();
-                List<String> cells = new ArrayList<>(List.of(employment.id(),
-                        text(ids.externalIdOf(employment.id(), employment.source())), text(employment.source()), employment.personId(), text(employment.staffNumber()),
-                        text(employment.employer().legalEntityId()), text(view.externalEmployer())));
-                cells.add(text(terms.map(EmploymentView.TermsView::employmentType).orElse(null)));
-                cells.add(text(terms.map(EmploymentView.TermsView::grade).orElse(null)));
+                List<String> cells = new ArrayList<>(List.of(periodOfService.id(),
+                        text(ids.externalIdOf(periodOfService.id(), periodOfService.source())), text(periodOfService
+                        .source()), periodOfService.personId(), text(periodOfService.staffNumber()),
+                        text(periodOfService.employer().legalEntityId()), text(view.externalEmployer())));
+                cells.add(text(terms.map(PeriodOfServiceView.TermsView::employmentType).orElse(null)));
+                cells.add(text(terms.map(PeriodOfServiceView.TermsView::grade).orElse(null)));
                 cells.add(text(terms.map(t -> t.terms().status().name()).orElse(null)));
-                cells.add(text(terms.map(EmploymentView.TermsView::leaveReason).orElse(null)));
+                cells.add(text(terms.map(PeriodOfServiceView.TermsView::leaveReason).orElse(null)));
                 cells.add(number(terms.map(t -> t.terms().workPercent()).orElse(null)));
                 cells.add(text(terms.map(t -> t.terms().contractEndDate()).orElse(null)));
-                cells.add(employment.period().from().toString());
-                cells.add(text(employment.period().to()));
+                cells.add(periodOfService.period().from().toString());
+                cells.add(text(periodOfService.period().to()));
                 cells.add(text(view.endReason()));
-                cells.add(text(employment.continuesEmploymentId()));
+                cells.add(text(periodOfService.continuesPeriodOfServiceId()));
                 attributes.forEach(attribute -> cells.add(text(terms.map(t -> t.terms().attributes())
                         .map(values -> values.get(attribute)).orElse(null))));
                 line(csv, cells);
@@ -383,7 +384,7 @@ public class CsvExportService {
             if (page.size() < ROWS_AT_A_TIME) {
                 return;
             }
-            after = Cursor.encode(Cursor.EMPLOYMENTS, page.getLast().employment().id());
+            after = Cursor.encode(Cursor.PERIODS_OF_SERVICE, page.getLast().periodOfService().id());
         }
     }
 
@@ -394,7 +395,7 @@ public class CsvExportService {
                 .map(AttributeDefinition::name)
                 .toList();
         List<String> header = new ArrayList<>();
-        for (String field : List.of("id", "externalId", "source", "employmentId", "orgUnitId", "jobTitle",
+        for (String field : List.of("id", "externalId", "source", "periodOfServiceId", "orgUnitId", "jobTitle",
                 "occupation", "assignmentKind", "workLocation", "costCenter", "head", "primary", "allocationPercent",
                 "displayOrder", "validFrom", "validTo")) {
             header.add(column(field, japanese));
@@ -414,7 +415,8 @@ public class CsvExportService {
                         .orElseThrow();
                 Assignment row = current.row();
                 List<String> cells = new ArrayList<>(List.of(view.assignmentId(),
-                        text(ids.externalIdOf(view.assignmentId(), row.source())), text(row.source()), row.employmentId(), row.orgUnitId(), text(current.jobTitle()),
+                        text(ids.externalIdOf(view.assignmentId(), row.source())), text(row.source()), row
+                        .periodOfServiceId(), row.orgUnitId(), text(current.jobTitle()),
                         text(current.occupation()), text(current.kind()), text(current.places().workLocation()),
                         text(current.places().costCenter()), Boolean.toString(row.head()),
                         Boolean.toString(row.primary()), number(row.allocationPercent()),
@@ -539,7 +541,7 @@ public class CsvExportService {
     private void unitRoles(Consumer<String> csv, String asOf, boolean japanese) {
         LocalDate date = asOf == null ? today.ofRealm() : Checks.date("asOf", asOf);
         List<String> header = new ArrayList<>();
-        for (String field : List.of("id", "externalId", "source", "employmentId", "orgUnitId", "role",
+        for (String field : List.of("id", "externalId", "source", "periodOfServiceId", "orgUnitId", "role",
                 "includesDescendants", "validFrom", "validTo")) {
             header.add(column(field, japanese));
         }
@@ -552,7 +554,7 @@ public class CsvExportService {
                     page.stream().map(view -> view.role().id()).toList());
             for (UnitRoleService.View view : page) {
                 UnitRole role = view.role();
-                line(csv, withIds(ids, role.id(), role.employmentId(), role.orgUnitId(), text(view.code()),
+                line(csv, withIds(ids, role.id(), role.periodOfServiceId(), role.orgUnitId(), text(view.code()),
                         Boolean.toString(role.includesDescendants()), role.period().from().toString(),
                         text(role.period().to())));
             }

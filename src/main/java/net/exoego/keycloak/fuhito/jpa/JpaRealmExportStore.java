@@ -21,7 +21,7 @@ import jakarta.persistence.criteria.Selection;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -178,13 +178,13 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Page<Employment> employments() {
-        return pageWithUser(EmploymentEntity.class, "person", JpaEmploymentStore::toDomain);
+    public Page<PeriodOfService> periodsOfService() {
+        return pageWithUser(PeriodOfServiceEntity.class, "person", JpaPeriodOfServiceStore::toDomain);
     }
 
     @Override
-    public List<EmploymentTerms> termsOf(Collection<String> employmentIds) {
-        return new JpaEmploymentStore(em, realmId).termsOf(employmentIds);
+    public List<EmploymentTerms> termsOf(Collection<String> periodOfServiceIds) {
+        return new JpaPeriodOfServiceStore(em, realmId).termsOf(periodOfServiceIds);
     }
 
     // An assignment has one row of its version as long as it has rows. The page takes the index of the export of
@@ -220,7 +220,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<UnitRole> unitRoles() {
-        return page(UnitRoleEntity.class, e -> new UnitRole(e.id, e.employmentId, null, null, e.orgUnitId,
+        return page(UnitRoleEntity.class, e -> new UnitRole(e.id, e.periodOfServiceId, null, null, e.orgUnitId,
                 e.roleId, e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo), e.version));
     }
 
@@ -255,7 +255,7 @@ public class JpaRealmExportStore implements RealmExportStore {
             Map.entry("org-unit-parents", OrgUnitLinkEntity.class),
             Map.entry("org-unit-successions", OrgUnitSuccessionEntity.class),
             Map.entry("people", PersonEntity.class),
-            Map.entry("employments", EmploymentEntity.class),
+            Map.entry("periods-of-service", PeriodOfServiceEntity.class),
             Map.entry("employment-terms", EmploymentTermsEntity.class),
             Map.entry("assignments", AssignmentEntity.class),
             Map.entry("reporting-lines", ReportingLineEntity.class),

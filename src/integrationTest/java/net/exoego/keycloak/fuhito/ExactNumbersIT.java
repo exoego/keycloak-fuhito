@@ -52,10 +52,11 @@ class ExactNumbersIT {
                {"externalId": "W", "primaryLanguage": "ja", "names": {"ja": {"name": "病棟"}},
                 "parentExternalId": "H", "validFrom": "2020-04-01"}],
              "people": [{"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}],
-             "employments": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
+             "periodsOfService": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
                               "workPercent": 80}],
              "assignments": [
-               {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "W", "validFrom": "2020-04-01",
+               {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "W", "validFrom":
+               "2020-04-01",
                 "allocationPercent": 50}]}
             """;
 
@@ -127,7 +128,7 @@ class ExactNumbersIT {
         }
         failures.add(failure(api.post("/org-units", unit.formatted("{\"sizes\": [1, 1e400]}"))));
         failures.add(failure(api.post("/org-units", unit.formatted("{\"beds\": " + UNREADABLE + "}"))));
-        failures.add(failure(api.post("/employments", "{\"personId\": \"" + person + "\", \"validFrom\": "
+        failures.add(failure(api.post("/periods-of-service", "{\"personId\": \"" + person + "\", \"validFrom\": "
                 + "\"2026-05-01\", \"workPercent\": " + UNREADABLE + "}")));
 
         List<String> expected = new ArrayList<>(CHANGED.stream().map(n -> "400 attribute.bad_value beds").toList());
@@ -166,25 +167,26 @@ class ExactNumbersIT {
         String beds = "{\"externalId\": \"W\", \"attributes\": {\"beds\": %s}}";
 
         List<String> failures = new ArrayList<>();
-        failures.add(failure(api.post("/imports", rows("employments", terms.formatted("50.000000000000001")))));
-        failures.add(failure(api.post("/imports", "{\"dryRun\": true, " + rows("employments",
+        failures.add(failure(api.post("/imports", rows("periodsOfService", terms.formatted("50.000000000000001")))));
+        failures.add(failure(api.post("/imports", "{\"dryRun\": true, " + rows("periodsOfService",
                 terms.formatted("50.000000000000001")).substring(1))));
-        failures.add(failure(api.post("/imports", rows("employments", terms.formatted("1e400")))));
+        failures.add(failure(api.post("/imports", rows("periodsOfService", terms.formatted("1e400")))));
         failures.add(failure(api.post("/imports", rows("assignments", allocation.formatted("50.000000000000001")))));
         failures.add(failure(api.post("/imports", rows("assignments", allocation.formatted("1e-400")))));
         for (String number : CHANGED) {
             failures.add(failure(api.post("/imports", rows("orgUnits", beds.formatted(number)))));
         }
         failures.add(failure(api.post("/imports", rows("orgUnits", beds.formatted(UNREADABLE)))));
-        failures.add(failure(api.post("/imports", rows("employments", terms.formatted(UNREADABLE)))));
+        failures.add(failure(api.post("/imports", rows("periodsOfService", terms.formatted(UNREADABLE)))));
 
-        List<String> expected = new ArrayList<>(List.of("400 employments[0] invalid.percent workPercent",
-                "400 employments[0] invalid.percent workPercent", "400 employments[0] invalid.percent workPercent",
+        List<String> expected = new ArrayList<>(List.of("400 periodsOfService[0] invalid.percent workPercent",
+                "400 periodsOfService[0] invalid.percent workPercent",
+                "400 periodsOfService[0] invalid.percent workPercent",
                 "400 assignments[0] invalid.percent allocationPercent",
                 "400 assignments[0] invalid.percent allocationPercent"));
         CHANGED.forEach(n -> expected.add("400 orgUnits[0] attribute.bad_value beds"));
         expected.addAll(List.of("400 invalid.number orgUnits[0].attributes.beds",
-                "400 invalid.number employments[0].workPercent"));
+                "400 invalid.number periodsOfService[0].workPercent"));
         assertEquals(expected, failures);
         assertEquals(before, RealmExportIT.export(api));
 
@@ -195,10 +197,10 @@ class ExactNumbersIT {
             stored.add(number(read(api, unit).at("/attributes/beds")));
         }
         assertEquals(numbers(KEPT), stored);
-        ok(api.post("/imports", rows("employments", terms.formatted("0.01"))));
+        ok(api.post("/imports", rows("periodsOfService", terms.formatted("0.01"))));
         ok(api.post("/imports", rows("assignments", allocation.formatted("1E+2"))));
         assertEquals(List.of("0.01", "1E+2"), List.of(
-                number(from(read(api, "/employments/" + lookup(api, "EMPLOYMENT", "E1")).get("terms"))
+                number(from(read(api, "/periods-of-service/" + lookup(api, "PERIOD_OF_SERVICE", "E1")).get("terms"))
                         .get("workPercent")),
                 number(from(read(api, "/assignments/" + lookup(api, "ASSIGNMENT", "A1")).get("periods"))
                         .get("allocationPercent"))));

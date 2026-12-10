@@ -260,19 +260,20 @@ class CsvImportIT {
         realm.refItem("UNIT_ROLE", "approver", "承認者");
         String ward = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}}, \"validFrom\": \"2020-04-01\"}"))
                 .get("id").asText();
-        String employment = Api.json(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", "
-                + "\"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2020-04-01\"}")).get("employment").get("id")
+        String periodOfService = Api.json(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", "
+                + "\"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2020-04-01\"}")).get("periodOfService").get("id")
                 .asText();
-        String role = Api.json(api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        String role = Api.json(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + ward + "\", \"role\": \"approver\", \"validFrom\": \"2021-04-01\"}")).get("id").asText();
 
         for (String header : List.of("en", "ja")) {
             HttpResponse<String> exported = api.get("/imports/csv/unit-roles?asOf=2026-05-01&header=" + header);
             assertEquals(200, exported.statusCode(), exported.body());
             assertEquals("﻿" + (header.equals("en")
-                    ? "id,externalId,source,employmentId,orgUnitId,role,includesDescendants,validFrom,validTo"
-                    : "ID,外部ID,ソース,雇用のID,組織のID,ロール,下位の組織も含む,開始日,終了日") + "\r\n" + role + ",,,"
-                    + employment + "," + ward + ",approver,false,2021-04-01,\r\n", exported.body());
+                    ? "id,externalId,source,periodOfServiceId,orgUnitId,role,includesDescendants,validFrom,validTo"
+                    : "ID,外部ID,ソース,在籍期間のID,組織のID,ロール,下位の組織も含む,開始日,終了日") + "\r\n" + role + ",,,"
+                    + periodOfService + "," + ward + ",approver,false,2021-04-01,\r\n", exported.body());
             JsonNode counts = load(api, "unit-roles", "effectiveDate=2026-05-01", exported.body())
                     .get("counts").get("unitRoles");
             assertEquals(0, counts.get("created").asInt() + counts.get("changed").asInt(), counts.toString());
@@ -282,12 +283,13 @@ class CsvImportIT {
         // Whether the role covers the units below does not change. The file ends it and adds a new role.
         assertEquals("import.value_fixed", failure(api, "unit-roles", "effectiveDate=2026-06-01",
                 "id,includesDescendants\r\n" + role + ",true\r\n"));
-        load(api, "unit-roles", "effectiveDate=2026-06-01", "id,externalId,employmentId,orgUnitId,role,"
-                + "includesDescendants,validTo\r\n,R-2," + employment + "," + ward + ",approver,true,\r\n" + role
+        load(api, "unit-roles", "effectiveDate=2026-06-01", "id,externalId,periodOfServiceId,orgUnitId,role,"
+                + "includesDescendants,validTo\r\n,R-2," + periodOfService + "," + ward + ",approver,true,\r\n" + role
                 + ",,,,,,2026-06-01\r\n");
         assertTrue(api.get("/imports/csv/unit-roles?asOf=2026-05-31").body().endsWith(",false,2021-04-01,2026-06-01\r\n"));
         String next = api.get("/imports/csv/unit-roles?asOf=2026-06-01").body();
-        assertTrue(next.endsWith(",R-2,import," + employment + "," + ward + ",approver,true,2026-06-01,\r\n"), next);
+        assertTrue(next.endsWith(",R-2,import," + periodOfService + "," + ward + ",approver,true,2026-06-01,\r\n"),
+                next);
         JsonNode again = load(api, "unit-roles", "effectiveDate=2026-06-01", next).get("counts").get("unitRoles");
         assertEquals(0, again.get("created").asInt() + again.get("changed").asInt(), again.toString());
     }
@@ -340,7 +342,7 @@ class CsvImportIT {
         Api api = TestRealm.create("csv-export-dates").api;
         List<String> undated = List.of("ref-kinds", "attribute-definitions", "hierarchies", "people", "external-ids",
                 "change-orders");
-        List<String> dated = List.of("ref-items", "org-units", "org-unit-parents", "employments", "assignments",
+        List<String> dated = List.of("ref-items", "org-units", "org-unit-parents", "periods-of-service", "assignments",
                 "reporting-lines", "unit-roles", "qualifications");
         List<String> expected = new ArrayList<>();
         List<String> got = new ArrayList<>();
@@ -641,7 +643,7 @@ class CsvImportIT {
     }
 
     @Test
-    void anExportOfEmploymentsLoadsAgainWithNoChange() throws Exception {
+    void anExportOfPeriodsOfServiceLoadsAgainWithNoChange() throws Exception {
         TestRealm realm = TestRealm.withEmployer("csv-export-employments");
         Api api = realm.api;
         realm.refItem("GRADE", "g1", "1級");
@@ -650,26 +652,29 @@ class CsvImportIT {
         realm.refItem("END_REASON", "resignation", "退職");
         assertEquals(201, api.post("/attribute-definitions", "{\"target\": \"EMPLOYMENT_TERMS\", \"name\": \"shift\", "
                 + "\"type\": \"STRING\"}").statusCode());
-        // People and employments made through REST have no external ID.
+        // People and periods of service made through REST have no external ID.
         String hanako = Api.json(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田 花子\"}}}")).get("id").asText();
         String taro = Api.json(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Taro\"}}}")).get("id").asText();
-        String employment = Api.json(api.post("/employments", "{\"personId\": \"" + hanako + "\", \"staffNumber\": "
+        String periodOfService = Api.json(api.post("/periods-of-service", "{\"personId\": \"" + hanako
+                + "\", \"staffNumber\": "
                 + "\"N-1\", \"grade\": \"g1\", \"status\": \"ON_LEAVE\", \"leaveReason\": \"parental\", "
                 + "\"workPercent\": 80.5, \"contractEndDate\": \"2027-03-31\", "
                 + "\"attributes\": {\"shift\": \"day, night\"}, \"validFrom\": \"2020-04-01\"}"))
                 .get("id").asText();
-        String ending = Api.json(api.post("/employments", "{\"personId\": \"" + taro + "\", \"externalId\": \"E-1\", "
+        String ending = Api.json(api.post("/periods-of-service", "{\"personId\": \"" + taro
+                + "\", \"externalId\": \"E-1\", "
                 + "\"source\": \"hr\", \"validFrom\": \"2021-04-01\"}")).get("id").asText();
-        assertEquals(200, api.putWithVersion("/employments/" + ending + "/end", "{\"validTo\": \"2027-04-01\", "
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + ending + "/end", "{\"validTo\": \"2027-04-01\", "
                 + "\"endReason\": \"resignation\"}").statusCode());
         // Neither holds on the date of the export.
-        assertEquals(201, api.post("/employments", "{\"personId\": \"" + taro + "\", \"validFrom\": \"2015-04-01\", "
-                + "\"validTo\": \"2020-04-01\"}").statusCode());
-        assertEquals(201, api.post("/employments", "{\"personId\": \"" + hanako + "\", \"validFrom\": \"2027-04-01\"}")
+        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + taro
+                + "\", \"validFrom\": \"2015-04-01\", " + "\"validTo\": \"2020-04-01\"}").statusCode());
+        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + hanako
+                + "\", \"validFrom\": \"2027-04-01\"}")
                 .statusCode());
 
         for (String header : List.of("en", "ja")) {
-            HttpResponse<String> exported = api.get("/imports/csv/employments?asOf=2026-05-01&header=" + header);
+            HttpResponse<String> exported = api.get("/imports/csv/periods-of-service?asOf=2026-05-01&header=" + header);
             assertEquals(200, exported.statusCode(), exported.body());
             assertTrue(exported.body().startsWith("﻿" + (header.equals("en") ? "id,externalId,source,personId,"
                     + "staffNumber,employerId" : "ID,外部ID,ソース,人のID,職員番号,雇用主のID")), exported.body());
@@ -678,22 +683,24 @@ class CsvImportIT {
                     + "\"day, night\""), exported.body());
             assertTrue(exported.body().contains(",ACTIVE,,,,2021-04-01,2027-04-01,resignation,"), exported.body());
 
-            JsonNode counts = load(api, "employments", "effectiveDate=2026-05-01", exported.body()).get("counts")
-                    .get("employments");
+            JsonNode counts = load(api, "periods-of-service", "effectiveDate=2026-05-01", exported.body()).get("counts")
+                    .get("periodsOfService");
             assertEquals(0, counts.get("created").asInt() + counts.get("changed").asInt(), counts.toString());
         }
-        String promoted = api.get("/imports/csv/employments?asOf=2026-05-01").body().replace(",g1,", ",g2,");
-        assertEquals(1, load(api, "employments", "effectiveDate=2026-06-01", promoted).get("counts")
-                .get("employments").get("changed").asInt());
-        JsonNode terms = Api.json(api.get("/employments/" + employment)).get("terms");
+        String promoted = api.get("/imports/csv/periods-of-service?asOf=2026-05-01").body().replace(",g1,", ",g2,");
+        assertEquals(1, load(api, "periods-of-service", "effectiveDate=2026-06-01", promoted).get("counts")
+                .get("periodsOfService").get("changed").asInt());
+        JsonNode terms = Api.json(api.get("/periods-of-service/" + periodOfService)).get("terms");
         assertEquals("g2", terms.get(terms.size() - 1).get("grade").asText());
-        // The file has the start of the employment, not of its terms of the date. So it loads again after a change.
-        String next = api.get("/imports/csv/employments?asOf=2026-06-01").body();
+        // The file has the start of the period of service, not of its terms of the date. So it loads again after a
+        // change.
+        String next = api.get("/imports/csv/periods-of-service?asOf=2026-06-01").body();
         assertTrue(next.contains(",g2,ON_LEAVE,parental,80.5,2027-03-31,2020-04-01,,,,"), next);
-        JsonNode again = load(api, "employments", "effectiveDate=2026-06-01", next).get("counts").get("employments");
+        JsonNode again = load(api, "periods-of-service", "effectiveDate=2026-06-01", next).get("counts").get(
+                "periodsOfService");
         assertEquals(0, again.get("created").asInt() + again.get("changed").asInt(), again.toString());
-        assertEquals("import.value_fixed", failure(api, "employments", "effectiveDate=2026-06-01",
-                "id,validFrom\r\n" + employment + ",2026-06-01\r\n"));
+        assertEquals("import.value_fixed", failure(api, "periods-of-service", "effectiveDate=2026-06-01",
+                "id,validFrom\r\n" + periodOfService + ",2026-06-01\r\n"));
     }
 
     @Test
@@ -713,17 +720,19 @@ class CsvImportIT {
         String lab = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"検査室\"}}, \"workLocation\": \"tokyo\", "
                 + "\"costCenter\": \"cc-lab\", \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         String hanako = Api.json(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田 花子\"}}}")).get("id").asText();
-        String employment = Api.json(api.post("/employments", "{\"personId\": \"" + hanako + "\", "
+        String periodOfService = Api.json(api.post("/periods-of-service", "{\"personId\": \"" + hanako + "\", "
                 + "\"validFrom\": \"2020-04-01\"}")).get("id").asText();
-        String main = Api.json(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        String main = Api.json(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2020-04-01\", \"primary\": true, \"occupation\": \"nurse\", "
                 + "\"allocationPercent\": 70, \"attributes\": {\"room\": \"3F, east\"}}")).get("id").asText();
         // A change after the date of the export ends a row, not the assignment.
         assertEquals(200, api.putWithVersion("/assignments/" + main + "/details", "{\"validFrom\": \"2026-07-01\", "
                 + "\"jobTitle\": \"chief\", \"primary\": true}").statusCode());
-        assertEquals(201, api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        assertEquals(201, api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + lab + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"2021-04-01\"}").statusCode());
-        String concurrent = Api.json(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", "
+        String concurrent = Api.json(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", "
                 + "\"orgUnitId\": \"" + lab + "\", \"validFrom\": \"2021-04-01\", \"kind\": \"concurrent\", "
                 + "\"workLocation\": \"home\", \"allocationPercent\": 30, \"externalId\": \"A-2\", "
                 + "\"source\": \"hr\"}")).get("id").asText();
@@ -734,7 +743,7 @@ class CsvImportIT {
             HttpResponse<String> exported = api.get("/imports/csv/assignments?asOf=2026-05-01&header=" + header);
             assertEquals(200, exported.statusCode(), exported.body());
             assertTrue(exported.body().startsWith("﻿" + (header.equals("en") ? "id,externalId,source,"
-                    + "employmentId,orgUnitId" : "ID,外部ID,ソース,雇用のID,組織のID")), exported.body());
+                    + "periodOfServiceId,orgUnitId" : "ID,外部ID,ソース,在籍期間のID,組織のID")), exported.body());
             assertEquals(3, exported.body().split("\r\n").length, exported.body());
             assertTrue(exported.body().contains(header.equals("en") ? ",assignmentKind,workLocation,costCenter,head,"
                     : ",所属区分,勤務地,コストセンター,長,"), exported.body());
@@ -824,12 +833,12 @@ class CsvImportIT {
                 ET-part-time,EMPLOYMENT_TYPE,part-time,ja,非常勤
                 """);
         JsonNode units = load(api, "org-units", "effectiveDate=2026-04-01&source=sheet", ORG_UNITS);
-        load(api, "employments", "effectiveDate=2026-04-01&source=sheet", """
+        load(api, "periods-of-service", "effectiveDate=2026-04-01&source=sheet", """
                 外部ID,ユーザー名,職員番号,雇用形態,勤務割合
                 E1,nurse,N-001,part-time,50
                 """);
         load(api, "assignments", "effectiveDate=2026-04-01&source=sheet", """
-                外部ID,雇用の外部ID,組織の外部ID,職種,主務
+                外部ID,在籍期間の外部ID,組織の外部ID,職種,主務
                 A1,E1,W1,nurse,はい
                 """);
 
@@ -985,7 +994,7 @@ class CsvImportIT {
     }
 
     @Test
-    void aCsvFileOfATransferEndsTheOldEmploymentInAnyOrder() throws Exception {
+    void aCsvFileOfATransferEndsTheOldPeriodOfServiceInAnyOrder() throws Exception {
         TestRealm realm = TestRealm.create("csv-continues");
         Api api = realm.api;
         realm.user("sato");
@@ -999,33 +1008,34 @@ class CsvImportIT {
                 X,ja,医療法人X会,company
                 Y,ja,株式会社Yサービス,company
                 """);
-        load(api, "employments", "effectiveDate=2020-04-01&source=sheet", """
+        load(api, "periods-of-service", "effectiveDate=2020-04-01&source=sheet", """
                 外部ID,ユーザー名,雇用主の外部ID
                 E1,sato,X
                 E3,suzuki,X
                 """);
-        String e3 = Api.json(api.get("/external-ids/lookup?resourceType=EMPLOYMENT&source=sheet&externalId=E3"))
+        String e3 = Api.json(api.get("/external-ids/lookup?resourceType=PERIOD_OF_SERVICE&source=sheet&externalId=E3"))
                 .get("resourceId").asText();
 
-        // The row that ends the old employment of Sato comes after the row of the new one. Suzuki moves with no row
-        // that ends the old employment, and the error has the line of the new one.
+        // The row that ends the old period of service of Sato comes after the row of the new one. Suzuki moves with no
+        // row that ends the old period of service, and the error has the line of the new one.
         String transfer = """
-                外部ID,ユーザー名,雇用主の外部ID,終了日,引き継ぎ元の雇用の外部ID
+                外部ID,ユーザー名,雇用主の外部ID,終了日,引き継ぎ元の在籍期間の外部ID
                 E2,sato,Y,,E1
                 E1,sato,X,2026-04-01,
                 E4,suzuki,Y,,E3
                 """;
-        HttpResponse<String> unended = api.postBytes("/imports/csv/employments?effectiveDate=2026-04-01&source=sheet",
+        HttpResponse<String> unended = api.postBytes(
+                "/imports/csv/periods-of-service?effectiveDate=2026-04-01&source=sheet",
                 "text/csv; charset=UTF-8", transfer.getBytes(StandardCharsets.UTF_8));
 
         assertEquals(400, unended.statusCode(), unended.body());
         JsonNode errors = Api.json(unended).get("errors");
         assertEquals(1, errors.size(), unended.body());
-        assertEquals("employment.continues_holds", errors.get(0).get("error").asText());
+        assertEquals("period_of_service.continues_holds", errors.get(0).get("error").asText());
         assertEquals(4, errors.get(0).get("line").asInt());
         assertEquals(e3, errors.get(0).get("params").get("id").asText());
-        JsonNode moved = load(api, "employments", "effectiveDate=2026-04-01&source=sheet",
-                transfer.replace("E4,suzuki,Y,,E3\n", "")).get("counts").get("employments");
+        JsonNode moved = load(api, "periods-of-service", "effectiveDate=2026-04-01&source=sheet",
+                transfer.replace("E4,suzuki,Y,,E3\n", "")).get("counts").get("periodsOfService");
         assertEquals(1, moved.get("created").asInt(), moved.toString());
         assertEquals(1, moved.get("changed").asInt(), moved.toString());
     }
@@ -1093,14 +1103,15 @@ class CsvImportIT {
                 X,ja,医療法人X会,company
                 Y,ja,株式会社Yサービス,company
                 """);
-        JsonNode loaded = load(api, "employments", "effectiveDate=2026-04-01&source=sheet", """
+        JsonNode loaded = load(api, "periods-of-service", "effectiveDate=2026-04-01&source=sheet", """
                 外部ID,ユーザー名,雇用主の外部ID
                 E1,nurse,Y
                 """);
 
         assertTrue(loaded.get("applied").asBoolean());
         assertEquals(2, Api.json(api.get("/org-units?legalEntity=true&asOf=2026-04-01")).size());
-        String employer = Api.json(api.get("/users/" + nurse + "/history")).get("employments").get(0).get("employerId").asText();
+        String employer = Api.json(api.get("/users/" + nurse + "/history")).get("periodsOfService").get(0).get(
+                "employerId").asText();
         assertEquals("株式会社Yサービス", Api.json(api.get("/org-units/" + employer + "?asOf=2026-04-01")).get("name").asText());
     }
 
@@ -1115,21 +1126,21 @@ class CsvImportIT {
                 AG-staffing,EXTERNAL_EMPLOYER,staffing,ja,Yスタッフ
                 AG-contracting,EXTERNAL_EMPLOYER,contracting,ja,Z請負
                 """);
-        load(api, "employments", "effectiveDate=2026-04-01&source=sheet", """
+        load(api, "periods-of-service", "effectiveDate=2026-04-01&source=sheet", """
                 外部ID,ユーザー名,職員番号,外部の雇用主
                 E1,worker,1001,staffing
                 E2,direct,1001,
                 """);
 
-        JsonNode ofWorker = Api.json(api.get("/users/" + worker + "/history")).get("employments").get(0);
+        JsonNode ofWorker = Api.json(api.get("/users/" + worker + "/history")).get("periodsOfService").get(0);
         assertEquals("staffing", ofWorker.get("externalEmployer").asText());
         assertFalse(ofWorker.has("employerId"));
-        JsonNode ofDirect = Api.json(api.get("/users/" + direct + "/history")).get("employments").get(0);
+        JsonNode ofDirect = Api.json(api.get("/users/" + direct + "/history")).get("periodsOfService").get(0);
         assertFalse(ofDirect.has("externalEmployer"));
         String legalEntity = ofDirect.get("employerId").asText();
 
         for (String header : List.of("en", "ja")) {
-            HttpResponse<String> exported = api.get("/imports/csv/employments?asOf=2026-05-01&header=" + header);
+            HttpResponse<String> exported = api.get("/imports/csv/periods-of-service?asOf=2026-05-01&header=" + header);
             assertEquals(200, exported.statusCode(), exported.body());
             assertTrue(exported.body().startsWith("﻿" + (header.equals("en")
                     ? "id,externalId,source,personId,staffNumber,employerId,externalEmployer,"
@@ -1137,17 +1148,18 @@ class CsvImportIT {
             assertTrue(exported.body().contains(",1001,,staffing,"), exported.body());
             assertTrue(exported.body().contains(",1001," + legalEntity + ",,"), exported.body());
 
-            JsonNode counts = load(api, "employments", "effectiveDate=2026-05-01", exported.body()).get("counts")
-                    .get("employments");
+            JsonNode counts = load(api, "periods-of-service", "effectiveDate=2026-05-01", exported.body()).get("counts")
+                    .get("periodsOfService");
             assertEquals(0, counts.get("created").asInt() + counts.get("changed").asInt(), counts.toString());
         }
-        // The employer of a stored employment never changes.
-        String exported = api.get("/imports/csv/employments?asOf=2026-05-01").body();
-        assertEquals("import.employer_mismatch", failure(api, "employments", "effectiveDate=2026-05-01",
+        // The employer of a stored period of service never changes.
+        String exported = api.get("/imports/csv/periods-of-service?asOf=2026-05-01").body();
+        assertEquals("import.employer_mismatch", failure(api, "periods-of-service", "effectiveDate=2026-05-01",
                 exported.replace(",staffing,", ",contracting,")));
-        assertEquals("import.employer_mismatch", failure(api, "employments", "effectiveDate=2026-05-01",
+        assertEquals("import.employer_mismatch", failure(api, "periods-of-service", "effectiveDate=2026-05-01",
                 exported.replace(",1001," + legalEntity + ",,", ",1001,,staffing,")));
-        assertEquals("employment.employer_twice", failure(api, "employments", "effectiveDate=2026-05-01&source=sheet",
+        assertEquals("period_of_service.employer_twice", failure(api, "periods-of-service",
+                "effectiveDate=2026-05-01&source=sheet",
                 "外部ID,ユーザー名,雇用主のID,外部の雇用主\r\nE3,direct," + legalEntity + ",staffing\r\n"));
     }
 }

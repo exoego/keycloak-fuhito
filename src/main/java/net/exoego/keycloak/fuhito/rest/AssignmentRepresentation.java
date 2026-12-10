@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         name = "Assignment",
         description = "A request to add an assignment gives the first details in the fields of the assignment "
                 + "itself. A response gives the details of every period in `periods`.",
-        requiredProperties = {"employmentId", "orgUnitId", "validFrom"})
+        requiredProperties = {"periodOfServiceId", "orgUnitId", "validFrom"})
 public record AssignmentRepresentation(
         @Schema(readOnly = true)
         String id,
@@ -23,8 +23,8 @@ public record AssignmentRepresentation(
                         + "also a change of a period or of an ID of another system.",
                 readOnly = true)
         Long version,
-        String employmentId,
-        @Schema(description = "The ID of the Keycloak user of the employment.", readOnly = true)
+        String periodOfServiceId,
+        @Schema(description = "The ID of the Keycloak user of the period of service.", readOnly = true)
         String userId,
         String orgUnitId,
         @Schema(description = "The first date of the assignment.", format = "date")
@@ -50,7 +50,7 @@ public record AssignmentRepresentation(
                 readOnly = true)
         List<ExternalIdPairRepresentation> externalIds,
         @Schema(
-                description = "The assignments of the same person, in any of the person's employments, whose "
+                description = "The assignments of the same person, in any of the person's periods of service, whose "
                         + "`validTo` is the `validFrom` of this one and that have the same primary flag, by "
                         + "`assignmentId`. A move to another org unit gives the old assignment, and so do a transfer "
                         + "and a merger of employers. Two posts can also end and start on one day with no tie "
@@ -80,8 +80,8 @@ public record AssignmentRepresentation(
         @Schema(description = "Whether this is the main assignment at first.", writeOnly = true)
         Boolean primary,
         @Schema(
-                description = "True to take the primary flag away from other assignments of the employment for the "
-                        + "same dates. Each of them gets an entry of its own in the change log. True needs "
+                description = "True to take the primary flag away from other assignments of the period of service for "
+                        + "the " + "same dates. Each of them gets an entry of its own in the change log. True needs "
                         + "`primary` true. Without it, the request fails with `assignment.switch_primary_unused`.",
                 writeOnly = true)
         Boolean switchPrimary,
@@ -147,10 +147,11 @@ public record AssignmentRepresentation(
             String effectiveCostCenter,
             @Schema(description = "True when the person leads the org unit.")
             Boolean head,
-            @Schema(description = "True when this is the main assignment of the employment.")
+            @Schema(description = "True when this is the main assignment of the period of service.")
             Boolean primary,
             @Schema(
-                    description = "True to take the primary flag away from other assignments of the employment for "
+                    description = "True to take the primary flag away from other assignments of the period of service "
+                            + "for "
                             + "the same dates. Each of them gets an entry of its own in the change log. True needs "
                             + "`primary` true. Without it, the request fails with "
                             + "`assignment.switch_primary_unused`.",
@@ -179,7 +180,7 @@ public record AssignmentRepresentation(
 
     static AssignmentRepresentation of(AssignmentView view, ExternalIdLists ids) {
         var first = view.rows().getFirst().row();
-        return new AssignmentRepresentation(view.assignmentId(), first.version(), first.employmentId(),
+        return new AssignmentRepresentation(view.assignmentId(), first.version(), first.periodOfServiceId(),
                 view.userId(), first.orgUnitId(), view.period().from().toString(), text(view.period().to()), null,
                 first.source(), ExternalIdPairRepresentation.of(ids.of(view.assignmentId(), first.source())),
                 EndedAssignmentRepresentation.of(view.endedOnStart()), null, null, null, null, null, null, null, null,
@@ -194,7 +195,7 @@ public record AssignmentRepresentation(
     }
 
     AssignmentValues toValues() {
-        return new AssignmentValues(employmentId, orgUnitId, validFrom, validTo, jobTitle, occupation, kind,
+        return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle, occupation, kind,
                 workLocation, costCenter, head, primary, switchPrimary, allocationPercent, displayOrder, attributes,
                 externalId, source);
     }

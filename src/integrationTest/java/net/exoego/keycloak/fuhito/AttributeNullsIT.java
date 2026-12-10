@@ -78,15 +78,15 @@ class AttributeNullsIT {
         changed(api.putWithVersion("/people/" + person, "{" + NAMES.formatted("山田 花子") + ", " + note + "}"));
         created(api.post("/people", "{" + NAMES.formatted("佐藤 次郎") + ", " + note + "}"));
         String user = realm.user("nurse");
-        String employment = created(api.post("/employments", "{\"userId\": \"" + user + "\", "
+        String periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", "
                 + "\"validFrom\": \"2020-04-01\", " + note + "}"));
-        changed(api.putWithVersion("/employments/" + employment + "/terms", "{\"validFrom\": \"2021-04-01\", "
-                + "\"workPercent\": 80, " + note + "}"));
+        changed(api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
+                "{\"validFrom\": \"2021-04-01\", " + "\"workPercent\": 80, " + note + "}"));
         String unit = created(api.post("/org-units", "{" + NAMES.formatted("京都支店")
                 + ", \"validFrom\": \"2020-04-01\", " + note + "}"));
         changed(api.putWithVersion("/org-units/" + unit, "{" + NAMES.formatted("京都支店")
                 + ", \"validFrom\": \"2021-04-01\", " + note + "}"));
-        String assignment = created(api.post("/assignments", "{\"employmentId\": \"" + employment
+        String assignment = created(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2021-04-01\", \"primary\": true, " + note
                 + "}"));
         changed(api.putWithVersion("/assignments/" + assignment + "/details", "{\"validFrom\": \"2022-04-01\", "
@@ -115,11 +115,11 @@ class AttributeNullsIT {
         String item = realm.refItem("QUALIFICATION", "license", "免許");
         String person = created(api.post("/people", "{" + NAMES.formatted("山田 花子") + "}"));
         String user = realm.user("nurse");
-        String employment = created(api.post("/employments", "{\"userId\": \"" + user + "\", "
+        String periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", "
                 + "\"validFrom\": \"2020-04-01\"}"));
         String unit = created(api.post("/org-units", "{" + NAMES.formatted("京都支店")
                 + ", \"validFrom\": \"2020-04-01\"}"));
-        String assignment = created(api.post("/assignments", "{\"employmentId\": \"" + employment
+        String assignment = created(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2021-04-01\", \"primary\": true}"));
         String qualification = created(api.post("/qualifications", "{\"userId\": \"" + user
                 + "\", \"kind\": \"license\", \"validFrom\": \"2020-04-01\"}"));
@@ -129,7 +129,8 @@ class AttributeNullsIT {
         List<HttpResponse<String>> writes = List.of(
                 api.post("/people", "{" + NAMES.formatted("佐藤 次郎") + ", " + badge + "}"),
                 api.putWithVersion("/people/" + person, "{" + NAMES.formatted("山田 花子") + ", " + badge + "}"),
-                api.putWithVersion("/employments/" + employment + "/terms", "{\"validFrom\": \"2021-04-01\", "
+                api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
+                "{\"validFrom\": \"2021-04-01\", "
                         + "\"workPercent\": 80, " + badge + "}"),
                 api.post("/org-units", "{" + NAMES.formatted("大阪支店") + ", \"validFrom\": \"2020-04-01\", "
                         + badge + "}"),
@@ -173,8 +174,8 @@ class AttributeNullsIT {
              "orgUnits": [{"externalId": "U", "validFrom": "2020-04-01", %1$s%2$s}],
              "people": [{"externalId": "P", %1$s%2$s}],
              "qualifications": [{"externalId": "Q", "personExternalId": "P", "kind": "license"%2$s}],
-             "employments": [{"externalId": "E", "personExternalId": "P", "validFrom": "2020-04-01"%2$s}],
-             "assignments": [{"externalId": "A", "employmentExternalId": "E", "orgUnitExternalId": "U",
+             "periodsOfService": [{"externalId": "E", "personExternalId": "P", "validFrom": "2020-04-01"%2$s}],
+             "assignments": [{"externalId": "A", "periodOfServiceExternalId": "E", "orgUnitExternalId": "U",
                "validFrom": "2020-04-01"%2$s}]}
             """;
 
@@ -192,7 +193,7 @@ class AttributeNullsIT {
         assertEquals("attribute.unknown", error(api.putWithVersion("/people/" + person, "{" + names + typo + "}")));
         // Each row changes nothing else, so only the check of its names finds the name.
         HttpResponse<String> stored = api.post("/imports", ROWS.formatted(names, typo));
-        assertEquals(List.of("refItems", "orgUnits", "people", "qualifications", "employments", "assignments"),
+        assertEquals(List.of("refItems", "orgUnits", "people", "qualifications", "periodsOfService", "assignments"),
                 Api.json(stored).get("errors").findValuesAsText("list"), stored.body());
         assertEquals(List.of("attribute.unknown"), Api.json(stored).get("errors").findValuesAsText("error").stream()
                 .distinct().toList(), stored.body());

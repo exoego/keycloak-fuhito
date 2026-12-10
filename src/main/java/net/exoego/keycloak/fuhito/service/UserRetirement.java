@@ -8,12 +8,12 @@ import java.util.List;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
@@ -25,7 +25,7 @@ import net.exoego.keycloak.fuhito.store.UnitRoleStore;
  */
 public class UserRetirement {
 
-    private final EmploymentStore employments;
+    private final PeriodOfServiceStore periodsOfService;
     private final EmploymentService employmentService;
     private final AssignmentStore assignments;
     private final AssignmentService assignmentService;
@@ -38,8 +38,8 @@ public class UserRetirement {
     /**
      * Creates the service.
      *
-     * @param employments the storage of employments of the realm
-     * @param employmentService the operations on employments of the realm
+     * @param periodsOfService the storage of periods of service of the realm
+     * @param employmentService the operations on periods of service of the realm
      * @param assignments the storage of assignments of the realm
      * @param assignmentService the operations on assignments of the realm
      * @param lines the storage of reporting lines of the realm
@@ -48,13 +48,13 @@ public class UserRetirement {
      * @param externalIds the storage of the IDs of other systems of the realm
      * @param clock the clock that decides what "today" is
      */
-    public UserRetirement(EmploymentStore employments, EmploymentService employmentService,
+    public UserRetirement(PeriodOfServiceStore periodsOfService, EmploymentService employmentService,
             AssignmentStore assignments, AssignmentService assignmentService, ReportingLineStore lines,
             PersonStore people, UnitRoleStore unitRoles, ExternalIdStore externalIds, Clock clock) {
         this.people = people;
         this.unitRoles = unitRoles;
         this.externalIds = externalIds;
-        this.employments = employments;
+        this.periodsOfService = periodsOfService;
         this.employmentService = employmentService;
         this.assignments = assignments;
         this.assignmentService = assignmentService;
@@ -64,9 +64,9 @@ public class UserRetirement {
 
     /**
      * Ends today what would still hold for a removed user, and keeps everything else.
-     * An employment that is open today ends today, with its terms, its assignments, its roles over org units, and
+     * A period of service that is open today ends today, with its terms, its assignments, its roles over org units, and
      * the reporting lines of its assignments. Those that would start today or later are removed.
-     * An employment that would start today or later is removed, because it never held.
+     * A period of service that would start today or later is removed, because it never held.
      * A reporting line where the user is the manager ends today.
      *
      * @param userId the ID of the removed user
@@ -75,24 +75,24 @@ public class UserRetirement {
     public List<Write> retire(String userId) {
         LocalDate today = LocalDate.now(clock);
         List<Write> written = new ArrayList<>();
-        List<Employment> all = employments.findByUser(userId);
-        // A later employment can continue an earlier one, so the later one goes first.
+        List<PeriodOfService> all = periodsOfService.findByUser(userId);
+        // A later period of service can continue an earlier one, so the later one goes first.
         all.reversed().stream()
-                .filter(employment -> !employment.period().from().isBefore(today))
-                .forEach(employment -> removeNeverHeld(employment, written));
+                .filter(periodOfService -> !periodOfService.period().from().isBefore(today))
+                .forEach(periodOfService -> removeNeverHeld(periodOfService, written));
         // One write ends them all, as the end of one may remove an assignment that one of another continues. A
         // reason that was stored with a later end stays.
         List<String> open = all.stream()
-                .filter(employment -> employment.period().from().isBefore(today)
-                        && employment.period().endsAfter(today))
-                .map(Employment::id)
+                .filter(periodOfService -> periodOfService.period().from().isBefore(today)
+                        && periodOfService.period().endsAfter(today))
+                .map(PeriodOfService::id)
                 .toList();
         // Every assignment of the person that starts today or later goes, so no endedOnStart that stays changes.
         List<EmploymentService.Ended> ended = employmentService.endAll(open, today);
         List<List<Write>> cuts = CutRecords.writes(ended.stream().map(EmploymentService.Ended::cut).toList(),
                 assignmentService);
         for (int i = 0; i < ended.size(); i++) {
-            written.add(new Write.OfEmployment(false, "/end", ended.get(i).view()));
+            written.add(new Write.OfPeriodOfService(false, "/end", ended.get(i).view()));
             written.addAll(cuts.get(i));
         }
         List<ReportingLine> managed = people.findByUser(userId).map(person -> lines.findByManager(person.id()))
@@ -109,13 +109,13 @@ public class UserRetirement {
         return written;
     }
 
-    private void removeNeverHeld(Employment employment, List<Write> written) {
-        unitRoles.findByEmployment(employment.id()).forEach(role -> {
+    private void removeNeverHeld(PeriodOfService periodOfService, List<Write> written) {
+        unitRoles.findByPeriodOfService(periodOfService.id()).forEach(role -> {
             unitRoles.delete(role.id());
             written.add(Write.Removed.unitRole(role.id()));
         });
         Set<String> assignmentIds = new LinkedHashSet<>();
-        for (Assignment row : assignments.rowsOfEmployment(employment.id())) {
+        for (Assignment row : assignments.rowsOfPeriodOfService(periodOfService.id())) {
             lines.findByAssignment(row.assignmentId()).forEach(line -> {
                 lines.delete(line.id());
                 written.add(Write.Removed.line(line.id()));
@@ -127,10 +127,10 @@ public class UserRetirement {
             removeExternalIds(ExternalId.Kind.ASSIGNMENT, id);
             written.add(Write.Removed.assignment(id));
         });
-        removeExternalIds(ExternalId.Kind.EMPLOYMENT, employment.id());
-        employments.terms(employment.id()).forEach(terms -> employments.deleteTerms(terms.id()));
-        employments.delete(employment.id());
-        written.add(Write.Removed.employment(employment.id()));
+        removeExternalIds(ExternalId.Kind.PERIOD_OF_SERVICE, periodOfService.id());
+        periodsOfService.terms(periodOfService.id()).forEach(terms -> periodsOfService.deleteTerms(terms.id()));
+        periodsOfService.delete(periodOfService.id());
+        written.add(Write.Removed.periodOfService(periodOfService.id()));
     }
 
     // The entry of the removed resource stands for its IDs.

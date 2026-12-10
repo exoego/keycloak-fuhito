@@ -51,11 +51,11 @@ class MaskedPersonIT {
         // A second record of each kind. A list of writes reads the records of a kind once from the second one on.
         String secondQualification = created(api.post("/qualifications", "{\"userId\": \"" + left
                 + "\", \"kind\": \"license\", \"validFrom\": \"2012-05-01\"}")).get("id").asText();
-        String secondAssignment = created(api.post("/assignments", "{\"employmentId\": \"" + ids.get(0)
+        String secondAssignment = created(api.post("/assignments", "{\"periodOfServiceId\": \"" + ids.get(0)
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2021-04-01\"}")).get("id").asText();
-        String secondEmployment = created(api.post("/employments", "{\"userId\": \"" + left
+        String secondPeriodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + left
                 + "\", \"validFrom\": \"2018-04-01\", \"validTo\": \"2019-04-01\"}")).get("id").asText();
-        records(RECORDS, List.of(secondEmployment, secondAssignment, secondQualification),
+        records(RECORDS, List.of(secondPeriodOfService, secondAssignment, secondQualification),
                 role(ids.get(0), "reviewer", ""), null);
 
         person = Api.json(api.post("/users/" + left + "/mask", "")).get("personId").asText();
@@ -63,7 +63,7 @@ class MaskedPersonIT {
     }
 
     private static void records(List<String[]> records, List<String> ids, String role, String line) {
-        records.add(new String[] {"EMPLOYMENT", ids.get(0)});
+        records.add(new String[] {"PERIOD_OF_SERVICE", ids.get(0)});
         records.add(new String[] {"ASSIGNMENT", ids.get(1)});
         records.add(new String[] {"QUALIFICATION", ids.get(2)});
         records.add(new String[] {"UNIT_ROLE", role});
@@ -72,12 +72,12 @@ class MaskedPersonIT {
         }
     }
 
-    private static String role(String employment, String role, String more) throws Exception {
-        return created(roleOf(employment, role, more)).get("id").asText();
+    private static String role(String periodOfService, String role, String more) throws Exception {
+        return created(roleOf(periodOfService, role, more)).get("id").asText();
     }
 
-    private static HttpResponse<String> roleOf(String employment, String role, String more) throws Exception {
-        return api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+    private static HttpResponse<String> roleOf(String periodOfService, String role, String more) throws Exception {
+        return api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + unit
                 + "\", \"role\": \"" + role + FROM + more + "}");
     }
 
@@ -119,7 +119,7 @@ class MaskedPersonIT {
 
     @Test
     void aMaskedPersonAndItsRecordsTakeNoValueThatAMaskClears() throws Exception {
-        String employment = RECORDS.get(0)[1];
+        String periodOfService = RECORDS.get(0)[1];
         String assignment = RECORDS.get(1)[1];
         String qualification = RECORDS.get(2)[1];
 
@@ -127,21 +127,22 @@ class MaskedPersonIT {
         ObjectNode hobby = read("/people/" + person);
         hobby.putObject("attributes").put("趣味", "釣り");
         refused("attributes", api.put("/people/" + person, hobby.toString()));
-        refused("staffNumber", api.post("/employments", "{\"userId\": \"" + left
+        refused("staffNumber", api.post("/periods-of-service", "{\"userId\": \"" + left
                 + "\", \"validFrom\": \"2030-04-01\", \"staffNumber\": \"N-009\"}"));
         String terms = "{\"validFrom\": \"2022-04-01\", \"employmentType\": \"full-time\", \"status\": \"ON_LEAVE\"";
-        refused("leaveReason", api.putWithVersion("/employments/" + employment + "/terms",
+        refused("leaveReason", api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
                 terms + ", \"leaveReason\": \"sick-leave\"}"));
-        refused("attributes", api.putWithVersion("/employments/" + employment + "/terms",
+        refused("attributes", api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
                 terms + ", \"attributes\": {\"理由\": \"育休\"}}"));
         String end = "{\"validTo\": \"2024-04-01\"";
-        refused("endReason", api.putWithVersion("/employments/" + employment + "/end",
+        refused("endReason", api.putWithVersion("/periods-of-service/" + periodOfService + "/end",
                 end + ", \"endReason\": \"dismissal\"}"));
         String details = "{\"validFrom\": \"2020-04-01\", \"jobTitle\": \"chief\", \"occupation\": \"nurse\", "
                 + "\"primary\": true";
         refused("attributes", api.putWithVersion("/assignments/" + assignment + "/details",
                 details + ", \"attributes\": {\"内線\": \"ext-1\"}}"));
-        refused("attributes", api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        refused("attributes", api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2023-04-01\", \"attributes\": {\"内線\": \"ext-2\"}}"));
         ObjectNode numbered = read("/qualifications/" + qualification);
         numbered.put("number", "第9号");
@@ -150,9 +151,11 @@ class MaskedPersonIT {
         issued.putObject("attributes").put("発行", "東京都");
         refused("attributes", api.put("/qualifications/" + qualification, issued.toString()));
 
-        // A write that gives none of them passes, also the start of a new employment.
-        assertEquals(200, api.putWithVersion("/employments/" + employment + "/terms", terms + "}").statusCode());
-        assertEquals(200, api.putWithVersion("/employments/" + employment + "/end", end + "}").statusCode());
+        // A write that gives none of them passes, also the start of a new period of service.
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + periodOfService + "/terms", terms + "}")
+                .statusCode());
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + periodOfService + "/end", end + "}").statusCode(
+                ));
         assertEquals(200, api.putWithVersion("/assignments/" + assignment + "/details", details + "}").statusCode());
         assertEquals(200, api.put("/qualifications/" + qualification,
                 read("/qualifications/" + qualification).toString()).statusCode());
@@ -212,8 +215,8 @@ class MaskedPersonIT {
     }
 
     @Test
-    void anImportGivesAnEmploymentOfAMaskedPersonNoEndReason() throws Exception {
-        String row = "{\"effectiveDate\": \"2030-04-01\", \"source\": \"hr\", \"employments\": [{\"id\": \"%s\", "
+    void anImportGivesAPeriodOfServiceOfAMaskedPersonNoEndReason() throws Exception {
+        String row = "{\"effectiveDate\": \"2030-04-01\", \"source\": \"hr\", \"periodsOfService\": [{\"id\": \"%s\", "
                 + "\"endReason\": \"dismissal\"}]}";
 
         HttpResponse<String> response = api.post("/imports", row.formatted(RECORDS.get(0)[1]));
@@ -239,10 +242,10 @@ class MaskedPersonIT {
         assertEquals("person.masked", Api.json(numbered).get("error").asText(), numbered.body());
         assertEquals(id, Api.json(numbered).get("params").get("id").asText());
         assertEquals("staffNumber", Api.json(numbered).get("params").get("field").asText());
-        assertEquals(0, Api.json(api.get("/users/" + back + "/history")).get("employments").size());
+        assertEquals(0, Api.json(api.get("/users/" + back + "/history")).get("periodsOfService").size());
         created(api.post("/staff", hire + "}"));
         JsonNode history = Api.json(api.get("/users/" + back + "/history"));
         assertTrue(history.has("maskedAt"));
-        assertEquals(1, history.get("employments").size());
+        assertEquals(1, history.get("periodsOfService").size());
     }
 }

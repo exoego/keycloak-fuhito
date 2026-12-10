@@ -28,13 +28,13 @@ class EndedOnStartChangesIT {
 
     private record Ward(TestRealm realm, Api api, String ward, String clinic, String lab) {
 
-        String employment(String user) throws Exception {
-            return id(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"));
+        String periodOfService(String user) throws Exception {
+            return id(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"));
         }
 
-        String assignment(String employmentId, String orgUnitId, String from, String to, boolean primary)
+        String assignment(String periodOfServiceId, String orgUnitId, String from, String to, boolean primary)
                 throws Exception {
-            return id(api.post("/assignments", body(employmentId, orgUnitId, from, to, primary)));
+            return id(api.post("/assignments", body(periodOfServiceId, orgUnitId, from, to, primary)));
         }
     }
 
@@ -48,8 +48,9 @@ class EndedOnStartChangesIT {
                 + "\"}}, \"validFrom\": \"2020-04-01\"}"));
     }
 
-    private static String body(String employmentId, String orgUnitId, String from, String to, boolean primary) {
-        return "{\"employmentId\": \"" + employmentId + "\", \"orgUnitId\": \"" + orgUnitId + "\", \"validFrom\": \""
+    private static String body(String periodOfServiceId, String orgUnitId, String from, String to, boolean primary) {
+        return "{\"periodOfServiceId\": \"" + periodOfServiceId + "\", \"orgUnitId\": \"" + orgUnitId
+                + "\", \"validFrom\": \""
                 + from + "\"" + (to == null ? "" : ", \"validTo\": \"" + to + "\"") + ", \"primary\": " + primary
                 + "}";
     }
@@ -114,8 +115,8 @@ class EndedOnStartChangesIT {
     void anEarlierMoveAfterALaterOneGivesTheLaterAssignmentAPropagatedChange() throws Exception {
         Ward ward = ward("ended-changes-moves");
         Api api = ward.api();
-        String employment = ward.employment(ward.realm().user("moved"));
-        String a = ward.assignment(employment, ward.ward(), "2026-04-01", null, true);
+        String periodOfService = ward.periodOfService(ward.realm().user("moved"));
+        String a = ward.assignment(periodOfService, ward.ward(), "2026-04-01", null, true);
         String c = created(api.postWithVersion("/assignments/" + a + "/move", "{\"orgUnitId\": \"" + ward.lab()
                 + "\", \"validFrom\": \"2027-09-01\"}")).get("started").get("id").asText();
         assertEquals(List.of(a), ended(api, c));
@@ -137,9 +138,9 @@ class EndedOnStartChangesIT {
     void aClientThatHoldsAnOldReadOfTheNextAssignmentGets409AfterAnEndOfTheOneBefore() throws Exception {
         Ward ward = ward("ended-changes-conflict");
         Api api = ward.api();
-        String employment = ward.employment(ward.realm().user("conflict"));
-        String a = ward.assignment(employment, ward.ward(), "2026-04-01", "2027-04-01", false);
-        String c = ward.assignment(employment, ward.clinic(), "2027-04-01", null, false);
+        String periodOfService = ward.periodOfService(ward.realm().user("conflict"));
+        String a = ward.assignment(periodOfService, ward.ward(), "2026-04-01", "2027-04-01", false);
+        String c = ward.assignment(periodOfService, ward.clinic(), "2027-04-01", null, false);
         long read = api.version("/assignments/" + c);
 
         ok(api.putWithVersion("/assignments/" + a + "/end", "{\"validTo\": \"2027-01-01\"}"));
@@ -155,11 +156,11 @@ class EndedOnStartChangesIT {
     void anEarlierEndAndTheRemovalOfTheEndChangeTheAssignmentsThatStartOnTheOldAndOnTheNewEnd() throws Exception {
         Ward ward = ward("ended-changes-end");
         Api api = ward.api();
-        String employment = ward.employment(ward.realm().user("ended"));
-        String a = ward.assignment(employment, ward.ward(), "2026-04-01", "2027-10-01", false);
-        String onOld = ward.assignment(employment, ward.clinic(), "2027-10-01", null, false);
-        String onNew = ward.assignment(employment, ward.lab(), "2027-07-01", null, false);
-        String unchanged = ward.assignment(employment, ward.lab(), "2027-07-01", null, true);
+        String periodOfService = ward.periodOfService(ward.realm().user("ended"));
+        String a = ward.assignment(periodOfService, ward.ward(), "2026-04-01", "2027-10-01", false);
+        String onOld = ward.assignment(periodOfService, ward.clinic(), "2027-10-01", null, false);
+        String onNew = ward.assignment(periodOfService, ward.lab(), "2027-07-01", null, false);
+        String unchanged = ward.assignment(periodOfService, ward.lab(), "2027-07-01", null, true);
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
@@ -183,9 +184,9 @@ class EndedOnStartChangesIT {
     void aDeleteChangesTheAssignmentThatStartsOnItsEnd() throws Exception {
         Ward ward = ward("ended-changes-delete");
         Api api = ward.api();
-        String employment = ward.employment(ward.realm().user("deleted"));
-        String a = ward.assignment(employment, ward.ward(), "2026-04-01", "2027-04-01", false);
-        String next = ward.assignment(employment, ward.clinic(), "2027-04-01", null, false);
+        String periodOfService = ward.periodOfService(ward.realm().user("deleted"));
+        String a = ward.assignment(periodOfService, ward.ward(), "2026-04-01", "2027-04-01", false);
+        String next = ward.assignment(periodOfService, ward.clinic(), "2027-04-01", null, false);
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
@@ -201,14 +202,15 @@ class EndedOnStartChangesIT {
             throws Exception {
         Ward ward = ward("ended-changes-primary");
         Api api = ward.api();
-        String employment = ward.employment(ward.realm().user("switched"));
-        String holder = ward.assignment(employment, ward.ward(), "2026-04-01", "2027-04-01", true);
-        String next = ward.assignment(employment, ward.lab(), "2027-04-01", null, true);
+        String periodOfService = ward.periodOfService(ward.realm().user("switched"));
+        String holder = ward.assignment(periodOfService, ward.ward(), "2026-04-01", "2027-04-01", true);
+        String next = ward.assignment(periodOfService, ward.lab(), "2027-04-01", null, true);
         assertEquals(List.of(holder), ended(api, next));
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        String taker = id(api.post("/assignments", body(employment, ward.clinic(), "2026-10-01", "2027-04-01", true)
+        String taker = id(api.post("/assignments", body(periodOfService, ward.clinic(), "2026-10-01", "2027-04-01",
+                true)
                 .replace("}", ", \"switchPrimary\": true}")));
 
         reads.assertEveryChangeIsLogged();
@@ -216,10 +218,10 @@ class EndedOnStartChangesIT {
         // The holder gave up the flag and has an entry of a write. It gets no propagated change.
         assertEquals(caused("fuhito/assignments/" + taker, next), propagated(api, last));
 
-        String post = ward.assignment(employment, ward.ward(), "2028-04-01", "2029-04-01", false);
-        String afterPost = ward.assignment(ward.employment(ward.realm().user("other-contract")), ward.lab(),
+        String post = ward.assignment(periodOfService, ward.ward(), "2028-04-01", "2029-04-01", false);
+        String afterPost = ward.assignment(ward.periodOfService(ward.realm().user("other-contract")), ward.lab(),
                 "2029-04-01", null, true);
-        String ofPerson = ward.assignment(ward.employment(ok(api.get("/assignments/" + next)).get("userId")
+        String ofPerson = ward.assignment(ward.periodOfService(ok(api.get("/assignments/" + next)).get("userId")
                 .asText()), ward.clinic(), "2029-04-01", null, true);
         last = lastSequence(api);
         reads = DerivedReads.before(api);
@@ -229,41 +231,42 @@ class EndedOnStartChangesIT {
 
         reads.assertEveryChangeIsLogged();
         // The next assignment holds the flag until the date, and the post holds it after the date. The assignment of
-        // another employment of the person lists the post. One of another person does not.
+        // another period of service of the person lists the post. One of another person does not.
         assertEquals(List.of(List.of(post), List.of()), List.of(ended(api, ofPerson), ended(api, afterPost)));
         assertEquals(caused("fuhito/assignments/" + post + "/details", ofPerson), propagated(api, last));
     }
 
-    // The person has a second employment, and its assignments start on the old and on the new end of the first one.
+    // The person has a second period of service, and its assignments start on the old and on the new end of the first
+    // one.
     @Test
-    void anEndOfAnEmploymentChangesTheAssignmentsOfAnotherEmploymentOfThePerson() throws Exception {
+    void anEndOfAPeriodOfServiceChangesTheAssignmentsOfAnotherPeriodOfServiceOfThePerson() throws Exception {
         Ward ward = ward("ended-changes-employment");
         Api api = ward.api();
         String user = ward.realm().user("two-contracts");
-        String first = ward.employment(user);
-        String second = ward.employment(user);
+        String first = ward.periodOfService(user);
+        String second = ward.periodOfService(user);
         String a = ward.assignment(first, ward.ward(), "2020-04-01", "2028-04-01", false);
         String onOld = ward.assignment(second, ward.clinic(), "2028-04-01", null, false);
         String onNew = ward.assignment(second, ward.lab(), "2027-04-01", null, false);
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        ok(api.putWithVersion("/employments/" + first + "/end", "{\"validTo\": \"2027-04-01\"}"));
+        ok(api.putWithVersion("/periods-of-service/" + first + "/end", "{\"validTo\": \"2027-04-01\"}"));
 
         reads.assertEveryChangeIsLogged();
         assertEquals(List.of(List.of(), List.of(a)), List.of(ended(api, onOld), ended(api, onNew)));
-        assertEquals(caused("fuhito/employments/" + first + "/end", onOld, onNew), propagated(api, last));
+        assertEquals(caused("fuhito/periods-of-service/" + first + "/end", onOld, onNew), propagated(api, last));
 
-        // The removal of the end of the employment keeps its assignments as they are.
+        // The removal of the end of the period of service keeps its assignments as they are.
         last = lastSequence(api);
         reads = DerivedReads.before(api);
-        ok(api.deleteWithVersion("/employments/" + first + "/end"));
+        ok(api.deleteWithVersion("/periods-of-service/" + first + "/end"));
         reads.assertEveryChangeIsLogged();
         assertEquals(Map.of(), propagated(api, last));
     }
 
-    // The old assignment ends on the start of the assignment of a later employment of the person. Its copy ends there
-    // too, and takes its place in the list.
+    // The old assignment ends on the start of the assignment of a later period of service of the person. Its copy ends
+    // there too, and takes its place in the list.
     @Test
     void aTransferAndAMergerGiveTheAssignmentThatStartsOnTheOldEndTheCopy() throws Exception {
         TestRealm realm = TestRealm.create("ended-changes-transfer");
@@ -273,53 +276,53 @@ class EndedOnStartChangesIT {
         String z = realm.legalEntity("株式会社Zケア");
         String unit = unit(api, "病棟");
         String user = realm.user("sato");
-        String old = id(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\", "
+        String old = id(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\", "
                 + "\"validTo\": \"2028-04-01\", \"employerId\": \"" + x + "\"}"));
-        String later = id(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2028-04-01\", "
-                + "\"employerId\": \"" + x + "\"}"));
+        String later = id(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"validFrom\": \"2028-04-01\", " + "\"employerId\": \"" + x + "\"}"));
         String a = id(api.post("/assignments", body(old, unit, "2020-04-01", null, true)));
         String next = id(api.post("/assignments", body(later, unit, "2028-04-01", null, true)));
         assertEquals(List.of(a), ended(api, next));
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        JsonNode transfer = created(api.postWithVersion("/employments/" + old + "/transfer", "{\"employerId\": \""
-                + y + "\", \"validFrom\": \"2026-04-01\"}"));
+        JsonNode transfer = created(api.postWithVersion("/periods-of-service/" + old + "/transfer",
+                "{\"employerId\": \"" + y + "\", \"validFrom\": \"2026-04-01\"}"));
 
         reads.assertEveryChangeIsLogged();
         String copy = transfer.get("assignments").get(0).get("id").asText();
         assertEquals(List.of(copy), ended(api, next));
-        assertEquals(caused("fuhito/employments/" + old + "/transfer", next), propagated(api, last));
+        assertEquals(caused("fuhito/periods-of-service/" + old + "/transfer", next), propagated(api, last));
 
         String moved = transfer.get("started").get("id").asText();
         last = lastSequence(api);
         reads = DerivedReads.before(api);
-        created(api.post("/employments/transfers", "{\"fromEmployerId\": \"" + y + "\", \"toEmployerId\": \"" + z
+        created(api.post("/periods-of-service/transfers", "{\"fromEmployerId\": \"" + y + "\", \"toEmployerId\": \"" + z
                 + "\", \"validFrom\": \"2027-04-01\"}"));
 
         reads.assertEveryChangeIsLogged();
         List<String> listed = ended(api, next);
         assertEquals(1, listed.size());
         assertFalse(Set.of(a, copy).contains(listed.getFirst()), listed.toString());
-        assertEquals(caused("fuhito/employments/" + moved + "/transfer", next), propagated(api, last));
+        assertEquals(caused("fuhito/periods-of-service/" + moved + "/transfer", next), propagated(api, last));
     }
 
     @Test
     void anImportAndACsvImportOfAssignmentsGivePropagatedChanges() throws Exception {
         Ward ward = ward("ended-changes-import");
         Api api = ward.api();
-        String employment = ward.employment(ward.realm().user("imported"));
-        String a = ward.assignment(employment, ward.ward(), "2026-04-01", "2027-10-01", false);
-        String onOld = ward.assignment(employment, ward.clinic(), "2027-10-01", null, false);
-        String onNew = ward.assignment(employment, ward.lab(), "2027-07-01", null, false);
-        String onAdded = ward.assignment(employment, ward.lab(), "2028-04-01", null, false);
+        String periodOfService = ward.periodOfService(ward.realm().user("imported"));
+        String a = ward.assignment(periodOfService, ward.ward(), "2026-04-01", "2027-10-01", false);
+        String onOld = ward.assignment(periodOfService, ward.clinic(), "2027-10-01", null, false);
+        String onNew = ward.assignment(periodOfService, ward.lab(), "2027-07-01", null, false);
+        String onAdded = ward.assignment(periodOfService, ward.lab(), "2028-04-01", null, false);
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
         // A third row writes the assignment that starts on the new end of A.
         JsonNode report = ok(api.post("/imports", "{\"effectiveDate\": \"2027-08-01\", \"assignments\": [{\"id\": \""
                 + a + "\", \"validTo\": \"2027-07-01\"}, {\"externalId\": \"N-1\", \"source\": \"sheet\", "
-                + "\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + ward.clinic() + "\", "
+                + "\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + ward.clinic() + "\", "
                 + "\"validFrom\": \"2027-10-01\", \"validTo\": \"2028-04-01\"}, {\"id\": \"" + onNew
                 + "\", \"displayOrder\": 3}]}"));
 
@@ -351,42 +354,43 @@ class EndedOnStartChangesIT {
     }
 
     @Test
-    void anImportAndACsvImportOfAnEndOfAnEmploymentGivePropagatedChanges() throws Exception {
+    void anImportAndACsvImportOfAnEndOfAPeriodOfServiceGivePropagatedChanges() throws Exception {
         Ward ward = ward("ended-changes-import-end");
         Api api = ward.api();
         String user = ward.realm().user("left");
-        String first = ward.employment(user);
-        String second = ward.employment(user);
+        String first = ward.periodOfService(user);
+        String second = ward.periodOfService(user);
         ward.assignment(first, ward.ward(), "2020-04-01", "2028-04-01", false);
         String onOld = ward.assignment(second, ward.clinic(), "2028-04-01", null, false);
         String onNew = ward.assignment(second, ward.lab(), "2027-04-01", null, false);
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
 
-        ok(api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"employments\": [{\"id\": \"" + first
+        ok(api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"periodsOfService\": [{\"id\": \"" + first
                 + "\", \"validTo\": \"2027-04-01\"}]}"));
 
         reads.assertEveryChangeIsLogged();
-        assertEquals(caused("fuhito/employments/" + first + "/end", onOld, onNew), propagated(api, last));
+        assertEquals(caused("fuhito/periods-of-service/" + first + "/end", onOld, onNew), propagated(api, last));
 
         last = lastSequence(api);
         reads = DerivedReads.before(api);
-        HttpResponse<String> csv = api.postBytes("/imports/csv/employments?effectiveDate=2026-04-01",
+        HttpResponse<String> csv = api.postBytes("/imports/csv/periods-of-service?effectiveDate=2026-04-01",
                 "text/csv; charset=UTF-8", ("id,validTo\r\n" + first + ",2026-10-01\r\n")
                         .getBytes(StandardCharsets.UTF_8));
 
         assertEquals(0, ok(csv).get("errors").size(), csv.body());
         reads.assertEveryChangeIsLogged();
-        assertEquals(caused("fuhito/employments/" + first + "/end", onNew), propagated(api, last));
+        assertEquals(caused("fuhito/periods-of-service/" + first + "/end", onNew), propagated(api, last));
     }
 
-    // A person who comes back gets a new employment whose assignment ends on the start of a later one.
+    // A person who comes back gets a new period of service whose assignment ends on the start of a later one.
     @Test
     void aNewStaffAssignmentThatEndsOnTheStartOfALaterOneGivesThatOneAPropagatedChange() throws Exception {
         Ward ward = ward("ended-changes-staff");
         Api api = ward.api();
         String user = ward.realm().user("rehired");
-        String later = id(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2028-04-01\"}"));
+        String later = id(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"validFrom\": \"2028-04-01\"}"));
         String next = ward.assignment(later, ward.clinic(), "2028-04-01", null, true);
         long last = lastSequence(api);
         DerivedReads reads = DerivedReads.before(api);
@@ -406,9 +410,9 @@ class EndedOnStartChangesIT {
         Ward ward = ward("ended-changes-removal");
         Api api = ward.api();
         String user = ward.realm().user("removed");
-        String employment = ward.employment(user);
-        String held = ward.assignment(employment, ward.ward(), "2020-04-01", TODAY.plusDays(60).toString(), false);
-        String next = ward.assignment(employment, ward.clinic(), TODAY.plusDays(60).toString(), null, false);
+        String periodOfService = ward.periodOfService(user);
+        String held = ward.assignment(periodOfService, ward.ward(), "2020-04-01", TODAY.plusDays(60).toString(), false);
+        String next = ward.assignment(periodOfService, ward.clinic(), TODAY.plusDays(60).toString(), null, false);
         assertEquals(List.of(held), ended(api, next));
         DerivedReads reads = DerivedReads.before(api);
 

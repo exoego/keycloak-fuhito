@@ -222,54 +222,57 @@ class ImportIT {
                    {"externalId": "W1", "primaryLanguage": "ja", "names": {"ja": {"name": "1病棟"}}, "parentExternalId": "H"},
                    {"externalId": "W2", "primaryLanguage": "ja", "names": {"ja": {"name": "2病棟"}}, "parentExternalId": "H"}
                  ],
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E-nurse", "username": "nurse", "staffNumber": "N-001", "validFrom": "2020-04-01",
                     "employmentType": "part-time", "workPercent": 50},
                    {"externalId": "E-clerk", "username": "clerk"}
                  ],
                  "assignments": [
-                   {"externalId": "A1", "employmentExternalId": "E-nurse", "orgUnitExternalId": "W1",
+                   {"externalId": "A1", "periodOfServiceExternalId": "E-nurse", "orgUnitExternalId": "W1",
                     "occupation": "nurse", "primary": true},
-                   {"externalId": "A2", "employmentExternalId": "E-clerk", "orgUnitExternalId": "H", "primary": true}
+                   {"externalId": "A2", "periodOfServiceExternalId": "E-clerk", "orgUnitExternalId": "H", "primary":
+                   true}
                  ]}
                 """));
         assertTrue(first.get("applied").asBoolean());
-        assertEquals(2, first.get("counts").get("employments").get("created").asInt());
+        assertEquals(2, first.get("counts").get("periodsOfService").get("created").asInt());
         assertEquals(2, first.get("counts").get("assignments").get("created").asInt());
 
         JsonNode ofNurse = Api.json(api.get("/users/" + nurse + "/assignments?asOf=2026-04-01"));
         assertEquals("1病棟", ofNurse.get(0).get("orgUnitName").asText());
         assertEquals("N-001", ofNurse.get(0).get("staffNumber").asText());
         assertEquals("part-time", ofNurse.get(0).get("employmentType").asText());
-        assertEquals("2020-04-01", Api.json(api.get("/users/" + nurse + "/history")).get("employments").get(0).get("validFrom").asText());
+        assertEquals("2020-04-01", Api.json(api.get("/users/" + nurse + "/history")).get("periodsOfService").get(0).get(
+                "validFrom").asText());
 
         // In April 2027 the nurse moves to ward 2, and the clerk resigns.
         String second = """
                 {"effectiveDate": "2027-04-01", "source": "sheet",
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E-clerk", "username": "clerk", "validTo": "2027-04-01", "endReason": "resignation"}
                  ],
                  "assignments": [
-                   {"externalId": "A3", "employmentExternalId": "E-nurse", "orgUnitExternalId": "W2",
+                   {"externalId": "A3", "periodOfServiceExternalId": "E-nurse", "orgUnitExternalId": "W2",
                     "occupation": "nurse", "primary": true},
-                   {"externalId": "A1", "employmentExternalId": "E-nurse", "orgUnitExternalId": "W1",
+                   {"externalId": "A1", "periodOfServiceExternalId": "E-nurse", "orgUnitExternalId": "W1",
                     "occupation": "nurse", "primary": true, "validTo": "2027-04-01"}
                  ]}
                 """;
         JsonNode moved = ok(api.post("/imports", second));
-        assertEquals(1, moved.get("counts").get("employments").get("changed").asInt());
+        assertEquals(1, moved.get("counts").get("periodsOfService").get("changed").asInt());
         assertEquals(1, moved.get("counts").get("assignments").get("created").asInt());
         assertEquals(1, moved.get("counts").get("assignments").get("changed").asInt());
 
         assertEquals("1病棟", Api.json(api.get("/users/" + nurse + "/assignments?asOf=2027-03-31")).get(0).get("orgUnitName").asText());
         assertEquals("2病棟", Api.json(api.get("/users/" + nurse + "/assignments?asOf=2027-04-01")).get(0).get("orgUnitName").asText());
         assertEquals(0, Api.json(api.get("/users/" + clerk + "/assignments?asOf=2027-04-01")).size());
-        JsonNode clerkEmployment = Api.json(api.get("/users/" + clerk + "/history")).get("employments").get(0);
-        assertEquals("2027-04-01", clerkEmployment.get("validTo").asText());
-        assertEquals("resignation", clerkEmployment.get("endReason").asText());
+        JsonNode clerkPeriodOfService = Api.json(api.get("/users/" + clerk + "/history")).get("periodsOfService").get(
+                0);
+        assertEquals("2027-04-01", clerkPeriodOfService.get("validTo").asText());
+        assertEquals("resignation", clerkPeriodOfService.get("endReason").asText());
 
         JsonNode again = ok(api.post("/imports", second));
-        assertEquals(1, again.get("counts").get("employments").get("unchanged").asInt());
+        assertEquals(1, again.get("counts").get("periodsOfService").get("unchanged").asInt());
         assertEquals(2, again.get("counts").get("assignments").get("unchanged").asInt());
     }
 
@@ -279,7 +282,7 @@ class ImportIT {
     }
 
     @Test
-    void anImportSavesTheLinkToTheEmploymentThatARecordContinues() throws Exception {
+    void anImportSavesTheLinkToThePeriodOfServiceThatARecordContinues() throws Exception {
         TestRealm realm = TestRealm.create("import-continues");
         Api api = realm.api;
         realm.user("sato");
@@ -293,41 +296,42 @@ class ImportIT {
                    {"externalId": "K", "primaryLanguage": "ja", "names": {"ja": {"name": "栄養科"}}, "parentExternalId": "X"},
                    {"externalId": "L", "primaryLanguage": "ja", "names": {"ja": {"name": "給食課"}}, "parentExternalId": "Y"}
                  ],
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo": "2026-04-01"},
                    {"externalId": "E3", "username": "suzuki", "employerExternalId": "X", "validTo": "2026-04-01"}
                  ],
                  "assignments": [
-                   {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "K", "primary": true},
-                   {"externalId": "A3", "employmentExternalId": "E3", "orgUnitExternalId": "K", "primary": true}
+                   {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "K", "primary": true},
+                   {"externalId": "A3", "periodOfServiceExternalId": "E3", "orgUnitExternalId": "K", "primary": true}
                  ]}
                 """));
-        String e3 = lookup(api, "EMPLOYMENT", "E3");
+        String e3 = lookup(api, "PERIOD_OF_SERVICE", "E3");
         String a3 = lookup(api, "ASSIGNMENT", "A3");
         // Sato is named by the external IDs of the records that the new ones continue, and Suzuki by their IDs.
         String transfer = """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E2", "username": "sato", "employerExternalId": "Y",
-                    "continuesEmploymentExternalId": "E1"},
+                    "continuesPeriodOfServiceExternalId": "E1"},
                    {"externalId": "E4", "username": "suzuki", "employerExternalId": "Y",
-                    "continuesEmploymentId": "%s"}
+                    "continuesPeriodOfServiceId": "%s"}
                  ],
                  "assignments": [
-                   {"externalId": "A2", "employmentExternalId": "E2", "orgUnitExternalId": "L", "primary": true},
-                   {"externalId": "A4", "employmentExternalId": "E4", "orgUnitExternalId": "L", "primary": true}
+                   {"externalId": "A2", "periodOfServiceExternalId": "E2", "orgUnitExternalId": "L", "primary": true},
+                   {"externalId": "A4", "periodOfServiceExternalId": "E4", "orgUnitExternalId": "L", "primary": true}
                  ]}
                 """.formatted(e3);
 
         JsonNode first = ok(api.post("/imports", transfer));
 
-        assertEquals(2, first.get("counts").get("employments").get("created").asInt(), first.toString());
+        assertEquals(2, first.get("counts").get("periodsOfService").get("created").asInt(), first.toString());
         assertEquals(2, first.get("counts").get("assignments").get("created").asInt(), first.toString());
-        assertEquals(lookup(api, "EMPLOYMENT", "E1"), ok(api.get("/employments/" + lookup(api, "EMPLOYMENT", "E2")))
-                .path("continuesEmploymentId").asText());
-        assertEquals(e3, ok(api.get("/employments/" + lookup(api, "EMPLOYMENT", "E4")))
-                .path("continuesEmploymentId").asText());
-        // Each new assignment starts on the end of the old one, which ends with its employment.
+        assertEquals(lookup(api, "PERIOD_OF_SERVICE", "E1"), ok(api.get("/periods-of-service/" + lookup(api,
+                "PERIOD_OF_SERVICE", "E2")))
+                .path("continuesPeriodOfServiceId").asText());
+        assertEquals(e3, ok(api.get("/periods-of-service/" + lookup(api, "PERIOD_OF_SERVICE", "E4")))
+                .path("continuesPeriodOfServiceId").asText());
+        // Each new assignment starts on the end of the old one, which ends with its period of service.
         assertEquals(List.of(lookup(api, "ASSIGNMENT", "A1")), ok(api.get("/assignments/"
                 + lookup(api, "ASSIGNMENT", "A2"))).get("endedOnStart").findValuesAsText("assignmentId"));
         assertEquals(List.of(a3), ok(api.get("/assignments/" + lookup(api, "ASSIGNMENT", "A4")))
@@ -335,7 +339,7 @@ class ImportIT {
 
         // The stored links are the ones of the rows, so the same document changes nothing.
         JsonNode again = ok(api.post("/imports", transfer));
-        assertEquals(2, again.get("counts").get("employments").get("unchanged").asInt(), again.toString());
+        assertEquals(2, again.get("counts").get("periodsOfService").get("unchanged").asInt(), again.toString());
         assertEquals(2, again.get("counts").get("assignments").get("unchanged").asInt(), again.toString());
     }
 
@@ -347,25 +351,26 @@ class ImportIT {
         HttpResponse<String> response = realm.api.post("/imports", """
                 {"effectiveDate": "2026-04-01",
                  "orgUnits": [{"externalId": "H", "primaryLanguage": "ja", "names": {"ja": {"name": "X病院"}}}],
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E1", "username": "nurse"},
                    {"externalId": "E2", "username": "nobody"}
                  ],
                  "assignments": [
-                   {"externalId": "A1", "employmentExternalId": "E2", "orgUnitExternalId": "H"},
-                   {"externalId": "A2", "employmentExternalId": "E1", "orgUnitExternalId": "NOPE"}
+                   {"externalId": "A1", "periodOfServiceExternalId": "E2", "orgUnitExternalId": "H"},
+                   {"externalId": "A2", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "NOPE"}
                  ]}
                 """);
 
         assertEquals(400, response.statusCode(), response.body());
         JsonNode report = Api.json(response);
-        assertEquals(List.of("import.username_unknown", "import.employment_unknown", "import.org_unit_unknown"),
+        assertEquals(List.of("import.username_unknown", "import.period_of_service_unknown", "import.org_unit_unknown"),
                 report.get("errors").findValuesAsText("error"));
-        assertEquals(List.of("employments", "assignments", "assignments"), report.get("errors").findValuesAsText("list"));
+        assertEquals(List.of("periodsOfService", "assignments", "assignments"), report.get("errors").findValuesAsText(
+                "list"));
         // The realm has its legal entity, with the two entries of the change log for it, and nothing more.
         assertEquals("1", rows(realm, "fuhito_org_unit"));
         assertEquals("2", rows(realm, "fuhito_change_log"));
-        for (String table : List.of("fuhito_employment", "fuhito_assignment")) {
+        for (String table : List.of("fuhito_period_of_service", "fuhito_assignment")) {
             assertEquals("0", rows(realm, table), table);
         }
     }
@@ -394,36 +399,38 @@ class ImportIT {
                    {"externalId": "Y", "primaryLanguage": "ja", "names": {"ja": {"name": "株式会社Yサービス"}}, "unitType": "company"},
                    {"externalId": "K", "primaryLanguage": "ja", "names": {"ja": {"name": "栄養科"}}, "parentExternalId": "X"}
                  ],
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E1", "username": "sato", "staffNumber": "1001", "employerExternalId": "X"},
                    {"externalId": "E2", "username": "suzuki", "staffNumber": "1001", "employerExternalId": "Y"}
                  ],
                  "assignments": [
-                   {"externalId": "A2", "employmentExternalId": "E2", "orgUnitExternalId": "K", "primary": true}
+                   {"externalId": "A2", "periodOfServiceExternalId": "E2", "orgUnitExternalId": "K", "primary": true}
                  ]}
                 """;
 
         JsonNode first = ok(api.post("/imports", document));
 
         assertTrue(first.get("applied").asBoolean());
-        assertEquals(2, first.get("counts").get("employments").get("created").asInt());
+        assertEquals(2, first.get("counts").get("periodsOfService").get("created").asInt());
         JsonNode entities = Api.json(api.get("/org-units?legalEntity=true&asOf=2026-04-01"));
         assertEquals(List.of("医療法人X会", "株式会社Yサービス"), Api.names(entities).stream().sorted().toList());
-        String employerOfSato = Api.json(api.get("/users/" + sato + "/history")).get("employments").get(0).get("employerId").asText();
-        String employerOfSuzuki = Api.json(api.get("/users/" + suzuki + "/history")).get("employments").get(0).get("employerId").asText();
+        String employerOfSato = Api.json(api.get("/users/" + sato + "/history")).get("periodsOfService").get(0).get(
+                "employerId").asText();
+        String employerOfSuzuki = Api.json(api.get("/users/" + suzuki + "/history")).get("periodsOfService").get(0).get(
+                "employerId").asText();
         assertEquals("医療法人X会", Api.json(api.get("/org-units/" + employerOfSato + "?asOf=2026-04-01")).get("name").asText());
         assertEquals("株式会社Yサービス", Api.json(api.get("/org-units/" + employerOfSuzuki + "?asOf=2026-04-01")).get("name").asText());
 
         // The same document changes nothing. A unit type row with no mark keeps the mark.
         JsonNode again = ok(api.post("/imports", document.replace(", \"legalEntity\": true", "")));
-        assertEquals(0, again.get("counts").get("employments").get("created").asInt());
+        assertEquals(0, again.get("counts").get("periodsOfService").get("created").asInt());
         assertEquals(1, again.get("counts").get("refItems").get("unchanged").asInt());
-        assertEquals(2, again.get("counts").get("employments").get("unchanged").asInt());
+        assertEquals(2, again.get("counts").get("periodsOfService").get("unchanged").asInt());
         assertEquals(2, Api.json(api.get("/org-units?legalEntity=true&asOf=2026-04-01")).size());
 
         HttpResponse<String> bad = api.post("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E1", "username": "sato", "staffNumber": "1001", "employerExternalId": "Y"},
                    {"externalId": "E3", "username": "sato", "validFrom": "2027-04-01"},
                    {"externalId": "E4", "username": "sato", "validFrom": "2027-04-01", "employerExternalId": "nope"},
@@ -431,8 +438,9 @@ class ImportIT {
                  ]}
                 """);
         assertEquals(400, bad.statusCode(), bad.body());
-        assertEquals(List.of("import.employer_mismatch", "employment.employer_required", "import.org_unit_unknown",
-                "employment.employer_not_legal_entity"), Api.json(bad).get("errors").findValuesAsText("error"));
-        assertEquals("2", rows(realm, "fuhito_employment"));
+        assertEquals(List.of("import.employer_mismatch", "period_of_service.employer_required",
+                "import.org_unit_unknown",
+                "period_of_service.employer_not_legal_entity"), Api.json(bad).get("errors").findValuesAsText("error"));
+        assertEquals("2", rows(realm, "fuhito_period_of_service"));
     }
 }

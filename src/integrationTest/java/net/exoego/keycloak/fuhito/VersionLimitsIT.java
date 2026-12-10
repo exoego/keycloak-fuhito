@@ -46,7 +46,7 @@ class VersionLimitsIT {
                 badVersion("attribute-definitions", "d-1", "/attributeDefinitions/0", "0"),
                 badVersion("org-units", "u-1", "/orgUnits/0", "0"),
                 badVersion("people", "p-1", "/people/0", "0"),
-                badVersion("employments", "e-1", "/employments/0", "0"),
+                badVersion("periods-of-service", "e-1", "/periodsOfService/0", "0"),
                 badVersion("assignments", "a-1", "/assignments/0", "0"),
                 badVersion("unit-roles", "ur-1", "/unitRoles/0", "0"),
                 badVersion("external-ids", "x-1", "/externalIds/0", "0"),

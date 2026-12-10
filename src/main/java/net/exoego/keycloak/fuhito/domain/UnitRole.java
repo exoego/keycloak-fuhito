@@ -1,12 +1,12 @@
 package net.exoego.keycloak.fuhito.domain;
 
 /**
- * A role that an employment holds over an org unit for a period, without being a member of it.
+ * A role that a period of service holds over an org unit for a period, without being a member of it.
  * Examples are the HR contact of a division and the approver of expenses of a department.
  *
  * @param id the ID
- * @param employmentId the ID of the employment that holds the role
- * @param personId the ID of the person of the employment
+ * @param periodOfServiceId the ID of the period of service that holds the role
+ * @param personId the ID of the person of the period of service
  * @param userId the ID of the Keycloak user of the person, or null
  * @param orgUnitId the ID of the org unit
  * @param roleId the ID of the reference item of the kind {@code UNIT_ROLE}
@@ -14,7 +14,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param period the dates when the role holds
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record UnitRole(String id, String employmentId, String personId, String userId, String orgUnitId,
+public record UnitRole(String id, String periodOfServiceId, String personId, String userId, String orgUnitId,
         String roleId, boolean includesDescendants, ValidPeriod period, long version) {
 
     /**
@@ -24,7 +24,7 @@ public record UnitRole(String id, String employmentId, String personId, String u
      * @return the role
      */
     public UnitRole withPeriod(ValidPeriod newPeriod) {
-        return new UnitRole(id, employmentId, personId, userId, orgUnitId, roleId, includesDescendants, newPeriod,
+        return new UnitRole(id, periodOfServiceId, personId, userId, orgUnitId, roleId, includesDescendants, newPeriod,
                 version);
     }
 }

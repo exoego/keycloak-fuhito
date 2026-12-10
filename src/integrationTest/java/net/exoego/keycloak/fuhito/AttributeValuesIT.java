@@ -25,24 +25,24 @@ class AttributeValuesIT {
 
     private static final String NAMES = "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"名\"}}";
 
-    // One resource of each kind. The org unit, the terms of the employment, and the assignment get a second version
-    // in 2023.
+    // One resource of each kind. The org unit, the terms of the period of service, and the assignment get a second
+    // version in 2023.
     private static final String SETUP = """
             {"effectiveDate": "2020-04-01",
              "refItems": [{"externalId": "L", "kind": "QUALIFICATION", "code": "license", %1$s}],
              "orgUnits": [{"externalId": "U", "validFrom": "2020-04-01", %1$s}],
              "people": [{"externalId": "P", %1$s}],
              "qualifications": [{"externalId": "Q", "personExternalId": "P", "kind": "license"}],
-             "employments": [{"externalId": "E", "personExternalId": "P", "validFrom": "2020-04-01",
+             "periodsOfService": [{"externalId": "E", "personExternalId": "P", "validFrom": "2020-04-01",
                "workPercent": 80}],
-             "assignments": [{"externalId": "A", "employmentExternalId": "E", "orgUnitExternalId": "U",
+             "assignments": [{"externalId": "A", "periodOfServiceExternalId": "E", "orgUnitExternalId": "U",
                "validFrom": "2020-04-01", "allocationPercent": 50}]}
             """.formatted(NAMES);
 
     private static final String LATER = """
             {"effectiveDate": "2023-04-01",
              "orgUnits": [{"externalId": "U", "names": {"ja": {"name": "新"}}}],
-             "employments": [{"externalId": "E", "workPercent": 100}],
+             "periodsOfService": [{"externalId": "E", "workPercent": 100}],
              "assignments": [{"externalId": "A", "allocationPercent": 100}]}
             """;
 
@@ -66,8 +66,9 @@ class AttributeValuesIT {
             new Kind("ORG_UNIT", "fuhito_org_unit_version", "org_unit_id", "org-units", "ORG_UNIT", "U",
                     "FUHITO_ORG_UNIT", 2),
             new Kind("PERSON", "fuhito_person", "id", "people", "PERSON", "P", "FUHITO_PERSON", 1),
-            new Kind("EMPLOYMENT_TERMS", "fuhito_employment_terms", "employment_id", "employments", "EMPLOYMENT",
-                    "E", "FUHITO_EMPLOYMENT", 2),
+            new Kind("EMPLOYMENT_TERMS", "fuhito_employment_terms", "period_of_service_id", "periods-of-service",
+            "PERIOD_OF_SERVICE",
+                    "E", "FUHITO_PERIOD_OF_SERVICE", 2),
             new Kind("ASSIGNMENT", "fuhito_assignment", "assignment_id", "assignments", "ASSIGNMENT", "A",
                     "FUHITO_ASSIGNMENT", 2),
             new Kind("QUALIFICATION", "fuhito_qualification", "id", "qualifications", "QUALIFICATION", "Q",

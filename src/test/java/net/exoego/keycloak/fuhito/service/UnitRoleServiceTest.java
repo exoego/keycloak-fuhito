@@ -30,16 +30,17 @@ class UnitRoleServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneId.of("Asia/Tokyo"));
 
     private final MemoryUnitRoleStore store = new MemoryUnitRoleStore();
-    private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
-    private final EmploymentService employments = new EmploymentService(employmentStore, externalIds, assignmentStore, refItems,
+    private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
+            assignmentStore, refItems,
             MemoryPersonStore.linked(Set.of("alice", "bob")), new MemoryReportingLineStore(), store,
             new AnyEmployer());
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
     private final UnitRoleService service = new UnitRoleService(store,
-            new UnitRoleService.Sources(employmentStore, orgUnitStore, refItems), Today.of(CLOCK));
+            new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems), Today.of(CLOCK));
 
     private String division;
     private String ward;
@@ -66,8 +67,8 @@ class UnitRoleServiceTest {
     }
 
     private String employ(String userId) {
-        return employments.start(new NewEmployment(userId, "2026-04-01", null, null, null, null, null, null, null,
-                null, null)).employment().id();
+        return periodsOfService.start(new NewPeriodOfService(userId, "2026-04-01", null, null, null, null, null, null,
+                null, null, null)).periodOfService().id();
     }
 
     private static List<String> summary(List<UnitRoleService.View> views) {
@@ -185,9 +186,9 @@ class UnitRoleServiceTest {
 
     @Test
     void rejectsARoleThatDoesNotFit() {
-        assertEquals("unit_role.employment_unknown", code(() -> service.add("nope", division, "approver", null,
+        assertEquals("unit_role.period_of_service_unknown", code(() -> service.add("nope", division, "approver", null,
                 "2026-04-01", null)));
-        assertEquals("unit_role.outside_employment", code(() -> service.add(alice, division, "approver", null,
+        assertEquals("unit_role.outside_period_of_service", code(() -> service.add(alice, division, "approver", null,
                 "2026-03-01", null)));
         assertEquals("unit_role.org_unit_unknown", code(() -> service.add(alice, "nope", "approver", null,
                 "2026-04-01", null)));
@@ -220,24 +221,24 @@ class UnitRoleServiceTest {
     }
 
     @Test
-    void theEndOfTheEmploymentEndsTheRoleAndATransferCarriesIt() {
+    void theEndOfThePeriodOfServiceEndsTheRoleAndATransferCarriesIt() {
         service.add(alice, division, "approver", null, "2026-04-01", null);
         service.add(alice, ward, "approver", null, "2027-01-01", null);
         service.add(bob, division, "approver", null, "2026-04-01", null);
 
-        employments.end(alice, "2026-10-01", null);
-        assertEquals(List.of("2026-10-01"), store.findByEmployment(alice).stream()
+        periodsOfService.end(alice, "2026-10-01", null);
+        assertEquals(List.of("2026-10-01"), store.findByPeriodOfService(alice).stream()
                 .map(role -> role.period().to().toString()).toList());
 
-        EmploymentService.Transfer moved = employments.transfer(bob, new TransferRequest("other", "2026-09-01", null,
-                null));
-        String next = moved.started().employment().id();
-        assertEquals("2026-09-01", store.findByEmployment(bob).getFirst().period().to().toString());
-        assertEquals(List.of("2026-09-01"), store.findByEmployment(next).stream()
+        EmploymentService.Transfer moved = periodsOfService.transfer(bob, new TransferRequest("other", "2026-09-01",
+                null, null));
+        String next = moved.started().periodOfService().id();
+        assertEquals("2026-09-01", store.findByPeriodOfService(bob).getFirst().period().to().toString());
+        assertEquals(List.of("2026-09-01"), store.findByPeriodOfService(next).stream()
                 .map(role -> role.period().from().toString()).toList());
-        assertFalse(store.findByEmployment(next).getFirst().includesDescendants());
+        assertFalse(store.findByPeriodOfService(next).getFirst().includesDescendants());
         // The transfer returns the new role, so that the change log can name it.
-        assertEquals(List.of(store.findByEmployment(next).getFirst().id()),
+        assertEquals(List.of(store.findByPeriodOfService(next).getFirst().id()),
                 moved.unitRoles().stream().map(view -> view.role().id()).toList());
         assertEquals("approver", moved.unitRoles().getFirst().code());
     }

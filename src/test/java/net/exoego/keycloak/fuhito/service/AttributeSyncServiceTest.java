@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -77,7 +77,7 @@ class AttributeSyncServiceTest {
     };
     private final MemoryReportingLineStore lineStore = new MemoryReportingLineStore();
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
-    private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
 
@@ -114,13 +114,14 @@ class AttributeSyncServiceTest {
         return new Guards(SourceAccess.ANY, masked, RemovedIds.NONE, erased);
     }
 
-    private EmploymentService employments() {
-        return new EmploymentService(employmentStore, externalIds, assignmentStore, refItems, people, lineStore,
+    private EmploymentService periodsOfService() {
+        return new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, people, lineStore,
                 new MemoryUnitRoleStore(), new AnyEmployer()).checking(guards());
     }
 
     private AssignmentService assignments() {
-        return new AssignmentService(assignmentStore, externalIds, employmentStore, orgUnitStore, refItems, lineStore);
+        return new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
+                lineStore);
     }
 
     private BusinessDay.Rule rule;
@@ -139,9 +140,10 @@ class AttributeSyncServiceTest {
 
     private AttributeSyncService.Sources sources() {
         ReportingLineService lineService = new ReportingLineService(lineStore, new ReportingLineService.Sources(
-                assignmentStore, employmentStore, orgUnitStore, refItems, this::known, people), clock);
+                assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::known, people), clock);
         return new AttributeSyncService.Sources(source, this::known,
-                orgUnitStore, refItems, employmentStore, employments(), assignmentStore, assignments(), lineStore,
+                orgUnitStore, refItems, periodOfServiceStore, periodsOfService(), assignmentStore, assignments(),
+                lineStore,
                 lineService, new PersonService(people, externalIds, this::known, id -> false).checking(guards()));
     }
 
@@ -165,7 +167,7 @@ class AttributeSyncServiceTest {
 
         assertEquals(250, report.assignmentsAdded());
         assertEquals(List.of(), report.writes());
-        // One piece reads. Then 100, 100, and 50 users each write a person, an employment, and an assignment.
+        // One piece reads. Then 100, 100, and 50 users each write a person, a period of service, and an assignment.
         assertEquals(List.of(0, 300, 300, 150), writesOfPieces);
 
         // The users lose their department. The assignments end in pieces too.
@@ -199,7 +201,7 @@ class AttributeSyncServiceTest {
             if (count > realmGoneAfter) {
                 throw FuhitoException.notFound("realm.not_found", Map.of("id", "removed"));
             }
-            Map<String, Employment> employments = new LinkedHashMap<>(employmentStore.employments);
+            Map<String, PeriodOfService> periodsOfService = new LinkedHashMap<>(periodOfServiceStore.periodsOfService);
             List<Assignment> rows = List.copyOf(assignmentStore.rows);
             List<ReportingLine> lines = List.copyOf(lineStore.lines);
             try {
@@ -209,8 +211,8 @@ class AttributeSyncServiceTest {
                     }
                 }));
             } catch (RuntimeException e) {
-                employmentStore.employments.clear();
-                employmentStore.employments.putAll(employments);
+                periodOfServiceStore.periodsOfService.clear();
+                periodOfServiceStore.periodsOfService.putAll(periodsOfService);
                 assignmentStore.rows.clear();
                 assignmentStore.rows.addAll(rows);
                 lineStore.lines.clear();
@@ -226,7 +228,7 @@ class AttributeSyncServiceTest {
         set("bob", "med", null, null, null);
         set("carol", "med", null, null, null);
         run();
-        String ofBob = assignmentStore.rowsOfEmployment(employmentStore.findByUser("bob").getFirst().id())
+        String ofBob = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("bob").getFirst().id())
                 .getFirst().assignmentId();
         // Someone plans a new title for bob from July. The sync cannot end the assignment before that change.
         assignments().changeDetails(ofBob, new AssignmentValues(null, null, "2026-07-01", null, "director", null,
@@ -263,7 +265,7 @@ class AttributeSyncServiceTest {
 
         assertEquals(List.of(new Failed("bob", "person.user_erased")), report.failed());
         assertEquals(2, report.assignmentsAdded());
-        assertEquals(List.of(), employmentStore.findByUser("bob"));
+        assertEquals(List.of(), periodOfServiceStore.findByUser("bob"));
         assertEquals(Optional.empty(), people.findByUser("bob"));
         // The plan, and one piece. No user of the piece runs a second time.
         assertEquals(2, work.count);
@@ -337,8 +339,8 @@ class AttributeSyncServiceTest {
 
     private List<String> assignmentsOf(String userId) {
         List<String> result = new ArrayList<>();
-        employmentStore.findByUser(userId).forEach(e -> assignmentStore.rowsOfEmployment(e.id()).forEach(row ->
-                result.add(unitName(row) + " " + row.period().from() + " " + row.period().to() + " "
+        periodOfServiceStore.findByUser(userId).forEach(e -> assignmentStore.rowsOfPeriodOfService(e.id()).forEach(
+                row -> result.add(unitName(row) + " " + row.period().from() + " " + row.period().to() + " "
                         + (row.jobTitleId() == null ? "-" : refItems.find(row.jobTitleId()).orElseThrow().code())
                         + (row.primary() ? " primary" : ""))));
         return result;
@@ -350,8 +352,8 @@ class AttributeSyncServiceTest {
 
     private List<String> managersOf(String userId) {
         List<String> result = new ArrayList<>();
-        employmentStore.findByUser(userId).forEach(e -> assignmentStore.rowsOfEmployment(e.id()).forEach(row ->
-                lineStore.findByAssignment(row.assignmentId()).forEach(line -> {
+        periodOfServiceStore.findByUser(userId).forEach(e -> assignmentStore.rowsOfPeriodOfService(e.id()).forEach(
+                row -> lineStore.findByAssignment(row.assignmentId()).forEach(line -> {
                     String entry = line.managerUserId() + " " + line.period().from() + " " + line.period().to();
                     if (!result.contains(entry)) {
                         result.add(entry);
@@ -361,26 +363,26 @@ class AttributeSyncServiceTest {
     }
 
     @Test
-    void buildsAnEmploymentAnAssignmentAndAReportingLine() {
+    void buildsAPeriodOfServiceAnAssignmentAndAReportingLine() {
         set("boss", "med", "Director", null, "E-001");
         set("alice", "Internal Medicine", "staff", "boss", "E-002");
 
         SyncReport report = run();
 
         assertEquals(2, report.users());
-        assertEquals(2, report.employmentsStarted());
+        assertEquals(2, report.periodsOfServiceStarted());
         assertEquals(2, report.assignmentsAdded());
         assertEquals(1, report.reportingLinesChanged());
         assertEquals(List.of(), report.unmatched());
         assertEquals(List.of("Internal Medicine 2026-06-15 null director primary"), assignmentsOf("boss"));
         assertEquals(List.of("Internal Medicine 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
-        var employment = employmentStore.findByUser("alice").getFirst();
-        assertEquals("E-002", employment.staffNumber());
-        assertEquals("scim", employment.source());
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.EMPLOYMENT, employment.id()));
-        assertEquals(List.of("FUHITO_PERSON", "FUHITO_EMPLOYMENT", "FUHITO_ASSIGNMENT", "FUHITO_PERSON",
-                        "FUHITO_EMPLOYMENT", "FUHITO_ASSIGNMENT", "FUHITO_REPORTING_LINE"),
+        var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
+        assertEquals("E-002", periodOfService.staffNumber());
+        assertEquals("scim", periodOfService.source());
+        assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERIOD_OF_SERVICE, periodOfService.id()));
+        assertEquals(List.of("FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_PERSON",
+                        "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_REPORTING_LINE"),
                 report.writes().stream().map(write -> write.resourceType().name()).toList());
     }
 
@@ -389,39 +391,41 @@ class AttributeSyncServiceTest {
         set("boss", "med", "director", null, null);
         set("alice", "med", null, "boss", null);
         run();
-        var employment = employmentStore.findByUser("alice").getFirst();
+        var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
         // The person of alice lost the link to the Keycloak user.
-        employmentStore.employments.put(employment.id(), new Employment(employment.id(), employment.personId(), null,
-                employment.employer(), employment.period(), employment.staffNumber(), employment.endReasonId(),
-                employment.source(), employment.continuesEmploymentId(), 1));
+        periodOfServiceStore.periodsOfService.put(periodOfService.id(), new PeriodOfService(periodOfService.id(),
+                periodOfService.personId(), null,
+                periodOfService.employer(), periodOfService.period(), periodOfService.staffNumber(), periodOfService
+                .endReasonId(), periodOfService.source(), periodOfService.continuesPeriodOfServiceId(), 1));
 
         SyncReport again = run();
 
         assertEquals(2, again.users());
-        assertEquals(1, assignmentStore.rowsOfEmployment(employment.id()).size());
+        assertEquals(1, assignmentStore.rowsOfPeriodOfService(periodOfService.id()).size());
     }
 
     @Test
-    void aUserWhoseEmploymentEndedGetsANewOneWhenTheyComeBack() {
+    void aUserWhosePeriodOfServiceEndedGetsANewOneWhenTheyComeBack() {
         set("alice", "med", null, null, "E-002");
         run();
-        Employment first = employmentStore.findByUser("alice").getFirst();
+        PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
         // Alice leaves on June 16 and comes back on June 17.
         nextDay();
-        employments().end(first.id(), "2026-06-16", null);
+        periodsOfService().end(first.id(), "2026-06-16", null);
         nextDay();
 
         SyncReport back = run();
 
-        assertEquals(1, back.employmentsStarted());
+        assertEquals(1, back.periodsOfServiceStarted());
         assertEquals(1, back.assignmentsAdded());
-        List<Employment> both = employmentStore.findByUser("alice");
+        List<PeriodOfService> both = periodOfServiceStore.findByUser("alice");
         assertEquals(List.of(new ValidPeriod(LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 16)),
-                ValidPeriod.startingAt(LocalDate.of(2026, 6, 17))), both.stream().map(Employment::period).toList());
-        Employment second = both.getLast();
+                ValidPeriod.startingAt(LocalDate.of(2026, 6, 17))), both.stream().map(PeriodOfService::period).toList(
+                ));
+        PeriodOfService second = both.getLast();
         assertEquals("E-002", second.staffNumber());
         assertEquals("scim", second.source());
-        assertNull(second.continuesEmploymentId());
+        assertNull(second.continuesPeriodOfServiceId());
         assertEquals(List.of("Internal Medicine 2026-06-15 2026-06-16 - primary",
                 "Internal Medicine 2026-06-17 null - primary"), assignmentsOf("alice"));
     }
@@ -430,24 +434,24 @@ class AttributeSyncServiceTest {
     void aUserWhosePersonLostTheLinkGetsANewPersonWhenTheyComeBack() {
         set("alice", "med", null, null, null);
         run();
-        Employment first = employmentStore.findByUser("alice").getFirst();
+        PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
         // The person of alice loses the link to the Keycloak user.
         Person person = people.find(first.personId()).orElseThrow();
         people.update(new Person(person.id(), null, person.names(), person.attributes(), person.source(), 1));
-        employmentStore.employments.put(first.id(), new Employment(first.id(), first.personId(), null,
+        periodOfServiceStore.periodsOfService.put(first.id(), new PeriodOfService(first.id(), first.personId(), null,
                 first.employer(), first.period(), first.staffNumber(), first.endReasonId(), first.source(),
-                first.continuesEmploymentId(), 1));
+                first.continuesPeriodOfServiceId(), 1));
         nextDay();
 
         SyncReport back = run();
 
-        assertEquals(1, back.employmentsStarted());
-        Employment second = employmentStore.findByUser("alice").getFirst();
+        assertEquals(1, back.periodsOfServiceStarted());
+        PeriodOfService second = periodOfServiceStore.findByUser("alice").getFirst();
         assertNotEquals(first.personId(), second.personId());
         assertEquals(List.of("Internal Medicine 2026-06-16 null - primary"), assignmentsOf("alice"));
         // The old person keeps what the sync gave them.
         assertEquals(List.of(new ValidPeriod(LocalDate.of(2026, 6, 15), null)),
-                assignmentStore.rowsOfEmployment(first.id()).stream().map(Assignment::period).toList());
+                assignmentStore.rowsOfPeriodOfService(first.id()).stream().map(Assignment::period).toList());
     }
 
     @Test
@@ -476,7 +480,7 @@ class AttributeSyncServiceTest {
         assertEquals(1, report.assignmentsMoved());
         assertEquals(1, report.assignmentsChanged());
         assertEquals(1, report.reportingLinesChanged());
-        assertEquals(0, report.employmentsStarted());
+        assertEquals(0, report.periodsOfServiceStarted());
         assertEquals(List.of("Internal Medicine 2026-06-15 2026-06-16 staff primary",
                 "Surgery 2026-06-16 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("Internal Medicine 2026-06-15 2026-06-16 - primary",
@@ -491,7 +495,7 @@ class AttributeSyncServiceTest {
         refItems.insert(new RefItem("cc", RefKind.COST_CENTER, "cc", ItemNames.of("CC"), 0, Map.of(), true));
         set("boss", "med", null, null, null);
         run();
-        Assignment row = assignmentStore.rowsOfEmployment(employmentStore.findByUser("boss").getFirst().id())
+        Assignment row = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("boss").getFirst().id())
                 .getFirst();
         assignments().changeDetails(row.assignmentId(), new AssignmentValues(null, null,
                 row.period().from().toString(), null, null, null, null, "home", "cc", row.head(), row.primary(), false,
@@ -606,10 +610,10 @@ class AttributeSyncServiceTest {
         set("bob", "med", null, null, null);
         set("carol", "clinic", null, null, null);
         set("dave", "clinic", null, null, null);
-        employments().start(new NewEmployment("carol", "2020-04-01", "2026-06-20", null, null, null, null, null,
-                null, null, null));
-        employments().start(new NewEmployment("dave", "2020-04-01", "2027-04-01", null, null, null, null, null,
-                null, null, null));
+        periodsOfService().start(new NewPeriodOfService("carol", "2020-04-01", "2026-06-20", null, null, null, null,
+                null, null, null, null));
+        periodsOfService().start(new NewPeriodOfService("dave", "2020-04-01", "2027-04-01", null, null, null, null,
+                null, null, null, null));
         run();
         nextDay();
         set("bob", "clinic", null, null, null);
@@ -622,7 +626,7 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("bob 2026-06-15 2026-07-01"), managersOf("alice"));
         assertEquals(List.of("Internal Medicine 2026-06-15 2026-06-16 - primary",
                 "Clinic 2026-06-16 2026-07-01 - primary"), assignmentsOf("bob"));
-        // An employment that ends first ends the assignment.
+        // A period of service that ends first ends the assignment.
         assertEquals(List.of("Clinic 2026-06-15 2026-06-20 - primary"), assignmentsOf("carol"));
         assertEquals(List.of("Clinic 2026-06-15 2026-07-01 - primary"), assignmentsOf("dave"));
 
@@ -645,16 +649,16 @@ class AttributeSyncServiceTest {
     }
 
     @Test
-    void usesAnEmploymentThatExistsAndLeavesOtherAssignmentsAlone() {
+    void usesAPeriodOfServiceThatExistsAndLeavesOtherAssignmentsAlone() {
         set("alice", "med", null, null, null);
-        String employment = employments().start(new NewEmployment("alice", "2020-04-01", null, "OLD-1", null, null,
-                null, null, null, null, null)).employment().id();
-        assignments().add(new AssignmentValues(employment, surgery, "2020-04-01", null, null, null, null, null,
+        String periodOfService = periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, "OLD-1",
+                null, null, null, null, null, null, null)).periodOfService().id();
+        assignments().add(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null, null, null,
                 true, null, null, null, null, null, null));
 
         SyncReport report = run();
 
-        assertEquals(0, report.employmentsStarted());
+        assertEquals(0, report.periodsOfServiceStarted());
         assertEquals(1, report.assignmentsAdded());
         // The assignment made by hand stays primary, so the one of the sync is not.
         assertEquals(List.of("Surgery 2020-04-01 null - primary", "Internal Medicine 2026-06-15 null -"),
@@ -675,8 +679,8 @@ class AttributeSyncServiceTest {
         SyncReport report = run();
 
         assertEquals(List.of(), report.failed());
-        assertEquals(1, report.employmentsStarted());
-        assertNull(employmentStore.findByUser("alice").getFirst().staffNumber());
+        assertEquals(1, report.periodsOfServiceStarted());
+        assertNull(periodOfServiceStore.findByUser("alice").getFirst().staffNumber());
     }
 
     @Test
@@ -687,10 +691,10 @@ class AttributeSyncServiceTest {
 
         SyncReport report = run();
 
-        assertEquals(3, report.employmentsStarted());
-        assertEquals("E-1", employmentStore.findByUser("alice").getFirst().staffNumber());
-        assertEquals(null, employmentStore.findByUser("bob").getFirst().staffNumber());
-        assertEquals(null, employmentStore.findByUser("carol").getFirst().staffNumber());
+        assertEquals(3, report.periodsOfServiceStarted());
+        assertEquals("E-1", periodOfServiceStore.findByUser("alice").getFirst().staffNumber());
+        assertEquals(null, periodOfServiceStore.findByUser("bob").getFirst().staffNumber());
+        assertEquals(null, periodOfServiceStore.findByUser("carol").getFirst().staffNumber());
     }
 
     @Test
@@ -703,7 +707,7 @@ class AttributeSyncServiceTest {
         assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
         assertEquals("sync.attribute_editable_by_user", e.code());
         assertEquals(Map.of("attributes", "department, title"), e.params());
-        assertTrue(employmentStore.employments.isEmpty());
+        assertTrue(periodOfServiceStore.periodsOfService.isEmpty());
     }
 
     @Test
@@ -715,7 +719,7 @@ class AttributeSyncServiceTest {
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
         assertEquals("sync.disabled", e.code());
-        assertTrue(employmentStore.employments.isEmpty());
+        assertTrue(periodOfServiceStore.periodsOfService.isEmpty());
         assertEquals(LocalDate.of(2026, 6, 15), LocalDate.now(clock));
     }
 
@@ -737,7 +741,7 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("Internal Medicine 2026-06-14 null - primary"), assignmentsOf("boss"));
         assertEquals(List.of("Surgery 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
-        assertEquals(LocalDate.of(2026, 6, 15), employmentStore.findByUser("alice").getFirst().period().from());
+        assertEquals(LocalDate.of(2026, 6, 15), periodOfServiceStore.findByUser("alice").getFirst().period().from());
         assertEquals(new SyncReport(2, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), run());
     }
 
@@ -773,20 +777,20 @@ class AttributeSyncServiceTest {
     }
 
     @Test
-    void aMoveBetweenUnitsOnDifferentDatesKeepsOneEmploymentAndOneAssignment() {
+    void aMoveBetweenUnitsOnDifferentDatesKeepsOnePeriodOfServiceAndOneAssignment() {
         putSurgeryOnTheNextDate();
         set("alice", "Surgery", null, null, null);
         set("bob", "med", null, null, null);
         run();
 
-        // Alice goes to a unit where it is still the day before her employment starts.
+        // Alice goes to a unit where it is still the day before her period of service starts.
         set("alice", "med", "staff", null, null);
         set("bob", "Surgery", null, null, null);
         SyncReport moved = run();
 
         assertEquals(2, moved.assignmentsMoved());
-        assertEquals(0, moved.employmentsStarted());
-        assertEquals(1, employmentStore.findByUser("alice").size());
+        assertEquals(0, moved.periodsOfServiceStarted());
+        assertEquals(1, periodOfServiceStore.findByUser("alice").size());
         assertEquals(List.of("Internal Medicine 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("Internal Medicine 2026-06-14 2026-06-15 - primary", "Surgery 2026-06-15 null - primary"),
                 assignmentsOf("bob"));
@@ -804,7 +808,7 @@ class AttributeSyncServiceTest {
     }
 
     @Test
-    void aMoveToAUnitThatClosesBeforeTheEmploymentStartsMatchesNothing() {
+    void aMoveToAUnitThatClosesBeforeThePeriodOfServiceStartsMatchesNothing() {
         putSurgeryOnTheNextDate();
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
         String clinic = orgUnits.create(unit("clinic", "Clinic", null)).unit().id();
@@ -812,7 +816,7 @@ class AttributeSyncServiceTest {
         set("alice", "Surgery", null, null, null);
         run();
 
-        // The clinic is on June 14, its last day. Alice's employment starts on June 15.
+        // The clinic is on June 14, its last day. Alice's period of service starts on June 15.
         set("alice", "clinic", null, null, null);
         SyncReport moved = run();
 
@@ -909,18 +913,18 @@ class AttributeSyncServiceTest {
     }
 
     @Test
-    void theAssignmentFollowsTheUserToAnotherEmployment() {
+    void theAssignmentFollowsTheUserToAnotherPeriodOfService() {
         set("alice", "med", null, null, null);
         run();
         nextDay();
-        // An older employment that was entered later. It is the first one of the user now.
-        employments().start(new NewEmployment("alice", "2020-04-01", null, "OLD-1", null, null, null, null, null,
-                null, null));
+        // An older period of service that was entered later. It is the first one of the user now.
+        periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, "OLD-1", null, null, null, null,
+                null, null, null));
 
         SyncReport report = run();
 
         assertEquals(1, report.assignmentsMoved());
-        assertEquals(0, report.employmentsStarted());
+        assertEquals(0, report.periodsOfServiceStarted());
         assertEquals(List.of("Internal Medicine 2026-06-16 null - primary",
                 "Internal Medicine 2026-06-15 2026-06-16 - primary"), assignmentsOf("alice"));
     }
@@ -928,9 +932,9 @@ class AttributeSyncServiceTest {
     @Test
     void aPrimaryAssignmentThatEndedDoesNotKeepTheFlag() {
         set("alice", "med", null, null, null);
-        String employment = employments().start(new NewEmployment("alice", "2020-04-01", null, null, null, null,
-                null, null, null, null, null)).employment().id();
-        assignments().add(new AssignmentValues(employment, surgery, "2020-04-01", "2026-01-01", null, null, null,
+        String periodOfService = periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, null,
+                null, null, null, null, null, null, null)).periodOfService().id();
+        assignments().add(new AssignmentValues(periodOfService, surgery, "2020-04-01", "2026-01-01", null, null, null,
                 null, true, null, null, null, null, null, null));
 
         run();
@@ -964,9 +968,9 @@ class AttributeSyncServiceTest {
     @Test
     void anAssignmentByHandThatIsNotPrimaryLeavesTheFlagToTheSync() {
         set("alice", "med", null, null, null);
-        String employment = employments().start(new NewEmployment("alice", "2020-04-01", null, null, null, null,
-                null, null, null, null, null)).employment().id();
-        assignments().add(new AssignmentValues(employment, surgery, "2020-04-01", null, null, null, null, null,
+        String periodOfService = periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, null,
+                null, null, null, null, null, null, null)).periodOfService().id();
+        assignments().add(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null, null, null,
                 false, null, null, null, null, null, null));
 
         run();

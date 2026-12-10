@@ -173,10 +173,10 @@ class TokenMapperIT {
         }
     }
 
-    private static void assign(String employment, String unitName) throws Exception {
+    private static void assign(String periodOfService, String unitName) throws Exception {
         String unit = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + unitName
                 + "\"}}, \"validFrom\": \"2020-04-01\"}");
-        post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+        post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2020-04-01\"}");
     }
 
@@ -195,8 +195,10 @@ class TokenMapperIT {
         String ended = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"旧部署\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, api.post("/ref-items", "{\"kind\": \"OCCUPATION\", \"code\": \"physician\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医師\"}}}").statusCode());
         assertEquals(201, api.post("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"chair\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員長\"}}}").statusCode());
-        String employment = post("/employments", "{\"userId\": \"" + physician + "\", \"validFrom\": \"2020-04-01\", \"staffNumber\": \"D-1\"}");
-        String start = "{\"employmentId\": \"" + employment + "\", \"validFrom\": \"2020-04-01\", \"orgUnitId\": \"";
+        String periodOfService = post("/periods-of-service", "{\"userId\": \"" + physician
+                + "\", \"validFrom\": \"2020-04-01\", \"staffNumber\": \"D-1\"}");
+        String start = "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"validFrom\": \"2020-04-01\", \"orgUnitId\": \"";
         post("/assignments", start + committee + "\", \"jobTitle\": \"chair\", \"head\": true}");
         post("/assignments", start + medicine + "\", \"occupation\": \"physician\", \"primary\": true}");
         post("/assignments", start + ended + "\", \"validTo\": \"2021-04-01\"}");
@@ -240,9 +242,9 @@ class TokenMapperIT {
                 + "\"EN\": {\"name\": \"East Ward\"}}, \"parentId\": \"" + hospital
                 + "\", \"validFrom\": \"2020-04-01\"}");
         for (String[] user : new String[][] {{"english-nurse", "en"}, {"japanese-nurse", null}}) {
-            String employment = post("/employments", "{\"userId\": \"" + user(user[0], user[1])
+            String periodOfService = post("/periods-of-service", "{\"userId\": \"" + user(user[0], user[1])
                     + "\", \"validFrom\": \"2020-04-01\"}");
-            post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + ward
+            post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + ward
                     + "\", \"primary\": true, \"validFrom\": \"2020-04-01\"}");
         }
 
@@ -270,8 +272,10 @@ class TokenMapperIT {
         String care = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"外来\"}}, \"parentId\": \"" + clinic + "\", "
                 + "\"costCenter\": \"cc-care\", \"validFrom\": \"2020-04-01\"}");
         String elsewhere = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"別の組織\"}}, \"validFrom\": \"2020-04-01\"}");
-        String employment = post("/employments", "{\"userId\": \"" + commuter + "\", \"validFrom\": \"2020-04-01\"}");
-        String start = "{\"employmentId\": \"" + employment + "\", \"validFrom\": \"2020-04-01\", \"orgUnitId\": \"";
+        String periodOfService = post("/periods-of-service", "{\"userId\": \"" + commuter
+                + "\", \"validFrom\": \"2020-04-01\"}");
+        String start = "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"validFrom\": \"2020-04-01\", \"orgUnitId\": \"";
         String primary = post("/assignments", start + care + "\", \"primary\": true}");
         String other = post("/assignments", start + elsewhere + "\", \"costCenter\": \"cc-admin\"}");
 
@@ -300,7 +304,7 @@ class TokenMapperIT {
     @Test
     void aLoginGoesOnWithoutTheClaimWhenTheReadFails() throws Exception {
         String user = user("unlucky");
-        post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}");
+        post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}");
 
         JsonNode tokens;
         try (Connection holder = KeycloakEnvironment.connection()) {
@@ -326,7 +330,7 @@ class TokenMapperIT {
     @Test
     void aTokenHasNoClaimOverTheLimitAndTheUserInfoStillHasIt() throws Exception {
         String user = user("limited");
-        assign(post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"), "上限の部署");
+        assign(post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"), "上限の部署");
         JsonNode claim = claims(tokens("one-read", "limited").get("access_token").asText()).get("assignments");
         assertEquals(1, claim.size());
         int bytes = JSON.writeValueAsBytes(claim).length;
@@ -349,13 +353,13 @@ class TokenMapperIT {
     @Test
     void aMapperWithNoLimitOfItsOwnAllows4096Bytes() throws Exception {
         client("default-limit", everywhere(null));
-        String employment = post("/employments", "{\"userId\": \"" + user("collector")
+        String periodOfService = post("/periods-of-service", "{\"userId\": \"" + user("collector")
                 + "\", \"validFrom\": \"2020-04-01\"}");
 
         int bytes = 0;
         int withClaim = 0;
         for (int i = 1; bytes <= 4096; i++) {
-            assign(employment, "兼務先" + i);
+            assign(periodOfService, "兼務先" + i);
             String token = tokens("default-limit", "collector").get("access_token").asText();
             JsonNode all = userInfo(token).get("assignments");
             assertEquals(i, all.size());

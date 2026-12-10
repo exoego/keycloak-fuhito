@@ -843,7 +843,10 @@
     <changeSet id="0.1.0-btree-gist" author="keycloak-fuhito" dbms="postgresql" failOnError="false">
         <sql>CREATE EXTENSION IF NOT EXISTS btree_gist</sql>
     </changeSet>
+    <!-- A database that gets btree_gist late runs this change set after 0.1.0-period-of-service. So the column of
+         the period of service has the name that the table has then. -->
     <changeSet id="0.1.0-no-overlap" author="keycloak-fuhito" dbms="postgresql">
+        <validCheckSum>1:any</validCheckSum>
         <preConditions onFail="CONTINUE">
             <customPrecondition className="net.exoego.keycloak.fuhito.jpa.NoOverlappingRows">
                 <param name="constraints"
@@ -867,22 +870,25 @@
             EXCLUDE USING gist (HIERARCHY_ID WITH =, CHILD_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
         </sql>
         <sql>
-            ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-        </sql>
-        <sql>
             ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD
             EXCLUDE USING gist (ASSIGNMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
         </sql>
-        <sql>
-            ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PRIMARY
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (IS_PRIMARY)
-        </sql>
-        <sql>
-            ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
-            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+        <sql splitStatements="false">
+            DO $$
+            DECLARE period_of_service TEXT := CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'fuhito_assignment'
+                AND column_name = 'period_of_service_id') THEN 'PERIOD_OF_SERVICE_ID' ELSE 'EMPLOYMENT_ID' END;
+            BEGIN
+                EXECUTE format('ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
+                    EXCLUDE USING gist (%s WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)',
+                    period_of_service);
+                EXECUTE format('ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PRIMARY
+                    EXCLUDE USING gist (%s WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;) WHERE (IS_PRIMARY)',
+                    period_of_service);
+                EXECUTE format('ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
+                    EXCLUDE USING gist (%s WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
+                    daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)', period_of_service);
+            END $$
         </sql>
     </changeSet>
 
@@ -1177,18 +1183,25 @@
          with a condition only for a read that has the condition too, and no read names the ID with the employment.
          Every row has an ID, so the constraint still covers every row. Before, a lookup of the terms of an
          employment often took this index, and was five to ten times slower than in UK_FUHITO_EMPLOYMENT_TERMS_FROM.
-         Like 0.1.0-no-overlap, this change set waits for btree_gist. -->
+         Like 0.1.0-no-overlap, this change set waits for btree_gist, and takes the column by its name then. -->
     <changeSet id="0.1.0-employment-terms-period-index" author="keycloak-fuhito" dbms="postgresql">
+        <validCheckSum>1:any</validCheckSum>
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
                 WHERE conname = 'ex_fuhito_employment_terms_period'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE FUHITO_EMPLOYMENT_TERMS DROP CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD</sql>
-        <sql>
-            ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (ID IS NOT NULL)
+        <sql splitStatements="false">
+            DO $$
+            DECLARE period_of_service TEXT := CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'fuhito_assignment'
+                AND column_name = 'period_of_service_id') THEN 'PERIOD_OF_SERVICE_ID' ELSE 'EMPLOYMENT_ID' END;
+            BEGIN
+                EXECUTE format('ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
+                    EXCLUDE USING gist (%s WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+                    WHERE (ID IS NOT NULL)', period_of_service);
+            END $$
         </sql>
     </changeSet>
 
@@ -1383,19 +1396,26 @@
          org unit took this index, and the reads took 1.4 to 3.5 times as long as with
          IDX_FUHITO_UNIT_ROLE_EMPLOYMENT or IDX_FUHITO_UNIT_ROLE_ORG_UNIT. A read by the role alone took it with old
          statistics, and now reads the table in no more time. Like 0.1.0-no-overlap, this change set waits for
-         btree_gist. -->
+         btree_gist, and takes the column by its name then. -->
     <changeSet id="0.1.0-unit-role-period-index" author="keycloak-fuhito" dbms="postgresql">
+        <validCheckSum>1:any</validCheckSum>
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'</sqlCheck>
             <sqlCheck expectedResult="1">SELECT count(*) FROM pg_constraint
                 WHERE conname = 'ex_fuhito_unit_role_period'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE FUHITO_UNIT_ROLE DROP CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD</sql>
-        <sql>
-            ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
-            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
+        <sql splitStatements="false">
+            DO $$
+            DECLARE period_of_service TEXT := CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'fuhito_assignment'
+                AND column_name = 'period_of_service_id') THEN 'PERIOD_OF_SERVICE_ID' ELSE 'EMPLOYMENT_ID' END;
+            BEGIN
+                EXECUTE format('ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
+                    EXCLUDE USING gist (%s WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
+                    daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+                    WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)', period_of_service);
+            END $$
         </sql>
     </changeSet>
 
@@ -1521,5 +1541,52 @@
          0.1.0-export-page-indexes, and this one is on REALM_ID || '' for the same reason. -->
     <changeSet id="0.1.0-assignment-list-index" author="keycloak-fuhito" dbms="postgresql">
         <sql>CREATE INDEX IDX_FUHITO_ASSIGNMENT_LIST ON FUHITO_ASSIGNMENT ((REALM_ID || ''), ASSIGNMENT_ID)</sql>
+    </changeSet>
+
+    <!-- An employment of before is a period of service now. -->
+    <changeSet id="0.1.0-period-of-service" author="keycloak-fuhito" dbms="postgresql">
+        <sql>
+            ALTER TABLE FUHITO_EMPLOYMENT RENAME TO FUHITO_PERIOD_OF_SERVICE;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME COLUMN CONTINUES_EMPLOYMENT_ID
+                TO CONTINUES_PERIOD_OF_SERVICE_ID;
+            ALTER TABLE FUHITO_EMPLOYMENT_TERMS RENAME COLUMN EMPLOYMENT_ID TO PERIOD_OF_SERVICE_ID;
+            ALTER TABLE FUHITO_ASSIGNMENT RENAME COLUMN EMPLOYMENT_ID TO PERIOD_OF_SERVICE_ID;
+            ALTER TABLE FUHITO_UNIT_ROLE RENAME COLUMN EMPLOYMENT_ID TO PERIOD_OF_SERVICE_ID;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT PK_FUHITO_EMPLOYMENT TO PK_FUHITO_PERIOD_OF_SERVICE;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_END_REASON
+                TO FK_FUHITO_PERIOD_OF_SERVICE_END_REASON;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_PERSON
+                TO FK_FUHITO_PERIOD_OF_SERVICE_PERSON;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_EMPLOYER
+                TO FK_FUHITO_PERIOD_OF_SERVICE_EMPLOYER;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_CONTINUES
+                TO FK_FUHITO_PERIOD_OF_SERVICE_CONTINUES;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER
+                TO FK_FUHITO_PERIOD_OF_SERVICE_EXTERNAL_EMPLOYER;
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT CK_FUHITO_EMPLOYMENT_EMPLOYER
+                TO CK_FUHITO_PERIOD_OF_SERVICE_EMPLOYER;
+            ALTER TABLE FUHITO_EMPLOYMENT_TERMS RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_TERMS_EMPLOYMENT
+                TO FK_FUHITO_EMPLOYMENT_TERMS_PERIOD_OF_SERVICE;
+            ALTER TABLE FUHITO_ASSIGNMENT RENAME CONSTRAINT FK_FUHITO_ASSIGNMENT_EMPLOYMENT
+                TO FK_FUHITO_ASSIGNMENT_PERIOD_OF_SERVICE;
+            ALTER TABLE FUHITO_UNIT_ROLE RENAME CONSTRAINT FK_FUHITO_UNIT_ROLE_EMPLOYMENT
+                TO FK_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_STAFF_NUMBER RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_STAFF_NUMBER;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_PERSON RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_PERSON;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_EMPLOYER RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_EMPLOYER;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_CONTINUES RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_CONTINUES;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_FROM RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_FROM;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_TO RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_TO;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER RENAME
+                TO IDX_FUHITO_PERIOD_OF_SERVICE_EXTERNAL_EMPLOYER;
+            ALTER INDEX IDX_FUHITO_EMPLOYMENT_EXPORT RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_EXPORT;
+            ALTER INDEX IDX_FUHITO_ASSIGNMENT_EMPLOYMENT RENAME TO IDX_FUHITO_ASSIGNMENT_PERIOD_OF_SERVICE;
+            ALTER INDEX IDX_FUHITO_UNIT_ROLE_EMPLOYMENT RENAME TO IDX_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE;
+            UPDATE FUHITO_EXTERNAL_ID SET RESOURCE_KIND = 'PERIOD_OF_SERVICE' WHERE RESOURCE_KIND = 'EMPLOYMENT';
+            UPDATE FUHITO_CHANGE_LOG SET RESOURCE_TYPE = 'FUHITO_PERIOD_OF_SERVICE'
+                WHERE RESOURCE_TYPE = 'FUHITO_EMPLOYMENT';
+            UPDATE FUHITO_CHANGE_LOG SET RESOURCE_PATH = 'fuhito/periods-of-service/' || SUBSTR(RESOURCE_PATH, 20)
+                WHERE RESOURCE_PATH LIKE 'fuhito/employments/%';
+        </sql>
     </changeSet>
 </databaseChangeLog>

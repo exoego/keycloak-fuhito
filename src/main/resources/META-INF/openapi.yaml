@@ -9,8 +9,8 @@ tags:
   - name: org-units
     summary: Org units
     kind: nav
-  - name: employments
-    summary: Employments
+  - name: periods-of-service
+    summary: Periods of service
     kind: nav
   - name: assignments
     summary: Assignments

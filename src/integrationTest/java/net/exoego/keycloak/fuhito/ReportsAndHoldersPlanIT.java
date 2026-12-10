@@ -26,14 +26,14 @@ class ReportsAndHoldersPlanIT {
 
     private static final String MANAGER = "'ex-new-person-20'";
 
-    private static final Set<String> REPORTS_INDEXES = Set.of("pk_fuhito_person", "idx_fuhito_employment_person",
-            "pk_fuhito_employment", "idx_fuhito_assignment_employment", "idx_fuhito_assignment_org_unit",
+    private static final Set<String> REPORTS_INDEXES = Set.of("pk_fuhito_person", "idx_fuhito_period_of_service_person",
+            "pk_fuhito_period_of_service", "idx_fuhito_assignment_period_of_service", "idx_fuhito_assignment_org_unit",
             "uk_fuhito_assignment_from", "uk_fuhito_employment_terms_from",
             "uk_fuhito_org_unit_version_from", "idx_fuhito_org_unit_link_parent", "pk_fuhito_ref_item",
             "idx_fuhito_reporting_line_manager_person", "idx_fuhito_reporting_line_assignment");
 
     private static final Set<String> HOLDERS_INDEXES = Set.of("pk_fuhito_org_unit", "uk_fuhito_org_unit_link_from",
-            "idx_fuhito_unit_role_org_unit", "pk_fuhito_employment", "pk_fuhito_person", "pk_fuhito_ref_item");
+            "idx_fuhito_unit_role_org_unit", "pk_fuhito_period_of_service", "pk_fuhito_person", "pk_fuhito_ref_item");
 
     private static final Pattern INDEX = Pattern.compile("(?:using|Bitmap Index Scan on) (\\w+)");
 
@@ -68,8 +68,8 @@ class ReportsAndHoldersPlanIT {
             String plan = walk(statement, reports(reports));
             checks.add(() -> assertSteps(plan, REPORTS_INDEXES));
             // The head rows of the manager, and the stored lines of the manager.
-            checks.add(() -> assertIndexFinds(plan, "idx_fuhito_employment_person", "person_id", MANAGER));
-            checks.add(() -> assertIndexFinds(plan, "idx_fuhito_assignment_employment", "employment_id",
+            checks.add(() -> assertIndexFinds(plan, "idx_fuhito_period_of_service_person", "person_id", MANAGER));
+            checks.add(() -> assertIndexFinds(plan, "idx_fuhito_assignment_period_of_service", "period_of_service_id",
                     "\\(e(_\\d+)?\\.id\\)"));
             checks.add(() -> assertIndexFinds(plan, "idx_fuhito_reporting_line_manager_person", "manager_person_id",
                     MANAGER));
@@ -92,7 +92,7 @@ class ReportsAndHoldersPlanIT {
         for (String role : List.of("", " and r.role_id || '' = 'ex-new-role-2'")) {
             for (String nearest : List.of("", " where h.depth = h.nearest")) {
                 for (String holders : List.of("""
-                        select h.id, h.employment_id, h.person_id, h.user_id, h.org_unit_id, h.role_id,
+                        select h.id, h.period_of_service_id, h.person_id, h.user_id, h.org_unit_id, h.role_id,
                         h.includes_descendants, h.valid_from, h.valid_to, h.version from holders h%s
                         order by h.depth, h.code, h.id offset 0 rows fetch first 100 rows only""",
                         "select count(h.id) from holders h%s")) {
@@ -128,7 +128,8 @@ class ReportsAndHoldersPlanIT {
                 insert into fuhito_reporting_line (id, realm_id, assignment_id, kind, valid_from, manager_person_id)
                 select '%1$s-line-' || i, '%1$s-realm', '%1$s-assignment-' || i, 'DOTTED', '2026-04-01',
                 '%1$s-person-' || (i / 10 + 1) from generate_series(1, %2$d) i""", """
-                insert into fuhito_unit_role (id, realm_id, employment_id, org_unit_id, role_id, includes_descendants,
+                insert into fuhito_unit_role (id, realm_id, period_of_service_id, org_unit_id, role_id,
+                includes_descendants,
                 valid_from) select '%1$s-unit-role-' || i, '%1$s-realm', '%1$s-employment-' || i, '%1$s-unit-' || i,
                 '%1$s-role-' || (i %% 3 + 1), i %% 2 = 0, '2026-04-01' from generate_series(1, %2$d) i""")) {
             statement.execute(insert.formatted(prefix, count));
@@ -199,7 +200,7 @@ class ReportsAndHoldersPlanIT {
     // JpaReportingLineStore.leads for the row of the alias.
     private static String leads(String row) {
         String present = "exists (select 1 from fuhito_employment_terms %2$s"
-                + " where %2$s.employment_id = %1$s.employment_id and %2$s.status = 'ACTIVE' and %3$s)";
+                + " where %2$s.period_of_service_id = %1$s.period_of_service_id and %2$s.status = 'ACTIVE' and %3$s)";
         String acting = "exists (select 1 from fuhito_ref_item %2$s where %2$s.id = %1$s.kind_id"
                 + " and %2$s.acting_head = true)";
         String r = row + "r";
@@ -216,14 +217,14 @@ class ReportsAndHoldersPlanIT {
         return """
                 with recursive down (id, depth, open, hierarchy_id, realm_id) as (
                     select a.org_unit_id, 0, 1, cast('ex-new-hierarchy' as varchar), e.realm_id
-                    from fuhito_employment e join fuhito_assignment a on a.employment_id = e.id
+                    from fuhito_period_of_service e join fuhito_assignment a on a.period_of_service_id = e.id
                     where e.person_id = %1$s and %2$s and %3$s and %4$s
                     and not exists (select 1 from fuhito_org_unit_version gv, fuhito_ref_item g
                         where gv.org_unit_id = a.org_unit_id and %5$s and g.id = gv.unit_type_id
                         and g.lateral_unit = true)
                     union all
                     select l.child_id, d.depth + 1, case when exists (select 1 from fuhito_assignment h
-                            join fuhito_employment he on he.id = h.employment_id
+                            join fuhito_period_of_service he on he.id = h.period_of_service_id
                             where h.org_unit_id = l.child_id and he.person_id <> %1$s and %6$s and %7$s)
                         then 0 else 1 end, d.hierarchy_id, d.realm_id
                     from down d
@@ -238,7 +239,7 @@ class ReportsAndHoldersPlanIT {
                     select 0, 0, a.org_unit_id, a.assignment_id, l.id, l.kind, e.person_id, p.user_id
                     from fuhito_reporting_line l
                     join fuhito_assignment a on a.assignment_id = l.assignment_id and %3$s
-                    join fuhito_employment e on e.id = a.employment_id
+                    join fuhito_period_of_service e on e.id = a.period_of_service_id
                     join fuhito_person p on p.id = e.person_id
                     where l.manager_person_id = %1$s and %2$s and %8$s
                     union all
@@ -246,7 +247,7 @@ class ReportsAndHoldersPlanIT {
                         p.user_id
                     from units d
                     join fuhito_assignment a on a.org_unit_id = d.id and %3$s
-                    join fuhito_employment e on e.id = a.employment_id
+                    join fuhito_period_of_service e on e.id = a.period_of_service_id
                     join fuhito_person p on p.id = e.person_id
                     where e.person_id <> %1$s and ((d.depth = 0 and not a.is_head) or (d.depth > 0 and d.open = 1)
                         or (d.depth > 0 and d.open = 0 and a.is_head))
@@ -272,7 +273,7 @@ class ReportsAndHoldersPlanIT {
                         min(a.depth) over (partition by r.role_id) as nearest
                     from above a
                     join fuhito_unit_role r on r.org_unit_id = a.id and r.realm_id = 'ex-new-realm' and %s
-                    join fuhito_employment e on e.id = r.employment_id
+                    join fuhito_period_of_service e on e.id = r.period_of_service_id
                     join fuhito_person p on p.id = e.person_id
                     join fuhito_ref_item k on k.id = r.role_id
                     where a.realm_id = 'ex-new-realm' and (a.depth = 0 or r.includes_descendants = true)%s)

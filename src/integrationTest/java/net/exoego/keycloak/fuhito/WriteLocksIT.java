@@ -43,7 +43,7 @@ class WriteLocksIT {
     }
 
     @Test
-    void aTransferOfEveryoneReadsTheEmploymentsAfterAnotherWrite() throws Exception {
+    void aTransferOfEveryoneReadsThePeriodsOfServiceAfterAnotherWrite() throws Exception {
         TestRealm realm = TestRealm.create("locks-transfers");
         Api api = realm.api;
         String first = realm.legalEntity("法人");
@@ -51,36 +51,39 @@ class WriteLocksIT {
                 .asText();
         JsonNode staff = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2026-04-01\"}"));
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         String second = realm.legalEntity("第二法人");
 
-        // Another write holds the employment and gives it a staff number.
-        JsonNode moved = ok(afterHolding("update fuhito_employment set version = version + 1, staff_number = 'N-2' "
-                + "where id = ?", employment, () -> api.post("/employments/transfers", "{\"fromEmployerId\": \""
+        // Another write holds the period of service and gives it a staff number.
+        JsonNode moved = ok(afterHolding(
+                "update fuhito_period_of_service set version = version + 1, staff_number = 'N-2' "
+                + "where id = ?", periodOfService, () -> api.post("/periods-of-service/transfers",
+                "{\"fromEmployerId\": \""
                 + first + "\", \"toEmployerId\": \"" + second + "\", \"validFrom\": \"2027-04-01\", "
                 + "\"keepStaffNumbers\": true}")));
 
-        // The transfer read the employment after that write. So the staff number stays, and the version goes on.
-        JsonNode ended = ok(api.get("/employments/" + employment));
+        // The transfer read the period of service after that write. So the staff number stays, and the version goes on.
+        JsonNode ended = ok(api.get("/periods-of-service/" + periodOfService));
         assertEquals(3, ended.get("version").asLong());
         assertEquals("N-2", ended.get("staffNumber").asText());
-        String started = moved.get("employments").get(0).get("startedEmploymentId").asText();
-        assertEquals("N-2", ok(api.get("/employments/" + started)).get("staffNumber").asText());
+        String started = moved.get("periodsOfService").get(0).get("startedPeriodOfServiceId").asText();
+        assertEquals("N-2", ok(api.get("/periods-of-service/" + started)).get("staffNumber").asText());
     }
 
     @Test
-    void anEndOfAnEmploymentReadsItsAssignmentsAfterAnotherWrite() throws Exception {
+    void anEndOfAPeriodOfServiceReadsItsAssignmentsAfterAnotherWrite() throws Exception {
         TestRealm realm = TestRealm.withEmployer("locks-end");
         Api api = realm.api;
         String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
                 .asText();
         JsonNode staff = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2026-04-01\"}"));
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         String assignment = staff.get("assignment").get("id").asText();
 
         ok(afterHolding("update fuhito_assignment_version set version = version + 1 where id = ?", assignment,
-                () -> api.put("/employments/" + employment + "/end", "{\"version\": 1, \"validTo\": \"2027-04-01\"}")));
+                () -> api.put("/periods-of-service/" + periodOfService + "/end",
+                "{\"version\": 1, \"validTo\": \"2027-04-01\"}")));
 
         assertEquals(3, version(api, "/assignments/" + assignment));
     }
@@ -91,9 +94,9 @@ class WriteLocksIT {
         Api api = realm.api;
         String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
                 .asText();
-        String employment = ok(api.post("/employments", "{\"userId\": \"" + realm.user("nurse")
+        String periodOfService = ok(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("nurse")
                 + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
-        String assignment = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+        String assignment = "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2026-04-01\", \"primary\": %s}";
         String primary = ok(api.post("/assignments", assignment.formatted("true"))).get("id").asText();
         String other = ok(api.post("/assignments", assignment.formatted("false"))).get("id").asText();
@@ -127,34 +130,34 @@ class WriteLocksIT {
         TestRealm realm = TestRealm.withEmployer("locks-mask");
         Api api = realm.api;
         String person = ok(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Ann\"}}}")).get("id").asText();
-        String employment = ok(api.post("/employments", "{\"personId\": \"" + person + "\", "
+        String periodOfService = ok(api.post("/periods-of-service", "{\"personId\": \"" + person + "\", "
                 + "\"validFrom\": \"2020-04-01\", \"validTo\": \"2021-04-01\"}")).get("id").asText();
         String user = realm.user("leaver");
         String userPerson = ok(api.post("/people", "{\"userId\": \"" + user + "\"}")).get("id").asText();
-        String hold = "update fuhito_employment set version = version + 1 where id = ?";
+        String hold = "update fuhito_period_of_service set version = version + 1 where id = ?";
 
-        ok(afterHolding(hold, employment, () -> api.post("/people/" + person + "/mask", "{\"version\": 1}")));
-        assertEquals(3, version(api, "/employments/" + employment));
+        ok(afterHolding(hold, periodOfService, () -> api.post("/people/" + person + "/mask", "{\"version\": 1}")));
+        assertEquals(3, version(api, "/periods-of-service/" + periodOfService));
         JsonNode mask = ok(afterHolding("update fuhito_person set version = version + 1 where id = ?", userPerson,
                 () -> api.post("/users/" + user + "/mask", "")));
         assertEquals(3, mask.get("version").asLong());
     }
 
     @Test
-    void aRemovalOfAUserReadsItsEmploymentsAfterAnotherWrite() throws Exception {
+    void aRemovalOfAUserReadsItsPeriodsOfServiceAfterAnotherWrite() throws Exception {
         TestRealm realm = TestRealm.withEmployer("locks-user-removal");
         Api api = realm.api;
         String user = realm.user("removed");
-        String employment = ok(api.post("/employments", "{\"userId\": \"" + user + "\", "
+        String periodOfService = ok(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", "
                 + "\"validFrom\": \"2020-04-01\"}")).get("id").asText();
 
-        afterHolding("update fuhito_employment set version = version + 1 where id = ?", employment, () -> {
+        afterHolding("update fuhito_period_of_service set version = version + 1 where id = ?", periodOfService, () -> {
             realm.removeUser(user);
             return null;
         });
 
-        // The removal ended the employment, and counted up the version that the other write left.
-        assertEquals(3, version(api, "/employments/" + employment));
+        // The removal ended the period of service, and counted up the version that the other write left.
+        assertEquals(3, version(api, "/periods-of-service/" + periodOfService));
     }
 
     @Test
@@ -258,7 +261,7 @@ class WriteLocksIT {
                 () -> api.post("/reporting-lines", one), () -> api.post("/reporting-lines", other));
 
         assertEquals("reporting_line.solid_exists", Api.json(refused).get("error").asText());
-        assertEquals(1, ok(api.get("/people/" + staff.get("employment").get("personId").asText()
+        assertEquals(1, ok(api.get("/people/" + staff.get("periodOfService").get("personId").asText()
                 + "/managers?asOf=2026-04-01")).size());
     }
 
@@ -268,10 +271,10 @@ class WriteLocksIT {
         Api api = realm.api;
         String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2026-04-01\"}")).get("id")
                 .asText();
-        String employment = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
-                + unit + "\", \"validFrom\": \"2026-04-01\"}")).get("employment").get("id").asText();
+        String periodOfService = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
+                + unit + "\", \"validFrom\": \"2026-04-01\"}")).get("periodOfService").get("id").asText();
         realm.refItem("UNIT_ROLE", "approver", "承認者");
-        String role = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+        String role = "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + unit
                 + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}";
 
         HttpResponse<String> refused = refusedOfTwo("lock table fuhito_unit_role in share mode",

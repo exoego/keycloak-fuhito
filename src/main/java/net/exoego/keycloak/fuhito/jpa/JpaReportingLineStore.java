@@ -21,11 +21,11 @@ public class JpaReportingLineStore implements ReportingLineStore {
         return "validFrom <= :date and (%1$s.validTo is null or %1$s.validTo > :date)".formatted(alias);
     }
 
-    // The row is of the realm, and so are the terms of its employment. With the realm, PostgreSQL could read every
-    // term of a realm that the statistics do not know yet.
+    // The row is of the realm, and so are the terms of its period of service. With the realm, PostgreSQL could read
+    // every term of a realm that the statistics do not know yet.
     private static String present(String row, String t) {
         return """
-                exists (select 1 from EmploymentTermsEntity %2$s where %2$s.employmentId = %1$s.employmentId
+                exists (select 1 from EmploymentTermsEntity %2$s where %2$s.periodOfServiceId = %1$s.periodOfServiceId
                     and %2$s.status = 'ACTIVE' and %2$s.%3$s)"""
                 .formatted(row, t, onDate(t));
     }
@@ -66,14 +66,14 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 with Down as (
                     select a.orgUnitId as id, 0 as depth, 1 as open, cast(:hierarchyId as String) as hierarchyId,
                         e.realmId as realmId
-                    from EmploymentEntity e join AssignmentEntity a on a.employmentId = e.id
+                    from PeriodOfServiceEntity e join AssignmentEntity a on a.periodOfServiceId = e.id
                     where e.personId = :managerId and %12$s and a.%1$s and %6$s
                     and not exists (select 1 from OrgUnitVersionEntity gv, RefItemEntity g
                         where gv.orgUnitId = a.orgUnitId and gv.%9$s and g.id = gv.unitTypeId and g.lateralUnit = true)
                     union all
                     select l.childId as id, d.depth + 1 as depth,
-                        case when exists (select 1 from AssignmentEntity h join EmploymentEntity he
-                                on he.id = h.employmentId
+                        case when exists (select 1 from AssignmentEntity h join PeriodOfServiceEntity he
+                                on he.id = h.periodOfServiceId
                             where h.orgUnitId = l.childId and he.personId <> :managerId
                             and h.%2$s and %7$s) then 0 else 1 end as open,
                         d.hierarchyId as hierarchyId, d.realmId as realmId
@@ -89,7 +89,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                     l.id as lineId, l.kind as kind, e.personId as personId, p.userId as userId
                 from ReportingLineEntity l
                 join AssignmentEntity a on a.assignmentId = l.assignmentId and a.%1$s
-                join EmploymentEntity e on e.id = a.employmentId
+                join PeriodOfServiceEntity e on e.id = a.periodOfServiceId
                 join PersonEntity p on p.id = e.personId
                 where l.managerPersonId = :managerId and %12$s and l.%3$s
                 union all
@@ -97,7 +97,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                     cast(null as String) as lineId, 'SOLID' as kind, e.personId as personId, p.userId as userId
                 from Units d
                 join AssignmentEntity a on a.orgUnitId = d.id and a.%1$s
-                join EmploymentEntity e on e.id = a.employmentId
+                join PeriodOfServiceEntity e on e.id = a.periodOfServiceId
                 join PersonEntity p on p.id = e.personId
                 where e.personId <> :managerId
                 and ((d.depth = 0 and not %8$s) or (d.depth > 0 and d.open = 1) or (d.depth > 0 and d.open = 0

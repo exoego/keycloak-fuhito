@@ -68,30 +68,31 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsOfEmployment(String employmentId) {
-        return rowsOfEmployments(List.of(employmentId));
+    public List<Assignment> rowsOfPeriodOfService(String periodOfServiceId) {
+        return rowsOfPeriodsOfService(List.of(periodOfServiceId));
     }
 
     @Override
-    public List<Assignment> rowsOfEmployments(Collection<String> employmentIds) {
+    public List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds) {
         return AssignmentReads.of(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
-                        order by a.employmentId, a.validFrom, a.id"""
-                        .formatted(ManyIds.has("a.employmentId", "employmentIds")), AssignmentEntity.class)
-                .setParameter("employmentIds", ManyIds.of(employmentIds))
+                        order by a.periodOfServiceId, a.validFrom, a.id"""
+                        .formatted(ManyIds.has("a.periodOfServiceId", "periodOfServiceIds")), AssignmentEntity.class)
+                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
                 .toList());
     }
 
     @Override
-    public List<Assignment> rowsOfEmployments(Collection<String> employmentIds, LocalDate first, LocalDate last) {
+    public List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds, LocalDate first,
+            LocalDate last) {
         return AssignmentReads.of(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         and a.validFrom <= :last and (a.validTo is null or a.validTo > :first)
-                        order by a.employmentId, a.validFrom, a.id"""
-                        .formatted(ManyIds.has("a.employmentId", "employmentIds")), AssignmentEntity.class)
-                .setParameter("employmentIds", ManyIds.of(employmentIds))
+                        order by a.periodOfServiceId, a.validFrom, a.id"""
+                        .formatted(ManyIds.has("a.periodOfServiceId", "periodOfServiceIds")), AssignmentEntity.class)
+                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds))
                 .setParameter("first", first)
                 .setParameter("last", last)
                 .getResultList().stream()
@@ -108,9 +109,9 @@ public class JpaAssignmentStore implements AssignmentStore {
         // PostgreSQL took the GiST index of the periods, and a read of 1,000 assignments took 14 ms in place of 10.
         return AssignmentReads.byKey(em, em.createQuery("""
                         select x.assignmentId, x.realmId, y from AssignmentEntity x
-                        join EmploymentEntity ex on ex.id = x.employmentId
-                        join EmploymentEntity ey on ey.personId = ex.personId
-                        join AssignmentEntity y on y.employmentId = ey.id and y.validTo = x.validFrom
+                        join PeriodOfServiceEntity ex on ex.id = x.periodOfServiceId
+                        join PeriodOfServiceEntity ey on ey.personId = ex.personId
+                        join AssignmentEntity y on y.periodOfServiceId = ey.id and y.validTo = x.validFrom
                         and y.primary = x.primary
                         where %s
                         and not exists (select 1 from AssignmentEntity older where older.assignmentId = x.assignmentId
@@ -126,20 +127,20 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public Map<String, List<Assignment>> firstRowsOfPeople(Collection<String> employmentIds) {
-        if (employmentIds.isEmpty()) {
+    public Map<String, List<Assignment>> firstRowsOfPeople(Collection<String> periodOfServiceIds) {
+        if (periodOfServiceIds.isEmpty()) {
             return Map.of();
         }
         return AssignmentReads.byKey(em, em.createQuery("""
                         select e.id, x from AssignmentEntity x
-                        join EmploymentEntity ex on ex.id = x.employmentId
-                        join EmploymentEntity e on e.personId = ex.personId
+                        join PeriodOfServiceEntity ex on ex.id = x.periodOfServiceId
+                        join PeriodOfServiceEntity e on e.personId = ex.personId
                         where %s
                         and not exists (select 1 from AssignmentEntity older where older.assignmentId = x.assignmentId
                         and older.validFrom < x.validFrom)
                         order by e.id, x.assignmentId"""
-                        .formatted(ManyIds.has("e.id", "employmentIds")), Object[].class)
-                .setParameter("employmentIds", ManyIds.of(employmentIds))
+                        .formatted(ManyIds.has("e.id", "periodOfServiceIds")), Object[].class)
+                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> ((AssignmentEntity) row[1]).realmId))
                 .toList(), 1);
@@ -271,7 +272,7 @@ public class JpaAssignmentStore implements AssignmentStore {
             entity.id = row.rowId();
             entity.realmId = realmId;
             entity.assignmentId = row.assignmentId();
-            entity.employmentId = row.employmentId();
+            entity.periodOfServiceId = row.periodOfServiceId();
             entity.orgUnitId = row.orgUnitId();
             entity.source = row.source();
             copy(row, entity);

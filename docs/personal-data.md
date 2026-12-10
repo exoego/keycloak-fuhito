@@ -9,16 +9,16 @@ Which way a law requires depends on the law, the country, and the reason for kee
 
 | Data | Where |
 |---|---|
-| The Keycloak user ID | Employments, qualifications, reporting lines, change orders, and the change log |
+| The Keycloak user ID | Periods of service, qualifications, reporting lines, change orders, and the change log |
 | The names and the phonetic names in each language | The person record |
-| The staff number | Employments |
+| The staff number | Periods of service |
 | The number of a license or certificate | Qualifications |
-| The ID in another system | The IDs that systems have for people, employments, assignments, qualifications, reporting lines, and roles over org units |
+| The ID in another system | The IDs that systems have for people, periods of service, assignments, qualifications, reporting lines, and roles over org units |
 | Why the person was on leave | Employment terms |
-| Why an employment ended | Employments |
+| Why a period of service ended | Periods of service |
 | Free values that the realm defines | The attributes of people, employment terms, assignments, and qualifications |
 | Text that can name the person | The title, the note, and the external reference of change orders |
-| Where and when the person worked, with job title and occupation | Employments, assignments, reporting lines, and roles over org units |
+| Where and when the person worked, with job title and occupation | Periods of service, assignments, reporting lines, and roles over org units |
 
 The change log keeps who wrote, when, and the IDs of what was written. It keeps no other data about a person.
 
@@ -45,14 +45,14 @@ A person with no Keycloak user has the name only in the person record.
 ### Keep
 
 Removing a user from Keycloak keeps everything.
-It ends the open employment on that day, so the person is no longer a current member.
+It ends the open period of service on that day, so the person is no longer a current member.
 See [keycloak-integration.md](keycloak-integration.md).
 
 ### Mask
 
 Masking removes what identifies the person directly, and keeps the structure of the history.
 
-- It works only for a person with no employment that is open today or starts later.
+- It works only for a person with no period of service that is open today or starts later.
 - It works for a person with a Keycloak user, for one whose user was removed, and for one who never had a user.
 - `POST /users/{userId}/mask` masks the person of a user.
 - A person who is still linked to a user keeps the name that Keycloak has. The responses still show it.
@@ -73,17 +73,17 @@ So a write that gives a masked person a value that a mask clears fails with 409 
 | Value | `field` | Writes that fail |
 |---|---|---|
 | The names and the attributes of the person | `names`, `attributes` | `PUT /people/{id}` |
-| The staff number | `staffNumber` | A new employment, `POST /staff`, a transfer to another employer |
-| The leave reason and the attributes of the terms | `leaveReason`, `attributes` | A new employment, `PUT /employments/{id}/terms`, `POST /employments/{id}/leave` |
-| The end reason | `endReason` | `PUT /employments/{id}/end`, a transfer to another employer |
+| The staff number | `staffNumber` | A new period of service, `POST /staff`, a transfer to another employer |
+| The leave reason and the attributes of the terms | `leaveReason`, `attributes` | A new period of service, `PUT /periods-of-service/{id}/terms`, `POST /periods-of-service/{id}/leave` |
+| The end reason | `endReason` | `PUT /periods-of-service/{id}/end`, a transfer to another employer |
 | The attributes of an assignment | `attributes` | A new assignment, `PUT /assignments/{id}/details` |
 | The number and the attributes of a qualification | `number`, `attributes` | A new qualification, `PUT /qualifications/{id}` |
 | An ID that another system has for the person or for a record of the person | `externalId` | Every write that gives one, and `PUT /external-ids` |
 
-- The records of the person are the employments, the assignments, the qualifications, the roles over org units, and the reporting lines. A reporting line is a record of the person who reports and of the manager.
+- The records of the person are the periods of service, the assignments, the qualifications, the roles over org units, and the reporting lines. A reporting line is a record of the person who reports and of the manager.
 - A row of an import that gives such a value gets the same error, and the import writes nothing. See [import.md](import.md).
 - Every other write passes. A date, an org unit, a job title, a grade, and a status can still be corrected, and a record can be removed.
-- A new employment with no staff number passes too. So a `POST /staff` with no staff number works, and the sync from user attributes starts the employment of a user who comes back without the staff number. The person stays masked.
+- A new period of service with no staff number passes too. So a `POST /staff` with no staff number works, and the sync from user attributes starts the period of service of a user who comes back without the staff number. The person stays masked.
 - A transfer of all people of an employer with an end reason fails when one of them is masked, and moves nobody. Take the mask of that person away first.
 
 #### Taking the mask away
@@ -112,7 +112,7 @@ The system that sent a person often still has the person. Its next file would ma
 So a mask and an erase remember each ID that a system has for the person. A write that gives a person such an ID fails with 409 and `external_id.removed`.
 
 - A row of an import with such an ID gets the error, and the import writes nothing. So take the person out of what the system sends.
-- Only the IDs of the person are remembered. The IDs of the employments and of the other records are not.
+- Only the IDs of the person are remembered. The IDs of the periods of service and of the other records are not.
 - `DELETE /removed-ids?source=&externalId=` allows one ID again, for a person who comes back. It needs `fuhito-manage`, and a client that may write for the system. An ID that is not in the list gets 404 and `external_id.not_removed`.
 - A masked person who comes back needs both steps. Take the mask away, and allow the ID again.
 - The change log records who allowed an ID again and when. It does not record the ID.
@@ -120,7 +120,7 @@ So a mask and an erase remember each ID that a system has for the person. A writ
 An erase also remembers the Keycloak user of the person. Keycloak often still has the user, and a write that names the user makes a person for a user that has none.
 So a write that makes a person for that user, or links a person to it, fails with 409 and `person.user_erased`.
 
-- This holds for a new person and a `PUT` of a person with `userId`, for a new employment, a new qualification, and `POST /staff` with `userId`, for a reporting line with `managerUserId`, for a mask of the user, and for a row of an import with `userId` or `username`.
+- This holds for a new person and a `PUT` of a person with `userId`, for a new period of service, a new qualification, and `POST /staff` with `userId`, for a reporting line with `managerUserId`, for a mask of the user, and for a row of an import with `userId` or `username`.
 - The sync from user attributes lists the user in `failed` with `person.user_erased`, and goes on with the other users. So take the department away from the user, or remove the user from Keycloak. See [scim.md](scim.md).
 - A mask remembers no user, because the masked person stays the person of its user.
 - An erase of a user who has no person removes nothing and remembers nothing.

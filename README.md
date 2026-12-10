@@ -23,7 +23,7 @@ What works today:
 
 - Org units with a tree, dated changes, moves, and ends.
 - People with or without a Keycloak user, with a name and a phonetic name.
-- Employments with terms that change over time, such as employment type, grade, leave, and work percentage.
+- Periods of service with terms that change over time, such as employment type, grade, leave, and work percentage.
 - Assignments of a person to any number of org units at once, with job title, occupation, and a primary flag.
 - A work location and a cost center on each org unit, which its members take unless their assignment has its own.
 - Reporting lines, and managers derived from the heads of org units.
@@ -42,7 +42,7 @@ The [open issues](https://github.com/exoego/keycloak-fuhito/issues) show what is
 ## Scope
 
 A realm holds one legal entity or several, for example a group of companies.
-A legal entity is an org unit whose unit type is marked as one. Every employment names the legal entity that employs the person, or an employer outside the realm, such as a staffing agency.
+A legal entity is an org unit whose unit type is marked as one. Every period of service names the legal entity that employs the person, or an employer outside the realm, such as a staffing agency.
 A realm can hold several top-level org units, for example several hospitals of one corporation.
 Each of them has its own tree of org units.
 

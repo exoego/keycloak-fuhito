@@ -19,7 +19,7 @@ final class ReportingLineRules {
      * Requires a manager who is not the person of the assignment.
      *
      * @param managerPersonId the ID of the manager
-     * @param personId the ID of the person of the assignment, or null when its employment is not found
+     * @param personId the ID of the person of the assignment, or null when its period of service is not found
      * @throws FuhitoException when the manager is the person
      */
     static void requireNotSelf(String managerPersonId, String personId) {

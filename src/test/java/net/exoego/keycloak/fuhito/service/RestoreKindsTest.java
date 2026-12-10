@@ -31,9 +31,9 @@ class RestoreKindsTest {
                 Map.of())), List.of(), List.of(), null);
         RealmExport.Terms terms = new RealmExport.Terms("t-1", "2020-04-01", null, "EMPLOYMENT_TYPE", gradeId,
                 "ON_LEAVE", "LEAVE_REASON", null, null, Map.of());
-        RealmExport.EmploymentRow inside = new RealmExport.EmploymentRow("e-1", 1L, "p-1", "u-1", null, "2020-04-01",
-                "2021-04-01", null, "END_REASON", null, null, List.of(terms));
-        RealmExport.EmploymentRow outside = new RealmExport.EmploymentRow("e-2", 1L, "p-1", null,
+        RealmExport.PeriodOfServiceRow inside = new RealmExport.PeriodOfServiceRow("e-1", 1L, "p-1", "u-1", null,
+                "2020-04-01", "2021-04-01", null, "END_REASON", null, null, List.of(terms));
+        RealmExport.PeriodOfServiceRow outside = new RealmExport.PeriodOfServiceRow("e-2", 1L, "p-1", null,
                 "EXTERNAL_EMPLOYER", "2020-04-01", null, null, null, null, null, List.of());
         RealmExport.AssignmentRows assignment = new RealmExport.AssignmentRows("a-1", 1L, List.of(
                 new RealmExport.Period("r-1", "e-1", "u-1", "2020-04-01", null, "JOB_TITLE", "OCCUPATION",

@@ -21,7 +21,7 @@ class AssignmentsIT {
     private static TestRealm otherRealm;
     private static Api api;
     private static String physician;
-    private static String employment;
+    private static String periodOfService;
     private static String xMedicine;
     private static String ySurgery;
     private static String committee;
@@ -33,7 +33,8 @@ class AssignmentsIT {
         otherRealm = TestRealm.withEmployer("assignments");
         api = realm.api;
         physician = realm.user("physician");
-        employment = id(api.post("/employments", "{\"userId\": \"" + physician + "\", \"validFrom\": \"2026-04-01\"}"));
+        periodOfService = id(api.post("/periods-of-service", "{\"userId\": \"" + physician
+                + "\", \"validFrom\": \"2026-04-01\"}"));
         String xHospital = unit("X病院", null);
         String yHospital = unit("Y病院", null);
         xMedicine = unit("内科", xHospital);
@@ -57,7 +58,7 @@ class AssignmentsIT {
     }
 
     private static String assign(String orgUnitId, String more) {
-        return "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + orgUnitId
+        return "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + orgUnitId
                 + "\", \"validFrom\": \"2026-04-01\"" + more + "}";
     }
 
@@ -84,7 +85,7 @@ class AssignmentsIT {
         String second = id(api.post("/assignments", assign(ySurgery, ", \"occupation\": \"physician\", \"allocationPercent\": 30")));
         String third = id(api.post("/assignments", assign(committee, ", \"jobTitle\": \"chair\", \"head\": true, \"allocationPercent\": 10")));
 
-        assertEquals(employment, first.get("employmentId").asText());
+        assertEquals(periodOfService, first.get("periodOfServiceId").asText());
         assertEquals(physician, first.get("userId").asText());
         assertEquals(xMedicine, first.get("orgUnitId").asText());
         assertEquals("2026-04-01", first.get("validFrom").asText());
@@ -138,8 +139,10 @@ class AssignmentsIT {
     @Test
     void anEndCannotOpenAgainAPrimaryAssignmentThatAMoveEnded() throws Exception {
         String nurse = realm.user("nurse-" + System.nanoTime());
-        String nurseEmployment = id(api.post("/employments", "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\"}"));
-        String old = id(api.post("/assignments", "{\"employmentId\": \"" + nurseEmployment + "\", \"primary\": true, "
+        String nursePeriodOfService = id(api.post("/periods-of-service", "{\"userId\": \"" + nurse
+                + "\", \"validFrom\": \"2026-04-01\"}"));
+        String old = id(api.post("/assignments", "{\"periodOfServiceId\": \"" + nursePeriodOfService
+                + "\", \"primary\": true, "
                 + "\"orgUnitId\": \"" + unit("移転前の課", null) + "\", \"validFrom\": \"2026-04-01\"}"));
         HttpResponse<String> move = api.postWithVersion("/assignments/" + old + "/move",
                 "{\"orgUnitId\": \"" + unit("移転先の課", null) + "\", \"validFrom\": \"2027-04-01\"}");
@@ -161,10 +164,11 @@ class AssignmentsIT {
     }
 
     @Test
-    void anEmploymentHasOnePrimaryAssignmentAtATime() throws Exception {
+    void aPeriodOfServiceHasOnePrimaryAssignmentAtATime() throws Exception {
         String nurse = realm.user("nurse-" + System.nanoTime());
-        String nurseEmployment = id(api.post("/employments", "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\"}"));
-        String start = "{\"employmentId\": \"" + nurseEmployment + "\", \"primary\": true, \"orgUnitId\": \"";
+        String nursePeriodOfService = id(api.post("/periods-of-service", "{\"userId\": \"" + nurse
+                + "\", \"validFrom\": \"2026-04-01\"}"));
+        String start = "{\"periodOfServiceId\": \"" + nursePeriodOfService + "\", \"primary\": true, \"orgUnitId\": \"";
         String old = id(api.post("/assignments", start + xMedicine + "\", \"validFrom\": \"2026-04-01\"}"));
 
         HttpResponse<String> rejected = api.post("/assignments", start + ySurgery + "\", \"validFrom\": \"2027-04-01\"}");
@@ -194,16 +198,17 @@ class AssignmentsIT {
     @Test
     void theDatabaseRejectsTwoPrimaryAssignmentsOnTheSameDates() throws Exception {
         String nurse = realm.user("nurse-" + System.nanoTime());
-        String nurseEmployment = id(api.post("/employments", "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\"}"));
-        id(api.post("/assignments", "{\"employmentId\": \"" + nurseEmployment + "\", \"primary\": true, \"orgUnitId\": \""
-                + xMedicine + "\", \"validFrom\": \"2026-04-01\"}"));
+        String nursePeriodOfService = id(api.post("/periods-of-service", "{\"userId\": \"" + nurse
+                + "\", \"validFrom\": \"2026-04-01\"}"));
+        id(api.post("/assignments", "{\"periodOfServiceId\": \"" + nursePeriodOfService
+                + "\", \"primary\": true, \"orgUnitId\": \"" + xMedicine + "\", \"validFrom\": \"2026-04-01\"}"));
         for (String id : List.of("sql-assignment-1", "sql-assignment-2")) {
             KeycloakEnvironment.sql("insert into fuhito_assignment_version (id, realm_id) values ('" + id + "', '"
                     + realm.id() + "')");
         }
-        String insert = "insert into fuhito_assignment (id, realm_id, assignment_id, employment_id, org_unit_id,"
-                + " valid_from, is_primary, attributes) values ('%s', '" + realm.id() + "', '%s', '" + nurseEmployment
-                + "', '" + ySurgery + "', '2027-04-01', %s, '{}')";
+        String insert = "insert into fuhito_assignment (id, realm_id, assignment_id, period_of_service_id, org_unit_id,"
+                + " valid_from, is_primary, attributes) values ('%s', '" + realm.id() + "', '%s', '"
+                + nursePeriodOfService + "', '" + ySurgery + "', '2027-04-01', %s, '{}')";
 
         assertTrue(KeycloakEnvironment.sqlError(String.format(insert, "sql-row-1", "sql-assignment-1", "true"))
                 .contains("ex_fuhito_assignment_primary"));
@@ -233,21 +238,25 @@ class AssignmentsIT {
         String closing = unit("閉鎖予定", null);
         assertEquals(200, api.putWithVersion("/org-units/" + closing + "/end", "{\"validTo\": \"2027-04-01\"}").statusCode());
 
-        assertEquals("assignment.employment_unknown", errorOf(400, api.post("/assignments",
-                "{\"employmentId\": \"nope\", \"orgUnitId\": \"" + xMedicine + "\", \"validFrom\": \"2026-04-01\"}")));
+        assertEquals("assignment.period_of_service_unknown", errorOf(400, api.post("/assignments",
+                "{\"periodOfServiceId\": \"nope\", \"orgUnitId\": \"" + xMedicine
+                + "\", \"validFrom\": \"2026-04-01\"}")));
         assertEquals("assignment.org_unit_unknown", errorOf(400, api.post("/assignments", assign("nope", ""))));
         assertEquals("assignment.org_unit_not_valid", errorOf(409, api.post("/assignments", assign(closing, ""))));
         assertEquals(201, api.post("/assignments", assign(closing, ", \"validTo\": \"2027-04-01\"")).statusCode());
-        assertEquals("assignment.outside_employment", errorOf(409, api.post("/assignments",
-                "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + xMedicine + "\", \"validFrom\": \"2026-03-31\"}")));
+        assertEquals("assignment.outside_period_of_service", errorOf(409, api.post("/assignments",
+                "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + xMedicine
+                + "\", \"validFrom\": \"2026-03-31\"}")));
         assertEquals("ref_item.unknown", errorOf(400, api.post("/assignments", assign(xMedicine, ", \"jobTitle\": \"physician\""))));
         assertEquals("invalid.percent", errorOf(400, api.post("/assignments", assign(xMedicine, ", \"allocationPercent\": 0"))));
-        assertEquals("invalid.required", errorOf(400, api.post("/assignments", "{\"employmentId\": \"" + employment + "\"}")));
+        assertEquals("invalid.required", errorOf(400, api.post("/assignments", "{\"periodOfServiceId\": \""
+                + periodOfService + "\"}")));
         assertEquals("assignment.not_valid_on", errorOf(404, api.putWithVersion("/assignments/" + id + "/details", "{\"validFrom\": \"2026-03-31\"}")));
         assertEquals("assignment.not_found", errorOf(404, api.get("/assignments/nope")));
         assertEquals("assignment.not_found", errorOf(404, otherRealm.api.get("/assignments/" + id)));
         assertEquals("assignment.not_found", errorOf(404, otherRealm.api.putWithVersion("/assignments/" + id + "/end", "{\"validTo\": \"2027-04-01\"}")));
-        assertEquals("assignment.employment_unknown", errorOf(400, otherRealm.api.post("/assignments", assign(xMedicine, ""))));
+        assertEquals("assignment.period_of_service_unknown", errorOf(400, otherRealm.api.post("/assignments", assign(
+                xMedicine, ""))));
         assertEquals(401, new Api(realm.name, null).post("/assignments", "{}").statusCode());
     }
 
@@ -324,7 +333,7 @@ class AssignmentsIT {
         assertEquals(List.of(old, medicine, "true"), List.of(endedOnStart.get(0).get("assignmentId").asText(),
                 endedOnStart.get(0).get("orgUnitId").asText(), endedOnStart.get(0).get("primary").asText()));
         assertFalse(move.get("ended").has("endedOnStart"));
-        assertEquals(hired.get("employment").get("id").asText(), started.get("employmentId").asText());
+        assertEquals(hired.get("periodOfService").get("id").asText(), started.get("periodOfServiceId").asText());
         assertEquals("director", started.get("periods").get(0).get("jobTitle").asText());
         assertTrue(started.get("periods").get(0).get("head").asBoolean());
         assertTrue(started.get("periods").get(0).get("primary").asBoolean());

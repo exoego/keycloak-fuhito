@@ -8,7 +8,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -46,9 +46,9 @@ class PersonServiceTest {
     };
 
     private final MemoryPersonStore store = new MemoryPersonStore();
-    private final MemoryEmploymentStore employments = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodsOfService = new MemoryPeriodOfServiceStore();
     private final PersonService service = new PersonService(store, externalIds, USERS,
-            id -> !employments.findByPerson(id).isEmpty());
+            id -> !periodsOfService.findByPerson(id).isEmpty());
 
     private static PersonValues named(String name) {
         return linked(null, name);
@@ -145,7 +145,7 @@ class PersonServiceTest {
     @Test
     void aLinkAnUnlinkAndAnotherUserCountUpTheRecordsOfThePersonAndKeepingTheUserDoesNot() {
         String id = service.create(named("山田 太郎")).person().id();
-        List<PropagatedChange> records = List.of(new PropagatedChange(DerivedValue.EMPLOYMENT_USER_ID, "e1"),
+        List<PropagatedChange> records = List.of(new PropagatedChange(DerivedValue.PERIOD_OF_SERVICE_USER_ID, "e1"),
                 new PropagatedChange(DerivedValue.REPORTING_LINE_MANAGER_USER_ID, "l1"));
         store.readsOfUser.put(id, records);
 
@@ -216,9 +216,9 @@ class PersonServiceTest {
     }
 
     @Test
-    void aPersonWithAnEmploymentCannotBeDeleted() {
+    void aPersonWithAPeriodOfServiceCannotBeDeleted() {
         String id = service.forUser("taro").person().id();
-        employments.insert(new Employment("e1", id, "taro", Employer.legalEntity("employer"),
+        periodsOfService.insert(new PeriodOfService("e1", id, "taro", Employer.legalEntity("employer"),
                 ValidPeriod.startingAt(LocalDate.parse("2020-04-01")), null, null, null, null, 1));
 
         assertEquals("person.in_use", failure(() -> service.delete(id)).code());

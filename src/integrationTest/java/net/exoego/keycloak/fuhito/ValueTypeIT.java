@@ -40,10 +40,11 @@ class ValueTypeIT {
                {"externalId": "W", "code": "w", "primaryLanguage": "ja", "names": {"ja": {"name": "病棟"}},
                 "parentExternalId": "H", "validFrom": "2020-04-01"}],
              "people": [{"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}],
-             "employments": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
+             "periodsOfService": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
                               "workPercent": 80.0}],
              "assignments": [
-               {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "W", "validFrom": "2020-04-01",
+               {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "W", "validFrom":
+               "2020-04-01",
                 "allocationPercent": 50}]}
             """;
 
@@ -70,7 +71,7 @@ class ValueTypeIT {
         String hospital = lookup(api, "ORG_UNIT", "H");
         String ward = lookup(api, "ORG_UNIT", "W");
         String person = lookup(api, "PERSON", "P1");
-        String employment = lookup(api, "EMPLOYMENT", "E1");
+        String periodOfService = lookup(api, "PERIOD_OF_SERVICE", "E1");
         String hierarchy = null;
         for (JsonNode read : Api.json(api.get("/hierarchies"))) {
             hierarchy = "project".equals(read.get("code").asText()) ? read.get("id").asText() : hierarchy;
@@ -91,10 +92,10 @@ class ValueTypeIT {
                 + "\"parentId\": \"" + hospital + "\", \"validFrom\": \"2026-05-01\"}")));
         failures.add(failure(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": [], "
                 + "\"validFrom\": \"2026-05-01\"}")));
-        failures.add(failure(api.post("/employments", "{\"personId\": \"" + person + "\", \"validFrom\": "
+        failures.add(failure(api.post("/periods-of-service", "{\"personId\": \"" + person + "\", \"validFrom\": "
                 + "\"2026-05-01\", \"terms\": [{\"validFrom\": \"2026-05-01\", \"workPercent\": \"50\"}]}")));
-        failures.add(failure(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
-                + ward + "\", \"validFrom\": \"2026-05-01\", \"primary\": \"true\"}")));
+        failures.add(failure(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2026-05-01\", \"primary\": \"true\"}")));
         failures.add(failure(api.post("/change-orders", "{\"title\": [\"5月\"], \"effectiveDate\": \"2026-05-01\"}")));
         failures.add(failure(api.post("/hierarchies", "[]")));
         HttpResponse<String> japanese = api.withAcceptLanguage("ja").post("/ref-items",
@@ -123,7 +124,7 @@ class ValueTypeIT {
                 ", \"displayOrder\": 3, \"active\": false")));
         assertEquals(List.of("3", "false"), List.of(item.get("displayOrder").asText(),
                 String.valueOf(item.path("active").asBoolean(false))));
-        assertEquals(201, api.post("/employments", "{\"personId\": \"" + person + "\", \"validFrom\": "
+        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + person + "\", \"validFrom\": "
                 + "\"2026-05-01\", \"terms\": [{\"validFrom\": \"2026-05-01\", \"workPercent\": 80.0}]}").statusCode());
     }
 
@@ -145,7 +146,8 @@ class ValueTypeIT {
                 + "{\"externalId\": \"W\", \"code\": 123}"))));
         failures.add(failure(api.post("/imports", rows("orgUnits",
                 "{\"externalId\": \"W\", \"names\": {\"ja\": {\"name\": 1}}}"))));
-        failures.add(failure(api.post("/imports", rows("employments", "{\"externalId\": \"E1\", \"workPercent\": \"80\"}"))));
+        failures.add(failure(api.post("/imports", rows("periodsOfService",
+                "{\"externalId\": \"E1\", \"workPercent\": \"80\"}"))));
         failures.add(failure(api.post("/imports", rows("assignments",
                 "{\"externalId\": \"A1\", \"allocationPercent\": \"50\"}"))));
         failures.add(failure(api.post("/imports", rows("assignments", "{\"externalId\": \"A1\", \"head\": 1}"))));
@@ -160,7 +162,7 @@ class ValueTypeIT {
                 "400 invalid.type refItems[0].active boolean",
                 "400 invalid.type orgUnits[1].code string",
                 "400 invalid.type orgUnits[0].names.ja.name string",
-                "400 invalid.type employments[0].workPercent number",
+                "400 invalid.type periodsOfService[0].workPercent number",
                 "400 invalid.type assignments[0].allocationPercent number",
                 "400 invalid.type assignments[0].head boolean",
                 "400 invalid.type orgUnits[0] object",
@@ -199,7 +201,7 @@ class ValueTypeIT {
                 new Change("/assignments/0/periods/0/head", 1, "boolean"),
                 new Change("/refItems/0/active", null, "boolean"),
                 new Change("/changeOrders/0/note", true, "string"),
-                new Change("/employments/0/terms/0/workPercent", "50", "number"),
+                new Change("/periodsOfService/0/terms/0/workPercent", "50", "number"),
                 new Change("/orgUnits/0/versions/0/names/ja/name", 1, "string"));
 
         List<String> failures = new ArrayList<>();

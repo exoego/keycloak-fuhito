@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -27,7 +27,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -43,7 +43,7 @@ public class MembershipService {
     private static final int DAYS_APART = 3;
 
     private final AssignmentStore assignments;
-    private final EmploymentStore employments;
+    private final PeriodOfServiceStore periodsOfService;
     private final OrgUnitStore orgUnits;
     private final RefItemStore refItems;
     private final UserDirectory users;
@@ -53,31 +53,31 @@ public class MembershipService {
      * Creates the service.
      *
      * @param assignments the storage of assignments of the realm
-     * @param employments the storage of employments of the realm
+     * @param periodsOfService the storage of periods of service of the realm
      * @param orgUnits the storage of org units of the realm
      * @param refItems the storage of reference items of the realm
      * @param users the users of the realm
      * @param clock the clock that decides what "today" is
      */
-    public MembershipService(AssignmentStore assignments, EmploymentStore employments, OrgUnitStore orgUnits,
+    public MembershipService(AssignmentStore assignments, PeriodOfServiceStore periodsOfService, OrgUnitStore orgUnits,
             RefItemStore refItems, UserDirectory users, Clock clock) {
-        this(assignments, employments, orgUnits, refItems, users, Today.of(clock));
+        this(assignments, periodsOfService, orgUnits, refItems, users, Today.of(clock));
     }
 
     /**
      * Creates the service for a realm where an org unit can have its own time settings.
      *
      * @param assignments the storage of assignments of the realm
-     * @param employments the storage of employments of the realm
+     * @param periodsOfService the storage of periods of service of the realm
      * @param orgUnits the storage of org units of the realm
      * @param refItems the storage of reference items of the realm
      * @param users the users of the realm
      * @param today what today is for the realm and for each org unit
      */
-    public MembershipService(AssignmentStore assignments, EmploymentStore employments, OrgUnitStore orgUnits,
+    public MembershipService(AssignmentStore assignments, PeriodOfServiceStore periodsOfService, OrgUnitStore orgUnits,
             RefItemStore refItems, UserDirectory users, Today today) {
         this.assignments = assignments;
-        this.employments = employments;
+        this.periodsOfService = periodsOfService;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
         this.users = users;
@@ -155,8 +155,8 @@ public class MembershipService {
     }
 
     /**
-     * Lists the assignments of a user that hold on a date, across all employments of the user.
-     * The primary assignments come first. Within them and within the others, the assignments of the employment
+     * Lists the assignments of a user that hold on a date, across all periods of service of the user.
+     * The primary assignments come first. Within them and within the others, the assignments of the period of service
      * that started first come first.
      *
      * @param userId the ID of the user
@@ -168,7 +168,7 @@ public class MembershipService {
     public List<Member> assignmentsOf(String userId, String asOf, boolean includePath) {
         LocalDate asked = Checks.optionalDate("asOf", asOf);
         requireUser(userId);
-        return assignmentsOf(employments.findByUser(userId), asked, includePath);
+        return assignmentsOf(periodsOfService.findByUser(userId), asked, includePath);
     }
 
     /**
@@ -181,13 +181,13 @@ public class MembershipService {
      * @throws FuhitoException when the date is bad
      */
     public List<Member> assignmentsOfPerson(String personId, String asOf, boolean includePath) {
-        return assignmentsOf(employments.findByPerson(personId), Checks.optionalDate("asOf", asOf), includePath);
+        return assignmentsOf(periodsOfService.findByPerson(personId), Checks.optionalDate("asOf", asOf), includePath);
     }
 
-    private List<Member> assignmentsOf(List<Employment> ofOne, LocalDate asked, boolean includePath) {
+    private List<Member> assignmentsOf(List<PeriodOfService> ofOne, LocalDate asked, boolean includePath) {
         // With no date, each assignment is judged on the date of its own org unit.
         Map<LocalDate, List<Assignment>> rowsByDate = new LinkedHashMap<>();
-        List<Assignment> all = assignments.rowsOfEmployments(ofOne.stream().map(Employment::id).toList(),
+        List<Assignment> all = assignments.rowsOfPeriodsOfService(ofOne.stream().map(PeriodOfService::id).toList(),
                 asked == null ? today.ofRealm().minusDays(DAYS_APART) : asked,
                 asked == null ? today.ofRealm().plusDays(DAYS_APART) : asked);
         Map<String, LocalDate> unitDates = asked == null
@@ -206,10 +206,10 @@ public class MembershipService {
                     orgUnits.defaultHierarchyId(), rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
             members.addAll(toMembers(rows, date, id -> paths.get(id).getLast(), includePath ? paths::get : null));
         });
-        // Each employment can have a primary assignment. The one of the oldest employment is the first.
+        // Each period of service can have a primary assignment. The one of the oldest period of service is the first.
         members.sort(Comparator.comparing((Member member) -> !member.assignment().primary())
-                .thenComparing(member -> member.employment().period().from())
-                .thenComparing(member -> member.employment().id())
+                .thenComparing(member -> member.periodOfService().period().from())
+                .thenComparing(member -> member.periodOfService().id())
                 .thenComparing(member -> member.assignment().period().from())
                 .thenComparing(member -> member.assignment().assignmentId()));
         return members;
@@ -219,47 +219,47 @@ public class MembershipService {
      * Returns everything that is stored about a user over time.
      *
      * @param userId the ID of the user
-     * @param employmentService the service that builds the view of an employment
+     * @param employmentService the service that builds the view of a period of service
      * @param assignmentService the service that builds the view of an assignment
-     * @return the employments and the assignments of the user
+     * @return the periods of service and the assignments of the user
      * @throws FuhitoException when the user does not exist
      */
     public UserHistory historyOf(String userId, EmploymentService employmentService,
             AssignmentService assignmentService) {
         requireUser(userId);
-        List<Employment> ofUser = employments.findByUser(userId);
+        List<PeriodOfService> ofUser = periodsOfService.findByUser(userId);
         return history(ofUser.isEmpty() ? null : ofUser.getFirst().personId(), userId, ofUser, employmentService,
                 assignmentService);
     }
 
     /**
-     * Returns every employment and every assignment of a person, with all their periods.
+     * Returns every period of service and every assignment of a person, with all their periods.
      *
      * @param person the person
-     * @param employmentService the reads of employments
+     * @param employmentService the reads of periods of service
      * @param assignmentService the reads of assignments
      * @return the history of the person
      */
     public UserHistory historyOfPerson(Person person, EmploymentService employmentService,
             AssignmentService assignmentService) {
-        return history(person.id(), person.userId(), employments.findByPerson(person.id()), employmentService,
+        return history(person.id(), person.userId(), periodsOfService.findByPerson(person.id()), employmentService,
                 assignmentService);
     }
 
-    private UserHistory history(String personId, String userId, List<Employment> ofUser,
+    private UserHistory history(String personId, String userId, List<PeriodOfService> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
         // The views are read together, so each read of them is one statement for all.
-        List<String> employmentIds = ofUser.stream().map(Employment::id).toList();
-        Map<String, EmploymentView> employmentViews = employmentService.getAll(employmentIds);
+        List<String> periodOfServiceIds = ofUser.stream().map(PeriodOfService::id).toList();
+        Map<String, PeriodOfServiceView> periodOfServiceViews = employmentService.getAll(periodOfServiceIds);
         List<AssignmentView> assignmentViews = assignmentService.getAll(
-                assignments.rowsOfEmployments(employmentIds).stream()
+                assignments.rowsOfPeriodsOfService(periodOfServiceIds).stream()
                         .map(Assignment::assignmentId)
                         .distinct()
                         .toList()).stream()
                 .sorted(Comparator.comparing((AssignmentView view) -> view.period().from())
                         .thenComparing(AssignmentView::assignmentId))
                 .toList();
-        return new UserHistory(personId, userId, employmentIds.stream().map(employmentViews::get).toList(),
+        return new UserHistory(personId, userId, periodOfServiceIds.stream().map(periodOfServiceViews::get).toList(),
                 assignmentViews);
     }
 
@@ -278,28 +278,30 @@ public class MembershipService {
 
     private List<Member> toMembers(List<Assignment> rows, LocalDate date, Function<String, OrgUnitState> unitOf,
             Function<String, List<OrgUnitState>> pathOf) {
-        List<String> employmentIds = rows.stream().map(Assignment::employmentId).distinct().toList();
-        Map<String, Employment> employmentsById = employments.findAll(employmentIds).stream()
-                .collect(Collectors.toMap(Employment::id, Function.identity()));
-        Map<String, EmploymentTerms> termsByEmployment = employments.termsOn(employmentIds, date).stream()
-                .collect(Collectors.toMap(EmploymentTerms::employmentId, Function.identity()));
+        List<String> periodOfServiceIds = rows.stream().map(Assignment::periodOfServiceId).distinct().toList();
+        Map<String, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(periodOfServiceIds).stream()
+                .collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
+        Map<String, EmploymentTerms> termsByPeriodOfService = periodsOfService.termsOn(periodOfServiceIds, date).stream(
+                )
+                .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
         Map<String, String> legalEntities = orgUnits.legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
         Function<String, String> code = RefItemLookup.codes(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
-                employmentsById.values().stream().map(employment -> employment.employer().externalEmployerId()),
-                termsByEmployment.values().stream().flatMap(terms -> Stream.of(terms.employmentTypeId(),
+                periodsOfServiceById.values().stream().map(periodOfService -> periodOfService.employer()
+                .externalEmployerId()),
+                termsByPeriodOfService.values().stream().flatMap(terms -> Stream.of(terms.employmentTypeId(),
                         terms.gradeId()))).flatMap(Function.identity()));
         // The rows hold on the date, so this is one read of the units for all of them.
         List<LocationAndCost> places = UnitPlaces.ofRows(rows, row -> date, orgUnits, refItems);
         List<Member> members = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
             Assignment row = rows.get(i);
-            EmploymentTerms terms = termsByEmployment.get(row.employmentId());
-            Employment employment = employmentsById.get(row.employmentId());
-            boolean seconded = employment.secondedTo(legalEntities.get(row.orgUnitId()));
-            members.add(new Member(row, employment, code.apply(employment.employer().externalEmployerId()), terms,
-                    code.apply(row.jobTitleId()), code.apply(row.occupationId()), code.apply(row.kindId()),
+            EmploymentTerms terms = termsByPeriodOfService.get(row.periodOfServiceId());
+            PeriodOfService periodOfService = periodsOfServiceById.get(row.periodOfServiceId());
+            boolean seconded = periodOfService.secondedTo(legalEntities.get(row.orgUnitId()));
+            members.add(new Member(row, periodOfService, code.apply(periodOfService.employer().externalEmployerId()),
+                    terms, code.apply(row.jobTitleId()), code.apply(row.occupationId()), code.apply(row.kindId()),
                     code.apply(terms.employmentTypeId()), code.apply(terms.gradeId()),
                     unitOf.apply(row.orgUnitId()), pathOf == null ? null : pathOf.apply(row.orgUnitId()), seconded,
                     places.get(i)));

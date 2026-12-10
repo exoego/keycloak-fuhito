@@ -64,7 +64,7 @@ public interface PersonStore {
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
      * @param text a text that the name or the phonetic name of any language, or the first or the last name of
      *        the Keycloak user has, in any case, or null for any
-     * @param staffNumber a staff number that an employment of the person has, or null for any
+     * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @param afterId the ID of the person that the list goes on after, or null to start at the first one
      * @param first the number of people to skip
      * @param max the largest number of people to return
@@ -78,7 +78,7 @@ public interface PersonStore {
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
      * @param text a text that the name or the phonetic name of any language, or the first or the last name of
      *        the Keycloak user has, in any case, or null for any
-     * @param staffNumber a staff number that an employment of the person has, or null for any
+     * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
     long count(String userId, String text, String staffNumber);
@@ -105,9 +105,9 @@ public interface PersonStore {
     void delete(String id);
 
     /**
-     * Counts up the version of each record whose read gives the Keycloak user of a person. These are the employments,
-     * the assignments, the qualifications, and the roles over org units of the person, and the reporting lines where
-     * the person is the manager. A write that changes the user of the person calls it, and records a propagated
+     * Counts up the version of each record whose read gives the Keycloak user of a person. These are the periods of
+     * service, the assignments, the qualifications, and the roles over org units of the person, and the reporting lines
+     * where the person is the manager. A write that changes the user of the person calls it, and records a propagated
      * change of each.
      *
      * @param personId the ID of the person

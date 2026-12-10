@@ -208,20 +208,20 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
                 .count();
     }
 
-    /** The employments that name an employer. A test of employers sets it. */
-    MemoryEmploymentStore employments;
+    /** The periods of service that name an employer. A test of employers sets it. */
+    MemoryPeriodOfServiceStore periodsOfService;
 
     @Override
-    public long employmentsStartingIn(String employerId, LocalDate from, LocalDate to) {
-        return employments == null ? 0 : employments.employments.values().stream()
+    public long periodsOfServiceStartingIn(String employerId, LocalDate from, LocalDate to) {
+        return periodsOfService == null ? 0 : periodsOfService.periodsOfService.values().stream()
                 .filter(e -> employerId.equals(e.employer().legalEntityId()) && !e.period().from().isBefore(from)
                         && (to == null || e.period().from().isBefore(to)))
                 .count();
     }
 
     @Override
-    public long employmentsHoldingFrom(String employerId, LocalDate date) {
-        return employments == null ? 0 : employments.employments.values().stream()
+    public long periodsOfServiceHoldingFrom(String employerId, LocalDate date) {
+        return periodsOfService == null ? 0 : periodsOfService.periodsOfService.values().stream()
                 .filter(e -> employerId.equals(e.employer().legalEntityId()) && e.period().endsAfter(date))
                 .count();
     }

@@ -22,7 +22,7 @@ The change log entry has the time of 2027-02-10.
 | Resource | What has a valid period |
 |---|---|
 | Org unit | Its details with its code, and its parent in a hierarchy |
-| Employment | The employment itself, and its terms |
+| Period of service | The period of service itself, and its terms |
 | Assignment | Its details |
 | Reference item | Its names |
 
@@ -56,8 +56,8 @@ Checked by `RefItemsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `RefItem
 - Every read of a tree or a list takes `asOf`. It returns what is true on that date.
 - The default of `asOf` is today. The realm decides what today is with its time zone and its day start. An org unit can set its own. See [keycloak-integration.md](keycloak-integration.md).
 - `GET /org-units/{id}/history` returns every period of an org unit. `GET /ref-items/{id}/history` returns every period of the names of a reference item.
-- `GET /employments/{id}` and `GET /assignments/{id}` return every period of their resource.
-- `GET /people/{id}/history` returns every employment and assignment of a person. `GET /users/{userId}/history` does the same for the person of a user.
+- `GET /periods-of-service/{id}` and `GET /assignments/{id}` return every period of their resource.
+- `GET /people/{id}/history` returns every period of service and assignment of a person. `GET /users/{userId}/history` does the same for the person of a user.
 
 Checked by `OrgUnitTreeIT.listsTheWholeTreeOnTwoDates`, `OrgUnitTreeIT.readsTheHistoryOfAUnit`, `MembershipIT.listsTheMembersOfAUnitOnTwoDates`, and `MembershipIT.readsTheHistoryOfAUserWhoLeftAndCameBack`.
 
@@ -84,7 +84,7 @@ The new details last until the next stored change. Later changes stay as they ar
 For example, a unit has the name A from 2026-04-01 and the name C from 2027-04-01.
 A change to the name B on 2026-10-01 gives A, then B from 2026-10-01, then C from 2027-04-01.
 
-Checked by `OrgUnitsIT.changesInsideAPastPeriodAndCorrectsAFirstDate` and `EmploymentsIT.changesTermsForALeaveAReturnAndANewEmploymentType`.
+Checked by `OrgUnitsIT.changesInsideAPastPeriodAndCorrectsAFirstDate` and `PeriodsOfServiceIT.changesTermsForALeaveAReturnAndANewEmploymentType`.
 
 ### A change on the first date of a stored period
 
@@ -114,28 +114,28 @@ The rules differ by resource, because the right answer to "what about the stored
 |---|---|---|
 | Org unit | The end is rejected | The end is rejected while child units, assignments, or roles over it hold on or after the date |
 | Assignment | The end is rejected | Nothing depends on an assignment yet |
-| Employment | They are removed | Its terms, its assignments, and its roles over org units end on the date. Those that would start later are removed |
-| Reporting line | A line has no changes | It ends when its assignment or its employment ends |
-| Role over an org unit | A role has no changes | It ends when its employment ends |
+| Period of service | They are removed | Its terms, its assignments, and its roles over org units end on the date. Those that would start later are removed |
+| Reporting line | A line has no changes | It ends when its assignment or its period of service ends |
+| Role over an org unit | A role has no changes | It ends when its period of service ends |
 
 An org unit and an assignment reject the end, so that a planned change is not lost by accident.
-An employment removes the stored future, because a person who leaves has no future terms.
+A period of service removes the stored future, because a person who leaves has no future terms.
 
-The end of an org unit, an assignment, or an employment can move earlier or later.
+The end of an org unit, an assignment, or a period of service can move earlier or later.
 `DELETE .../end` removes it.
 
 - An earlier end of an org unit needs the same as a first end. The parents that ended with it end on the new date.
 - A later end of an org unit, or no end, lengthens its last details and the parents that ended with it. Each parent must exist on the new dates.
 - The end of an org unit that other units follow after a merger or a split does not move. It fails with `org_unit.has_successors`.
-- The end of an employment that another one continues, as after a transfer, does not move past the start of that one. A later end and `DELETE .../end` then fail with `employment.continues_holds`. An end on that start or before it is fine, and so is a gap. The import has the same rule.
-- A later end of a primary assignment, or no end, must not reach another primary assignment of the employment. It fails with `assignment.primary_exists`. So after a move of a primary assignment, the old one cannot hold on beside the new one. An assignment that is not primary can, because a person may hold two posts.
-- An earlier end of an employment removes every assignment of it that would start on the end or later, also one that ends on the start of another assignment of the person. A transfer, a merger, and the import do the same.
+- The end of a period of service that another one continues, as after a transfer, does not move past the start of that one. A later end and `DELETE .../end` then fail with `period_of_service.continues_holds`. An end on that start or before it is fine, and so is a gap. The import has the same rule.
+- A later end of a primary assignment, or no end, must not reach another primary assignment of the period of service. It fails with `assignment.primary_exists`. So after a move of a primary assignment, the old one cannot hold on beside the new one. An assignment that is not primary can, because a person may hold two posts.
+- An earlier end of a period of service removes every assignment of it that would start on the end or later, also one that ends on the start of another assignment of the person. A transfer, a merger, and the import do the same.
 
 Checked by `EndRemovalsIT` and `EndedOnStartIT.aMoveBeforeALaterAssignmentGivesThatOneTheNewAssignment`.
 
 ## A delete and an end
 
-`DELETE /org-units/{id}`, `DELETE /employments/{id}`, and `DELETE /assignments/{id}` remove a resource with every period of it.
+`DELETE /org-units/{id}`, `DELETE /periods-of-service/{id}`, and `DELETE /assignments/{id}` remove a resource with every period of it.
 A read of a past date then finds nothing, as if the resource had never been there.
 An end keeps the past. A read of a date before the end still finds the resource.
 
@@ -146,16 +146,16 @@ An end keeps the past. A read of a date before the end still finds the resource.
 | When it works | The rules of an end above | Only when nothing refers to the resource |
 | Use | A department that closes, a person who leaves, a move to another unit | A resource that should never have been stored, such as a test or a typo |
 
-- A delete works only when nothing refers to the resource. Otherwise it fails with `org_unit.in_use`, `employment.in_use`, or `assignment.in_use`, and `uses` names what refers to it.
-- An org unit must have had no children, and no assignment, employment, role, or succession may name it. It must have no link to a Keycloak organization.
-- An employment must have no assignment and no role over an org unit, and no employment may continue it.
+- A delete works only when nothing refers to the resource. Otherwise it fails with `org_unit.in_use`, `period_of_service.in_use`, or `assignment.in_use`, and `uses` names what refers to it.
+- An org unit must have had no children, and no assignment, period of service, role, or succession may name it. It must have no link to a Keycloak organization.
+- A period of service must have no assignment and no role over an org unit, and no period of service may continue it.
 - An assignment must have no reporting line.
 - The IDs that other systems have for the resource go with it. The entry of a resource stands for the changes of its IDs, so the delete adds no entry of each ID. A write of an ID, such as `PUT /external-ids` or `DELETE /external-ids`, records `UPDATE` of its resource.
 - The change log keeps every entry of the resource, and gets one for the delete. A product that copied the resource learns of it there.
 
 Checked by `RemovalsIT.aResourceMadeByMistakeGoesWhenNothingRefersToIt`.
 
-Checked by `OrgUnitsIT.endsALeafAndKeepsItsHistory`, `OrgUnitsIT.rejectsABadEnd`, `AssignmentsIT.anOrgUnitWithAssignmentsCannotEndBeforeThem`, `AssignmentsIT.changesAJobTitleOnADateAndEndsTheAssignment`, and `EmploymentsIT.leavingEndsTheTermsAndTheAssignments`.
+Checked by `OrgUnitsIT.endsALeafAndKeepsItsHistory`, `OrgUnitsIT.rejectsABadEnd`, `AssignmentsIT.anOrgUnitWithAssignmentsCannotEndBeforeThem`, `AssignmentsIT.changesAJobTitleOnADateAndEndsTheAssignment`, and `PeriodsOfServiceIT.leavingEndsTheTermsAndTheAssignments`.
 
 ## Managers and reports
 
@@ -174,13 +174,13 @@ When an assignment has no solid line on a date, the manager is derived from the 
 
 A head can be away, and another person can stand in.
 
-- A head is absent on a date when the terms of the employment have the status `ON_LEAVE` or `SUSPENDED`. An absent head is nobody's derived manager, and reports to the head above.
+- A head is absent on a date when the terms of the period of service have the status `ON_LEAVE` or `SUSPENDED`. An absent head is nobody's derived manager, and reports to the head above.
 - An acting head is an assignment with `head=true` and an assignment kind with the mark `actingHead`. The mark goes on the kind, not on a job title. A title such as "deputy manager" means different things in different places.
 - The heads of a unit are its present acting heads. When there is none, they are its present heads. When there is none either, the unit has no head on that date.
-- So an acting head leads while its assignment holds, also when the status of the head stays `ACTIVE`, for example during a sick leave that is not a status of the employment. The other heads report to the head above.
+- So an acting head leads while its assignment holds, also when the status of the head stays `ACTIVE`, for example during a sick leave that is not a status of the period of service. The other heads report to the head above.
 - Stored lines do not change. A line to a manager on leave stays.
 
-These rules cover a head who is away for long, with a leave of the employment or an acting head with dates. A short absence, such as a holiday or a business trip, changes no data. The approval workflow of the application handles it, for example with a delegate.
+These rules cover a head who is away for long, with a leave of the period of service or an acting head with dates. A short absence, such as a holiday or a business trip, changes no data. The approval workflow of the application handles it, for example with a delegate.
 
 `GET /people/{id}/managers` and `GET /people/{id}/reports` use these rules.
 Each entry says whether it is stored or derived.
@@ -193,15 +193,15 @@ Checked by `ReportingLinesIT.derivesManagersAndReportsFromTheHeadsOfTheTree`, `R
 - A parent exists on every date of its child.
 - No unit is below itself.
 - A rollup unit has no parent and no child in the default hierarchy.
-- An employment has one set of terms, with no gaps.
-- An assignment lies inside its employment and inside the life of its org unit.
-- An employment has at most one primary assignment.
+- A period of service has one set of terms, with no gaps.
+- An assignment lies inside its period of service and inside the life of its org unit.
+- A period of service has at most one primary assignment.
 
 The application checks these rules on every write.
 A restore checks them too, before it writes.
 On PostgreSQL the database checks the overlap rules again.
 
-Checked by `OrgUnitsIT.rejectsAMoveBelowItselfAndOtherBadMoves`, `RollupUnitsIT.aRollupUnitGetsNoParentOrChildInTheDefaultHierarchy`, `AssignmentsIT.rejectsBadRequests`, `AssignmentsIT.anEmploymentHasOnePrimaryAssignmentAtATime`, and `SchemaIT`.
+Checked by `OrgUnitsIT.rejectsAMoveBelowItselfAndOtherBadMoves`, `RollupUnitsIT.aRollupUnitGetsNoParentOrChildInTheDefaultHierarchy`, `AssignmentsIT.rejectsBadRequests`, `AssignmentsIT.aPeriodOfServiceHasOnePrimaryAssignmentAtATime`, and `SchemaIT`.
 
 ## Many changes on one date
 
@@ -248,7 +248,7 @@ Checked by `AssignmentsIT.aMoveTakesAPersonToAnotherOrgUnitInOneWrite`.
 A read of an assignment has `endedOnStart`. It lists the assignments of the same person whose `validTo` is the `validFrom` of this one, and that have the same primary flag on their last day as this one on its first day.
 Each entry has `assignmentId`, `orgUnitId`, and `primary`.
 
-- Every employment of the person counts. So the copy of a transfer or a merger lists the assignment that it copies.
+- Every period of service of the person counts. So the copy of a transfer or a merger lists the assignment that it copies.
 - All of them are in the list, by `assignmentId`. Two posts can end and start on one day with no tie between them, so the list states only the dates. fuhito does not pick one.
 - A gap gives none. A leave does not end an assignment, so a return to another unit is a move with no gap. A gap is a rehire, which is no move.
 - The list is missing when there is none.
@@ -262,32 +262,32 @@ Checked by `EndedOnStartIT` and `EndedOnStartChangesIT`.
 ## A promotion
 
 A change of terms and a change of the details of an assignment each replace all values.
-`POST /employments/{id}/promotion` is for the common case that only the grade, the job title, or the head flag changes.
+`POST /periods-of-service/{id}/promotion` is for the common case that only the grade, the job title, or the head flag changes.
 
 - The request has `validFrom`, and `grade`, `jobTitle`, or `head`, or several of them.
-- The grade goes to the terms of the employment. The job title and the head flag go to one assignment.
-- That assignment is the one that `assignmentId` names. With none, it is the primary assignment of the employment on the date.
-- `assignmentId` names an assignment of the employment that holds on the date. Another ID fails with `employment.assignment_not_on`.
-- A request that gives `assignmentId` with no `jobTitle` and no `head` fails with `employment.promotion_assignment_unused`. The promotion would not read the assignment.
+- The grade goes to the terms of the period of service. The job title and the head flag go to one assignment.
+- That assignment is the one that `assignmentId` names. With none, it is the primary assignment of the period of service on the date.
+- `assignmentId` names an assignment of the period of service that holds on the date. Another ID fails with `period_of_service.assignment_not_on`.
+- A request that gives `assignmentId` with no `jobTitle` and no `head` fails with `period_of_service.promotion_assignment_unused`. The promotion would not read the assignment.
 - Every value that the request does not name stays as it is on the date.
 - Both writes are one transaction. When one fails, nothing is written.
-- The change log has one entry for the employment with the path `.../promotion`, and one for the assignment.
+- The change log has one entry for the period of service with the path `.../promotion`, and one for the assignment.
 
 Checked by `StaffIT.promotesAPersonInOneWrite` and `UnusedFieldsIT.aPromotionWithAnAssignmentAndNoJobTitleOrHeadFailsAndWritesNothing`.
 
 ## A leave and a return
 
-A leave of absence is the status `ON_LEAVE` in the terms of an employment.
+A leave of absence is the status `ON_LEAVE` in the terms of a period of service.
 Two operations change only that status, and keep every other value of the terms.
 
-- `POST /employments/{id}/leave` has `validFrom`. The person is on leave from that date.
+- `POST /periods-of-service/{id}/leave` has `validFrom`. The person is on leave from that date.
 - The leave can have a `reason`. It is the code of a reference item of the kind `LEAVE_REASON`.
 - With `validTo`, the status of before the leave comes back on that date, in the same write. Leave it out when the end is not known yet.
-- `POST /employments/{id}/return` has `validFrom`. The person is active from that date, with no leave reason. A return that was stored for a later date stays, and changes nothing more.
-- Only terms with the status `ON_LEAVE` can have a leave reason. Other terms with one fail with `employment.leave_reason_not_on_leave`. This holds for `PUT /employments/{id}/terms` and the import too.
-- A leave fails with `employment.already_on_leave` when the person is on leave on the date.
-- A leave fails with `employment.terms_change_stored` when a change of terms is stored for a later date. The leave would end there without a word.
-- A return fails with `employment.not_on_leave` when the person is not on leave on the date.
+- `POST /periods-of-service/{id}/return` has `validFrom`. The person is active from that date, with no leave reason. A return that was stored for a later date stays, and changes nothing more.
+- Only terms with the status `ON_LEAVE` can have a leave reason. Other terms with one fail with `period_of_service.leave_reason_not_on_leave`. This holds for `PUT /periods-of-service/{id}/terms` and the import too.
+- A leave fails with `period_of_service.already_on_leave` when the person is on leave on the date.
+- A leave fails with `period_of_service.terms_change_stored` when a change of terms is stored for a later date. The leave would end there without a word.
+- A return fails with `period_of_service.not_on_leave` when the person is not on leave on the date.
 
 An acting head is not part of these operations.
 
@@ -295,25 +295,25 @@ Checked by `StaffIT.aLeaveAndAReturnChangeOnlyTheStatus`.
 
 ## A person who comes back
 
-A person who left has an employment with an end. A return is a new employment of the same person.
-`POST /staff` starts it and adds its first assignment in one write. It takes `personId`, or `userId` for a person with a Keycloak user. It also takes both when they name the same person, so the two IDs of a read of the old employment work.
+A person who left has a period of service with an end. A return is a new period of service of the same person.
+`POST /staff` starts it and adds its first assignment in one write. It takes `personId`, or `userId` for a person with a Keycloak user. It also takes both when they name the same person, so the two IDs of a read of the old period of service work.
 
-- The old employment and its assignments stay as they are. `GET /users/{userId}/history` and `GET /people/{id}/history` list both employments.
-- The new employment can have the staff number of the old one. Another person cannot take it at the same employer.
-- The new employment does not name the old one in `continuesEmploymentId`. That field is for a transfer with no gap, where the years of service go on.
+- The old period of service and its assignments stay as they are. `GET /users/{userId}/history` and `GET /people/{id}/history` list both periods of service.
+- The new period of service can have the staff number of the old one. Another person cannot take it at the same employer.
+- The new period of service does not name the old one in `continuesPeriodOfServiceId`. That field is for a transfer with no gap, where the years of service go on.
 
-Checked by `EmploymentsIT`, `MembershipIT`, and `TwoWaysIT.aPersonOrAManagerByBothIdsOfOnePersonWorks`.
+Checked by `PeriodsOfServiceIT`, `MembershipIT`, and `TwoWaysIT.aPersonOrAManagerByBothIdsOfOnePersonWorks`.
 
 ## The change log and change orders
 
 Every successful write adds one entry to the change log.
-A write that changes other records too adds one entry for each of them, with the same user and change order. An example is an end of an employment, which ends or removes its assignments, its roles over org units, and their reporting lines. See "Other records that a write changes" in [keycloak-integration.md](keycloak-integration.md).
+A write that changes other records too adds one entry for each of them, with the same user and change order. An example is an end of a period of service, which ends or removes its assignments, its roles over org units, and their reporting lines. See "Other records that a write changes" in [keycloak-integration.md](keycloak-integration.md).
 An entry says who wrote, when, which resource, which operation, and which change order.
 It does not keep the state of the resource. A reader that needs the state reads the resource again.
 A write with the query parameter `changeOrder` belongs to that change order.
 The change order has the approver and the effective date.
 
-A read can give a value that comes from another resource or from Keycloak, such as the link of an org unit to a Keycloak organization, the user of the person of an employment, the name of a person from its Keycloak user in the order of the realm, or the work location that an assignment takes from its org unit.
+A read can give a value that comes from another resource or from Keycloak, such as the link of an org unit to a Keycloak organization, the user of the person of a period of service, the name of a person from its Keycloak user in the order of the realm, or the work location that an assignment takes from its org unit.
 When such a value changes, the read of a resource changes although nobody wrote it.
 That resource gets a new version and an entry of the kind `PROPAGATED`, with no user and with the cause.
 The entry of the write stays as it is. See "Propagated changes" in [keycloak-integration.md](keycloak-integration.md).
@@ -400,7 +400,7 @@ An entry has the date, the type of the resource, its ID, and its path. It says t
 Read the resource with `asOf` to see what.
 
 - `from` is today by default, in the time zone of the realm. `to` is the day after `from` by default. The range does not include `to`.
-- The resources are org units, employments, assignments, reporting lines, roles over org units, and qualifications. A new parent of an org unit counts as a change of the org unit.
+- The resources are org units, periods of service, assignments, reporting lines, roles over org units, and qualifications. A new parent of an org unit counts as a change of the org unit.
 - The entries come from the rows as they are now. A change that was removed before its date is not listed, and a change that was moved is listed on its new date.
 - A resource comes once for each date, also when several of its details change on that date.
 - The list is read in pages with `first` and `max`.
@@ -426,6 +426,6 @@ Checked by `ChangeLogIT.listsTheWritesOfAChangeOrderInTheOrderTheyHappened` and 
 - A propagated change in the change log goes after the days that the realm keeps it. The entries of writes stay.
 
 Removal of a user from Keycloak removes nothing that held.
-It ends the open employment of the user on that day, and the history stays readable.
+It ends the open period of service of the user on that day, and the history stays readable.
 
 Checked by `RealmRemovalIT`, `UserRemovalIT.removingAUserKeepsTheirHistoryAndEndsWhatIsOpen`, and `UserRemovalIT.erasingAUserRemovesEverythingAboutThemAndNothingElse`.

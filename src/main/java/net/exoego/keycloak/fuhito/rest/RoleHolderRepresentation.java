@@ -10,8 +10,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  */
 @Schema(
         name = "RoleHolder",
-        description = "A role that an employment holds over an org unit on one date, with the names to show it.",
-        requiredProperties = {"id", "employmentId", "personId", "orgUnitId", "orgUnitName", "role", "roleName",
+        description = "A role that a period of service holds over an org unit on one date, with the names to show it.",
+        requiredProperties = {"id", "periodOfServiceId", "personId", "orgUnitId", "orgUnitName", "role", "roleName",
             "includesDescendants", "validFrom"})
 public record RoleHolderRepresentation(
         @Schema(description = "The ID of the role.")
@@ -20,9 +20,9 @@ public record RoleHolderRepresentation(
                 description = "The version of the role. A new role has 1. Each write counts it up by one.",
                 readOnly = true)
         Long version,
-        @Schema(description = "The ID of the employment that holds the role.")
-        String employmentId,
-        @Schema(description = "The ID of the person of the employment.")
+        @Schema(description = "The ID of the period of service that holds the role.")
+        String periodOfServiceId,
+        @Schema(description = "The ID of the person of the period of service.")
         String personId,
         @Schema(description = "The ID of the Keycloak user of the person.")
         String userId,
@@ -46,7 +46,7 @@ public record RoleHolderRepresentation(
         var role = holder.view().role();
         String orgUnitName = holder.orgUnitNames() == null ? null : holder.orgUnitNames().in(language).name();
         String roleName = holder.roleNames() == null ? null : holder.roleNames().in(language).name();
-        return new RoleHolderRepresentation(role.id(), role.version(), role.employmentId(), role.personId(),
+        return new RoleHolderRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
                 role.userId(), role.orgUnitId(), orgUnitName, holder.view().code(), roleName,
                 role.includesDescendants(), role.period().from().toString(),
                 Objects.toString(role.period().to(), null));

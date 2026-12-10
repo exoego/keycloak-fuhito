@@ -15,7 +15,8 @@ final class OldStatistics {
 
     private static final String TABLES = """
             fuhito_org_unit, fuhito_org_unit_version, fuhito_org_unit_version_name, fuhito_org_unit_link,
-            fuhito_person, fuhito_employment, fuhito_employment_terms, fuhito_assignment_version, fuhito_assignment""";
+            fuhito_person, fuhito_period_of_service, fuhito_employment_terms, fuhito_assignment_version,
+            fuhito_assignment""";
 
     private OldStatistics() {
     }
@@ -89,8 +90,8 @@ final class OldStatistics {
     }
 
     // Units below the first nine have a parent, and each unit has one version with a name. Each person has a user, one
-    // employment with its terms, and one assignment to one of the first 20 units. The second unit employs every 20th
-    // person, and the first unit the rest.
+    // period of service with its terms, and one assignment to one of the first 20 units. The second unit employs every
+    // 20th person, and the first unit the rest.
     private static void rowsOfRealm(Statement statement, String prefix, int count) throws Exception {
         for (String insert : List.of("""
                 insert into fuhito_hierarchy (id, realm_id, code, name)
@@ -109,15 +110,16 @@ final class OldStatistics {
                 insert into fuhito_person (id, realm_id, user_id, attributes)
                 select '%1$s-person-' || i, '%1$s-realm', '%1$s-user-' || i, '{}'
                 from generate_series(1, %2$d) i""", """
-                insert into fuhito_employment (id, realm_id, valid_from, staff_number, person_id, employer_id)
+                insert into fuhito_period_of_service (id, realm_id, valid_from, staff_number, person_id, employer_id)
                 select '%1$s-employment-' || i, '%1$s-realm', '2026-04-01', 'S' || i, '%1$s-person-' || i,
                 '%1$s-unit-' || (case when i %% 20 = 0 then 2 else 1 end) from generate_series(1, %2$d) i""", """
-                insert into fuhito_employment_terms (id, realm_id, employment_id, valid_from, status, attributes)
+                insert into fuhito_employment_terms (id, realm_id, period_of_service_id, valid_from, status, attributes)
                 select '%1$s-terms-' || i, '%1$s-realm', '%1$s-employment-' || i, '2026-04-01', 'ACTIVE', '{}'
                 from generate_series(1, %2$d) i""", """
                 insert into fuhito_assignment_version (id, realm_id)
                 select '%1$s-assignment-' || i, '%1$s-realm' from generate_series(1, %2$d) i""", """
-                insert into fuhito_assignment (id, realm_id, assignment_id, employment_id, org_unit_id, valid_from,
+                insert into fuhito_assignment (id, realm_id, assignment_id, period_of_service_id, org_unit_id,
+                valid_from,
                 is_primary, attributes) select '%1$s-row-' || i, '%1$s-realm', '%1$s-assignment-' || i,
                 '%1$s-employment-' || i, '%1$s-unit-' || (i %% 20 + 1), '2026-04-01', true, '{}'
                 from generate_series(1, %2$d) i""")) {

@@ -39,7 +39,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         return switch (kind) {
             case ORG_UNIT -> "select x.realmId, x.source from OrgUnitEntity x where x.id = :id";
             case PERSON -> "select x.realmId, x.source from PersonEntity x where x.id = :id";
-            case EMPLOYMENT -> "select x.realmId, x.source from EmploymentEntity x where x.id = :id";
+            case PERIOD_OF_SERVICE -> "select x.realmId, x.source from PeriodOfServiceEntity x where x.id = :id";
             case QUALIFICATION -> "select x.realmId, x.source from QualificationEntity x where x.id = :id";
             case ASSIGNMENT -> """
                     select x.realmId, x.source from AssignmentEntity x where x.assignmentId = :id
@@ -56,7 +56,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
 
     private static boolean keepsSource(ExternalId.Kind kind) {
         return switch (kind) {
-            case ORG_UNIT, PERSON, EMPLOYMENT, QUALIFICATION, ASSIGNMENT -> true;
+            case ORG_UNIT, PERSON, PERIOD_OF_SERVICE, QUALIFICATION, ASSIGNMENT -> true;
             case REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND, HIERARCHY, ATTRIBUTE_DEFINITION -> false;
         };
     }

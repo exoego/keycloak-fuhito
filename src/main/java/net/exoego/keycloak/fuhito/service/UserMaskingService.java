@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.UserDataMasker;
 
 /**
@@ -18,7 +18,7 @@ import net.exoego.keycloak.fuhito.store.UserDataMasker;
 public class UserMaskingService {
 
     private final UserDataMasker masker;
-    private final EmploymentStore employments;
+    private final PeriodOfServiceStore periodsOfService;
     private final Clock clock;
     private final Clock timestamps;
 
@@ -26,15 +26,15 @@ public class UserMaskingService {
      * Creates the service.
      *
      * @param masker the storage operation that masks
-     * @param employments the storage of employments of the realm
+     * @param periodsOfService the storage of periods of service of the realm
      * @param clock the clock that decides what "today" is
      * @param timestamps the clock for the time of the masking
      */
-    public UserMaskingService(UserDataMasker masker, EmploymentStore employments, Clock clock,
+    public UserMaskingService(UserDataMasker masker, PeriodOfServiceStore periodsOfService, Clock clock,
             Clock timestamps) {
         this.timestamps = timestamps;
         this.masker = masker;
-        this.employments = employments;
+        this.periodsOfService = periodsOfService;
         this.clock = clock;
     }
 
@@ -44,12 +44,12 @@ public class UserMaskingService {
      *
      * @param personId the ID of the person
      * @return the time of the first masking
-     * @throws FuhitoException when the person has an employment that is open today or starts later
+     * @throws FuhitoException when the person has a period of service that is open today or starts later
      */
     public Instant mask(String personId) {
         LocalDate today = LocalDate.now(clock);
-        boolean active = employments.findByPerson(personId).stream()
-                .anyMatch(employment -> employment.period().endsAfter(today));
+        boolean active = periodsOfService.findByPerson(personId).stream()
+                .anyMatch(periodOfService -> periodOfService.period().endsAfter(today));
         if (active) {
             throw FuhitoException.conflict("person.still_employed", Map.of("id", personId));
         }

@@ -38,16 +38,16 @@ class StaffIT {
                 + "\", \"validFrom\": \"2026-04-01\"}");
 
         assertEquals(201, response.statusCode(), response.body());
-        JsonNode employment = Api.json(response).get("employment");
+        JsonNode periodOfService = Api.json(response).get("periodOfService");
         JsonNode assignment = Api.json(response).get("assignment");
-        assertEquals(user, employment.get("userId").asText());
-        assertEquals("ACTIVE", employment.get("terms").get(0).get("status").asText());
-        assertEquals(employment.get("id").asText(), assignment.get("employmentId").asText());
+        assertEquals(user, periodOfService.get("userId").asText());
+        assertEquals("ACTIVE", periodOfService.get("terms").get(0).get("status").asText());
+        assertEquals(periodOfService.get("id").asText(), assignment.get("periodOfServiceId").asText());
         assertEquals(clinic, assignment.get("orgUnitId").asText());
         assertTrue(assignment.get("periods").get(0).get("primary").asBoolean());
         assertFalse(assignment.has("validTo"));
         assertFalse(Api.json(response).has("userId"));
-        assertEquals(employment, Api.json(api.get("/employments/" + employment.get("id").asText())));
+        assertEquals(periodOfService, Api.json(api.get("/periods-of-service/" + periodOfService.get("id").asText())));
         assertEquals(assignment, Api.json(api.get("/assignments/" + assignment.get("id").asText())));
     }
 
@@ -60,14 +60,14 @@ class StaffIT {
         JsonNode staff = Api.json(api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + clinic
                 + "\", \"validFrom\": \"2026-04-01\", \"employmentType\": \"part-time\", \"workPercent\": 50, "
                 + "\"grade\": \"g1\", \"occupation\": \"nurse\"}"));
-        String employmentId = staff.get("employment").get("id").asText();
+        String periodOfServiceId = staff.get("periodOfService").get("id").asText();
         String assignmentId = staff.get("assignment").get("id").asText();
 
-        HttpResponse<String> response = api.postWithVersion("/employments/" + employmentId + "/promotion",
+        HttpResponse<String> response = api.postWithVersion("/periods-of-service/" + periodOfServiceId + "/promotion",
                 "{\"validFrom\": \"2026-10-01\", \"grade\": \"g2\", \"jobTitle\": \"chief\", \"head\": true}");
 
         assertEquals(200, response.statusCode(), response.body());
-        JsonNode terms = Api.json(response).get("employment").get("terms");
+        JsonNode terms = Api.json(response).get("periodOfService").get("terms");
         assertEquals(2, terms.size());
         assertEquals("g2", terms.get(1).get("grade").asText());
         assertEquals("2026-10-01", terms.get(1).get("validFrom").asText());
@@ -81,31 +81,34 @@ class StaffIT {
         assertTrue(periods.get(1).get("head").asBoolean());
         assertTrue(periods.get(1).get("primary").asBoolean());
         assertFalse(periods.get(0).has("jobTitle"));
-        assertEquals(Api.json(response).get("employment"), Api.json(api.get("/employments/" + employmentId)));
-        assertEquals("fuhito/employments/" + employmentId + "/promotion", Api.json(api.get(
-                "/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + employmentId)).get(1).get("resourcePath")
+        assertEquals(Api.json(response).get("periodOfService"), Api.json(api.get("/periods-of-service/"
+                + periodOfServiceId)));
+        assertEquals("fuhito/periods-of-service/" + periodOfServiceId + "/promotion", Api.json(api.get(
+                "/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + periodOfServiceId)).get(1).get(
+                "resourcePath")
                 .asText());
 
         // A bad job title undoes the good grade of the same request.
-        HttpResponse<String> bad = api.postWithVersion("/employments/" + employmentId + "/promotion",
+        HttpResponse<String> bad = api.postWithVersion("/periods-of-service/" + periodOfServiceId + "/promotion",
                 "{\"validFrom\": \"2027-04-01\", \"grade\": \"g1\", \"jobTitle\": \"nope\"}");
         assertEquals(400, bad.statusCode(), bad.body());
         assertEquals("ref_item.unknown", Api.json(bad).get("error").asText());
-        assertEquals(2, Api.json(api.get("/employments/" + employmentId)).get("terms").size());
-        HttpResponse<String> empty = api.postWithVersion("/employments/" + employmentId + "/promotion",
+        assertEquals(2, Api.json(api.get("/periods-of-service/" + periodOfServiceId)).get("terms").size());
+        HttpResponse<String> empty = api.postWithVersion("/periods-of-service/" + periodOfServiceId + "/promotion",
                 "{\"validFrom\": \"2027-04-01\"}");
         assertEquals(400, empty.statusCode(), empty.body());
-        assertEquals("employment.promotion_empty", Api.json(empty).get("error").asText());
+        assertEquals("period_of_service.promotion_empty", Api.json(empty).get("error").asText());
     }
 
     @Test
     void aLeaveAndAReturnChangeOnlyTheStatus() throws Exception {
         String user = realm.user("nurse-on-leave");
-        String employmentId = Api.json(api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + clinic
+        String periodOfServiceId = Api.json(api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \""
+                + clinic
                 + "\", \"validFrom\": \"2026-04-01\", \"employmentType\": \"part-time\", \"workPercent\": 50}"))
-                .get("employment").get("id").asText();
+                .get("periodOfService").get("id").asText();
 
-        HttpResponse<String> leave = api.postWithVersion("/employments/" + employmentId + "/leave",
+        HttpResponse<String> leave = api.postWithVersion("/periods-of-service/" + periodOfServiceId + "/leave",
                 "{\"validFrom\": \"2026-10-01\", \"validTo\": \"2027-04-01\", \"reason\": \"parental\"}");
 
         assertEquals(200, leave.statusCode(), leave.body());
@@ -118,25 +121,26 @@ class StaffIT {
         assertEquals(50, terms.get(1).get("workPercent").asInt());
 
         // The person comes back early.
-        HttpResponse<String> back = api.postWithVersion("/employments/" + employmentId + "/return",
+        HttpResponse<String> back = api.postWithVersion("/periods-of-service/" + periodOfServiceId + "/return",
                 "{\"validFrom\": \"2027-01-01\"}");
         assertEquals(200, back.statusCode(), back.body());
         assertEquals(java.util.List.of("ACTIVE", "ON_LEAVE", "ACTIVE", "ACTIVE"),
                 Api.json(back).get("terms").findValuesAsText("status"));
-        assertEquals(Api.json(back), Api.json(api.get("/employments/" + employmentId)));
-        assertEquals(java.util.List.of("fuhito/employments/" + employmentId, "fuhito/employments/" + employmentId
-                + "/leave", "fuhito/employments/" + employmentId + "/return"), Api.json(api.get(
-                "/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + employmentId))
+        assertEquals(Api.json(back), Api.json(api.get("/periods-of-service/" + periodOfServiceId)));
+        assertEquals(java.util.List.of("fuhito/periods-of-service/" + periodOfServiceId, "fuhito/periods-of-service/"
+                + periodOfServiceId
+                + "/leave", "fuhito/periods-of-service/" + periodOfServiceId + "/return"), Api.json(api.get(
+                "/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + periodOfServiceId))
                 .findValuesAsText("resourcePath"));
 
-        HttpResponse<String> notOnLeave = api.postWithVersion("/employments/" + employmentId + "/return",
+        HttpResponse<String> notOnLeave = api.postWithVersion("/periods-of-service/" + periodOfServiceId + "/return",
                 "{\"validFrom\": \"2027-02-01\"}");
         assertEquals(409, notOnLeave.statusCode(), notOnLeave.body());
-        assertEquals("employment.not_on_leave", Api.json(notOnLeave).get("error").asText());
-        HttpResponse<String> stored = api.postWithVersion("/employments/" + employmentId + "/leave",
+        assertEquals("period_of_service.not_on_leave", Api.json(notOnLeave).get("error").asText());
+        HttpResponse<String> stored = api.postWithVersion("/periods-of-service/" + periodOfServiceId + "/leave",
                 "{\"validFrom\": \"2026-05-01\"}");
         assertEquals(409, stored.statusCode(), stored.body());
-        assertEquals("employment.terms_change_stored", Api.json(stored).get("error").asText());
+        assertEquals("period_of_service.terms_change_stored", Api.json(stored).get("error").asText());
     }
 
     @Test
@@ -148,10 +152,10 @@ class StaffIT {
                 + "\"employmentType\": \"part-time\", \"workPercent\": 50, \"occupation\": \"nurse\", "
                 + "\"head\": true, \"primary\": false}"));
 
-        assertEquals("2027-04-01", staff.get("employment").get("validTo").asText());
-        assertEquals("N-001", staff.get("employment").get("staffNumber").asText());
-        assertEquals("part-time", staff.get("employment").get("terms").get(0).get("employmentType").asText());
-        assertEquals("50", staff.get("employment").get("terms").get(0).get("workPercent").asText());
+        assertEquals("2027-04-01", staff.get("periodOfService").get("validTo").asText());
+        assertEquals("N-001", staff.get("periodOfService").get("staffNumber").asText());
+        assertEquals("part-time", staff.get("periodOfService").get("terms").get(0).get("employmentType").asText());
+        assertEquals("50", staff.get("periodOfService").get("terms").get(0).get("workPercent").asText());
         assertEquals("2027-04-01", staff.get("assignment").get("validTo").asText());
         JsonNode details = staff.get("assignment").get("periods").get(0);
         assertEquals("nurse", details.get("occupation").asText());
@@ -160,16 +164,17 @@ class StaffIT {
     }
 
     @Test
-    void aFailedAssignmentWritesNoEmployment() throws Exception {
+    void aFailedAssignmentWritesNoPeriodOfService() throws Exception {
         String user = realm.user("nobody");
-        String count = "select count(*) from fuhito_employment e join fuhito_person p on p.id = e.person_id"
+        String count = "select count(*) from fuhito_period_of_service e join fuhito_person p on p.id = e.person_id"
                 + " where p.user_id = '" + user + "'";
         String start = "{\"userId\": \"" + user + "\", \"validFrom\": \"2026-04-01\"";
 
         assertEquals(400, api.post("/staff", start + ", \"orgUnitId\": \"no-such-unit\"}").statusCode());
         assertEquals(400, api.post("/staff", start + ", \"orgUnitId\": \"" + clinic + "\", \"occupation\": \"nope\"}").statusCode());
         assertEquals(400, api.post("/staff", start + "}").statusCode());
-        // The clinic starts on 2026-04-01, so an earlier assignment is rejected after the employment was started.
+        // The clinic starts on 2026-04-01, so an earlier assignment is rejected after the period of service was
+        // started.
         assertEquals(409, api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + clinic
                 + "\", \"validFrom\": \"2026-03-01\"}").statusCode());
 

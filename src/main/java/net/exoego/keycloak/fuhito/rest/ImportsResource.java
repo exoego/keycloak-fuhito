@@ -37,7 +37,7 @@ public class ImportsResource {
     static final Map<String, String> CSV_LISTS = Map.ofEntries(Map.entry("ref-kinds", "refKinds"),
             Map.entry("attribute-definitions", "attributeDefinitions"), Map.entry("ref-items", "refItems"),
             Map.entry("hierarchies", "hierarchies"), Map.entry("org-unit-parents", "orgUnitParents"),
-            Map.entry("org-units", "orgUnits"), Map.entry("employments", "employments"),
+            Map.entry("org-units", "orgUnits"), Map.entry("periods-of-service", "periodsOfService"),
             Map.entry("assignments", "assignments"), Map.entry("people", "people"),
             Map.entry("reporting-lines", "reportingLines"), Map.entry("unit-roles", "unitRoles"),
             Map.entry("qualifications", "qualifications"), Map.entry("external-ids", "externalIds"),
@@ -94,8 +94,8 @@ public class ImportsResource {
             @Parameter(
                     description = "The kind of rows.",
                     schema = @Schema(enumeration = {"ref-kinds", "attribute-definitions", "ref-items", "hierarchies",
-                        "org-units", "org-unit-parents", "people", "employments", "assignments", "reporting-lines",
-                        "unit-roles", "qualifications", "external-ids", "change-orders"}))
+                        "org-units", "org-unit-parents", "people", "periods-of-service", "assignments",
+                        "reporting-lines", "unit-roles", "qualifications", "external-ids", "change-orders"}))
             @PathParam("list") String list,
             @Parameter(
                     description = """
@@ -158,8 +158,8 @@ public class ImportsResource {
             @Parameter(
                     description = "The kind of rows.",
                     schema = @Schema(enumeration = {"ref-kinds", "attribute-definitions", "ref-items", "hierarchies",
-                        "org-units", "org-unit-parents", "people", "employments", "assignments", "reporting-lines",
-                        "unit-roles", "qualifications", "external-ids", "change-orders"}))
+                        "org-units", "org-unit-parents", "people", "periods-of-service", "assignments",
+                        "reporting-lines", "unit-roles", "qualifications", "external-ids", "change-orders"}))
             @PathParam("list") String list,
             @Parameter(description = "The date of the state.", required = true, schema = @Schema(format = "date"))
             @QueryParam("effectiveDate") String effectiveDate,
@@ -207,7 +207,7 @@ public class ImportsResource {
                     + "in one object fails as a whole with `invalid.duplicate_key`, which names the key with its "
                     + "path, such as `orgUnits[1].names.ja`. A key that the document does not have fails as a whole "
                     + "with `invalid.unknown_key`, as in a write. It names the key with its path, such as "
-                    + "`employments[2].employerExternalID`. This holds for the keys of the document, of each row, "
+                    + "`periodsOfService[2].employerExternalID`. This holds for the keys of the document, of each row, "
                     + "and of the names of one language, as a CSV column that its list does not have fails with "
                     + "`csv.bad_column`. The keys of `attributes` are the names of attributes, and their "
                     + "definitions check them. A value of another JSON type than its field fails as a whole with "
@@ -222,7 +222,8 @@ public class ImportsResource {
                     + "new thing has nothing stored, so a missing key and `null` both give no value. The lists "
                     + "are applied in the order change orders, kinds of reference data, definitions of attributes, "
                     + "reference items, hierarchies, org units, parents in hierarchies, people, qualifications, "
-                    + "employments, roles over org units, assignments, reporting lines, IDs of other systems. The "
+                    + "periods of service, roles over org units, assignments, reporting lines, IDs of other systems. "
+                    + "The "
                     + "client of the caller must be allowed to write for the system of each row that uses it. A row "
                     + "uses its system when it has no `id`, and when it names another thing by an external ID. A "
                     + "row of `externalIds` uses it when it gives another ID or removes one. One such row for "

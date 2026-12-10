@@ -10,7 +10,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         description = "A request to put a person on leave.",
         requiredProperties = {"version", "validFrom"})
 public record LeaveRepresentation(
-        @Schema(description = "The version of the employment that the caller read.")
+        @Schema(description = "The version of the period of service that the caller read.")
         Long version,
         @Schema(description = "The first date of the leave.", format = "date")
         String validFrom,
