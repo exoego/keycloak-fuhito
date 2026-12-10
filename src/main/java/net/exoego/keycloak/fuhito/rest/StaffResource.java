@@ -1,6 +1,8 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -80,9 +82,11 @@ public class StaffResource {
             Calls.body(body);
             // The org unit is checked first, so that a request without it does not get as far as the period of service.
             Checks.required("orgUnitId", body.orgUnitId());
+            String personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
+            // The new period of service is checked against the others of the person, so the write locks the person.
+            context.lock(Map.of("people", Set.of(personId)));
             PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
-                    () -> periodsOfService.start(body.toNewPeriodOfService(Writes.personId(context, people,
-                            "personId", body.personId(), "userId", body.userId()))));
+                    () -> periodsOfService.start(body.toNewPeriodOfService(personId)));
             var periodOfService = PeriodOfServiceRepresentation.of(started, externalIds.lists(
                     ExternalId.Kind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id())));
             // A person who comes back has the assignments of the old periods of service.

@@ -117,6 +117,10 @@ class RestoreRulesIT {
                                 + "\"employerId\": \"u-1\", "
                                 + "\"validFrom\": \"2022-04-01\", \"continuesPeriodOfServiceId\": \"e-1\", "
                                 + "\"terms\": [" + TERMS + "]}")),
+                breaks("periods-of-service", "e-1", "validFrom", "period_of_service.overlap",
+                        at("/periodsOfService", "{\"id\": \"e-2\", \"employmentId\": \"m-2\", \"personId\": \"p-1\", "
+                                + "\"employerId\": \"u-1\", \"validFrom\": \"2022-04-01\", "
+                                + "\"terms\": [" + TERMS + "]}")),
                 breaks("periods-of-service", "e-1", "terms", null, at("/periodsOfService/0", "{\"terms\": []}")),
                 breaks("employment-terms", "t-1", "validFrom", null,
                         at("/periodsOfService/0/terms/0", "{\"validFrom\": \"2019-04-01\"}")),

@@ -26,6 +26,7 @@ final class RestoreRules {
 
     private final RestoreUnits units;
     private final Map<String, RealmExport.PeriodOfServiceRow> periodsOfService = new HashMap<>();
+    private final Map<String, List<RealmExport.PeriodOfServiceRow>> ofPerson = new HashMap<>();
     private final Map<String, List<RealmExport.Period>> rows = new HashMap<>();
 
     private record StaffNumber(String employerId, String externalEmployerId, String number) {
@@ -33,7 +34,10 @@ final class RestoreRules {
 
     private RestoreRules(RealmExport document, RestoreUnits units) {
         this.units = units;
-        all(document.periodsOfService()).forEach(e -> periodsOfService.put(e.id(), e));
+        for (RealmExport.PeriodOfServiceRow e : all(document.periodsOfService())) {
+            periodsOfService.put(e.id(), e);
+            ofPerson.computeIfAbsent(e.personId(), any -> new ArrayList<>()).add(e);
+        }
         for (RealmExport.AssignmentRows assignment : all(document.assignments())) {
             List<RealmExport.Period> sorted = new ArrayList<>(all(assignment.periods()));
             sorted.sort(Comparator.comparing(r -> LocalDate.parse(r.validFrom())));
@@ -134,6 +138,17 @@ final class RestoreRules {
                     period.from()).ifPresent(error -> {
                         throw broken("periods-of-service", previous.id(), "validTo", error.code()).causedBy(error);
                     });
+        }
+        // A person has at most one period of service at one employer on a date. A period of service that continues
+        // another one has the rule above instead.
+        for (RealmExport.PeriodOfServiceRow other : ofPerson.get(e.personId())) {
+            if (!other.id().equals(e.id()) && !other.id().equals(e.continuesPeriodOfServiceId())
+                    && !e.id().equals(other.continuesPeriodOfServiceId())
+                    && Objects.equals(other.employerId(), e.employerId())
+                    && Objects.equals(other.externalEmployerId(), e.externalEmployerId())
+                    && period(other.validFrom(), other.validTo()).overlaps(period)) {
+                throw broken("periods-of-service", e.id(), "validFrom", "period_of_service.overlap");
+            }
         }
         List<RealmExport.Terms> terms = new ArrayList<>(all(e.terms()));
         if (terms.isEmpty()) {

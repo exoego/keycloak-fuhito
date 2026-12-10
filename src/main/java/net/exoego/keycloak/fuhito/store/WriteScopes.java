@@ -41,7 +41,8 @@ public interface WriteScopes {
     /**
      * Finds a period of service with its assignments, the reporting lines of the assignments, and its roles over org
      * units. An end and a transfer of the period of service end them. It also finds the assignments of every other
-     * period of service of the person, whose {@code endedOnStart} an end can change.
+     * period of service of the person, whose {@code endedOnStart} an end can change, and the person, so that two writes
+     * of periods of service of one person check their dates in turn.
      *
      * @param periodOfServiceId the ID of the period of service
      * @return the IDs

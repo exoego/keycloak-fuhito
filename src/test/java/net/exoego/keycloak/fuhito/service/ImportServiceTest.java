@@ -2707,6 +2707,31 @@ class ImportServiceTest {
         assertEquals(List.of(records), unlinked.writes().stream().map(ImportReport.Write::propagated).toList());
     }
 
+    // A person has at most one period of service at one employer on a date. The row that ends the old one may come
+    // after the row of the next one.
+    @Test
+    void aFileEndsTheOldPeriodOfServiceAndStartsTheNextAtTheSameEmployerInAnyOrder() {
+        importTwoUnits();
+        rows("2020-04-01", "periodsOfService", """
+                {"externalId": "E1", "username": "nurse"}, {"externalId": "D1", "username": "doctor"}
+                """);
+
+        assertEquals(List.of(), errors(rows("2026-04-01", "periodsOfService", """
+                {"externalId": "E2", "username": "nurse", "validFrom": "2026-04-01"},
+                {"externalId": "E1", "validTo": "2026-04-01"}
+                """)));
+        assertEquals(List.of(), errors(rows("2026-04-01", "periodsOfService", """
+                {"externalId": "D1", "validTo": "2026-04-01"},
+                {"externalId": "D2", "username": "doctor", "validFrom": "2026-04-01"}
+                """)));
+        ImportReport overlap = rows("2027-04-01", "periodsOfService", """
+                {"externalId": "E3", "username": "nurse", "validFrom": "2027-04-01"}
+                """);
+        assertEquals(List.of("periodsOfService[0] period_of_service.overlap"), errors(overlap));
+        assertEquals(Map.of("id", stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E2")),
+                overlap.errors().getFirst().error().params());
+    }
+
     // The staff number belongs to the employment, and a stored period of service keeps its employment.
     @Test
     void aRowOfAStoredPeriodOfServiceGivesItsStaffNumberOrNone() {

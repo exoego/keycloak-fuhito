@@ -149,7 +149,7 @@ public class EmploymentService {
     /**
      * Starts a period of service of a person.
      * A person can have several periods of service. A new one after an old one ended is a rehire.
-     * Two periods of service of one person may overlap, for a person with two contracts.
+     * A person has at most one period of service at one employer on a date.
      *
      * @param request the values of the request
      * @return the new period of service with its first terms
@@ -174,9 +174,12 @@ public class EmploymentService {
     PeriodOfServiceView start(NewPeriodOfService request, String continuesPeriodOfServiceId) {
         NewPeriodsOfService starts = new NewPeriodsOfService(
                 new ExternalIdWrites(externalIds, ExternalId.Kind.PERIOD_OF_SERVICE, guards));
-        String id = starts.start(request, continuesPeriodOfServiceId).id();
+        PeriodOfService started = starts.start(request, continuesPeriodOfServiceId);
+        overlap(store.findByPerson(started.personId()), started).ifPresent(e -> {
+            throw e;
+        });
         starts.insert();
-        return get(id);
+        return get(started.id());
     }
 
     /**
@@ -518,8 +521,9 @@ public class EmploymentService {
      * @param endReason the code of the end reason, or null
      * @return the period of service with all its terms, and the records of it that the end changed
      * @throws FuhitoException when the date is not after the start of the period of service, a value is bad, the period
-     *         of service would hold on the start of a period of service that continues it, or the request gives a
-     *         masked person a reason
+     *         of service would hold on the start of a period of service that continues it or share a date with
+     *         another period of service of the person at the same employer, or the request gives a masked person a
+     *         reason
      */
     public Ended end(String id, String validTo, String endReason) {
         return end(id, validTo, endReason, true);
@@ -531,11 +535,12 @@ public class EmploymentService {
      * @param id the ID of the period of service
      * @param validTo the first date on which the period of service no longer holds, as {@code YYYY-MM-DD}
      * @param endReason the code of the end reason, or null
-     * @param checkNext false when the caller checks the periods of service that continue this one itself
+     * @param checkOthers false when the caller checks the other periods of service of the person itself, those that
+     *        continue this one and those at the same employer
      * @return the period of service with all its terms, and the records of it that the end changed
      * @throws FuhitoException as {@link #end(String, String, String)} does
      */
-    Ended end(String id, String validTo, String endReason, boolean checkNext) {
+    Ended end(String id, String validTo, String endReason, boolean checkOthers) {
         LocalDate to = Checks.date("validTo", validTo);
         PeriodOfService periodOfService = get(id).periodOfService();
         if (!to.isAfter(periodOfService.period().from())) {
@@ -543,8 +548,9 @@ public class EmploymentService {
         }
         RefItem reason = usableItem(RefKind.END_REASON, endReason, periodOfService.endReasonId());
         guards.masked().requireNone(periodOfService.personId(), "endReason", reason);
-        if (checkNext) {
+        if (checkOthers) {
             requireEndsByNext(periodOfService, to);
+            requireNoOverlap(periodOfService, to);
         }
         CutRecords cut = setEnd(List.of(periodOfService), to, any -> idOf(reason)).get(id);
         return new Ended(get(id), cut);
@@ -582,6 +588,28 @@ public class EmploymentService {
         return store.findByPeople(personIds).stream()
                 .filter(periodOfService -> ids.contains(periodOfService.continuesPeriodOfServiceId()))
                 .toList();
+    }
+
+    /**
+     * Finds another period of service of the same person at the same employer that shares a date with one. A person
+     * has at most one period of service at one employer on a date. Two periods of service of which one continues the
+     * other do not count, as their own rule {@code period_of_service.continues_holds} covers them.
+     *
+     * @param periodsOfService the periods of service of the person, with or without the one
+     * @param periodOfService the period of service with its new dates
+     * @return the error that names the other period of service, or empty
+     */
+    static Optional<FuhitoException> overlap(Collection<PeriodOfService> periodsOfService,
+            PeriodOfService periodOfService) {
+        return periodsOfService.stream()
+                .filter(other -> !other.id().equals(periodOfService.id())
+                        && !other.id().equals(periodOfService.continuesPeriodOfServiceId())
+                        && !periodOfService.id().equals(other.continuesPeriodOfServiceId())
+                        && other.personId().equals(periodOfService.personId())
+                        && other.employer().equals(periodOfService.employer())
+                        && other.period().overlaps(periodOfService.period()))
+                .findFirst()
+                .map(other -> FuhitoException.conflict("period_of_service.overlap", Map.of("id", other.id())));
     }
 
     /**
@@ -799,6 +827,9 @@ public class EmploymentService {
         employments.read(moves.stream().map(Move::staffNumber).filter(Objects::nonNull).toList());
         Consumer<ValidPeriod> covers = employers.covers(employer);
         List<Employment> joined = new ArrayList<>();
+        // The new periods of service join the others of their people, so two moves of one person count too.
+        List<PeriodOfService> held = new ArrayList<>(store.findByPeople(moves.stream()
+                .map(move -> move.periodOfService().personId()).toList()));
         for (Move move : moves) {
             PeriodOfService old = move.periodOfService();
             if (employer.equals(old.employer())) {
@@ -808,6 +839,12 @@ public class EmploymentService {
             holding.terms().getOrDefault(old.id(), List.of())
                     .forEach(terms -> requireContractEnd(terms.contractEndDate(), from(date, terms.period()).from()));
             covers.accept(from(date, old.period()));
+            PeriodOfService moved = new PeriodOfService(old.id() + "-moved", null, old.personId(), null, employer,
+                    from(date, old.period()), null, null, null, null, 1);
+            overlap(held, moved).ifPresent(e -> {
+                throw e;
+            });
+            held.add(moved);
             Employment employment = employments.of(old.personId(), employer,
                     Checks.optionalCode("staffNumber", move.staffNumber()));
             employments.keep(employment);
@@ -905,13 +942,45 @@ public class EmploymentService {
      *
      * @param id the ID of the period of service
      * @return the period of service with all its terms
-     * @throws FuhitoException when the period of service does not exist, or another period of service continues it
+     * @throws FuhitoException when the period of service does not exist, another period of service continues it, or
+     *         it would share a date with another period of service of the person at the same employer
      */
     public PeriodOfServiceView removeEnd(String id) {
+        return removeEnd(id, true);
+    }
+
+    /**
+     * Removes the end of a period of service, as {@link #removeEnd(String)} does.
+     *
+     * @param id the ID of the period of service
+     * @param checkOthers false when the caller checks the periods of service of the person at the same employer
+     *        itself
+     * @return the period of service with all its terms
+     * @throws FuhitoException as {@link #removeEnd(String)} does
+     */
+    PeriodOfServiceView removeEnd(String id, boolean checkOthers) {
         PeriodOfService periodOfService = get(id).periodOfService();
         requireEndsByNext(periodOfService, null);
+        if (checkOthers) {
+            requireNoOverlap(periodOfService, null);
+        }
         setEnd(List.of(periodOfService), null, any -> null);
         return get(id);
+    }
+
+    // Only a later end or no end can make the period of service share a date with another one.
+    private void requireNoOverlap(PeriodOfService periodOfService, LocalDate to) {
+        LocalDate stored = periodOfService.period().to();
+        if (stored == null || (to != null && !to.isAfter(stored))) {
+            return;
+        }
+        PeriodOfService longer = new PeriodOfService(periodOfService.id(), periodOfService.employmentId(),
+                periodOfService.personId(), periodOfService.userId(), periodOfService.employer(),
+                periodOfService.period().endingAt(to), periodOfService.staffNumber(), periodOfService.endReasonId(),
+                periodOfService.source(), periodOfService.continuesPeriodOfServiceId(), periodOfService.version());
+        overlap(store.findByPerson(periodOfService.personId()), longer).ifPresent(e -> {
+            throw e;
+        });
     }
 
     private Map<String, CutRecords> setEnd(List<PeriodOfService> periodsOfService, LocalDate to,

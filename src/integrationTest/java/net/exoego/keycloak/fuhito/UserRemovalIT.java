@@ -262,10 +262,12 @@ class UserRemovalIT {
         String unit = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"課\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         String user = realm.user("two-contracts");
         List<String> periodsOfService = new ArrayList<>();
-        for (String from : List.of("2020-04-01", "2021-04-01")) {
-            periodsOfService.add(Api.json(api.post("/periods-of-service", "{\"userId\": \"" + user
-                    + "\", \"validFrom\": \"" + from + "\"}")).get("id").asText());
-        }
+        periodsOfService.add(Api.json(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"validFrom\": \"2020-04-01\"}")).get("id").asText());
+        // A person has one period of service at one employer on a date, so the second contract is at another one.
+        periodsOfService.add(Api.json(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"employerId\": \"" + realm.legalEntity("第二法人") + "\", \"validFrom\": \"2021-04-01\"}"))
+                .get("id").asText());
         String soon = LocalDate.parse(TODAY).plusDays(10).toString();
         String later = LocalDate.parse(TODAY).plusDays(20).toString();
         HttpResponse<String> planned = api.post("/assignments", "{\"periodOfServiceId\": \"" + periodsOfService.get(0)
@@ -301,7 +303,7 @@ class UserRemovalIT {
         realm.refItem("QUALIFICATION", "license", "免許");
         String user = realm.user("leaver");
         assertEquals(201, api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + unit
-                + "\", \"validFrom\": \"2020-04-01\"}").statusCode());
+                + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"" + TOMORROW + "\"}").statusCode());
         String person = Api.json(api.get("/users/" + user + "/history")).get("personId").asText();
         // A qualification that is deleted, and a period of service that never starts because the user goes.
         String license = Api.json(api.post("/qualifications", "{\"userId\": \"" + user + "\", \"kind\": \"license\", "

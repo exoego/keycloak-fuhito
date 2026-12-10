@@ -133,7 +133,7 @@ class PromotionServiceTest {
     @Test
     void anAssignmentWithNoJobTitleAndNoHeadFailsAndWritesNothing() {
         String otherPeriodOfService = periodsOfService.start(new NewPeriodOfService("nurse", "2026-04-01", null, null,
-                null, null, null, null, null, null, null)).periodOfService().id();
+                null, null, null, null, null, null, null, null, "company-b")).periodOfService().id();
         String ofOther = assignments.add(new AssignmentValues(otherPeriodOfService,
                 assignments.get(ward).rows().getFirst().row().orgUnitId(), "2026-04-01", null, null, null, null, null,
                 false, null, null, null, null, null, null)).view().assignmentId();

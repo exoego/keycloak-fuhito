@@ -302,6 +302,7 @@ A person who left has a period of service with an end. A return is a new period 
 - The new period of service can have the staff number of the old one. It then joins the employment of the old one, and `GET /employments/{id}` lists both periods of service. Another person cannot take the number at the same employer.
 - A new staff number starts another employment of the person. The old employment keeps the old number, so the old period of service keeps it too.
 - A new period of service with no staff number starts an employment of its own.
+- The new period of service starts on the end of the old one or later. One that shares a date with it fails with `period_of_service.overlap`.
 - The new period of service does not name the old one in `continuesPeriodOfServiceId`. That field is for a transfer with no gap, where the years of service go on.
 
 Checked by `PeriodsOfServiceIT`, `MembershipIT`, and `TwoWaysIT.aPersonOrAManagerByBothIdsOfOnePersonWorks`.

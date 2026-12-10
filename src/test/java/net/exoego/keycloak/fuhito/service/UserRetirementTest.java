@@ -55,9 +55,12 @@ class UserRetirementTest {
     }
 
     private String employ(String userId, String from, String to) {
+        return employ(userId, from, to, null);
+    }
+
+    private String employ(String userId, String from, String to, String employerId) {
         return periodsOfService.start(new NewPeriodOfService(userId, from, to, null, null, null, null, null, null, null,
-                null))
-                .periodOfService().id();
+                null, null, employerId)).periodOfService().id();
     }
 
     private String assign(String periodOfServiceId, String from) {
@@ -118,7 +121,7 @@ class UserRetirementTest {
     void aPeriodOfServiceThatEndsLaterEndsTodayAndOneThatNeverHeldIsRemoved() {
         String fixed = employ("alice", "2026-04-01", "2027-04-01");
         String fixedAssignment = assign(fixed, "2026-04-01");
-        String startsToday = employ("alice", "2026-06-15", null);
+        String startsToday = employ("alice", "2026-06-15", null, "company-b");
         String todayAssignment = assign(startsToday, "2026-06-15");
         lineService.add(todayAssignment, "boss", null, "2026-06-15", null);
         String future = employ("alice", "2027-04-01", null);
