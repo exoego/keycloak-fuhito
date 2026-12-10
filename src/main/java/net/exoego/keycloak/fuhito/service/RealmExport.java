@@ -133,7 +133,10 @@ public record RealmExport(
 
     @Schema(name = "ExportPeriodOfService",
             description = "A period of service. It has `employerId` or `externalEmployerId`, never both.")
-    public record PeriodOfServiceRow(String id, Long version, String personId, String employerId,
+    public record PeriodOfServiceRow(String id, Long version,
+            @Schema(description = "The ID of the employment. Rows of one employment have the same person, employer, "
+                    + "and staff number.")
+            String employmentId, String personId, String employerId,
             @Schema(description = "The ID of the reference item of the external employer.")
             String externalEmployerId, String validFrom, String validTo, String staffNumber, String endReasonId,
             String source, String continuesPeriodOfServiceId, List<Terms> terms) {

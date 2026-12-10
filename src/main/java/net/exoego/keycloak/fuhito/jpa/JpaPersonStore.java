@@ -119,8 +119,8 @@ public class JpaPersonStore implements PersonStore {
         }
         if (staffNumber != null) {
             query.append("""
-                     and exists (select 1 from PeriodOfServiceEntity e where e.realmId = :realmId
-                    and e.personId = p.id and e.staffNumber = :staffNumber)""");
+                     and exists (select 1 from EmploymentEntity m where m.realmId = :realmId
+                    and m.personId = p.id and m.staffNumber = :staffNumber)""");
         }
         if (!count) {
             query.append(" order by p.id");

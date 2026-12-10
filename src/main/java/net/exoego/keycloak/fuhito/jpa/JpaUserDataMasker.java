@@ -57,6 +57,10 @@ public class JpaUserDataMasker implements UserDataMasker {
             periodOfService.endReasonId = null;
             periodOfService.countUp();
         }
+        em.createQuery("select m from EmploymentEntity m where m.personId = :personId", EmploymentEntity.class)
+                .setParameter("personId", personId).getResultList().stream()
+                .filter(Rows.inRealm(realmId, m -> m.realmId))
+                .forEach(employment -> employment.staffNumber = null);
         List<String> assignmentIds = new ArrayList<>();
         if (!periodOfServiceIds.isEmpty()) {
             em.createQuery("select t from EmploymentTermsEntity t where %s"

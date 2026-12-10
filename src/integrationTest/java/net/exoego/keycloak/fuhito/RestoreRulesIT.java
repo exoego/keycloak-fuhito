@@ -113,7 +113,8 @@ class RestoreRulesIT {
                         at("/orgUnits/2/versions/0", "{\"unitTypeId\": \"corp\"}"),
                         at("/periodsOfService/0", "{\"employerId\": \"u-3\"}")),
                 breaks("periods-of-service", "e-1", "validTo", "period_of_service.continues_holds",
-                        at("/periodsOfService", "{\"id\": \"e-2\", \"personId\": \"p-1\", \"employerId\": \"u-1\", "
+                        at("/periodsOfService", "{\"id\": \"e-2\", \"employmentId\": \"m-1\", \"personId\": \"p-1\", "
+                                + "\"employerId\": \"u-1\", "
                                 + "\"validFrom\": \"2022-04-01\", \"continuesPeriodOfServiceId\": \"e-1\", "
                                 + "\"terms\": [" + TERMS + "]}")),
                 breaks("periods-of-service", "e-1", "terms", null, at("/periodsOfService/0", "{\"terms\": []}")),
@@ -195,7 +196,9 @@ class RestoreRulesIT {
     private static final String PERSON = "{\"id\": \"p-2\", \"attributes\": {}}";
 
     // p-2 works at the employer of p-1 from the same date.
-    private static final String PERIOD_OF_SERVICE = "{\"id\": \"e-2\", \"personId\": \"p-2\", \"employerId\": \"u-1\", "
+    private static final String PERIOD_OF_SERVICE = "{\"id\": \"e-2\", \"employmentId\": \"m-2\", \"personId\": "
+            + "\"p-2\", "
+            + "\"employerId\": \"u-1\", "
             + "\"validFrom\": \"2020-04-01\", \"terms\": [{\"id\": \"t-2\", \"validFrom\": \"2020-04-01\", "
             + "\"status\": \"ACTIVE\", \"attributes\": {}}]}";
 
@@ -214,7 +217,9 @@ class RestoreRulesIT {
     @Test
     void rowsOfTwoPeopleOrOfOneAssignmentThatBreakARuleOfAWriteFailTheRestoreAndNothingIsWritten() throws Exception {
         assertEachBreaks("restore-people", List.of(
-                breaks("periods-of-service", "e-2", "staffNumber", "period_of_service.staff_number_taken", at("/people",
+                breaks("periods-of-service", "e-2", "employmentId", "period_of_service.employment_other",
+                        at("/people", PERSON), at("/periodsOfService", PERIOD_OF_SERVICE.replace("m-2", "m-1"))),
+                breaks("periods-of-service", "e-2", "staffNumber", "employment.staff_number_taken", at("/people",
                 PERSON),
                         at("/periodsOfService/0", "{\"staffNumber\": \"S-1\"}"), at("/periodsOfService",
                         PERIOD_OF_SERVICE), at("/periodsOfService/1", "{\"staffNumber\": \"S-1\"}")),

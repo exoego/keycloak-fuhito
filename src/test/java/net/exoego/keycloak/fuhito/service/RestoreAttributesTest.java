@@ -37,7 +37,8 @@ class RestoreAttributesTest {
                         of.get("v-1"))), List.of(), List.of(), null);
         RealmExport.Terms terms = new RealmExport.Terms("t-1", "2020-04-01", null, null, null, "ACTIVE", null, null,
                 null, of.get("t-1"));
-        RealmExport.PeriodOfServiceRow periodOfService = new RealmExport.PeriodOfServiceRow("e-1", 1L, "p-1", "u-1",
+        RealmExport.PeriodOfServiceRow periodOfService = new RealmExport.PeriodOfServiceRow("e-1", 1L, "e-1", "p-1",
+                "u-1",
                 null, "2020-04-01", null, null, null, null, null, List.of(terms));
         RealmExport.AssignmentRows assignment = new RealmExport.AssignmentRows("a-1", 1L, List.of(
                 new RealmExport.Period("r-1", "e-1", "u-1", "2020-04-01", null, null, null, null, null, null, false,

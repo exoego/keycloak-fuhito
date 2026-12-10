@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -239,7 +240,8 @@ public class RealmExportService {
         Map<String, List<EmploymentTerms>> terms = found.isEmpty() ? Map.of()
                 : stores.export().termsOf(found.stream().map(PeriodOfService::id).toList()).stream()
                         .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
-        return page(found, PeriodOfService::id, e -> new PeriodOfServiceRow(e.id(), e.version(), e.personId(),
+        return page(found, PeriodOfService::id, e -> new PeriodOfServiceRow(e.id(), e.version(), e.employmentId(),
+                e.personId(),
                 e.employer().legalEntityId(), e.employer().externalEmployerId(),
                 from(e.period()), to(e.period()), e.staffNumber(), e.endReasonId(), e.source(),
                 e.continuesPeriodOfServiceId(), terms.getOrDefault(e.id(), List.of()).stream()
@@ -499,8 +501,12 @@ public class RealmExportService {
         List<PeriodOfServiceRow> ordered = new ArrayList<>(rows);
         ordered.sort(Comparator.comparing((PeriodOfServiceRow e) -> e.continuesPeriodOfServiceId() != null)
                 .thenComparing(PeriodOfServiceRow::validFrom));
+        Map<String, Employment> employments = new LinkedHashMap<>();
+        ordered.forEach(e -> employments.putIfAbsent(e.employmentId(), new Employment(e.employmentId(), e.personId(),
+                new Employer(e.employerId(), e.externalEmployerId()), e.staffNumber())));
+        stores.periodsOfService().insertEmployments(List.copyOf(employments.values()));
         for (PeriodOfServiceRow e : ordered) {
-            stores.periodsOfService().insert(new PeriodOfService(e.id(), e.personId(), null,
+            stores.periodsOfService().insert(new PeriodOfService(e.id(), e.employmentId(), e.personId(), null,
                     new Employer(e.employerId(), e.externalEmployerId()),
                     period(e.validFrom(), e.validTo()), e.staffNumber(), e.endReasonId(), e.source(),
                     e.continuesPeriodOfServiceId(), version(e.version())));

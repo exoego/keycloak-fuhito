@@ -557,7 +557,7 @@ Each write has its own entry in the change log.
 
 - It does not end things that are missing from the file. A row must carry an end date.
 - It does not create Keycloak users.
-- It does not change the staff number of a stored period of service.
+- It does not change the staff number of a stored period of service. The number belongs to the employment. A row of a stored period of service with another number fails with `import.staff_number_mismatch`. For a masked person, it fails with `person.masked`.
 - It does not remove an end date.
 - It does not move an assignment to another org unit. End it and add a new one.
 - One CSV file is one transaction. Four files are four transactions. Use JSON to load several lists at once.
@@ -682,7 +682,8 @@ This copies a realm to a test environment, moves it to another Keycloak, or brin
   | `periods-of-service` | The employer exists on the first date of the period of service. | `validFrom` | `period_of_service.employer_unknown` |
   | `periods-of-service` | The employer is a legal entity on the first date of the period of service. | `employerId` | `period_of_service.employer_not_legal_entity` |
   | `periods-of-service` | A period of service ends by the end of its employer. | `validTo` | `period_of_service.employer_ends` |
-  | `periods-of-service` | Two people do not have one `staffNumber` at one employer. Two employers may give one number to two people. The row is the later one in the export. | `staffNumber` | `period_of_service.staff_number_taken` |
+  | `periods-of-service` | The rows of one `employmentId` have the same person, employer, and staff number. The row is the later one in the export. | `employmentId` | `period_of_service.employment_other` |
+  | `periods-of-service` | One employment has a `staffNumber` at one employer. Two employers may give one number to two people. The row is the later one in the export. | `staffNumber` | `employment.staff_number_taken` |
   | `periods-of-service` | A period of service continues only a period of service of the same person. | `continuesPeriodOfServiceId` | `period_of_service.continues_other` |
   | `periods-of-service` | A period of service ends by the start of a period of service that continues it. The row is the one that it continues. | `validTo` | `period_of_service.continues_holds` |
   | `periods-of-service` | A period of service has terms. | `terms` | None |

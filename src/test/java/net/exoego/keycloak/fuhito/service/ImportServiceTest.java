@@ -2707,6 +2707,30 @@ class ImportServiceTest {
         assertEquals(List.of(records), unlinked.writes().stream().map(ImportReport.Write::propagated).toList());
     }
 
+    // The staff number belongs to the employment, and a stored period of service keeps its employment.
+    @Test
+    void aRowOfAStoredPeriodOfServiceGivesItsStaffNumberOrNone() {
+        importTwoUnits();
+        rows("2026-04-01", "periodsOfService", """
+                {"externalId": "E", "username": "nurse", "staffNumber": "N-1"}
+                """);
+
+        assertEquals(new Counts(0, 0, 1), rows("2026-05-01", "periodsOfService", """
+                {"externalId": "E", "staffNumber": "N-1"}
+                """).counts().get("periodsOfService"));
+        assertEquals(new Counts(0, 0, 1), rows("2026-05-01", "periodsOfService", """
+                {"externalId": "E"}
+                """).counts().get("periodsOfService"));
+        assertEquals(List.of("periodsOfService[0] import.staff_number_mismatch"), errors(rows("2026-05-01",
+                "periodsOfService", """
+                {"externalId": "E", "staffNumber": "N-2"}
+                """)));
+        assertEquals(List.of("periodsOfService[0] import.staff_number_mismatch"), errors(rows("2026-05-01",
+                "periodsOfService", """
+                {"externalId": "E", "staffNumber": null}
+                """)));
+    }
+
     @Test
     void aRowOfAStoredPeriodOfServiceKeepsWhatItLeavesOutAndClearsWhatIsNull() {
         importTwoUnits();

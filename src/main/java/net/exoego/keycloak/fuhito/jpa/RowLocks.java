@@ -248,7 +248,13 @@ public final class RowLocks {
         query.select(row)
                 .where(builder.equal(row.get("realmId"), realmId), row.get(key).in(ids))
                 .orderBy(builder.asc(row.get(key)), builder.asc(row.get("id")));
-        em.createQuery(query).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
+        List<T> locked = em.createQuery(query).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
+        // After the wait, PostgreSQL reads the locked row again, but not the employment that gives the staff number
+        // of a period of service. So these rows leave the session, and a later read gets the number that the other
+        // write left.
+        if (entity == PeriodOfServiceEntity.class) {
+            locked.forEach(em::detach);
+        }
     }
 
     /**

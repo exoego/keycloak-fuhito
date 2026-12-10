@@ -9,13 +9,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
 final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
 
     final Map<String, PeriodOfService> periodsOfService = new LinkedHashMap<>();
+    final Map<String, Employment> employments = new LinkedHashMap<>();
     final List<EmploymentTerms> terms = new ArrayList<>();
 
     @Override
@@ -24,8 +26,42 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<PeriodOfService> findByStaffNumber(String staffNumber) {
-        return periodsOfService.values().stream().filter(e -> staffNumber.equals(e.staffNumber())).toList();
+    public List<Employment> employmentsWithStaffNumbers(Collection<String> staffNumbers) {
+        return employments.values().stream()
+                .filter(e -> e.staffNumber() != null && staffNumbers.contains(e.staffNumber()))
+                .toList();
+    }
+
+    @Override
+    public List<Employment> findEmployments(Collection<String> ids) {
+        return employments.values().stream().filter(e -> ids.contains(e.id())).toList();
+    }
+
+    @Override
+    public void insertEmployments(List<Employment> added) {
+        added.forEach(employment -> employments.put(employment.id(), employment));
+    }
+
+    @Override
+    public List<Employment> searchEmployments(EmploymentSearch search, String afterId, int first, int max) {
+        return employments.values().stream()
+                .filter(e -> search.staffNumber() == null || search.staffNumber().equals(e.staffNumber()))
+                .filter(e -> search.employerId() == null || search.employerId().equals(e.employer().legalEntityId()))
+                .filter(e -> search.externalEmployerId() == null
+                        || search.externalEmployerId().equals(e.employer().externalEmployerId()))
+                .filter(e -> search.personId() == null || search.personId().equals(e.personId()))
+                .filter(e -> afterId == null || e.id().compareTo(afterId) > 0)
+                .sorted(Comparator.comparing(Employment::id))
+                .skip(first).limit(max).toList();
+    }
+
+    @Override
+    public List<PeriodOfService> findByEmployments(Collection<String> employmentIds) {
+        return periodsOfService.values().stream()
+                .filter(e -> employmentIds.contains(e.employmentId()))
+                .sorted(Comparator.comparing((PeriodOfService e) -> e.period().from())
+                        .thenComparing(PeriodOfService::id))
+                .toList();
     }
 
     @Override
@@ -91,14 +127,18 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
 
     @Override
     public void update(PeriodOfService e) {
-        periodsOfService.put(e.id(), new PeriodOfService(e.id(), e.personId(), e.userId(), e.employer(), e.period(),
+        periodsOfService.put(e.id(), new PeriodOfService(e.id(), e.employmentId(), e.personId(), e.userId(),
+                e.employer(), e.period(),
                 e.staffNumber(), e.endReasonId(), e.source(), periodsOfService.get(e.id()).continuesPeriodOfServiceId(),
                 periodsOfService.get(e.id()).version()));
     }
 
     @Override
     public void delete(String id) {
-        periodsOfService.remove(id);
+        PeriodOfService removed = periodsOfService.remove(id);
+        if (periodsOfService.values().stream().noneMatch(e -> e.employmentId().equals(removed.employmentId()))) {
+            employments.remove(removed.employmentId());
+        }
     }
 
     @Override

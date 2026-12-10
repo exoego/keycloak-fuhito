@@ -13,6 +13,10 @@ tags:
   summary: Org units
   kind: nav
   description: "Org units, their tree on a date, and their history."
+- name: employments
+  summary: Employments
+  kind: nav
+  description: "Employments of people, each with its periods of service."
 - name: periods-of-service
   summary: Periods of service
   kind: nav
@@ -604,6 +608,46 @@ components:
           description: The path of the resource below the realm.
           examples:
           - fuhito/org-units/123
+    Employment:
+      description: "A person at an employer, with the staff number that the employer\
+        \ gives. It holds the periods of service of the person there. A return with\
+        \ the same staff number adds a period of service to it. A period of service\
+        \ with no staff number has an employment of its own. No request writes an\
+        \ employment. A new period of service finds it or starts it."
+      type: object
+      properties:
+        id:
+          type: string
+        personId:
+          type: string
+        userId:
+          type: string
+          description: The ID of the Keycloak user that the person is linked to.
+        employerId:
+          type: string
+          description: The ID of the org unit that employs the person. It is missing
+            for an external employer.
+        externalEmployer:
+          type: string
+          description: The code of the employer outside the realm.
+        staffNumber:
+          type: string
+          description: The number that the employer gives to the person.
+        periodsOfService:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmploymentPeriodOfService"
+          description: "The periods of service, oldest first. `GET /periods-of-service/{id}`\
+            \ reads one with its terms."
+    EmploymentPeriodOfService:
+      type: object
+      properties:
+        id:
+          type: string
+        validFrom:
+          type: string
+        validTo:
+          type: string
     EmploymentStatus:
       type: string
       enum:
@@ -976,6 +1020,10 @@ components:
         version:
           type: integer
           format: int64
+        employmentId:
+          type: string
+          description: "The ID of the employment. Rows of one employment have the\
+            \ same person, employer, and staff number."
         personId:
           type: string
         employerId:
@@ -2995,6 +3043,12 @@ components:
             \ has 1. Each write counts it up by one, also a change of the terms or\
             \ of an ID of another system."
           readOnly: true
+        employmentId:
+          type: string
+          description: "The ID of the employment that holds the period of service.\
+            \ `GET /employments/{id}` reads it with every period of service of the\
+            \ person at the employer."
+          readOnly: true
         personId:
           type: string
           description: "The ID of the person. A request gives this, `userId`, or both.\
@@ -3031,7 +3085,10 @@ components:
           type: string
           maxLength: 64
           pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
-          description: The number that the employer gives to the person.
+          description: "The number that the employer gives to the person. It is the\
+            \ number of the employment. A new period of service joins the employment\
+            \ of the person with the number at the employer, or starts one. A new\
+            \ period of service with no number starts an employment of its own."
         endReason:
           type: string
           description: The code of the end reason. Only a period of service with an
@@ -6201,6 +6258,117 @@ paths:
                 $ref: "#/components/schemas/Count"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /employments:
+    get:
+      summary: "Lists the employments of the realm, ordered by ID, each with its periods\
+        \ of service."
+      description: "To read every employment, follow the `Link` header of each response."
+      operationId: listEmployments
+      tags:
+      - employments
+      parameters:
+      - description: The cursor from the `Link` header of the page before.
+        name: after
+        in: query
+        schema:
+          type: string
+      - description: "The ID of the org unit that employs, to keep."
+        name: employerId
+        in: query
+        schema:
+          type: string
+      - description: "The code of the external employer that employs, to keep. An\
+          \ item that is no longer active can be named too."
+        name: externalEmployer
+        in: query
+        schema:
+          type: string
+      - description: The number of entries to skip. It cannot be used with `after`.
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+        name: first
+        in: query
+      - description: The largest number of entries to return.
+        schema:
+          type: integer
+          format: int32
+          maximum: 1000
+          minimum: 0
+          default: 100
+        name: max
+        in: query
+      - description: "The ID of the person, to keep."
+        name: personId
+        in: query
+        schema:
+          type: string
+      - description: "A staff number to keep. With `employerId` or `externalEmployer`,\
+          \ it finds one employment at most."
+        name: staffNumber
+        in: query
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The employments.
+          headers:
+            Link:
+              description: "The URL of the next page, with `rel=\"next\"`. It is there\
+                \ when the page is full. A full page can be the last one, and the\
+                \ next page is then empty."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Employment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /employments/{id}:
+    get:
+      summary: Returns an employment with its periods of service.
+      operationId: getEmployment
+      tags:
+      - employments
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The employment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":

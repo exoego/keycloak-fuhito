@@ -30,7 +30,7 @@ class EndedOnStartChangesTest {
     }
 
     private void employ(String id, String personId) {
-        periodsOfService.periodsOfService.put(id, new PeriodOfService(id, personId, null, Employer.legalEntity("x"),
+        periodsOfService.periodsOfService.put(id, new PeriodOfService(id, id, personId, null, Employer.legalEntity("x"),
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), null, null, null, null, 1));
     }
 

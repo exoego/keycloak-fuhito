@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -33,6 +34,7 @@ final class Calls {
             Map.entry("assignments", new Missing("assignment.not_found", "id")),
             Map.entry("attribute-definitions", new Missing("attribute.not_found", "id")),
             Map.entry("change-orders", new Missing("change_order.not_found", "id")),
+            Map.entry("employments", new Missing("employment.not_found", "id")),
             Map.entry("periods-of-service", new Missing("period_of_service.not_found", "id")),
             Map.entry("hierarchies", new Missing("hierarchy.not_found", "id")),
             Map.entry("org-units", new Missing("org_unit.not_found", "id")),
@@ -49,6 +51,9 @@ final class Calls {
             Pattern.CASE_INSENSITIVE);
 
     private static final String CODE_RULE = "EX_FUHITO_ORG_UNIT_VERSION_CODE";
+
+    private static final Set<String> STAFF_NUMBER_RULES = Set.of("UK_FUHITO_EMPLOYMENT_STAFF_NUMBER",
+            "UK_FUHITO_EMPLOYMENT_EXTERNAL_STAFF_NUMBER");
 
     private Calls() {
     }
@@ -113,6 +118,33 @@ final class Calls {
                 throw e;
             }
             throw FuhitoException.conflict("org_unit.code_taken", Map.of("code", code)).causedBy(e);
+        }
+    }
+
+    /**
+     * Runs a write that may start an employment with a staff number, inside {@link #run(RequestContext, Supplier)}.
+     * The write checks that no other person has the number at the employer before it stores it. So only another write
+     * at the same moment can break the unique index, and that fails as the check does.
+     *
+     * @param <T> the type of the result
+     * @param context the request
+     * @param staffNumber the staff number that the request gives, or null. The write then fails as every other
+     *        broken rule does.
+     * @param write the write
+     * @return the result
+     * @throws FuhitoException with {@code employment.staff_number_taken}
+     */
+    static <T> T staffNumberFree(RequestContext context, String staffNumber, Supplier<T> write) {
+        try {
+            T result = write.get();
+            context.flush();
+            return result;
+        } catch (RuntimeException e) {
+            if (staffNumber == null || brokenRule(e).filter(STAFF_NUMBER_RULES::contains).isEmpty()) {
+                throw e;
+            }
+            throw FuhitoException.conflict("employment.staff_number_taken", Map.of("staffNumber", staffNumber))
+                    .causedBy(e);
         }
     }
 

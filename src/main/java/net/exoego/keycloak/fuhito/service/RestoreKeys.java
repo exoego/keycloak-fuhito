@@ -62,6 +62,9 @@ final class RestoreKeys {
                         RealmExport.Succession::id),
                 ids("people", "id", document.people(), RealmExport.PersonRow::id),
                 ids("periods-of-service", "id", document.periodsOfService(), RealmExport.PeriodOfServiceRow::id),
+                // Several periods of service share an employment, so its ID counts once.
+                new Ids("periods-of-service", "employmentId", all(document.periodsOfService()).stream()
+                        .map(RealmExport.PeriodOfServiceRow::employmentId).distinct().toList()),
                 ids("employment-terms", "id", flat(document.periodsOfService(), RealmExport.PeriodOfServiceRow::terms),
                         RealmExport.Terms::id),
                 ids("assignments", "assignmentId", assignments, RealmExport.AssignmentRows::assignmentId),

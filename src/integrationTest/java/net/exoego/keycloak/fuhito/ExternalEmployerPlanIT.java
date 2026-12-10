@@ -91,10 +91,15 @@ class ExternalEmployerPlanIT {
                 insert into fuhito_person (id, realm_id, user_id, attributes)
                 select '%1$s-dispatched-person-' || i, '%1$s-realm', '%1$s-dispatched-user-' || i, '{}'
                 from generate_series(1, %2$d / 10) i""", """
-                insert into fuhito_period_of_service (id, realm_id, valid_from, staff_number, person_id,
+                insert into fuhito_employment (id, realm_id, person_id, external_employer_id, staff_number)
+                select '%1$s-dispatched-' || i, '%1$s-realm', '%1$s-dispatched-person-' || i,
+                '%1$s-agency-' || (case when i %% 5 = 0 then 2 else 1 end), 'D' || i
+                from generate_series(1, %2$d / 10) i""", """
+                insert into fuhito_period_of_service (id, realm_id, employment_id, valid_from, person_id,
                 external_employer_id)
-                select '%1$s-dispatched-' || i, '%1$s-realm', '2026-04-01', 'D' || i, '%1$s-dispatched-person-' || i,
-                '%1$s-agency-' || (case when i %% 5 = 0 then 2 else 1 end) from generate_series(1, %2$d / 10) i""")) {
+                select '%1$s-dispatched-' || i, '%1$s-realm', '%1$s-dispatched-' || i, '2026-04-01',
+                '%1$s-dispatched-person-' || i, '%1$s-agency-' || (case when i %% 5 = 0 then 2 else 1 end)
+                from generate_series(1, %2$d / 10) i""")) {
             statement.execute(insert.formatted(prefix, count));
         }
     }

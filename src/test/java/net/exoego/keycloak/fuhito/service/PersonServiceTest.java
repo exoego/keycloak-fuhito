@@ -218,7 +218,7 @@ class PersonServiceTest {
     @Test
     void aPersonWithAPeriodOfServiceCannotBeDeleted() {
         String id = service.forUser("taro").person().id();
-        periodsOfService.insert(new PeriodOfService("e1", id, "taro", Employer.legalEntity("employer"),
+        periodsOfService.insert(new PeriodOfService("e1", "e1", id, "taro", Employer.legalEntity("employer"),
                 ValidPeriod.startingAt(LocalDate.parse("2020-04-01")), null, null, null, null, 1));
 
         assertEquals("person.in_use", failure(() -> service.delete(id)).code());

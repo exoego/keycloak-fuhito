@@ -7,8 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 
 /**
  * Storage of the periods of service of one realm.
@@ -24,21 +25,56 @@ public interface PeriodOfServiceStore {
     Optional<PeriodOfService> find(String id);
 
     /**
-     * Lists the periods of service that use a staff number.
-     *
-     * @param staffNumber the staff number
-     * @return the periods of service
-     */
-    List<PeriodOfService> findByStaffNumber(String staffNumber);
-
-    /**
-     * Lists the periods of service that use one of several staff numbers.
+     * Lists the employments that have one of several staff numbers, at any employer.
      *
      * @param staffNumbers the staff numbers
+     * @return the employments
+     */
+    List<Employment> employmentsWithStaffNumbers(Collection<String> staffNumbers);
+
+    /**
+     * Finds employments by ID.
+     *
+     * @param ids the IDs
+     * @return the employments that the realm has
+     */
+    List<Employment> findEmployments(Collection<String> ids);
+
+    /**
+     * Stores new employments.
+     *
+     * @param employments the employments
+     */
+    void insertEmployments(List<Employment> employments);
+
+    /**
+     * Lists the employments that match every filter that is set, ordered by ID.
+     *
+     * @param search the filters
+     * @param afterId the ID after which the page starts, or null
+     * @param first the number of employments to skip
+     * @param max the largest number of employments to return
+     * @return the employments
+     */
+    List<Employment> searchEmployments(EmploymentSearch search, String afterId, int first, int max);
+
+    /**
+     * Lists the periods of service of several employments, oldest first.
+     *
+     * @param employmentIds the IDs of the employments
      * @return the periods of service
      */
-    default List<PeriodOfService> findByStaffNumbers(Collection<String> staffNumbers) {
-        return staffNumbers.stream().distinct().flatMap(number -> findByStaffNumber(number).stream()).toList();
+    List<PeriodOfService> findByEmployments(Collection<String> employmentIds);
+
+    /**
+     * The filters of a list of employments. A filter that is null keeps every employment.
+     *
+     * @param staffNumber the staff number
+     * @param employerId the ID of the org unit that employs
+     * @param externalEmployerId the ID of the reference item of the external employer
+     * @param personId the ID of the person
+     */
+    record EmploymentSearch(String staffNumber, String employerId, String externalEmployerId, String personId) {
     }
 
     /**
@@ -174,7 +210,7 @@ public interface PeriodOfServiceStore {
 
     /**
      * Removes a period of service with the IDs that systems have for it. Its terms and assignments must be removed
-     * first.
+     * first. Its employment goes too when it holds no other period of service.
      *
      * @param id the ID
      */

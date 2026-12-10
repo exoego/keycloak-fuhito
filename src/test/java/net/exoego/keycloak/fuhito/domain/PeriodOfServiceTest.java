@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PeriodOfServiceTest {
 
     private static PeriodOfService of(Employer employer) {
-        return new PeriodOfService("e1", "p1", null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), null,
+        return new PeriodOfService("e1", "e1", "p1", null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)),
+                null,
                 null, null, null, 1);
     }
 

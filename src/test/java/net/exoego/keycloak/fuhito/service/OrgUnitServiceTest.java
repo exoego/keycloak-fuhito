@@ -1256,7 +1256,7 @@ class OrgUnitServiceTest {
         store.periodsOfService = periodsOfService;
         String company = service.create(new NewOrgUnit(null, "ja", ja("Company"), "company", null,
                 "2020-04-01", null, null, null, null)).unit().id();
-        periodsOfService.insert(new PeriodOfService("e1", "alice", null, Employer.legalEntity(company),
+        periodsOfService.insert(new PeriodOfService("e1", "e1", "alice", null, Employer.legalEntity(company),
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)), null, null, null, null, 1));
         OrgUnitChange toDepartment = new OrgUnitChange("2026-01-01", null, "ja", ja("Company"), "department",
                 null, null);

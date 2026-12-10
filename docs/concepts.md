@@ -54,6 +54,7 @@ Reads, the mask, and the erase work by person. Each has a shortcut by the ID of 
 | Term | Japanese | Meaning |
 |---|---|---|
 | Person | 人 | Someone the realm knows. The link to a Keycloak user is optional. One user is linked to at most one person. |
+| Employment | 雇用 | A person at an employer, with the staff number that the employer gives. It holds the periods of service of the person there. No request writes it. A new period of service finds it by the staff number, or starts it. |
 | Period of service | 在籍期間 | The relationship between a person and an employer, for a period. The employer is a legal entity of the realm, or an external employer. It never changes for one period of service. It also covers people who are not direct employees, such as agency staff (派遣社員) and contractors. Their employer is the agency or the contractor, an external employer. Leaving ends the period of service. |
 | External Employer | 外部の雇用主 | An employer outside the realm, such as a staffing agency or a contractor. It is a reference item of the kind `EXTERNAL_EMPLOYER`, not an org unit. |
 | Employment Terms | 雇用条件 | The conditions of a period of service that change over time. They are the employment type, the grade, the status with its leave reason, the work ratio, and the contract end date. |
@@ -347,7 +348,10 @@ Every period of service names its employer. The employer is an org unit that is 
 - `POST /periods-of-service/transfers` does it for every person of one employer, for a merger of two legal entities. It can end the old employer in the same write. Both employers are legal entities on the date. A request that moves nobody gets the same checks, so a bad value fails and writes nothing. With good values and `endEmployer`, it still ends the old employer.
 - The copy of an assignment starts on the end of the old one, so its `endedOnStart` lists the old one. A merger that moves several periods of service of one person keeps the dates between their assignments, so the copies end and start on the same dates as the old ones.
 - A legal entity stays one while periods of service name it. Its unit type keeps the mark, the unit does not get a type without the mark from a date on which a period of service starts, and the unit does not end before the periods of service do.
-- A staff number is unique for one employer. Two employers can give the same number to two people.
+- A staff number is unique for one employer. Two employers can give the same number to two people. The database has a unique index on the employer and the number.
+- A staff number names one employment at an employer. A new period of service with the number of an employment of its person joins that employment. A new number starts another employment of the person, and the old one keeps the old number. A period of service with no number starts an employment of its own.
+- `GET /employments` lists the employments, each with its periods of service. It finds them by staff number, employer, external employer, and person. `GET /employments/{id}` reads one. An employment goes away with its last period of service.
+- The change log has no entry of its own for an employment. An employment changes only with its periods of service, and each such write has an entry for the period of service.
 - A person who is employed by one legal entity and works in an org unit of another is seconded. The period of service names the first, and the assignment names the org unit.
 - Each org unit belongs to one legal entity on a date, or to none. A legal entity belongs to itself. Any other unit belongs to the nearest legal entity above it in the default hierarchy. The unit types of the date decide which units are legal entities.
 - A legal entity can sit below another one, such as a company below its holding company. A branch of the company belongs to the company, not to the holding company.

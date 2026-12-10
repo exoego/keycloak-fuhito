@@ -204,6 +204,7 @@
                     description = "The lists that a realm defines, such as unit types and occupations, and the "
                             + "definitions of free attributes."),
             @Tag(name = Tags.ORG_UNITS, description = "Org units, their tree on a date, and their history."),
+            @Tag(name = Tags.EMPLOYMENTS, description = "Employments of people, each with its periods of service."),
             @Tag(name = Tags.PERIODS_OF_SERVICE,
                     description = "Periods of service of users, with their terms over time."),
             @Tag(name = Tags.ASSIGNMENTS, description = "Assignments of periods of service to org units."),

@@ -279,16 +279,25 @@ public class JpaRealmExportStore implements RealmExportStore {
             .collect(Collectors.toUnmodifiableMap(Function.identity(), JpaRealmExportStore::lengthsOf));
 
     private static Map<String, Integer> lengthsOf(String list) {
+        Map<String, Integer> lengths = columnLengths(TABLES.get(list));
+        RENAMED.getOrDefault(list, Map.of()).forEach((exported, stored) -> lengths.put(exported,
+                lengths.remove(stored)));
+        // A period of service has the staff number of its employment.
+        if (TABLES.get(list) == PeriodOfServiceEntity.class) {
+            lengths.put("staffNumber", columnLengths(EmploymentEntity.class).get("staffNumber"));
+        }
+        return Map.copyOf(lengths);
+    }
+
+    private static Map<String, Integer> columnLengths(Class<?> entity) {
         Map<String, Integer> lengths = new HashMap<>();
-        for (Field field : TABLES.get(list).getDeclaredFields()) {
+        for (Field field : entity.getDeclaredFields()) {
             Column column = field.getAnnotation(Column.class);
             if (column != null && field.getType() == String.class && !CLOBS.contains(field.getName())) {
                 lengths.put(field.getName(), column.length());
             }
         }
-        RENAMED.getOrDefault(list, Map.of()).forEach((exported, stored) -> lengths.put(exported,
-                lengths.remove(stored)));
-        return Map.copyOf(lengths);
+        return lengths;
     }
 
     @Override
