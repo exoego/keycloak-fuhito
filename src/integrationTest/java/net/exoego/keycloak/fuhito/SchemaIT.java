@@ -94,11 +94,13 @@ class SchemaIT {
                     insert into fuhito_person (id, realm_id, attributes) values ('ex-p8', 'ex-realm-8', '{}');
                     insert into fuhito_org_unit (id, realm_id) values ('ex-u8', 'ex-realm-8');
                     insert into fuhito_ref_item (id, realm_id, kind, code, attributes)
-                    values ('ex-r8', 'ex-realm-8', 'EXTERNAL_EMPLOYER', 'staffing', '{}')""");
+                    values ('ex-r8', 'ex-realm-8', 'EXTERNAL_EMPLOYER', 'staffing', '{}');
+                    insert into fuhito_employment (id, realm_id, person_id, external_employer_id)
+                    values ('ex-m8', 'ex-realm-8', 'ex-p8', 'ex-r8')""");
             String insert = """
-                    insert into fuhito_period_of_service (id, realm_id, valid_from, person_id, employer_id,
-                    external_employer_id)
-                    values ('%s', 'ex-realm-8', '2026-04-01', 'ex-p8', %s)""";
+                    insert into fuhito_period_of_service (id, realm_id, employment_id, valid_from, person_id,
+                    employer_id, external_employer_id)
+                    values ('%s', 'ex-realm-8', 'ex-m8', '2026-04-01', 'ex-p8', %s)""";
             for (String[] bad : new String[][] {{"'ex-u8', 'ex-r8'", "ck_fuhito_period_of_service_employer"},
                     {"null, null", "ck_fuhito_period_of_service_employer"},
                     {"null, 'ex-u8'", "fk_fuhito_period_of_service_external_employer"}}) {
@@ -169,9 +171,9 @@ class SchemaIT {
             realmsWithOldStatistics(statement);
 
             assertTrue(plan(statement, """
-                    explain select * from fuhito_period_of_service where realm_id = 'ex-new-realm'
-                    and staff_number = 'S7' order by valid_from""")
-                    .contains("idx_fuhito_period_of_service_staff_number"));
+                    explain select * from fuhito_employment where realm_id = 'ex-new-realm'
+                    and staff_number = 'S7'""")
+                    .contains("idx_fuhito_employment_staff_number"));
             connection.rollback();
         }
     }

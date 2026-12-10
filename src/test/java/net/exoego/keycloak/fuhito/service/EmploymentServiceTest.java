@@ -26,6 +26,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -235,11 +236,60 @@ class EmploymentServiceTest {
         PeriodOfServiceView atB = service.start(new NewPeriodOfService("bob", "2020-04-01", null, "1001", null, null,
                 null, null, null, null, null, null, "company-b"));
         assertEquals(Employer.legalEntity("company-b"), atB.periodOfService().employer());
-        assertEquals("period_of_service.staff_number_taken", failure(new NewPeriodOfService("bob", "2021-04-01", null,
+        assertEquals("employment.staff_number_taken", failure(new NewPeriodOfService("bob", "2021-04-01", null,
                 "1001", null, null, null, null, null, null, null, null, "company-a")).code());
         // The same person keeps the number in a second period of service at the same company.
         service.start(new NewPeriodOfService("alice", "2031-04-01", null, "1001", null, null, null, null, null, null,
                 null, null, "company-a"));
+    }
+
+    // A period of service joins the employment of its person with its staff number at its employer.
+    @Test
+    void aStaffNumberNamesOneEmploymentOfThePersonAtTheEmployer() {
+        String first = employmentOf(service.start(atCompanyA("alice", "2010-04-01", "2015-04-01", "1001")));
+        String back = employmentOf(service.start(atCompanyA("alice", "2018-04-01", "2020-04-01", "1001")));
+        String newNumber = employmentOf(service.start(atCompanyA("alice", "2021-04-01", "2022-04-01", "2002")));
+        String noNumber = employmentOf(service.start(atCompanyA("alice", "2023-04-01", "2024-04-01", null)));
+        String noNumberAgain = employmentOf(service.start(atCompanyA("alice", "2025-04-01", null, null)));
+
+        assertEquals(first, back);
+        assertNotEquals(first, newNumber);
+        assertNotEquals(noNumber, noNumberAgain);
+        assertEquals(4, store.employments.size());
+        EmploymentService.EmploymentView view = service.employment(first);
+        assertEquals("1001", view.employment().staffNumber());
+        assertEquals(List.of("2010-04-01", "2018-04-01"), view.periodsOfService().stream()
+                .map(p -> p.period().from().toString()).toList());
+        assertEquals(List.of(first), service.employments(new EmploymentService.EmploymentSearch("1001", "company-a",
+                null, null), Page.of(null, null), null).stream().map(v -> v.employment().id()).toList());
+        assertEquals(4, service.employments(new EmploymentService.EmploymentSearch(null, null, null, "alice"),
+                Page.of(null, null), null).size());
+        assertEquals("employment.not_found", assertThrows(FuhitoException.class,
+                () -> service.employment("none")).code());
+    }
+
+    // A transfer back to an employer with the old staff number joins the old employment there.
+    @Test
+    void aTransferBackWithTheOldStaffNumberJoinsTheOldEmployment() {
+        PeriodOfServiceView atA = service.start(atCompanyA("alice", "2010-04-01", null, "1001"));
+        PeriodOfServiceView atB = service.transfer(atA.periodOfService().id(),
+                new TransferRequest("company-b", "2015-04-01", "B-1", null)).started();
+        PeriodOfServiceView again = service.transfer(atB.periodOfService().id(),
+                new TransferRequest("company-a", "2020-04-01", "1001", null)).started();
+
+        assertEquals(employmentOf(atA), employmentOf(again));
+        assertNotEquals(employmentOf(atA), employmentOf(atB));
+        assertEquals(atB.periodOfService().id(), again.periodOfService().continuesPeriodOfServiceId());
+    }
+
+    private static String employmentOf(PeriodOfServiceView view) {
+        return view.periodOfService().employmentId();
+    }
+
+    private static NewPeriodOfService atCompanyA(String personId, String validFrom, String validTo,
+            String staffNumber) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, null, null, null, null, null, null,
+                null, null, "company-a");
     }
 
     private static NewPeriodOfService atAgency(String personId, String validFrom, String staffNumber, String agency) {
@@ -304,7 +354,7 @@ class EmploymentServiceTest {
         service.start(new NewPeriodOfService("bob", "2026-04-01", null, "1001", null, null, null, null, null, null,
                 null, null, "company-a"));
         FuhitoException taken = failure(atAgency("bob", "2027-04-01", "1001", "staffing"));
-        assertEquals("period_of_service.staff_number_taken", taken.code());
+        assertEquals("employment.staff_number_taken", taken.code());
         assertEquals(Map.of("staffNumber", "1001"), taken.params());
         // The same person keeps the number in a second period of service at the same agency.
         service.start(atAgency("alice", "2028-04-01", "1001", "staffing"));
@@ -345,7 +395,7 @@ class EmploymentServiceTest {
                 null, null, null));
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("period_of_service.staff_number_taken", e.code());
+        assertEquals("employment.staff_number_taken", e.code());
         assertEquals(Map.of("staffNumber", "000123"), e.params());
     }
 
@@ -626,7 +676,7 @@ class EmploymentServiceTest {
         service.start(new NewPeriodOfService("bob", "2020-04-01", null, "1001", null, null, null, null, null, null,
                 null, null, "company-x"));
 
-        assertEquals("period_of_service.staff_number_taken", assertThrows(FuhitoException.class,
+        assertEquals("employment.staff_number_taken", assertThrows(FuhitoException.class,
                 () -> service.transferAll(new TransferAllRequest("company-y", "company-x", "2027-04-01", null, true,
                         null))).code());
         assertEquals("period_of_service.not_transferred", assertThrows(FuhitoException.class,
@@ -635,7 +685,7 @@ class EmploymentServiceTest {
         // An earlier part of the same merger takes the number first.
         String bob = service.start(new NewPeriodOfService("bob", "2021-04-01", null, "1002", null, null, null, null,
                 null, null, null, null, "company-y")).periodOfService().id();
-        assertEquals("period_of_service.staff_number_taken", assertThrows(FuhitoException.class,
+        assertEquals("employment.staff_number_taken", assertThrows(FuhitoException.class,
                 () -> service.transferAll(new TransferAllRequest("company-y", "company-w", "2027-04-01", null, false,
                         Map.of(alice, "W-1", bob, "W-1")))).code());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
@@ -681,7 +731,7 @@ class EmploymentServiceTest {
 
         assertEquals("period_of_service.same_employer", assertThrows(FuhitoException.class,
                 () -> service.transfer(old, new TransferRequest("company-y", "2027-04-01", null, null))).code());
-        assertEquals("period_of_service.staff_number_taken", assertThrows(FuhitoException.class,
+        assertEquals("employment.staff_number_taken", assertThrows(FuhitoException.class,
                 () -> service.transfer(old, new TransferRequest("company-x", "2027-04-01", "2040", null))).code());
         // The person must be employed on the day before and on the date.
         for (String date : List.of("2020-04-01", "2019-04-01", "2030-04-01")) {
@@ -1073,7 +1123,7 @@ class EmploymentServiceTest {
         guarding.transfer(old, new TransferRequest("company-x", "2027-04-01", null, null));
         guarding.start(new NewPeriodOfService("bob", "2030-04-01", null, "N-2", null, null, "ON_LEAVE", "sick", null,
                 Map.of("desk", "4F"), "E-2", "hr", null));
-        assertEquals(List.of(), store.findByStaffNumber("N-1"));
+        assertEquals(List.of(), store.employmentsWithStaffNumbers(List.of("N-1")));
         assertEquals(2, store.findByPerson("alice").size());
     }
 }

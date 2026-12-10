@@ -118,7 +118,8 @@ class ExternalEmployerIT {
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
         document.putArray("people").addObject().put("id", uuid("p-9")).putObject("attributes");
         ObjectNode periodOfService = document.putArray("periodsOfService").addObject().put("id", uuid("e-9"))
-                .put("personId", uuid("p-9")).put("externalEmployerId", uuid("r-9")).put("validFrom", "2020-04-01");
+                .put("employmentId", uuid("m-9")).put("personId", uuid("p-9")).put("externalEmployerId", uuid("r-9"))
+                .put("validFrom", "2020-04-01");
 
         HttpResponse<String> unknown = target.api.post("/restore", JSON.writeValueAsString(document));
         assertEquals(400, unknown.statusCode(), unknown.body());

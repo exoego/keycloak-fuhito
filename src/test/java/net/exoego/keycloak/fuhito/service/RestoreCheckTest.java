@@ -66,7 +66,8 @@ class RestoreCheckTest {
     private static RealmExport termsOf(String id, String periodOfServiceId) {
         RealmExport.Terms terms = new RealmExport.Terms(id, "2020-04-01", null, null, null, "ACTIVE", null, null,
                 null, Map.of());
-        return of(null, null, List.of(new RealmExport.PeriodOfServiceRow(periodOfServiceId, 1L, PERSON, UNIT, null,
+        return of(null, null, List.of(new RealmExport.PeriodOfServiceRow(periodOfServiceId, 1L, periodOfServiceId,
+                PERSON, UNIT, null,
                 "2020-04-01", null, null, null, null, null, List.of(terms))), null, null);
     }
 
@@ -83,7 +84,8 @@ class RestoreCheckTest {
     private static RealmExport workPercent(String percent) {
         RealmExport.Terms terms = new RealmExport.Terms(TERMS, "2020-04-01", null, null, null, "ACTIVE", null,
                 new BigDecimal(percent), null, Map.of());
-        return of(null, null, List.of(new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERSON, UNIT, null,
+        return of(null, null, List.of(new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERIOD_OF_SERVICE,
+                PERSON, UNIT, null,
                 "2020-04-01", null, null, null, null, null, List.of(terms))), null, null);
     }
 
@@ -98,7 +100,8 @@ class RestoreCheckTest {
     private static RealmExport terms(String validFrom, String validTo, String contractEndDate, String status) {
         RealmExport.Terms terms = new RealmExport.Terms(TERMS, validFrom, validTo, null, null, status, null, null,
                 contractEndDate, Map.of());
-        return of(null, null, List.of(new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERSON, UNIT, null,
+        return of(null, null, List.of(new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERIOD_OF_SERVICE,
+                PERSON, UNIT, null,
                 "2020-04-01", null, null, null, null, null, List.of(terms))), null, null);
     }
 
@@ -346,7 +349,8 @@ class RestoreCheckTest {
     void aPeriodOfServiceHasOneEmployer() {
         RealmExport document = new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(
                 new RealmExport.PersonRow(PERSON, 1L, null, null, null, Map.of(), null, null)), List.of(
-                new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERSON, UNIT, "agency", "2020-04-01", null,
+                new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERIOD_OF_SERVICE, PERSON, UNIT, "agency",
+                "2020-04-01", null,
                 null, null,
                         null, null, List.of())), null, null, null, null, null, null, null);
 

@@ -54,7 +54,7 @@ final class RestoreRules {
         RestoreUnits units = new RestoreUnits(document);
         units.require();
         RestoreRules rules = new RestoreRules(document, units);
-        requireStaffNumbers(document);
+        requireEmployments(document);
         all(document.periodsOfService()).forEach(rules::requirePeriodOfService);
         all(document.assignments()).forEach(rules::requireRows);
         all(document.assignments()).forEach(rules::requireAssignment);
@@ -90,16 +90,25 @@ final class RestoreRules {
         return validFrom == null ? LocalDate.MIN : LocalDate.parse(validFrom);
     }
 
-    // The row is the later one in the export.
-    private static void requireStaffNumbers(RealmExport document) {
-        Map<StaffNumber, List<String>> holders = new HashMap<>();
+    // The rows of one employment have its person, its employer, and its staff number, and one employment has a
+    // number at an employer. The row is the later one in the export.
+    private static void requireEmployments(RealmExport document) {
+        Map<String, RealmExport.PeriodOfServiceRow> employments = new HashMap<>();
+        Map<StaffNumber, String> holders = new HashMap<>();
         for (RealmExport.PeriodOfServiceRow e : all(document.periodsOfService())) {
+            RealmExport.PeriodOfServiceRow first = employments.putIfAbsent(e.employmentId(), e);
+            if (first != null && !(first.personId().equals(e.personId())
+                    && Objects.equals(first.employerId(), e.employerId())
+                    && Objects.equals(first.externalEmployerId(), e.externalEmployerId())
+                    && Objects.equals(first.staffNumber(), e.staffNumber()))) {
+                throw broken("periods-of-service", e.id(), "employmentId", "period_of_service.employment_other");
+            }
             if (e.staffNumber() != null) {
-                List<String> people = holders.computeIfAbsent(new StaffNumber(e.employerId(), e.externalEmployerId(),
-                        e.staffNumber()), key -> new ArrayList<>());
-                check("periods-of-service", e.id(), "staffNumber",
-                        () -> EmploymentService.requireOwnStaffNumber(e.staffNumber(), e.personId(), people));
-                people.add(e.personId());
+                String holder = holders.putIfAbsent(new StaffNumber(e.employerId(), e.externalEmployerId(),
+                        e.staffNumber()), e.employmentId());
+                if (holder != null && !holder.equals(e.employmentId())) {
+                    throw broken("periods-of-service", e.id(), "staffNumber", "employment.staff_number_taken");
+                }
             }
         }
     }

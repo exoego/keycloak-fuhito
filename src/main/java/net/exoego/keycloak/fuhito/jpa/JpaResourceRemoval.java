@@ -109,10 +109,17 @@ public class JpaResourceRemoval implements ResourceRemoval {
         // The session may hold the rows from the checks before. The bulk deletes do not see them.
         em.flush();
         em.clear();
+        List<String> employments = kind != Kind.PERIOD_OF_SERVICE ? List.of() : em.createQuery(
+                        "select x.employmentId from PeriodOfServiceEntity x where x.id = :id and x.realmId = :realmId",
+                        String.class)
+                .setParameter("id", id)
+                .setParameter("realmId", realmId)
+                .getResultList();
         REMOVALS.get(kind).forEach(query -> em.createQuery(query)
                 .setParameter("realmId", realmId)
                 .setParameter("id", id)
                 .executeUpdate());
+        employments.forEach(employmentId -> JpaPeriodOfServiceStore.deleteUnused(em, realmId, employmentId));
     }
 
     private boolean inRealm(String query, String id) {

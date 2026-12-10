@@ -32,6 +32,7 @@ public final class RealmData {
             AssignmentVersionEntity.class,
             EmploymentTermsEntity.class,
             PeriodOfServiceEntity.class,
+            EmploymentEntity.class,
             PersonNameEntity.class,
             PersonEntity.class,
             OrgUnitSuccessionEntity.class,
@@ -89,6 +90,7 @@ public final class RealmData {
             "delete from QualificationEntity q where q.personId = :personId and " + ofPerson("q"),
             "delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId",
             "delete from PeriodOfServiceEntity e where e.personId = :personId and " + ofPerson("e"),
+            "delete from EmploymentEntity m where m.personId = :personId and " + ofPerson("m"),
             "delete from PersonNameEntity n where n.realmId = :realmId and n.personId = :personId",
             "delete from PersonEntity p where p.id = :personId and " + ofPerson("p"));
 

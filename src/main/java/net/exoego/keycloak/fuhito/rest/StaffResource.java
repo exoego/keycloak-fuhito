@@ -80,8 +80,9 @@ public class StaffResource {
             Calls.body(body);
             // The org unit is checked first, so that a request without it does not get as far as the period of service.
             Checks.required("orgUnitId", body.orgUnitId());
-            PeriodOfServiceView started = periodsOfService.start(body.toNewPeriodOfService(
-                    Writes.personId(context, people, "personId", body.personId(), "userId", body.userId())));
+            PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
+                    () -> periodsOfService.start(body.toNewPeriodOfService(Writes.personId(context, people,
+                            "personId", body.personId(), "userId", body.userId()))));
             var periodOfService = PeriodOfServiceRepresentation.of(started, externalIds.lists(
                     ExternalId.Kind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id())));
             // A person who comes back has the assignments of the old periods of service.

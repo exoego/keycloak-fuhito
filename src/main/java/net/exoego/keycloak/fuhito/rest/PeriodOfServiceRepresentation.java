@@ -25,6 +25,9 @@ public record PeriodOfServiceRepresentation(
                         + "it up by one, " + "also a change of the terms or of an ID of another system.",
                 readOnly = true)
         Long version,
+        @Schema(description = "The ID of the employment that holds the period of service. `GET /employments/{id}` "
+                + "reads it with every period of service of the person at the employer.", readOnly = true)
+        String employmentId,
         @Schema(
                 description = "The ID of the person. A request gives this, `userId`, or both. Both must name the "
                         + "same person, or the request fails with 400 and `invalid.mismatch`.")
@@ -52,7 +55,10 @@ public record PeriodOfServiceRepresentation(
         @Schema(description = "The first date after the period of service. It is missing for no end.", format = "date")
         String validTo,
         @Schema(
-                description = "The number that the employer gives to the person.", maxLength = 64,
+                description = "The number that the employer gives to the person. It is the number of the "
+                        + "employment. A new period of service joins the employment of the person with the number at "
+                        + "the employer, or starts one. A new period of service with no number starts an employment "
+                        + "of its own.", maxLength = 64,
                 pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
         String staffNumber,
         @Schema(description = "The code of the end reason. Only a period of service with an end has one.",
@@ -150,7 +156,7 @@ public record PeriodOfServiceRepresentation(
      */
     public static PeriodOfServiceRepresentation of(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
-        return new PeriodOfServiceRepresentation(e.id(), e.version(), e.personId(), e.userId(),
+        return new PeriodOfServiceRepresentation(e.id(), e.version(), e.employmentId(), e.personId(), e.userId(),
                 e.employer().legalEntityId(), view.externalEmployer(), e.period().from().toString(),
                 text(e.period().to()), e.staffNumber(), view.endReason(), null, e.source(),
                 ExternalIdPairRepresentation.of(ids.of(e.id(), e.source())), e.continuesPeriodOfServiceId(), null, null,

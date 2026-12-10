@@ -32,8 +32,8 @@ class ReadsByIdPlansIT {
     private static final String BY_ASSIGNMENT = "uk_fuhito_assignment_from";
 
     // A period of service with a staff number comes by the staff number or by its person.
-    private static final String BY_STAFF_NUMBER = "idx_fuhito_period_of_service_staff_number or "
-            + "idx_fuhito_period_of_service_person";
+    private static final String BY_STAFF_NUMBER = "idx_fuhito_employment_staff_number or "
+            + "idx_fuhito_employment_person";
 
     private static final Pattern INDEX = Pattern.compile("(?:using|Bitmap Index Scan on) (\\w+)");
 
@@ -230,8 +230,8 @@ class ReadsByIdPlansIT {
                     + " and (lower(n.name)" + like + " or lower(n.phonetic_name)" + like + "))"
                     + " or exists (select 1 from user_entity u where u.id = p.user_id and u.realm_id = " + REALM
                     + " and (lower(u.first_name)" + like + " or lower(u.last_name)" + like + ")))";
-            String staffNumber = " and exists (select 1 from fuhito_period_of_service e where e.realm_id = " + REALM
-                    + " and e.person_id = p.id and e.staff_number = 'S7')";
+            String staffNumber = " and exists (select 1 from fuhito_employment m where m.realm_id = " + REALM
+                    + " and m.person_id = p.id and m.staff_number = 'S7')";
             String page = " order by p.id fetch first 100 rows only";
             Set<String> byKey = Set.of("uk_fuhito_person_user");
             Set<String> withPeriodOfService = Set.of("uk_fuhito_person_user", BY_STAFF_NUMBER);
@@ -251,7 +251,7 @@ class ReadsByIdPlansIT {
                     String plan = OldStatistics.plan(statement, "explain " + read.getKey());
                     Set<String> found = new TreeSet<>();
                     for (String name : indexesOf(plan)) {
-                        if (Set.of("idx_fuhito_period_of_service_staff_number", "idx_fuhito_period_of_service_person")
+                        if (Set.of("idx_fuhito_employment_staff_number", "idx_fuhito_employment_person")
                                 .contains(name)) {
                             found.add(BY_STAFF_NUMBER);
                         } else if (name.contains("fuhito") && !name.equals("pk_fuhito_person_name")) {

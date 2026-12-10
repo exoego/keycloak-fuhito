@@ -12,6 +12,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 
+import org.hibernate.annotations.Formula;
+
 /**
  * The relationship between a person and an employer, for a period. The employer is a legal entity of the realm in
  * {@code employerId}, or an external employer in {@code externalEmployerId}.
@@ -27,6 +29,11 @@ public class PeriodOfServiceEntity implements VersionedRow {
     @Column(name = "REALM_ID", nullable = false, length = 36)
     String realmId;
 
+    @Column(name = "EMPLOYMENT_ID", nullable = false, length = 36, updatable = false)
+    String employmentId;
+
+    // The person and the employer are the ones of the employment. They never change, so the reads by them need no
+    // join.
     @Column(name = "PERSON_ID", nullable = false, length = 36)
     String personId;
 
@@ -47,7 +54,7 @@ public class PeriodOfServiceEntity implements VersionedRow {
     @Column(name = "VALID_TO")
     LocalDate validTo;
 
-    @Column(name = "STAFF_NUMBER", length = 64)
+    @Formula("(SELECT m.STAFF_NUMBER FROM FUHITO_EMPLOYMENT m WHERE m.ID = {alias}.EMPLOYMENT_ID)")
     String staffNumber;
 
     @Column(name = "END_REASON_ID", length = 36)

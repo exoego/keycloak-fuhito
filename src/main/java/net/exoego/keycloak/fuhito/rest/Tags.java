@@ -8,6 +8,7 @@ final class Tags {
     static final String GENERAL = "general";
     static final String REF_ITEMS = "ref-items";
     static final String ORG_UNITS = "org-units";
+    static final String EMPLOYMENTS = "employments";
     static final String PERIODS_OF_SERVICE = "periods-of-service";
     static final String ASSIGNMENTS = "assignments";
     static final String REPORTING_LINES = "reporting-lines";

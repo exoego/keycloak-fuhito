@@ -15,8 +15,8 @@ final class OldStatistics {
 
     private static final String TABLES = """
             fuhito_org_unit, fuhito_org_unit_version, fuhito_org_unit_version_name, fuhito_org_unit_link,
-            fuhito_person, fuhito_period_of_service, fuhito_employment_terms, fuhito_assignment_version,
-            fuhito_assignment""";
+            fuhito_person, fuhito_employment, fuhito_period_of_service, fuhito_employment_terms,
+            fuhito_assignment_version, fuhito_assignment""";
 
     private OldStatistics() {
     }
@@ -110,9 +110,14 @@ final class OldStatistics {
                 insert into fuhito_person (id, realm_id, user_id, attributes)
                 select '%1$s-person-' || i, '%1$s-realm', '%1$s-user-' || i, '{}'
                 from generate_series(1, %2$d) i""", """
-                insert into fuhito_period_of_service (id, realm_id, valid_from, staff_number, person_id, employer_id)
-                select '%1$s-employment-' || i, '%1$s-realm', '2026-04-01', 'S' || i, '%1$s-person-' || i,
-                '%1$s-unit-' || (case when i %% 20 = 0 then 2 else 1 end) from generate_series(1, %2$d) i""", """
+                insert into fuhito_employment (id, realm_id, person_id, employer_id, staff_number)
+                select '%1$s-employment-' || i, '%1$s-realm', '%1$s-person-' || i,
+                '%1$s-unit-' || (case when i %% 20 = 0 then 2 else 1 end), 'S' || i
+                from generate_series(1, %2$d) i""", """
+                insert into fuhito_period_of_service (id, realm_id, employment_id, valid_from, person_id, employer_id)
+                select '%1$s-employment-' || i, '%1$s-realm', '%1$s-employment-' || i, '2026-04-01',
+                '%1$s-person-' || i, '%1$s-unit-' || (case when i %% 20 = 0 then 2 else 1 end)
+                from generate_series(1, %2$d) i""", """
                 insert into fuhito_employment_terms (id, realm_id, period_of_service_id, valid_from, status, attributes)
                 select '%1$s-terms-' || i, '%1$s-realm', '%1$s-employment-' || i, '2026-04-01', 'ACTIVE', '{}'
                 from generate_series(1, %2$d) i""", """

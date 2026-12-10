@@ -271,6 +271,16 @@ public class FuhitoResource {
     }
 
     /**
+     * Returns the employments of the realm.
+     *
+     * @return the sub-resource
+     */
+    @Path("employments")
+    public EmploymentsResource employments() {
+        return new EmploymentsResource(context, employmentService());
+    }
+
+    /**
      * Returns the periods of service of the realm.
      *
      * @return the sub-resource

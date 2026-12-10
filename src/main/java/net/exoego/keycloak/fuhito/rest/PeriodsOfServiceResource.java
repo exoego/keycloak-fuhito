@@ -214,8 +214,9 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.run(context, () -> {
             Calls.body(body);
-            var periodOfService = represent(service.start(body.toNewPeriodOfService(
-                    Writes.personId(context, people, "personId", body.personId(), "userId", body.userId()))));
+            var periodOfService = represent(Calls.staffNumberFree(context, body.staffNumber(),
+                    () -> service.start(body.toNewPeriodOfService(Writes.personId(context, people, "personId",
+                            body.personId(), "userId", body.userId())))));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, periodOfService.id(), "fuhito/periods-of-service/"
                     + periodOfService.id(), periodOfService);
             return Response.status(Response.Status.CREATED).entity(periodOfService).build();
@@ -436,7 +437,8 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.guarded(context, body, () -> version(id), () -> scopes.periodOfService(id), () -> {
             return Response.status(Response.Status.CREATED)
-                    .entity(record(List.of(service.transfer(id, body.toRequest()))).getFirst())
+                    .entity(record(List.of(Calls.staffNumberFree(context, body.staffNumber(),
+                            () -> service.transfer(id, body.toRequest())))).getFirst())
                     .build();
         });
     }

@@ -394,9 +394,9 @@ class AttributeSyncServiceTest {
         var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
         // The person of alice lost the link to the Keycloak user.
         periodOfServiceStore.periodsOfService.put(periodOfService.id(), new PeriodOfService(periodOfService.id(),
-                periodOfService.personId(), null,
-                periodOfService.employer(), periodOfService.period(), periodOfService.staffNumber(), periodOfService
-                .endReasonId(), periodOfService.source(), periodOfService.continuesPeriodOfServiceId(), 1));
+                periodOfService.id(), periodOfService.personId(), null, periodOfService.employer(),
+                periodOfService.period(), periodOfService.staffNumber(), periodOfService.endReasonId(),
+                periodOfService.source(), periodOfService.continuesPeriodOfServiceId(), 1));
 
         SyncReport again = run();
 
@@ -438,9 +438,9 @@ class AttributeSyncServiceTest {
         // The person of alice loses the link to the Keycloak user.
         Person person = people.find(first.personId()).orElseThrow();
         people.update(new Person(person.id(), null, person.names(), person.attributes(), person.source(), 1));
-        periodOfServiceStore.periodsOfService.put(first.id(), new PeriodOfService(first.id(), first.personId(), null,
-                first.employer(), first.period(), first.staffNumber(), first.endReasonId(), first.source(),
-                first.continuesPeriodOfServiceId(), 1));
+        periodOfServiceStore.periodsOfService.put(first.id(), new PeriodOfService(first.id(), first.id(),
+                first.personId(), null, first.employer(), first.period(), first.staffNumber(), first.endReasonId(),
+                first.source(), first.continuesPeriodOfServiceId(), 1));
         nextDay();
 
         SyncReport back = run();

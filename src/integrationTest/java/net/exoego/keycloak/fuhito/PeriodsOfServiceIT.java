@@ -83,7 +83,7 @@ class PeriodsOfServiceIT {
         // The same person may be rehired with the same staff number. Another person may not take it.
         created(api.post("/periods-of-service", "{\"userId\": \"" + doctor
                 + "\", \"validFrom\": \"2028-04-01\", \"staffNumber\": \"000777\"}"));
-        assertEquals("period_of_service.staff_number_taken", errorOf(409, api.post("/periods-of-service",
+        assertEquals("employment.staff_number_taken", errorOf(409, api.post("/periods-of-service",
                 "{\"userId\": \"" + nurse + "\", \"validFrom\": \"2026-04-01\", \"staffNumber\": \"000777\"}")));
     }
 
@@ -369,7 +369,7 @@ class PeriodsOfServiceIT {
         JsonNode seconded = created(groupApi.post("/staff", "{\"userId\": \"" + jiro + "\", \"employerId\": \""
                 + company + "\", \"orgUnitId\": \"" + ward + "\", \"staffNumber\": \"1001\", " + start + "}"));
         assertEquals(company, seconded.get("periodOfService").get("employerId").asText());
-        assertEquals("period_of_service.staff_number_taken", errorOf(409, groupApi.post("/periods-of-service",
+        assertEquals("employment.staff_number_taken", errorOf(409, groupApi.post("/periods-of-service",
                 "{\"userId\": \"" + jiro + "\", \"employerId\": \"" + corporation + "\", \"staffNumber\": \"1001\", "
                         + "\"validFrom\": \"2027-04-01\"}")));
         // Jiro works outside the employer, so the assignment is a secondment. Taro works for the corporation.
@@ -431,7 +431,7 @@ class PeriodsOfServiceIT {
                 + "\", \"staffNumber\": \"1001\", " + start + "}"));
         assertEquals(corporation, direct.get("employerId").asText());
         assertFalse(direct.has("externalEmployer"));
-        assertEquals("period_of_service.staff_number_taken", errorOf(409, groupApi.post("/periods-of-service",
+        assertEquals("employment.staff_number_taken", errorOf(409, groupApi.post("/periods-of-service",
                 "{\"userId\": \""
                 + hanako + "\", \"externalEmployer\": \"staffing\", \"staffNumber\": \"1001\", " + start + "}")));
 

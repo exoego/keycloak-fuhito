@@ -174,6 +174,9 @@ final class PeriodOfServiceImport {
                         && !Objects.equals(row.externalEmployer(), before.externalEmployer()))) {
             throw FuhitoException.conflict("import.employer_mismatch", Map.of("externalId", name));
         }
+        if (row.gives("staffNumber", row.staffNumber())) {
+            service.requireStaffNumber(periodOfService, row.staffNumber(), name);
+        }
         boolean givesContinued = row.gives("continuesPeriodOfServiceExternalId", row.continuesPeriodOfServiceExternalId(
                 )) || row.gives("continuesPeriodOfServiceId", row.continuesPeriodOfServiceId());
         if (givesContinued && !Objects.equals(continues, periodOfService.continuesPeriodOfServiceId())) {
@@ -292,9 +295,9 @@ final class PeriodOfServiceImport {
 
     private static PeriodOfServiceView withoutEndReason(PeriodOfServiceView view) {
         PeriodOfService e = view.periodOfService();
-        return new PeriodOfServiceView(new PeriodOfService(e.id(), e.personId(), e.userId(), e.employer(), e.period(),
-                e.staffNumber(), null, e.source(), e.continuesPeriodOfServiceId(), e.version()), view.externalEmployer(
-                ), null, view.terms());
+        return new PeriodOfServiceView(new PeriodOfService(e.id(), e.employmentId(), e.personId(), e.userId(),
+                e.employer(), e.period(), e.staffNumber(), null, e.source(), e.continuesPeriodOfServiceId(),
+                e.version()), view.externalEmployer(), null, view.terms());
     }
 
     // A row with an ID changes that period of service. An external ID beside it must be one of that period of service.

@@ -56,11 +56,12 @@ class WriteLocksIT {
 
         // Another write holds the period of service and gives it a staff number.
         JsonNode moved = ok(afterHolding(
-                "update fuhito_period_of_service set version = version + 1, staff_number = 'N-2' "
-                + "where id = ?", periodOfService, () -> api.post("/periods-of-service/transfers",
-                "{\"fromEmployerId\": \""
-                + first + "\", \"toEmployerId\": \"" + second + "\", \"validFrom\": \"2027-04-01\", "
-                + "\"keepStaffNumbers\": true}")));
+                "with p as (update fuhito_period_of_service set version = version + 1 where id = ? "
+                + "returning employment_id) update fuhito_employment set staff_number = 'N-2' "
+                + "where id in (select employment_id from p)", periodOfService,
+                () -> api.post("/periods-of-service/transfers", "{\"fromEmployerId\": \"" + first
+                        + "\", \"toEmployerId\": \"" + second + "\", \"validFrom\": \"2027-04-01\", "
+                        + "\"keepStaffNumbers\": true}")));
 
         // The transfer read the period of service after that write. So the staff number stays, and the version goes on.
         JsonNode ended = ok(api.get("/periods-of-service/" + periodOfService));

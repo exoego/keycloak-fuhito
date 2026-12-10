@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import org.junit.jupiter.api.Test;
@@ -48,8 +49,11 @@ class RestoreRulesTest {
 
     private static RealmExport.PeriodOfServiceRow periodOfService(String id, String personId, String employerId,
             String externalEmployerId) {
-        return new RealmExport.PeriodOfServiceRow(id, 1L, personId, employerId, externalEmployerId, "2020-04-01", null,
-                "S-1", null, null, null, List.of(new RealmExport.Terms("t-" + id, "2020-04-01", null, null, null,
+        // One person has one employment at an employer with one staff number.
+        String employmentId = personId + "-" + Objects.requireNonNullElse(employerId, externalEmployerId);
+        return new RealmExport.PeriodOfServiceRow(id, 1L, employmentId, personId, employerId, externalEmployerId,
+                "2020-04-01", null, "S-1", null, null, null, List.of(new RealmExport.Terms("t-" + id, "2020-04-01",
+                null, null, null,
                         "ACTIVE", null, null, null, Map.of())));
     }
 

@@ -299,7 +299,9 @@ A person who left has a period of service with an end. A return is a new period 
 `POST /staff` starts it and adds its first assignment in one write. It takes `personId`, or `userId` for a person with a Keycloak user. It also takes both when they name the same person, so the two IDs of a read of the old period of service work.
 
 - The old period of service and its assignments stay as they are. `GET /users/{userId}/history` and `GET /people/{id}/history` list both periods of service.
-- The new period of service can have the staff number of the old one. Another person cannot take it at the same employer.
+- The new period of service can have the staff number of the old one. It then joins the employment of the old one, and `GET /employments/{id}` lists both periods of service. Another person cannot take the number at the same employer.
+- A new staff number starts another employment of the person. The old employment keeps the old number, so the old period of service keeps it too.
+- A new period of service with no staff number starts an employment of its own.
 - The new period of service does not name the old one in `continuesPeriodOfServiceId`. That field is for a transfer with no gap, where the years of service go on.
 
 Checked by `PeriodsOfServiceIT`, `MembershipIT`, and `TwoWaysIT.aPersonOrAManagerByBothIdsOfOnePersonWorks`.

@@ -122,7 +122,7 @@ final class RestoreCheck {
             values.check("org-unit-successions", unit.successors(), "id", "successorId", "effectiveDate");
         }
         values.check("people", document.people(), "id", "attributes");
-        values.check("periods-of-service", document.periodsOfService(), "id", "personId", "validFrom");
+        values.check("periods-of-service", document.periodsOfService(), "id", "employmentId", "personId", "validFrom");
         all(document.periodsOfService()).forEach(e -> values.check("employment-terms", e.terms(), "id", "validFrom",
                 "status", "attributes"));
         values.check("assignments", document.assignments(), "assignmentId");

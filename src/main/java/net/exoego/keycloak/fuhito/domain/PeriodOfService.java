@@ -6,11 +6,12 @@ package net.exoego.keycloak.fuhito.domain;
  * outside the realm.
  *
  * @param id the ID
+ * @param employmentId the ID of the employment that holds the period of service
  * @param personId the ID of the person
  * @param userId the ID of the Keycloak user that the person is linked to, or null. It is read from the person.
  * @param employer the legal entity of the realm or the external employer that employs the person. It never changes.
  * @param period the dates of the period of service
- * @param staffNumber the number that the employer gives to the person, or null
+ * @param staffNumber the staff number of the employment, or null
  * @param endReasonId the ID of the end reason, or null
  * @param source the name of the system that made the period of service, or null. Its IDs in each system are stored
  *        apart.
@@ -18,8 +19,9 @@ package net.exoego.keycloak.fuhito.domain;
  *        employer, or null
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record PeriodOfService(String id, String personId, String userId, Employer employer, ValidPeriod period,
-        String staffNumber, String endReasonId, String source, String continuesPeriodOfServiceId, long version) {
+public record PeriodOfService(String id, String employmentId, String personId, String userId, Employer employer,
+        ValidPeriod period, String staffNumber, String endReasonId, String source, String continuesPeriodOfServiceId,
+        long version) {
 
     /**
      * Tells whether a person of this period of service works in an org unit as a secondment. That is when the unit

@@ -11,7 +11,7 @@ Which way a law requires depends on the law, the country, and the reason for kee
 |---|---|
 | The Keycloak user ID | Periods of service, qualifications, reporting lines, change orders, and the change log |
 | The names and the phonetic names in each language | The person record |
-| The staff number | Periods of service |
+| The staff number | Employments |
 | The number of a license or certificate | Qualifications |
 | The ID in another system | The IDs that systems have for people, periods of service, assignments, qualifications, reporting lines, and roles over org units |
 | Why the person was on leave | Employment terms |
