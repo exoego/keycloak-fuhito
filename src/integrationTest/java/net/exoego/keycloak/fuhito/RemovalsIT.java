@@ -27,23 +27,24 @@ class RemovalsIT {
         String parent = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2026-04-01\"}"));
         String unit = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"誤り\"}}, \"parentId\": \"" + parent
                 + "\", \"validFrom\": \"2026-04-01\", \"externalId\": \"X\", \"source\": \"hr\"}"));
-        String employment = id(api.post("/employments", "{\"userId\": \"" + realm.user("nurse")
+        String periodOfService = id(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("nurse")
                 + "\", \"validFrom\": \"2026-04-01\"}"));
-        String assignment = id(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
-                + unit + "\", \"validFrom\": \"2026-04-01\"}"));
+        String assignment = id(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2026-04-01\"}"));
 
         JsonNode used = errorOf(409, api.deleteWithVersion("/org-units/" + unit));
         assertEquals("org_unit.in_use", used.get("error").asText());
         assertEquals("assignments", used.get("params").get("uses").asText());
         assertEquals("org_unit.in_use", errorOf(409, api.deleteWithVersion("/org-units/" + parent)).get("error").asText());
-        assertEquals("employment.in_use", errorOf(409, api.deleteWithVersion("/employments/" + employment)).get("error").asText());
+        assertEquals("period_of_service.in_use", errorOf(409, api.deleteWithVersion("/periods-of-service/"
+                + periodOfService)).get("error").asText());
 
         assertEquals(204, api.deleteWithVersion("/assignments/" + assignment).statusCode());
-        assertEquals(204, api.deleteWithVersion("/employments/" + employment).statusCode());
+        assertEquals(204, api.deleteWithVersion("/periods-of-service/" + periodOfService).statusCode());
         assertEquals(204, api.deleteWithVersion("/org-units/" + unit).statusCode());
         assertEquals(404, api.get("/assignments/" + assignment).statusCode());
         assertEquals(0, KeycloakEnvironment.versionRows(assignment));
-        assertEquals(404, api.get("/employments/" + employment).statusCode());
+        assertEquals(404, api.get("/periods-of-service/" + periodOfService).statusCode());
         assertEquals(404, api.get("/org-units/" + unit).statusCode());
         assertEquals(List.of(), Api.json(api.get("/org-units/" + parent + "/children?asOf=2026-05-01"))
                 .findValuesAsText("id"));

@@ -46,7 +46,7 @@ For each user with a department attribute:
 
 1. Match the department to an org unit that exists today. Try the code first, then the primary name.
 2. Match the title to a job title. Try the code first, then the name of today.
-3. Give the user an employment that starts today, if the user has none today. It has the source `scim` and no external ID, because the sync finds it by the user. So a user who left and comes back gets a new employment, as in "A person who comes back" in [history.md](history.md). The employment has no staff number when the person is masked, as in "A masked person takes no cleared value" in [personal-data.md](personal-data.md).
+3. Give the user a period of service that starts today, if the user has none today. It has the source `scim` and no external ID, because the sync finds it by the user. So a user who left and comes back gets a new period of service, as in "A person who comes back" in [history.md](history.md). The period of service has no staff number when the person is masked, as in "A masked person takes no cleared value" in [personal-data.md](personal-data.md).
 4. Keep one assignment for the user that the sync owns. It is marked with the source `scim`.
 5. Give that assignment a solid reporting line to the manager.
 
@@ -63,7 +63,7 @@ When the attributes change:
 It is the date of the realm unless the unit, or one above it, sets its own time zone.
 When a user moves to another unit, the date of the new unit is used.
 The department is matched on the date of the realm. For some hours of a day, a unit with its own time zone is on another date, where it may not exist yet or any more. Then the department matches nothing until that changes.
-A change never takes effect before the employment of the user starts. When the unit no longer exists on that date, the department matches nothing too.
+A change never takes effect before the period of service of the user starts. When the unit no longer exists on that date, the department matches nothing too.
 See "What today is" in [keycloak-integration.md](keycloak-integration.md).
 
 The sync never touches an assignment that it does not own.
@@ -87,7 +87,7 @@ When the end of the unit moves later, the assignment keeps its end. The first ru
 `POST /attribute-sync/run` runs the sync. `?dryRun=true` reports what it would do and writes nothing.
 `GET /attribute-sync/last-run` reads the state and the counts of the last run, for a caller whose long call a proxy ended. The states are the same as for the projection. See [keycloak-integration.md](keycloak-integration.md). A dry run writes nothing, so it is not kept as the last run.
 
-The response counts the employments that were started and the assignments that were added, moved, changed, and ended.
+The response counts the periods of service that were started and the assignments that were added, moved, changed, and ended.
 It lists every value that matched nothing, with the user, the field, and the reason.
 The reason is `unknown` when nothing has the value, or when it names a deactivated job title that the assignment does not have. It is `ambiguous` when more than one org unit has the name.
 
@@ -96,7 +96,7 @@ The response lists each such user in `failed`, with the error code that an error
 The code is `internal` when the error has no code. The log of the server then has the cause.
 A user whose statement PostgreSQL stopped, for example for a deadlock or for a unique key, gets `write.aborted` or `request.timed_out`, as a request would. The log then has one line at WARN with the ID of the user, the SQL state, and the message of PostgreSQL, with no stack trace. See [A statement that PostgreSQL stops](keycloak-integration.md#a-statement-that-postgresql-stops).
 Nothing of a failed user is written, and the next run tries the user again.
-For example, a user who needs a new employment fails with `employment.employer_required` when the realm has several legal entities and no `fuhito.sync.employer`.
+For example, a user who needs a new period of service fails with `period_of_service.employer_required` when the realm has several legal entities and no `fuhito.sync.employer`.
 A user whose person was erased fails with `person.user_erased` on every run, because the sync would make the person again. Take the department away from the user, or allow the user again with `DELETE /removed-ids?userId=`. See [personal-data.md](personal-data.md).
 
 A failed user is not in `unmatched`. An entry there names the field and the value to fix.

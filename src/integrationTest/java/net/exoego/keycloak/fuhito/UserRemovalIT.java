@@ -49,34 +49,36 @@ class UserRemovalIT {
         realm.removeUser(removed);
 
         // No row is gone.
-        assertEquals("4", rows("fuhito_employment", realmId));
+        assertEquals("4", rows("fuhito_period_of_service", realmId));
         assertEquals("6", rows("fuhito_employment_terms", realmId));
         assertEquals("6", rows("fuhito_assignment", realmId));
         // The history of the removed user is still readable.
         JsonNode history = Api.json(api.get("/users/" + removed + "/history"));
-        assertEquals(2, history.get("employments").size());
-        assertEquals("2024-04-01", history.get("employments").get(0).get("validTo").asText());
-        assertEquals(TODAY, history.get("employments").get(1).get("validTo").asText());
+        assertEquals(2, history.get("periodsOfService").size());
+        assertEquals("2024-04-01", history.get("periodsOfService").get(0).get("validTo").asText());
+        assertEquals(TODAY, history.get("periodsOfService").get(1).get("validTo").asText());
         assertEquals(2, history.get("assignments").size());
         for (JsonNode assignment : history.get("assignments")) {
             assertEquals(TODAY, assignment.get("validTo").asText());
         }
-        assertEquals(200, api.get("/employments/" + removedIds.get(1)).statusCode());
+        assertEquals(200, api.get("/periods-of-service/" + removedIds.get(1)).statusCode());
         // The removed user was a member yesterday, and is not one tomorrow.
         assertEquals(2, Api.json(api.get("/users/" + removed + "/assignments?asOf=" + YESTERDAY)).size());
         assertEquals(0, Api.json(api.get("/users/" + removed + "/assignments?asOf=" + TOMORROW)).size());
         assertEquals(List.of(kept), Api.json(api.get("/org-units/" + unit + "/members?asOf=" + TOMORROW))
                 .findValuesAsText("userId").stream().distinct().toList());
         // The other user is untouched.
-        assertFalse(Api.json(api.get("/employments/" + keptIds.get(1))).has("validTo"));
+        assertFalse(Api.json(api.get("/periods-of-service/" + keptIds.get(1))).has("validTo"));
 
-        // The change log keeps every entry. It has one more for the end of the open employment, and one for each of
-        // its two assignments that the end ended. No user did it.
+        // The change log keeps every entry. It has one more for the end of the open period of service, and one for each
+        // of its two assignments that the end ended. No user did it.
         assertEquals(logBefore + 3, Integer.parseInt(KeycloakEnvironment.sql(logRows)));
-        JsonNode log = Api.json(api.get("/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + removedIds.get(1)));
+        JsonNode log = Api.json(api.get("/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + removedIds
+                .get(1)));
         assertEquals(List.of("CREATE", "UPDATE"), log.findValuesAsText("operation"));
         assertFalse(log.get(1).has("actorUserId"));
-        assertEquals("fuhito/employments/" + removedIds.get(1) + "/end", log.get(1).get("resourcePath").asText());
+        assertEquals("fuhito/periods-of-service/" + removedIds.get(1) + "/end", log.get(1).get("resourcePath").asText(
+                ));
     }
 
     @Test
@@ -100,29 +102,31 @@ class UserRemovalIT {
         String realmId = realm.id();
         // One user is removed from Keycloak first. Their data can still be erased afterwards.
         realm.removeUser(gone);
-        assertEquals("6", rows("fuhito_employment", realmId));
+        assertEquals("6", rows("fuhito_period_of_service", realmId));
 
         String erasedPerson = Api.json(api.get("/users/" + erased + "/history")).get("personId").asText();
         assertEquals(204, api.delete("/users/" + erased + "/data").statusCode());
         assertEquals(204, api.delete("/users/" + gone + "/data").statusCode());
 
-        assertEquals("2", rows("fuhito_employment", realmId));
+        assertEquals("2", rows("fuhito_period_of_service", realmId));
         assertEquals("3", rows("fuhito_employment_terms", realmId));
         assertEquals("3", rows("fuhito_assignment", realmId));
         assertEquals("1", rows("fuhito_qualification", realmId));
         // The entries of the change log stay, because they hold only IDs.
         for (String id : List.of(erasedIds.get(0), erasedIds.get(1), goneIds.get(1))) {
-            assertEquals(404, api.get("/employments/" + id).statusCode());
-            assertFalse(Api.json(api.get("/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + id)).isEmpty());
+            assertEquals(404, api.get("/periods-of-service/" + id).statusCode());
+            assertFalse(Api.json(api.get("/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + id)).isEmpty(
+                    ));
         }
         for (String line : lines) {
             assertEquals(List.of("CREATE"), Api.json(api.get("/change-log?resourceType=FUHITO_REPORTING_LINE&resourceId="
                     + line)).findValuesAsText("operation"), line);
         }
-        assertEquals(200, api.get("/employments/" + keptIds.get(1)).statusCode());
-        assertEquals(2, Api.json(api.get("/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + keptIds.get(0))).size());
+        assertEquals(200, api.get("/periods-of-service/" + keptIds.get(1)).statusCode());
+        assertEquals(2, Api.json(api.get("/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId=" + keptIds.get(
+                0))).size());
         // The erased user still exists in Keycloak, with no data. The removed one is unknown now.
-        assertEquals(0, Api.json(api.get("/users/" + erased + "/history")).get("employments").size());
+        assertEquals(0, Api.json(api.get("/users/" + erased + "/history")).get("periodsOfService").size());
         assertEquals(404, api.get("/users/" + gone + "/history").statusCode());
         assertEquals(404, api.delete("/users/" + gone + "/data").statusCode());
         assertEquals(404, api.delete("/users/no-such-user/data").statusCode());
@@ -137,7 +141,7 @@ class UserRemovalIT {
     }
 
     @Test
-    void anEraseAndARemovalOfPeopleOfAnAgencyKeepTheAgencyUntilNoEmploymentNamesIt() throws Exception {
+    void anEraseAndARemovalOfPeopleOfAnAgencyKeepTheAgencyUntilNoPeriodOfServiceNamesIt() throws Exception {
         TestRealm realm = TestRealm.withEmployer("user-erase-agency");
         Api api = realm.api;
         String agency = realm.refItem("EXTERNAL_EMPLOYER", "staffing", "Yスタッフ");
@@ -145,35 +149,36 @@ class UserRemovalIT {
         String removed = realm.user("removed");
         String masked = realm.user("masked");
         String start = "\"externalEmployer\": \"staffing\", \"validFrom\": \"2025-04-01\"";
-        String ofErased = Api.json(api.post("/employments", "{\"userId\": \"" + erased + "\", \"staffNumber\": \"S-1\", "
-                + start + "}")).get("id").asText();
-        String ofRemoved = Api.json(api.post("/employments", "{\"userId\": \"" + removed + "\", " + start + "}"))
+        String ofErased = Api.json(api.post("/periods-of-service", "{\"userId\": \"" + erased
+                + "\", \"staffNumber\": \"S-1\", " + start + "}")).get("id").asText();
+        String ofRemoved = Api.json(api.post("/periods-of-service", "{\"userId\": \"" + removed + "\", " + start + "}"))
                 .get("id").asText();
-        String ofMasked = Api.json(api.post("/employments", "{\"userId\": \"" + masked + "\", \"staffNumber\": \"S-3\", "
-                + start + "}")).get("id").asText();
+        String ofMasked = Api.json(api.post("/periods-of-service", "{\"userId\": \"" + masked
+                + "\", \"staffNumber\": \"S-3\", " + start + "}")).get("id").asText();
 
         assertEquals(204, api.delete("/users/" + erased + "/data").statusCode());
-        assertEquals(404, api.get("/employments/" + ofErased).statusCode());
+        assertEquals(404, api.get("/periods-of-service/" + ofErased).statusCode());
         assertEquals("ref_item.in_use", Api.json(api.deleteWithVersion("/ref-items/" + agency)).get("error").asText());
 
-        // A removal from Keycloak ends the employment, and the agency has no end that would stop it.
+        // A removal from Keycloak ends the period of service, and the agency has no end that would stop it.
         realm.removeUser(removed);
-        JsonNode ended = Api.json(api.get("/employments/" + ofRemoved));
+        JsonNode ended = Api.json(api.get("/periods-of-service/" + ofRemoved));
         assertEquals(TODAY, ended.get("validTo").asText());
         assertEquals("staffing", ended.get("externalEmployer").asText());
 
         // A mask removes the staff number and keeps the employer, which is no personal data.
-        assertEquals(200, api.putWithVersion("/employments/" + ofMasked + "/end", "{\"validTo\": \"2026-04-01\"}")
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + ofMasked + "/end",
+                "{\"validTo\": \"2026-04-01\"}")
                 .statusCode());
         String person = Api.json(api.get("/users/" + masked + "/history")).get("personId").asText();
         assertEquals(200, api.postWithVersion("/people/" + person + "/mask", "").statusCode());
-        JsonNode maskedEmployment = Api.json(api.get("/employments/" + ofMasked));
-        assertFalse(maskedEmployment.has("staffNumber"));
-        assertEquals("staffing", maskedEmployment.get("externalEmployer").asText());
+        JsonNode maskedPeriodOfService = Api.json(api.get("/periods-of-service/" + ofMasked));
+        assertFalse(maskedPeriodOfService.has("staffNumber"));
+        assertEquals("staffing", maskedPeriodOfService.get("externalEmployer").asText());
 
         assertEquals(204, api.delete("/users/" + removed + "/data").statusCode());
         assertEquals(204, api.delete("/users/" + masked + "/data").statusCode());
-        assertEquals("0", rows("fuhito_employment", realm.id()));
+        assertEquals("0", rows("fuhito_period_of_service", realm.id()));
         assertEquals(204, api.deleteWithVersion("/ref-items/" + agency).statusCode());
     }
 
@@ -185,21 +190,21 @@ class UserRemovalIT {
         return Api.json(created).get("id").asText();
     }
 
-    // Two employments. The first ended in 2024 and has two sets of terms.
+    // Two periods of service. The first ended in 2024 and has two sets of terms.
     // The second is open and has two assignments, one of them with two periods.
     private static List<String> employ(Api api, String userId, String unit) throws Exception {
-        String first = Api.json(api.post("/employments", "{\"userId\": \"" + userId
+        String first = Api.json(api.post("/periods-of-service", "{\"userId\": \"" + userId
                 + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"2024-04-01\"}")).get("id").asText();
-        assertEquals(200, api.putWithVersion("/employments/" + first + "/terms",
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + first + "/terms",
                 "{\"validFrom\": \"2022-04-01\", \"status\": \"ON_LEAVE\"}").statusCode());
-        String second = Api.json(api.post("/employments", "{\"userId\": \"" + userId
+        String second = Api.json(api.post("/periods-of-service", "{\"userId\": \"" + userId
                 + "\", \"validFrom\": \"2025-04-01\"}")).get("id").asText();
-        String assignment = Api.json(api.post("/assignments", "{\"employmentId\": \"" + second + "\", \"orgUnitId\": \""
-                + unit + "\", \"validFrom\": \"2025-04-01\"}")).get("id").asText();
+        String assignment = Api.json(api.post("/assignments", "{\"periodOfServiceId\": \"" + second
+                + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2025-04-01\"}")).get("id").asText();
         assertEquals(200, api.putWithVersion("/assignments/" + assignment + "/details",
                 "{\"validFrom\": \"2025-10-01\", \"head\": true}").statusCode());
-        assertEquals(201, api.post("/assignments", "{\"employmentId\": \"" + second + "\", \"orgUnitId\": \"" + unit
-                + "\", \"validFrom\": \"2025-10-01\"}").statusCode());
+        assertEquals(201, api.post("/assignments", "{\"periodOfServiceId\": \"" + second + "\", \"orgUnitId\": \""
+                + unit + "\", \"validFrom\": \"2025-10-01\"}").statusCode());
         return List.of(first, second);
     }
 
@@ -208,7 +213,7 @@ class UserRemovalIT {
     }
 
     @Test
-    void removingAUserDeletesAFutureEmploymentWithItsRolesAndTheOneThatContinuesIt() throws Exception {
+    void removingAUserDeletesAFuturePeriodOfServiceWithItsRolesAndTheOneThatContinuesIt() throws Exception {
         TestRealm realm = TestRealm.create("user-removal-roles");
         Api api = realm.api;
         String first = realm.legalEntity("法人A");
@@ -217,63 +222,66 @@ class UserRemovalIT {
         String user = realm.user("joins-and-moves");
         JsonNode hired = Api.json(api.post("/staff", "{\"userId\": \"" + user + "\", \"employerId\": \"" + first
                 + "\", \"orgUnitId\": \"" + first + "\", \"validFrom\": \"" + TOMORROW + "\"}"));
-        String employment = hired.get("employment").get("id").asText();
-        assertEquals(201, api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        String periodOfService = hired.get("periodOfService").get("id").asText();
+        assertEquals(201, api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + first + "\", \"role\": \"hr-contact\", \"validFrom\": \"" + TOMORROW + "\"}").statusCode());
-        assertEquals(200, api.putWithVersion("/external-ids", "{\"resourceType\": \"EMPLOYMENT\", \"resourceId\": \""
-                + employment + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}").statusCode());
+        assertEquals(200, api.putWithVersion("/external-ids",
+                "{\"resourceType\": \"PERIOD_OF_SERVICE\", \"resourceId\": \""
+                + periodOfService + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}").statusCode());
         String later = LocalDate.parse(TOMORROW).plusDays(30).toString();
-        assertEquals(201, api.postWithVersion("/employments/" + employment + "/transfer", "{\"employerId\": \"" + second
-                + "\", \"validFrom\": \"" + later + "\"}").statusCode());
+        assertEquals(201, api.postWithVersion("/periods-of-service/" + periodOfService + "/transfer",
+                "{\"employerId\": \"" + second + "\", \"validFrom\": \"" + later + "\"}").statusCode());
         String realmId = realm.id();
-        assertEquals("2", rows("fuhito_employment", realmId));
+        assertEquals("2", rows("fuhito_period_of_service", realmId));
         assertEquals("2", rows("fuhito_unit_role", realmId));
 
         realm.removeUser(user);
 
-        for (String table : List.of("fuhito_employment", "fuhito_unit_role", "fuhito_assignment",
+        for (String table : List.of("fuhito_period_of_service", "fuhito_unit_role", "fuhito_assignment",
                 "fuhito_external_id")) {
             assertEquals("0", rows(table, realmId), table);
         }
-        // A follower of the change log learns that the employment that never held is gone.
-        JsonNode log = Api.json(api.get("/change-log?resourceType=FUHITO_EMPLOYMENT&resourceId=" + employment));
+        // A follower of the change log learns that the period of service that never held is gone.
+        JsonNode log = Api.json(api.get("/change-log?resourceType=FUHITO_PERIOD_OF_SERVICE&resourceId="
+                + periodOfService));
         assertEquals("DELETE", log.get(log.size() - 1).get("operation").asText());
         assertFalse(log.get(log.size() - 1).has("actorUserId"));
-        // The entries of the employment stand for its ID, from the write of the ID to the removal.
-        assertEquals("UPDATE fuhito/employments/" + employment,
+        // The entries of the period of service stand for its ID, from the write of the ID to the removal.
+        assertEquals("UPDATE fuhito/periods-of-service/" + periodOfService,
                 log.get(1).get("operation").asText() + " " + log.get(1).get("resourcePath").asText());
         List<String> types = Api.json(api.get("/change-log?max=1000")).findValuesAsText("resourceType");
         assertFalse(types.contains("FUHITO_EXTERNAL_ID"), types.toString());
     }
 
-    // The removal ends the two open employments in one write, and removes what would start later in each.
+    // The removal ends the two open periods of service in one write, and removes what would start later in each.
     @Test
-    void removingAUserRemovesAFutureAssignmentAndTheOneOfAnotherEmploymentAfterIt() throws Exception {
+    void removingAUserRemovesAFutureAssignmentAndTheOneOfAnotherPeriodOfServiceAfterIt() throws Exception {
         TestRealm realm = TestRealm.withEmployer("user-removal-continued");
         Api api = realm.api;
         String unit = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"課\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         String user = realm.user("two-contracts");
-        List<String> employments = new ArrayList<>();
+        List<String> periodsOfService = new ArrayList<>();
         for (String from : List.of("2020-04-01", "2021-04-01")) {
-            employments.add(Api.json(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \""
-                    + from + "\"}")).get("id").asText());
+            periodsOfService.add(Api.json(api.post("/periods-of-service", "{\"userId\": \"" + user
+                    + "\", \"validFrom\": \"" + from + "\"}")).get("id").asText());
         }
         String soon = LocalDate.parse(TODAY).plusDays(10).toString();
         String later = LocalDate.parse(TODAY).plusDays(20).toString();
-        HttpResponse<String> planned = api.post("/assignments", "{\"employmentId\": \"" + employments.get(0)
+        HttpResponse<String> planned = api.post("/assignments", "{\"periodOfServiceId\": \"" + periodsOfService.get(0)
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"" + soon + "\", \"validTo\": \"" + later + "\"}");
         assertEquals(201, planned.statusCode(), planned.body());
         String first = Api.json(planned).get("id").asText();
         HttpResponse<String> imported = api.post("/imports", "{\"effectiveDate\": \"" + TODAY + "\", \"source\": "
-                + "\"sheet\", \"assignments\": [{\"externalId\": \"C-1\", \"employmentId\": \"" + employments.get(1)
-                + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"" + later + "\"}]}");
+                + "\"sheet\", \"assignments\": [{\"externalId\": \"C-1\", \"periodOfServiceId\": \"" + periodsOfService
+                .get(1) + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"" + later + "\"}]}");
         assertEquals(200, imported.statusCode(), imported.body());
         String continuing = ImportIT.lookup(api, "ASSIGNMENT", "C-1");
 
         realm.removeUser(user);
 
-        for (String employment : employments) {
-            assertEquals(TODAY, Api.json(api.get("/employments/" + employment)).get("validTo").asText());
+        for (String periodOfService : periodsOfService) {
+            assertEquals(TODAY, Api.json(api.get("/periods-of-service/" + periodOfService)).get("validTo").asText());
         }
         assertEquals(404, api.get("/assignments/" + first).statusCode());
         assertEquals(404, api.get("/assignments/" + continuing).statusCode());
@@ -295,11 +303,11 @@ class UserRemovalIT {
         assertEquals(201, api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2020-04-01\"}").statusCode());
         String person = Api.json(api.get("/users/" + user + "/history")).get("personId").asText();
-        // A qualification that is deleted, and an employment that never starts because the user goes.
+        // A qualification that is deleted, and a period of service that never starts because the user goes.
         String license = Api.json(api.post("/qualifications", "{\"userId\": \"" + user + "\", \"kind\": \"license\", "
                 + "\"number\": \"L-777\", \"validFrom\": \"2010-05-01\"}")).get("id").asText();
         assertEquals(204, api.deleteWithVersion("/qualifications/" + license).statusCode());
-        assertEquals(201, api.post("/employments", "{\"userId\": \"" + user + "\", \"staffNumber\": \"S-555\", "
+        assertEquals(201, api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"staffNumber\": \"S-555\", "
                 + "\"validFrom\": \"" + TOMORROW + "\"}").statusCode());
         realm.removeUser(user);
         HttpResponse<String> before = api.get("/change-log");
@@ -368,7 +376,7 @@ class UserRemovalIT {
     }
 
     @Test
-    void removingAUserDeletesAnEmploymentThatNeverStarted() throws Exception {
+    void removingAUserDeletesAPeriodOfServiceThatNeverStarted() throws Exception {
         TestRealm realm = TestRealm.withEmployer("user-removal-future");
         Api api = realm.api;
         String unit = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"課\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
@@ -376,12 +384,12 @@ class UserRemovalIT {
         assertEquals(201, api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"" + TOMORROW + "\"}").statusCode());
         String realmId = realm.id();
-        assertEquals("1", rows("fuhito_employment", realmId));
+        assertEquals("1", rows("fuhito_period_of_service", realmId));
 
         realm.removeUser(user);
 
         // The person never worked here, so there is no history to keep.
-        assertEquals("0", rows("fuhito_employment", realmId));
+        assertEquals("0", rows("fuhito_period_of_service", realmId));
         assertEquals("0", rows("fuhito_employment_terms", realmId));
         assertEquals("0", rows("fuhito_assignment", realmId));
     }

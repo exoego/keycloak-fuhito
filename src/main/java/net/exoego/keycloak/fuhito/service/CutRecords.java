@@ -14,8 +14,8 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 
 /**
- * The records that an end of an employment ended on its date, and the ones that it removed because they would start
- * on that date or later. Each of them gets an entry of its own in the change log, as a write.
+ * The records that an end of a period of service ended on its date, and the ones that it removed because they would
+ * start on that date or later. Each of them gets an entry of its own in the change log, as a write.
  *
  * @param assignmentIds the IDs of the assignments that end on the date now
  * @param others the writes of the other records. These are the roles over org units and the reporting lines that end

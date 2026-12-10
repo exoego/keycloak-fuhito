@@ -40,7 +40,7 @@ public class UsersResource {
 
     private final RequestContext context;
     private final MembershipService membership;
-    private final EmploymentService employments;
+    private final EmploymentService periodsOfService;
     private final AssignmentService assignments;
     private final QualificationService qualifications;
     private final UnitRoleService unitRoles;
@@ -54,14 +54,14 @@ public class UsersResource {
      * The services that read what is stored about a person.
      *
      * @param membership the reads of assignments and of the history
-     * @param employments the operations on employments of the realm
+     * @param periodsOfService the operations on periods of service of the realm
      * @param assignments the operations on assignments of the realm
      * @param qualifications the operations on qualifications of the realm
      * @param reportingLines the reads of managers and reports on the realm
      * @param unitRoles the reads of roles over org units on the realm
      * @param externalIds the IDs that systems have for the resources of the realm
      */
-    public record Reads(MembershipService membership, EmploymentService employments, AssignmentService assignments,
+    public record Reads(MembershipService membership, EmploymentService periodsOfService, AssignmentService assignments,
             QualificationService qualifications, ReportingLineService reportingLines, UnitRoleService unitRoles,
             ExternalIdService externalIds) {
     }
@@ -69,7 +69,7 @@ public class UsersResource {
     UsersResource(RequestContext context, Reads reads, UserDirectory users, PersonService people, PersonData data) {
         this.context = context;
         this.membership = reads.membership();
-        this.employments = reads.employments();
+        this.periodsOfService = reads.periodsOfService();
         this.assignments = reads.assignments();
         this.qualifications = reads.qualifications();
         this.reportingLines = reads.reportingLines();
@@ -177,7 +177,8 @@ public class UsersResource {
     @Operation(
             operationId = "eraseUserData",
             summary = "Erases everything about one user for good.",
-            description = "These are the employments with their terms and assignments, the qualifications, and the "
+            description = "These are the periods of service with their terms and assignments, the qualifications, and "
+            + "the "
                     + "reporting lines of the user as a report and as a manager. The change log keeps its entries "
                     + "about them, because they hold only IDs. Removal of a user from Keycloak does not do this. "
                     + "This endpoint is for a request to delete personal data. It needs the role `fuhito-erase`. "
@@ -328,7 +329,7 @@ public class UsersResource {
     @Path("{userId}/history")
     @Operation(
             operationId = "getUserHistory",
-            summary = "Returns every employment and every assignment of a user, with all their periods.")
+            summary = "Returns every period of service and every assignment of a user, with all their periods.")
     @APIResponse(responseCode = "200", description = "The history of the user.")
     @NotFound
     @BadRequest
@@ -338,7 +339,7 @@ public class UsersResource {
             @PathParam("userId") String userId) {
         context.requireRead();
         return Calls.run(context,
-                () -> UserHistoryRepresentation.of(membership.historyOf(userId, employments, assignments),
+                () -> UserHistoryRepresentation.of(membership.historyOf(userId, periodsOfService, assignments),
                         people.ofUser(userId).flatMap(person -> data.maskedAt(person.id())), externalIds));
     }
 

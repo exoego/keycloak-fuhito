@@ -3,13 +3,13 @@ package net.exoego.keycloak.fuhito.rest;
 import java.math.BigDecimal;
 
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
-import net.exoego.keycloak.fuhito.service.NewEmployment;
+import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
         name = "Staff",
         description = "A request to add a person to an org unit in one call, and its response. The request starts "
-                + "an employment and adds its first assignment.",
+                + "a period of service and adds its first assignment.",
         requiredProperties = {"orgUnitId", "validFrom"})
 public record StaffRepresentation(
         @Schema(
@@ -36,7 +36,7 @@ public record StaffRepresentation(
         @Schema(writeOnly = true)
         String orgUnitId,
         @Schema(
-                description = "The first date of the employment and of the assignment.",
+                description = "The first date of the period of service and of the assignment.",
                 format = "date",
                 writeOnly = true)
         String validFrom,
@@ -81,23 +81,23 @@ public record StaffRepresentation(
         @Schema(description = "False when this is not the main assignment.", defaultValue = "true", writeOnly = true)
         Boolean primary,
         @Schema(readOnly = true)
-        EmploymentRepresentation employment,
+        PeriodOfServiceRepresentation periodOfService,
         @Schema(readOnly = true)
         AssignmentRepresentation assignment) {
 
-    NewEmployment toNewEmployment(String person) {
-        return new NewEmployment(person, validFrom, validTo, staffNumber, employmentType, grade, null, null,
+    NewPeriodOfService toNewPeriodOfService(String person) {
+        return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, null, null,
                 workPercent, contractEndDate, null, null, null, employerId, externalEmployer);
     }
 
-    // The first assignment of a new employment is its primary one unless the request says otherwise.
-    AssignmentValues toAssignment(String employmentId) {
-        return new AssignmentValues(employmentId, orgUnitId, validFrom, validTo, jobTitle, occupation, null,
+    // The first assignment of a new period of service is its primary one unless the request says otherwise.
+    AssignmentValues toAssignment(String periodOfServiceId) {
+        return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle, occupation, null,
                 workLocation, costCenter, head, primary == null || primary, null, null, null, null, null, null);
     }
 
-    static StaffRepresentation of(EmploymentRepresentation employment, AssignmentRepresentation assignment) {
+    static StaffRepresentation of(PeriodOfServiceRepresentation periodOfService, AssignmentRepresentation assignment) {
         return new StaffRepresentation(null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, employment, assignment);
+                null, null, null, null, null, periodOfService, assignment);
     }
 }

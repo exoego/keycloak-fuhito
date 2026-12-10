@@ -26,7 +26,7 @@ class ListsIT {
     }
 
     @Test
-    void listsEmploymentsAssignmentsAndQualificationsAcrossTheRealm() throws Exception {
+    void listsPeriodsOfServiceAssignmentsAndQualificationsAcrossTheRealm() throws Exception {
         TestRealm realm = TestRealm.withEmployer("lists");
         Api api = realm.api;
         realm.refItem("JOB_TITLE", "chief", "主任");
@@ -47,19 +47,21 @@ class ListsIT {
                     + "\"validFrom\": \"2020-04-01\"}").statusCode());
         }
 
-        assertEquals(List.of("N-0", "N-1", "N-2"), follow(api, "/employments?max=2&asOf=2026-05-01", "staffNumber")
+        assertEquals(List.of("N-0", "N-1", "N-2"), follow(api, "/periods-of-service?max=2&asOf=2026-05-01",
+                "staffNumber")
                 .stream().sorted().toList());
-        assertEquals(List.of("N-1"), Api.json(api.get("/employments?staffNumber=N-1")).findValuesAsText("staffNumber"));
-        assertEquals(3, api.count("/employments/count"));
-        assertEquals(1, api.count("/employments/count?staffNumber=N-1"));
+        assertEquals(List.of("N-1"), Api.json(api.get("/periods-of-service?staffNumber=N-1")).findValuesAsText(
+                "staffNumber"));
+        assertEquals(3, api.count("/periods-of-service/count"));
+        assertEquals(1, api.count("/periods-of-service/count?staffNumber=N-1"));
 
         assertEquals(List.of(users.get(0)), Api.json(api.get("/assignments?jobTitle=chief&asOf=2026-05-01"))
                 .findValuesAsText("userId"));
         assertEquals(3, Api.json(api.get("/assignments?orgUnitId=" + ward + "&asOf=2026-05-01")).size());
         assertEquals(0, Api.json(api.get("/assignments?occupation=nurse&kind=regular&asOf=2026-05-01")).size());
-        assertEquals(0, Api.json(api.get("/employments?staffNumber=none")).size());
-        String employer = Api.json(api.get("/employments?staffNumber=N-0")).get(0).get("employerId").asText();
-        assertEquals(3, Api.json(api.get("/employments?employerId=" + employer)).size());
+        assertEquals(0, Api.json(api.get("/periods-of-service?staffNumber=none")).size());
+        String employer = Api.json(api.get("/periods-of-service?staffNumber=N-0")).get(0).get("employerId").asText();
+        assertEquals(3, Api.json(api.get("/periods-of-service?employerId=" + employer)).size());
         assertEquals(3, follow(api, "/qualifications?max=2", "id").size());
         assertEquals(3, follow(api, "/assignments?max=2&asOf=2026-05-01", "assignmentId").size());
         assertEquals(3, api.count("/assignments/count?asOf=2026-05-01"));

@@ -18,7 +18,7 @@ class RestoreChoicesIT {
     void anUnknownChoiceFailsTheRestoreAndNothingIsWritten() throws Exception {
         assertEachBreaks("restore-choices", List.of(
                 breaks("employment-terms", "t-1", "status", CHOICE,
-                        at("/employments/0/terms/0", "{\"status\": \"RETIRED\"}")),
+                        at("/periodsOfService/0/terms/0", "{\"status\": \"RETIRED\"}")),
                 breaks("reporting-lines", "rl-1", "kind", CHOICE,
                         at("/people", "{\"id\": \"p-2\", \"attributes\": {}}"),
                         at("", "{\"reportingLines\": [{\"id\": \"rl-1\", \"assignmentId\": \"a-1\", "

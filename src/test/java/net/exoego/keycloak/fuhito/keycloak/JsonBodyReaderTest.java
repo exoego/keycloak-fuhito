@@ -196,13 +196,13 @@ class JsonBodyReaderTest {
     void aRowOfAnImportReadsADecimalAsWritten() throws Exception {
         ImportDocument document = JsonBodyReader.READER.forType(ImportDocument.class).readValue("""
                 {"orgUnits": [{"externalId": "W", "attributes": {"beds": 0.1, "floor": 1e400}}],
-                 "employments": [{"externalId": "E1", "workPercent": 50.000000000000001}],
+                 "periodsOfService": [{"externalId": "E1", "workPercent": 50.000000000000001}],
                  "assignments": [{"externalId": "A1", "allocationPercent": 50.10}]}
                 """);
 
         assertEquals(Map.of("beds", 0.1, "floor", new BigDecimal("1e400")),
                 document.orgUnits().getFirst().attributes());
-        assertEquals(new BigDecimal("50.000000000000001"), document.employments().getFirst().workPercent());
+        assertEquals(new BigDecimal("50.000000000000001"), document.periodsOfService().getFirst().workPercent());
         assertEquals("50.10", document.assignments().getFirst().allocationPercent().toString());
     }
 }

@@ -68,14 +68,14 @@ class RefDataInAttributesIT {
         String person = created(api.post("/people", "{" + NAMES.formatted("山田 花子")
                 + ", \"attributes\": {\"site\": \"tokyo\"}}"));
         String user = realm.user("nurse");
-        String employment = created(api.post("/employments", "{\"userId\": \"" + user + "\", "
+        String periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", "
                 + "\"validFrom\": \"2020-04-01\", \"attributes\": {\"sites\": [\"nagoya\", \"osaka\"]}}"));
         String unit = created(api.post("/org-units", "{" + NAMES.formatted("京都支店")
                 + ", \"validFrom\": \"2020-04-01\", \"attributes\": {\"site\": \"kyoto\"}}"));
         assertEquals(200, api.putWithVersion("/org-units/" + unit, "{" + NAMES.formatted("京都支店")
                 + ", \"validFrom\": \"2021-04-01\", \"attributes\": {}}").statusCode());
         assertFalse(Api.json(api.get("/org-units/" + unit)).path("attributes").has("site"));
-        created(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + unit
+        created(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2021-04-01\", \"primary\": true, \"attributes\": {\"site\": \"fukuoka\"}}"));
         created(api.post("/qualifications", "{\"userId\": \"" + user + "\", \"kind\": \"license\", "
                 + "\"validFrom\": \"2020-04-01\", \"attributes\": {\"site\": \"kobe\"}}"));

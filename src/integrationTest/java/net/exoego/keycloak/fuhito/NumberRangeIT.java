@@ -46,10 +46,11 @@ class NumberRangeIT {
                {"externalId": "W", "code": "w", "primaryLanguage": "ja", "names": {"ja": {"name": "病棟"}},
                 "parentExternalId": "H", "validFrom": "2020-04-01"}],
              "people": [{"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}],
-             "employments": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
+             "periodsOfService": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01",
                               "workPercent": 80}],
              "assignments": [
-               {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "W", "validFrom": "2020-04-01",
+               {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "W", "validFrom":
+               "2020-04-01",
                 "allocationPercent": 50}]}
             """;
 
@@ -85,15 +86,15 @@ class NumberRangeIT {
         String hospital = lookup(api, "ORG_UNIT", "H");
         String ward = lookup(api, "ORG_UNIT", "W");
         String person = lookup(api, "PERSON", "P1");
-        String employment = lookup(api, "EMPLOYMENT", "E1");
+        String periodOfService = lookup(api, "PERIOD_OF_SERVICE", "E1");
         String hierarchy = "/hierarchies/" + lookup(api, "HIERARCHY", "R1");
         ObjectNode before = RealmExportIT.export(api);
         String refItem = "{\"kind\": \"JOB_TITLE\", \"code\": \"%s\", " + NAMES + ", \"displayOrder\": %s}";
         String rename = "{\"code\": \"project\", \"name\": \"計画\", \"version\": %s}";
         String orgUnit = "{" + NAMES + ", \"parentId\": \"" + hospital + "\", \"validFrom\": \"2026-05-01\"%s}";
-        String assignment = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + ward + "\", "
+        String assignment = "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + ward + "\", "
                 + "\"validFrom\": \"2026-05-01\"%s}";
-        String newEmployment = "{\"personId\": \"" + person + "\", \"validFrom\": \"2026-05-01\"%s}";
+        String newPeriodOfService = "{\"personId\": \"" + person + "\", \"validFrom\": \"2026-05-01\"%s}";
 
         List<String> failures = new ArrayList<>();
         failures.add(failure(api.post("/ref-items", refItem.formatted("a", "99999999999"))));
@@ -105,13 +106,14 @@ class NumberRangeIT {
         failures.add(failure(api.put(hierarchy, rename.formatted("-9223372036854775809"))));
         failures.add(failure(api.post("/org-units", orgUnit.formatted(", \"displayOrder\": -2147483649"))));
         failures.add(failure(api.post("/assignments", assignment.formatted(", \"displayOrder\": 2147483648"))));
-        failures.add(failure(api.post("/employments", newEmployment.formatted(", \"terms\": [{\"validFrom\": "
-                + "\"2026-05-01\", \"version\": 9223372036854775808}]"))));
+        failures.add(failure(api.post("/periods-of-service", newPeriodOfService.formatted(
+                ", \"terms\": [{\"validFrom\": " + "\"2026-05-01\", \"version\": 9223372036854775808}]"))));
         failures.add(failure(api.post("/ref-items", refItem.formatted("a", DIGITS))));
         failures.add(failure(api.post("/org-units", orgUnit.formatted(", \"attributes\": {\"beds\": " + DIGITS
                 + "}"))));
         // Such a percentage made the server run out of memory when it wrote the value into the error.
-        failures.add(failure(api.post("/employments", newEmployment.formatted(", \"workPercent\": 1e999999999"))));
+        failures.add(failure(api.post("/periods-of-service", newPeriodOfService.formatted(
+                ", \"workPercent\": 1e999999999"))));
         failures.add(failure(api.post("/assignments", assignment.formatted(", \"allocationPercent\": 1e-999999999"))));
         HttpResponse<String> japanese = api.withAcceptLanguage("ja").post("/ref-items",
                 refItem.formatted("a", "2147483648"));
@@ -229,7 +231,7 @@ class NumberRangeIT {
                 "/refItems/0/displayOrder", NODES.numberNode(new BigInteger(DIGITS)))))));
         expected.add("400 invalid.too_long refItems[0].displayOrder 1000");
         failures.add(failure(api.post("/restore?replace=true", JSON.writeValueAsString(with(before,
-                "/employments/0/terms/0/workPercent", NODES.numberNode(new BigDecimal("1e999999999")))))));
+                "/periodsOfService/0/terms/0/workPercent", NODES.numberNode(new BigDecimal("1e999999999")))))));
         expected.add("400 restore.bad_value workPercent");
         failures.add(failure(api.post("/restore?replace=true", JSON.writeValueAsString(with(before,
                 "/assignments/0/periods/0/allocationPercent", NODES.numberNode(new BigDecimal("1e-999999999")))))));

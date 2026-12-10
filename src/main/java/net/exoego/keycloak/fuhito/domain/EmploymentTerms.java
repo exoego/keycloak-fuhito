@@ -5,10 +5,10 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * The conditions of an employment for a period.
+ * The conditions of a period of service for a period.
  *
  * @param id the ID
- * @param employmentId the ID of the employment
+ * @param periodOfServiceId the ID of the period of service
  * @param period the dates when these conditions are true
  * @param employmentTypeId the ID of the employment type, or null
  * @param gradeId the ID of the grade, or null
@@ -18,7 +18,7 @@ import java.util.Map;
  * @param contractEndDate the last day of the fixed-term contract in force, or null for an indefinite contract
  * @param attributes free values that the realm defines
  */
-public record EmploymentTerms(String id, String employmentId, ValidPeriod period, String employmentTypeId,
+public record EmploymentTerms(String id, String periodOfServiceId, ValidPeriod period, String employmentTypeId,
         String gradeId, EmploymentStatus status, String leaveReasonId, BigDecimal workPercent,
         LocalDate contractEndDate, Map<String, Object> attributes) {
 
@@ -29,19 +29,19 @@ public record EmploymentTerms(String id, String employmentId, ValidPeriod period
      * @return the terms
      */
     public EmploymentTerms withPeriod(ValidPeriod newPeriod) {
-        return copy(id, employmentId, newPeriod);
+        return copy(id, periodOfServiceId, newPeriod);
     }
 
     /**
-     * Returns the same conditions under another ID, for another employment and period.
+     * Returns the same conditions under another ID, for another period of service and period.
      *
      * @param newId the ID
-     * @param newEmploymentId the ID of the employment
+     * @param newPeriodOfServiceId the ID of the period of service
      * @param newPeriod the period
      * @return the terms
      */
-    public EmploymentTerms copy(String newId, String newEmploymentId, ValidPeriod newPeriod) {
-        return new EmploymentTerms(newId, newEmploymentId, newPeriod, employmentTypeId, gradeId, status, leaveReasonId,
-                workPercent, contractEndDate, attributes);
+    public EmploymentTerms copy(String newId, String newPeriodOfServiceId, ValidPeriod newPeriod) {
+        return new EmploymentTerms(newId, newPeriodOfServiceId, newPeriod, employmentTypeId, gradeId, status,
+                leaveReasonId, workPercent, contractEndDate, attributes);
     }
 }

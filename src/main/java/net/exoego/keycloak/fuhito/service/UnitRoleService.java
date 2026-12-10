@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
@@ -19,13 +19,13 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 import net.exoego.keycloak.fuhito.store.UnitRoleStore;
 
 /**
- * Operations on the roles that employments hold over org units in one realm.
+ * Operations on the roles that periods of service hold over org units in one realm.
  */
 public class UnitRoleService {
 
@@ -63,11 +63,11 @@ public class UnitRoleService {
     /**
      * The stores that the service reads besides its own.
      *
-     * @param employments the storage of employments of the realm
+     * @param periodsOfService the storage of periods of service of the realm
      * @param orgUnits the storage of org units of the realm
      * @param refItems the storage of reference items of the realm
      */
-    public record Sources(EmploymentStore employments, OrgUnitStore orgUnits, RefItemStore refItems) {
+    public record Sources(PeriodOfServiceStore periodsOfService, OrgUnitStore orgUnits, RefItemStore refItems) {
     }
 
     private final UnitRoleStore store;
@@ -88,29 +88,31 @@ public class UnitRoleService {
     }
 
     /**
-     * Gives an employment a role over an org unit. With no end date, the role lasts as long as the employment.
+     * Gives a period of service a role over an org unit. With no end date, the role lasts as long as the period of
+     * service.
      *
-     * @param employmentId the ID of the employment
+     * @param periodOfServiceId the ID of the period of service
      * @param orgUnitId the ID of the org unit
      * @param role the code of the role
      * @param includesDescendants true when the role also covers the units below, or null for false
      * @param validFrom the first date of the role, as {@code YYYY-MM-DD}
      * @param validTo the first date after the role, or null
      * @return the new role
-     * @throws FuhitoException when a value is bad, the role is not inside the employment or the life of the org
-     *         unit, or the employment holds the same role over the unit on the same dates already
+     * @throws FuhitoException when a value is bad, the role is not inside the period of service or the life of the org
+     *         unit, or the period of service holds the same role over the unit on the same dates already
      */
-    public View add(String employmentId, String orgUnitId, String role, Boolean includesDescendants,
+    public View add(String periodOfServiceId, String orgUnitId, String role, Boolean includesDescendants,
             String validFrom, String validTo) {
-        Checks.required("employmentId", employmentId);
+        Checks.required("periodOfServiceId", periodOfServiceId);
         Checks.required("orgUnitId", orgUnitId);
         Checks.required("role", role);
         LocalDate from = Checks.date("validFrom", validFrom);
         LocalDate to = Checks.optionalDate("validTo", validTo);
-        Employment employment = sources.employments().find(employmentId).orElseThrow(() -> FuhitoException.invalid(
-                "unit_role.employment_unknown", Map.of("employmentId", employmentId)));
-        ValidPeriod period = Checks.period(from, to == null ? employment.period().to() : to);
-        requireInsideEmployment(employmentId, employment.period(), period);
+        PeriodOfService periodOfService = sources.periodsOfService().find(periodOfServiceId).orElseThrow((
+                ) -> FuhitoException.invalid(
+                "unit_role.period_of_service_unknown", Map.of("periodOfServiceId", periodOfServiceId)));
+        ValidPeriod period = Checks.period(from, to == null ? periodOfService.period().to() : to);
+        requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
         List<OrgUnitVersion> versions = sources.orgUnits().versions(orgUnitId);
         if (versions.isEmpty()) {
             throw FuhitoException.invalid("unit_role.org_unit_unknown", Map.of("orgUnitId", orgUnitId));
@@ -121,31 +123,32 @@ public class UnitRoleService {
                 .filter(RefItem::active)
                 .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
                         Map.of("kind", RefKind.UNIT_ROLE.name(), "code", role)));
-        store.findByEmployment(employmentId).stream()
+        store.findByPeriodOfService(periodOfServiceId).stream()
                 .filter(other -> other.orgUnitId().equals(orgUnitId) && other.roleId().equals(item.id())
                         && other.period().overlaps(period))
                 .findFirst()
                 .ifPresent(other -> {
                     throw FuhitoException.conflict("unit_role.overlap", Map.of("id", other.id()));
                 });
-        UnitRole added = new UnitRole(UUID.randomUUID().toString(), employmentId, employment.personId(),
-                employment.userId(), orgUnitId, item.id(), Boolean.TRUE.equals(includesDescendants), period, 1);
+        UnitRole added = new UnitRole(UUID.randomUUID().toString(), periodOfServiceId, periodOfService.personId(),
+                periodOfService.userId(), orgUnitId, item.id(), Boolean.TRUE.equals(includesDescendants), period, 1);
         store.insert(added);
         return new View(added, item.code());
     }
 
     /**
-     * Requires that a role lies inside its employment.
+     * Requires that a role lies inside its period of service.
      *
-     * @param employmentId the ID of the employment
-     * @param employment the period of the employment
+     * @param periodOfServiceId the ID of the period of service
+     * @param periodOfService the period of the period of service
      * @param period the period of the role
-     * @throws FuhitoException when the role is not inside the employment
+     * @throws FuhitoException when the role is not inside the period of service
      */
-    static void requireInsideEmployment(String employmentId, ValidPeriod employment, ValidPeriod period) {
-        if (!employment.encloses(period)) {
-            throw FuhitoException.conflict("unit_role.outside_employment",
-                    Map.of("employmentId", employmentId, "validFrom", period.from().toString()));
+    static void requireInsidePeriodOfService(String periodOfServiceId, ValidPeriod periodOfService,
+            ValidPeriod period) {
+        if (!periodOfService.encloses(period)) {
+            throw FuhitoException.conflict("unit_role.outside_period_of_service",
+                    Map.of("periodOfServiceId", periodOfServiceId, "validFrom", period.from().toString()));
         }
     }
 
@@ -186,13 +189,13 @@ public class UnitRoleService {
     }
 
     /**
-     * Lists the roles of an employment, oldest first.
+     * Lists the roles of a period of service, oldest first.
      *
-     * @param employmentId the ID of the employment
+     * @param periodOfServiceId the ID of the period of service
      * @return the roles
      */
-    public List<View> ofEmployment(String employmentId) {
-        return views(store.findByEmployment(employmentId));
+    public List<View> ofPeriodOfService(String periodOfServiceId) {
+        return views(store.findByPeriodOfService(periodOfServiceId));
     }
 
     /**

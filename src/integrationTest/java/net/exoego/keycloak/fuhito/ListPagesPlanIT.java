@@ -44,15 +44,16 @@ class ListPagesPlanIT {
     static {
         LISTS.put(PAGE.formatted("fuhito_person", "", "id"), Set.of("idx_fuhito_person_export"));
         LISTS.put(PAGE.formatted("fuhito_assignment", ON, "assignment_id"), Set.of("idx_fuhito_assignment_list"));
-        Set<String> employments = Set.of("idx_fuhito_employment_export", "pk_fuhito_employment", "pk_fuhito_person");
-        LISTS.put(PAGE_OF_IDS.formatted("fuhito_employment", "", PERSON), employments);
-        LISTS.put(PAGE_OF_IDS.formatted("fuhito_employment", ON, PERSON), employments);
+        Set<String> periodsOfService = Set.of("idx_fuhito_period_of_service_export", "pk_fuhito_period_of_service",
+                "pk_fuhito_person");
+        LISTS.put(PAGE_OF_IDS.formatted("fuhito_period_of_service", "", PERSON), periodsOfService);
+        LISTS.put(PAGE_OF_IDS.formatted("fuhito_period_of_service", ON, PERSON), periodsOfService);
         LISTS.put(PAGE_OF_IDS.formatted("fuhito_qualification", ON, PERSON), Set.of("idx_fuhito_qualification_export",
                 "pk_fuhito_qualification", "pk_fuhito_person"));
         LISTS.put(PAGE_OF_IDS.formatted("fuhito_unit_role", ON, """
-                join fuhito_employment e on e.id = r.employment_id
+                join fuhito_period_of_service e on e.id = r.period_of_service_id
                 join fuhito_person p on p.id = e.person_id"""), Set.of("idx_fuhito_unit_role_export",
-                "pk_fuhito_unit_role", "pk_fuhito_employment", "pk_fuhito_person"));
+                "pk_fuhito_unit_role", "pk_fuhito_period_of_service", "pk_fuhito_person"));
     }
 
     // The checks run at the end, so a failure shows every list. A large realm may also take the primary key with fresh
@@ -100,7 +101,8 @@ class ListPagesPlanIT {
                 insert into fuhito_qualification (id, realm_id, kind_id, valid_from, attributes, person_id)
                 select '%1$s-qualification-' || i, '%1$s-realm', '%1$s-kind', '2026-04-01', '{}', '%1$s-person-' || i
                 from generate_series(1, %2$d) i""", """
-                insert into fuhito_unit_role (id, realm_id, employment_id, org_unit_id, role_id, includes_descendants,
+                insert into fuhito_unit_role (id, realm_id, period_of_service_id, org_unit_id, role_id,
+                includes_descendants,
                 valid_from) select '%1$s-unit-role-' || i, '%1$s-realm', '%1$s-employment-' || i, '%1$s-unit-' || i,
                 '%1$s-role', false, '2026-04-01' from generate_series(1, %2$d) i""")) {
             statement.execute(insert.formatted(prefix, count));

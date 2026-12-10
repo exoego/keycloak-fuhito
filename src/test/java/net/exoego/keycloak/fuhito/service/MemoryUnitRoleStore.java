@@ -27,8 +27,8 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> findByEmployment(String employmentId) {
-        return roles.stream().filter(r -> r.employmentId().equals(employmentId))
+    public List<UnitRole> findByPeriodOfService(String periodOfServiceId) {
+        return roles.stream().filter(r -> r.periodOfServiceId().equals(periodOfServiceId))
                 .sorted(Comparator.comparing((UnitRole r) -> r.period().from()).thenComparing(UnitRole::id))
                 .toList();
     }

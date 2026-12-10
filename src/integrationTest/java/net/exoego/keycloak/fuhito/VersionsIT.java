@@ -110,8 +110,8 @@ class VersionsIT {
         JsonNode nurse = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2020-04-01\"}"));
         realm.refItem("UNIT_ROLE", "approver", "承認者");
-        HttpResponse<String> role = api.post("/unit-roles", "{\"employmentId\": \""
-                + nurse.get("employment").get("id").asText() + "\", \"orgUnitId\": \"" + unit
+        HttpResponse<String> role = api.post("/unit-roles", "{\"periodOfServiceId\": \""
+                + nurse.get("periodOfService").get("id").asText() + "\", \"orgUnitId\": \"" + unit
                 + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}");
         String roleId = id(role);
         assertEquals(1, version(role));
@@ -125,9 +125,9 @@ class VersionsIT {
         assertEquals(1, version(line));
         assertEquals(2, version(api.putWithVersion("/reporting-lines/" + lineId + "/end", "{\"validTo\": \"2030-04-01\"}")));
         assertEquals(2, version(api.get("/reporting-lines/" + lineId)));
-        // The line and the role are no part of the assignment and the employment.
+        // The line and the role are no part of the assignment and the period of service.
         assertEquals(1, version(api.get("/assignments/" + nurse.get("assignment").get("id").asText())));
-        assertEquals(1, version(api.get("/employments/" + nurse.get("employment").get("id").asText())));
+        assertEquals(1, version(api.get("/periods-of-service/" + nurse.get("periodOfService").get("id").asText())));
     }
 
     @Test
@@ -175,7 +175,7 @@ class VersionsIT {
     }
 
     @Test
-    void aChangeOfTheTermsOrOfAPeriodCountsUpTheEmploymentOrTheAssignmentOnce() throws Exception {
+    void aChangeOfTheTermsOrOfAPeriodCountsUpThePeriodOfServiceOrTheAssignmentOnce() throws Exception {
         TestRealm realm = TestRealm.withEmployer("versions-employment");
         Api api = realm.api;
         String hospital = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2020-04-01\"}"));
@@ -184,25 +184,26 @@ class VersionsIT {
         realm.refItem("JOB_TITLE", "chief", "主任");
         JsonNode staff = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + hospital + "\", \"validFrom\": \"2020-04-01\"}"));
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         String assignment = staff.get("assignment").get("id").asText();
-        assertEquals(1, staff.get("employment").get("version").asLong());
+        assertEquals(1, staff.get("periodOfService").get("version").asLong());
         assertEquals(1, staff.get("assignment").get("version").asLong());
 
-        // A promotion is one write of the employment and one of the assignment.
-        JsonNode promoted = ok(api.postWithVersion("/employments/" + employment + "/promotion",
+        // A promotion is one write of the period of service and one of the assignment.
+        JsonNode promoted = ok(api.postWithVersion("/periods-of-service/" + periodOfService + "/promotion",
                 "{\"validFrom\": \"2026-10-01\", \"grade\": \"g2\", \"jobTitle\": \"chief\"}"));
-        assertEquals(2, promoted.get("employment").get("version").asLong());
+        assertEquals(2, promoted.get("periodOfService").get("version").asLong());
         assertEquals(2, promoted.get("assignment").get("version").asLong());
-        assertEquals(3, version(api.putWithVersion("/employments/" + employment + "/terms",
+        assertEquals(3, version(api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
                 "{\"validFrom\": \"2027-04-01\", \"workPercent\": 50}")));
-        assertEquals(4, version(api.postWithVersion("/employments/" + employment + "/leave",
+        assertEquals(4, version(api.postWithVersion("/periods-of-service/" + periodOfService + "/leave",
                 "{\"validFrom\": \"2028-04-01\", \"validTo\": \"2028-10-01\"}")));
-        assertEquals(4, version(api.get("/employments/" + employment)));
-        // The end of the employment ends the assignment too.
-        assertEquals(5, version(api.putWithVersion("/employments/" + employment + "/end", "{\"validTo\": \"2031-04-01\"}")));
+        assertEquals(4, version(api.get("/periods-of-service/" + periodOfService)));
+        // The end of the period of service ends the assignment too.
+        assertEquals(5, version(api.putWithVersion("/periods-of-service/" + periodOfService + "/end",
+                "{\"validTo\": \"2031-04-01\"}")));
         assertEquals(3, version(api.get("/assignments/" + assignment)));
-        assertEquals(6, version(api.deleteWithVersion("/employments/" + employment + "/end")));
+        assertEquals(6, version(api.deleteWithVersion("/periods-of-service/" + periodOfService + "/end")));
 
         // Every period of an assignment has the version of the assignment.
         JsonNode details = ok(api.putWithVersion("/assignments/" + assignment + "/details",
@@ -215,12 +216,12 @@ class VersionsIT {
                 + "\", \"validFrom\": \"2029-10-01\"}"));
         assertEquals(7, moved.get("ended").get("version").asLong());
         assertEquals(1, moved.get("started").get("version").asLong());
-        assertEquals(6, version(api.get("/employments/" + employment)));
+        assertEquals(6, version(api.get("/periods-of-service/" + periodOfService)));
 
-        // A transfer ends the employment and starts new ones.
+        // A transfer ends the period of service and starts new ones.
         String second = TestRealm.legalEntity(api, "第二法人");
-        JsonNode transfer = ok(api.postWithVersion("/employments/" + employment + "/transfer", "{\"employerId\": \"" + second
-                + "\", \"validFrom\": \"2027-10-01\"}"));
+        JsonNode transfer = ok(api.postWithVersion("/periods-of-service/" + periodOfService + "/transfer",
+                "{\"employerId\": \"" + second + "\", \"validFrom\": \"2027-10-01\"}"));
         assertEquals(7, transfer.get("ended").get("version").asLong());
         assertEquals(1, transfer.get("started").get("version").asLong());
         transfer.get("assignments").forEach(copy -> assertEquals(1, copy.get("version").asLong()));
@@ -239,12 +240,13 @@ class VersionsIT {
                 + "\", \"validFrom\": \"2020-04-01\", \"staffNumber\": \"S-1\"}"));
         String qualification = id(api.post("/qualifications", "{\"userId\": \"" + masked
                 + "\", \"kind\": \"license\", \"number\": \"1\", \"validFrom\": \"2010-04-01\"}"));
-        String person = staff.get("employment").get("personId").asText();
-        String employment = staff.get("employment").get("id").asText();
-        assertEquals(2, version(api.putWithVersion("/employments/" + employment + "/end", "{\"validTo\": \"2024-04-01\"}")));
+        String person = staff.get("periodOfService").get("personId").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
+        assertEquals(2, version(api.putWithVersion("/periods-of-service/" + periodOfService + "/end",
+                "{\"validTo\": \"2024-04-01\"}")));
         assertEquals(2, version(api.postWithVersion("/people/" + person + "/mask", "")));
         assertEquals(2, version(api.get("/people/" + person)));
-        assertEquals(3, version(api.get("/employments/" + employment)));
+        assertEquals(3, version(api.get("/periods-of-service/" + periodOfService)));
         assertEquals(3, version(api.get("/assignments/" + staff.get("assignment").get("id").asText())));
         assertEquals(2, version(api.get("/qualifications/" + qualification)));
 
@@ -258,7 +260,7 @@ class VersionsIT {
                 + stays.get("assignment").get("id").asText() + "\", \"managerUserId\": \"" + leaver
                 + "\", \"validFrom\": \"2020-04-01\"}"));
         realm.removeUser(leaver);
-        assertEquals(2, version(api.get("/employments/" + left.get("employment").get("id").asText())));
+        assertEquals(2, version(api.get("/periods-of-service/" + left.get("periodOfService").get("id").asText())));
         assertEquals(2, version(api.get("/assignments/" + left.get("assignment").get("id").asText())));
         assertEquals(2, version(api.get("/reporting-lines/" + managed)));
         assertEquals(1, version(api.get("/assignments/" + stays.get("assignment").get("id").asText())));
@@ -294,16 +296,17 @@ class VersionsIT {
         String nurse = realm.user("nurse");
         JsonNode staff = ok(api.post("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + ward
                 + "\", \"validFrom\": \"2020-04-01\"}"));
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         String assignment = staff.get("assignment").get("id").asText();
-        String person = staff.get("employment").get("personId").asText();
-        ok(api.putWithVersion("/employments/" + employment + "/terms", "{\"validFrom\": \"2021-04-01\", \"workPercent\": 80}"));
+        String person = staff.get("periodOfService").get("personId").asText();
+        ok(api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
+                "{\"validFrom\": \"2021-04-01\", \"workPercent\": 80}"));
         ok(api.putWithVersion("/assignments/" + assignment + "/details", "{\"validFrom\": \"2021-04-01\", \"displayOrder\": 1}"));
         ok(api.putWithVersion("/assignments/" + assignment + "/details", "{\"validFrom\": \"2022-04-01\", \"displayOrder\": 2}"));
         ok(api.putWithVersion("/people/" + person, "{\"userId\": \"" + nurse + "\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"花子\"}}}"));
         realm.refItem("UNIT_ROLE", "approver", "承認者");
-        String role = id(api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
-                + hospital + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
+        String role = id(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \"" + hospital + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
         ok(api.putWithVersion("/unit-roles/" + role + "/end", "{\"validTo\": \"2040-04-01\"}"));
 
         // Each list has the same version as the read of one resource.
@@ -329,11 +332,12 @@ class VersionsIT {
         assertEquals(assignmentVersion, entry(ok(api.get("/people/" + person + "/assignments?" + date)),
                 "assignmentId", assignment).get("version").asLong());
 
-        long employmentVersion = version(api.get("/employments/" + employment));
-        assertEquals(2, employmentVersion);
-        assertEquals(employmentVersion, entry(ok(api.get("/employments")), "id", employment).get("version").asLong());
+        long periodOfServiceVersion = version(api.get("/periods-of-service/" + periodOfService));
+        assertEquals(2, periodOfServiceVersion);
+        assertEquals(periodOfServiceVersion, entry(ok(api.get("/periods-of-service")), "id", periodOfService).get(
+                "version").asLong());
         JsonNode history = ok(api.get("/users/" + nurse + "/history"));
-        assertEquals(employmentVersion, history.get("employments").get(0).get("version").asLong());
+        assertEquals(periodOfServiceVersion, history.get("periodsOfService").get(0).get("version").asLong());
         assertEquals(assignmentVersion, history.get("assignments").get(0).get("version").asLong());
 
         assertEquals(2, entry(ok(api.get("/people")), "id", person).get("version").asLong());
@@ -365,19 +369,20 @@ class VersionsIT {
         ok(api.putWithVersion("/org-units/" + unit, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"本院\"}}, \"validFrom\": \"2024-04-01\"}"));
         JsonNode nurse = ok(api.post("/staff", "{\"userId\": \"" + nurseUser + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2020-04-01\"}"));
-        String employment = nurse.get("employment").get("id").asText();
+        String periodOfService = nurse.get("periodOfService").get("id").asText();
         String assignment = nurse.get("assignment").get("id").asText();
-        ok(api.putWithVersion("/employments/" + employment + "/terms", "{\"validFrom\": \"2021-04-01\", \"workPercent\": 80}"));
+        ok(api.putWithVersion("/periods-of-service/" + periodOfService + "/terms",
+                "{\"validFrom\": \"2021-04-01\", \"workPercent\": 80}"));
         ok(api.putWithVersion("/assignments/" + assignment + "/details", "{\"validFrom\": \"2021-04-01\", \"displayOrder\": 1}"));
         ok(api.putWithVersion("/assignments/" + assignment + "/details", "{\"validFrom\": \"2022-04-01\", \"displayOrder\": 2}"));
-        String person = nurse.get("employment").get("personId").asText();
+        String person = nurse.get("periodOfService").get("personId").asText();
         ok(api.putWithVersion("/people/" + person, "{\"userId\": \"" + nurseUser + "\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"花子\"}}}"));
         String line = id(api.post("/reporting-lines", "{\"assignmentId\": \"" + assignment
                 + "\", \"managerUserId\": \"" + bossUser + "\", \"validFrom\": \"2021-04-01\"}"));
         ok(api.putWithVersion("/reporting-lines/" + line + "/end", "{\"validTo\": \"2040-04-01\"}"));
         source.refItem("UNIT_ROLE", "approver", "承認者");
-        String role = id(api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
-                + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
+        String role = id(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \"" + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
         ok(api.putWithVersion("/unit-roles/" + role + "/end", "{\"validTo\": \"2040-04-01\"}"));
         source.refItem("QUALIFICATION", "license", "免許");
         String qualification = id(api.post("/qualifications", "{\"personId\": \"" + person
@@ -397,8 +402,8 @@ class VersionsIT {
                 List.of(before.get("refKinds").get(0), entry(before.get("refItems"), "id", item),
                         entry(before.get("attributeDefinitions"), "id", definition),
                         entry(before.get("hierarchies"), "id", hierarchy), entry(before.get("orgUnits"), "id", unit),
-                        entry(before.get("people"), "id", person), entry(before.get("employments"), "id", employment),
-                        entry(before.get("assignments"), "assignmentId", assignment),
+                        entry(before.get("people"), "id", person), entry(before.get("periodsOfService"), "id",
+                        periodOfService), entry(before.get("assignments"), "assignmentId", assignment),
                         entry(before.get("reportingLines"), "id", line), entry(before.get("unitRoles"), "id", role),
                         entry(before.get("qualifications"), "id", qualification),
                         entry(before.get("externalIds"), "source", "payroll"),
@@ -414,7 +419,7 @@ class VersionsIT {
         assertEquals(before, RealmExportIT.export(target.api));
         assertEquals(4, version(target.api.get("/org-units/" + unit)));
         assertEquals(3, version(target.api.get("/assignments/" + assignment)));
-        assertEquals(2, version(target.api.get("/employments/" + employment)));
+        assertEquals(2, version(target.api.get("/periods-of-service/" + periodOfService)));
         assertEquals(2, version(target.api.get("/ref-items/" + item)));
         assertEquals(2, version(target.api.get("/change-orders/" + order)));
 

@@ -38,11 +38,11 @@ class ImportRowSourceIT {
              "orgUnitParents": [{"hierarchy": "project", "orgUnitExternalId": "U2", "parentExternalId": "U1"}],
              "people": [{"externalId": "P1", "username": "nurse"}, {"externalId": "P2", "username": "boss"}],
              "qualifications": [{"externalId": "Q", "personExternalId": "P1", "kind": "license"}],
-             "employments": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01"},
+             "periodsOfService": [{"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01"},
                {"externalId": "E2", "personExternalId": "P2", "validFrom": "2020-04-01"}],
-             "unitRoles": [{"externalId": "R", "employmentExternalId": "E2", "orgUnitExternalId": "U1",
+             "unitRoles": [{"externalId": "R", "periodOfServiceExternalId": "E2", "orgUnitExternalId": "U1",
                "role": "approver"}],
-             "assignments": [{"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "U2",
+             "assignments": [{"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "U2",
                "validFrom": "2020-04-01"}],
              "reportingLines": [{"externalId": "L", "assignmentExternalId": "A1", "managerPersonExternalId": "P2"}]}
             """.formatted(NAMES);
@@ -84,17 +84,18 @@ class ImportRowSourceIT {
                 List.of("refItems", "ref-items", "REF_ITEM", "I"),
                 List.of("hierarchies", "hierarchies", "HIERARCHY", "H"),
                 List.of("changeOrders", "change-orders", "CHANGE_ORDER", "O"),
-                List.of("unitRoles", "unit-roles", "UNIT_ROLE", "R", "employmentExternalId", "E2"),
+                List.of("unitRoles", "unit-roles", "UNIT_ROLE", "R", "periodOfServiceExternalId", "E2"),
                 List.of("reportingLines", "reporting-lines", "REPORTING_LINE", "L", "assignmentExternalId", "A1"),
                 List.of("orgUnits", "org-units", "ORG_UNIT", "U2", "parentExternalId", "U1"),
                 List.of("people", "people", "PERSON", "P1"),
-                List.of("employments", "employments", "EMPLOYMENT", "E1", "personExternalId", "P1"),
-                List.of("assignments", "assignments", "ASSIGNMENT", "A1", "employmentExternalId", "E1"),
+                List.of("periodsOfService", "periods-of-service", "PERIOD_OF_SERVICE", "E1", "personExternalId", "P1"),
+                List.of("assignments", "assignments", "ASSIGNMENT", "A1", "periodOfServiceExternalId", "E1"),
                 List.of("qualifications", "qualifications", "QUALIFICATION", "Q", "personExternalId", "P1"))) {
             String id = idOf(api, each.get(2), each.get(3));
             things.add(new Thing(each.get(0), each.get(1), id, Map.of("id", id), each.get(3),
                     each.size() > 4 ? Map.entry(each.get(4), each.get(5)) : null,
-                    List.of("ORG_UNIT", "PERSON", "EMPLOYMENT", "ASSIGNMENT", "QUALIFICATION").contains(each.get(2))));
+                    List.of("ORG_UNIT", "PERSON", "PERIOD_OF_SERVICE", "ASSIGNMENT", "QUALIFICATION").contains(each.get(
+                    2))));
         }
         Map<String, String> parent = new LinkedHashMap<>();
         parent.put("hierarchy", "project");

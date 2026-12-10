@@ -399,7 +399,7 @@ class SourcesOfAClientIT {
             Api restorer = caller(other.name, other.name, "restorer", MANAGEMENT, "fuhito-restore");
 
             JsonNode run = ok(restorer.post("/attribute-sync/run", ""));
-            assertEquals(1, run.get("employmentsStarted").asInt(), run.toString());
+            assertEquals(1, run.get("periodsOfServiceStarted").asInt(), run.toString());
             String assignment = ok(restorer.get("/users/" + alice + "/assignments")).get(0).get("assignmentId")
                     .asText();
             assertEquals("scim", ok(restorer.get("/assignments/" + assignment)).get("source").asText());

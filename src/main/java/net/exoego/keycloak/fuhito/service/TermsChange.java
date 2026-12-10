@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 /**
- * The values of a request to change the terms of an employment from a date. They are not checked yet.
+ * The values of a request to change the terms of a period of service from a date. They are not checked yet.
  * The values replace all terms. A missing optional value clears it.
  *
  * @param validFrom the first date of the new terms, as {@code YYYY-MM-DD}

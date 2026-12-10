@@ -17,8 +17,8 @@ import jakarta.persistence.Transient;
  * {@code employerId}, or an external employer in {@code externalEmployerId}.
  */
 @Entity
-@Table(name = "FUHITO_EMPLOYMENT")
-public class EmploymentEntity implements VersionedRow {
+@Table(name = "FUHITO_PERIOD_OF_SERVICE")
+public class PeriodOfServiceEntity implements VersionedRow {
 
     @Id
     @Column(name = "ID", length = 36)
@@ -53,8 +53,8 @@ public class EmploymentEntity implements VersionedRow {
     @Column(name = "END_REASON_ID", length = 36)
     String endReasonId;
 
-    @Column(name = "CONTINUES_EMPLOYMENT_ID", length = 36, updatable = false)
-    String continuesEmploymentId;
+    @Column(name = "CONTINUES_PERIOD_OF_SERVICE_ID", length = 36, updatable = false)
+    String continuesPeriodOfServiceId;
 
     @Column(name = "SOURCE", length = 64)
     String source;
@@ -69,7 +69,7 @@ public class EmploymentEntity implements VersionedRow {
     /**
      * Creates an empty entity for JPA.
      */
-    public EmploymentEntity() {
+    public PeriodOfServiceEntity() {
     }
 
     @Override
@@ -79,7 +79,7 @@ public class EmploymentEntity implements VersionedRow {
 
     @PostLoad
     void loaded() {
-        counted |= JpaLongWrite.counted(EmploymentEntity.class, id);
+        counted |= JpaLongWrite.counted(PeriodOfServiceEntity.class, id);
     }
 
     // A write may change several rows of the resource. It counts up the version once.

@@ -54,9 +54,10 @@ final class AssignmentReads {
      * {@code a}. A query that selects them keeps no entity in the session.
      */
     static final String VALUES = """
-            a.id, a.assignmentId, a.employmentId, a.orgUnitId, a.validFrom, a.validTo, a.jobTitleId, a.occupationId,
-            a.kindId, a.workLocationId, a.costCenterId, a.head, a.primary, a.allocationPercent, a.displayOrder,
-            a.attributes, a.source, (select v.version from AssignmentVersionEntity v where v.id = a.assignmentId)""";
+            a.id, a.assignmentId, a.periodOfServiceId, a.orgUnitId, a.validFrom, a.validTo, a.jobTitleId,
+            a.occupationId, a.kindId, a.workLocationId, a.costCenterId, a.head, a.primary, a.allocationPercent,
+            a.displayOrder, a.attributes, a.source,
+            (select v.version from AssignmentVersionEntity v where v.id = a.assignmentId)""";
 
     /**
      * Makes the assignments of rows of {@link #VALUES}.
@@ -92,7 +93,7 @@ final class AssignmentReads {
     }
 
     private static Assignment assignment(AssignmentEntity e, Map<String, Long> versions) {
-        return new Assignment(e.id, e.assignmentId, e.employmentId, e.orgUnitId,
+        return new Assignment(e.id, e.assignmentId, e.periodOfServiceId, e.orgUnitId,
                 new ValidPeriod(e.validFrom, e.validTo), e.jobTitleId, e.occupationId, e.kindId, e.workLocationId,
                 e.costCenterId, e.head, e.primary, e.allocationPercent, e.displayOrder, e.attributes, e.source,
                 versions.get(e.assignmentId));

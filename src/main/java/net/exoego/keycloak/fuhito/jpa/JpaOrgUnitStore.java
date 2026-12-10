@@ -480,12 +480,13 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         return searchQuery(hierarchyId, search, date, null, true, Long.class).getSingleResult();
     }
 
-    // The employments are found by the employer alone and counted for each realm, for the reason in Rows.inRealm.
-    // No date stands in for a missing end. The end is not in the range, so a stand-in leaves out the last date.
+    // The periods of service are found by the employer alone and counted for each realm, for the reason in
+    // Rows.inRealm. No date stands in for a missing end. The end is not in the range, so a stand-in leaves out the last
+    // date.
     @Override
-    public long employmentsStartingIn(String employerId, LocalDate from, LocalDate to) {
+    public long periodsOfServiceStartingIn(String employerId, LocalDate from, LocalDate to) {
         TypedQuery<Object[]> counts = em.createQuery("""
-                        select e.realmId, count(e) from EmploymentEntity e where e.employerId = :employerId
+                        select e.realmId, count(e) from PeriodOfServiceEntity e where e.employerId = :employerId
                         and e.validFrom >= :from%s group by e.realmId""".formatted(
                                 to == null ? "" : " and e.validFrom < :to"), Object[].class)
                 .setParameter("employerId", employerId)
@@ -494,9 +495,9 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public long employmentsHoldingFrom(String employerId, LocalDate date) {
+    public long periodsOfServiceHoldingFrom(String employerId, LocalDate date) {
         return countInRealm(em.createQuery("""
-                        select e.realmId, count(e) from EmploymentEntity e where e.employerId = :employerId
+                        select e.realmId, count(e) from PeriodOfServiceEntity e where e.employerId = :employerId
                         and (e.validTo is null or e.validTo > :date) group by e.realmId""", Object[].class)
                 .setParameter("employerId", employerId)
                 .setParameter("date", date));

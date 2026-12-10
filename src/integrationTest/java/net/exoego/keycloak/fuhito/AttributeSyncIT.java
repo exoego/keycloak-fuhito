@@ -113,7 +113,7 @@ class AttributeSyncIT {
         JsonNode first = run("");
 
         assertEquals(4, first.get("users").asInt());
-        assertEquals(3, first.get("employmentsStarted").asInt());
+        assertEquals(3, first.get("periodsOfServiceStarted").asInt());
         assertEquals(3, first.get("assignmentsAdded").asInt());
         assertEquals(1, first.get("reportingLinesChanged").asInt());
         assertEquals(1, first.get("unmatched").size());
@@ -145,8 +145,8 @@ class AttributeSyncIT {
                 .get("managerUserId").asText());
 
         JsonNode again = run("");
-        for (String count : List.of("employmentsStarted", "assignmentsAdded", "assignmentsMoved", "assignmentsChanged",
-                "assignmentsEnded", "reportingLinesChanged")) {
+        for (String count : List.of("periodsOfServiceStarted", "assignmentsAdded", "assignmentsMoved",
+                "assignmentsChanged", "assignmentsEnded", "reportingLinesChanged")) {
             assertEquals(0, again.get(count).asInt(), count);
         }
 
@@ -178,20 +178,20 @@ class AttributeSyncIT {
     }
 
     @Test
-    void aUserWhoLeftGetsANewEmploymentWhenTheyComeBack() throws Exception {
+    void aUserWhoLeftGetsANewPeriodOfServiceWhenTheyComeBack() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
         unit("内科", "naika", null);
         String alice = user("alice", Map.of("department", "naika"));
         String bob = user("bob", Map.of("department", "naika"));
-        // Alice left in 2025. Her employment has the ID that the sync gave its employments before.
-        HttpResponse<String> earlier = api.post("/employments", "{\"userId\": \"" + alice + "\", \"validFrom\": "
+        // Alice left in 2025. Her period of service has the ID that the sync gave its periods of service before.
+        HttpResponse<String> earlier = api.post("/periods-of-service", "{\"userId\": \"" + alice + "\", \"validFrom\": "
                 + "\"2020-04-01\", \"validTo\": \"2025-04-01\", \"source\": \"scim\", \"externalId\": \"" + alice + "\"}");
         assertEquals(201, earlier.statusCode(), earlier.body());
         String today = LocalDate.now(ZoneOffset.UTC).toString();
 
-        assertEquals(2, run("").get("employmentsStarted").asInt());
+        assertEquals(2, run("").get("periodsOfServiceStarted").asInt());
 
-        JsonNode ofAlice = historyOf(alice).get("employments");
+        JsonNode ofAlice = historyOf(alice).get("periodsOfService");
         assertEquals(2, ofAlice.size());
         assertEquals("2025-04-01", ofAlice.get(0).get("validTo").asText());
         assertEquals(List.of("scim=" + alice), Api.externalIds(ofAlice.get(0)));
@@ -200,22 +200,22 @@ class AttributeSyncIT {
         assertEquals(List.of(), Api.externalIds(ofAlice.get(1)));
         assertEquals(1, assignmentsOf(alice).size());
 
-        // The person of bob loses the link to the user. The user then has no person and no employment.
+        // The person of bob loses the link to the user. The user then has no person and no period of service.
         String oldPerson = historyOf(bob).get("personId").asText();
         HttpResponse<String> unlinked = api.putWithVersion("/people/" + oldPerson, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Bob\"}}}");
         assertEquals(200, unlinked.statusCode(), unlinked.body());
 
         JsonNode back = run("");
 
-        assertEquals(1, back.get("employmentsStarted").asInt());
+        assertEquals(1, back.get("periodsOfServiceStarted").asInt());
         assertEquals(1, back.get("assignmentsAdded").asInt());
         JsonNode ofBob = historyOf(bob);
         assertNotEquals(oldPerson, ofBob.get("personId").asText());
-        assertEquals(1, ofBob.get("employments").size());
+        assertEquals(1, ofBob.get("periodsOfService").size());
         assertEquals(1, assignmentsOf(bob).size());
-        // The old person keeps the employment and the assignment, and the sync leaves them alone.
+        // The old person keeps the period of service and the assignment, and the sync leaves them alone.
         JsonNode ofOldPerson = Api.json(api.get("/people/" + oldPerson + "/history"));
-        assertEquals(1, ofOldPerson.get("employments").size());
+        assertEquals(1, ofOldPerson.get("periodsOfService").size());
         assertFalse(ofOldPerson.get("assignments").get(0).has("validTo"), ofOldPerson.toString());
     }
 
@@ -341,8 +341,9 @@ class AttributeSyncIT {
         assertEquals(201, second.statusCode(), second.body());
         String employer = Api.json(second).get("id").asText();
 
-        assertEquals(1, run("").get("employmentsStarted").asInt());
-        assertEquals(employer, Api.json(api.get("/users/" + alice + "/history")).get("employments").get(0).get("employerId").asText());
+        assertEquals(1, run("").get("periodsOfServiceStarted").asInt());
+        assertEquals(employer, Api.json(api.get("/users/" + alice + "/history")).get("periodsOfService").get(0).get(
+                "employerId").asText());
     }
 
     @Test
@@ -412,11 +413,11 @@ class AttributeSyncIT {
         String alice = user("alice", Map.of("department", "naika"));
         String bob = user("bob", Map.of("department", "naika"));
         String carol = user("carol", Map.of("department", "naika"));
-        // Bob has no employment, and the realm has two legal entities. So the sync cannot tell his employer.
+        // Bob has no period of service, and the realm has two legal entities. So the sync cannot tell his employer.
         for (String userId : List.of(alice, carol)) {
-            HttpResponse<String> employment = api.post("/employments", "{\"userId\": \"" + userId
+            HttpResponse<String> periodOfService = api.post("/periods-of-service", "{\"userId\": \"" + userId
                     + "\", \"validFrom\": \"2020-04-01\", \"employerId\": \"" + employer + "\"}");
-            assertEquals(201, employment.statusCode(), employment.body());
+            assertEquals(201, periodOfService.statusCode(), periodOfService.body());
         }
         List<String> people = changeLog("FUHITO_PERSON");
 
@@ -425,8 +426,8 @@ class AttributeSyncIT {
         JsonNode failed = report.get("failed");
         assertEquals(1, failed.size(), report.toString());
         assertEquals(bob, failed.get(0).get("userId").asText());
-        assertEquals("employment.employer_required", failed.get(0).get("error").asText());
-        assertEquals(0, report.get("employmentsStarted").asInt());
+        assertEquals("period_of_service.employer_required", failed.get(0).get("error").asText());
+        assertEquals(0, report.get("periodsOfServiceStarted").asInt());
         assertEquals(2, report.get("assignmentsAdded").asInt());
         assertEquals(1, assignmentsOf(alice).size());
         assertEquals(1, assignmentsOf(carol).size());

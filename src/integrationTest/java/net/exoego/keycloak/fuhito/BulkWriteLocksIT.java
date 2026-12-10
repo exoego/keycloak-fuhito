@@ -297,7 +297,8 @@ class BulkWriteLocksIT {
         String organization = realm.organization("bulk-others");
         ok(api.putWithVersion("/org-units/" + unit + "/organization", "{\"organizationId\": \"" + organization + "\"}"));
         String user = realm.user("leaver");
-        String employment = id(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"));
+        String periodOfService = id(api.post("/periods-of-service", "{\"userId\": \"" + user
+                + "\", \"validFrom\": \"2020-04-01\"}"));
 
         CompletableFuture<HttpResponse<String>> imported;
         CompletableFuture<HttpResponse<String>> write;
@@ -328,7 +329,7 @@ class BulkWriteLocksIT {
         userRemoval.get();
         organizationRemoval.get();
         // The removals came after the import, and wrote over what it left.
-        assertTrue(ok(api.get("/employments/" + employment)).has("validTo"));
+        assertTrue(ok(api.get("/periods-of-service/" + periodOfService)).has("validTo"));
         assertFalse(ok(api.get("/org-units/" + unit + "?asOf=2026-04-01")).has("keycloakOrganizationId"));
     }
 

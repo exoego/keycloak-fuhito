@@ -32,30 +32,31 @@ class ReportingLineServiceTest {
 
     private final MemoryReportingLineStore store = new MemoryReportingLineStore();
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
-    private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final Set<String> users = Set.of("director", "head-nurse", "nurse-a", "nurse-b", "project-lead", "idle");
     private final MemoryPersonStore people = MemoryPersonStore.linked(users);
-    private final EmploymentService employments =
-            new EmploymentService(employmentStore, externalIds, assignmentStore, refItems, people, store, new MemoryUnitRoleStore(), new AnyEmployer());
+    private final EmploymentService periodsOfService =
+            new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, people, store,
+            new MemoryUnitRoleStore(), new AnyEmployer());
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIds, employmentStore, orgUnitStore, refItems, store);
+            new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems, store);
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
     private final ReportingLineService service = new ReportingLineService(store, new ReportingLineService.Sources(
-            assignmentStore, employmentStore, orgUnitStore, refItems, users::contains, people), CLOCK);
+            assignmentStore, periodOfServiceStore, orgUnitStore, refItems, users::contains, people), CLOCK);
 
     private String hospital;
     private String nursing;
     private String ward;
     private String nurseA;
     private String nurseB;
-    private String nurseAEmployment;
+    private String nurseAPeriodOfService;
 
     @BeforeEach
     void createTheHospital() {
         store.assignments = assignmentStore;
-        store.employments = employmentStore;
+        store.periodsOfService = periodOfServiceStore;
         store.orgUnits = orgUnitStore;
         store.refItems = refItems;
         hospital = unit("Hospital", null);
@@ -63,8 +64,8 @@ class ReportingLineServiceTest {
         ward = unit("Ward", nursing);
         assign(employ("director"), hospital, true);
         assign(employ("head-nurse"), nursing, true);
-        nurseAEmployment = employ("nurse-a");
-        nurseA = assign(nurseAEmployment, ward, false);
+        nurseAPeriodOfService = employ("nurse-a");
+        nurseA = assign(nurseAPeriodOfService, ward, false);
         nurseB = assign(employ("nurse-b"), ward, false);
         employ("project-lead");
     }
@@ -75,12 +76,12 @@ class ReportingLineServiceTest {
     }
 
     private String employ(String userId) {
-        return employments.start(new NewEmployment(userId, "2026-04-01", null, null, null, null, null, null, null,
-                null, null)).employment().id();
+        return periodsOfService.start(new NewPeriodOfService(userId, "2026-04-01", null, null, null, null, null, null,
+                null, null, null)).periodOfService().id();
     }
 
-    private String assign(String employmentId, String orgUnitId, boolean head) {
-        return assignments.add(new AssignmentValues(employmentId, orgUnitId, "2026-04-01", null, null, null, null,
+    private String assign(String periodOfServiceId, String orgUnitId, boolean head) {
+        return assignments.add(new AssignmentValues(periodOfServiceId, orgUnitId, "2026-04-01", null, null, null, null,
                 head, null, null, null, null, null, null, null)).view().assignmentId();
     }
 
@@ -151,8 +152,8 @@ class ReportingLineServiceTest {
 
     @Test
     void aUnitWithItsOwnHeadReportsThroughThatHead() {
-        String chargeEmployment = employ("idle");
-        assign(chargeEmployment, ward, true);
+        String chargePeriodOfService = employ("idle");
+        assign(chargePeriodOfService, ward, true);
 
         assertEquals(List.of("idle SOLID derived"), summary(service.managersOf("nurse-a", null)));
         assertEquals(List.of("head-nurse SOLID derived"), summary(service.managersOf("idle", null)));
@@ -178,17 +179,17 @@ class ReportingLineServiceTest {
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
         refItems.insert(new RefItem("acting", RefKind.ASSIGNMENT_KIND, "acting", ItemNames.of("Acting"), 0, Map.of(),
                 true, false, true));
-        String headNurse = employmentStore.findByPerson("head-nurse").getFirst().id();
+        String headNurse = periodOfServiceStore.findByPerson("head-nurse").getFirst().id();
         String acting = assignments.add(new AssignmentValues(employ("idle"), nursing, "2026-04-01", null, null,
                 null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();
 
         // The acting head leads also while the head nurse is active, for example on a sick leave that is not a
-        // status of the employment.
+        // status of the period of service.
         assertEquals(List.of("idle SOLID derived"), summary(service.managersOf("nurse-a", null)));
         assertEquals(List.of("director SOLID derived"), summary(service.managersOf("head-nurse", null)));
         assertEquals(List.of(), summary(service.reportsOf("head-nurse", null, Page.of(null, null))));
 
-        employments.changeTerms(headNurse, new TermsChange("2026-06-01", null, null, "ON_LEAVE", null, null));
+        periodsOfService.changeTerms(headNurse, new TermsChange("2026-06-01", null, null, "ON_LEAVE", null, null));
         assertEquals(List.of("idle SOLID derived"), summary(service.managersOf("nurse-a", null)));
         assertEquals(List.of("director SOLID derived"), summary(service.managersOf("idle", null)));
         assertEquals(List.of("director SOLID derived"), summary(service.managersOf("head-nurse", null)));
@@ -213,7 +214,7 @@ class ReportingLineServiceTest {
         String committee = orgUnits.create(new NewOrgUnit(null, "ja", ja("Safety"), "committee",
                 hospital, "2026-04-01", null, null, null, null)).unit().id();
         assign(employ("idle"), committee, true);
-        assign(nurseAEmployment, committee, false);
+        assign(nurseAPeriodOfService, committee, false);
 
         assertEquals(List.of("head-nurse SOLID derived"), summary(service.managersOf("nurse-a", null)));
         assertEquals(List.of(), summary(service.managersOf("idle", null)));
@@ -233,7 +234,7 @@ class ReportingLineServiceTest {
         // Managers come from the default hierarchy, so the hospital below it in another hierarchy changes nothing.
         orgUnits.move(hospital, kanto, "2026-04-01", "region");
         assign(employ("idle"), kanto, true);
-        assign(nurseAEmployment, kanto, false);
+        assign(nurseAPeriodOfService, kanto, false);
 
         assertEquals(List.of("head-nurse SOLID derived", "idle SOLID derived"),
                 summary(service.managersOf("nurse-a", null)));
@@ -318,7 +319,7 @@ class ReportingLineServiceTest {
     }
 
     @Test
-    void endingAnAssignmentOrAnEmploymentEndsItsLines() {
+    void endingAnAssignmentOrAPeriodOfServiceEndsItsLines() {
         ReportingLine open = service.add(nurseA, "director", null, "2026-10-01", null);
         ReportingLine future = service.add(nurseA, "project-lead", "DOTTED", "2028-04-01", null);
         ReportingLine past = service.add(nurseA, "project-lead", "DOTTED", "2026-04-01", "2026-10-01");
@@ -329,7 +330,7 @@ class ReportingLineServiceTest {
         assertEquals("reporting_line.not_found",
                 assertThrows(FuhitoException.class, () -> service.get(future.id())).code());
 
-        employments.end(nurseAEmployment, "2027-04-01", null);
+        periodsOfService.end(nurseAPeriodOfService, "2027-04-01", null);
         assertEquals(LocalDate.of(2027, 4, 1), service.get(open.id()).period().to());
         assertEquals(LocalDate.of(2026, 10, 1), service.get(past.id()).period().to());
         assertNull(service.get(other.id()).period().to());

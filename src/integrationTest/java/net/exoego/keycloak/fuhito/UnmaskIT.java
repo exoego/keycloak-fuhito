@@ -31,7 +31,7 @@ class UnmaskIT {
         String person = Api.json(api.post("/users/" + left + "/mask", "")).get("personId").asText();
         long masked = Api.json(api.get("/people/" + person)).get("version").asLong();
         String back = "{\"userId\": \"" + left + "\", \"validFrom\": \"2030-04-01\", \"staffNumber\": \"N-001\"}";
-        assertEquals(409, api.post("/employments", back).statusCode());
+        assertEquals(409, api.post("/periods-of-service", back).statusCode());
         // A write with an old version of the person leaves the mask.
         assertEquals(409, api.delete("/people/" + person + "/mask?version=" + (masked - 1)).statusCode());
         assertEquals(400, api.delete("/people/" + person + "/mask").statusCode());
@@ -42,15 +42,16 @@ class UnmaskIT {
         assertFalse(history.has("maskedAt"));
         assertEquals(masked + 1, Api.json(api.get("/people/" + person)).get("version").asLong());
         // What the mask cleared stays cleared.
-        assertFalse(history.get("employments").get(0).has("staffNumber"));
-        assertEquals(List.of(), Api.externalIds(history.get("employments").get(0)));
+        assertFalse(history.get("periodsOfService").get(0).has("staffNumber"));
+        assertEquals(List.of(), Api.externalIds(history.get("periodsOfService").get(0)));
         assertEquals(0, Api.json(api.get("/people/" + person)).get("names").size());
         // The person takes every write again.
-        created(api.post("/employments", back));
+        created(api.post("/periods-of-service", back));
         ObjectNode named = (ObjectNode) Api.json(api.get("/people/" + person));
         named.put("primaryLanguage", "ja").putObject("names").putObject("ja").put("name", "山田 太郎");
         assertEquals(200, api.put("/people/" + person, named.toString()).statusCode());
-        assertEquals(200, api.putWithVersion("/external-ids", "{\"resourceType\": \"EMPLOYMENT\", \"resourceId\": \""
+        assertEquals(200, api.putWithVersion("/external-ids",
+                "{\"resourceType\": \"PERIOD_OF_SERVICE\", \"resourceId\": \""
                 + ids.get(0) + "\", \"source\": \"hr\", \"externalId\": \"HR-N-001\"}").statusCode());
 
         // The log has one entry for the mask and one for its end. A read of the person tells which holds now.

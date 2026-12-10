@@ -45,30 +45,31 @@ public class JpaUserDataMasker implements UserDataMasker {
     // The rows of the person are found by IDs alone, for the reason in Rows.inRealm.
     @Override
     public void mask(String personId, Instant now) {
-        List<EmploymentEntity> employments = em.createQuery("""
-                        select e from EmploymentEntity e where e.personId = :personId""", EmploymentEntity.class)
+        List<PeriodOfServiceEntity> periodsOfService = em.createQuery("""
+                        select e from PeriodOfServiceEntity e where e.personId =
+                        :personId""", PeriodOfServiceEntity.class)
                 .setParameter("personId", personId).getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId)).toList();
-        List<String> employmentIds = new ArrayList<>();
-        for (EmploymentEntity employment : employments) {
-            employmentIds.add(employment.id);
-            employment.staffNumber = null;
-            employment.endReasonId = null;
-            employment.countUp();
+        List<String> periodOfServiceIds = new ArrayList<>();
+        for (PeriodOfServiceEntity periodOfService : periodsOfService) {
+            periodOfServiceIds.add(periodOfService.id);
+            periodOfService.staffNumber = null;
+            periodOfService.endReasonId = null;
+            periodOfService.countUp();
         }
         List<String> assignmentIds = new ArrayList<>();
-        if (!employmentIds.isEmpty()) {
+        if (!periodOfServiceIds.isEmpty()) {
             em.createQuery("select t from EmploymentTermsEntity t where %s"
-                            .formatted(ManyIds.has("t.employmentId", "ids")), EmploymentTermsEntity.class)
-                    .setParameter("ids", ManyIds.of(employmentIds)).getResultList().stream()
+                            .formatted(ManyIds.has("t.periodOfServiceId", "ids")), EmploymentTermsEntity.class)
+                    .setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, t -> t.realmId))
                     .forEach(terms -> {
                         terms.attributes = new LinkedHashMap<>();
                         terms.leaveReasonId = null;
                     });
             em.createQuery("select a from AssignmentEntity a where %s"
-                            .formatted(ManyIds.has("a.employmentId", "ids")), AssignmentEntity.class)
-                    .setParameter("ids", ManyIds.of(employmentIds)).getResultList().stream()
+                            .formatted(ManyIds.has("a.periodOfServiceId", "ids")), AssignmentEntity.class)
+                    .setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, a -> a.realmId))
                     .forEach(row -> {
                         assignmentIds.add(row.assignmentId);
@@ -92,13 +93,13 @@ public class JpaUserDataMasker implements UserDataMasker {
         person.countUp();
         new JpaRemovedIds(em, realmId).rememberIdsOf(personId);
         removeExternalIds("PERSON", List.of(personId));
-        removeExternalIds("EMPLOYMENT", employmentIds);
+        removeExternalIds("PERIOD_OF_SERVICE", periodOfServiceIds);
         removeExternalIds("ASSIGNMENT", assignmentIds);
         removeExternalIds("QUALIFICATION", qualificationIds);
         // The lines and the roles keep their values, so only those that lose an ID are written.
         removeExternalIds("REPORTING_LINE", lineIds(personId, assignmentIds))
                 .forEach(id -> Versions.reportingLine(em, realmId, id));
-        removeExternalIds("UNIT_ROLE", roleIds(employmentIds))
+        removeExternalIds("UNIT_ROLE", roleIds(periodOfServiceIds))
                 .forEach(id -> Versions.unitRole(em, realmId, id));
 
         if (maskedAt(personId).isEmpty()) {
@@ -145,14 +146,14 @@ public class JpaUserDataMasker implements UserDataMasker {
         return List.copyOf(ids);
     }
 
-    private List<String> roleIds(List<String> employmentIds) {
-        if (employmentIds.isEmpty()) {
+    private List<String> roleIds(List<String> periodOfServiceIds) {
+        if (periodOfServiceIds.isEmpty()) {
             return List.of();
         }
         return em.createQuery("""
                         select r.id from UnitRoleEntity r where r.realmId = :realmId
-                        and %s""".formatted(ManyIds.has("r.employmentId", "ids")), String.class)
-                .setParameter("realmId", realmId).setParameter("ids", ManyIds.of(employmentIds)).getResultList();
+                        and %s""".formatted(ManyIds.has("r.periodOfServiceId", "ids")), String.class)
+                .setParameter("realmId", realmId).setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList();
     }
 
     // The IDs that systems have for the records of the person can identify the person too.

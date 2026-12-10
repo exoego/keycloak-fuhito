@@ -29,7 +29,7 @@ class RestoreAttributesIT {
                 breaks("ref-items", "role-1", "attributes", TOO_LARGE, at("/refItems/0", LARGE)),
                 breaks("org-unit-versions", "v-1", "attributes", TOO_LARGE, at("/orgUnits/0/versions/0", LARGE)),
                 breaks("people", "p-1", "attributes", TOO_LARGE, at("/people/0", LARGE)),
-                breaks("employment-terms", "t-1", "attributes", TOO_LARGE, at("/employments/0/terms/0", LARGE)),
+                breaks("employment-terms", "t-1", "attributes", TOO_LARGE, at("/periodsOfService/0/terms/0", LARGE)),
                 breaks("assignments", "r-1", "attributes", TOO_LARGE, at("/assignments/0/periods/0", LARGE)),
                 breaks("qualifications", "q-1", "attributes", TOO_LARGE, at("/refItems", item("lic", "QUALIFICATION",
                         "")), at("", "{\"qualifications\": [{\"id\": \"q-1\", \"personId\": \"p-1\", \"kindId\": "

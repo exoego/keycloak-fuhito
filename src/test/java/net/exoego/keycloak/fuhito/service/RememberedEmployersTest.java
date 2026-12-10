@@ -25,7 +25,7 @@ class RememberedEmployersTest {
         public Employer of(String requestedId, String externalEmployer, LocalDate firstDate) {
             asked.add("of " + requestedId + " " + externalEmployer + " " + firstDate);
             if ("bad".equals(requestedId) || "bad".equals(externalEmployer)) {
-                throw FuhitoException.invalid("employment.employer_unknown", Map.of("employerId", "bad"));
+                throw FuhitoException.invalid("period_of_service.employer_unknown", Map.of("employerId", "bad"));
             }
             if (externalEmployer != null) {
                 return Employer.external("item-" + externalEmployer);
@@ -37,7 +37,7 @@ class RememberedEmployersTest {
         public void requireCovers(Employer employer, ValidPeriod period) {
             asked.add("covers " + employer.legalEntityId() + " " + period.from() + " " + period.to());
             if (period.to() == null) {
-                throw FuhitoException.conflict("employment.employer_ends", Map.of("employerId", "E"));
+                throw FuhitoException.conflict("period_of_service.employer_ends", Map.of("employerId", "E"));
             }
         }
     });

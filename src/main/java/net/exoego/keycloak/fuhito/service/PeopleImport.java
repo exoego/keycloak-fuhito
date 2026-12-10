@@ -11,12 +11,12 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.ImportDocument.AssignmentRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.EmploymentRow;
+import net.exoego.keycloak.fuhito.service.ImportDocument.PeriodOfServiceRow;
 import net.exoego.keycloak.fuhito.service.ImportDocument.PersonRow;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
 /**
- * The people, the employments, and the assignments of one document. Each list reads what its rows name with one
+ * The people, the periods of service, and the assignments of one document. Each list reads what its rows name with one
  * read for each kind, checks its rows in their order, and stores its new records together. A row that changes a
  * stored record first stores the new records of the rows before it, so that its checks see them.
  */
@@ -45,8 +45,8 @@ final class PeopleImport {
         new PersonImport(this).run(rows);
     }
 
-    void employments(List<EmploymentRow> rows) {
-        new EmploymentImport(this).run(rows);
+    void periodsOfService(List<PeriodOfServiceRow> rows) {
+        new PeriodOfServiceImport(this).run(rows);
     }
 
     void assignments(List<AssignmentRow> rows) {

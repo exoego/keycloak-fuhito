@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Employer;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -1248,20 +1248,20 @@ class OrgUnitServiceTest {
     }
 
     @Test
-    void anEmployerStaysALegalEntityAndDoesNotEndWhileEmploymentsNameIt() {
+    void anEmployerStaysALegalEntityAndDoesNotEndWhilePeriodsOfServiceNameIt() {
         refItems.insert(new RefItem("type-company", RefKind.UNIT_TYPE, "company", ItemNames.of("Company"), 0, Map.of(),
                 true, true));
         unitType("department", true);
-        MemoryEmploymentStore employments = new MemoryEmploymentStore();
-        store.employments = employments;
+        MemoryPeriodOfServiceStore periodsOfService = new MemoryPeriodOfServiceStore();
+        store.periodsOfService = periodsOfService;
         String company = service.create(new NewOrgUnit(null, "ja", ja("Company"), "company", null,
                 "2020-04-01", null, null, null, null)).unit().id();
-        employments.insert(new Employment("e1", "alice", null, Employer.legalEntity(company),
+        periodsOfService.insert(new PeriodOfService("e1", "alice", null, Employer.legalEntity(company),
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)), null, null, null, null, 1));
         OrgUnitChange toDepartment = new OrgUnitChange("2026-01-01", null, "ja", ja("Company"), "department",
                 null, null);
 
-        // The employment starts after the change, so the company would not be a legal entity on its first date.
+        // The period of service starts after the change, so the company would not be a legal entity on its first date.
         FuhitoException changed = assertThrows(FuhitoException.class, () -> service.changeDetails(company, toDepartment));
         assertEquals(FuhitoException.Reason.CONFLICT, changed.reason());
         assertEquals("org_unit.is_employer", changed.code());
@@ -1276,9 +1276,9 @@ class OrgUnitServiceTest {
 
         FuhitoException ended = assertThrows(FuhitoException.class, () -> service.end(company, "2028-03-31"));
         assertEquals(FuhitoException.Reason.CONFLICT, ended.reason());
-        assertEquals("org_unit.has_employments", ended.code());
+        assertEquals("org_unit.has_periods_of_service", ended.code());
         assertEquals("1", ended.params().get("count"));
-        // The company can end on the day after the last day of the employment.
+        // The company can end on the day after the last day of the period of service.
         assertEquals("Company", service.end(company, "2028-04-01").version().names().primary().name());
     }
 

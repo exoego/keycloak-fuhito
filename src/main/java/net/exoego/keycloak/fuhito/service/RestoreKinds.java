@@ -27,7 +27,7 @@ final class RestoreKinds {
     // The error of a write that finds no item of the kind. The other kinds give ref_item.unknown.
     private static final Map<RefKind, String> RULES = Map.of(
             RefKind.UNIT_TYPE, "org_unit.unit_type_unknown",
-            RefKind.EXTERNAL_EMPLOYER, "employment.external_employer_unknown");
+            RefKind.EXTERNAL_EMPLOYER, "period_of_service.external_employer_unknown");
 
     // The mark that breaks each rule of the marks.
     private static final Map<String, String> MARKS = Map.of(
@@ -89,9 +89,9 @@ final class RestoreKinds {
                 item("org-unit-versions", v.id(), "costCenterId", v.costCenterId(), RefKind.COST_CENTER);
             }
         }
-        for (RealmExport.EmploymentRow e : all(document.employments())) {
-            item("employments", e.id(), "externalEmployerId", e.externalEmployerId(), RefKind.EXTERNAL_EMPLOYER);
-            item("employments", e.id(), "endReasonId", e.endReasonId(), RefKind.END_REASON);
+        for (RealmExport.PeriodOfServiceRow e : all(document.periodsOfService())) {
+            item("periods-of-service", e.id(), "externalEmployerId", e.externalEmployerId(), RefKind.EXTERNAL_EMPLOYER);
+            item("periods-of-service", e.id(), "endReasonId", e.endReasonId(), RefKind.END_REASON);
             for (RealmExport.Terms t : all(e.terms())) {
                 item("employment-terms", t.id(), "employmentTypeId", t.employmentTypeId(), RefKind.EMPLOYMENT_TYPE);
                 item("employment-terms", t.id(), "gradeId", t.gradeId(), RefKind.GRADE);

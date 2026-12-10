@@ -24,7 +24,7 @@ public record AttributeDefinition(String id, Target target, String name, Type ty
         ORG_UNIT,
         /** A person. */
         PERSON,
-        /** The terms of an employment. */
+        /** The terms of a period of service. */
         EMPLOYMENT_TERMS,
         /** The details of an assignment. */
         ASSIGNMENT,

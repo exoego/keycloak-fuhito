@@ -119,7 +119,7 @@ class PermissionsIT {
         return List.of("/org-units/" + unit + "/members", "/org-units/" + unit + "/role-holders", "/unit-roles",
                 "/people", "/change-log", "/change-orders", "/effective-changes", "/org-units/" + unit + "/members/count",
                 "/org-units/" + unit + "/role-holders/count", "/unit-roles/count", "/people/count", "/change-log/count",
-                "/change-orders/count", "/effective-changes/count", "/employments/count", "/assignments/count",
+                "/change-orders/count", "/effective-changes/count", "/periods-of-service/count", "/assignments/count",
                 "/qualifications/count");
     }
 

@@ -66,7 +66,7 @@ class InvalidCharacterIT {
                     "attributes.note", bad.codePoint());
             assertBad(api.post("/change-orders", "{\"title\": \"t\", \"note\": " + text
                     + ", \"effectiveDate\": \"2026-04-01\"}"), "note", bad.codePoint());
-            assertBad(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2026-04-01\", "
+            assertBad(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2026-04-01\", "
                     + "\"staffNumber\": " + text + "}"), "staffNumber", bad.codePoint());
         }
         // The JSON reader takes the bytes C0 80 as NUL.
@@ -103,12 +103,12 @@ class InvalidCharacterIT {
                        {"externalId": %1$s, "primaryLanguage": "ja", "names": {"ja": {"name": "n"}}},
                        {"externalId": "u4", "primaryLanguage": "ja", "names": {"ja": {"name": "n"}},
                         "attributes": {"note": %1$s}}],
-                     "employments": [{"externalId": "e1", "username": "nurse", "staffNumber": %1$s}]}
+                     "periodsOfService": [{"externalId": "e1", "username": "nurse", "staffNumber": %1$s}]}
                     """.formatted(bad.quoted()));
 
             assertEquals(400, response.statusCode(), response.body());
             assertEquals(List.of("changeOrders 0 note", "orgUnits 0 names.ja.name", "orgUnits 1 code",
-                    "orgUnits 2 externalId", "orgUnits 3 attributes.note", "employments 0 staffNumber"),
+                    "orgUnits 2 externalId", "orgUnits 3 attributes.note", "periodsOfService 0 staffNumber"),
                     rowErrors(response, bad.codePoint()));
         }
         assertEquals(before, RealmExportIT.export(api));
@@ -130,7 +130,7 @@ class InvalidCharacterIT {
                 + bad + ",,,n,\r\n"
                 + "u4,,ja,n," + bad + "\r\n");
         HttpResponse<String> orders = csv(api, "change-orders", "externalId,title,note\r\nc1,t," + bad + "\r\n");
-        HttpResponse<String> employments = csv(api, "employments",
+        HttpResponse<String> periodsOfService = csv(api, "periods-of-service",
                 "externalId,username,staffNumber\r\ne1,nurse," + bad + "\r\n");
 
         assertEquals(400, units.statusCode(), units.body());
@@ -138,8 +138,8 @@ class InvalidCharacterIT {
                 "orgUnits 3 attributes.note"), rowErrors(units, "U+0000"));
         assertEquals(400, orders.statusCode(), orders.body());
         assertEquals(List.of("changeOrders 0 note"), rowErrors(orders, "U+0000"));
-        assertEquals(400, employments.statusCode(), employments.body());
-        assertEquals(List.of("employments 0 staffNumber"), rowErrors(employments, "U+0000"));
+        assertEquals(400, periodsOfService.statusCode(), periodsOfService.body());
+        assertEquals(List.of("periodsOfService 0 staffNumber"), rowErrors(periodsOfService, "U+0000"));
         assertEquals(before, RealmExportIT.export(api));
     }
 
@@ -169,7 +169,7 @@ class InvalidCharacterIT {
         ok(api.post("/org-units", unit("{\"name\": \"PH-NAME\"}", ", \"code\": \"ph-code\", \"source\": \"hr\", "
                 + "\"externalId\": \"PH-EXT\", \"attributes\": {\"note\": \"PH-NOTE\"}")));
         ok(api.post("/change-orders", "{\"title\": \"t\", \"note\": \"PH-ORDER\", \"effectiveDate\": \"2026-04-01\"}"));
-        ok(api.post("/employments", "{\"userId\": \"" + user + "\", \"validFrom\": \"2026-04-01\", "
+        ok(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2026-04-01\", "
                 + "\"staffNumber\": \"PH-STAFF\"}"));
         ObjectNode before = RealmExportIT.export(api);
         String document = JSON.writeValueAsString(before);
@@ -177,7 +177,7 @@ class InvalidCharacterIT {
         Map<String, List<String>> values = Map.of("PH-NAME", List.of("org-unit-versions", "names.ja.name"),
                 "ph-code", List.of("org-unit-versions", "code"), "PH-EXT", List.of("external-ids", "externalId"),
                 "PH-NOTE", List.of("org-unit-versions", "attributes.note"),
-                "PH-ORDER", List.of("change-orders", "note"), "PH-STAFF", List.of("employments", "staffNumber"));
+                "PH-ORDER", List.of("change-orders", "note"), "PH-STAFF", List.of("periods-of-service", "staffNumber"));
 
         for (Bad bad : BAD) {
             for (Map.Entry<String, List<String>> value : values.entrySet()) {

@@ -40,7 +40,7 @@ class CsvImportServiceTest {
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
-    private final MemoryEmploymentStore employmentStore = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final UserDirectory users = new UserDirectory() {
         @Override
         public boolean exists(String userId) {
@@ -55,14 +55,14 @@ class CsvImportServiceTest {
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIdStore, assignmentStore, refItems,
             Clock.systemUTC());
     private final MemoryPersonStore personStore = new MemoryPersonStore();
-    private final EmploymentService employments =
-            new EmploymentService(employmentStore, externalIdStore, assignmentStore, refItems, personStore,
+    private final EmploymentService periodsOfService =
+            new EmploymentService(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
             new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIdStore, employmentStore, orgUnitStore, refItems,
+            new AssignmentService(assignmentStore, externalIdStore, periodOfServiceStore, orgUnitStore, refItems,
             new MemoryReportingLineStore());
     private final ImportService.People people =
-            new ImportService.People(employments, employmentStore, assignments, assignmentStore, users,
+            new ImportService.People(periodsOfService, periodOfServiceStore, assignments, assignmentStore, users,
                     new PersonService(personStore, externalIdStore, users, id -> false));
     private final MemoryAttributeDefinitionStore definitions = new MemoryAttributeDefinitionStore();
     private final MemoryAttributeValueStore values = new MemoryAttributeValueStore();
@@ -345,30 +345,30 @@ class CsvImportServiceTest {
         item(RefKind.OCCUPATION, "nurse");
         item(RefKind.EMPLOYMENT_TYPE, "part-time");
         load("orgUnits", "2026-04-01", "外部ID,主言語,名称\nH,ja,X病院\nW,ja,1病棟\n");
-        load("employments", "2026-04-01", """
+        load("periodsOfService", "2026-04-01", """
                 外部ID,ユーザー名,職員番号,雇用形態,勤務割合,契約期間満了日,開始日
                 E1,nurse,N-001,part-time,50,2028-03-31,2020-04-01
                 """);
         CsvImportService.Result first = load("assignments", "2026-04-01", """
-                外部ID,雇用の外部ID,組織の外部ID,職種,長,主務,配分割合,表示順
+                外部ID,在籍期間の外部ID,組織の外部ID,職種,長,主務,配分割合,表示順
                 A1,E1,W,nurse,○,はい,100,3
                 """);
         assertEquals(List.of(), errors(first));
 
         // A leave keeps everything else. The assignment ends, and a new one starts in the hospital.
-        CsvImportService.Result leave = load("employments", "2027-04-01", "外部ID,状態\nE1,ON_LEAVE\n");
+        CsvImportService.Result leave = load("periodsOfService", "2027-04-01", "外部ID,状態\nE1,ON_LEAVE\n");
         CsvImportService.Result moved = load("assignments", "2027-04-01", """
-                外部ID,雇用の外部ID,組織の外部ID,主務,終了日
+                外部ID,在籍期間の外部ID,組織の外部ID,主務,終了日
                 A2,E1,H,true,
                 A1,,,,2027-04-01
                 """);
 
         assertEquals(List.of(), errors(leave));
         assertEquals(List.of(), errors(moved));
-        var employment = employments.get(stored(ExternalId.Kind.EMPLOYMENT, "import", "E1"));
-        assertEquals("user-nurse", employment.employment().userId());
-        assertEquals("N-001", employment.employment().staffNumber());
-        var terms = employment.terms().get(1);
+        var periodOfService = periodsOfService.get(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1"));
+        assertEquals("user-nurse", periodOfService.periodOfService().userId());
+        assertEquals("N-001", periodOfService.periodOfService().staffNumber());
+        var terms = periodOfService.terms().get(1);
         assertEquals("ON_LEAVE", terms.terms().status().name());
         assertEquals("part-time", terms.employmentType());
         assertEquals(0, new BigDecimal("50").compareTo(terms.terms().workPercent()));
@@ -382,20 +382,20 @@ class CsvImportServiceTest {
     }
 
     @Test
-    void aFileOfATransferEndsTheOldEmploymentInAnyOrder() {
-        load("employments", "2020-04-01", "外部ID,ユーザー名\nE1,nurse\nD1,doctor\n");
+    void aFileOfATransferEndsTheOldPeriodOfServiceInAnyOrder() {
+        load("periodsOfService", "2020-04-01", "外部ID,ユーザー名\nE1,nurse\nD1,doctor\n");
 
-        // The nurse moves, and the file ends the old employment after the row of the new one. The doctor moves
-        // with no end of the old employment.
-        CsvImportService.Result transfer = load("employments", "2026-04-01", """
-                外部ID,ユーザー名,開始日,終了日,引き継ぎ元の雇用の外部ID
+        // The nurse moves, and the file ends the old period of service after the row of the new one. The doctor moves
+        // with no end of the old period of service.
+        CsvImportService.Result transfer = load("periodsOfService", "2026-04-01", """
+                外部ID,ユーザー名,開始日,終了日,引き継ぎ元の在籍期間の外部ID
                 E2,nurse,2026-04-01,,E1
                 E1,nurse,,2026-04-01,
                 D2,doctor,2026-04-01,,D1
                 """);
 
-        assertEquals(List.of("line 4 row 2 employment.continues_holds"), errors(transfer));
-        assertEquals(stored(ExternalId.Kind.EMPLOYMENT, "import", "D1"),
+        assertEquals(List.of("line 4 row 2 period_of_service.continues_holds"), errors(transfer));
+        assertEquals(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "D1"),
                 transfer.errors().getFirst().error().params().get("id"));
     }
 
@@ -509,15 +509,15 @@ class CsvImportServiceTest {
     void aReasonStaysWithTheLeaveAndGoesWithTheReturn() {
         item(RefKind.LEAVE_REASON, "parental");
         load("orgUnits", "2026-04-01", "外部ID,主言語,名称\nH,ja,X病院\n");
-        load("employments", "2026-04-01", "外部ID,ユーザー名,開始日\nE1,nurse,2020-04-01\n");
+        load("periodsOfService", "2026-04-01", "外部ID,ユーザー名,開始日\nE1,nurse,2020-04-01\n");
 
-        assertEquals(List.of(), errors(load("employments", "2027-04-01", "外部ID,状態,休職理由\nE1,ON_LEAVE,parental\n")));
+        assertEquals(List.of(), errors(load("periodsOfService", "2027-04-01", "外部ID,状態,休職理由\nE1,ON_LEAVE,parental\n")));
         // A row that leaves out the reason keeps it while the person stays on leave.
-        assertEquals(new Counts(0, 0, 1), load("employments", "2027-06-01", "外部ID,状態\nE1,ON_LEAVE\n").report()
-                .counts().get("employments"));
-        assertEquals(List.of(), errors(load("employments", "2028-04-01", "外部ID,状態\nE1,ACTIVE\n")));
+        assertEquals(new Counts(0, 0, 1), load("periodsOfService", "2027-06-01", "外部ID,状態\nE1,ON_LEAVE\n").report()
+                .counts().get("periodsOfService"));
+        assertEquals(List.of(), errors(load("periodsOfService", "2028-04-01", "外部ID,状態\nE1,ACTIVE\n")));
 
-        var terms = employments.get(stored(ExternalId.Kind.EMPLOYMENT, "import", "E1")).terms();
+        var terms = periodsOfService.get(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1")).terms();
         assertEquals(Arrays.asList(null, "parental", null), terms.stream().map(t -> t.leaveReason()).toList());
     }
 
@@ -677,7 +677,7 @@ class CsvImportServiceTest {
                 外部ID,主言語,名称,名称:en,よみがな
                 P1,ja,山田 花子,Hanako Yamada,やまだ はなこ
                 """)));
-        assertEquals(List.of(), errors(load("employments", "2026-04-01", """
+        assertEquals(List.of(), errors(load("periodsOfService", "2026-04-01", """
                 外部ID,人の外部ID,開始日,終了日
                 E1,P1,1990-04-01,2000-04-01
                 """)));
@@ -687,9 +687,10 @@ class CsvImportServiceTest {
         var person = personStore.find(stored(ExternalId.Kind.PERSON, "import", "P1")).orElseThrow();
         assertEquals(new Localized<>("ja", Map.of("ja", new PersonName("山田 花子", "やまだ"),
                 "en", new PersonName("Hanako Yamada", null))), person.names());
-        assertEquals(person.id(), employmentStore.find(stored(ExternalId.Kind.EMPLOYMENT, "import", "E1")).orElseThrow().personId());
-        assertEquals(new Counts(0, 0, 1), load("employments", "2026-04-01", "外部ID,終了日\nE1,2000-04-01\n")
-                .report().counts().get("employments"));
+        assertEquals(person.id(), periodOfServiceStore.find(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1"))
+                .orElseThrow().personId());
+        assertEquals(new Counts(0, 0, 1), load("periodsOfService", "2026-04-01", "外部ID,終了日\nE1,2000-04-01\n")
+                .report().counts().get("periodsOfService"));
 
         // A column of a language sets the names of that language. #CLEAR in its name removes the language.
         assertEquals(List.of(), errors(load("people", "2026-04-01",
@@ -751,7 +752,7 @@ class CsvImportServiceTest {
         assertEquals(new Counts(1, 0, 0), result.report().counts().get("orgUnits"));
 
         CsvImportService.Result flags = load("assignments", "2026-04-01",
-                "外部ID,雇用の外部ID,組織の外部ID,主務,配分割合\nA1,E1,H,たぶん,\nA2,E1,H,,half\n");
+                "外部ID,在籍期間の外部ID,組織の外部ID,主務,配分割合\nA1,E1,H,たぶん,\nA2,E1,H,,half\n");
         assertEquals(List.of("line 2 row 0 csv.bad_boolean", "line 3 row 1 csv.bad_number"), errors(flags));
     }
 
@@ -771,10 +772,10 @@ class CsvImportServiceTest {
                     + "\"\n");
             assertEquals(List.of("line 2 row 0 csv.bad_number"), errors(beds), cell);
             assertEquals(Map.of("field", "attributes.beds", "value", cell), beds.errors().getFirst().error().params());
-            CsvImportService.Result work = load("employments", "2026-05-01", "外部ID,勤務割合\nE1,\"" + cell + "\"\n");
+            CsvImportService.Result work = load("periodsOfService", "2026-05-01", "外部ID,勤務割合\nE1,\"" + cell + "\"\n");
             assertEquals(Map.of("field", "workPercent", "value", cell), work.errors().getFirst().error().params());
             CsvImportService.Result share = load("assignments", "2026-05-01",
-                    "外部ID,雇用の外部ID,組織の外部ID,配分割合\nA1,E1,H,\"" + cell + "\"\n");
+                    "外部ID,在籍期間の外部ID,組織の外部ID,配分割合\nA1,E1,H,\"" + cell + "\"\n");
             assertEquals(Map.of("field", "allocationPercent", "value", cell),
                     share.errors().getFirst().error().params());
         }
@@ -938,31 +939,31 @@ class CsvImportServiceTest {
         assertEquals(List.of("line 2 row 0 invalid.required"),
                 errors(load("orgUnits", "2026-04-01", "externalId,name\n,Ward\n")));
         assertEquals(List.of("line 2 row 0 invalid.required"),
-                errors(load("employments", "2026-04-01", "externalId,username\n,nurse\n")));
+                errors(load("periodsOfService", "2026-04-01", "externalId,username\n,nurse\n")));
         assertEquals(List.of("line 2 row 0 invalid.required"),
-                errors(load("assignments", "2026-04-01", "externalId,employmentExternalId\n,E1\n")));
+                errors(load("assignments", "2026-04-01", "externalId,periodOfServiceExternalId\n,E1\n")));
     }
 
     @Test
     void aRowCanNameItsSourceAndAUserById() {
         load("orgUnits", "2026-04-01", "source,externalId,primaryLanguage,name\nhr-2,W,en,Ward\n");
-        CsvImportService.Result people = load("employments", "2026-04-01", """
+        CsvImportService.Result people = load("periodsOfService", "2026-04-01", """
                 source,externalId,userId
                 hr-2,E1,user-nurse
                 """);
         CsvImportService.Result placed = load("assignments", "2026-04-01", """
-                source,externalId,employmentExternalId,orgUnitExternalId
+                source,externalId,periodOfServiceExternalId,orgUnitExternalId
                 hr-2,A1,E1,W
                 """);
 
         assertEquals(List.of(), errors(people));
         assertEquals(List.of(), errors(placed));
         // The same rows again find what is stored under that source.
-        assertEquals(new Counts(0, 0, 1), load("employments", "2026-04-01", "source,externalId\nhr-2,E1\n")
-                .report().counts().get("employments"));
+        assertEquals(new Counts(0, 0, 1), load("periodsOfService", "2026-04-01", "source,externalId\nhr-2,E1\n")
+                .report().counts().get("periodsOfService"));
         assertEquals(new Counts(0, 0, 1), load("assignments", "2026-04-01", "source,externalId\nhr-2,A1\n")
                 .report().counts().get("assignments"));
-        assertTrue(externalIdStore.idOf(ExternalId.Kind.EMPLOYMENT, "import", "E1").isEmpty());
+        assertTrue(externalIdStore.idOf(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1").isEmpty());
     }
 
     @Test
@@ -995,8 +996,8 @@ class CsvImportServiceTest {
     void aBlankCellLeavesTheKeyOutAndClearGivesNull() {
         item(RefKind.ASSIGNMENT_KIND, "concurrent");
         load("orgUnits", "2026-04-01", "外部ID,主言語,名称,タイムゾーン,日の始まり\nW,ja,1病棟,Asia/Tokyo,05:00\n");
-        load("employments", "2026-04-01", "外部ID,ユーザー名\nE1,nurse\n");
-        load("assignments", "2026-04-01", "外部ID,雇用の外部ID,組織の外部ID,所属区分\nA1,E1,W,concurrent\n");
+        load("periodsOfService", "2026-04-01", "外部ID,ユーザー名\nE1,nurse\n");
+        load("assignments", "2026-04-01", "外部ID,在籍期間の外部ID,組織の外部ID,所属区分\nA1,E1,W,concurrent\n");
         String assignment = stored(ExternalId.Kind.ASSIGNMENT, "import", "A1");
 
         CsvImportService.Result kept = load("assignments", "2026-05-01", "externalId,assignmentKind\nA1,\n");

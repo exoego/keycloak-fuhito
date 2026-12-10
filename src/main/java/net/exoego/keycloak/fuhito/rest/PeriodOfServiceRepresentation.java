@@ -5,23 +5,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import net.exoego.keycloak.fuhito.service.EmploymentView;
+import net.exoego.keycloak.fuhito.service.PeriodOfServiceView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
-import net.exoego.keycloak.fuhito.service.NewEmployment;
+import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
-        name = "Employment",
-        description = "A request to start an employment gives the first terms in the fields of the employment "
+        name = "PeriodOfService",
+        description = "A request to start a period of service gives the first terms in the fields of the period of "
+        + "service "
                 + "itself. It names the person by `personId`, by `userId`, or by both of the same person. A "
                 + "response gives the terms of every period in `terms`.",
         requiredProperties = {"validFrom"})
-public record EmploymentRepresentation(
+public record PeriodOfServiceRepresentation(
         @Schema(readOnly = true)
         String id,
         @Schema(
-                description = "The version of the employment. A new employment has 1. Each write counts it up by one, "
-                        + "also a change of the terms or of an ID of another system.",
+                description = "The version of the period of service. A new period of service has 1. Each write counts "
+                        + "it up by one, " + "also a change of the terms or of an ID of another system.",
                 readOnly = true)
         Long version,
         @Schema(
@@ -36,74 +37,65 @@ public record EmploymentRepresentation(
         String userId,
         @Schema(
                 description = "The ID of the org unit that employs the person. It is a legal entity on the first "
-                        + "date of the employment, and it never changes. A request can leave it out when the "
+                        + "date of the period of service, and it never changes. A request can leave it out when the "
                         + "realm has exactly one legal entity on that date. It is missing for an external "
                         + "employer.")
         String employerId,
         @Schema(
                 description = "The code of the employer outside the realm, such as a staffing agency or a "
                         + "contractor. It is a reference item of the kind `EXTERNAL_EMPLOYER`, and it never "
-                        + "changes. A request gives this or `employerId`, not both. A new employment needs an active "
-                        + "item.")
+                        + "changes. A request gives this or `employerId`, not both. A new period of service needs an "
+                        + "active " + "item.")
         String externalEmployer,
-        @Schema(description = "The first date of the employment.", format = "date")
+        @Schema(description = "The first date of the period of service.", format = "date")
         String validFrom,
-        @Schema(description = "The first date after the employment. It is missing for no end.", format = "date")
+        @Schema(description = "The first date after the period of service. It is missing for no end.", format = "date")
         String validTo,
         @Schema(
-                description = "The number that the employer gives to the person.",
-                maxLength = 64,
+                description = "The number that the employer gives to the person.", maxLength = 64,
                 pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
         String staffNumber,
-        @Schema(description = "The code of the end reason. Only an employment with an end has one.", readOnly = true)
-        String endReason,
+        @Schema(description = "The code of the end reason. Only a period of service with an end has one.",
+        readOnly = true) String endReason,
         @Schema(
-                description = "The ID of the employment in the system that `source` names. A write stores it as the "
+                description = "The ID of the period of service in the system that `source` names. A write stores it "
+                        + "as the "
                         + "ID of that system, in place of the one that the system had. A read gives every ID in "
                         + "`externalIds`.",
-                maxLength = 255,
-                writeOnly = true)
+                maxLength = 255, writeOnly = true)
         String externalId,
         @Schema(
-                description = "The name of the system that made the employment. A create sets it, and it never "
+                description = "The name of the system that made the period of service. A create sets it, and it never "
                         + "changes. With `externalId`, it names the system of that ID.",
-                maxLength = 64,
-                pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+                maxLength = 64, pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
         String source,
         @Schema(
-                description = "Every ID that a system has for the employment. The one of `source` comes first, then "
-                        + "the others by system.",
+                description = "Every ID that a system has for the period of service. The one of `source` comes first, "
+                        + "then " + "the others by system.",
                 readOnly = true)
         List<ExternalIdPairRepresentation> externalIds,
         @Schema(
-                description = "The ID of the employment that this one continues after a transfer to another "
+                description = "The ID of the period of service that this one continues after a transfer to another "
                         + "employer.",
                 readOnly = true)
-        String continuesEmploymentId,
+        String continuesPeriodOfServiceId,
         @Schema(description = "The code of the first employment type.", writeOnly = true)
         String employmentType,
         @Schema(description = "The code of the first grade.", writeOnly = true)
         String grade,
         @Schema(
-                description = "The first status.",
-                ref = "EmploymentStatus",
-                defaultValue = "ACTIVE",
-                writeOnly = true)
+                description = "The first status.", ref = "EmploymentStatus", defaultValue = "ACTIVE", writeOnly = true)
         String status,
         @Schema(description = "The code of the first leave reason.", writeOnly = true)
         String leaveReason,
         @Schema(
-                description = "The first share of full-time work in percent.",
-                minimum = "0",
-                exclusiveMinimum = true,
-                maximum = "100",
-                writeOnly = true)
+                description = "The first share of full-time work in percent.", minimum = "0", exclusiveMinimum = true,
+                maximum = "100", writeOnly = true)
         BigDecimal workPercent,
         @Schema(
                 description = "The last day of the first fixed-term contract. Leave it out for an indefinite "
                         + "contract.",
-                format = "date",
-                writeOnly = true)
+                format = "date", writeOnly = true)
         String contractEndDate,
         @Schema(description = "The first free values.", writeOnly = true)
         Map<String, Object> attributes,
@@ -111,11 +103,10 @@ public record EmploymentRepresentation(
         List<Terms> terms) {
 
     @Schema(
-            name = "EmploymentTerms",
-            description = "The conditions of an employment for a period.",
+            name = "EmploymentTerms", description = "The conditions of a period of service for a period.",
             requiredProperties = {"version", "validFrom"})
     public record Terms(
-            @Schema(description = "The version of the employment that the caller read.", writeOnly = true)
+            @Schema(description = "The version of the period of service that the caller read.", writeOnly = true)
             Long version,
             @Schema(description = "The first date of these conditions.", format = "date")
             String validFrom,
@@ -123,8 +114,7 @@ public record EmploymentRepresentation(
                     description = "The first date after these conditions. It is missing for no end. A change of the "
                             + "terms with another value than the end of the terms on its `validFrom` fails with 400 "
                             + "and `invalid.value_fixed`.",
-                    format = "date",
-                    readOnly = true)
+                    format = "date", readOnly = true)
             String validTo,
             @Schema(description = "The code of the employment type.")
             String employmentType,
@@ -135,15 +125,13 @@ public record EmploymentRepresentation(
             @Schema(description = "The code of the leave reason. Only the status `ON_LEAVE` may have one.")
             String leaveReason,
             @Schema(
-                    description = "The share of full-time work in percent.",
-                    minimum = "0",
-                    exclusiveMinimum = true,
+                    description = "The share of full-time work in percent.", minimum = "0", exclusiveMinimum = true,
                     maximum = "100")
             BigDecimal workPercent,
             @Schema(
                     description = "The last day of the fixed-term contract in force. It is missing for an "
                             + "indefinite contract. A renewal is new terms with a later date. It does not end the "
-                            + "employment.",
+                            + "period of service.",
                     format = "date")
             String contractEndDate,
             @Schema(description = "Free values that the realm defines.")
@@ -154,21 +142,19 @@ public record EmploymentRepresentation(
     }
 
     /**
-     * Builds the representation of an employment.
+     * Builds the representation of a period of service.
      *
-     * @param view the employment with its terms
-     * @param ids the IDs that systems have for the employment
+     * @param view the period of service with its terms
+     * @param ids the IDs that systems have for the period of service
      * @return the representation
      */
-    public static EmploymentRepresentation of(EmploymentView view, ExternalIdLists ids) {
-        var e = view.employment();
-        return new EmploymentRepresentation(e.id(), e.version(), e.personId(), e.userId(),
+    public static PeriodOfServiceRepresentation of(PeriodOfServiceView view, ExternalIdLists ids) {
+        var e = view.periodOfService();
+        return new PeriodOfServiceRepresentation(e.id(), e.version(), e.personId(), e.userId(),
                 e.employer().legalEntityId(), view.externalEmployer(), e.period().from().toString(),
-                text(e.period().to()),
-                e.staffNumber(), view.endReason(), null, e.source(),
-                ExternalIdPairRepresentation.of(ids.of(e.id(), e.source())), e.continuesEmploymentId(), null, null,
-                null, null, null, null, null,
-                view.terms().stream()
+                text(e.period().to()), e.staffNumber(), view.endReason(), null, e.source(),
+                ExternalIdPairRepresentation.of(ids.of(e.id(), e.source())), e.continuesPeriodOfServiceId(), null, null,
+                null, null, null, null, null, view.terms().stream()
                         .map(t -> new Terms(null, t.terms().period().from().toString(), text(t.terms().period().to()),
                                 t.employmentType(), t.grade(), t.terms().status().name(), t.leaveReason(),
                                 Numbers.plain(t.terms().workPercent()), text(t.terms().contractEndDate()),
@@ -176,8 +162,9 @@ public record EmploymentRepresentation(
                         .toList());
     }
 
-    NewEmployment toNewEmployment(String person) {
-        return new NewEmployment(person, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason,
+    NewPeriodOfService toNewPeriodOfService(String person) {
+        return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason,
                 workPercent, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
     }
 

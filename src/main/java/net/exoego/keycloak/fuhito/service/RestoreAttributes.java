@@ -54,8 +54,8 @@ final class RestoreAttributes {
         }
         all(document.people()).forEach(p -> row(rules, AttributeDefinition.Target.PERSON, "people", p.id(),
                 p.attributes()));
-        for (RealmExport.EmploymentRow employment : all(document.employments())) {
-            all(employment.terms()).forEach(t -> row(rules, AttributeDefinition.Target.EMPLOYMENT_TERMS,
+        for (RealmExport.PeriodOfServiceRow periodOfService : all(document.periodsOfService())) {
+            all(periodOfService.terms()).forEach(t -> row(rules, AttributeDefinition.Target.EMPLOYMENT_TERMS,
                     "employment-terms", t.id(), t.attributes()));
         }
         for (RealmExport.AssignmentRows assignment : all(document.assignments())) {

@@ -13,8 +13,8 @@ public enum DerivedValue {
     KEYCLOAK_ORGANIZATION_ID(ResourceType.FUHITO_ORG_UNIT, "org-units", "keycloakOrganizationId",
             "The organizations of Keycloak", "The removal of the organization in Keycloak"),
 
-    /** The Keycloak user of the person of an employment. */
-    EMPLOYMENT_USER_ID(ResourceType.FUHITO_EMPLOYMENT, "employments", "userId",
+    /** The Keycloak user of the person of a period of service. */
+    PERIOD_OF_SERVICE_USER_ID(ResourceType.FUHITO_PERIOD_OF_SERVICE, "periods-of-service", "userId",
             "The user that the person is linked to", "A link or an unlink of the user of the person"),
 
     /** The Keycloak user of the person of an assignment. */

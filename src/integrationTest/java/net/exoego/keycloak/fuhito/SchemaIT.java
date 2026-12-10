@@ -84,9 +84,9 @@ class SchemaIT {
         KeycloakEnvironment.sql(insert + "('ex-v4', 'ex-realm', 'ex-u2', '2026-04-01', null, '{}')");
     }
 
-    // Nothing is committed, so the plan checks find no more employments.
+    // Nothing is committed, so the plan checks find no more periods of service.
     @Test
-    void theDatabaseRejectsAnEmploymentWithTwoEmployersOrNone() throws Exception {
+    void theDatabaseRejectsAPeriodOfServiceWithTwoEmployersOrNone() throws Exception {
         try (Connection connection = KeycloakEnvironment.connection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
@@ -96,11 +96,12 @@ class SchemaIT {
                     insert into fuhito_ref_item (id, realm_id, kind, code, attributes)
                     values ('ex-r8', 'ex-realm-8', 'EXTERNAL_EMPLOYER', 'staffing', '{}')""");
             String insert = """
-                    insert into fuhito_employment (id, realm_id, valid_from, person_id, employer_id, external_employer_id)
+                    insert into fuhito_period_of_service (id, realm_id, valid_from, person_id, employer_id,
+                    external_employer_id)
                     values ('%s', 'ex-realm-8', '2026-04-01', 'ex-p8', %s)""";
-            for (String[] bad : new String[][] {{"'ex-u8', 'ex-r8'", "ck_fuhito_employment_employer"},
-                    {"null, null", "ck_fuhito_employment_employer"},
-                    {"null, 'ex-u8'", "fk_fuhito_employment_external_employer"}}) {
+            for (String[] bad : new String[][] {{"'ex-u8', 'ex-r8'", "ck_fuhito_period_of_service_employer"},
+                    {"null, null", "ck_fuhito_period_of_service_employer"},
+                    {"null, 'ex-u8'", "fk_fuhito_period_of_service_external_employer"}}) {
                 var savepoint = connection.setSavepoint();
                 assertTrue(assertThrows(java.sql.SQLException.class,
                         () -> statement.execute(insert.formatted("ex-e8", bad[0]))).getMessage().contains(bad[1]),
@@ -168,9 +169,9 @@ class SchemaIT {
             realmsWithOldStatistics(statement);
 
             assertTrue(plan(statement, """
-                    explain select * from fuhito_employment where realm_id = 'ex-new-realm'
+                    explain select * from fuhito_period_of_service where realm_id = 'ex-new-realm'
                     and staff_number = 'S7' order by valid_from""")
-                    .contains("idx_fuhito_employment_staff_number"));
+                    .contains("idx_fuhito_period_of_service_staff_number"));
             connection.rollback();
         }
     }
@@ -184,20 +185,20 @@ class SchemaIT {
             realmsWithOldStatistics(statement);
 
             assertTrue(plan(statement, """
-                    explain select * from fuhito_employment where id = any('{ex-new-employment-7}')""")
+                    explain select * from fuhito_period_of_service where id = any('{ex-new-employment-7}')""")
                     .contains("Index Cond: ((id)::text = ANY"));
             assertTrue(plan(statement, """
-                    explain select * from fuhito_employment_terms where employment_id = 'ex-new-employment-7'
+                    explain select * from fuhito_employment_terms where period_of_service_id = 'ex-new-employment-7'
                     order by valid_from""")
-                    .contains("Index Cond: ((employment_id)::text = 'ex-new-employment-7'::text)"));
+                    .contains("Index Cond: ((period_of_service_id)::text = 'ex-new-employment-7'::text)"));
             assertTrue(plan(statement, """
                     explain select * from fuhito_assignment where assignment_id = any('{ex-new-assignment-7}')
                     order by assignment_id, valid_from""")
                     .contains("Index Cond: ((assignment_id)::text = ANY"));
             assertTrue(plan(statement, """
-                    explain select * from fuhito_assignment where employment_id = any('{ex-new-employment-7}')
-                    order by employment_id, valid_from, id""")
-                    .contains("Index Cond: ((employment_id)::text = ANY"));
+                    explain select * from fuhito_assignment where period_of_service_id = any('{ex-new-employment-7}')
+                    order by period_of_service_id, valid_from, id""")
+                    .contains("Index Cond: ((period_of_service_id)::text = ANY"));
             assertTrue(plan(statement, """
                     explain select id, version from fuhito_assignment_version
                     where id = any('{ex-new-assignment-7,ex-new-assignment-8}')""")
@@ -215,10 +216,10 @@ class SchemaIT {
             realmsWithOldStatistics(statement);
 
             assertPlanHas(statement, """
-                    explain select * from fuhito_employment where person_id = 'ex-new-person-7'
+                    explain select * from fuhito_period_of_service where person_id = 'ex-new-person-7'
                     order by valid_from, id""", "Index Cond: ((person_id)::text = 'ex-new-person-7'::text)");
             assertPlanHas(statement, """
-                    explain select * from fuhito_employment e join fuhito_person p on p.id = e.person_id
+                    explain select * from fuhito_period_of_service e join fuhito_person p on p.id = e.person_id
                     where e.employer_id = 'ex-new-unit-2' order by e.valid_from, e.id""",
                     "Index Cond: ((employer_id)::text = 'ex-new-unit-2'::text)");
             assertPlanHas(statement, """
@@ -231,30 +232,32 @@ class SchemaIT {
                     group by realm_id""", "Index Cond: ((org_unit_id)::text = 'ex-new-unit-7'::text)");
             assertPlanHas(statement, """
                     explain select a.realm_id, a.org_unit_id, p.user_id from fuhito_assignment a
-                    join fuhito_employment e on e.id = a.employment_id join fuhito_person p on p.id = e.person_id
+                    join fuhito_period_of_service e on e.id = a.period_of_service_id join fuhito_person p on p.id =
+                    e.person_id
                     where a.org_unit_id = any('{ex-new-unit-7,ex-new-unit-8}') and a.valid_from <= '2026-04-01'
                     and (a.valid_to is null or a.valid_to > '2026-04-01') and p.user_id is not null""",
-                    "Index Cond: (((org_unit_id)::text = ANY", "Index Cond: ((id)::text = (a.employment_id)::text)",
+                    "Index Cond: (((org_unit_id)::text = ANY",
+                    "Index Cond: ((id)::text = (a.period_of_service_id)::text)",
                     "Index Cond: ((id)::text = (e.person_id)::text)");
             connection.rollback();
         }
     }
 
-    // The reads of the employments of users check the realm on the person, whose key has the user too.
+    // The reads of the periods of service of users check the realm on the person, whose key has the user too.
     @Test
-    void aReadOfTheEmploymentsOfAUserStartsFromThePersonAlsoWhileTheStatisticsAreOld() throws Exception {
+    void aReadOfThePeriodsOfServiceOfAUserStartsFromThePersonAlsoWhileTheStatisticsAreOld() throws Exception {
         try (Connection connection = KeycloakEnvironment.connection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
 
             assertPlanHas(statement, """
-                    explain select e.* from fuhito_employment e join fuhito_person p on p.id = e.person_id
+                    explain select e.* from fuhito_period_of_service e join fuhito_person p on p.id = e.person_id
                     where p.realm_id = 'ex-new-realm' and p.user_id = 'ex-new-user-7' order by e.valid_from, e.id""",
                     "((realm_id)::text = 'ex-new-realm'::text) AND ((user_id)::text = 'ex-new-user-7'::text)",
                     "Index Cond: ((person_id)::text = (p.id)::text)");
             assertPlanHas(statement, """
-                    explain select * from fuhito_employment e join fuhito_person p on p.id = e.person_id
+                    explain select * from fuhito_period_of_service e join fuhito_person p on p.id = e.person_id
                     where p.realm_id = 'ex-new-realm' and p.user_id = any('{ex-new-user-7,ex-new-user-8}')
                     order by e.valid_from, e.id""",
                     "((realm_id)::text = 'ex-new-realm'::text) AND ((user_id)::text = ANY",
@@ -275,11 +278,11 @@ class SchemaIT {
             String employer = "Index Cond: ((employer_id)::text = 'ex-new-unit-2'::text)";
             String unit = "Index Cond: (((org_unit_id)::text = 'ex-new-unit-7'::text) AND (valid_from <= ";
             assertPlanHas(statement, """
-                    explain select e.id from fuhito_employment e where e.employer_id = 'ex-new-unit-2'
+                    explain select e.id from fuhito_period_of_service e where e.employer_id = 'ex-new-unit-2'
                     and %s order by e.id fetch first 100 rows only""".formatted(realmOfUnit("e", "ex-new-unit-2")),
                     employer, "Index Cond: ((id)::text = 'ex-new-unit-2'::text)");
             assertPlanHas(statement, """
-                    explain select count(e.id) from fuhito_employment e where e.employer_id = 'ex-new-unit-2'
+                    explain select count(e.id) from fuhito_period_of_service e where e.employer_id = 'ex-new-unit-2'
                     and %s and e.valid_from <= '2026-04-01' and (e.valid_to is null or e.valid_to > '2026-04-01')"""
                     .formatted(realmOfUnit("e", "ex-new-unit-2")), employer);
             String members = """
@@ -293,38 +296,42 @@ class SchemaIT {
             assertPlanHas(statement, "explain select count(a.id) " + members, unit);
             assertPlanHas(statement, "explain select * " + members + """
                      and exists (select 1 from fuhito_employment_terms t where t.realm_id = a.realm_id
-                    and t.employment_id = a.employment_id and t.status = 'ACTIVE' and t.valid_from <= '2026-04-01'
+                    and t.period_of_service_id = a.period_of_service_id and t.status = 'ACTIVE'
+                    and t.valid_from <= '2026-04-01'
                     and (t.valid_to is null or t.valid_to > '2026-04-01'))
                     order by a.display_order, a.valid_from, a.assignment_id fetch first 100 rows only""",
-                    unit, "Index Cond: (((employment_id)::text = (a.employment_id)::text) AND (valid_from <= ");
+                    unit, "Index Cond: (((period_of_service_id)::text = (a.period_of_service_id)::text) AND "
+                    + "(valid_from <= ");
             connection.rollback();
         }
     }
 
     @Test
-    void aLookupOfTheTermsOfAnEmploymentUsesTheirUniqueKeyAlsoWhileTheStatisticsAreOld() throws Exception {
+    void aLookupOfTheTermsOfAPeriodOfServiceUsesTheirUniqueKeyAlsoWhileTheStatisticsAreOld() throws Exception {
         try (Connection connection = KeycloakEnvironment.connection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
             String terms = "from fuhito_employment_terms t where t.valid_from <= '2026-04-01'"
                     + " and (t.valid_to is null or t.valid_to > '2026-04-01') and ";
-            String byContractEnd = "from fuhito_employment e where e.realm_id = 'ex-new-realm' and exists (select t.id "
-                    + terms + "t.employment_id = e.id and t.contract_end_date >= '2026-01-01')";
-            String ofEmployments = "t.employment_id = any('{ex-new-employment-7,ex-new-employment-8}')";
+            String byContractEnd = "from fuhito_period_of_service e where e.realm_id = 'ex-new-realm' and exists "
+                    + "(select t.id "
+                    + terms + "t.period_of_service_id = e.id and t.contract_end_date >= '2026-01-01')";
+            String ofPeriodsOfService = "t.period_of_service_id = any('{ex-new-employment-7,ex-new-employment-8}')";
             for (String explain : List.of("""
                     explain select count(a.id) from fuhito_assignment a where a.org_unit_id = 'ex-new-unit-7' and %s
                     and a.valid_from <= '2026-04-01' and (a.valid_to is null or a.valid_to > '2026-04-01')
-                    and exists (select 1 %s t.realm_id = a.realm_id and t.employment_id = a.employment_id
+                    and exists (select 1 %s t.realm_id = a.realm_id and t.period_of_service_id = a.period_of_service_id
                     and t.status = 'ACTIVE')""".formatted(realmOfUnit("a", "ex-new-unit-7"), terms),
                     "explain select * " + byContractEnd + " order by e.id fetch first 100 rows only",
-                    "explain select count(e.id) " + byContractEnd, "explain select * " + terms + ofEmployments,
-                    "explain select * from fuhito_employment_terms t where " + ofEmployments
-                            + " order by t.employment_id, t.valid_from")) {
+                    "explain select count(e.id) " + byContractEnd, "explain select * " + terms + ofPeriodsOfService,
+                    "explain select * from fuhito_employment_terms t where " + ofPeriodsOfService
+                            + " order by t.period_of_service_id, t.valid_from")) {
                 assertPlanHas(statement, explain, "uk_fuhito_employment_terms_from");
             }
             assertTrue(assertThrows(java.sql.SQLException.class, () -> statement.execute("""
-                    insert into fuhito_employment_terms (id, realm_id, employment_id, valid_from, status, attributes)
+                    insert into fuhito_employment_terms (id, realm_id, period_of_service_id, valid_from, status,
+                    attributes)
                     values ('ex-new-terms-0', 'ex-new-realm', 'ex-new-employment-7', '2026-05-01', 'ACTIVE', '{}')"""))
                     .getMessage().contains("ex_fuhito_employment_terms_period"));
             connection.rollback();

@@ -37,7 +37,7 @@ public interface MaskedPeople {
     boolean has(String personId);
 
     /**
-     * Finds the masked person that a record belongs to. An employment, an assignment, a qualification, and a role
+     * Finds the masked person that a record belongs to. A period of service, an assignment, a qualification, and a role
      * over an org unit belong to one person. A reporting line belongs to the person who reports and to the manager.
      *
      * @param kind the kind of the record

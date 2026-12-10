@@ -38,9 +38,9 @@ public final class Cursor {
     public static final Format MEMBERS = new Format("members.v1", 4);
 
     /**
-     * The employments, ordered by ID. The value is the ID of the employment.
+     * The periods of service, ordered by ID. The value is the ID of the period of service.
      */
-    public static final Format EMPLOYMENTS = new Format("employments.v1", 1);
+    public static final Format PERIODS_OF_SERVICE = new Format("periods-of-service.v1", 1);
 
     /**
      * The assignments of a date across the realm, ordered by the ID of the assignment. The value is that ID.

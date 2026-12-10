@@ -51,24 +51,25 @@ class UnusedFieldsIT {
         String ward = unit(api, "病棟", null);
         JsonNode nurse = Api.json(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2026-04-01\", \"grade\": \"g1\"}"));
-        String employment = nurse.get("employment").get("id").asText();
+        String periodOfService = nurse.get("periodOfService").get("id").asText();
         String own = nurse.get("assignment").get("id").asText();
         String ofOther = Api.json(api.post("/staff", "{\"userId\": \"" + realm.user("other") + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2026-04-01\"}")).get("assignment").get("id").asText();
-        String path = "/employments/" + employment + "/promotion";
+        String path = "/periods-of-service/" + periodOfService + "/promotion";
         ObjectNode before = RealmExportIT.export(api);
 
         List<String> expected = new ArrayList<>();
         List<String> got = new ArrayList<>();
         for (String assignmentId : List.of(own, ofOther, "nope")) {
             for (String grade : List.of(", \"grade\": \"g2\"", "")) {
-                expected.add(assignmentId + grade + " 400 employment.promotion_assignment_unused " + assignmentId);
+                expected.add(assignmentId + grade + " 400 period_of_service.promotion_assignment_unused "
+                        + assignmentId);
                 got.add(assignmentId + grade + " " + outcome(api.postWithVersion(path, "{\"validFrom\": "
                         + "\"2026-10-01\", \"assignmentId\": \"" + assignmentId + "\"" + grade + "}"), "assignmentId"));
             }
-            // With a job title, the assignment must be one of the employment on the date.
+            // With a job title, the assignment must be one of the period of service on the date.
             if (!assignmentId.equals(own)) {
-                expected.add(assignmentId + " chief 400 employment.assignment_not_on " + assignmentId);
+                expected.add(assignmentId + " chief 400 period_of_service.assignment_not_on " + assignmentId);
                 got.add(assignmentId + " chief " + outcome(api.postWithVersion(path, "{\"validFrom\": \"2026-10-01\", "
                         + "\"grade\": \"g2\", \"jobTitle\": \"chief\", \"assignmentId\": \"" + assignmentId + "\"}"),
                         "assignmentId"));
@@ -85,13 +86,13 @@ class UnusedFieldsIT {
         HttpResponse<String> promoted = api.postWithVersion(path, "{\"validFrom\": \"2026-10-01\", \"grade\": \"g2\", "
                 + "\"jobTitle\": \"chief\", \"assignmentId\": \"" + own + "\"}");
         assertEquals(200, promoted.statusCode(), promoted.body());
-        assertEquals("g2", Api.json(promoted).get("employment").get("terms").get(1).get("grade").asText());
+        assertEquals("g2", Api.json(promoted).get("periodOfService").get("terms").get(1).get("grade").asText());
         assertEquals(own, Api.json(promoted).get("assignment").get("id").asText());
         assertEquals("chief", Api.json(promoted).get("assignment").get("periods").get(1).get("jobTitle").asText());
         HttpResponse<String> onlyGrade = api.postWithVersion(path,
                 "{\"validFrom\": \"2027-04-01\", \"grade\": \"g1\"}");
         assertEquals(200, onlyGrade.statusCode(), onlyGrade.body());
-        assertEquals(3, Api.json(onlyGrade).get("employment").get("terms").size());
+        assertEquals(3, Api.json(onlyGrade).get("periodOfService").get("terms").size());
         assertFalse(Api.json(onlyGrade).has("assignment"));
     }
 
@@ -102,9 +103,9 @@ class UnusedFieldsIT {
         String ward = unit(api, "病棟", null);
         String clinic = unit(api, "外来", null);
         String office = unit(api, "事務室", null);
-        String employment = created(api.post("/employments", "{\"userId\": \"" + realm.user("nurse")
+        String periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("nurse")
                 + "\", \"validFrom\": \"2026-04-01\"}"));
-        String start = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"";
+        String start = "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"";
         String main = created(api.post("/assignments", start + ward + "\", \"validFrom\": \"2026-04-01\", "
                 + "\"primary\": true}"));
         String side = created(api.post("/assignments", start + clinic + "\", \"validFrom\": \"2026-04-01\"}"));

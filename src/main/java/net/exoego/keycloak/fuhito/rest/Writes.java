@@ -169,8 +169,8 @@ final class Writes {
         return switch (write) {
             case Write.OfPerson person when kind == ExternalId.Kind.PERSON -> person.state().person().id();
             case Write.OfOrgUnit unit when kind == ExternalId.Kind.ORG_UNIT -> unit.state().unit().id();
-            case Write.OfEmployment employment when kind == ExternalId.Kind.EMPLOYMENT ->
-                    employment.state().employment().id();
+            case Write.OfPeriodOfService periodOfService when kind == ExternalId.Kind.PERIOD_OF_SERVICE ->
+                    periodOfService.state().periodOfService().id();
             case Write.OfAssignment assignment when kind == ExternalId.Kind.ASSIGNMENT ->
                     assignment.state().assignmentId();
             case Write.OfQualification qualification when kind == ExternalId.Kind.QUALIFICATION ->
@@ -209,8 +209,8 @@ final class Writes {
                     time.timeZone(), time.dayStart());
             case Write.OfOrganizationLink link -> new OrganizationLinkRepresentation(link.orgUnitId(),
                     link.version(), link.organizationId());
-            case Write.OfEmployment employment -> EmploymentRepresentation.of(employment.state(),
-                    ids.apply(ExternalId.Kind.EMPLOYMENT));
+            case Write.OfPeriodOfService periodOfService -> PeriodOfServiceRepresentation.of(periodOfService.state(),
+                    ids.apply(ExternalId.Kind.PERIOD_OF_SERVICE));
             case Write.OfAssignment assignment -> AssignmentRepresentation.of(assignment.state(),
                     ids.apply(ExternalId.Kind.ASSIGNMENT));
             case Write.OfReportingLine line -> ReportingLineRepresentation.of(line.state(),

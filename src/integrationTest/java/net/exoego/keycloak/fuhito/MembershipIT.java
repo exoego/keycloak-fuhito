@@ -50,14 +50,19 @@ class MembershipIT {
         clerk = realm.user("clerk");
         idle = realm.user("idle");
 
-        String physicianEmployment = staff(physician, xHospital, ", \"staffNumber\": \"D-1\", \"occupation\": \"physician\", \"jobTitle\": \"director\", \"head\": true");
-        post("/assignments", "{\"employmentId\": \"" + physicianEmployment + "\", \"orgUnitId\": \"" + yHospital
+        String physicianPeriodOfService = staff(physician, xHospital,
+                ", \"staffNumber\": \"D-1\", \"occupation\": \"physician\", \"jobTitle\": \"director\","
+                        + " \"head\": true");
+        post("/assignments", "{\"periodOfServiceId\": \"" + physicianPeriodOfService + "\", \"orgUnitId\": \""
+                + yHospital
                 + "\", \"validFrom\": \"2026-04-01\", \"occupation\": \"physician\", \"allocationPercent\": 20}");
-        String nurseEmployment = staff(nurse, ward, ", \"occupation\": \"nurse\", \"employmentType\": \"part-time\", \"workPercent\": 50");
-        assertEquals(200, api.putWithVersion("/employments/" + nurseEmployment + "/terms",
+        String nursePeriodOfService = staff(nurse, ward,
+                ", \"occupation\": \"nurse\", \"employmentType\": \"part-time\", \"workPercent\": 50");
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + nursePeriodOfService + "/terms",
                 "{\"validFrom\": \"2026-10-01\", \"employmentType\": \"part-time\", \"status\": \"ON_LEAVE\"}").statusCode());
-        String clerkEmployment = staff(clerk, nursing, "");
-        assertEquals(200, api.putWithVersion("/employments/" + clerkEmployment + "/end", "{\"validTo\": \"2027-04-01\"}").statusCode());
+        String clerkPeriodOfService = staff(clerk, nursing, "");
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + clerkPeriodOfService + "/end",
+                "{\"validTo\": \"2027-04-01\"}").statusCode());
         post("/staff", "{\"userId\": \"" + clerk + "\", \"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2028-04-01\"}");
     }
 
@@ -74,7 +79,7 @@ class MembershipIT {
 
     private static String staff(String userId, String orgUnitId, String more) throws Exception {
         return post("/staff", "{\"userId\": \"" + userId + "\", \"orgUnitId\": \"" + orgUnitId
-                + "\", \"validFrom\": \"2026-04-01\"" + more + "}").get("employment").get("id").asText();
+                + "\", \"validFrom\": \"2026-04-01\"" + more + "}").get("periodOfService").get("id").asText();
     }
 
     private static List<String> users(HttpResponse<String> response) throws Exception {
@@ -165,12 +170,12 @@ class MembershipIT {
         assertEquals(200, response.statusCode(), response.body());
         JsonNode history = Api.json(response);
         assertEquals(clerk, history.get("userId").asText());
-        assertEquals(2, history.get("employments").size());
-        assertEquals("2027-04-01", history.get("employments").get(0).get("validTo").asText());
-        assertEquals("2028-04-01", history.get("employments").get(1).get("validFrom").asText());
+        assertEquals(2, history.get("periodsOfService").size());
+        assertEquals("2027-04-01", history.get("periodsOfService").get(0).get("validTo").asText());
+        assertEquals("2028-04-01", history.get("periodsOfService").get(1).get("validFrom").asText());
         assertEquals(List.of(nursing, ward), history.get("assignments").findValuesAsText("orgUnitId"));
         assertEquals("2027-04-01", history.get("assignments").get(0).get("validTo").asText());
-        assertEquals(0, Api.json(api.get("/users/" + idle + "/history")).get("employments").size());
+        assertEquals(0, Api.json(api.get("/users/" + idle + "/history")).get("periodsOfService").size());
     }
 
     @Test
@@ -204,11 +209,11 @@ class MembershipIT {
         int n = 0;
         for (String[] place : new String[][] {{"病院", "1"}, {"A病棟", "2"}, {"A病棟", "1"}, {"A病棟", "1"}, {"B病棟", "3"},
                 {"B病棟", "1"}, {"B病棟", "2"}}) {
-            HttpResponse<String> employment = scratchApi.post("/employments", "{\"userId\": \""
+            HttpResponse<String> periodOfService = scratchApi.post("/periods-of-service", "{\"userId\": \""
                     + scratch.user("member-" + n++) + "\", \"validFrom\": \"2026-04-01\"}");
-            assertEquals(201, employment.statusCode(), employment.body());
-            HttpResponse<String> response = scratchApi.post("/assignments", "{\"employmentId\": \""
-                    + Api.json(employment).get("id").asText() + "\", \"orgUnitId\": \"" + units.get(place[0])
+            assertEquals(201, periodOfService.statusCode(), periodOfService.body());
+            HttpResponse<String> response = scratchApi.post("/assignments", "{\"periodOfServiceId\": \""
+                    + Api.json(periodOfService).get("id").asText() + "\", \"orgUnitId\": \"" + units.get(place[0])
                     + "\", \"displayOrder\": " + place[1] + ", \"primary\": true, \"validFrom\": \"2026-04-01\"}");
             assertEquals(201, response.statusCode(), response.body());
         }
@@ -396,13 +401,14 @@ class MembershipIT {
     }
 
     private static String employ(Api api, String userId, String employerId) throws Exception {
-        return created(api.post("/employments", "{\"userId\": \"" + userId + "\", \"employerId\": \"" + employerId
-                + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
+        return created(api.post("/periods-of-service", "{\"userId\": \"" + userId + "\", \"employerId\": \""
+                + employerId + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
     }
 
-    private static String assign(Api api, String employmentId, String orgUnitId, boolean primary, int displayOrder)
+    private static String assign(Api api, String periodOfServiceId, String orgUnitId, boolean primary, int displayOrder)
             throws Exception {
-        return created(api.post("/assignments", "{\"employmentId\": \"" + employmentId + "\", \"orgUnitId\": \""
+        return created(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfServiceId
+                + "\", \"orgUnitId\": \""
                 + orgUnitId + "\", \"primary\": " + primary + ", \"displayOrder\": " + displayOrder
                 + ", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
     }

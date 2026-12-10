@@ -42,8 +42,8 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
     private static final String CHANGES = Stream.of(
                     new Source("OrgUnitVersionEntity", "orgUnitId", Kind.ORG_UNIT),
                     new Source("OrgUnitLinkEntity", "childId", Kind.ORG_UNIT, REALM_OF_START),
-                    new Source("EmploymentEntity", "id", Kind.EMPLOYMENT),
-                    new Source("EmploymentTermsEntity", "employmentId", Kind.EMPLOYMENT),
+                    new Source("PeriodOfServiceEntity", "id", Kind.PERIOD_OF_SERVICE),
+                    new Source("EmploymentTermsEntity", "periodOfServiceId", Kind.PERIOD_OF_SERVICE),
                     new Source("AssignmentEntity", "assignmentId", Kind.ASSIGNMENT),
                     new Source("ReportingLineEntity", "id", Kind.REPORTING_LINE),
                     new Source("QualificationEntity", "id", Kind.QUALIFICATION),

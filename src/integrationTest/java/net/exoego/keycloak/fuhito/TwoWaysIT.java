@@ -18,7 +18,7 @@ class TwoWaysIT {
 
     private static final String START = "\"validFrom\": \"2026-04-01\"";
 
-    private static final List<String> CREATES = List.of("/employments", "/staff", "/qualifications",
+    private static final List<String> CREATES = List.of("/periods-of-service", "/staff", "/qualifications",
             "/reporting-lines");
 
     private static JsonNode created(HttpResponse<String> response) throws Exception {
@@ -69,7 +69,7 @@ class TwoWaysIT {
         if (path.equals("/reporting-lines")) {
             return created.path("managerPersonId").asText() + " " + created.path("managerUserId").asText();
         }
-        JsonNode resource = path.equals("/staff") ? created.get("employment") : created;
+        JsonNode resource = path.equals("/staff") ? created.get("periodOfService") : created;
         return resource.path("personId").asText() + " " + resource.path("userId").asText();
     }
 
@@ -107,11 +107,11 @@ class TwoWaysIT {
             }
         }
         assertEquals(expected, got);
-        String body = create("/employments", ward, assignment, ofNurse, doctor);
+        String body = create("/periods-of-service", ward, assignment, ofNurse, doctor);
         assertEquals("personId and userId name different things. Give one of them, or values that name the same "
-                + "thing.", Api.json(api.post("/employments", body)).get("message").asText());
+                + "thing.", Api.json(api.post("/periods-of-service", body)).get("message").asText());
         assertEquals("personId と userId は別々のものを指しています。どちらか一方にするか、同じものを指す値にしてください。",
-                Api.json(api.withAcceptLanguage("ja").post("/employments", body)).get("message").asText());
+                Api.json(api.withAcceptLanguage("ja").post("/periods-of-service", body)).get("message").asText());
         assertEquals(before, RealmExportIT.export(api));
 
         // Each way works alone.
@@ -132,9 +132,9 @@ class TwoWaysIT {
         String nurse = realm.user("nurse");
         String assignment = created(api.post("/staff", "{\"userId\": \"" + realm.user("clerk") + "\", "
                 + "\"orgUnitId\": \"" + ward + "\", " + START + "}")).get("assignment").get("id").asText();
-        // A read of an employment of a person with a user has both IDs.
-        JsonNode read = Api.json(api.get("/employments/" + created(api.post("/employments", "{\"userId\": \""
-                + nurse + "\", " + START + "}")).get("id").asText()));
+        // A read of a period of service of a person with a user has both IDs.
+        JsonNode read = Api.json(api.get("/periods-of-service/" + created(api.post("/periods-of-service",
+                "{\"userId\": \"" + nurse + "\", " + START + "}")).get("id").asText()));
         String person = read.get("personId").asText();
         assertEquals(nurse, read.get("userId").asText());
 
@@ -200,7 +200,7 @@ class TwoWaysIT {
 
         List<String> expected = new ArrayList<>();
         List<String> got = new ArrayList<>();
-        for (String list : List.of("people", "employments")) {
+        for (String list : List.of("people", "periodsOfService")) {
             HttpResponse<String> response = api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"" + list
                     + "\": [{\"externalId\": \"X1\", " + user + "}]}");
             JsonNode error = Api.json(response).path("errors").path(0);
@@ -213,10 +213,10 @@ class TwoWaysIT {
 
         HttpResponse<String> one = api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"people\": "
                 + "[{\"externalId\": \"P1\", \"username\": \"nurse\"}, {\"externalId\": \"P2\", \"userId\": \""
-                + doctor + "\"}], \"employments\": [{\"externalId\": \"E1\", \"username\": \"nurse\"}, "
+                + doctor + "\"}], \"periodsOfService\": [{\"externalId\": \"E1\", \"username\": \"nurse\"}, "
                 + "{\"externalId\": \"E2\", \"userId\": \"" + doctor + "\"}]}");
         assertEquals(200, one.statusCode(), one.body());
         assertEquals(doctor, Api.json(api.get("/users/" + doctor + "/history")).get("userId").asText());
-        assertEquals(1, Api.json(api.get("/users/" + doctor + "/history")).get("employments").size());
+        assertEquals(1, Api.json(api.get("/users/" + doctor + "/history")).get("periodsOfService").size());
     }
 }

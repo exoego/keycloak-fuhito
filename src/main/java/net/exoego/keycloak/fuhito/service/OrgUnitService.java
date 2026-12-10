@@ -502,11 +502,11 @@ public class OrgUnitService {
         OrgUnitVersion current = versionOn(id, from);
         RefItem unitType = request.unitType() == null ? null : unitTypeForChange(request.unitType(), current);
         if (unitType == null || !unitType.legalEntity()) {
-            // An employment needs its employer to be a legal entity on its first date.
-            long employments = store.employmentsStartingIn(id, from, current.period().to());
-            if (employments > 0) {
+            // A period of service needs its employer to be a legal entity on its first date.
+            long periodsOfService = store.periodsOfServiceStartingIn(id, from, current.period().to());
+            if (periodsOfService > 0) {
                 throw FuhitoException.conflict("org_unit.is_employer",
-                        Map.of("id", id, "validFrom", request.validFrom(), "count", Long.toString(employments)));
+                        Map.of("id", id, "validFrom", request.validFrom(), "count", Long.toString(periodsOfService)));
             }
         }
 
@@ -653,9 +653,9 @@ public class OrgUnitService {
                     Map.of("id", id, "validTo", validTo, "count", Long.toString(children)));
         }
 
-        long employed = store.employmentsHoldingFrom(id, to);
+        long employed = store.periodsOfServiceHoldingFrom(id, to);
         if (employed > 0) {
-            throw FuhitoException.conflict("org_unit.has_employments",
+            throw FuhitoException.conflict("org_unit.has_periods_of_service",
                     Map.of("id", id, "validTo", validTo, "count", Long.toString(employed)));
         }
 

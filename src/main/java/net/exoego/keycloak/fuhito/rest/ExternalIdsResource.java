@@ -33,8 +33,8 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Tag(ref = Tags.GENERAL)
 public class ExternalIdsResource {
 
-    private static final String KINDS = "ORG_UNIT, PERSON, EMPLOYMENT, ASSIGNMENT, QUALIFICATION, REPORTING_LINE, "
-            + "UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND, HIERARCHY, or ATTRIBUTE_DEFINITION.";
+    private static final String KINDS = "ORG_UNIT, PERSON, PERIOD_OF_SERVICE, ASSIGNMENT, QUALIFICATION, "
+            + "REPORTING_LINE, " + "UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND, HIERARCHY, or ATTRIBUTE_DEFINITION.";
 
     private final RequestContext context;
     private final ExternalIdService service;

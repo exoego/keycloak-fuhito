@@ -82,7 +82,7 @@ public class PeopleResource {
                     + "a person with a Keycloak user, also the first name or the last name of the user. The username "
                     + "and the email of the user are not searched.")
             @QueryParam("q") String q,
-            @Parameter(description = "A staff number that an employment of the person has.")
+            @Parameter(description = "A staff number that a period of service of the person has.")
             @QueryParam("staffNumber") String staffNumber,
             @Parameter(
                     description = "The number of entries to skip. It cannot be used with `after`.",
@@ -114,7 +114,7 @@ public class PeopleResource {
                     + "a person with a Keycloak user, also the first name or the last name of the user. The username "
                     + "and the email of the user are not searched.")
             @QueryParam("q") String q,
-            @Parameter(description = "A staff number that an employment of the person has.")
+            @Parameter(description = "A staff number that a period of service of the person has.")
             @QueryParam("staffNumber") String staffNumber) {
         context.requireRead();
         return Calls.run(context, () -> new CountRepresentation(service.count(userId, q, staffNumber)));
@@ -167,8 +167,8 @@ public class PeopleResource {
             description = "A body with no `userId` removes the link. The person keeps `source`. With `source` and "
                     + "`externalId`, the person gets that ID of that system. Another `source` with no `externalId` "
                     + "fails with 400 and `invalid.value_fixed`. A change of the link changes the read of each "
-                    + "employment, assignment, qualification, and role over org units of the person, and of each "
-                    + "reporting line where the person is the manager. Each of them gets a new version and a "
+                    + "period of service, assignment, qualification, and role over org units of the person, and of "
+                    + "each " + "reporting line where the person is the manager. Each of them gets a new version and a "
                     + "propagated change in the change log.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The changed person.")
@@ -249,7 +249,7 @@ public class PeopleResource {
     @Path("{id}/history")
     @Operation(
             operationId = "getPersonHistory",
-            summary = "Returns every employment and every assignment of a person, with all their periods.")
+            summary = "Returns every period of service and every assignment of a person, with all their periods.")
     @APIResponse(responseCode = "200", description = "The history of the person.")
     @NotFound
     @BadRequest
@@ -259,7 +259,7 @@ public class PeopleResource {
             @PathParam("id") String id) {
         context.requireRead();
         return Calls.run(context, () -> UserHistoryRepresentation.of(
-                reads.membership().historyOfPerson(service.get(id).person(), reads.employments(),
+                reads.membership().historyOfPerson(service.get(id).person(), reads.periodsOfService(),
                         reads.assignments()),
                 data.maskedAt(id), reads.externalIds()));
     }
@@ -485,7 +485,7 @@ public class PeopleResource {
     @Operation(
             operationId = "erasePersonData",
             summary = "Erases everything about one person for good.",
-            description = "These are the person record, the employments with their terms and assignments, the "
+            description = "These are the person record, the periods of service with their terms and assignments, the "
                     + "qualifications, and the reporting lines of the person as a report and as a manager. The "
                     + "change log keeps its entries about them, because they hold only IDs. This endpoint is for "
                     + "a request to delete personal data. It needs the role `fuhito-erase`. The role `fuhito-manage` "

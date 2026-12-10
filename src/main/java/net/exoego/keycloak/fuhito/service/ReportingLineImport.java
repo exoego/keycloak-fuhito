@@ -140,7 +140,7 @@ final class ReportingLineImport {
                         Map.of("assignmentExternalId", row.assignmentExternalId())));
     }
 
-    // A user who has no person yet gets one, as for an employment.
+    // A user who has no person yet gets one, as for a period of service.
     private String managerId(ReportingLineRow row, String source, Optional<ReportingLine> stored) {
         long given = Stream.of(row.managerPersonExternalId(), row.managerPersonId(),
                 row.managerUsername()).filter(Objects::nonNull).count();

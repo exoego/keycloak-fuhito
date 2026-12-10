@@ -61,7 +61,7 @@ public class PersonService {
      * @param store the storage of people of the realm
      * @param externalIds the storage of the IDs that systems have for the resources of the realm
      * @param users the users of the realm
-     * @param inUse tells whether an employment, a qualification, or a reporting line names the person with an ID
+     * @param inUse tells whether a period of service, a qualification, or a reporting line names the person with an ID
      */
     public PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
             Predicate<String> inUse) {
@@ -74,7 +74,7 @@ public class PersonService {
      * @param store the storage of people of the realm
      * @param externalIds the storage of the IDs that systems have for the resources of the realm
      * @param users the users of the realm
-     * @param inUse tells whether an employment, a qualification, or a reporting line names the person with an ID
+     * @param inUse tells whether a period of service, a qualification, or a reporting line names the person with an ID
      * @param attributeRules the check of free attributes against the definitions of the realm
      */
     public PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
@@ -366,7 +366,7 @@ public class PersonService {
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
      * @param text a text that a name of the person or of its Keycloak user has, in any case, or null for any
-     * @param staffNumber a staff number that an employment of the person has, or null for any
+     * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @param first the number of people to skip, or null for 0
      * @param max the largest number of people to return, or null for 100. At most 1000 are returned.
      * @param after the cursor of the page before, or null to start at the first person
@@ -397,7 +397,7 @@ public class PersonService {
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
      * @param text a text that a name of the person or of its Keycloak user has, in any case, or null for any
-     * @param staffNumber a staff number that an employment of the person has, or null for any
+     * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
     public long count(String userId, String text, String staffNumber) {

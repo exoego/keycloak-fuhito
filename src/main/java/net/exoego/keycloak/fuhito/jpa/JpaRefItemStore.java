@@ -28,8 +28,8 @@ public class JpaRefItemStore implements RefItemStore {
     // of its own, so the realm of that count comes from the item, for the reason in Rows.ofUnit.
     private static final List<String> REFERENCES = List.of(
             "select count(e) from OrgUnitVersionEntity e where e.unitTypeId = :id and e.realmId = :realmId",
-            "select count(e) from EmploymentEntity e where e.endReasonId = :id and e.realmId = :realmId",
-            "select count(e) from EmploymentEntity e where e.externalEmployerId = :id and "
+            "select count(e) from PeriodOfServiceEntity e where e.endReasonId = :id and e.realmId = :realmId",
+            "select count(e) from PeriodOfServiceEntity e where e.externalEmployerId = :id and "
                     + Rows.ofRecord("e.realmId", "RefItemEntity", "id", "id"),
             "select count(e) from EmploymentTermsEntity e where e.employmentTypeId = :id and e.realmId = :realmId",
             "select count(e) from EmploymentTermsEntity e where e.gradeId = :id and e.realmId = :realmId",
@@ -174,7 +174,7 @@ public class JpaRefItemStore implements RefItemStore {
     @Override
     public boolean isTypeOfAnEmployer(String id) {
         return em.createQuery("""
-                        select count(e) from EmploymentEntity e, OrgUnitVersionEntity v
+                        select count(e) from PeriodOfServiceEntity e, OrgUnitVersionEntity v
                         where e.realmId = :realmId and v.realmId = :realmId and v.orgUnitId = e.employerId
                         and v.unitTypeId = :id
                         and v.validFrom <= e.validFrom and (v.validTo is null or v.validTo > e.validFrom)""",

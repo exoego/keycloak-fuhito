@@ -50,15 +50,16 @@ class AssignmentVersionIT {
         Api api = TestRealm.withEmployer("assignment-version-gone").api;
         String unit = ok(api.post("/org-units", UNIT)).get("id").asText();
         String person = ok(api.post("/people", PERSON)).get("id").asText();
-        String employment = ok(api.post("/employments", """
+        String periodOfService = ok(api.post("/periods-of-service", """
                 {"personId": "%s", "validFrom": "2020-04-01"}""".formatted(person))).get("id").asText();
         String planned = ok(api.post("/assignments", """
-                {"employmentId": "%s", "orgUnitId": "%s", "validFrom": "2027-04-01"}""".formatted(employment, unit)))
+                {"periodOfServiceId": "%s", "orgUnitId": "%s", "validFrom":
+                "2027-04-01"}""".formatted(periodOfService, unit)))
                 .get("id").asText();
         assertEquals(1, KeycloakEnvironment.versionRows(planned));
 
-        // The employment ends before the planned assignment starts, so the assignment goes away.
-        ok(api.putWithVersion("/employments/" + employment + "/end", "{\"validTo\": \"2026-04-01\"}"));
+        // The period of service ends before the planned assignment starts, so the assignment goes away.
+        ok(api.putWithVersion("/periods-of-service/" + periodOfService + "/end", "{\"validTo\": \"2026-04-01\"}"));
 
         assertEquals(404, api.get("/assignments/" + planned).statusCode());
         assertEquals(0, KeycloakEnvironment.versionRows(planned));

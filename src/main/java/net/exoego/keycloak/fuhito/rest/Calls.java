@@ -33,7 +33,7 @@ final class Calls {
             Map.entry("assignments", new Missing("assignment.not_found", "id")),
             Map.entry("attribute-definitions", new Missing("attribute.not_found", "id")),
             Map.entry("change-orders", new Missing("change_order.not_found", "id")),
-            Map.entry("employments", new Missing("employment.not_found", "id")),
+            Map.entry("periods-of-service", new Missing("period_of_service.not_found", "id")),
             Map.entry("hierarchies", new Missing("hierarchy.not_found", "id")),
             Map.entry("org-units", new Missing("org_unit.not_found", "id")),
             Map.entry("people", new Missing("person.not_found", "id")),

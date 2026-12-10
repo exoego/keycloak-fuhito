@@ -28,7 +28,7 @@ class ChangeLogIT {
     private static String order;
     private static String unit;
     private static String newUnit;
-    private static String employment;
+    private static String periodOfService;
     private static String oldAssignment;
     private static String newAssignment;
 
@@ -42,7 +42,7 @@ class ChangeLogIT {
         unit = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"総務課\"}}, \"validFrom\": \"2025-04-01\"}"));
         JsonNode added = Api.json(api.post("/staff", "{\"userId\": \"" + staff + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2025-04-01\"}"));
-        employment = added.get("employment").get("id").asText();
+        periodOfService = added.get("periodOfService").get("id").asText();
         oldAssignment = added.get("assignment").get("id").asText();
 
         order = id(api.post("/change-orders", "{\"number\": \"2026-001\", \"title\": \"2026年4月異動\", "
@@ -50,8 +50,8 @@ class ChangeLogIT {
         String under = "?changeOrder=" + order;
         newUnit = id(api.post("/org-units" + under, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"人事課\"}}, \"validFrom\": \"2026-04-01\"}"));
         assertEquals(200, api.putWithVersion("/assignments/" + oldAssignment + "/end" + under, "{\"validTo\": \"2026-04-01\"}").statusCode());
-        newAssignment = id(api.post("/assignments" + under, "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
-                + newUnit + "\", \"validFrom\": \"2026-04-01\", \"primary\": true}"));
+        newAssignment = id(api.post("/assignments" + under, "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \"" + newUnit + "\", \"validFrom\": \"2026-04-01\", \"primary\": true}"));
     }
 
     private static String id(HttpResponse<String> response) throws Exception {
@@ -151,7 +151,7 @@ class ChangeLogIT {
     void eachTypeKeepsItsOwnEntriesAndNoTypeKeepsThemAll() throws Exception {
         long total = api.count("/change-log/count");
         long sum = 0;
-        for (String type : List.of("FUHITO_ORG_UNIT", "FUHITO_PERSON", "FUHITO_PERSON_DATA", "FUHITO_EMPLOYMENT",
+        for (String type : List.of("FUHITO_ORG_UNIT", "FUHITO_PERSON", "FUHITO_PERSON_DATA", "FUHITO_PERIOD_OF_SERVICE",
                 "FUHITO_ASSIGNMENT", "FUHITO_QUALIFICATION", "FUHITO_REPORTING_LINE", "FUHITO_UNIT_ROLE",
                 "FUHITO_CHANGE_ORDER", "FUHITO_REF_ITEM", "FUHITO_REF_KIND", "FUHITO_HIERARCHY",
                 "FUHITO_ATTRIBUTE_DEFINITION", "FUHITO_RESTORE")) {
@@ -164,7 +164,7 @@ class ChangeLogIT {
 
         assertEquals(total, sum);
         assertEquals(total, ok(api.get("/change-log?max=1000")).size());
-        for (String type : List.of("FUHITO_ORG_UNIT", "FUHITO_PERSON", "FUHITO_EMPLOYMENT", "FUHITO_ASSIGNMENT",
+        for (String type : List.of("FUHITO_ORG_UNIT", "FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT",
                 "FUHITO_CHANGE_ORDER", "FUHITO_REF_ITEM")) {
             assertTrue(api.count("/change-log/count?resourceType=" + type) > 0, type);
         }

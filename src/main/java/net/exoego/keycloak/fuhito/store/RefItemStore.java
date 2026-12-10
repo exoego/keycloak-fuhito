@@ -151,10 +151,11 @@ public interface RefItemStore {
     List<RefItemPeriod> names(String id);
 
     /**
-     * Tells whether an employment names an org unit that had this unit type on the first date of the employment.
+     * Tells whether a period of service names an org unit that had this unit type on the first date of the period of
+     * service.
      *
      * @param id the ID of the unit type
-     * @return true when the type makes the employer of an employment a legal entity
+     * @return true when the type makes the employer of a period of service a legal entity
      */
     boolean isTypeOfAnEmployer(String id);
 

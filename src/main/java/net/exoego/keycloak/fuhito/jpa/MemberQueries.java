@@ -104,14 +104,14 @@ final class MemberQueries {
         if (filter.status() != null) {
             text.append("""
                      and exists (select 1 from EmploymentTermsEntity e where e.realmId = a.realmId
-                    and e.employmentId = a.employmentId and e.status = :status and e.""")
+                    and e.periodOfServiceId = a.periodOfServiceId and e.status = :status and e.""")
                     .append(TreeQuery.onDate("e")).append(')');
         }
         if (seconded != null) {
             // No employer or no legal entity gives no secondment. A sub-select keeps the employer out of the joins.
             text.append((seconded.wanted() ? " and %1$s <> %2$s" : " and (%1$s is null or %1$s = coalesce(%2$s, %1$s))")
                     .formatted(carriedEntity ? "t.entityId" : "le.entityId",
-                            "(select m.employerId from EmploymentEntity m where m.id = a.employmentId)"));
+                            "(select m.employerId from PeriodOfServiceEntity m where m.id = a.periodOfServiceId)"));
         }
         if (after != null) {
             // The rows after the cursor, in the order of the list. So the database does not count past the

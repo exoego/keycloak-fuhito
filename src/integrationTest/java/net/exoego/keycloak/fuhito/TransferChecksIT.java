@@ -43,8 +43,8 @@ class TransferChecksIT {
         String closed = realm.refItem("END_REASON", "closed", "使わない理由");
         assertEquals(200, api.putWithVersion("/ref-items/" + closed, "{\"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"使わない理由\"}}, \"active\": false}").statusCode());
-        created(api.post("/employments", "{\"userId\": \"" + realm.user("sato") + "\", \"employerId\": \"" + company
-                + "\", \"validFrom\": \"2020-04-01\"}"));
+        created(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("sato") + "\", \"employerId\": \""
+                + company + "\", \"validFrom\": \"2020-04-01\"}"));
     }
 
     private static JsonNode created(HttpResponse<String> response) throws Exception {
@@ -61,10 +61,10 @@ class TransferChecksIT {
     private static Map<String, String> badValues(String from) {
         Map<String, String> requests = new HashMap<>();
         for (boolean endEmployer : List.of(false, true)) {
-            requests.put(merger(from, "nope", "merger", endEmployer), "employment.employer_unknown");
-            requests.put(merger(from, later, "merger", endEmployer), "employment.employer_unknown");
-            requests.put(merger(from, ward, "merger", endEmployer), "employment.employer_not_legal_entity");
-            requests.put(merger(from, from, "merger", endEmployer), "employment.same_employer");
+            requests.put(merger(from, "nope", "merger", endEmployer), "period_of_service.employer_unknown");
+            requests.put(merger(from, later, "merger", endEmployer), "period_of_service.employer_unknown");
+            requests.put(merger(from, ward, "merger", endEmployer), "period_of_service.employer_not_legal_entity");
+            requests.put(merger(from, from, "merger", endEmployer), "period_of_service.same_employer");
             requests.put(merger(from, corporation, "nope", endEmployer), "ref_item.unknown");
             requests.put(merger(from, corporation, "closed", endEmployer), "ref_item.unknown");
         }
@@ -76,7 +76,7 @@ class TransferChecksIT {
         Map<String, String> expected = new TreeMap<>();
         Map<String, String> actual = new TreeMap<>();
         for (var request : requests.entrySet()) {
-            HttpResponse<String> response = api.post("/employments/transfers", request.getKey());
+            HttpResponse<String> response = api.post("/periods-of-service/transfers", request.getKey());
             expected.put(request.getKey(), "400 " + request.getValue());
             actual.put(request.getKey(), response.statusCode() + " " + Api.json(response).path("error").asText());
         }
@@ -88,9 +88,10 @@ class TransferChecksIT {
     void aMergerThatMovesNobodyFailsOnABadValueAndWritesNothing() throws Exception {
         Map<String, String> requests = badValues(dormant);
         for (boolean endEmployer : List.of(false, true)) {
-            requests.put(merger("nope", corporation, "merger", endEmployer), "employment.employer_unknown");
-            requests.put(merger(later, corporation, "merger", endEmployer), "employment.employer_unknown");
-            requests.put(merger(ward, corporation, "merger", endEmployer), "employment.employer_not_legal_entity");
+            requests.put(merger("nope", corporation, "merger", endEmployer), "period_of_service.employer_unknown");
+            requests.put(merger(later, corporation, "merger", endEmployer), "period_of_service.employer_unknown");
+            requests.put(merger(ward, corporation, "merger", endEmployer),
+                    "period_of_service.employer_not_legal_entity");
         }
         failsAndWritesNothing(requests);
     }
@@ -105,13 +106,14 @@ class TransferChecksIT {
         String empty = TestRealm.legalEntity(api, "空の会社");
         ObjectNode before = RealmExportIT.export(api);
 
-        JsonNode nobody = created(api.post("/employments/transfers", merger(empty, corporation, "merger", false)));
+        JsonNode nobody = created(api.post("/periods-of-service/transfers", merger(empty, corporation, "merger",
+                false)));
         assertEquals(0, nobody.get("transferred").asInt());
         assertFalse(nobody.has("endedEmployer"));
         assertEquals(before, RealmExportIT.export(api));
 
         // The old employer still ends, as the request asks.
-        JsonNode ended = created(api.post("/employments/transfers", merger(empty, corporation, "merger", true)));
+        JsonNode ended = created(api.post("/periods-of-service/transfers", merger(empty, corporation, "merger", true)));
         assertEquals(0, ended.get("transferred").asInt());
         assertEquals("2027-04-01", ended.get("endedEmployer").get("validTo").asText());
     }
@@ -127,13 +129,13 @@ class TransferChecksIT {
         return id;
     }
 
-    private static String employment(Api on, String userId, String employerId, String fields) throws Exception {
-        return created(on.post("/employments", "{\"userId\": \"" + userId + "\", \"employerId\": \"" + employerId
+    private static String periodOfService(Api on, String userId, String employerId, String fields) throws Exception {
+        return created(on.post("/periods-of-service", "{\"userId\": \"" + userId + "\", \"employerId\": \"" + employerId
                 + "\", " + fields + "}")).get("id").asText();
     }
 
-    private static Request transfer(Api on, String employmentId, String employerId) {
-        return () -> on.postWithVersion("/employments/" + employmentId + "/transfer", "{\"employerId\": \""
+    private static Request transfer(Api on, String periodOfServiceId, String employerId) {
+        return () -> on.postWithVersion("/periods-of-service/" + periodOfServiceId + "/transfer", "{\"employerId\": \""
                 + employerId + "\", \"validFrom\": \"2027-04-01\"}");
     }
 
@@ -162,32 +164,34 @@ class TransferChecksIT {
     void aTransferToAnEmployerThatEndsFirstFailsAndWritesNothing() throws Exception {
         String hospital = TestRealm.legalEntity(api, "X病院");
         String closing = closingOn(api, "閉鎖予定の会社");
-        // The first employment ends in time, so a merger fails only on a later one.
-        employment(api, realm.user("in-time"), hospital, "\"validFrom\": \"2019-04-01\", \"validTo\": \"2030-04-01\"");
-        String open = employment(api, realm.user("open"), hospital, "\"validFrom\": \"2020-04-01\"");
-        String late = employment(api, realm.user("late"), hospital,
+        // The first period of service ends in time, so a merger fails only on a later one.
+        periodOfService(api, realm.user("in-time"), hospital,
+                "\"validFrom\": \"2019-04-01\", \"validTo\": \"2030-04-01\"");
+        String open = periodOfService(api, realm.user("open"), hospital, "\"validFrom\": \"2020-04-01\"");
+        String late = periodOfService(api, realm.user("late"), hospital,
                 "\"validFrom\": \"2020-04-01\", \"validTo\": \"2031-04-01\"");
 
-        eachFailsAndWritesNothing("409 employment.employer_ends {date=2030-04-01, employerId=" + closing + "}", List.of(
-                Map.entry("open", transfer(api, open, closing)),
+        eachFailsAndWritesNothing("409 period_of_service.employer_ends {date=2030-04-01, employerId=" + closing + "}",
+                List.of( Map.entry("open", transfer(api, open, closing)),
                 Map.entry("late", transfer(api, late, closing)),
-                Map.entry("merger", () -> api.post("/employments/transfers",
+                Map.entry("merger", () -> api.post("/periods-of-service/transfers",
                         merger(hospital, closing, "merger", false)))));
     }
 
     @Test
     void aTransferOfTermsWhoseContractEndsBeforeTheDateFailsAndWritesNothing() throws Exception {
         String clinic = TestRealm.legalEntity(api, "Xクリニック");
-        // A contract that ends on the date is fine, so a merger fails only on a later employment.
-        employment(api, realm.user("on-the-date"), clinic,
+        // A contract that ends on the date is fine, so a merger fails only on a later period of service.
+        periodOfService(api, realm.user("on-the-date"), clinic,
                 "\"validFrom\": \"2019-04-01\", \"contractEndDate\": \"2027-04-01\"");
-        String ended = employment(api, realm.user("contract-ended"), clinic,
+        String ended = periodOfService(api, realm.user("contract-ended"), clinic,
                 "\"validFrom\": \"2020-04-01\", \"contractEndDate\": \"2025-03-31\"");
 
         eachFailsAndWritesNothing(
-                "400 employment.contract_end_before_terms {contractEndDate=2025-03-31, validFrom=2027-04-01}", List.of(
+                "400 period_of_service.contract_end_before_terms {contractEndDate=2025-03-31, validFrom=2027-04-01}",
+                List.of(
                         Map.entry("transfer", transfer(api, ended, corporation)),
-                        Map.entry("merger", () -> api.post("/employments/transfers",
+                        Map.entry("merger", () -> api.post("/periods-of-service/transfers",
                                 merger(clinic, corporation, "merger", false)))));
     }
 
@@ -200,17 +204,19 @@ class TransferChecksIT {
             String clinic = TestRealm.legalEntity(on, "Xクリニック");
             String closing = closingOn(on, "閉鎖予定の会社");
             scratch.refItem("END_REASON", "merger", "合併");
-            String one = employment(on, scratch.user("one"), hospital,
+            String one = periodOfService(on, scratch.user("one"), hospital,
                     "\"validFrom\": \"2020-04-01\", \"validTo\": \"2030-04-01\", \"contractEndDate\": \"2027-04-01\"");
-            employment(on, scratch.user("early"), clinic, "\"validFrom\": \"2020-04-01\", \"validTo\": \"2029-04-01\"");
-            employment(on, scratch.user("last-day"), clinic,
+            periodOfService(on, scratch.user("early"), clinic,
+                    "\"validFrom\": \"2020-04-01\", \"validTo\": \"2029-04-01\"");
+            periodOfService(on, scratch.user("last-day"), clinic,
                     "\"validFrom\": \"2020-04-01\", \"validTo\": \"2030-04-01\"");
 
             JsonNode started = created(transfer(on, one, closing).send()).get("started");
             assertEquals(closing, started.get("employerId").asText());
             assertEquals("2030-04-01", started.get("validTo").asText());
             assertEquals("2027-04-01", started.get("terms").get(0).get("contractEndDate").asText());
-            JsonNode merger = created(on.post("/employments/transfers", merger(clinic, closing, "merger", false)));
+            JsonNode merger = created(on.post("/periods-of-service/transfers", merger(clinic, closing, "merger",
+                    false)));
             assertEquals(2, merger.get("transferred").asInt());
 
             ObjectNode before = RealmExportIT.export(on);

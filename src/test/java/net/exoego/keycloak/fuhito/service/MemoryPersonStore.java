@@ -66,7 +66,7 @@ final class MemoryPersonStore implements PersonStore {
     @Override
     public List<Person> search(String userId, String text, String staffNumber, String afterId, int first,
             int max) {
-        // Only the users and the names. The staff numbers are in the store of employments.
+        // Only the users and the names. The staff numbers are in the store of periods of service.
         return list(afterId, 0, Integer.MAX_VALUE).stream()
                 .filter(person -> userId == null || userId.equals(person.userId()))
                 .filter(person -> text == null || (person.names() != null && person.names().byLanguage().values()

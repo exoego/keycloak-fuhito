@@ -46,24 +46,24 @@ A person can be linked to a Keycloak user, and does not need one.
 So staff who never log in, and people who left long ago, can be stored too.
 The free attributes of a person stay in the extension for the same reason. See [Values of people and user attributes of Keycloak](#values-of-people-and-user-attributes-of-keycloak).
 
-An employment and a qualification belong to a person. The manager of a reporting line is a person.
+A period of service and a qualification belong to a person. The manager of a reporting line is a person.
 A write can name the person by the ID of a Keycloak user. The person of that user is then used, and created when the user has none.
 Reads, the mask, and the erase work by person. Each has a shortcut by the ID of a Keycloak user.
-`GET /people?q=` finds people by a part of the name or the phonetic name of any language, in any case. A person with a Keycloak user is also found by the first name or the last name of the user. The username and the email of the user are not searched, because no read of a person has them. `GET /people?staffNumber=` finds the people with an employment that has the number. A masked person has no name to find.
+`GET /people?q=` finds people by a part of the name or the phonetic name of any language, in any case. A person with a Keycloak user is also found by the first name or the last name of the user. The username and the email of the user are not searched, because no read of a person has them. `GET /people?staffNumber=` finds the people with a period of service that has the number. A masked person has no name to find.
 
 | Term | Japanese | Meaning |
 |---|---|---|
 | Person | 人 | Someone the realm knows. The link to a Keycloak user is optional. One user is linked to at most one person. |
-| Employment | 雇用、在籍 | The relationship between a person and an employer, for a period. The employer is a legal entity of the realm, or an external employer. It never changes for one employment. It also covers people who are not direct employees, such as agency staff (派遣社員) and contractors. Their employer is the agency or the contractor, an external employer. Leaving ends the employment. |
+| Period of service | 在籍期間 | The relationship between a person and an employer, for a period. The employer is a legal entity of the realm, or an external employer. It never changes for one period of service. It also covers people who are not direct employees, such as agency staff (派遣社員) and contractors. Their employer is the agency or the contractor, an external employer. Leaving ends the period of service. |
 | External Employer | 外部の雇用主 | An employer outside the realm, such as a staffing agency or a contractor. It is a reference item of the kind `EXTERNAL_EMPLOYER`, not an org unit. |
-| Employment Terms | 雇用条件 | The conditions of an employment that change over time. They are the employment type, the grade, the status with its leave reason, the work ratio, and the contract end date. |
+| Employment Terms | 雇用条件 | The conditions of a period of service that change over time. They are the employment type, the grade, the status with its leave reason, the work ratio, and the contract end date. |
 | Contract End Date | 契約期間満了日 | The last day of the fixed-term contract in force. An indefinite contract has none. |
 | Employment Type | 雇用形態 | The category of the contract, for example full-time, part-time, or temporary. |
 | Grade | 等級 | A rank level used for pay or seniority. |
 | Status | 状態 | Whether the person is active, on leave, or suspended. |
 | Leave Reason | 休職理由 | Why a person is on leave, for example parental leave or sick leave. Only terms with the status "on leave" have one. |
-| End Reason | 終了理由 | Why an employment ended, for example resignation or retirement at the age limit. |
-| Assignment | 所属、配属 | The placement of an employment in an org unit, for a period. |
+| End Reason | 終了理由 | Why a period of service ended, for example resignation or retirement at the age limit. |
+| Assignment | 所属、配属 | The placement of a period of service in an org unit, for a period. |
 | Primary Assignment | 主務、本務 | The one assignment marked as the main one. It is optional. |
 | Concurrent Assignment | 兼務 | Any further assignment held at the same time. There is no limit on the number. |
 | Job Title | 役職 | A managerial or functional title held in an assignment, for example "director" or "head nurse". |
@@ -75,13 +75,13 @@ Reads, the mask, and the erase work by person. Each has a shortcut by the ID of 
 | Head | 長 | A flag on an assignment. It marks the person who leads the org unit. |
 | Acting Head | 代行、事務取扱 | A head whose assignment kind has the mark `actingHead`. It leads the unit while its assignment holds, in place of the other heads. |
 | Reporting Line | レポートライン | A link from an assignment to a manager. It has a kind, solid or dotted, and a period. |
-| Unit Role | 組織への役割 | A role that an employment holds over an org unit without being a member, such as the HR contact of a division or the approver of expenses of a department. The role is a reference item of the kind `UNIT_ROLE`. With `includesDescendants`, it covers the units below too. `GET /org-units/{id}/role-holders?nearest=true` keeps, for each role, only the holders of the nearest unit, the way an approval goes up until it finds an approver. `GET /unit-roles` lists the roles of a date across the realm, for example every safety officer. Its `orgUnitId` keeps the roles over that unit, without the ones that cover it from a unit above. It is data for products. The extension decides no access with it. |
+| Unit Role | 組織への役割 | A role that a period of service holds over an org unit without being a member, such as the HR contact of a division or the approver of expenses of a department. The role is a reference item of the kind `UNIT_ROLE`. With `includesDescendants`, it covers the units below too. `GET /org-units/{id}/role-holders?nearest=true` keeps, for each role, only the holders of the nearest unit, the way an approval goes up until it finds an approver. `GET /unit-roles` lists the roles of a date across the realm, for example every safety officer. Its `orgUnitId` keeps the roles over that unit, without the ones that cover it from a unit above. It is data for products. The extension decides no access with it. |
 | Qualification | 資格、免許 | A license or certificate that a person holds, with a number and a period. |
 
 A fixed-term contract always has an end date, and an indefinite one has none. So `contractEndDate` of the terms also tells which of the two a contract is.
 A renewal is new terms from the first day of the next contract, with a later date. The versions where the date changes give the history of the contracts.
-The end of the employment means that the person leaves. A contract end does not end the employment, so a renewal that is written late does not drop the person from the units.
-`GET /employments?contractEndFrom=&contractEndTo=` lists the employments whose contract ends in that range, by the terms of `asOf` or of today.
+The end of the period of service means that the person leaves. A contract end does not end the period of service, so a renewal that is written late does not drop the person from the units.
+`GET /periods-of-service?contractEndFrom=&contractEndTo=` lists the periods of service whose contract ends in that range, by the terms of `asOf` or of today.
 
 ### Work location and cost center
 
@@ -131,7 +131,7 @@ A field with a date or a time is one of two kinds, and its name tells which.
 
 A date has the form `YYYY-MM-DD`, from `0001-01-01` to `9999-12-31`. Every date of a write, of an import, of a restore, and of a query such as `asOf` must be in that range. Java reads other dates too, but PostgreSQL cannot hold some of them and gives year 0 back as year 1. These are the years that the form writes with no sign, without year 0.
 
-A date of the business does not say whether the thing happened. An end of an employment next month is a plan today, and the field is the same after that day.
+A date of the business does not say whether the thing happened. An end of a period of service next month is a plan today, and the field is the same after that day.
 When a reader must know that something happened, the field is an `At` field that an operation sets. No request gives it a value.
 
 ## Reference data
@@ -151,9 +151,9 @@ These kinds are fixed, because fields of the resources point to them. A realm ca
 ## IDs in other systems
 
 Every resource with an ID of its own can have an ID in each system that knows it, such as an HR system, a payroll system, and a time keeping system.
-These are org units, people, employments, assignments, qualifications, reporting lines, roles over org units, change orders, reference items, kinds of reference data that a realm added, hierarchies, and attribute definitions.
+These are org units, people, periods of service, assignments, qualifications, reporting lines, roles over org units, change orders, reference items, kinds of reference data that a realm added, hierarchies, and attribute definitions.
 Every ID of every system is one row of one table, also the ID of the system that made the resource.
-An org unit, a person, an employment, an assignment, and a qualification keep `source`, the name of the system that made them. The other resources keep no system.
+An org unit, a person, a period of service, an assignment, and a qualification keep `source`, the name of the system that made them. The other resources keep no system.
 
 - A write with `source` and `externalId` stores the ID of that system for the resource. It replaces the ID that the system had. A write without them leaves the IDs as they are.
 - A create also sets `source` of the resource. It never changes, also when the ID of that system is removed. A `PUT` with no `externalId` can give the `source` that a read has. Another `source` then fails with 400 and `invalid.value_fixed`.
@@ -169,7 +169,7 @@ An org unit, a person, an employment, an assignment, and a qualification keep `s
 - `GET /external-ids/lookup?resourceType=&source=&externalId=` finds the resource.
 - `GET /external-ids?resourceType=&resourceId=` lists every ID of one resource, the ID of the system that made it first. That one has `own`.
 - The import matches a row by the ID of any system. A file of the payroll system finds a person that the HR system made, when the person has an ID of the payroll system.
-- A resource that goes away takes its IDs with it. A transfer to another employer is the one exception. It removes each assignment, reporting line, and role over an org unit that starts on its date or later, and gives their IDs to their copies. A mask and an erase remove the IDs of the person and of the records of the person. These records are the employments, the assignments, the qualifications, the roles over org units, and the reporting lines where the person reports or is the manager. No person takes a removed ID of the person again until it is allowed, as [personal-data.md](personal-data.md) explains.
+- A resource that goes away takes its IDs with it. A transfer to another employer is the one exception. It removes each assignment, reporting line, and role over an org unit that starts on its date or later, and gives their IDs to their copies. A mask and an erase remove the IDs of the person and of the records of the person. These records are the periods of service, the assignments, the qualifications, the roles over org units, and the reporting lines where the person reports or is the manager. No person takes a removed ID of the person again until it is allowed, as [personal-data.md](personal-data.md) explains.
 - The IDs of an org unit, a reference item, a kind of reference data, a hierarchy, and an attribute definition need the permission to read the org structure. The others need the full read.
 
 ## Free attributes
@@ -192,7 +192,7 @@ A realm defines each name with `POST /attribute-definitions` before a write give
 - A name with no definition fails with `attribute.unknown`, also with null. This holds for a REST write and for a JSON import, also for a row that changes nothing else. A CSV file has a column for each name, and a column of a name with no definition fails the file with `csv.bad_column`.
 - An object has no type. Split it into several names, such as `addressZip` and `addressCity`.
 - The target, the name, the type, `refKind`, and `multiple` of a definition never change. A `PUT` with another value fails with `invalid.value_fixed`. To change the type, create a definition with another name, set its values through an import, and delete the old one with `clearValues=true`.
-- A required attribute has a value in every row of the resource. A resource with dates, such as an org unit, the terms of an employment, or an assignment, has a row for each version, the past ones too. A create with `required` true, or a change from false to true, needs `fillValue` when a row has no value, and puts it into each such row. A row with a value keeps it. Without `fillValue`, the write fails with `attribute.fill_value_required` and the number of rows with no value. `fillValue` must fit the type, `multiple`, and `refKind`, and goes only with `required` true. Only that write uses it, so a later write that leaves the attribute out fails with `attribute.required`.
+- A required attribute has a value in every row of the resource. A resource with dates, such as an org unit, the terms of a period of service, or an assignment, has a row for each version, the past ones too. A create with `required` true, or a change from false to true, needs `fillValue` when a row has no value, and puts it into each such row. A row with a value keeps it. Without `fillValue`, the write fails with `attribute.fill_value_required` and the number of rows with no value. `fillValue` must fit the type, `multiple`, and `refKind`, and goes only with `required` true. Only that write uses it, so a later write that leaves the attribute out fails with `attribute.required`.
 - A delete fails with 409 and `attribute.in_use` while a row has a value of the name. A row with null for the name has no value. `DELETE /attribute-definitions/{id}?clearValues=true` removes the name from each row with a value first.
 - A fill or a clear holds the realm alone, as an import does, and writes every row or none. The version of each resource whose rows it changes counts up once, and the resource gets an entry in the change log. So the stored values always meet the definitions, and a read is always a body of a write. An import of definitions follows the same rules.
 - A reader of the org structure may read the definitions.
@@ -311,7 +311,7 @@ A kind of reference data that a realm added keeps its names the same way, with o
 ### A small clinic
 
 - One root org unit for the clinic.
-- Each staff member has one employment and one assignment to the root.
+- Each staff member has one period of service and one assignment to the root.
 - Job titles and grades are not used.
 
 ### A corporation with several hospitals
@@ -321,7 +321,7 @@ A kind of reference data that a realm added keeps its names the same way, with o
 - A physician has a primary assignment in one hospital and a concurrent assignment in another.
 - A part-time nurse has employment terms with a part-time employment type and a work ratio.
 - A nurse on parental leave has the status "on leave" and the leave reason "parental leave". The assignment stays.
-- A nurse who accepted an offer has an employment that starts on the first day. Reads before that date do not show the nurse as a member.
+- A nurse who accepted an offer has a period of service that starts on the first day. Reads before that date do not show the nurse as a member.
 - A reorganization on April 1 is one change order that renames and moves many units on that date.
 
 ### A general company
@@ -336,23 +336,23 @@ A kind of reference data that a realm added keeps its names the same way, with o
 
 ## Employers
 
-Every employment names its employer. The employer is an org unit that is a legal entity on the first date of the employment, or an external employer.
+Every period of service names its employer. The employer is an org unit that is a legal entity on the first date of the period of service, or an external employer.
 
 - An org unit is a legal entity when its unit type has the mark `legalEntity`. Mark the types such as "company" and "medical corporation" once.
-- A realm needs at least one legal entity before its first employment.
+- A realm needs at least one legal entity before its first period of service.
 - A request can leave the employer out when the realm has exactly one legal entity on that date. With several, the request must name it. Nothing is guessed from the org unit where the person works.
-- The employer of an employment never changes. A move to another employer is the end of one employment and the start of another.
-- `POST /employments/{id}/transfer` does that move in one write. The new employment gets the terms, the assignments, the reporting lines, and the roles over org units of the old one from the date on, and names the old one in `continuesEmploymentId`. So the years of service can be counted across the two. The new employment keeps the end of the old one. The new employer must exist until that end, or the transfer fails with `employment.employer_ends` and writes nothing. The new terms keep their contract end. A contract in the terms of the date that ends before the date fails with `employment.contract_end_before_terms`.
-- An assignment, a reporting line, or a role over an org unit that starts on the date of the transfer or later goes away from the old employment. Its copy takes its IDs of other systems, so a system that knows it by such an ID still finds it. One that holds before the date only ends and keeps its IDs. Its copy gets none.
-- `POST /employments/transfers` does it for every person of one employer, for a merger of two legal entities. It can end the old employer in the same write. Both employers are legal entities on the date. A request that moves nobody gets the same checks, so a bad value fails and writes nothing. With good values and `endEmployer`, it still ends the old employer.
-- The copy of an assignment starts on the end of the old one, so its `endedOnStart` lists the old one. A merger that moves several employments of one person keeps the dates between their assignments, so the copies end and start on the same dates as the old ones.
-- A legal entity stays one while employments name it. Its unit type keeps the mark, the unit does not get a type without the mark from a date on which an employment starts, and the unit does not end before the employments do.
+- The employer of a period of service never changes. A move to another employer is the end of one period of service and the start of another.
+- `POST /periods-of-service/{id}/transfer` does that move in one write. The new period of service gets the terms, the assignments, the reporting lines, and the roles over org units of the old one from the date on, and names the old one in `continuesPeriodOfServiceId`. So the years of service can be counted across the two. The new period of service keeps the end of the old one. The new employer must exist until that end, or the transfer fails with `period_of_service.employer_ends` and writes nothing. The new terms keep their contract end. A contract in the terms of the date that ends before the date fails with `period_of_service.contract_end_before_terms`.
+- An assignment, a reporting line, or a role over an org unit that starts on the date of the transfer or later goes away from the old period of service. Its copy takes its IDs of other systems, so a system that knows it by such an ID still finds it. One that holds before the date only ends and keeps its IDs. Its copy gets none.
+- `POST /periods-of-service/transfers` does it for every person of one employer, for a merger of two legal entities. It can end the old employer in the same write. Both employers are legal entities on the date. A request that moves nobody gets the same checks, so a bad value fails and writes nothing. With good values and `endEmployer`, it still ends the old employer.
+- The copy of an assignment starts on the end of the old one, so its `endedOnStart` lists the old one. A merger that moves several periods of service of one person keeps the dates between their assignments, so the copies end and start on the same dates as the old ones.
+- A legal entity stays one while periods of service name it. Its unit type keeps the mark, the unit does not get a type without the mark from a date on which a period of service starts, and the unit does not end before the periods of service do.
 - A staff number is unique for one employer. Two employers can give the same number to two people.
-- A person who is employed by one legal entity and works in an org unit of another is seconded. The employment names the first, and the assignment names the org unit.
+- A person who is employed by one legal entity and works in an org unit of another is seconded. The period of service names the first, and the assignment names the org unit.
 - Each org unit belongs to one legal entity on a date, or to none. A legal entity belongs to itself. Any other unit belongs to the nearest legal entity above it in the default hierarchy. The unit types of the date decide which units are legal entities.
 - A legal entity can sit below another one, such as a company below its holding company. A branch of the company belongs to the company, not to the holding company.
 - A unit with no legal entity above it in the default hierarchy belongs to none. Such units are a rollup unit, a lateral root such as a labor union, and a unit above every legal entity.
-- The reads of members and of the assignments of a person have `employerId` and `seconded`. An assignment is a secondment when the employer of the employment is a legal entity and the org unit belongs to another legal entity on the date. A unit that belongs to no legal entity gives no secondment, and neither does an external employer.
+- The reads of members and of the assignments of a person have `employerId` and `seconded`. An assignment is a secondment when the employer of the period of service is a legal entity and the org unit belongs to another legal entity on the date. A unit that belongs to no legal entity gives no secondment, and neither does an external employer.
 - `GET /org-units/{id}/members` takes `seconded=true` for only the seconded people, and `seconded=false` for everyone else. The database applies the filter, so the pages stay right.
 
 For example, with a holding company H above company A, and company B beside them:
@@ -370,15 +370,15 @@ For example, with a holding company H above company A, and company B beside them
 
 A dispatched worker (派遣社員) or a contractor is employed by an agency outside the realm. The agency is an external employer. It is a reference item of the kind `EXTERNAL_EMPLOYER`, with a code, names by language, attributes, IDs of other systems, and `active`, like other reference items. It is not an org unit, so it is not in any tree.
 
-- An employment names it by its code in `externalEmployer`, in place of `employerId`. A request with both fails with `employment.employer_twice`. A request with neither works as before.
-- A new employment needs an active item. An unknown code fails with `employment.external_employer_unknown`, and an inactive item with `employment.external_employer_inactive`. A stored employment keeps an item that is no longer active.
+- A period of service names it by its code in `externalEmployer`, in place of `employerId`. A request with both fails with `period_of_service.employer_twice`. A request with neither works as before.
+- A new period of service needs an active item. An unknown code fails with `period_of_service.external_employer_unknown`, and an inactive item with `period_of_service.external_employer_inactive`. A stored period of service keeps an item that is no longer active.
 - An external employer is no legal entity. A realm with exactly one legal entity still lets a request leave the employer out.
-- The external employer of an employment never changes. `POST /employments/{id}/transfer` rejects an employment with an external employer with `employment.transfer_external`. `POST /employments/transfers` moves the people of a legal entity only. A move from an agency to direct employment ends one employment and starts another.
+- The external employer of a period of service never changes. `POST /periods-of-service/{id}/transfer` rejects a period of service with an external employer with `period_of_service.transfer_external`. `POST /periods-of-service/transfers` moves the people of a legal entity only. A move from an agency to direct employment ends one period of service and starts another.
 - A staff number is unique for one external employer, as for one legal entity.
-- An employment with an external employer is never a secondment. The reads of an employment, of members, and of the assignments of a person have `externalEmployer` and no `employerId`.
-- `GET /employments?externalEmployer=` lists the employments of one external employer. It can name an item that is no longer active.
-- An item that an employment names is in use, so it cannot be deleted. Deactivate it instead.
-- The sync from user attributes names the employer by the code of an org unit, so its new employments have a legal entity.
+- A period of service with an external employer is never a secondment. The reads of a period of service, of members, and of the assignments of a person have `externalEmployer` and no `employerId`.
+- `GET /periods-of-service?externalEmployer=` lists the periods of service of one external employer. It can name an item that is no longer active.
+- An item that a period of service names is in use, so it cannot be deleted. Deactivate it instead.
+- The sync from user attributes names the employer by the code of an org unit, so its new periods of service have a legal entity.
 
 ## Out of scope
 

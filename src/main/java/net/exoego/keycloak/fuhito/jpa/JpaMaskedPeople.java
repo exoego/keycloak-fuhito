@@ -25,25 +25,26 @@ public class JpaMaskedPeople implements MaskedPeople {
 
     // The person of each record of a kind, as a realm and an ID. A reporting line has two.
     private static final Map<ExternalId.Kind, List<String>> OWNERS = Map.of(
-            ExternalId.Kind.EMPLOYMENT, List.of("""
-                    select e.realmId, e.id, e.personId from EmploymentEntity e where %s"""),
+            ExternalId.Kind.PERIOD_OF_SERVICE, List.of("""
+                    select e.realmId, e.id, e.personId from PeriodOfServiceEntity e where %s"""),
             ExternalId.Kind.ASSIGNMENT, List.of("""
-                    select distinct e.realmId, a.assignmentId, e.personId from AssignmentEntity a, EmploymentEntity e
-                    where e.id = a.employmentId and %s"""),
+                    select distinct e.realmId, a.assignmentId, e.personId from AssignmentEntity a, PeriodOfServiceEntity
+                    e
+                    where e.id = a.periodOfServiceId and %s"""),
             ExternalId.Kind.QUALIFICATION, List.of("""
                     select q.realmId, q.id, q.personId from QualificationEntity q where %s"""),
             ExternalId.Kind.UNIT_ROLE, List.of("""
-                    select e.realmId, r.id, e.personId from UnitRoleEntity r, EmploymentEntity e
-                    where e.id = r.employmentId and %s"""),
+                    select e.realmId, r.id, e.personId from UnitRoleEntity r, PeriodOfServiceEntity e
+                    where e.id = r.periodOfServiceId and %s"""),
             ExternalId.Kind.REPORTING_LINE, List.of("""
                     select l.realmId, l.id, l.managerPersonId from ReportingLineEntity l where %s""", """
                     select distinct e.realmId, l.id, e.personId
-                    from ReportingLineEntity l, AssignmentEntity a, EmploymentEntity e
-                    where a.assignmentId = l.assignmentId and e.id = a.employmentId and %s"""));
+                    from ReportingLineEntity l, AssignmentEntity a, PeriodOfServiceEntity e
+                    where a.assignmentId = l.assignmentId and e.id = a.periodOfServiceId and %s"""));
 
     // What names the record and what names its person, in the queries above, in their order.
     private static final Map<ExternalId.Kind, List<String[]>> PATHS = Map.of(
-            ExternalId.Kind.EMPLOYMENT, List.<String[]>of(new String[] {"e.id", "e.personId"}),
+            ExternalId.Kind.PERIOD_OF_SERVICE, List.<String[]>of(new String[] {"e.id", "e.personId"}),
             ExternalId.Kind.ASSIGNMENT, List.<String[]>of(new String[] {"a.assignmentId", "e.personId"}),
             ExternalId.Kind.QUALIFICATION, List.<String[]>of(new String[] {"q.id", "q.personId"}),
             ExternalId.Kind.UNIT_ROLE, List.<String[]>of(new String[] {"r.id", "e.personId"}),

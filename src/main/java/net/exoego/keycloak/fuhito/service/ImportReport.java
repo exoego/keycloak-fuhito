@@ -198,7 +198,7 @@ public final class ImportReport {
                 return switch (target) {
                     case ORG_UNIT -> ResourceType.FUHITO_ORG_UNIT;
                     case PERSON -> ResourceType.FUHITO_PERSON;
-                    case EMPLOYMENT_TERMS -> ResourceType.FUHITO_EMPLOYMENT;
+                    case EMPLOYMENT_TERMS -> ResourceType.FUHITO_PERIOD_OF_SERVICE;
                     case ASSIGNMENT -> ResourceType.FUHITO_ASSIGNMENT;
                     case QUALIFICATION -> ResourceType.FUHITO_QUALIFICATION;
                     case REF_ITEM -> ResourceType.FUHITO_REF_ITEM;
@@ -210,7 +210,7 @@ public final class ImportReport {
                 return switch (target) {
                     case ORG_UNIT -> "fuhito/org-units/";
                     case PERSON -> "fuhito/people/";
-                    case EMPLOYMENT_TERMS -> "fuhito/employments/";
+                    case EMPLOYMENT_TERMS -> "fuhito/periods-of-service/";
                     case ASSIGNMENT -> "fuhito/assignments/";
                     case QUALIFICATION -> "fuhito/qualifications/";
                     case REF_ITEM -> "fuhito/ref-items/";
@@ -415,40 +415,40 @@ public final class ImportReport {
         }
 
         /**
-         * A write of an employment.
+         * A write of a period of service.
          *
-         * @param created true for a new employment, false for a change
+         * @param created true for a new period of service, false for a change
          * @param suffix the end of the path after the ID, for example {@code /terms}, or an empty text
-         * @param state the employment after the write
+         * @param state the period of service after the write
          * @param propagated the assignments of the person whose read an end changed
          */
-        record OfEmployment(boolean created, String suffix, EmploymentView state, List<PropagatedChange> propagated)
-                implements Write {
+        record OfPeriodOfService(boolean created, String suffix, PeriodOfServiceView state,
+                List<PropagatedChange> propagated) implements Write {
 
             /**
-             * Makes the write of an employment that changed no read of another resource.
+             * Makes the write of a period of service that changed no read of another resource.
              *
-             * @param created true for a new employment, false for a change
+             * @param created true for a new period of service, false for a change
              * @param suffix the end of the path after the ID, for example {@code /terms}, or an empty text
-             * @param state the employment after the write
+             * @param state the period of service after the write
              */
-            public OfEmployment(boolean created, String suffix, EmploymentView state) {
+            public OfPeriodOfService(boolean created, String suffix, PeriodOfServiceView state) {
                 this(created, suffix, state, List.of());
             }
 
             @Override
             public ResourceType resourceType() {
-                return ResourceType.FUHITO_EMPLOYMENT;
+                return ResourceType.FUHITO_PERIOD_OF_SERVICE;
             }
 
             @Override
             public String resourceId() {
-                return state.employment().id();
+                return state.periodOfService().id();
             }
 
             @Override
             public String path() {
-                return "fuhito/employments/" + resourceId() + suffix;
+                return "fuhito/periods-of-service/" + resourceId() + suffix;
             }
         }
 
@@ -603,7 +603,7 @@ public final class ImportReport {
                 return switch (kind) {
                     case ORG_UNIT -> "org-units";
                     case PERSON -> "people";
-                    case EMPLOYMENT -> "employments";
+                    case PERIOD_OF_SERVICE -> "periods-of-service";
                     case ASSIGNMENT -> "assignments";
                     case QUALIFICATION -> "qualifications";
                     case REPORTING_LINE -> "reporting-lines";
@@ -626,7 +626,7 @@ public final class ImportReport {
                 return switch (kind) {
                     case ORG_UNIT -> ResourceType.FUHITO_ORG_UNIT;
                     case PERSON -> ResourceType.FUHITO_PERSON;
-                    case EMPLOYMENT -> ResourceType.FUHITO_EMPLOYMENT;
+                    case PERIOD_OF_SERVICE -> ResourceType.FUHITO_PERIOD_OF_SERVICE;
                     case ASSIGNMENT -> ResourceType.FUHITO_ASSIGNMENT;
                     case QUALIFICATION -> ResourceType.FUHITO_QUALIFICATION;
                     case REPORTING_LINE -> ResourceType.FUHITO_REPORTING_LINE;
@@ -713,8 +713,8 @@ public final class ImportReport {
                 return new Removed(ResourceType.FUHITO_ASSIGNMENT, id, "fuhito/assignments/" + id, propagated);
             }
 
-            static Removed employment(String id) {
-                return new Removed(ResourceType.FUHITO_EMPLOYMENT, id, "fuhito/employments/" + id);
+            static Removed periodOfService(String id) {
+                return new Removed(ResourceType.FUHITO_PERIOD_OF_SERVICE, id, "fuhito/periods-of-service/" + id);
             }
 
             static Removed unitRole(String id) {

@@ -27,7 +27,13 @@ public final class NoOverlappingRows implements CustomPrecondition {
 
     private static final String EXTENSION = "SELECT NULL, NULL FROM pg_extension WHERE extname = 'btree_gist'";
 
+    private static final String PERIOD_OF_SERVICE = """
+            SELECT NULL, NULL FROM information_schema.columns WHERE table_schema = current_schema()
+            AND table_name = 'fuhito_assignment' AND column_name = 'period_of_service_id'""";
+
     // Each query has the columns and the condition of its constraint, and gives one row more than the log shows.
+    // The queries have the names of before 0.1.0-period-of-service. A database that gets btree_gist late runs the
+    // check after that change set, so the check takes the new name of the column then.
     private enum Rule {
         EX_FUHITO_ORG_UNIT_VERSION_PERIOD("org units", """
                 SELECT DISTINCT a.ORG_UNIT_ID, a.REALM_ID FROM FUHITO_ORG_UNIT_VERSION a
@@ -45,7 +51,7 @@ public final class NoOverlappingRows implements CustomPrecondition {
                 AND b.ctid <> a.ctid
                 AND daterange(a.VALID_FROM, a.VALID_TO) && daterange(b.VALID_FROM, b.VALID_TO)
                 ORDER BY 1 LIMIT 21"""),
-        EX_FUHITO_EMPLOYMENT_TERMS_PERIOD("employments", """
+        EX_FUHITO_EMPLOYMENT_TERMS_PERIOD("periods of service", """
                 SELECT DISTINCT a.EMPLOYMENT_ID, a.REALM_ID FROM FUHITO_EMPLOYMENT_TERMS a
                 JOIN FUHITO_EMPLOYMENT_TERMS b ON b.EMPLOYMENT_ID = a.EMPLOYMENT_ID AND b.ctid <> a.ctid
                 AND daterange(a.VALID_FROM, a.VALID_TO) && daterange(b.VALID_FROM, b.VALID_TO)
@@ -55,13 +61,13 @@ public final class NoOverlappingRows implements CustomPrecondition {
                 JOIN FUHITO_ASSIGNMENT b ON b.ASSIGNMENT_ID = a.ASSIGNMENT_ID AND b.ctid <> a.ctid
                 AND daterange(a.VALID_FROM, a.VALID_TO) && daterange(b.VALID_FROM, b.VALID_TO)
                 ORDER BY 1 LIMIT 21"""),
-        EX_FUHITO_ASSIGNMENT_PRIMARY("employments", """
+        EX_FUHITO_ASSIGNMENT_PRIMARY("periods of service", """
                 SELECT DISTINCT a.EMPLOYMENT_ID, a.REALM_ID FROM FUHITO_ASSIGNMENT a
                 JOIN FUHITO_ASSIGNMENT b ON b.EMPLOYMENT_ID = a.EMPLOYMENT_ID AND b.IS_PRIMARY AND b.ctid <> a.ctid
                 AND daterange(a.VALID_FROM, a.VALID_TO) && daterange(b.VALID_FROM, b.VALID_TO)
                 WHERE a.IS_PRIMARY
                 ORDER BY 1 LIMIT 21"""),
-        EX_FUHITO_UNIT_ROLE_PERIOD("employments", """
+        EX_FUHITO_UNIT_ROLE_PERIOD("periods of service", """
                 SELECT DISTINCT a.EMPLOYMENT_ID, a.REALM_ID FROM FUHITO_UNIT_ROLE a
                 JOIN FUHITO_UNIT_ROLE b ON b.EMPLOYMENT_ID = a.EMPLOYMENT_ID AND b.ORG_UNIT_ID = a.ORG_UNIT_ID
                 AND b.ROLE_ID = a.ROLE_ID AND b.ctid <> a.ctid
@@ -101,9 +107,11 @@ public final class NoOverlappingRows implements CustomPrecondition {
             if (rows(statement, EXTENSION).isEmpty()) {
                 throw new CustomPreconditionFailedException("The database has no btree_gist.");
             }
+            boolean renamed = !rows(statement, PERIOD_OF_SERVICE).isEmpty();
             for (String name : constraints.strip().split("\\s+", -1)) {
                 Rule rule = Rule.valueOf(name);
-                List<String> found = rows(statement, rule.query);
+                List<String> found = rows(statement,
+                        renamed ? rule.query.replace("EMPLOYMENT_ID", "PERIOD_OF_SERVICE_ID") : rule.query);
                 if (!found.isEmpty()) {
                     broken.add(name);
                     LOG.warnf("The database does not get the rule %s, because stored rows break it. They are of these "

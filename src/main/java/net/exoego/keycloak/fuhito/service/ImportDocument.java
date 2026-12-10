@@ -29,17 +29,17 @@ public record ImportDocument(
                 description = "The name of the system that the rows come from. A row can give its own `source`. A "
                         + "row that leaves it out, or gives `null`, takes this one. A row matches "
                         + "a stored record that has the ID of the row in that system, whichever system made the "
-                        + "record. A new org unit, person, employment, assignment, or qualification keeps it as the "
-                        + "system that made it.",
+                        + "record. A new org unit, person, period of service, assignment, or qualification keeps it "
+                        + "as the " + "system that made it.",
                 maxLength = 64,
                 pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
                 defaultValue = "import")
         String source,
         List<RefItemRow> refItems,
         List<OrgUnitRow> orgUnits,
-        List<EmploymentRow> employments,
+        List<PeriodOfServiceRow> periodsOfService,
         List<AssignmentRow> assignments,
-        @Schema(description = "The people. They come before the employments, which can name them.")
+        @Schema(description = "The people. They come before the periods of service, which can name them.")
         List<PersonRow> people,
         @Schema(description = "The kinds of reference data that the realm adds. They come first, so that the "
                 + "reference items can name them.")
@@ -53,7 +53,7 @@ public record ImportDocument(
         List<OrgUnitParentRow> orgUnitParents,
         @Schema(description = "The reporting lines. They come after the assignments.")
         List<ReportingLineRow> reportingLines,
-        @Schema(description = "The roles over org units. They come after the employments.")
+        @Schema(description = "The roles over org units. They come after the periods of service.")
         List<UnitRoleRow> unitRoles,
         @Schema(description = "The qualifications. They come after the people.")
         List<QualificationRow> qualifications,
@@ -70,14 +70,14 @@ public record ImportDocument(
      * @param source the name of the system that the rows come from, or null
      * @param refItems the reference items, or null
      * @param orgUnits the org units, or null
-     * @param employments the employments, or null
+     * @param periodsOfService the periods of service, or null
      * @param assignments the assignments, or null
      * @param people the people, or null
      */
     public ImportDocument(String effectiveDate, boolean dryRun, String source, List<RefItemRow> refItems,
-            List<OrgUnitRow> orgUnits, List<EmploymentRow> employments, List<AssignmentRow> assignments,
+            List<OrgUnitRow> orgUnits, List<PeriodOfServiceRow> periodsOfService, List<AssignmentRow> assignments,
             List<PersonRow> people) {
-        this(effectiveDate, dryRun, source, refItems, orgUnits, employments, assignments, people, null, null, null,
+        this(effectiveDate, dryRun, source, refItems, orgUnits, periodsOfService, assignments, people, null, null, null,
                 null, null, null, null, null, null);
     }
 
@@ -89,12 +89,12 @@ public record ImportDocument(
      * @param source the name of the system that the rows come from, or null
      * @param refItems the reference items, or null
      * @param orgUnits the org units, or null
-     * @param employments the employments, or null
+     * @param periodsOfService the periods of service, or null
      * @param assignments the assignments, or null
      */
     public ImportDocument(String effectiveDate, boolean dryRun, String source, List<RefItemRow> refItems,
-            List<OrgUnitRow> orgUnits, List<EmploymentRow> employments, List<AssignmentRow> assignments) {
-        this(effectiveDate, dryRun, source, refItems, orgUnits, employments, assignments, null, null, null, null,
+            List<OrgUnitRow> orgUnits, List<PeriodOfServiceRow> periodsOfService, List<AssignmentRow> assignments) {
+        this(effectiveDate, dryRun, source, refItems, orgUnits, periodsOfService, assignments, null, null, null, null,
                 null, null, null, null, null, null);
     }
 
@@ -159,7 +159,8 @@ public record ImportDocument(
             requiredProperties = {"resourceType", "resourceId"})
     @JsonDeserialize(using = ImportRowReader.class)
     public record ExternalIdRow(
-            @Schema(enumeration = {"ORG_UNIT", "PERSON", "EMPLOYMENT", "ASSIGNMENT", "QUALIFICATION", "REPORTING_LINE",
+            @Schema(enumeration = {"ORG_UNIT", "PERSON", "PERIOD_OF_SERVICE", "ASSIGNMENT", "QUALIFICATION",
+            "REPORTING_LINE",
                     "UNIT_ROLE", "CHANGE_ORDER", "REF_ITEM", "REF_KIND", "HIERARCHY", "ATTRIBUTE_DEFINITION"})
             String resourceType,
             @Schema(description = "The ID of the resource.")
@@ -232,8 +233,10 @@ public record ImportDocument(
 
     @Schema(
             name = "ImportUnitRoleRow",
-            description = "A role that an employment holds over an org unit. It is matched by its ID in the system "
-                    + "of `source`, or by `id`. A row needs one of them. The employment, the org unit, the role, "
+            description = "A role that a period of service holds over an org unit. It is matched by its ID in the "
+            + "system "
+                    + "of `source`, or by `id`. A row needs one of them. The period of service, the org unit, the "
+                    + "role, "
                     + "`includesDescendants`, and the start of a stored role do not change. A row with another value "
                     + "fails. A row that leaves one out keeps the stored value.")
     @JsonDeserialize(using = ImportRowReader.class)
@@ -243,17 +246,17 @@ public record ImportDocument(
             @Schema(
                     description = "The name of the system that the row and its external IDs come from. The default is "
                             + "the source of the document. A role keeps no source, so a row by `id` with this and "
-                            + "none of `externalId`, `employmentExternalId`, and `orgUnitExternalId` fails with "
+                            + "none of `externalId`, `periodOfServiceExternalId`, and `orgUnitExternalId` fails with "
                             + "`import.value_fixed`.",
                     maxLength = 64,
                     pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
             String source,
             @Schema(description = "The ID of the role in that system. A different role needs a different ID.")
             String externalId,
-            @Schema(description = "The external ID of the employment. Give this or `employmentId`.")
-            String employmentExternalId,
-            @Schema(description = "The ID of the employment.")
-            String employmentId,
+            @Schema(description = "The external ID of the period of service. Give this or `periodOfServiceId`.")
+            String periodOfServiceExternalId,
+            @Schema(description = "The ID of the period of service.")
+            String periodOfServiceId,
             @Schema(description = "The external ID of the org unit. Give this or `orgUnitId`.")
             String orgUnitExternalId,
             @Schema(description = "The ID of the org unit.")
@@ -267,16 +270,16 @@ public record ImportDocument(
                     format = "date")
             String validFrom,
             @Schema(description = "The first date on which the role no longer holds. The default is the end of the "
-                    + "employment.", format = "date")
+                    + "period of service.", format = "date")
             String validTo,
             @Schema(hidden = true)
             Set<String> nulls) implements ImportRow {
 
-        public UnitRoleRow(String id, String source, String externalId, String employmentExternalId,
-                String employmentId, String orgUnitExternalId, String orgUnitId, String role,
+        public UnitRoleRow(String id, String source, String externalId, String periodOfServiceExternalId,
+                String periodOfServiceId, String orgUnitExternalId, String orgUnitId, String role,
                 Boolean includesDescendants, String validFrom, String validTo) {
-            this(id, source, externalId, employmentExternalId, employmentId, orgUnitExternalId, orgUnitId, role,
-                    includesDescendants, validFrom, validTo, Set.of());
+            this(id, source, externalId, periodOfServiceExternalId, periodOfServiceId, orgUnitExternalId, orgUnitId,
+                    role, includesDescendants, validFrom, validTo, Set.of());
         }
     }
 
@@ -472,7 +475,7 @@ public record ImportDocument(
     static ImportDocument of(String effectiveDate, boolean dryRun, String source, String list, List<?> rows) {
         Map<String, List<?>> lists = Map.of(list, rows);
         return new ImportDocument(effectiveDate, dryRun, source, rows(lists, "refItems"), rows(lists, "orgUnits"),
-                rows(lists, "employments"), rows(lists, "assignments"), rows(lists, "people"),
+                rows(lists, "periodsOfService"), rows(lists, "assignments"), rows(lists, "people"),
                 rows(lists, "refKinds"), rows(lists, "attributeDefinitions"), rows(lists, "hierarchies"),
                 rows(lists, "orgUnitParents"), rows(lists, "reportingLines"), rows(lists, "unitRoles"),
                 rows(lists, "qualifications"), rows(lists, "externalIds"), rows(lists, "changeOrders"));
@@ -568,30 +571,31 @@ public record ImportDocument(
     }
 
     @Schema(
-            name = "ImportEmploymentRow",
-            description = "An employment. It is matched by its ID in the system of `source`, whichever system made "
+            name = "ImportPeriodOfServiceRow",
+            description = "A period of service. It is matched by its ID in the system of `source`, whichever system "
+            + "made "
                     + "it, or by `id`. A row needs one of them.")
     @JsonDeserialize(using = ImportRowReader.class)
-    public record EmploymentRow(
+    public record PeriodOfServiceRow(
             @Schema(
                     description = "The name of the system that the row comes from. The default is the source of the "
                             + "document. A row by `id` with this and none of `externalId`, `personExternalId`, "
-                            + "`employerExternalId`, and `continuesEmploymentExternalId` must give the `source` that "
-                            + "a read of the employment has, or it fails with `import.value_fixed`.",
+                            + "`employerExternalId`, and `continuesPeriodOfServiceExternalId` must give the `source` "
+                            + "that " + "a read of the period of service has, or it fails with `import.value_fixed`.",
                     maxLength = 64,
                     pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
             String source,
-            @Schema(description = "The ID of the employment in that system.")
+            @Schema(description = "The ID of the period of service in that system.")
             String externalId,
             @Schema(description = "The username of the Keycloak user. A row needs this, `userId`, or "
-                    + "`personExternalId`, except for a stored employment.")
+                    + "`personExternalId`, except for a stored period of service.")
             String username,
             @Schema(description = "The ID of the Keycloak user. Give this or `username`. A row with both fails with "
                     + "`import.user_twice`.")
             String userId,
             @Schema(
                     description = "The number that the legal entity gives to the person. It is used only when the "
-                            + "employment is created.",
+                            + "period of service is created.",
                     maxLength = 64,
                     pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
             String staffNumber,
@@ -616,18 +620,20 @@ public record ImportDocument(
             @Schema(description = "Free values of the terms.")
             Map<String, Object> attributes,
             @Schema(
-                    description = "The first date of a new employment. The default is the effective date. A row "
-                            + "of a stored employment can leave it out or give the start of the employment, not of "
-                            + "its terms. Another date fails.",
+                    description = "The first date of a new period of service. The default is the effective date. A row "
+                            + "of a stored period of service can leave it out or give the start of the period of "
+                            + "service, not of " + "its terms. Another date fails.",
                     format = "date")
             String validFrom,
-            @Schema(description = "The first date on which the employment no longer holds. `null` removes the end of "
-                    + "a stored employment.", format = "date")
+            @Schema(description = "The first date on which the period of service no longer holds. `null` removes the "
+            + "end of "
+                    + "a stored period of service.", format = "date")
             String validTo,
             @Schema(description = "The code of the end reason. It is used only with an end.")
             String endReason,
             @Schema(description = "The external ID of the org unit that employs the person. It is a legal entity. "
-                    + "Leave it out when the realm has exactly one, or for an external employer. A stored employment "
+                    + "Leave it out when the realm has exactly one, or for an external employer. A stored period of "
+                            + "service "
                     + "keeps its employer, so the value must name that one.")
             String employerExternalId,
             @Schema(description = "The external ID of the person with the same source, for a person from the list "
@@ -639,58 +645,62 @@ public record ImportDocument(
             @Schema(description = "The ID of the employer, for an employer with no external ID of the same source. "
                     + "Give this or `employerExternalId`, not both.")
             String employerId,
-            @Schema(description = "The ID of a stored employment, for a row of an employment with no external ID. A "
-                    + "CSV export has it in every row. A new employment has none.")
+            @Schema(description = "The ID of a stored period of service, for a row of a period of service with no "
+            + "external ID. A "
+                    + "CSV export has it in every row. A new period of service has none.")
             String id,
-            @Schema(description = "The external ID of the employment that this one continues after a transfer "
-                    + "between employers, with the same source. A new employment gets the link. A stored one must "
+            @Schema(description = "The external ID of the period of service that this one continues after a transfer "
+                    + "between employers, with the same source. A new period of service gets the link. A stored one "
+                            + "must "
                     + "have the same. The one it continues must end by the start of this one.")
-            String continuesEmploymentExternalId,
-            @Schema(description = "The ID of the employment that this one continues. Give this or "
-                    + "`continuesEmploymentExternalId`, not both.")
-            String continuesEmploymentId,
+            String continuesPeriodOfServiceExternalId,
+            @Schema(description = "The ID of the period of service that this one continues. Give this or "
+                    + "`continuesPeriodOfServiceExternalId`, not both.")
+            String continuesPeriodOfServiceId,
             @Schema(description = "The code of the employer outside the realm, a reference item of the kind "
                     + "`EXTERNAL_EMPLOYER`, such as a staffing agency. Give this or the employer, not both. A new "
-                    + "employment needs an active item. A stored employment keeps its employer, so the value must "
-                    + "name that one.")
+                    + "period of service needs an active item. A stored period of service keeps its employer, so the "
+                    + "value must " + "name that one.")
             String externalEmployer,
             @Schema(hidden = true)
             Set<String> nulls) implements ImportRow {
 
-        public EmploymentRow(String source, String externalId, String username, String userId, String staffNumber,
+        public PeriodOfServiceRow(String source, String externalId, String username, String userId, String staffNumber,
                 String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
                 String contractEndDate, Map<String, Object> attributes, String validFrom, String validTo,
                 String endReason, String employerExternalId, String personExternalId, String personId,
-                String employerId, String id, String continuesEmploymentExternalId, String continuesEmploymentId,
-                String externalEmployer) {
+                String employerId, String id, String continuesPeriodOfServiceExternalId,
+                String continuesPeriodOfServiceId, String externalEmployer) {
             this(source, externalId, username, userId, staffNumber, employmentType, grade, status, leaveReason,
                     workPercent, contractEndDate, attributes, validFrom, validTo, endReason, employerExternalId,
-                    personExternalId, personId, employerId, id, continuesEmploymentExternalId, continuesEmploymentId,
-                    externalEmployer, Set.of());
+                    personExternalId, personId, employerId, id, continuesPeriodOfServiceExternalId,
+                    continuesPeriodOfServiceId, externalEmployer, Set.of());
         }
 
-        public EmploymentRow(String source, String externalId, String username, String userId, String staffNumber,
+        public PeriodOfServiceRow(String source, String externalId, String username, String userId, String staffNumber,
                 String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
                 String contractEndDate, Map<String, Object> attributes, String validFrom, String validTo,
                 String endReason, String employerExternalId, String personExternalId, String personId,
-                String employerId, String id, String continuesEmploymentExternalId, String continuesEmploymentId) {
+                String employerId, String id, String continuesPeriodOfServiceExternalId,
+                String continuesPeriodOfServiceId) {
             this(source, externalId, username, userId, staffNumber, employmentType, grade, status, leaveReason,
                     workPercent, contractEndDate, attributes, validFrom, validTo, endReason, employerExternalId,
-                    personExternalId, personId, employerId, id, continuesEmploymentExternalId, continuesEmploymentId,
-                    null);
+                    personExternalId, personId, employerId, id, continuesPeriodOfServiceExternalId,
+                    continuesPeriodOfServiceId, null);
         }
 
-        public EmploymentRow(String source, String externalId, String username, String userId, String staffNumber,
+        public PeriodOfServiceRow(String source, String externalId, String username, String userId, String staffNumber,
                 String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
                 Map<String, Object> attributes, String validFrom, String validTo, String endReason,
                 String employerExternalId, String personExternalId, String personId, String employerId, String id,
-                String continuesEmploymentExternalId, String continuesEmploymentId) {
+                String continuesPeriodOfServiceExternalId, String continuesPeriodOfServiceId) {
             this(source, externalId, username, userId, staffNumber, employmentType, grade, status, leaveReason,
                     workPercent, null, attributes, validFrom, validTo, endReason, employerExternalId,
-                    personExternalId, personId, employerId, id, continuesEmploymentExternalId, continuesEmploymentId);
+                    personExternalId, personId, employerId, id, continuesPeriodOfServiceExternalId,
+                    continuesPeriodOfServiceId);
         }
 
-        public EmploymentRow(String source, String externalId, String username, String userId, String staffNumber,
+        public PeriodOfServiceRow(String source, String externalId, String username, String userId, String staffNumber,
                 String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
                 Map<String, Object> attributes, String validFrom, String validTo, String endReason,
                 String employerExternalId, String personExternalId, String personId, String employerId, String id) {
@@ -703,7 +713,7 @@ public record ImportDocument(
          * Makes a row that names no employer.
          *
          * @param source the name of the system that the row comes from, or null
-         * @param externalId the ID of the employment in that system
+         * @param externalId the ID of the period of service in that system
          * @param username the username of the user, or null
          * @param userId the ID of the user, or null
          * @param staffNumber the staff number, or null
@@ -712,11 +722,11 @@ public record ImportDocument(
          * @param status the status, or null
          * @param workPercent the share of full-time work in percent, or null
          * @param attributes free values, or null
-         * @param validFrom the first date of the employment, or null
-         * @param validTo the first date on which the employment no longer holds, or null
+         * @param validFrom the first date of the period of service, or null
+         * @param validTo the first date on which the period of service no longer holds, or null
          * @param endReason the code of the end reason, or null
          */
-        public EmploymentRow(String source, String externalId, String username, String userId, String staffNumber,
+        public PeriodOfServiceRow(String source, String externalId, String username, String userId, String staffNumber,
                 String employmentType, String grade, String status, BigDecimal workPercent,
                 Map<String, Object> attributes, String validFrom, String validTo, String endReason) {
             this(source, externalId, username, userId, staffNumber, employmentType, grade, status, null,
@@ -728,13 +738,14 @@ public record ImportDocument(
     @Schema(
             name = "ImportAssignmentRow",
             description = "An assignment. It is matched by its ID in the system of `source`, whichever system made "
-                    + "it, or by `id`. A row needs one of them. A new assignment names its employment and its org "
-                    + "unit.")
+                    + "it, or by `id`. A row needs one of them. A new assignment names its period of service and its "
+                    + "org " + "unit.")
     @JsonDeserialize(using = ImportRowReader.class)
     public record AssignmentRow(
             @Schema(
                     description = "The name of the system that the row comes from. The default is the source of the "
-                            + "document. A row by `id` with this and none of `externalId`, `employmentExternalId`, and "
+                            + "document. A row by `id` with this and none of `externalId`, "
+                            + "`periodOfServiceExternalId`, and "
                             + "`orgUnitExternalId` must give the `source` that a read of the assignment has, or it "
                             + "fails with `import.value_fixed`.",
                     maxLength = 64,
@@ -742,9 +753,9 @@ public record ImportDocument(
             String source,
             @Schema(description = "The ID of the assignment in that system.")
             String externalId,
-            @Schema(description = "The external ID of the employment with the same source. A row of a stored "
-                    + "assignment that leaves out the employment keeps the one that is stored.")
-            String employmentExternalId,
+            @Schema(description = "The external ID of the period of service with the same source. A row of a stored "
+                    + "assignment that leaves out the period of service keeps the one that is stored.")
+            String periodOfServiceExternalId,
             @Schema(description = "The external ID of the org unit with the same source. A row of a stored "
                     + "assignment that leaves out the org unit keeps the one that is stored.")
             String orgUnitExternalId,
@@ -756,8 +767,8 @@ public record ImportDocument(
             String kind,
             @Schema(description = "True when the person leads the org unit.", defaultValue = "false")
             Boolean head,
-            @Schema(description = "True when this is the main assignment of the employment.", defaultValue = "false")
-            Boolean primary,
+            @Schema(description = "True when this is the main assignment of the period of service.",
+            defaultValue = "false") Boolean primary,
             @Schema(
                     description = "The share of the person's work in percent.",
                     minimum = "0",
@@ -776,12 +787,14 @@ public record ImportDocument(
             String validFrom,
             @Schema(
                     description = "The first date on which the assignment no longer holds. The default is the end "
-                            + "of the employment. `null` gives a stored assignment the end of its employment.",
+                            + "of the period of service. `null` gives a stored assignment the end of its period of "
+                            + "service.",
                     format = "date")
             String validTo,
-            @Schema(description = "The ID of the employment, for an employment with no external ID of the same "
-                    + "source. Give this or `employmentExternalId`, not both.")
-            String employmentId,
+            @Schema(description = "The ID of the period of service, for a period of service with no external ID of "
+            + "the same "
+                    + "source. Give this or `periodOfServiceExternalId`, not both.")
+            String periodOfServiceId,
             @Schema(description = "The ID of the org unit, for an org unit with no external ID of the same source. "
                     + "Give this or `orgUnitExternalId`, not both.")
             String orgUnitId,
@@ -795,48 +808,50 @@ public record ImportDocument(
             @Schema(hidden = true)
             Set<String> nulls) implements ImportRow {
 
-        public AssignmentRow(String source, String externalId, String employmentExternalId, String orgUnitExternalId,
+        public AssignmentRow(String source, String externalId, String periodOfServiceExternalId,
+                String orgUnitExternalId,
                 String jobTitle, String occupation, String kind, Boolean head, Boolean primary,
                 BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, String validFrom,
-                String validTo, String employmentId, String orgUnitId, String id, String workLocation,
+                String validTo, String periodOfServiceId, String orgUnitId, String id, String workLocation,
                 String costCenter) {
-            this(source, externalId, employmentExternalId, orgUnitExternalId, jobTitle, occupation, kind, head, primary,
-                    allocationPercent, displayOrder, attributes, validFrom, validTo, employmentId, orgUnitId, id,
+            this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
+                    primary,
+                    allocationPercent, displayOrder, attributes, validFrom, validTo, periodOfServiceId, orgUnitId, id,
                     workLocation, costCenter, Set.of());
         }
 
-        public AssignmentRow(String source, String externalId, String employmentExternalId,
+        public AssignmentRow(String source, String externalId, String periodOfServiceExternalId,
                 String orgUnitExternalId, String jobTitle, String occupation, String kind, Boolean head,
                 Boolean primary, BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes,
-                String validFrom, String validTo, String employmentId, String orgUnitId, String id) {
-            this(source, externalId, employmentExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
-                    primary, allocationPercent, displayOrder, attributes, validFrom, validTo, employmentId, orgUnitId,
-                    id, null, null);
+                String validFrom, String validTo, String periodOfServiceId, String orgUnitId, String id) {
+            this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
+                    primary, allocationPercent, displayOrder, attributes, validFrom, validTo, periodOfServiceId,
+                    orgUnitId, id, null, null);
         }
 
         /**
-         * Makes a row that names the employment and the org unit by external ID.
+         * Makes a row that names the period of service and the org unit by external ID.
          *
          * @param source the name of the system that the row comes from, or null
          * @param externalId the ID of the assignment in that system
-         * @param employmentExternalId the external ID of the employment
+         * @param periodOfServiceExternalId the external ID of the period of service
          * @param orgUnitExternalId the external ID of the org unit
          * @param jobTitle the code of the job title, or null
          * @param occupation the code of the occupation, or null
          * @param kind the code of the assignment kind, or null
          * @param head true when the person leads the org unit, or null
-         * @param primary true when this is the main assignment of the employment, or null
+         * @param primary true when this is the main assignment of the period of service, or null
          * @param allocationPercent the share of the person's work in percent, or null
          * @param displayOrder the position among the members of the org unit, or null
          * @param attributes free values, or null
          * @param validFrom the first date of the assignment, or null
          * @param validTo the first date on which the assignment no longer holds, or null
          */
-        public AssignmentRow(String source, String externalId, String employmentExternalId,
+        public AssignmentRow(String source, String externalId, String periodOfServiceExternalId,
                 String orgUnitExternalId, String jobTitle, String occupation, String kind, Boolean head,
                 Boolean primary, BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes,
                 String validFrom, String validTo) {
-            this(source, externalId, employmentExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
+            this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
                     primary, allocationPercent, displayOrder, attributes, validFrom, validTo, null, null, null, null,
                     null);
         }

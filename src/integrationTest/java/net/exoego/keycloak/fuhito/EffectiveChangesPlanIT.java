@@ -77,7 +77,8 @@ class EffectiveChangesPlanIT {
                 insert into fuhito_ref_item (id, realm_id, kind, code, attributes)
                 values ('%1$s-role', '%1$s-realm', 'UNIT_ROLE', 'r', '{}')""".formatted(prefix));
         statement.execute("""
-                insert into fuhito_unit_role (id, realm_id, employment_id, org_unit_id, role_id, includes_descendants,
+                insert into fuhito_unit_role (id, realm_id, period_of_service_id, org_unit_id, role_id,
+                includes_descendants,
                 valid_from) select '%1$s-unit-role-' || i, '%1$s-realm', '%1$s-employment-' || i, '%1$s-unit-' || i,
                 '%1$s-role', false, '2026-04-01' from generate_series(1, %2$d) i""".formatted(prefix, count));
     }

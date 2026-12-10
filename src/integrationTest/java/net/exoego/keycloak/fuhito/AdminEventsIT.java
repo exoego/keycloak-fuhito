@@ -150,8 +150,8 @@ class AdminEventsIT {
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, hired.statusCode(), hired.body());
         JsonNode staff = Api.json(hired);
-        String employment = staff.get("employment").get("id").asText();
-        String person = staff.get("employment").get("personId").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
+        String person = staff.get("periodOfService").get("personId").asText();
         String assignment = staff.get("assignment").get("id").asText();
         String license = realm.refItem("QUALIFICATION", "license", "免許");
         realm.refItem("UNIT_ROLE", "approver", "承認者");
@@ -159,8 +159,8 @@ class AdminEventsIT {
                 + "\", \"kind\": \"license\", \"validFrom\": \"2020-04-01\"}"));
         String line = created(api.post("/reporting-lines", "{\"assignmentId\": \"" + assignment
                 + "\", \"managerUserId\": \"" + realm.user("boss") + "\", \"validFrom\": \"2021-04-01\"}"));
-        String role = created(api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
-                + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
+        String role = created(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \"" + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
         String order = created(api.post("/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\"}"));
         String kind = created(api.post("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"拠点\"}}}"));
@@ -168,7 +168,7 @@ class AdminEventsIT {
         String definition = created(api.post("/attribute-definitions", "{\"target\": \"PERSON\", \"name\": "
                 + "\"beds\", \"type\": \"NUMBER\"}"));
         return new String[][] {{"ORG_UNIT", unit, unit}, {"PERSON", person, person},
-                {"EMPLOYMENT", employment, employment}, {"ASSIGNMENT", assignment, assignment},
+                {"PERIOD_OF_SERVICE", periodOfService, periodOfService}, {"ASSIGNMENT", assignment, assignment},
                 {"QUALIFICATION", qualification, qualification}, {"REPORTING_LINE", line, line},
                 {"UNIT_ROLE", role, role}, {"CHANGE_ORDER", order, order}, {"REF_ITEM", license, license},
                 {"REF_KIND", kind, "site"}, {"HIERARCHY", hierarchy, hierarchy},

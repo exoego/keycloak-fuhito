@@ -38,7 +38,7 @@ When Keycloak changes one of them, only that package needs a change.
 
 - Every table name starts with `FUHITO_`.
 - No table has a foreign key to a Keycloak table. Rows store Keycloak IDs as plain values.
-- An employment stores the ID of a Keycloak user. The API checks that the user exists in the realm.
+- A period of service stores the ID of a Keycloak user. The API checks that the user exists in the realm.
 - Liquibase creates and updates the tables when Keycloak starts.
 - The changelog is `META-INF/fuhito/changelog.xml` in the jar.
 
@@ -49,11 +49,11 @@ On PostgreSQL the database checks it again with exclusion constraints.
 
 - One org unit has no two sets of details on the same date.
 - One org unit has no two parents on the same date in one hierarchy.
-- One employment has no two sets of terms on the same date.
+- One period of service has no two sets of terms on the same date.
 - One assignment has no two sets of details on the same date.
-- One employment has no two primary assignments on the same date.
+- One period of service has no two primary assignments on the same date.
 - No two org units have the same code on the same date.
-- One employment has no two equal roles over one org unit on the same date.
+- One period of service has no two equal roles over one org unit on the same date.
 - One reference item has no two sets of names on the same date.
 
 The constraints need the `btree_gist` extension, and the extension creates it when Keycloak starts.
@@ -72,7 +72,7 @@ For the other rules of the list, the application locks the stored row before it 
 
 Add the extension before the realm has data.
 When rows already break a rule, Keycloak still starts, and the constraints of all rules but the last one stay missing.
-The log has one line at WARN for each broken rule. It names the constraint and up to 20 org units, employments, assignments, or reference items with their realm.
+The log has one line at WARN for each broken rule. It names the constraint and up to 20 org units, periods of service, assignments, or reference items with their realm.
 Change them through the API. Every start of Keycloak tries again and writes the lines again, until no rows break a rule.
 The last rule, about the names of a reference item, does not wait for the others.
 
@@ -87,7 +87,7 @@ Add it to a client or to a client scope, the same as any other mapper.
 - The claim name can be set on the mapper. The default is `assignments`.
 - The mapper can add the claim to the access token, the ID token, and the user info response.
 - The primary assignment comes first.
-- A user with two employments at the same time can have a primary assignment in each. Then the one of the employment that started first comes first. The same order holds for `GET /users/{userId}/assignments`.
+- A user with two periods of service at the same time can have a primary assignment in each. Then the one of the period of service that started first comes first. The same order holds for `GET /users/{userId}/assignments`.
 - A user with no assignment gets an empty list.
 - When the read of the assignments fails, for example for an error of the database, the token has no claim and the login goes on. The log has a line at ERROR with the ID of the user.
 - The claim has a limit in the access token and the ID token. See "The size of the claim" below.
@@ -105,7 +105,7 @@ Each entry has these fields. A field with no value is left out.
 | `jobTitle`, `occupation`, `kind` | The codes of the reference items |
 | `effectiveWorkLocation`, `effectiveCostCenter` | The codes of the work location and the cost center that apply today. They are the ones of the assignment, else of its org unit, else of the nearest unit above in the default hierarchy |
 | `head`, `primary` | The flags of the assignment |
-| `staffNumber` | The staff number of the employment. Only with the setting "Add staff number" |
+| `staffNumber` | The staff number of the period of service. Only with the setting "Add staff number" |
 | `status` | The employment status today. Only with the setting "Add employment status" |
 
 The names of units are in the language of the user. That is the language that the user picked, else the default language of the realm. A realm with no languages turned on gives English. A unit with no name in that language gives its primary name.
@@ -185,8 +185,8 @@ The cleanup of the change log takes the row of the realm before the entries, as 
 When a user is removed from Keycloak, the extension keeps the history of that person.
 In the same transaction it ends only what would still hold.
 
-- An employment that is open on that day ends on that day, with its terms, its assignments, its roles over org units, and the reporting lines of its assignments. Those that would start on that day or later are removed.
-- An employment that would start on that day or later is removed, because it never held.
+- A period of service that is open on that day ends on that day, with its terms, its assignments, its roles over org units, and the reporting lines of its assignments. Those that would start on that day or later are removed.
+- A period of service that would start on that day or later is removed, because it never held.
 - A reporting line where the user is the manager ends on that day.
 - Qualifications stay as they are.
 - A person with no names in the record loses the name that its read took from the user. It gets a new version and a propagated change with the cause `KEYCLOAK_USER_REMOVED`. A user with no name changes no read, so its person gets none.
@@ -212,7 +212,7 @@ See [personal-data.md](personal-data.md) for what it clears, what it keeps, and 
 It is the only way to erase. Applications that refer to a record by ID find nothing afterwards, so prefer masking when the records must stay.
 An erase needs the role `fuhito-erase`, which `fuhito-manage` does not give. See "Roles" below.
 
-It removes the employments with their terms and assignments, the qualifications, and the reporting lines of the user as a report and as a manager.
+It removes the periods of service with their terms and assignments, the qualifications, and the reporting lines of the user as a report and as a manager.
 The change log keeps its entries about them, because they hold only IDs.
 It works for a user who is still in Keycloak and for one who was removed.
 The change log gets one entry that says who erased the data of which person. Its resource ID is the ID of the person. It has nothing else about the person.
@@ -277,7 +277,7 @@ The date of the org unit decides these.
 | The sync from user attributes | The date of the org unit that the department matches |
 
 The date of the realm decides everything else.
-That is `GET /org-units` with no `asOf`, the employments, the qualifications, the managers and the reports, the end date that the removal of a user writes, and the check before masking.
+That is `GET /org-units` with no `asOf`, the periods of service, the qualifications, the managers and the reports, the end date that the removal of a user writes, and the check before masking.
 
 A person can work in two time zones.
 A change on April 1 then shows in one of them some hours before the other.
@@ -578,7 +578,7 @@ A list that grows with the realm is read in pages. These lists take `first` and 
 
 - `GET /org-units`, and the children, the subtree, the members, and the role holders of an org unit.
 - `GET /people`, and the reports and the unit roles of a person. The same reads by the ID of a Keycloak user under `/users/{userId}` are paged too.
-- `GET /employments`, `GET /assignments`, `GET /qualifications`, and `GET /unit-roles`.
+- `GET /periods-of-service`, `GET /assignments`, `GET /qualifications`, and `GET /unit-roles`.
 - `GET /hierarchies` and `GET /ref-items`.
 - `GET /change-orders`, the writes of a change order, `GET /change-log`, and `GET /effective-changes`.
 
@@ -586,7 +586,7 @@ A list that grows with the realm is read in pages. These lists take `first` and 
 `max` is 100 by default, and takes a number from 0 to 1000. `first` takes a number from 0. A number outside these limits fails with 400 and `invalid.out_of_range`, which names the parameter and the limits. It is not read as another number.
 A read with fewer entries than `max` has reached the end.
 
-A list that has a cursor is better read with it. These are the lists of org units, people, employments, assignments, qualifications, and unit roles, and the members of an org unit.
+A list that has a cursor is better read with it. These are the lists of org units, people, periods of service, assignments, qualifications, and unit roles, and the members of an org unit.
 
 - A response with a full page has the header `Link` with the URL of the next page and `rel="next"`. Follow it until a response has no such header.
 - The URL has the parameter `after` with a cursor. The cursor says where the next page starts, so a late page costs as much as the first one. With `first`, the database counts past every skipped row.
@@ -626,7 +626,7 @@ The path of an org unit is read with a walk upward from the unit. The assignment
 Every resource has `version`, in a read of it and in each entry of a list.
 A new resource has 1, and each write counts it up by one.
 A write of a part of a resource counts up the version of the whole resource.
-The parts are the periods and the parents of an org unit, the terms of an employment, the periods of an assignment, the names of a reference item, and the IDs that other systems have for a resource.
+The parts are the periods and the parents of an org unit, the terms of a period of service, the periods of an assignment, the names of a reference item, and the IDs that other systems have for a resource.
 A write by another endpoint or by Keycloak counts it up too, such as an import, the attribute sync, a mask, the removal of a user or of an organization in Keycloak, a change of the name of a user in Keycloak, and a change of the realm attribute `fuhito.nameOrder`.
 A restore keeps the versions of the export. It takes a version from 1 to 9007199254740991, the largest whole number that a client in JavaScript reads exactly.
 A version never wraps around, because a version that wrapped would be one that a caller read long before.
@@ -637,20 +637,20 @@ The work location and the cost center that apply come from other org units. A ch
 A write of a stored resource names the version that the caller read. The write goes on only when the resource still has that version.
 So a product cannot overwrite a change that another product made after its read.
 
-- A `PUT` and a `POST` of an operation on a stored resource have `version` in the body, for example `PUT /employments/{id}/terms` and `POST /employments/{id}/leave`.
+- A `PUT` and a `POST` of an operation on a stored resource have `version` in the body, for example `PUT /periods-of-service/{id}/terms` and `POST /periods-of-service/{id}/leave`.
 - `POST /change-orders/{id}/announce` and `POST /people/{id}/mask` have only the version in the body, for example `{"version": 3}`.
-- A `DELETE` has it in the query, for example `DELETE /employments/{id}/end?version=3`.
+- A `DELETE` has it in the query, for example `DELETE /periods-of-service/{id}/end?version=3`.
 - A write with no version fails with 400 and `version.required`, and writes nothing.
 - A write with an old version fails with 409 and `version.conflict`, and writes nothing. The values of the error have the version of now in `version`. The caller reads again and decides.
-- An operation that changes several resources takes the version of the resource that its path names. For example, `POST /employments/{id}/transfer` takes the version of the employment, and also ends its assignments.
+- An operation that changes several resources takes the version of the resource that its path names. For example, `POST /periods-of-service/{id}/transfer` takes the version of the period of service, and also ends its assignments.
 - A step of `POST /reorganizations` that changes a stored unit has the version of that unit. Two steps of one unit name the same version, the one that the caller read. A step of a unit that an earlier step creates has none to give. A version there fails with `reorganization.field_unused`.
 - `PUT /external-ids` of a stored ID has the version of that ID, and `DELETE /external-ids` has it in the query. A new ID needs none.
 - A create needs no version. The import, the attribute sync, and the restore need none either, because they load data from the system of record or from Keycloak.
-- `POST /employments/transfers` and the writes of `/users/{userId}` need no version. Their path names no resource with a version.
+- `POST /periods-of-service/transfers` and the writes of `/users/{userId}` need no version. Their path names no resource with a version.
 - A write locks every stored resource that it changes, before it changes any of them, until it ends. These are the resource of its path and the other resources that the write changes.
-- For example, `PUT /employments/{id}/end` also locks the assignments, the reporting lines, and the roles over org units of the employment, and the assignments of the other employments of the person. A write of an assignment locks every assignment of the person, and so does `POST /staff`. Such a write can change `endedOnStart` of any of them. `POST /people/{id}/mask` also locks the employments, the assignments, and the qualifications of the person, and so does the removal of a user from Keycloak. `PUT /external-ids` locks the resource that has the ID.
-- `POST /employments/transfers` locks every employment of the old employer, with what the end of each one changes and every assignment of the people. With `endEmployer`, it locks the old employer too. `POST /reorganizations` locks every stored unit of its steps at the start.
-- A create has no stored row of its own. `POST /reporting-lines` locks its assignment, and `POST /unit-roles` locks its employment. So the second of two creates at the same moment reads what the first one stored. Two solid lines of one assignment end with one line and `reporting_line.solid_exists`, and two equal roles with one role and `unit_role.overlap`.
+- For example, `PUT /periods-of-service/{id}/end` also locks the assignments, the reporting lines, and the roles over org units of the period of service, and the assignments of the other periods of service of the person. A write of an assignment locks every assignment of the person, and so does `POST /staff`. Such a write can change `endedOnStart` of any of them. `POST /people/{id}/mask` also locks the periods of service, the assignments, and the qualifications of the person, and so does the removal of a user from Keycloak. `PUT /external-ids` locks the resource that has the ID.
+- `POST /periods-of-service/transfers` locks every period of service of the old employer, with what the end of each one changes and every assignment of the people. With `endEmployer`, it locks the old employer too. `POST /reorganizations` locks every stored unit of its steps at the start.
+- A create has no stored row of its own. `POST /reporting-lines` locks its assignment, and `POST /unit-roles` locks its period of service. So the second of two creates at the same moment reads what the first one stored. Two solid lines of one assignment end with one line and `reporting_line.solid_exists`, and two equal roles with one role and `unit_role.overlap`.
 - Two org units that get the same code at the same moment have no row to lock. On PostgreSQL the exclusion constraint stops the second write. `POST /org-units` and `PUT /org-units/{id}` then fail with 409 and `org_unit.code_taken`, as the check of the application does. `DELETE /org-units/{id}/end` and `POST /reorganizations` do not name the one code in the request, so they fail with 409 and `write.aborted`. When both writes store the code at once, PostgreSQL can also find a deadlock between them. Then any of these requests fails with `write.aborted`. Only one of the two writes is stored in each case. The same request then gets the error of the check.
 - Two creates of other things with one key at the same moment have no row to lock either, such as two people with one external ID or two reference items with one code. The unique key stops the second write, and it fails with 409 and `write.aborted`. So does a write that uses something that another write removes at the same moment. The same request then gets the error of the check.
 - Every write takes its locks in one order of kinds, and in the order of the IDs within one kind. So two writes that change the same resources wait for each other in turn, and never each for the other.
@@ -668,21 +668,21 @@ So a product cannot overwrite a change that another product made after its read.
 - A write can still meet a row that another write changed without a lock, for example a row of an ID of another system that another write changed at the same moment. The later write then fails with 409 and `version.conflict` too. Its error has no version, because the conflict was on another row.
 - A write can still lose a deadlock with a write that takes its rows in another order, such as a removal in Keycloak. PostgreSQL then stops one of them. A write of the API that PostgreSQL stops fails with 409 and `write.aborted`. So does a write whose wait for a lock runs past `lock_timeout`. A wait past `statement_timeout` fails with 503 and `request.timed_out`. This holds also for the wait for the lock of the realm at the start of a write. The write rolls back, and the same request can succeed when it is sent again later. See [Errors](#errors).
 
-For example, a product reads an employment, and changes its terms with the version that it read.
+For example, a product reads a period of service, and changes its terms with the version that it read.
 
 ```
-GET /employments/e-1
+GET /periods-of-service/e-1
 200 {"id": "e-1", "version": 3, ...}
 
-PUT /employments/e-1/terms
+PUT /periods-of-service/e-1/terms
 {"version": 3, "validFrom": "2026-10-01", "workPercent": 80}
 200 {"id": "e-1", "version": 4, ...}
 ```
 
-A second product read the same employment before that write. Its own write with version 3 fails, and the employment keeps the terms of the first write.
+A second product read the same period of service before that write. Its own write with version 3 fails, and the period of service keeps the terms of the first write.
 
 ```
-PUT /employments/e-1/terms
+PUT /periods-of-service/e-1/terms
 {"version": 3, "validFrom": "2026-10-01", "workPercent": 50}
 409 {"error": "version.conflict", "params": {"version": "4"}, "message": "The resource changed since it was read. ..."}
 ```
@@ -740,17 +740,17 @@ The database applies the filters, the order, and the page.
 | `/org-units/{id}/children`, `/subtree`, `/path` | The tree of a date, one level, one branch, or the way up |
 | `/org-units/{id}/succession` | The org units that a unit follows after a merger or a split, and the ones that follow it |
 | `/people` | The people that the realm knows, with or without a Keycloak user |
-| `/employments` | Employments of people, with their terms over time. The list finds them by staff number, employer, external employer, and date |
-| `/assignments` | Assignments of employments to org units. The list has the assignments of a date across the realm, by org unit, job title, occupation, and kind |
-| `/staff` | A shortcut that starts an employment and adds its first assignment in one call |
+| `/periods-of-service` | Periods of service of people, with their terms over time. The list finds them by staff number, employer, external employer, and date |
+| `/assignments` | Assignments of periods of service to org units. The list has the assignments of a date across the realm, by org unit, job title, occupation, and kind |
+| `/staff` | A shortcut that starts a period of service and adds its first assignment in one call |
 | `/org-units/{id}/members` | Who works in an org unit on a date, with or without the units below |
 | `/people/{id}/assignments` | Where a person works on a date |
-| `/people/{id}/history` | Every employment and assignment of a person |
+| `/people/{id}/history` | Every period of service and assignment of a person |
 | `/people/{id}/mask` | Clears what identifies a person who left, and keeps the records. A `DELETE` takes the mask away |
 | `/people/{id}/data` | Erases everything about one person, for a request to delete personal data. It needs `fuhito-erase` |
 | `/qualifications` | Licenses and certificates of users. The list finds them by kind and date |
 | `/reporting-lines` | Links from an assignment to a manager |
-| `/unit-roles` | Roles of employments over org units that are not membership. The list has the roles of a date across the realm, by role and org unit |
+| `/unit-roles` | Roles of periods of service over org units that are not membership. The list has the roles of a date across the realm, by role and org unit |
 | `/org-units/{id}/role-holders` | Who has a role over an org unit on a date, also from a unit above. `nearest=true` keeps only the nearest holders of each role |
 | `/people/{id}/unit-roles` | The roles over org units of a person on a date |
 | `/attribute-definitions` | The names and types of the free attributes of each kind of resource |
@@ -770,8 +770,8 @@ The database applies the filters, the order, and the page.
 | `/change-orders/{id}/changes` | The writes that belong to a change order |
 | `/change-log` | The writes to the realm, to follow from a sequence number or to narrow to one resource |
 | `/assignments/{id}/move` | Moves a person to another org unit on a date, in one write |
-| `/employments/{id}/transfer` | Moves a person to another employer on a date, in one write |
-| `/employments/transfers` | Moves every person of one employer to another, for a merger. It can end the old employer |
+| `/periods-of-service/{id}/transfer` | Moves a person to another employer on a date, in one write |
+| `/periods-of-service/transfers` | Moves every person of one employer to another, for a merger. It can end the old employer |
 | `/effective-changes` | The resources with a period that starts or ends in a range of dates |
 | `/hierarchies` | The hierarchies of the realm. Create, rename, and delete |
 
@@ -861,13 +861,13 @@ These facts come from the source code of Keycloak 26.8.0 and 26.8.2.
 | The creation of a realm with the attribute, by `POST /admin/realms` or by an import of a realm | None is needed, because a new realm has no people |
 | A write to the table `REALM_ATTRIBUTE` with SQL | No. Keycloak sends no event, and keeps the old value in its cache until the cache drops the realm |
 
-An employment and a qualification have `personId`. They also have `userId` when the person is linked to a user.
+A period of service and a qualification have `personId`. They also have `userId` when the person is linked to a user.
 A reporting line has `managerPersonId`, and `managerUserId` in the same way.
 A request to create one of them takes either ID. With the ID of a user, the person of the user is used, and created when the user has none.
 A request can also give both IDs, as a read of a person with a user has them. So a request made from a read works as sent. The user must be the one of the person. Two IDs of two people, or a user with no person, fail with 400 and `invalid.mismatch`, which names both fields. The request writes nothing.
 
 These records read the user from the person. A write of the person that links a user, unlinks it, or links another one changes their reads.
-So each employment, assignment, qualification, and role over org units of the person gets a new version and a propagated change, and so does each reporting line where the person is the manager. See "Propagated changes" below.
+So each period of service, assignment, qualification, and role over org units of the person gets a new version and a propagated change, and so does each reporting line where the person is the manager. See "Propagated changes" below.
 
 - `PUT /people/{id}` and a row of `people` in an import are the writes that change the user of a person.
 - A write that names a user with no person creates the person. The new person has no records yet, so nothing else changes. The sync from user attributes works this way.
@@ -896,7 +896,7 @@ The realm stores the events when admin events are turned on in its settings.
 | `FUHITO_PERSON` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/people/{id}` |
 | `FUHITO_PERSON_DATA` | `UPDATE` for a mask and for taking one away, `DELETE` for an erase | `fuhito/people/{id}/mask`, `fuhito/people/{id}/data` |
 | `FUHITO_REMOVED_ID` | `DELETE` when an ID or a user is allowed again | `fuhito/removed-ids/{id}`. The ID is the one of the entry of the list, and tells nothing about the person |
-| `FUHITO_EMPLOYMENT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/employments/{id}`, and the same with `/terms`, `/end`, `/promotion`, `/leave`, `/return`, or `/transfer` |
+| `FUHITO_PERIOD_OF_SERVICE` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/periods-of-service/{id}`, and the same with `/terms`, `/end`, `/promotion`, `/leave`, `/return`, or `/transfer` |
 | `FUHITO_ASSIGNMENT` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/assignments/{id}`, and the same with `/details`, `/end`, or `/move` |
 | `FUHITO_CHANGE_ORDER` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/change-orders/{id}`, and the same with `/announce` |
 | `FUHITO_QUALIFICATION` | `CREATE`, `UPDATE`, `DELETE` | `fuhito/qualifications/{id}` |
@@ -931,7 +931,7 @@ Another system can follow the log from a sequence number. See [history.md](histo
 The IDs that other systems have for a resource are part of it, so the entry of a resource stands for the changes of its IDs.
 A write of an ID records `UPDATE` of its resource, with the type, the ID, and the path of that resource, such as `FUHITO_ORG_UNIT` and `fuhito/org-units/{id}`. These writes are `PUT /external-ids`, `DELETE /external-ids`, and a row of `externalIds` in an import.
 A delete of a resource and the removal of a user in Keycloak record the entry of each record that they remove, and none of each ID that goes with it.
-Checked by `AdminEventsIT.aWriteOfAnIdOfEveryKindOfResourceRecordsAnUpdateOfThatResourceAndNoneOfTheId` and `UserRetirementTest.anEmploymentThatNeverHeldGoesWithItsRolesItsIdsAndWhatContinuesIt`.
+Checked by `AdminEventsIT.aWriteOfAnIdOfEveryKindOfResourceRecordsAnUpdateOfThatResourceAndNoneOfTheId` and `UserRetirementTest.aPeriodOfServiceThatNeverHeldGoesWithItsRolesItsIdsAndWhatContinuesIt`.
 
 ### Other records that a write changes
 
@@ -939,11 +939,11 @@ A write can change the stored rows of other records too. Each of those records t
 
 | Write | Other records | Entry of each |
 |---|---|---|
-| An earlier end of an employment, also in an import, a transfer, a merger, and the removal of a user | Each assignment, role over an org unit, and reporting line of the employment that held on the date | `UPDATE` with the path of its end, such as `fuhito/assignments/{id}/end` |
+| An earlier end of a period of service, also in an import, a transfer, a merger, and the removal of a user | Each assignment, role over an org unit, and reporting line of the period of service that held on the date | `UPDATE` with the path of its end, such as `fuhito/assignments/{id}/end` |
 | The same | Each one that would start on the date or later, which the end removes | `DELETE` with the path of the record |
 | An earlier end of an assignment, also in an import, a move, and the sync from user attributes | Each reporting line of the assignment that held on the date | `UPDATE` with the path `fuhito/reporting-lines/{id}/end` |
 | The same | Each line that would start on the date or later | `DELETE` with the path `fuhito/reporting-lines/{id}` |
-| A write of an assignment with `switchPrimary` | Each other assignment of the employment that gives up the primary flag | `UPDATE` with the path `fuhito/assignments/{id}/details` |
+| A write of an assignment with `switchPrimary` | Each other assignment of the period of service that gives up the primary flag | `UPDATE` with the path `fuhito/assignments/{id}/details` |
 
 These entries come after the entry of the write itself. A removed record comes before the records that it refers to.
 
@@ -976,7 +976,7 @@ The enum `DerivedValue` lists every value that a read takes from elsewhere, what
 | Value | Read of | Changed by |
 |---|---|---|
 | `keycloakOrganizationId` | Org units | The removal of the organization in Keycloak |
-| `userId` | Employments, assignments, qualifications, and roles over org units | A link or an unlink of the user of the person |
+| `userId` | Periods of service, assignments, qualifications, and roles over org units | A link or an unlink of the user of the person |
 | `managerUserId` | Reporting lines | A link or an unlink of the user of the manager |
 | `endedOnStart` | Assignments | A change of the end or of the primary flag of the last period of another assignment of the person, and its create and its delete. See "The assignments whose `endedOnStart` a write changes" below |
 | `name` and `nameSource` of a person with no names in the record | People | A change of the name of the linked user in Keycloak that sends an event, the removal of the user, and a change of the realm attribute `fuhito.nameOrder`. See "A change of the name in Keycloak" and "A change of the order of the names" above |
@@ -1023,7 +1023,7 @@ There is no threshold of a number of reads. A count before the lock could be wro
 
 ### The assignments whose `endedOnStart` a write changes
 
-`endedOnStart` of an assignment lists the other assignments of the person whose last period ends on its start with the primary flag of its first period. So only the end and the primary flag of the last period of an assignment count for the lists of the others. A write notes them for each assignment that it changes, creates, or removes. After the write, it reads the first periods of the assignments of the same people from the database, in every employment. An assignment that starts on an old or a new end gets a new version and a propagated change when its list is not the same any more.
+`endedOnStart` of an assignment lists the other assignments of the person whose last period ends on its start with the primary flag of its first period. So only the end and the primary flag of the last period of an assignment count for the lists of the others. A write notes them for each assignment that it changes, creates, or removes. After the write, it reads the first periods of the assignments of the same people from the database, in every period of service. An assignment that starts on an old or a new end gets a new version and a propagated change when its list is not the same any more.
 
 | Write | Can change `endedOnStart` of another assignment |
 |---|---|
@@ -1032,12 +1032,12 @@ There is no threshold of a number of reads. A count before the lock could be wro
 | `PUT /assignments/{id}/end` and `DELETE /assignments/{id}/end` | Yes |
 | `POST /assignments/{id}/move` | Yes. The old assignment ends on the date, and the new one ends where the old one did |
 | `DELETE /assignments/{id}` | Yes |
-| `PUT /employments/{id}/end` | Yes. The end ends or removes assignments, also of a person with other employments |
-| `DELETE /employments/{id}/end` | No. The assignments stay as they are |
-| `POST /employments/{id}/transfer` and `POST /employments/transfers` | Yes. The old assignment ends on the date, and its copy ends where the old one did |
+| `PUT /periods-of-service/{id}/end` | Yes. The end ends or removes assignments, also of a person with other periods of service |
+| `DELETE /periods-of-service/{id}/end` | No. The assignments stay as they are |
+| `POST /periods-of-service/{id}/transfer` and `POST /periods-of-service/transfers` | Yes. The old assignment ends on the date, and its copy ends where the old one did |
 | `POST /staff` | Yes, for a person who comes back. The new assignment can end on the start of a later one |
-| `POST /employments/{id}/promotion` | No. It keeps the dates and the primary flag |
-| A row of `assignments` or of `employments` in `POST /imports` and in `POST /imports/csv/{list}` | Yes, as the same write of the API does |
+| `POST /periods-of-service/{id}/promotion` | No. It keeps the dates and the primary flag |
+| A row of `assignments` or of `periodsOfService` in `POST /imports` and in `POST /imports/csv/{list}` | Yes, as the same write of the API does |
 | The sync from user attributes | Yes, when it adds, ends, or removes its assignment |
 | The removal of a user in Keycloak | No. It removes every assignment of the person that starts today or later, so no list that stays changes |
 | `POST /reorganizations` and the other writes of org units | No. An org unit cannot end while an assignment holds there |

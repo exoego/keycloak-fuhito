@@ -86,8 +86,8 @@ class OrgUnitVersionPlanIT {
         }));
     }
 
-    // placedOn of JpaOrgUnitStore. The writes of memberships, of unit roles and of employments with a legal entity run
-    // it for one unit.
+    // placedOn of JpaOrgUnitStore. The writes of memberships, of unit roles and of periods of service with a legal
+    // entity run it for one unit.
     private static String placed(String ids) {
         return """
                 explain select u.*, v.*, (select l.parent_id from fuhito_org_unit_link l
@@ -98,8 +98,8 @@ class OrgUnitVersionPlanIT {
                 ON_DATE.formatted("v"));
     }
 
-    // The search of JpaOrgUnitStore for legal entities, as a list of employments with no employer runs it. It reads
-    // the unit types that mark one first.
+    // The search of JpaOrgUnitStore for legal entities, as a list of periods of service with no employer runs it. It
+    // reads the unit types that mark one first.
     @Test
     void aSearchForTheLegalEntitiesFindsTheirVersionsByTheUnitTypeWithOldAndWithFreshStatistics() throws Exception {
         try (Connection connection = KeycloakEnvironment.connection();

@@ -13,14 +13,14 @@ tags:
   summary: Org units
   kind: nav
   description: "Org units, their tree on a date, and their history."
-- name: employments
-  summary: Employments
+- name: periods-of-service
+  summary: Periods of service
   kind: nav
-  description: "Employments of users, with their terms over time."
+  description: "Periods of service of users, with their terms over time."
 - name: assignments
   summary: Assignments
   kind: nav
-  description: Assignments of employments to org units.
+  description: Assignments of periods of service to org units.
 - name: reporting-lines
   summary: Reporting lines
   kind: nav
@@ -28,7 +28,7 @@ tags:
 - name: unit-roles
   summary: Roles over org units
   kind: nav
-  description: Roles of employments over org units that are not membership.
+  description: Roles of periods of service over org units that are not membership.
 - name: qualifications
   summary: Qualifications
   kind: nav
@@ -58,7 +58,7 @@ components:
   schemas:
     Assignment:
       required:
-      - employmentId
+      - periodOfServiceId
       - orgUnitId
       - validFrom
       description: A request to add an assignment gives the first details in the fields
@@ -76,11 +76,11 @@ components:
             \ write counts it up by one, also a change of a period or of an ID of\
             \ another system."
           readOnly: true
-        employmentId:
+        periodOfServiceId:
           type: string
         userId:
           type: string
-          description: The ID of the Keycloak user of the employment.
+          description: The ID of the Keycloak user of the period of service.
           readOnly: true
         orgUnitId:
           type: string
@@ -118,12 +118,12 @@ components:
           items:
             $ref: "#/components/schemas/EndedAssignment"
           description: "The assignments of the same person, in any of the person's\
-            \ employments, whose `validTo` is the `validFrom` of this one and that\
-            \ have the same primary flag, by `assignmentId`. A move to another org\
-            \ unit gives the old assignment, and so do a transfer and a merger of\
-            \ employers. Two posts can also end and start on one day with no tie between\
-            \ them, so this states only the dates. A gap gives none. It is missing\
-            \ when there is none. A read works it out from the other assignments,\
+            \ periods of service, whose `validTo` is the `validFrom` of this one and\
+            \ that have the same primary flag, by `assignmentId`. A move to another\
+            \ org unit gives the old assignment, and so do a transfer and a merger\
+            \ of employers. Two posts can also end and start on one day with no tie\
+            \ between them, so this states only the dates. A gap gives none. It is\
+            \ missing when there is none. A read works it out from the other assignments,\
             \ and a write never stores it. A write that changes the list of another\
             \ assignment counts up the version of that one, and the change log gets\
             \ a propagated change of it. A create may leave it out. A create that\
@@ -163,9 +163,9 @@ components:
         switchPrimary:
           type: boolean
           description: "True to take the primary flag away from other assignments\
-            \ of the employment for the same dates. Each of them gets an entry of\
-            \ its own in the change log. True needs `primary` true. Without it, the\
-            \ request fails with `assignment.switch_primary_unused`."
+            \ of the period of service for the same dates. Each of them gets an entry\
+            \ of its own in the change log. True needs `primary` true. Without it,\
+            \ the request fails with `assignment.switch_primary_unused`."
           writeOnly: true
         allocationPercent:
           type: number
@@ -252,13 +252,13 @@ components:
           description: True when the person leads the org unit.
         primary:
           type: boolean
-          description: True when this is the main assignment of the employment.
+          description: True when this is the main assignment of the period of service.
         switchPrimary:
           type: boolean
           description: "True to take the primary flag away from other assignments\
-            \ of the employment for the same dates. Each of them gets an entry of\
-            \ its own in the change log. True needs `primary` true. Without it, the\
-            \ request fails with `assignment.switch_primary_unused`."
+            \ of the period of service for the same dates. Each of them gets an entry\
+            \ of its own in the change log. True needs `primary` true. Without it,\
+            \ the request fails with `assignment.switch_primary_unused`."
           writeOnly: true
         allocationPercent:
           type: number
@@ -416,8 +416,8 @@ components:
         actorUserId:
           type: string
           description: "The ID of the user who did the write. It is absent when no\
-            \ user did it, as for a propagated change or for the end of the employments\
-            \ of a user that Keycloak removed."
+            \ user did it, as for a propagated change or for the end of the periods\
+            \ of service of a user that Keycloak removed."
         resourceType:
           type: string
           examples:
@@ -592,7 +592,7 @@ components:
           type: string
           enum:
           - FUHITO_ORG_UNIT
-          - FUHITO_EMPLOYMENT
+          - FUHITO_PERIOD_OF_SERVICE
           - FUHITO_ASSIGNMENT
           - FUHITO_REPORTING_LINE
           - FUHITO_QUALIFICATION
@@ -604,169 +604,24 @@ components:
           description: The path of the resource below the realm.
           examples:
           - fuhito/org-units/123
-    Employment:
-      required:
-      - validFrom
-      description: "A request to start an employment gives the first terms in the\
-        \ fields of the employment itself. It names the person by `personId`, by `userId`,\
-        \ or by both of the same person. A response gives the terms of every period\
-        \ in `terms`."
-      type: object
-      properties:
-        id:
-          type: string
-          readOnly: true
-        version:
-          type: integer
-          format: int64
-          description: "The version of the employment. A new employment has 1. Each\
-            \ write counts it up by one, also a change of the terms or of an ID of\
-            \ another system."
-          readOnly: true
-        personId:
-          type: string
-          description: "The ID of the person. A request gives this, `userId`, or both.\
-            \ Both must name the same person, or the request fails with 400 and `invalid.mismatch`."
-        userId:
-          type: string
-          description: "The ID of the Keycloak user that the person is linked to.\
-            \ A request can give it in place of `personId`. The person of the user\
-            \ is then used, and created when the user has none. A read of a person\
-            \ with a user has both, and a request made from a read works. With `personId`,\
-            \ the user must be the one of that person."
-        employerId:
-          type: string
-          description: "The ID of the org unit that employs the person. It is a legal\
-            \ entity on the first date of the employment, and it never changes. A\
-            \ request can leave it out when the realm has exactly one legal entity\
-            \ on that date. It is missing for an external employer."
-        externalEmployer:
-          type: string
-          description: "The code of the employer outside the realm, such as a staffing\
-            \ agency or a contractor. It is a reference item of the kind `EXTERNAL_EMPLOYER`,\
-            \ and it never changes. A request gives this or `employerId`, not both.\
-            \ A new employment needs an active item."
-        validFrom:
-          type: string
-          description: The first date of the employment.
-          format: date
-        validTo:
-          type: string
-          description: The first date after the employment. It is missing for no end.
-          format: date
-        staffNumber:
-          type: string
-          maxLength: 64
-          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
-          description: The number that the employer gives to the person.
-        endReason:
-          type: string
-          description: The code of the end reason. Only an employment with an end
-            has one.
-          readOnly: true
-        externalId:
-          type: string
-          maxLength: 255
-          description: "The ID of the employment in the system that `source` names.\
-            \ A write stores it as the ID of that system, in place of the one that\
-            \ the system had. A read gives every ID in `externalIds`."
-          writeOnly: true
-        source:
-          type: string
-          maxLength: 64
-          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
-          description: "The name of the system that made the employment. A create\
-            \ sets it, and it never changes. With `externalId`, it names the system\
-            \ of that ID."
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalIdPair"
-          description: "Every ID that a system has for the employment. The one of\
-            \ `source` comes first, then the others by system."
-          readOnly: true
-        continuesEmploymentId:
-          type: string
-          description: The ID of the employment that this one continues after a transfer
-            to another employer.
-          readOnly: true
-        employmentType:
-          type: string
-          description: The code of the first employment type.
-          writeOnly: true
-        grade:
-          type: string
-          description: The code of the first grade.
-          writeOnly: true
-        status:
-          $ref: "#/components/schemas/EmploymentStatus"
-          description: The first status.
-          writeOnly: true
-          default: ACTIVE
-        leaveReason:
-          type: string
-          description: The code of the first leave reason.
-          writeOnly: true
-        workPercent:
-          type: number
-          maximum: 100
-          exclusiveMinimum: 0
-          description: The first share of full-time work in percent.
-          writeOnly: true
-        contractEndDate:
-          type: string
-          description: The last day of the first fixed-term contract. Leave it out
-            for an indefinite contract.
-          format: date
-          writeOnly: true
-        attributes:
-          type: object
-          additionalProperties: {}
-          description: The first free values.
-          writeOnly: true
-        terms:
-          type: array
-          items:
-            $ref: "#/components/schemas/EmploymentTerms"
-          description: "The terms of each period, oldest first."
-          readOnly: true
-    EmploymentEnd:
-      required:
-      - version
-      - validTo
-      description: A request to end an employment on a date.
-      type: object
-      properties:
-        version:
-          type: integer
-          format: int64
-          description: The version of the employment that the caller read.
-        validTo:
-          type: string
-          description: The first date on which the employment no longer holds.
-          format: date
-        endReason:
-          type: string
-          description: The code of the end reason. A request without it removes a
-            stored reason.
     EmploymentStatus:
       type: string
       enum:
       - ACTIVE
       - ON_LEAVE
       - SUSPENDED
-      description: Whether a person works during a period of an employment.
+      description: Whether a person works during a period of a period of service.
     EmploymentTerms:
       type: object
       required:
       - version
       - validFrom
-      description: The conditions of an employment for a period.
+      description: The conditions of a period of service for a period.
       properties:
         version:
           type: integer
           format: int64
-          description: The version of the employment that the caller read.
+          description: The version of the period of service that the caller read.
           writeOnly: true
         validFrom:
           type: string
@@ -801,7 +656,7 @@ components:
           type: string
           description: The last day of the fixed-term contract in force. It is missing
             for an indefinite contract. A renewal is new terms with a later date.
-            It does not end the employment.
+            It does not end the period of service.
           format: date
         attributes:
           type: object
@@ -812,7 +667,7 @@ components:
       - version
       - validTo
       description: A request to end something on a date. It has no end reason. Only
-        an `EmploymentEnd` has one.
+        an `PeriodOfServiceEnd` has one.
       type: object
       properties:
         version:
@@ -840,8 +695,8 @@ components:
           description: The ID of its org unit.
         primary:
           type: boolean
-          description: True when it is the main assignment of its employment on its
-            last day.
+          description: True when it is the main assignment of its period of service
+            on its last day.
     Error:
       required:
       - error
@@ -879,7 +734,7 @@ components:
       properties:
         rowId:
           type: string
-        employmentId:
+        periodOfServiceId:
           type: string
         orgUnitId:
           type: string
@@ -964,39 +819,6 @@ components:
           type: string
         announcedBy:
           type: string
-    ExportEmployment:
-      type: object
-      description: "An employment. It has `employerId` or `externalEmployerId`, never\
-        \ both."
-      properties:
-        id:
-          type: string
-        version:
-          type: integer
-          format: int64
-        personId:
-          type: string
-        employerId:
-          type: string
-        externalEmployerId:
-          type: string
-          description: The ID of the reference item of the external employer.
-        validFrom:
-          type: string
-        validTo:
-          type: string
-        staffNumber:
-          type: string
-        endReasonId:
-          type: string
-        source:
-          type: string
-        continuesEmploymentId:
-          type: string
-        terms:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExportEmploymentTerms"
     ExportEmploymentTerms:
       type: object
       properties:
@@ -1144,6 +966,39 @@ components:
         attributes:
           type: object
           additionalProperties: {}
+    ExportPeriodOfService:
+      type: object
+      description: "A period of service. It has `employerId` or `externalEmployerId`,\
+        \ never both."
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+          format: int64
+        personId:
+          type: string
+        employerId:
+          type: string
+        externalEmployerId:
+          type: string
+          description: The ID of the reference item of the external employer.
+        validFrom:
+          type: string
+        validTo:
+          type: string
+        staffNumber:
+          type: string
+        endReasonId:
+          type: string
+        source:
+          type: string
+        continuesPeriodOfServiceId:
+          type: string
+        terms:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportEmploymentTerms"
     ExportPerson:
       type: object
       description: A person. It names its Keycloak user by username.
@@ -1285,7 +1140,7 @@ components:
         version:
           type: integer
           format: int64
-        employmentId:
+        periodOfServiceId:
           type: string
         orgUnitId:
           type: string
@@ -1311,7 +1166,7 @@ components:
           enum:
           - ORG_UNIT
           - PERSON
-          - EMPLOYMENT
+          - PERIOD_OF_SERVICE
           - ASSIGNMENT
           - QUALIFICATION
           - REPORTING_LINE
@@ -1412,7 +1267,7 @@ components:
       type: object
       description: "An assignment. It is matched by its ID in the system of `source`,\
         \ whichever system made it, or by `id`. A row needs one of them. A new assignment\
-        \ names its employment and its org unit."
+        \ names its period of service and its org unit."
       properties:
         source:
           type: string
@@ -1420,16 +1275,16 @@ components:
           pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           description: "The name of the system that the row comes from. The default\
             \ is the source of the document. A row by `id` with this and none of `externalId`,\
-            \ `employmentExternalId`, and `orgUnitExternalId` must give the `source`\
+            \ `periodOfServiceExternalId`, and `orgUnitExternalId` must give the `source`\
             \ that a read of the assignment has, or it fails with `import.value_fixed`."
         externalId:
           type: string
           description: The ID of the assignment in that system.
-        employmentExternalId:
+        periodOfServiceExternalId:
           type: string
-          description: The external ID of the employment with the same source. A row
-            of a stored assignment that leaves out the employment keeps the one that
-            is stored.
+          description: The external ID of the period of service with the same source.
+            A row of a stored assignment that leaves out the period of service keeps
+            the one that is stored.
         orgUnitExternalId:
           type: string
           description: The external ID of the org unit with the same source. A row
@@ -1450,7 +1305,7 @@ components:
           default: false
         primary:
           type: boolean
-          description: True when this is the main assignment of the employment.
+          description: True when this is the main assignment of the period of service.
           default: false
         allocationPercent:
           type: number
@@ -1475,13 +1330,14 @@ components:
         validTo:
           type: string
           description: The first date on which the assignment no longer holds. The
-            default is the end of the employment. `null` gives a stored assignment
-            the end of its employment.
+            default is the end of the period of service. `null` gives a stored assignment
+            the end of its period of service.
           format: date
-        employmentId:
+        periodOfServiceId:
           type: string
-          description: "The ID of the employment, for an employment with no external\
-            \ ID of the same source. Give this or `employmentExternalId`, not both."
+          description: "The ID of the period of service, for a period of service with\
+            \ no external ID of the same source. Give this or `periodOfServiceExternalId`,\
+            \ not both."
         orgUnitId:
           type: string
           description: "The ID of the org unit, for an org unit with no external ID\
@@ -1678,8 +1534,8 @@ components:
             \ give its own `source`. A row that leaves it out, or gives `null`, takes\
             \ this one. A row matches a stored record that has the ID of the row in\
             \ that system, whichever system made the record. A new org unit, person,\
-            \ employment, assignment, or qualification keeps it as the system that\
-            \ made it."
+            \ period of service, assignment, or qualification keeps it as the system\
+            \ that made it."
           default: import
         refItems:
           type: array
@@ -1689,10 +1545,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ImportOrgUnitRow"
-        employments:
+        periodsOfService:
           type: array
           items:
-            $ref: "#/components/schemas/ImportEmploymentRow"
+            $ref: "#/components/schemas/ImportPeriodOfServiceRow"
         assignments:
           type: array
           items:
@@ -1701,8 +1557,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ImportPersonRow"
-          description: "The people. They come before the employments, which can name\
-            \ them."
+          description: "The people. They come before the periods of service, which\
+            \ can name them."
         refKinds:
           type: array
           items:
@@ -1735,7 +1591,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ImportUnitRoleRow"
-          description: The roles over org units. They come after the employments.
+          description: The roles over org units. They come after the periods of service.
         qualifications:
           type: array
           items:
@@ -1751,118 +1607,6 @@ components:
           items:
             $ref: "#/components/schemas/ImportChangeOrderRow"
           description: The change orders. They come first.
-    ImportEmploymentRow:
-      type: object
-      description: "An employment. It is matched by its ID in the system of `source`,\
-        \ whichever system made it, or by `id`. A row needs one of them."
-      properties:
-        source:
-          type: string
-          maxLength: 64
-          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
-          description: "The name of the system that the row comes from. The default\
-            \ is the source of the document. A row by `id` with this and none of `externalId`,\
-            \ `personExternalId`, `employerExternalId`, and `continuesEmploymentExternalId`\
-            \ must give the `source` that a read of the employment has, or it fails\
-            \ with `import.value_fixed`."
-        externalId:
-          type: string
-          description: The ID of the employment in that system.
-        username:
-          type: string
-          description: "The username of the Keycloak user. A row needs this, `userId`,\
-            \ or `personExternalId`, except for a stored employment."
-        userId:
-          type: string
-          description: The ID of the Keycloak user. Give this or `username`. A row
-            with both fails with `import.user_twice`.
-        staffNumber:
-          type: string
-          maxLength: 64
-          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
-          description: The number that the legal entity gives to the person. It is
-            used only when the employment is created.
-        employmentType:
-          type: string
-          description: The code of the employment type.
-        grade:
-          type: string
-          description: The code of the grade.
-        status:
-          $ref: "#/components/schemas/EmploymentStatus"
-          default: ACTIVE
-        leaveReason:
-          type: string
-          description: The code of the leave reason. Only the status `ON_LEAVE` may
-            have one.
-        workPercent:
-          type: number
-          maximum: 100
-          exclusiveMinimum: 0
-          description: The share of full-time work in percent.
-        contractEndDate:
-          type: string
-          description: The last day of the fixed-term contract. `null` for an indefinite
-            contract.
-          format: date
-        attributes:
-          type: object
-          additionalProperties: {}
-          description: Free values of the terms.
-        validFrom:
-          type: string
-          description: "The first date of a new employment. The default is the effective\
-            \ date. A row of a stored employment can leave it out or give the start\
-            \ of the employment, not of its terms. Another date fails."
-          format: date
-        validTo:
-          type: string
-          description: The first date on which the employment no longer holds. `null`
-            removes the end of a stored employment.
-          format: date
-        endReason:
-          type: string
-          description: The code of the end reason. It is used only with an end.
-        employerExternalId:
-          type: string
-          description: "The external ID of the org unit that employs the person. It\
-            \ is a legal entity. Leave it out when the realm has exactly one, or for\
-            \ an external employer. A stored employment keeps its employer, so the\
-            \ value must name that one."
-        personExternalId:
-          type: string
-          description: "The external ID of the person with the same source, for a\
-            \ person from the list of people. It names a person with no Keycloak user\
-            \ too."
-        personId:
-          type: string
-          description: "The ID of the person, for a person with no external ID of\
-            \ the same source. Give this or `personExternalId`, not both."
-        employerId:
-          type: string
-          description: "The ID of the employer, for an employer with no external ID\
-            \ of the same source. Give this or `employerExternalId`, not both."
-        id:
-          type: string
-          description: "The ID of a stored employment, for a row of an employment\
-            \ with no external ID. A CSV export has it in every row. A new employment\
-            \ has none."
-        continuesEmploymentExternalId:
-          type: string
-          description: "The external ID of the employment that this one continues\
-            \ after a transfer between employers, with the same source. A new employment\
-            \ gets the link. A stored one must have the same. The one it continues\
-            \ must end by the start of this one."
-        continuesEmploymentId:
-          type: string
-          description: "The ID of the employment that this one continues. Give this\
-            \ or `continuesEmploymentExternalId`, not both."
-        externalEmployer:
-          type: string
-          description: "The code of the employer outside the realm, a reference item\
-            \ of the kind `EXTERNAL_EMPLOYER`, such as a staffing agency. Give this\
-            \ or the employer, not both. A new employment needs an active item. A\
-            \ stored employment keeps its employer, so the value must name that one."
     ImportExternalIdRow:
       type: object
       required:
@@ -1878,7 +1622,7 @@ components:
           enum:
           - ORG_UNIT
           - PERSON
-          - EMPLOYMENT
+          - PERIOD_OF_SERVICE
           - ASSIGNMENT
           - QUALIFICATION
           - REPORTING_LINE
@@ -2074,6 +1818,120 @@ components:
             \ one. Another value fails with `invalid.value_fixed`, also a code that\
             \ no hierarchy has. The list `orgUnitParents` gives a parent in another\
             \ hierarchy. A CSV file has no such column."
+    ImportPeriodOfServiceRow:
+      type: object
+      description: "A period of service. It is matched by its ID in the system of\
+        \ `source`, whichever system made it, or by `id`. A row needs one of them."
+      properties:
+        source:
+          type: string
+          maxLength: 64
+          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          description: "The name of the system that the row comes from. The default\
+            \ is the source of the document. A row by `id` with this and none of `externalId`,\
+            \ `personExternalId`, `employerExternalId`, and `continuesPeriodOfServiceExternalId`\
+            \ must give the `source` that a read of the period of service has, or\
+            \ it fails with `import.value_fixed`."
+        externalId:
+          type: string
+          description: The ID of the period of service in that system.
+        username:
+          type: string
+          description: "The username of the Keycloak user. A row needs this, `userId`,\
+            \ or `personExternalId`, except for a stored period of service."
+        userId:
+          type: string
+          description: The ID of the Keycloak user. Give this or `username`. A row
+            with both fails with `import.user_twice`.
+        staffNumber:
+          type: string
+          maxLength: 64
+          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          description: The number that the legal entity gives to the person. It is
+            used only when the period of service is created.
+        employmentType:
+          type: string
+          description: The code of the employment type.
+        grade:
+          type: string
+          description: The code of the grade.
+        status:
+          $ref: "#/components/schemas/EmploymentStatus"
+          default: ACTIVE
+        leaveReason:
+          type: string
+          description: The code of the leave reason. Only the status `ON_LEAVE` may
+            have one.
+        workPercent:
+          type: number
+          maximum: 100
+          exclusiveMinimum: 0
+          description: The share of full-time work in percent.
+        contractEndDate:
+          type: string
+          description: The last day of the fixed-term contract. `null` for an indefinite
+            contract.
+          format: date
+        attributes:
+          type: object
+          additionalProperties: {}
+          description: Free values of the terms.
+        validFrom:
+          type: string
+          description: "The first date of a new period of service. The default is\
+            \ the effective date. A row of a stored period of service can leave it\
+            \ out or give the start of the period of service, not of its terms. Another\
+            \ date fails."
+          format: date
+        validTo:
+          type: string
+          description: The first date on which the period of service no longer holds.
+            `null` removes the end of a stored period of service.
+          format: date
+        endReason:
+          type: string
+          description: The code of the end reason. It is used only with an end.
+        employerExternalId:
+          type: string
+          description: "The external ID of the org unit that employs the person. It\
+            \ is a legal entity. Leave it out when the realm has exactly one, or for\
+            \ an external employer. A stored period of service keeps its employer,\
+            \ so the value must name that one."
+        personExternalId:
+          type: string
+          description: "The external ID of the person with the same source, for a\
+            \ person from the list of people. It names a person with no Keycloak user\
+            \ too."
+        personId:
+          type: string
+          description: "The ID of the person, for a person with no external ID of\
+            \ the same source. Give this or `personExternalId`, not both."
+        employerId:
+          type: string
+          description: "The ID of the employer, for an employer with no external ID\
+            \ of the same source. Give this or `employerExternalId`, not both."
+        id:
+          type: string
+          description: "The ID of a stored period of service, for a row of a period\
+            \ of service with no external ID. A CSV export has it in every row. A\
+            \ new period of service has none."
+        continuesPeriodOfServiceExternalId:
+          type: string
+          description: "The external ID of the period of service that this one continues\
+            \ after a transfer between employers, with the same source. A new period\
+            \ of service gets the link. A stored one must have the same. The one it\
+            \ continues must end by the start of this one."
+        continuesPeriodOfServiceId:
+          type: string
+          description: "The ID of the period of service that this one continues. Give\
+            \ this or `continuesPeriodOfServiceExternalId`, not both."
+        externalEmployer:
+          type: string
+          description: "The code of the employer outside the realm, a reference item\
+            \ of the kind `EXTERNAL_EMPLOYER`, such as a staffing agency. Give this\
+            \ or the employer, not both. A new period of service needs an active item.\
+            \ A stored period of service keeps its employer, so the value must name\
+            \ that one."
     ImportPersonRow:
       type: object
       description: "A person, also one with no Keycloak user. It is matched by its\
@@ -2422,11 +2280,11 @@ components:
           description: The message for people.
     ImportUnitRoleRow:
       type: object
-      description: "A role that an employment holds over an org unit. It is matched\
-        \ by its ID in the system of `source`, or by `id`. A row needs one of them.\
-        \ The employment, the org unit, the role, `includesDescendants`, and the start\
-        \ of a stored role do not change. A row with another value fails. A row that\
-        \ leaves one out keeps the stored value."
+      description: "A role that a period of service holds over an org unit. It is\
+        \ matched by its ID in the system of `source`, or by `id`. A row needs one\
+        \ of them. The period of service, the org unit, the role, `includesDescendants`,\
+        \ and the start of a stored role do not change. A row with another value fails.\
+        \ A row that leaves one out keeps the stored value."
       properties:
         id:
           type: string
@@ -2438,18 +2296,18 @@ components:
           pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           description: "The name of the system that the row and its external IDs come\
             \ from. The default is the source of the document. A role keeps no source,\
-            \ so a row by `id` with this and none of `externalId`, `employmentExternalId`,\
+            \ so a row by `id` with this and none of `externalId`, `periodOfServiceExternalId`,\
             \ and `orgUnitExternalId` fails with `import.value_fixed`."
         externalId:
           type: string
           description: The ID of the role in that system. A different role needs a
             different ID.
-        employmentExternalId:
+        periodOfServiceExternalId:
           type: string
-          description: The external ID of the employment. Give this or `employmentId`.
-        employmentId:
+          description: The external ID of the period of service. Give this or `periodOfServiceId`.
+        periodOfServiceId:
           type: string
-          description: The ID of the employment.
+          description: The ID of the period of service.
         orgUnitExternalId:
           type: string
           description: The external ID of the org unit. Give this or `orgUnitId`.
@@ -2472,7 +2330,7 @@ components:
         validTo:
           type: string
           description: The first date on which the role no longer holds. The default
-            is the end of the employment.
+            is the end of the period of service.
           format: date
     JobRun:
       description: The last run of a long job.
@@ -2515,7 +2373,7 @@ components:
         version:
           type: integer
           format: int64
-          description: The version of the employment that the caller read.
+          description: The version of the period of service that the caller read.
         validFrom:
           type: string
           description: The first date of the leave.
@@ -2559,7 +2417,7 @@ components:
     Member:
       required:
       - assignmentId
-      - employmentId
+      - periodOfServiceId
       - personId
       - seconded
       - orgUnitId
@@ -2579,7 +2437,7 @@ components:
           format: int64
           description: The version of the assignment.
           readOnly: true
-        employmentId:
+        periodOfServiceId:
           type: string
         personId:
           type: string
@@ -2655,7 +2513,7 @@ components:
           description: True when the person leads the org unit.
         primary:
           type: boolean
-          description: True when this is the main assignment of the employment.
+          description: True when this is the main assignment of the period of service.
         allocationPercent:
           type: number
           maximum: 100
@@ -2674,7 +2532,7 @@ components:
           items:
             $ref: "#/components/schemas/EndedAssignment"
           description: "The assignments of the same person, in any of the person's\
-            \ employments, whose `validTo` is the first date of the whole assignment\
+            \ periods of service, whose `validTo` is the first date of the whole assignment\
             \ and that have the same primary flag, by `assignmentId`. A move gives\
             \ the old assignment, and so do a transfer and a merger of employers.\
             \ A gap gives none. It is missing when there is none."
@@ -2753,22 +2611,22 @@ components:
           readOnly: true
           type: object
           $ref: "#/components/schemas/Assignment"
-    MovedEmployment:
+    MovedPeriodOfService:
       type: object
       required:
       - personId
-      - endedEmploymentId
-      - startedEmploymentId
+      - endedPeriodOfServiceId
+      - startedPeriodOfServiceId
       description: One person who moved to the new employer.
       properties:
         personId:
           type: string
-        endedEmploymentId:
+        endedPeriodOfServiceId:
           type: string
-          description: The ID of the employment at the old employer.
-        startedEmploymentId:
+          description: The ID of the period of service at the old employer.
+        startedPeriodOfServiceId:
           type: string
-          description: The ID of the employment at the new employer.
+          description: The ID of the period of service at the new employer.
     OrgUnit:
       type: object
       required:
@@ -3118,6 +2976,152 @@ components:
           type: string
           description: "The name of the org unit on the date, in the language of the\
             \ request."
+    PeriodOfService:
+      required:
+      - validFrom
+      description: "A request to start a period of service gives the first terms in\
+        \ the fields of the period of service itself. It names the person by `personId`,\
+        \ by `userId`, or by both of the same person. A response gives the terms of\
+        \ every period in `terms`."
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          format: int64
+          description: "The version of the period of service. A new period of service\
+            \ has 1. Each write counts it up by one, also a change of the terms or\
+            \ of an ID of another system."
+          readOnly: true
+        personId:
+          type: string
+          description: "The ID of the person. A request gives this, `userId`, or both.\
+            \ Both must name the same person, or the request fails with 400 and `invalid.mismatch`."
+        userId:
+          type: string
+          description: "The ID of the Keycloak user that the person is linked to.\
+            \ A request can give it in place of `personId`. The person of the user\
+            \ is then used, and created when the user has none. A read of a person\
+            \ with a user has both, and a request made from a read works. With `personId`,\
+            \ the user must be the one of that person."
+        employerId:
+          type: string
+          description: "The ID of the org unit that employs the person. It is a legal\
+            \ entity on the first date of the period of service, and it never changes.\
+            \ A request can leave it out when the realm has exactly one legal entity\
+            \ on that date. It is missing for an external employer."
+        externalEmployer:
+          type: string
+          description: "The code of the employer outside the realm, such as a staffing\
+            \ agency or a contractor. It is a reference item of the kind `EXTERNAL_EMPLOYER`,\
+            \ and it never changes. A request gives this or `employerId`, not both.\
+            \ A new period of service needs an active item."
+        validFrom:
+          type: string
+          description: The first date of the period of service.
+          format: date
+        validTo:
+          type: string
+          description: The first date after the period of service. It is missing for
+            no end.
+          format: date
+        staffNumber:
+          type: string
+          maxLength: 64
+          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          description: The number that the employer gives to the person.
+        endReason:
+          type: string
+          description: The code of the end reason. Only a period of service with an
+            end has one.
+          readOnly: true
+        externalId:
+          type: string
+          maxLength: 255
+          description: "The ID of the period of service in the system that `source`\
+            \ names. A write stores it as the ID of that system, in place of the one\
+            \ that the system had. A read gives every ID in `externalIds`."
+          writeOnly: true
+        source:
+          type: string
+          maxLength: 64
+          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          description: "The name of the system that made the period of service. A\
+            \ create sets it, and it never changes. With `externalId`, it names the\
+            \ system of that ID."
+        externalIds:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExternalIdPair"
+          description: "Every ID that a system has for the period of service. The\
+            \ one of `source` comes first, then the others by system."
+          readOnly: true
+        continuesPeriodOfServiceId:
+          type: string
+          description: The ID of the period of service that this one continues after
+            a transfer to another employer.
+          readOnly: true
+        employmentType:
+          type: string
+          description: The code of the first employment type.
+          writeOnly: true
+        grade:
+          type: string
+          description: The code of the first grade.
+          writeOnly: true
+        status:
+          $ref: "#/components/schemas/EmploymentStatus"
+          description: The first status.
+          writeOnly: true
+          default: ACTIVE
+        leaveReason:
+          type: string
+          description: The code of the first leave reason.
+          writeOnly: true
+        workPercent:
+          type: number
+          maximum: 100
+          exclusiveMinimum: 0
+          description: The first share of full-time work in percent.
+          writeOnly: true
+        contractEndDate:
+          type: string
+          description: The last day of the first fixed-term contract. Leave it out
+            for an indefinite contract.
+          format: date
+          writeOnly: true
+        attributes:
+          type: object
+          additionalProperties: {}
+          description: The first free values.
+          writeOnly: true
+        terms:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmploymentTerms"
+          description: "The terms of each period, oldest first."
+          readOnly: true
+    PeriodOfServiceEnd:
+      required:
+      - version
+      - validTo
+      description: A request to end a period of service on a date.
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version of the period of service that the caller read.
+        validTo:
+          type: string
+          description: The first date on which the period of service no longer holds.
+          format: date
+        endReason:
+          type: string
+          description: The code of the end reason. A request without it removes a
+            stored reason.
     Person:
       description: A person that the realm knows. A person does not need a Keycloak
         user.
@@ -3233,7 +3237,7 @@ components:
         version:
           type: integer
           format: int64
-          description: The version of the employment that the caller read.
+          description: The version of the period of service that the caller read.
           writeOnly: true
         validFrom:
           type: string
@@ -3252,21 +3256,21 @@ components:
         assignmentId:
           type: string
           description: The ID of the assignment that gets the job title and the head
-            flag. The default is the primary assignment of the employment on the date.
-            It must name an assignment of the employment that holds on the date. Any
-            other ID fails with `employment.assignment_not_on`. A request that gives
-            it with no `jobTitle` and no `head` fails with `employment.promotion_assignment_unused`.
+            flag. The default is the primary assignment of the period of service on
+            the date. It must name an assignment of the period of service that holds
+            on the date. Any other ID fails with `period_of_service.assignment_not_on`.
+            A request that gives it with no `jobTitle` and no `head` fails with `period_of_service.promotion_assignment_unused`.
           writeOnly: true
         head:
           type: boolean
           description: Whether the person leads the org unit from the date. Leave
             it out to keep the flag.
           writeOnly: true
-        employment:
-          description: The employment with all its terms.
+        periodOfService:
+          description: The period of service with all its terms.
           readOnly: true
           type: object
-          $ref: "#/components/schemas/Employment"
+          $ref: "#/components/schemas/PeriodOfService"
         assignment:
           description: The assignment with all its details. It is absent when the
             request named no job title and no head flag.
@@ -3387,10 +3391,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExportPerson"
-        employments:
+        periodsOfService:
           type: array
           items:
-            $ref: "#/components/schemas/ExportEmployment"
+            $ref: "#/components/schemas/ExportPeriodOfService"
         assignments:
           type: array
           items:
@@ -3983,7 +3987,7 @@ components:
         version:
           type: integer
           format: int64
-          description: The version of the employment that the caller read.
+          description: The version of the period of service that the caller read.
         validFrom:
           type: string
           description: The first date back at work.
@@ -3991,7 +3995,7 @@ components:
     RoleHolder:
       required:
       - id
-      - employmentId
+      - periodOfServiceId
       - personId
       - orgUnitId
       - orgUnitName
@@ -3999,8 +4003,8 @@ components:
       - roleName
       - includesDescendants
       - validFrom
-      description: "A role that an employment holds over an org unit on one date,\
-        \ with the names to show it."
+      description: "A role that a period of service holds over an org unit on one\
+        \ date, with the names to show it."
       type: object
       properties:
         id:
@@ -4012,12 +4016,12 @@ components:
           description: The version of the role. A new role has 1. Each write counts
             it up by one.
           readOnly: true
-        employmentId:
+        periodOfServiceId:
           type: string
-          description: The ID of the employment that holds the role.
+          description: The ID of the period of service that holds the role.
         personId:
           type: string
-          description: The ID of the person of the employment.
+          description: The ID of the person of the period of service.
         userId:
           type: string
           description: The ID of the Keycloak user of the person.
@@ -4052,7 +4056,7 @@ components:
       - orgUnitId
       - validFrom
       description: "A request to add a person to an org unit in one call, and its\
-        \ response. The request starts an employment and adds its first assignment."
+        \ response. The request starts a period of service and adds its first assignment."
       type: object
       properties:
         personId:
@@ -4081,7 +4085,7 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date of the employment and of the assignment.
+          description: The first date of the period of service and of the assignment.
           format: date
           writeOnly: true
         validTo:
@@ -4143,10 +4147,10 @@ components:
           description: False when this is not the main assignment.
           writeOnly: true
           default: true
-        employment:
+        periodOfService:
           readOnly: true
           type: object
-          $ref: "#/components/schemas/Employment"
+          $ref: "#/components/schemas/PeriodOfService"
         assignment:
           readOnly: true
           type: object
@@ -4170,7 +4174,7 @@ components:
       required:
       - dryRun
       - users
-      - employmentsStarted
+      - periodsOfServiceStarted
       - assignmentsAdded
       - assignmentsMoved
       - assignmentsChanged
@@ -4188,10 +4192,10 @@ components:
           type: integer
           format: int32
           description: The number of users with a department.
-        employmentsStarted:
+        periodsOfServiceStarted:
           type: integer
           format: int32
-          description: The number of employments that were started.
+          description: The number of periods of service that were started.
         assignmentsAdded:
           type: integer
           format: int32
@@ -4292,8 +4296,8 @@ components:
         version:
           type: integer
           format: int64
-          description: The version of the employment at the old employer that the
-            caller read.
+          description: The version of the period of service at the old employer that
+            the caller read.
           writeOnly: true
         employerId:
           type: string
@@ -4313,23 +4317,23 @@ components:
           writeOnly: true
         endReason:
           type: string
-          description: The code of the end reason of the old employment.
+          description: The code of the end reason of the old period of service.
           writeOnly: true
         ended:
-          description: "The employment at the old employer, with its end."
+          description: "The period of service at the old employer, with its end."
           readOnly: true
           type: object
-          $ref: "#/components/schemas/Employment"
+          $ref: "#/components/schemas/PeriodOfService"
         started:
-          description: The employment at the new employer.
+          description: The period of service at the new employer.
           readOnly: true
           type: object
-          $ref: "#/components/schemas/Employment"
+          $ref: "#/components/schemas/PeriodOfService"
         assignments:
           type: array
           items:
             $ref: "#/components/schemas/Assignment"
-          description: The assignments that the new employment got.
+          description: The assignments that the new period of service got.
           readOnly: true
         reportingLines:
           type: array
@@ -4341,7 +4345,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/UnitRole"
-          description: The roles over org units that the new employment got.
+          description: The roles over org units that the new period of service got.
           readOnly: true
     Transfers:
       required:
@@ -4369,7 +4373,7 @@ components:
           writeOnly: true
         endReason:
           type: string
-          description: The code of the end reason of the old employments.
+          description: The code of the end reason of the old periods of service.
           writeOnly: true
         keepStaffNumbers:
           type: boolean
@@ -4381,14 +4385,14 @@ components:
           type: object
           additionalProperties:
             type: string
-          description: "New staff numbers, by the ID of the old employment. They win\
-            \ over `keepStaffNumbers`."
+          description: "New staff numbers, by the ID of the old period of service.\
+            \ They win over `keepStaffNumbers`."
           writeOnly: true
         endEmployer:
           type: boolean
           description: "True to also end the old employer on the date. The request\
-            \ is rejected when an employment, a child org unit, or an assignment would\
-            \ still be there."
+            \ is rejected when an period of service, a child org unit, or an assignment\
+            \ would still be there."
           writeOnly: true
           default: false
         transferred:
@@ -4396,11 +4400,11 @@ components:
           format: int32
           description: The number of people who moved.
           readOnly: true
-        employments:
+        periodsOfService:
           type: array
           items:
-            $ref: "#/components/schemas/MovedEmployment"
-          description: The old and the new employment of each person.
+            $ref: "#/components/schemas/MovedPeriodOfService"
+          description: The old and the new period of service of each person.
           readOnly: true
         endedEmployer:
           description: "The old employer with its end, when the request asked for\
@@ -4411,12 +4415,12 @@ components:
     UnitRole:
       type: object
       required:
-      - employmentId
+      - periodOfServiceId
       - orgUnitId
       - role
       - validFrom
-      description: "A role that an employment holds over an org unit without being\
-        \ a member of it, such as the HR contact of a division."
+      description: "A role that a period of service holds over an org unit without\
+        \ being a member of it, such as the HR contact of a division."
       properties:
         id:
           type: string
@@ -4427,12 +4431,12 @@ components:
           description: "The version of the role. A new role has 1. Each write counts\
             \ it up by one, also a change of an ID of another system."
           readOnly: true
-        employmentId:
+        periodOfServiceId:
           type: string
-          description: The ID of the employment that holds the role.
+          description: The ID of the period of service that holds the role.
         personId:
           type: string
-          description: The ID of the person of the employment.
+          description: The ID of the person of the period of service.
           readOnly: true
         userId:
           type: string
@@ -4456,7 +4460,7 @@ components:
         validTo:
           type: string
           description: The first date after the role. Leave it out to last as long
-            as the employment.
+            as the period of service.
           format: date
         externalId:
           type: string
@@ -4480,7 +4484,7 @@ components:
           readOnly: true
     UserHistory:
       required:
-      - employments
+      - periodsOfService
       - assignments
       description: Everything that is stored about one person over time.
       type: object
@@ -4496,11 +4500,11 @@ components:
           description: "When the personal data of the person was masked, in UTC. It\
             \ is missing when it never was."
           format: date-time
-        employments:
+        periodsOfService:
           type: array
           items:
-            $ref: "#/components/schemas/Employment"
-          description: "The employments with their terms, oldest first."
+            $ref: "#/components/schemas/PeriodOfService"
+          description: "The periods of service with their terms, oldest first."
         assignments:
           type: array
           items:
@@ -4762,7 +4766,7 @@ info:
     A write that names one thing in two ways, such as a unit of a reorganization step by `id` and
     by `unitRef`, fails with 400 and `invalid.twice`. The error names the two fields in `field`
     and `otherField`. No value is dropped. An employer named by `employerId` and by
-    `externalEmployer` fails with `employment.employer_twice`.
+    `externalEmployer` fails with `period_of_service.employer_twice`.
 
     A read that gives two values that do not go together, such as `asOf` and `all=true`, fails
     with 400 and `invalid.not_together`. The error names the two in `field` and `otherField`.
@@ -4945,7 +4949,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
     post:
-      summary: Adds an assignment of an employment to an org unit.
+      summary: Adds an assignment of a period of service to an org unit.
       operationId: addAssignment
       tags:
       - assignments
@@ -5103,7 +5107,7 @@ paths:
     put:
       summary: Replaces the details of an assignment from the `validFrom` date of
         the body.
-      description: The employment and the org unit do not change.
+      description: The period of service and the org unit do not change.
       operationId: changeAssignmentDetails
       tags:
       - assignments
@@ -5145,9 +5149,9 @@ paths:
   /assignments/{id}/end:
     delete:
       summary: Removes the end of an assignment.
-      description: "The assignment then lasts as long as its employment. A primary\
-        \ assignment that would then share a date with another primary assignment\
-        \ of the employment, as after a move, fails with 409 and `assignment.primary_exists`."
+      description: "The assignment then lasts as long as its period of service. A\
+        \ primary assignment that would then share a date with another primary assignment\
+        \ of the period of service, as after a move, fails with 409 and `assignment.primary_exists`."
       operationId: removeAssignmentEnd
       tags:
       - assignments
@@ -5191,8 +5195,8 @@ paths:
         \ An earlier end also ends the reporting lines of the assignment on the date,\
         \ and removes the ones that would start later. Each of them gets an entry\
         \ of its own in the change log. A later end of a primary assignment that would\
-        \ then share a date with another primary assignment of the employment fails\
-        \ with 409 and `assignment.primary_exists`."
+        \ then share a date with another primary assignment of the period of service\
+        \ fails with 409 and `assignment.primary_exists`."
       operationId: endAssignment
       tags:
       - assignments
@@ -5235,7 +5239,7 @@ paths:
     post:
       summary: "Moves a person to another org unit on a date, in one write."
       description: "The assignment ends on the date. A new assignment of the same\
-        \ employment to the new org unit starts on the same date, and its `endedOnStart`\
+        \ period of service to the new org unit starts on the same date, and its `endedOnStart`\
         \ lists the old one. It keeps the occupation, the kind, the primary flag,\
         \ the allocation, and the attributes. It keeps the job title unless the request\
         \ gives one. The head flag, the display order, the work location, and the\
@@ -5630,7 +5634,7 @@ paths:
           - FUHITO_PERSON
           - FUHITO_PERSON_DATA
           - FUHITO_REMOVED_ID
-          - FUHITO_EMPLOYMENT
+          - FUHITO_PERIOD_OF_SERVICE
           - FUHITO_ASSIGNMENT
           - FUHITO_QUALIFICATION
           - FUHITO_REPORTING_LINE
@@ -5703,7 +5707,7 @@ paths:
           - FUHITO_PERSON
           - FUHITO_PERSON_DATA
           - FUHITO_REMOVED_ID
-          - FUHITO_EMPLOYMENT
+          - FUHITO_PERIOD_OF_SERVICE
           - FUHITO_ASSIGNMENT
           - FUHITO_QUALIFICATION
           - FUHITO_REPORTING_LINE
@@ -6205,630 +6209,6 @@ paths:
           $ref: "#/components/responses/Conflict"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
-  /employments:
-    post:
-      summary: Starts an employment of a user.
-      operationId: startEmployment
-      tags:
-      - employments
-      parameters:
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Employment"
-        required: true
-      responses:
-        "201":
-          description: The new employment.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-    get:
-      summary: "Lists the employments of the realm, ordered by ID, each with all its\
-        \ terms."
-      description: "To read every employment, follow the `Link` header of each response."
-      operationId: listEmployments
-      tags:
-      - employments
-      parameters:
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
-      - description: A date to keep the employments that hold on it. Leave it out
-          for every date.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: "The earliest contract end to keep. It is the `contractEndDate`\
-          \ of the terms on `asOf`, or on today in the time zone of the realm when\
-          \ `asOf` is left out."
-        schema:
-          type: string
-          format: date
-        name: contractEndFrom
-        in: query
-      - description: The first date after the latest contract end to keep.
-        schema:
-          type: string
-          format: date
-        name: contractEndTo
-        in: query
-      - description: "The ID of the org unit that employs, to keep."
-        name: employerId
-        in: query
-        schema:
-          type: string
-      - description: "The code of the external employer that employs, to keep. An\
-          \ item that is no longer active can be named too."
-        name: externalEmployer
-        in: query
-        schema:
-          type: string
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
-      - description: A staff number to keep.
-        name: staffNumber
-        in: query
-        schema:
-          type: string
-      responses:
-        "200":
-          description: The employments.
-          headers:
-            Link:
-              description: "The URL of the next page, with `rel=\"next\"`. It is there\
-                \ when the page is full. A full page can be the last one, and the\
-                \ next page is then empty."
-              schema:
-                type: string
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/count:
-    get:
-      summary: Counts the employments that `GET /employments` lists with the same
-        filters.
-      operationId: countEmployments
-      tags:
-      - employments
-      parameters:
-      - description: A date to keep the employments that hold on it. Leave it out
-          for every date.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: "The earliest contract end to keep. It is the `contractEndDate`\
-          \ of the terms on `asOf`, or on today in the time zone of the realm when\
-          \ `asOf` is left out."
-        schema:
-          type: string
-          format: date
-        name: contractEndFrom
-        in: query
-      - description: The first date after the latest contract end to keep.
-        schema:
-          type: string
-          format: date
-        name: contractEndTo
-        in: query
-      - description: "The ID of the org unit that employs, to keep."
-        name: employerId
-        in: query
-        schema:
-          type: string
-      - description: "The code of the external employer that employs, to keep. An\
-          \ item that is no longer active can be named too."
-        name: externalEmployer
-        in: query
-        schema:
-          type: string
-      - description: A staff number to keep.
-        name: staffNumber
-        in: query
-        schema:
-          type: string
-      responses:
-        "200":
-          description: The number of employments on all pages.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Count"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/transfers:
-    post:
-      summary: "Moves every person of one employer to another employer on a date,\
-        \ in one write."
-      description: "It is for a merger of two legal entities. Each employment that\
-        \ holds on the day before and on the date is transferred, as `POST /employments/{id}/transfer`\
-        \ does for one. With `endEmployer`, the old employer ends on the same date.\
-        \ A failure writes nothing. Both employers are legal entities, so an employment\
-        \ with an external employer never moves."
-      operationId: transferEmployments
-      tags:
-      - employments
-      parameters:
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Transfers"
-        required: true
-      responses:
-        "201":
-          description: The old and the new employment of each person.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Transfers"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/{id}:
-    delete:
-      summary: "Deletes an employment that nothing refers to, with all its history."
-      description: "It works only when the employment has no assignment and no role\
-        \ over an org unit, and no employment continues it. Its terms go with it.\
-        \ End an employment that held for a while instead."
-      operationId: deleteEmployment
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the employment that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
-      - $ref: "#/components/parameters/changeOrder"
-      responses:
-        "204":
-          description: The resource is gone.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-    get:
-      summary: Returns an employment with the terms of every period.
-      operationId: getEmployment
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          description: The employment.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/{id}/end:
-    delete:
-      summary: "Removes the end of an employment, for example to take back a resignation."
-      description: "The end reason goes with the end, because an employment with no\
-        \ end has no end reason. An employment that another one continues, as after\
-        \ a transfer, keeps its end. The request then fails with 409 and `employment.continues_holds`."
-      operationId: removeEmploymentEnd
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the employment that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
-      - $ref: "#/components/parameters/changeOrder"
-      responses:
-        "200":
-          description: The employment with the terms of every period.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-    put:
-      summary: Sets the end of an employment.
-      description: "An earlier end is how a person leaves. It also ends the terms,\
-        \ the assignments, the roles over org units, and the reporting lines of the\
-        \ assignments on that date, and removes the ones that would start later. Each\
-        \ assignment, role, and line that it ends or removes gets an entry of its\
-        \ own in the change log. A later end extends a fixed-term employment. A later\
-        \ end that comes after the start of an employment that continues this one\
-        \ fails with 409 and `employment.continues_holds`."
-      operationId: endEmployment
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EmploymentEnd"
-        required: true
-      responses:
-        "200":
-          description: The employment with the terms of every period.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/{id}/leave:
-    post:
-      summary: Puts a person on leave from a date.
-      description: "The status of the employment is `ON_LEAVE` from the date. Every\
-        \ other value of the terms stays. With `validTo`, the status of before the\
-        \ leave comes back on that date, in the same write. A change of terms that\
-        \ is stored for a later date rejects the leave."
-      operationId: startLeave
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Leave"
-        required: true
-      responses:
-        "200":
-          description: The employment with the terms of every period.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/{id}/promotion:
-    post:
-      summary: "Promotes a person on a date, in one write."
-      description: "It sets the grade of the employment, and the job title or the\
-        \ head flag of one assignment, from the date on. Every value that the request\
-        \ does not name stays. The change lasts until the next change that is already\
-        \ stored. A failure writes nothing."
-      operationId: promote
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Promotion"
-        required: true
-      responses:
-        "200":
-          description: The employment and the assignment after the promotion.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Promotion"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/{id}/return:
-    post:
-      summary: Ends the leave of a person on a date.
-      description: "The status of the employment is `ACTIVE` from the date. Every\
-        \ other value of the terms stays. A return that was stored for a later date\
-        \ stays too, and changes nothing more."
-      operationId: endLeave
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Return"
-        required: true
-      responses:
-        "200":
-          description: The employment with the terms of every period.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/{id}/terms:
-    put:
-      summary: Replaces the terms of an employment from the `validFrom` date of the
-        body.
-      description: "The terms are the employment type, the grade, the status with\
-        \ its leave reason, the work percentage, the end of a fixed-term contract,\
-        \ and the attributes."
-      operationId: changeEmploymentTerms
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EmploymentTerms"
-        required: true
-      responses:
-        "200":
-          description: The employment with the terms of every period.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Employment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /employments/{id}/transfer:
-    post:
-      summary: "Moves a person to another employer on a date, in one write."
-      description: "The employment ends on the date. A new employment at the new employer\
-        \ starts on the same date. It gets the terms, the assignments, the reporting\
-        \ lines, and the roles over org units of the old one from the date on, also\
-        \ the ones that were stored for a later date. It names the old employment\
-        \ in `continuesEmploymentId`. It keeps the end of the old one, and the new\
-        \ employer must exist until that end. The contract in the terms of the date\
-        \ must not end before the date. An assignment, a line, or a role that starts\
-        \ on the date or later goes away from the old employment, and its copy takes\
-        \ its IDs of other systems. One that holds before the date only ends and keeps\
-        \ its IDs. Its copy gets none, and the `endedOnStart` of the copy lists it.\
-        \ Each old one that ends or goes away gets an entry of its own in the change\
-        \ log. A failure writes nothing. An employment with an external employer cannot\
-        \ move. End it and start another employment."
-      operationId: transferEmployment
-      tags:
-      - employments
-      parameters:
-      - description: The ID of the employment at the old employer.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - $ref: "#/components/parameters/changeOrder"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Transfer"
-        required: true
-      responses:
-        "201":
-          description: "The two employments, and what the new one got."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Transfer"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "413":
-          $ref: "#/components/responses/ContentTooLarge"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
   /export/{list}:
     get:
       summary: "Reads one page of one list of every stored row of the realm, ordered\
@@ -6854,7 +6234,7 @@ paths:
           - hierarchies
           - org-units
           - people
-          - employments
+          - periods-of-service
           - assignments
           - reporting-lines
           - unit-roles
@@ -6961,7 +6341,7 @@ paths:
         in: query
         schema:
           type: string
-      - description: "The kind of resource, ORG_UNIT, PERSON, EMPLOYMENT, ASSIGNMENT,\
+      - description: "The kind of resource, ORG_UNIT, PERSON, PERIOD_OF_SERVICE, ASSIGNMENT,\
           \ QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND,\
           \ HIERARCHY, or ATTRIBUTE_DEFINITION."
         required: true
@@ -7005,7 +6385,7 @@ paths:
         in: query
         schema:
           type: string
-      - description: "The kind of resource, ORG_UNIT, PERSON, EMPLOYMENT, ASSIGNMENT,\
+      - description: "The kind of resource, ORG_UNIT, PERSON, PERIOD_OF_SERVICE, ASSIGNMENT,\
           \ QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND,\
           \ HIERARCHY, or ATTRIBUTE_DEFINITION."
         required: true
@@ -7060,7 +6440,7 @@ paths:
         in: query
         schema:
           type: string
-      - description: "The kind of resource, ORG_UNIT, PERSON, EMPLOYMENT, ASSIGNMENT,\
+      - description: "The kind of resource, ORG_UNIT, PERSON, PERIOD_OF_SERVICE, ASSIGNMENT,\
           \ QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND,\
           \ HIERARCHY, or ATTRIBUTE_DEFINITION."
         required: true
@@ -7331,7 +6711,7 @@ paths:
         \ key twice in one object fails as a whole with `invalid.duplicate_key`, which\
         \ names the key with its path, such as `orgUnits[1].names.ja`. A key that\
         \ the document does not have fails as a whole with `invalid.unknown_key`,\
-        \ as in a write. It names the key with its path, such as `employments[2].employerExternalID`.\
+        \ as in a write. It names the key with its path, such as `periodsOfService[2].employerExternalID`.\
         \ This holds for the keys of the document, of each row, and of the names of\
         \ one language, as a CSV column that its list does not have fails with `csv.bad_column`.\
         \ The keys of `attributes` are the names of attributes, and their definitions\
@@ -7349,7 +6729,7 @@ paths:
         \ stored, so a missing key and `null` both give no value. The lists are applied\
         \ in the order change orders, kinds of reference data, definitions of attributes,\
         \ reference items, hierarchies, org units, parents in hierarchies, people,\
-        \ qualifications, employments, roles over org units, assignments, reporting\
+        \ qualifications, periods of service, roles over org units, assignments, reporting\
         \ lines, IDs of other systems. The client of the caller must be allowed to\
         \ write for the system of each row that uses it. A row uses its system when\
         \ it has no `id`, and when it names another thing by an external ID. A row\
@@ -7418,7 +6798,7 @@ paths:
           - org-units
           - org-unit-parents
           - people
-          - employments
+          - periods-of-service
           - assignments
           - reporting-lines
           - unit-roles
@@ -7507,7 +6887,7 @@ paths:
           - org-units
           - org-unit-parents
           - people
-          - employments
+          - periods-of-service
           - assignments
           - reporting-lines
           - unit-roles
@@ -7804,9 +7184,9 @@ paths:
     delete:
       summary: "Deletes an org unit that nothing refers to, with all its history."
       description: "It works only when no unit had it as a parent, no assignment,\
-        \ employment, role, or succession names it, and it has no link to a Keycloak\
-        \ organization. Its periods and its parents go with it. End a unit that existed\
-        \ for a while instead."
+        \ period of service, role, or succession names it, and it has no link to a\
+        \ Keycloak organization. Its periods and its parents go with it. End a unit\
+        \ that existed for a while instead."
       operationId: deleteOrgUnit
       tags:
       - org-units
@@ -8962,7 +8342,7 @@ paths:
         in: query
         schema:
           type: string
-      - description: A staff number that an employment of the person has.
+      - description: A staff number that a period of service of the person has.
         name: staffNumber
         in: query
         schema:
@@ -9048,7 +8428,7 @@ paths:
         in: query
         schema:
           type: string
-      - description: A staff number that an employment of the person has.
+      - description: A staff number that a period of service of the person has.
         name: staffNumber
         in: query
         schema:
@@ -9082,10 +8462,10 @@ paths:
       description: "A body with no `userId` removes the link. The person keeps `source`.\
         \ With `source` and `externalId`, the person gets that ID of that system.\
         \ Another `source` with no `externalId` fails with 400 and `invalid.value_fixed`.\
-        \ A change of the link changes the read of each employment, assignment, qualification,\
-        \ and role over org units of the person, and of each reporting line where\
-        \ the person is the manager. Each of them gets a new version and a propagated\
-        \ change in the change log."
+        \ A change of the link changes the read of each period of service, assignment,\
+        \ qualification, and role over org units of the person, and of each reporting\
+        \ line where the person is the manager. Each of them gets a new version and\
+        \ a propagated change in the change log."
       operationId: replacePerson
       tags:
       - people
@@ -9243,12 +8623,12 @@ paths:
   /people/{id}/data:
     delete:
       summary: Erases everything about one person for good.
-      description: "These are the person record, the employments with their terms\
-        \ and assignments, the qualifications, and the reporting lines of the person\
-        \ as a report and as a manager. The change log keeps its entries about them,\
-        \ because they hold only IDs. This endpoint is for a request to delete personal\
-        \ data. It needs the role `fuhito-erase`. The role `fuhito-manage` is not\
-        \ enough, because nothing brings the data back."
+      description: "These are the person record, the periods of service with their\
+        \ terms and assignments, the qualifications, and the reporting lines of the\
+        \ person as a report and as a manager. The change log keeps its entries about\
+        \ them, because they hold only IDs. This endpoint is for a request to delete\
+        \ personal data. It needs the role `fuhito-erase`. The role `fuhito-manage`\
+        \ is not enough, because nothing brings the data back."
       operationId: erasePersonData
       tags:
       - people
@@ -9284,8 +8664,8 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
   /people/{id}/history:
     get:
-      summary: "Returns every employment and every assignment of a person, with all\
-        \ their periods."
+      summary: "Returns every period of service and every assignment of a person,\
+        \ with all their periods."
       operationId: getPersonHistory
       tags:
       - people
@@ -9692,6 +9072,634 @@ paths:
                 $ref: "#/components/schemas/Count"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service:
+    post:
+      summary: Starts a period of service of a user.
+      operationId: startPeriodOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeriodOfService"
+        required: true
+      responses:
+        "201":
+          description: The new period of service.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    get:
+      summary: "Lists the periods of service of the realm, ordered by ID, each with\
+        \ all its terms."
+      description: "To read every period of service, follow the `Link` header of each\
+        \ response."
+      operationId: listPeriodsOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The cursor from the `Link` header of the page before.
+        name: after
+        in: query
+        schema:
+          type: string
+      - description: A date to keep the periods of service that hold on it. Leave
+          it out for every date.
+        schema:
+          type: string
+          format: date
+        name: asOf
+        in: query
+      - description: "The earliest contract end to keep. It is the `contractEndDate`\
+          \ of the terms on `asOf`, or on today in the time zone of the realm when\
+          \ `asOf` is left out."
+        schema:
+          type: string
+          format: date
+        name: contractEndFrom
+        in: query
+      - description: The first date after the latest contract end to keep.
+        schema:
+          type: string
+          format: date
+        name: contractEndTo
+        in: query
+      - description: "The ID of the org unit that employs, to keep."
+        name: employerId
+        in: query
+        schema:
+          type: string
+      - description: "The code of the external employer that employs, to keep. An\
+          \ item that is no longer active can be named too."
+        name: externalEmployer
+        in: query
+        schema:
+          type: string
+      - description: The number of entries to skip. It cannot be used with `after`.
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+        name: first
+        in: query
+      - description: The largest number of entries to return.
+        schema:
+          type: integer
+          format: int32
+          maximum: 1000
+          minimum: 0
+          default: 100
+        name: max
+        in: query
+      - description: A staff number to keep.
+        name: staffNumber
+        in: query
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The periods of service.
+          headers:
+            Link:
+              description: "The URL of the next page, with `rel=\"next\"`. It is there\
+                \ when the page is full. A full page can be the last one, and the\
+                \ next page is then empty."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/count:
+    get:
+      summary: Counts the periods of service that `GET /periods-of-service` lists
+        with the same filters.
+      operationId: countPeriodsOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - description: A date to keep the periods of service that hold on it. Leave
+          it out for every date.
+        schema:
+          type: string
+          format: date
+        name: asOf
+        in: query
+      - description: "The earliest contract end to keep. It is the `contractEndDate`\
+          \ of the terms on `asOf`, or on today in the time zone of the realm when\
+          \ `asOf` is left out."
+        schema:
+          type: string
+          format: date
+        name: contractEndFrom
+        in: query
+      - description: The first date after the latest contract end to keep.
+        schema:
+          type: string
+          format: date
+        name: contractEndTo
+        in: query
+      - description: "The ID of the org unit that employs, to keep."
+        name: employerId
+        in: query
+        schema:
+          type: string
+      - description: "The code of the external employer that employs, to keep. An\
+          \ item that is no longer active can be named too."
+        name: externalEmployer
+        in: query
+        schema:
+          type: string
+      - description: A staff number to keep.
+        name: staffNumber
+        in: query
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The number of periods of service on all pages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Count"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/transfers:
+    post:
+      summary: "Moves every person of one employer to another employer on a date,\
+        \ in one write."
+      description: "It is for a merger of two legal entities. Each period of service\
+        \ that holds on the day before and on the date is transferred, as `POST /periods-of-service/{id}/transfer`\
+        \ does for one. With `endEmployer`, the old employer ends on the same date.\
+        \ A failure writes nothing. Both employers are legal entities, so a period\
+        \ of service with an external employer never moves."
+      operationId: transferPeriodsOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Transfers"
+        required: true
+      responses:
+        "201":
+          description: The old and the new period of service of each person.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transfers"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/{id}:
+    delete:
+      summary: "Deletes a period of service that nothing refers to, with all its history."
+      description: "It works only when the period of service has no assignment and\
+        \ no role over an org unit, and no period of service continues it. Its terms\
+        \ go with it. End a period of service that held for a while instead."
+      operationId: deletePeriodOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - description: The version of the period of service that the caller read.
+        required: true
+        name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - $ref: "#/components/parameters/changeOrder"
+      responses:
+        "204":
+          description: The resource is gone.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    get:
+      summary: Returns a period of service with the terms of every period.
+      operationId: getPeriodOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The period of service.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/{id}/end:
+    delete:
+      summary: "Removes the end of a period of service, for example to take back a\
+        \ resignation."
+      description: "The end reason goes with the end, because a period of service\
+        \ with no end has no end reason. A period of service that another one continues,\
+        \ as after a transfer, keeps its end. The request then fails with 409 and\
+        \ `period_of_service.continues_holds`."
+      operationId: removePeriodOfServiceEnd
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - description: The version of the period of service that the caller read.
+        required: true
+        name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - $ref: "#/components/parameters/changeOrder"
+      responses:
+        "200":
+          description: The period of service with the terms of every period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      summary: Sets the end of a period of service.
+      description: "An earlier end is how a person leaves. It also ends the terms,\
+        \ the assignments, the roles over org units, and the reporting lines of the\
+        \ assignments on that date, and removes the ones that would start later. Each\
+        \ assignment, role, and line that it ends or removes gets an entry of its\
+        \ own in the change log. A later end extends a fixed-term period of service.\
+        \ A later end that comes after the start of a period of service that continues\
+        \ this one fails with 409 and `period_of_service.continues_holds`."
+      operationId: endPeriodOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeriodOfServiceEnd"
+        required: true
+      responses:
+        "200":
+          description: The period of service with the terms of every period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/{id}/leave:
+    post:
+      summary: Puts a person on leave from a date.
+      description: "The status of the period of service is `ON_LEAVE` from the date.\
+        \ Every other value of the terms stays. With `validTo`, the status of before\
+        \ the leave comes back on that date, in the same write. A change of terms\
+        \ that is stored for a later date rejects the leave."
+      operationId: startLeave
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Leave"
+        required: true
+      responses:
+        "200":
+          description: The period of service with the terms of every period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/{id}/promotion:
+    post:
+      summary: "Promotes a person on a date, in one write."
+      description: "It sets the grade of the period of service, and the job title\
+        \ or the head flag of one assignment, from the date on. Every value that the\
+        \ request does not name stays. The change lasts until the next change that\
+        \ is already stored. A failure writes nothing."
+      operationId: promote
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Promotion"
+        required: true
+      responses:
+        "200":
+          description: The period of service and the assignment after the promotion.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/{id}/return:
+    post:
+      summary: Ends the leave of a person on a date.
+      description: "The status of the period of service is `ACTIVE` from the date.\
+        \ Every other value of the terms stays. A return that was stored for a later\
+        \ date stays too, and changes nothing more."
+      operationId: endLeave
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Return"
+        required: true
+      responses:
+        "200":
+          description: The period of service with the terms of every period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/{id}/terms:
+    put:
+      summary: Replaces the terms of a period of service from the `validFrom` date
+        of the body.
+      description: "The terms are the employment type, the grade, the status with\
+        \ its leave reason, the work percentage, the end of a fixed-term contract,\
+        \ and the attributes."
+      operationId: changeEmploymentTerms
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmploymentTerms"
+        required: true
+      responses:
+        "200":
+          description: The period of service with the terms of every period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /periods-of-service/{id}/transfer:
+    post:
+      summary: "Moves a person to another employer on a date, in one write."
+      description: "The period of service ends on the date. A new period of service\
+        \ at the new employer starts on the same date. It gets the terms, the assignments,\
+        \ the reporting lines, and the roles over org units of the old one from the\
+        \ date on, also the ones that were stored for a later date. It names the old\
+        \ period of service in `continuesPeriodOfServiceId`. It keeps the end of the\
+        \ old one, and the new employer must exist until that end. The contract in\
+        \ the terms of the date must not end before the date. An assignment, a line,\
+        \ or a role that starts on the date or later goes away from the old period\
+        \ of service, and its copy takes its IDs of other systems. One that holds\
+        \ before the date only ends and keeps its IDs. Its copy gets none, and the\
+        \ `endedOnStart` of the copy lists it. Each old one that ends or goes away\
+        \ gets an entry of its own in the change log. A failure writes nothing. An\
+        \ period of service with an external employer cannot move. End it and start\
+        \ another period of service."
+      operationId: transferPeriodOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the period of service at the old employer.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/changeOrder"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Transfer"
+        required: true
+      responses:
+        "201":
+          description: "The two periods of service, and what the new one got."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transfer"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/ContentTooLarge"
         "404":
           $ref: "#/components/responses/NotFound"
         "401":
@@ -10681,9 +10689,9 @@ paths:
         \ a write room to count it up. So does a row that names a reference item of\
         \ another kind, such as a unit role as the grade of terms, or that breaks\
         \ a rule between rows of a write, such as a row of an assignment that is not\
-        \ inside its employment, a unit that other units follow and that has no end,\
-        \ or a manager who is the person. Then `rule` names the error of the write\
-        \ for the rule, such as `assignment.outside_employment` or `attribute.unknown`,\
+        \ inside its period of service, a unit that other units follow and that has\
+        \ no end, or a manager who is the person. Then `rule` names the error of the\
+        \ write for the rule, such as `assignment.outside_period_of_service` or `attribute.unknown`,\
         \ when the write has one. An empty text, a text of only spaces, or an empty\
         \ array in a row fails with 400 and `invalid.blank`, as in a write. A text\
         \ with NUL (U+0000) or half of a surrogate pair fails with 400 and `invalid.character`,\
@@ -10750,10 +10758,10 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
   /staff:
     post:
-      summary: Starts an employment and adds its first assignment in one call.
+      summary: Starts a period of service and adds its first assignment in one call.
       description: "It is for a new person, and also for a person who left and comes\
-        \ back. The old employment of that person stays as it is. The new one can\
-        \ have the same staff number."
+        \ back. The old period of service of that person stays as it is. The new one\
+        \ can have the same staff number."
       operationId: addStaff
       tags:
       - assignments
@@ -10767,7 +10775,7 @@ paths:
         required: true
       responses:
         "201":
-          description: The new employment and the new assignment.
+          description: The new period of service and the new assignment.
           content:
             application/json:
               schema:
@@ -10864,9 +10872,9 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
     post:
-      summary: Gives an employment a role over an org unit.
-      description: "The role is not membership. The end of the employment ends the\
-        \ role, and a transfer to another employer carries it."
+      summary: Gives a period of service a role over an org unit.
+      description: "The role is not membership. The end of the period of service ends\
+        \ the role, and a transfer to another employer carries it."
       operationId: addUnitRole
       tags:
       - unit-roles
@@ -11099,10 +11107,10 @@ paths:
   /users/{userId}/data:
     delete:
       summary: Erases everything about one user for good.
-      description: "These are the employments with their terms and assignments, the\
-        \ qualifications, and the reporting lines of the user as a report and as a\
-        \ manager. The change log keeps its entries about them, because they hold\
-        \ only IDs. Removal of a user from Keycloak does not do this. This endpoint\
+      description: "These are the periods of service with their terms and assignments,\
+        \ the qualifications, and the reporting lines of the user as a report and\
+        \ as a manager. The change log keeps its entries about them, because they\
+        \ hold only IDs. Removal of a user from Keycloak does not do this. This endpoint\
         \ is for a request to delete personal data. It needs the role `fuhito-erase`.\
         \ The role `fuhito-manage` is not enough, because nothing brings the data\
         \ back."
@@ -11134,8 +11142,8 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
   /users/{userId}/history:
     get:
-      summary: "Returns every employment and every assignment of a user, with all\
-        \ their periods."
+      summary: "Returns every period of service and every assignment of a user, with\
+        \ all their periods."
       operationId: getUserHistory
       tags:
       - users

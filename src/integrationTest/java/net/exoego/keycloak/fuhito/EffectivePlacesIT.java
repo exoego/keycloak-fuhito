@@ -54,9 +54,10 @@ class EffectivePlacesIT {
 
     private static String assign(TestRealm realm, String user, String orgUnitId, String from, String more)
             throws Exception {
-        String employment = created(realm.api.post("/employments", "{\"userId\": \"" + realm.user(user)
+        String periodOfService = created(realm.api.post("/periods-of-service", "{\"userId\": \"" + realm.user(user)
                 + "\", \"validFrom\": \"" + from + "\"}"));
-        return created(realm.api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        return created(realm.api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + orgUnitId + "\", \"validFrom\": \"" + from + "\", \"primary\": true" + more + "}"));
     }
 

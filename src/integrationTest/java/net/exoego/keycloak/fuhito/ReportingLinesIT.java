@@ -105,7 +105,7 @@ class ReportingLinesIT {
         String filer = realm.user("filer");
         JsonNode head = Api.json(api.post("/staff", "{\"userId\": \"" + both + "\", \"orgUnitId\": \"" + department
                 + "\", \"validFrom\": \"2026-04-01\", \"head\": true}"));
-        id(api.post("/assignments", "{\"employmentId\": \"" + head.get("employment").get("id").asText()
+        id(api.post("/assignments", "{\"periodOfServiceId\": \"" + head.get("periodOfService").get("id").asText()
                 + "\", \"orgUnitId\": \"" + section + "\", \"validFrom\": \"2026-04-01\", \"head\": true}"));
         staff(clerk, section, false);
         staff(filer, office, false);
@@ -256,9 +256,9 @@ class ReportingLinesIT {
             assertEquals(201, response.statusCode(), response.body());
         }
         users.put("acting", scratch.user("acting"));
-        String acting = id(scratchApi.post("/employments", "{\"userId\": \"" + users.get("acting")
+        String acting = id(scratchApi.post("/periods-of-service", "{\"userId\": \"" + users.get("acting")
                 + "\", \"validFrom\": \"2026-04-01\"}"));
-        id(scratchApi.post("/assignments", "{\"employmentId\": \"" + acting + "\", \"orgUnitId\": \"" + nursing
+        id(scratchApi.post("/assignments", "{\"periodOfServiceId\": \"" + acting + "\", \"orgUnitId\": \"" + nursing
                 + "\", \"validFrom\": \"2026-06-01\", \"kind\": \"acting\", \"head\": true}"));
         Map<String, String> names = new LinkedHashMap<>();
         users.forEach((name, userId) -> names.put(userId, name));
@@ -275,7 +275,7 @@ class ReportingLinesIT {
         assertEquals(List.of("head-nurse"), read.apply("/users/" + users.get("nurse") + "/managers", "2026-05-01"));
         assertEquals(List.of("nurse"), read.apply("/users/" + users.get("head-nurse") + "/reports", "2026-05-01"));
 
-        // The acting head leads the department, though the employment of the head nurse stays active. Both heads
+        // The acting head leads the department, though the period of service of the head nurse stays active. Both heads
         // report to the director.
         assertEquals(List.of("acting"), read.apply("/users/" + users.get("nurse") + "/managers", "2026-07-01"));
         assertEquals(List.of("nurse"), read.apply("/users/" + users.get("acting") + "/reports", "2026-07-01"));

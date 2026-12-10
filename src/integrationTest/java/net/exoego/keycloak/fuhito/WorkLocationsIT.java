@@ -114,9 +114,9 @@ class WorkLocationsIT {
     }
 
     private static String assign(String user, String orgUnitId, String more) throws Exception {
-        String employment = ok(api.post("/employments", "{\"userId\": \"" + realm.user(user)
+        String periodOfService = ok(api.post("/periods-of-service", "{\"userId\": \"" + realm.user(user)
                 + "\", \"validFrom\": \"2020-04-01\"}")).get("id").asText();
-        return ok(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        return ok(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \""
                 + orgUnitId + "\", \"validFrom\": \"2020-04-01\", \"primary\": true" + more + "}")).get("id")
                 .asText();
     }
@@ -238,8 +238,8 @@ class WorkLocationsIT {
         assertEquals(List.of("null null nagoya cc-sales"), each(move.get("ended").get("periods")));
         assertEquals(List.of("null cc-hq null cc-hq"), each(move.get("started").get("periods")));
 
-        assertEquals("ref_item.unknown", errorOf(api.post("/assignments", "{\"employmentId\": \""
-                + first.get("employmentId").asText() + "\", \"orgUnitId\": \"" + sales + "\", \"validFrom\": "
+        assertEquals("ref_item.unknown", errorOf(api.post("/assignments", "{\"periodOfServiceId\": \""
+                + first.get("periodOfServiceId").asText() + "\", \"orgUnitId\": \"" + sales + "\", \"validFrom\": "
                 + "\"2020-04-01\", \"workLocation\": \"cc-hq\"}")));
         assertEquals("ref_item.unknown", errorOf(api.putWithVersion("/assignments/" + firstId + "/details",
                 "{\"validFrom\": \"2022-01-01\", \"costCenter\": \"tokyo\"}")));

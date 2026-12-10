@@ -316,7 +316,7 @@ class OrgUnitsIT {
         assertEquals(List.of("Sales Division"), Api.names(member.get("orgUnitPath")));
         assertEquals("営業部", Api.json(ja.get("/users/" + user + "/assignments" + on)).get(0).get("orgUnitName")
                 .asText());
-        created(ja.post("/unit-roles", "{\"employmentId\": \"" + staff.get("employment").get("id").asText()
+        created(ja.post("/unit-roles", "{\"periodOfServiceId\": \"" + staff.get("periodOfService").get("id").asText()
                 + "\", \"orgUnitId\": \"" + id + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}"));
         assertEquals("Sales Division", Api.json(en.get("/unit-roles" + on)).get(0).get("orgUnitName").asText());
 
@@ -589,7 +589,7 @@ class OrgUnitsIT {
         TestRealm realm = TestRealm.create("org-units-matrix-reads");
         Api matrixApi = realm.api;
         created(matrixApi.post("/hierarchies", "{\"code\": \"matrix\", \"name\": \"Matrix\"}"));
-        // The line is the company, so that the realm can store the employment below.
+        // The line is the company, so that the realm can store the period of service below.
         created(matrixApi.post("/ref-items",
                 "{\"kind\": \"UNIT_TYPE\", \"code\": \"company\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"Company\"}}, \"legalEntity\": true}"));
         String line = created(matrixApi.post("/org-units",

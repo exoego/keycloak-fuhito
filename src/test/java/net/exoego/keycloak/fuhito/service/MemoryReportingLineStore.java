@@ -9,7 +9,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -69,7 +69,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
 
     /** The other stores that the reports of a manager come from. A test of reports sets them. */
     MemoryAssignmentStore assignments;
-    MemoryEmploymentStore employments;
+    MemoryPeriodOfServiceStore periodsOfService;
     MemoryOrgUnitStore orgUnits;
     MemoryRefItemStore refItems = new MemoryRefItemStore();
 
@@ -136,13 +136,13 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     private DirectReport report(Assignment row, ReportingLine.Kind kind, boolean derived, String lineId) {
-        Employment employment = employments.find(row.employmentId()).orElseThrow();
-        return new DirectReport(employment.personId(), employment.userId(), kind, derived, lineId,
+        PeriodOfService periodOfService = periodsOfService.find(row.periodOfServiceId()).orElseThrow();
+        return new DirectReport(periodOfService.personId(), periodOfService.userId(), kind, derived, lineId,
                 row.assignmentId(), row.orgUnitId());
     }
 
     private boolean present(Assignment row, LocalDate date) {
-        return employments.terms(row.employmentId()).stream()
+        return periodsOfService.terms(row.periodOfServiceId()).stream()
                 .anyMatch(t -> t.period().contains(date) && t.status() == EmploymentStatus.ACTIVE);
     }
 
@@ -160,7 +160,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     private String personOf(Assignment row) {
-        return employments.find(row.employmentId()).map(Employment::personId).orElse(null);
+        return periodsOfService.find(row.periodOfServiceId()).map(PeriodOfService::personId).orElse(null);
     }
 
     private Optional<Assignment> rowOn(String assignmentId, LocalDate date) {

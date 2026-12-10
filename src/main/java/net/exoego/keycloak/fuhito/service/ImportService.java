@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
@@ -38,13 +38,13 @@ public class ImportService {
     /**
      * The services and stores that an import of people needs.
      *
-     * @param employmentService the operations on employments of the realm
-     * @param employments the storage of employments of the realm
+     * @param employmentService the operations on periods of service of the realm
+     * @param periodsOfService the storage of periods of service of the realm
      * @param assignmentService the operations on assignments of the realm
      * @param assignments the storage of assignments of the realm
      * @param users the users of the realm
      */
-    public record People(EmploymentService employmentService, EmploymentStore employments,
+    public record People(EmploymentService employmentService, PeriodOfServiceStore periodsOfService,
             AssignmentService assignmentService, AssignmentStore assignments, UserDirectory users,
             PersonService personService) {
     }
@@ -90,7 +90,7 @@ public class ImportService {
      * @param refItems the storage of reference items of the realm
      * @param orgUnitService the operations on org units of the realm
      * @param orgUnits the storage of org units of the realm
-     * @param people what an import of employments and assignments needs
+     * @param people what an import of periods of service and assignments needs
      * @param setup what an import of the setup of the realm needs
      * @param organizations what a link to a Keycloak organization needs
      * @param records what an import of the records about people needs
@@ -172,14 +172,14 @@ public class ImportService {
             new QualificationImport(records.qualifications(), people, records.externalIds(),
                     document.effectiveDate(), defaultSource, report, rowDone).run(document.qualifications());
         }
-        if (document.employments() != null) {
-            peopleImport.employments(document.employments());
+        if (document.periodsOfService() != null) {
+            peopleImport.periodsOfService(document.periodsOfService());
         }
         if (document.assignments() != null) {
             peopleImport.assignments(document.assignments());
         }
         if (document.unitRoles() != null) {
-            new UnitRoleImport(records.unitRoles(), people.employments(), records.externalIds(),
+            new UnitRoleImport(records.unitRoles(), people.periodsOfService(), records.externalIds(),
                     document.effectiveDate(), defaultSource, report, rowDone).run(document.unitRoles());
         }
         if (document.reportingLines() != null) {

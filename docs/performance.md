@@ -15,7 +15,7 @@ It needs Docker, curl, and jq. Run it from the root of the project. It is not a 
 |---|---|
 | Org units, in four levels below one company | 5,001 |
 | Versions of org units | 6,001 |
-| People, each with one employment | 50,000 |
+| People, each with one period of service | 50,000 |
 | Assignment rows. Three people in ten moved once | 65,000 |
 | Entries of the change log | 200,000 |
 
@@ -59,7 +59,7 @@ Each number is the best of five requests, measured by curl on the same machine.
 
 ### After the indexes on the realm and the dates
 
-The tables of employments, terms, assignments, qualifications, and reporting lines got an index on the realm and `VALID_FROM`, and one on the realm and `VALID_TO`.
+The tables of periods of service, terms, assignments, qualifications, and reporting lines got an index on the realm and `VALID_FROM`, and one on the realm and `VALID_TO`.
 The same run then gave these numbers. The other reads did not change.
 
 | Read | Before in ms | After in ms |
@@ -69,7 +69,7 @@ The same run then gave these numbers. The other reads did not change.
 
 Later, the end of the versions of org units, and both dates of the links of org units and of the unit roles, got such an index too.
 Before, this read went through the links and the unit roles of every realm, so it grew with the other realms of the server.
-Measured on 2026-12-08 on top of commit `fc0d86e0`, with the realm of the first table, a realm of 1,000 people and 601 org units, and nine more realms of 20,000 people and 20,001 org units each. Every employment had one unit role. Each number is the median of eight requests after eight others.
+Measured on 2026-12-08 on top of commit `fc0d86e0`, with the realm of the first table, a realm of 1,000 people and 601 org units, and nine more realms of 20,000 people and 20,001 org units each. Every period of service had one unit role. Each number is the median of eight requests after eight others.
 
 | Read | Realm | Before in ms | After in ms |
 |---|---|---|---|
@@ -115,13 +115,13 @@ A reader of a late page pays for all pages before it. A cursor that says "go on 
 - Later, `GET /org-units` lists every org unit again, with `roots=true` for the roots. The list is in the order of siblings, not in tree order, so it does not walk the tree. The script measures its first page and its last page again. The rows above are still from the tree order.
 - The two plain indexes were dropped later. The unique keys `UK_FUHITO_ORG_UNIT_VERSION_FROM` and `UK_FUHITO_ORG_UNIT_LINK_FROM` have the same columns, and they are B-tree indexes too. Every database has them, also one without `btree_gist`. A run with 50,001 org units and 500,000 people before and after the drop gave the same times within 5% for every read. The unique key of the versions took the 1.5 million lookups that the plain index had served. The plain index of the links had served none.
 - The number 333 ms for the whole tree with the two indexes does not hold in general. In a second run the planner still chose the GiST index of the exclusion constraint, and the read took 1.2 seconds. It chose the plain index only after the index was built again. Which one it takes depends on the sizes of the two indexes. The section below has the walk that was meant not to depend on that choice.
-- Later, the GiST index of the exclusion constraint got the condition `daterange(VALID_FROM, VALID_TO) IS NOT NULL`. PostgreSQL takes an index with a condition only for a read whose own conditions make it true, and no read names that range. So every lookup of the versions of an org unit takes `UK_FUHITO_ORG_UNIT_VERSION_FROM`, with old and with fresh statistics, and the choice no longer depends on the sizes. A range is never null, so the constraint still covers every row. The condition `ID IS NOT NULL` of the GiST index of the terms of employments would not do here. The names join the versions by the ID, and that join makes it true.
+- Later, the GiST index of the exclusion constraint got the condition `daterange(VALID_FROM, VALID_TO) IS NOT NULL`. PostgreSQL takes an index with a condition only for a read whose own conditions make it true, and no read names that range. So every lookup of the versions of an org unit takes `UK_FUHITO_ORG_UNIT_VERSION_FROM`, with old and with fresh statistics, and the choice no longer depends on the sizes. A range is never null, so the constraint still covers every row. The condition `ID IS NOT NULL` of the GiST index of the terms of periods of service would not do here. The names join the versions by the ID, and that join makes it true.
 - Later, the GiST index of the exclusion constraint on the links got the same condition. With fresh statistics, PostgreSQL took it for every lookup of the parent of an org unit, also in each step of a walk up. With a tree of 5,000 org units in a new realm, the members below the root of a second hierarchy by a work location took 1,151 ms with the GiST index and 214 ms with `UK_FUHITO_ORG_UNIT_LINK_FROM`. Now the unique key serves every lookup of links by the hierarchy and the child. A read of the links by the child alone, such as the history of an org unit, takes the unique key with a skip scan, which PostgreSQL has since version 18, or reads the table.
 - Later, the versions got the index `IDX_FUHITO_ORG_UNIT_VERSION_TYPE` on the unit type. The search for the legal entities, the row "Legal entities" above, reads the IDs of the unit types that mark one, and then finds their versions by these IDs. It leaves the realm of the versions out. Before, it read every version of the realm on the date. While the statistics did not know a new realm, PostgreSQL made that a nested loop that also read every org unit for each version. An import of 5,000 people right after 5,000 org units runs this search once, and there it took up to 7.9 seconds. Now it takes the new index with old and with fresh statistics.
 - Later, the read of the children of an org unit, the row "Children of a division" above, starts from the links of the parent. A sub-select gives the hierarchy, so PostgreSQL does not know it when it plans. While the statistics did not know a new realm, its default hierarchy looked like it had no links. Then PostgreSQL read every link of the hierarchy with `UK_FUHITO_ORG_UNIT_LINK_FROM`, and kept the ones of the parent. With a tree of 5,000 org units in a new realm, the page of 10 children took 0.551 ms that way and 0.086 ms with `IDX_FUHITO_ORG_UNIT_LINK_PARENT`. The versions of the children are found by their units alone, so no index of the realm can serve them.
-- Later, two more reads find the versions of some org units by their units alone. One reads some units with their parents. The writes of memberships, of unit roles and of employments with a legal entity run it for one unit. The other reads the versions of a page of org units for an export. Both also named the realm, so while the statistics did not know a new realm, PostgreSQL took `IDX_FUHITO_ORG_UNIT_VERSION_REALM` and read every version of the realm. With a tree of 5,000 org units in a new realm, the read of one unit now takes `UK_FUHITO_ORG_UNIT_VERSION_FROM` with old and with fresh statistics. With old statistics it took 0.012 ms in place of 0.283. In that run the statistics knew only 20 rows, so PostgreSQL thought the tables smaller than they were. The read of 10 units then read every org unit, and a page of 100 read every version. They took 0.232 and 0.283 ms in place of 0.379 and 0.364. When the statistics knew 2,000 rows, both took the unique key.
+- Later, two more reads find the versions of some org units by their units alone. One reads some units with their parents. The writes of memberships, of unit roles and of periods of service with a legal entity run it for one unit. The other reads the versions of a page of org units for an export. Both also named the realm, so while the statistics did not know a new realm, PostgreSQL took `IDX_FUHITO_ORG_UNIT_VERSION_REALM` and read every version of the realm. With a tree of 5,000 org units in a new realm, the read of one unit now takes `UK_FUHITO_ORG_UNIT_VERSION_FROM` with old and with fresh statistics. With old statistics it took 0.012 ms in place of 0.283. In that run the statistics knew only 20 rows, so PostgreSQL thought the tables smaller than they were. The read of 10 units then read every org unit, and a page of 100 read every version. They took 0.232 and 0.283 ms in place of 0.379 and 0.364. When the statistics knew 2,000 rows, both took the unique key.
 - Later, the search for the roots, the row "Roots" above, finds the hierarchy of its check of the parent with a sub-select. While the statistics did not know a new realm, they made the links of the hierarchy look like one row. PostgreSQL then read every link of the hierarchy by `UK_FUHITO_ORG_UNIT_LINK_FROM` for each version of the realm, and the first page of the roots of 5,000 org units took 1.5 seconds. PostgreSQL does not know the value of the sub-select when it plans. So it now looks up the parent of each version by the hierarchy and the child, and the page takes 33 ms. With fresh statistics it still joins the links with a hash. The page then takes 2.7 ms instead of 1.1 ms, because PostgreSQL expects more roots and joins the names with a hash too. With 50,000 org units and fresh statistics, the page took 41 ms instead of 15 ms. The shape of the walks up, a sub-select of the parent for each version, took 12 ms with old statistics, but 176 ms for that page with fresh statistics.
-- Later, each list of an export got an index on `REALM_ID || ''` and the ID, such as `IDX_FUHITO_PERSON_EXPORT`. A page of a list reads the rows of the realm in the order of the ID. While the statistics did not know a new realm, PostgreSQL took an index that starts with the realm for each page, or read the table, and sorted every row of the realm. With 50,000 people in a new realm, the 501 pages of the people took 6.6 seconds in all, and the pages of the assignments 36 seconds. With the index they take 13 ms and 13 ms, and with fresh statistics 12 ms and 11 ms. Only the pages compare `REALM_ID || ''`, so no other read takes these indexes. With an index on the plain realm and the ID, the reads of a person by the user, of an employment by the staff number, of an org unit by its organization and of the reference items of a kind took it while the statistics were old, and each read every row of the realm. The page of assignments reads their versions, one row for each assignment, in place of the distinct IDs of their rows. The erasures already had `UK_FUHITO_ERASURE_PERSON` on the realm and the person. Each index costs about 3 to 4 µs more for each row that an insert writes.
+- Later, each list of an export got an index on `REALM_ID || ''` and the ID, such as `IDX_FUHITO_PERSON_EXPORT`. A page of a list reads the rows of the realm in the order of the ID. While the statistics did not know a new realm, PostgreSQL took an index that starts with the realm for each page, or read the table, and sorted every row of the realm. With 50,000 people in a new realm, the 501 pages of the people took 6.6 seconds in all, and the pages of the assignments 36 seconds. With the index they take 13 ms and 13 ms, and with fresh statistics 12 ms and 11 ms. Only the pages compare `REALM_ID || ''`, so no other read takes these indexes. With an index on the plain realm and the ID, the reads of a person by the user, of a period of service by the staff number, of an org unit by its organization and of the reference items of a kind took it while the statistics were old, and each read every row of the realm. The page of assignments reads their versions, one row for each assignment, in place of the distinct IDs of their rows. The erasures already had `UK_FUHITO_ERASURE_PERSON` on the realm and the person. Each index costs about 3 to 4 µs more for each row that an insert writes.
 
 ## The walk down a subtree
 
@@ -157,15 +157,15 @@ With the cursor, a late page of the members costs as much as the first page. It 
 
 ## A page of a list on a server with many realms
 
-The lists of people, employments, assignments, unit roles, and qualifications are in the order of the ID. The IDs of all realms are mixed in that order. Before, PostgreSQL often read the rows of every realm in that order and kept the ones of the realm. So the last page of a realm of 1,000 people cost as much as the last page of the largest realm of the server.
+The lists of people, periods of service, assignments, unit roles, and qualifications are in the order of the ID. The IDs of all realms are mixed in that order. Before, PostgreSQL often read the rows of every realm in that order and kept the ones of the realm. So the last page of a realm of 1,000 people cost as much as the last page of the largest realm of the server.
 Measured on 2026-12-08 on top of commit `a24651d6`, with the twelve realms of "The search of people by a text" below. The IDs of the rows were random, as the extension makes them. The largest realm was read first, because PostgreSQL then keeps one plan for all realms. Each number is the median of eight requests for 100 rows after eight others. Each cell has the ms before and after.
 
 | Read | 1,000 people | 20,000 people | 50,000 people | 500,000 people |
 |---|---|---|---|---|
 | People, first page | 27, 3 | 8, 3 | 7, 3 | 7, 4 |
 | People, last page | 234, 3 | 237, 6 | 237, 12 | 262, 162 |
-| Employments, first page | 39, 4 | 8, 4 | 7, 4 | 7, 4 |
-| Employments, last page | 275, 4 | 401, 9 | 560, 15 | 2,331, 189 |
+| Periods of service, first page | 39, 4 | 8, 4 | 7, 4 | 7, 4 |
+| Periods of service, last page | 275, 4 | 401, 9 | 560, 15 | 2,331, 189 |
 | Assignments, first page | 130, 16 | 27, 19 | 22, 17 | 25, 18 |
 | Assignments, last page | 880, 17 | 886, 25 | 889, 35 | 922, 423 |
 | Unit roles, first page | 17, 3 | 5, 3 | 4, 4 | no unit roles |
@@ -174,9 +174,9 @@ Measured on 2026-12-08 on top of commit `a24651d6`, with the twelve realms of "T
 | Qualifications, last page | 280, 3 | 404, 6 | 564, 15 | 2,381, 189 |
 
 - The lists now compare `REALM_ID || ''`, so they take the indexes of the export, such as `IDX_FUHITO_PERSON_EXPORT`. The assignments got `IDX_FUHITO_ASSIGNMENT_LIST`.
-- A row of an employment, a unit role, or a qualification comes with the user of its person. Before, the database looked up the person of every skipped row too. Now it cuts the page from the IDs, and looks up the persons of the page alone.
+- A row of a period of service, a unit role, or a qualification comes with the user of its person. Before, the database looked up the person of every skipped row too. Now it cuts the page from the IDs, and looks up the persons of the page alone.
 - The number of rows of a page is a parameter, which PostgreSQL does not know when it makes one plan for all values. It then expected a tenth of the realm and read whole tables for the join, which took 50 ms in a realm of any size. So the query also has the fixed limit of 1,000, the largest page.
-- The search of employments by the end of the contract is as before. With the page cut from the IDs, its first page in the realm of 1,000 people took 1,542 ms in place of 6.
+- The search of periods of service by the end of the contract is as before. With the page cut from the IDs, its first page in the realm of 1,000 people took 1,542 ms in place of 6.
 
 The parameter `first` has no limit. The largest `first` costs about as much as the last page, and some lists have no cursor.
 
@@ -235,8 +235,8 @@ What the runs showed.
 
 - The time went into the read of the users, before any write. The API of Keycloak loads one user at a time, and each load first looked through every user that the transaction had loaded. The run passed the 300 seconds of a transaction in that read alone.
 - One query on the tables of Keycloak now reads the attributes that the sync needs.
-- The pieces keep each transaction short. A first run writes an assignment, and often a person and an employment, for each user through the services.
-- With nothing to change, a run still asked for the employments and the reporting line of each user. That was the 16 seconds. The next section is about that.
+- The pieces keep each transaction short. A first run writes an assignment, and often a person and a period of service, for each user through the services.
+- With nothing to change, a run still asked for the periods of service and the reporting line of each user. That was the 16 seconds. The next section is about that.
 
 ### The reads of a piece at once
 
@@ -244,7 +244,7 @@ A run works in pieces of 100 users. These are the reads of one piece when nothin
 
 | Read | Before | After |
 |---|---|---|
-| The employments of the users | 100 queries, and one more for the person of each employment | 1 query |
+| The periods of service of the users | 100 queries, and one more for the person of each period of service | 1 query |
 | The reporting lines of their assignments | 100 queries, and one more for the manager of each line | 1 query |
 | Whether their managers exist | 1 call of the API of Keycloak for each user with a manager | 1 query on the tables of Keycloak |
 
@@ -273,7 +273,7 @@ What the runs showed.
 
 - The times grow about in line with the number of people. A first run is one write at a time through the API of Keycloak or through the services, about 1,000 to 2,000 a second.
 - A call that took more than 300 seconds did all its work and then answered with the status 500. The transaction of the request had ended by then, and its end failed. Now a long job ends that transaction before it starts.
-- A sync with nothing to change was close to that limit of 300 seconds for 500,000 people, because it asked for the employments and the reporting line of each user. It now takes 33 seconds. See "The reads of a piece at once" above.
+- A sync with nothing to change was close to that limit of 300 seconds for 500,000 people, because it asked for the periods of service and the reporting line of each user. It now takes 33 seconds. See "The reads of a piece at once" above.
 
 ## The fill and the clear of an attribute
 
@@ -322,9 +322,9 @@ What the runs showed.
 
 - A list of 1,000 assignments costs 7 to 11 ms more. The query took about 10 ms of that in `EXPLAIN ANALYZE`. A page of 100 costs at most 4 ms more. A read of one assignment or of one person costs about 1 ms more.
 - The query takes the last row of an assignment as the one with the latest start, which the unique key gives in one step. With `not exists` on a later row, PostgreSQL took the GiST index of the periods of the rows, and the query of 1,000 assignments took 14 ms.
-- Later, that GiST index got the condition `daterange(VALID_FROM, VALID_TO) IS NOT NULL`, as the ones of the versions and the links of org units have. Before, PostgreSQL took it for every lookup of the rows of an assignment by its ID, with old and with fresh statistics. With 5,000 assignments in a new realm, this query for 10 assignments took 0.208 ms with the GiST index and 0.048 ms with `UK_FUHITO_ASSIGNMENT_FROM`. Now the unique key serves every such lookup. The GiST index of the periods of unit roles got the same condition after that, and with 5,000 unit roles in a new realm each read of them by the employment or by the org unit now takes `IDX_FUHITO_UNIT_ROLE_EMPLOYMENT` or `IDX_FUHITO_UNIT_ROLE_ORG_UNIT` in 30% to 75% of its time before.
-- Later, the unit roles got `IDX_FUHITO_UNIT_ROLE_ROLE` on the role and the ID. A page of the unit roles of one role reads them in the order of the ID. While the statistics did not know a new realm, PostgreSQL read every unit role of the role, looked up the employment and the person of each one, and sorted them all for the page. The first page of 100 took 8.4 ms for a role with 1,667 unit roles and 95 ms for one with 15,000. With the index it takes 0.44 ms and 0.59 ms, with old and with fresh statistics. A read that also names the org unit compares `ROLE_ID || ''`, so it still finds its rows by the unit. That holds for the search with a role and an org unit and for the walk up for the holders of one role. With a plain comparison, the walk took the new index while the statistics were old. For the role with 1,667 unit roles, the first page of its holders then took 0.96 ms in place of 0.033 ms.
-- `IDX_FUHITO_ASSIGNMENT_EMPLOYMENT` got `VALID_TO` after the employment. In this realm an employment has 1.3 rows of assignments, so the plan reads all rows of the employment and checks the end after. With the statistics of 13 rows for each employment, the plan puts the end into the condition of the index.
+- Later, that GiST index got the condition `daterange(VALID_FROM, VALID_TO) IS NOT NULL`, as the ones of the versions and the links of org units have. Before, PostgreSQL took it for every lookup of the rows of an assignment by its ID, with old and with fresh statistics. With 5,000 assignments in a new realm, this query for 10 assignments took 0.208 ms with the GiST index and 0.048 ms with `UK_FUHITO_ASSIGNMENT_FROM`. Now the unique key serves every such lookup. The GiST index of the periods of unit roles got the same condition after that, and with 5,000 unit roles in a new realm each read of them by the period of service or by the org unit now takes `IDX_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE` or `IDX_FUHITO_UNIT_ROLE_ORG_UNIT` in 30% to 75% of its time before.
+- Later, the unit roles got `IDX_FUHITO_UNIT_ROLE_ROLE` on the role and the ID. A page of the unit roles of one role reads them in the order of the ID. While the statistics did not know a new realm, PostgreSQL read every unit role of the role, looked up the period of service and the person of each one, and sorted them all for the page. The first page of 100 took 8.4 ms for a role with 1,667 unit roles and 95 ms for one with 15,000. With the index it takes 0.44 ms and 0.59 ms, with old and with fresh statistics. A read that also names the org unit compares `ROLE_ID || ''`, so it still finds its rows by the unit. That holds for the search with a role and an org unit and for the walk up for the holders of one role. With a plain comparison, the walk took the new index while the statistics were old. For the role with 1,667 unit roles, the first page of its holders then took 0.96 ms in place of 0.033 ms.
+- `IDX_FUHITO_ASSIGNMENT_PERIOD_OF_SERVICE` got `VALID_TO` after the period of service. In this realm a period of service has 1.3 rows of assignments, so the plan reads all rows of the period of service and checks the end after. With the statistics of 13 rows for each period of service, the plan puts the end into the condition of the index.
 
 ## A new work location of an org unit
 
@@ -428,7 +428,7 @@ What the runs showed.
 
 Run on 2026-12-01 at commit `09b8b2c8`, with Keycloak 26.8.2 and PostgreSQL 18, on the same laptop. One run each, measured by curl. Each realm was empty before its first import.
 
-Each file has one person, one employment, and one assignment for each of N people, in 100 org units. Keycloak takes a body of 10 MiB by default, which is such a file for about 41,000 people.
+Each file has one person, one period of service, and one assignment for each of N people, in 100 org units. Keycloak takes a body of 10 MiB by default, which is such a file for about 41,000 people.
 
 | N | Size | New rows | The same file again | Change of the names of the people | Change of the assignments |
 |---|---|---|---|---|---|
@@ -450,7 +450,7 @@ What the runs showed.
 - A read about one org unit, one person, or one page of people does not grow with the realm.
 - A read of the whole tree costs about 80 ms for 5,000 org units, also for the first page. The database walks the whole tree and orders it before it cuts the page. A subtree costs as much as its own size.
 - The members below the whole company cost more on a late page. The database counts past the skipped rows. A reader that goes through all people pays that on every page.
-- The effective changes scanned the tables of employments, terms, and assignments in the first run, because no index started with the realm and a date. The indexes above fixed that.
+- The effective changes scanned the tables of periods of service, terms, and assignments in the first run, because no index started with the realm and a date. The indexes above fixed that.
 - The tree does not need another table design for 5,000 org units. A walk over them stays below 100 ms. For 50,000 org units see the section above.
 
 ## Not measured

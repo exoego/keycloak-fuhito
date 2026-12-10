@@ -81,7 +81,7 @@ class TreeWalkPlanIT {
         assertIndexFinds(seconded, LINK_OF_CHILD, "child_id", "\\(e(_\\d+)?\\.above_id\\)");
         assertIndexFinds(seconded, VERSION_OF_UNIT, "org_unit_id", "\\(e(_\\d+)?\\.above_id\\)");
         assertIndexFinds(seconded, "idx_fuhito_assignment_org_unit", "'ex-new-unit-15'");
-        assertIndexFinds(seconded, "pk_fuhito_employment", "\\(a(_\\d+)?\\.employment_id\\)");
+        assertIndexFinds(seconded, "pk_fuhito_period_of_service", "\\(a(_\\d+)?\\.period_of_service_id\\)");
     }
 
     // After an analyze, PostgreSQL took the indexes of the exclusion constraints for these lookups too.
@@ -150,10 +150,10 @@ class TreeWalkPlanIT {
             String withStatus = walk(statement, "with recursive " + tree()
                     + members.formatted(realmOfUnit("a", "ex-new-unit-1"), onDate("a"), """
                      and exists (select 1 from fuhito_employment_terms e where e.realm_id = a.realm_id
-                    and e.employment_id = a.employment_id and e.status = 'ACTIVE' and %s)"""
+                    and e.period_of_service_id = a.period_of_service_id and e.status = 'ACTIVE' and %s)"""
                             .formatted(onDate("e"))));
-            assertIndexFinds(withStatus, "uk_fuhito_employment_terms_from", "employment_id",
-                    "\\(a(_\\d+)?\\.employment_id\\)");
+            assertIndexFinds(withStatus, "uk_fuhito_employment_terms_from", "period_of_service_id",
+                    "\\(a(_\\d+)?\\.period_of_service_id\\)");
 
             // In another hierarchy, each unit of the walk walks up for its work location.
             String withPlaces = walk(statement, "with recursive " + tree() + ", "
@@ -172,12 +172,12 @@ class TreeWalkPlanIT {
                     from fuhito_org_unit_version v where v.org_unit_id = 'ex-new-unit-1' and %s and %s"""
                     .formatted(realmOfUnit("v", "ex-new-unit-1"), onDate("v"))) + ", " + tree(true)
                     + members.formatted(realmOfUnit("a", "ex-new-unit-1"), onDate("a"), """
-                     and t.entity_id <> (select m.employer_id from fuhito_employment m
-                    where m.id = a.employment_id)"""));
+                     and t.entity_id <> (select m.employer_id from fuhito_period_of_service m
+                    where m.id = a.period_of_service_id)"""));
             assertIndexOrHashFinds(seconded, "idx_fuhito_org_unit_link_parent", children);
             assertIndexOrHashFinds(seconded, "idx_fuhito_assignment_org_unit", unitsOfTheWalk);
             assertIndexFinds(seconded, LINK_OF_CHILD, "child_id", "\\(v(_\\d+)?\\.org_unit_id\\)");
-            assertIndexFinds(seconded, "pk_fuhito_employment", "\\(a(_\\d+)?\\.employment_id\\)");
+            assertIndexFinds(seconded, "pk_fuhito_period_of_service", "\\(a(_\\d+)?\\.period_of_service_id\\)");
             connection.rollback();
         }
     }
@@ -385,7 +385,8 @@ class TreeWalkPlanIT {
                 select a.* from fuhito_assignment a left join legal_entities le on le.unit_id = a.org_unit_id
                     and le.entity_id is not null
                 where a.org_unit_id = 'ex-new-unit-15' and %s and %s
-                and le.entity_id <> (select m.employer_id from fuhito_employment m where m.id = a.employment_id)
+                and le.entity_id <> (select m.employer_id from fuhito_period_of_service m where m.id =
+                a.period_of_service_id)
                 order by a.display_order, a.valid_from, a.assignment_id fetch first 100 rows only"""
                 .formatted(realmOfUnit("a", "ex-new-unit-15"), onDate("a"));
     }

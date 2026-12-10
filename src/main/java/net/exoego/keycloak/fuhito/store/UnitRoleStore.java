@@ -21,21 +21,22 @@ public interface UnitRoleStore {
     Optional<UnitRole> find(String id);
 
     /**
-     * Lists the roles of an employment over all time, oldest first.
+     * Lists the roles of a period of service over all time, oldest first.
      *
-     * @param employmentId the ID of the employment
+     * @param periodOfServiceId the ID of the period of service
      * @return the roles
      */
-    List<UnitRole> findByEmployment(String employmentId);
+    List<UnitRole> findByPeriodOfService(String periodOfServiceId);
 
     /**
-     * Lists the roles of several employments over all time. The roles of one employment come oldest first.
+     * Lists the roles of several periods of service over all time. The roles of one period of service come oldest
+     * first.
      *
-     * @param employmentIds the IDs of the employments
+     * @param periodOfServiceIds the IDs of the periods of service
      * @return the roles
      */
-    default List<UnitRole> findByEmployments(Collection<String> employmentIds) {
-        return employmentIds.stream().distinct().flatMap(id -> findByEmployment(id).stream()).toList();
+    default List<UnitRole> findByPeriodsOfService(Collection<String> periodOfServiceIds) {
+        return periodOfServiceIds.stream().distinct().flatMap(id -> findByPeriodOfService(id).stream()).toList();
     }
 
     /**

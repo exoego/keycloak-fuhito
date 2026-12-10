@@ -8,14 +8,15 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @Schema(
         name = "SyncReport",
         description = "What a sync from user attributes did, or would do.",
-        requiredProperties = {"dryRun", "users", "employmentsStarted", "assignmentsAdded", "assignmentsMoved", "assignmentsChanged", "assignmentsEnded", "reportingLinesChanged", "unmatched", "failed"})
+        requiredProperties = {"dryRun", "users", "periodsOfServiceStarted", "assignmentsAdded", "assignmentsMoved",
+        "assignmentsChanged", "assignmentsEnded", "reportingLinesChanged", "unmatched", "failed"})
 public record SyncReportRepresentation(
         @Schema(description = "True when the request asked for a dry run.")
         boolean dryRun,
         @Schema(description = "The number of users with a department.")
         int users,
-        @Schema(description = "The number of employments that were started.")
-        int employmentsStarted,
+        @Schema(description = "The number of periods of service that were started.")
+        int periodsOfServiceStarted,
         @Schema(description = "The number of assignments that were added.")
         int assignmentsAdded,
         @Schema(description = "The number of users whose assignment moved to another org unit.")
@@ -32,7 +33,7 @@ public record SyncReportRepresentation(
         List<SyncReport.Failed> failed) {
 
     static SyncReportRepresentation of(SyncReport report, boolean dryRun) {
-        return new SyncReportRepresentation(dryRun, report.users(), report.employmentsStarted(),
+        return new SyncReportRepresentation(dryRun, report.users(), report.periodsOfServiceStarted(),
                 report.assignmentsAdded(), report.assignmentsMoved(), report.assignmentsChanged(),
                 report.assignmentsEnded(), report.reportingLinesChanged(), report.unmatched(), report.failed());
     }

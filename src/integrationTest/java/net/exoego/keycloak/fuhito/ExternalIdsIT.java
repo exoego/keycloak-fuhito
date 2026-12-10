@@ -116,10 +116,10 @@ class ExternalIdsIT {
                 .get("id").asText();
         // A person who left is masked, and the IDs of the person in other systems go away.
         String user = realm.user("former");
-        HttpResponse<String> employment = api.post("/employments", "{\"userId\": \"" + user
+        HttpResponse<String> periodOfService = api.post("/periods-of-service", "{\"userId\": \"" + user
                 + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"2021-04-01\"}");
-        assertEquals(201, employment.statusCode(), employment.body());
-        String person = Api.json(employment).get("personId").asText();
+        assertEquals(201, periodOfService.statusCode(), periodOfService.body());
+        String person = Api.json(periodOfService).get("personId").asText();
         ok(api.putWithVersion("/external-ids", "{\"resourceType\": \"PERSON\", \"resourceId\": \"" + person
                 + "\", \"source\": \"payroll\", \"externalId\": \"E-77\"}"));
         assertEquals(200, api.postWithVersion("/people/" + person + "/mask", "").statusCode());
@@ -135,13 +135,13 @@ class ExternalIdsIT {
         HttpResponse<String> staff = api.post("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + ward
                 + "\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, staff.statusCode(), staff.body());
-        String employmentId = Api.json(staff).get("employment").get("id").asText();
+        String periodOfServiceId = Api.json(staff).get("periodOfService").get("id").asText();
         String assignmentId = Api.json(staff).get("assignment").get("id").asText();
         HttpResponse<String> license = api.post("/qualifications", "{\"userId\": \"" + nurse
                 + "\", \"kind\": \"license\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, license.statusCode(), license.body());
         String qualificationId = Api.json(license).get("id").asText();
-        for (String[] resource : new String[][] {{"EMPLOYMENT", employmentId}, {"ASSIGNMENT", assignmentId},
+        for (String[] resource : new String[][] {{"PERIOD_OF_SERVICE", periodOfServiceId}, {"ASSIGNMENT", assignmentId},
                 {"QUALIFICATION", qualificationId}}) {
             for (String value : List.of("X-1", "X-2")) {
                 ok(api.putWithVersion("/external-ids", "{\"resourceType\": \"" + resource[0] + "\", \"resourceId\": \""
@@ -179,18 +179,21 @@ class ExternalIdsIT {
 
         String unit = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2020-04-01\"}"))
                 .get("id").asText();
-        String employment = Api.json(api.post("/employments", "{\"personId\": \"" + holder + "\", \"validFrom\": "
+        String periodOfService = Api.json(api.post("/periods-of-service", "{\"personId\": \"" + holder
+                + "\", \"validFrom\": "
                 + "\"2020-04-01\", \"externalId\": \"E-1\", \"source\": \"hr\"}")).get("id").asText();
-        String planned = Api.json(api.post("/assignments", "{\"employmentId\": \"" + employment + "\", "
+        String planned = Api.json(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", "
                 + "\"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2027-04-01\", \"externalId\": \"A-1\", "
                 + "\"source\": \"hr\"}")).get("id").asText();
-        // The employment ends before the planned assignment starts, so the assignment goes away.
-        assertEquals(200, api.putWithVersion("/employments/" + employment + "/end", "{\"validTo\": \"2026-04-01\"}")
+        // The period of service ends before the planned assignment starts, so the assignment goes away.
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + periodOfService + "/end",
+                "{\"validTo\": \"2026-04-01\"}")
                 .statusCode());
         assertEquals(404, api.get("/assignments/" + planned).statusCode());
         assertEquals("external_id.unknown", errorOf(404, api.get(lookup + "ASSIGNMENT&source=hr&externalId=A-1")));
-        assertEquals(204, api.deleteWithVersion("/employments/" + employment).statusCode());
-        assertEquals("external_id.unknown", errorOf(404, api.get(lookup + "EMPLOYMENT&source=hr&externalId=E-1")));
+        assertEquals(204, api.deleteWithVersion("/periods-of-service/" + periodOfService).statusCode());
+        assertEquals("external_id.unknown", errorOf(404, api.get(lookup
+                + "PERIOD_OF_SERVICE&source=hr&externalId=E-1")));
     }
 
     // Creates a resource with the ID of the system hr, and returns its ID.
@@ -222,7 +225,8 @@ class ExternalIdsIT {
         String definition = created(api, "/attribute-definitions", "{\"target\": \"PERSON\", \"name\": \"beds\", \"type\": \"NUMBER\"}", "D-1");
         String hierarchy = created(api, "/hierarchies", "{\"code\": \"project\", \"name\": \"P\"}", "H-1");
         String order = created(api, "/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\"}", "O-1");
-        String role = created(api, "/unit-roles", "{\"employmentId\": \"" + staff.get("employment").get("id").asText()
+        String role = created(api, "/unit-roles", "{\"periodOfServiceId\": \"" + staff.get("periodOfService").get("id")
+                .asText()
                 + "\", \"orgUnitId\": \"" + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}", "R-1");
         String line = created(api, "/reporting-lines", "{\"assignmentId\": \"" + staff.get("assignment").get("id").asText()
                 + "\", \"managerUserId\": \"" + realm.user("boss") + "\", \"validFrom\": \"2021-04-01\"}", "L-1");
@@ -257,7 +261,7 @@ class ExternalIdsIT {
         }
 
         // A list reads the IDs of every entry at once.
-        String person = staff.get("employment").get("personId").asText();
+        String person = staff.get("periodOfService").get("personId").asText();
         Map<String, String> lists = Map.of("/ref-kinds", "K-1", "/ref-items?kind=site", "I-1",
                 "/attribute-definitions", "D-1", "/hierarchies", "H-1", "/change-orders", "O-1",
                 "/people/" + person + "/unit-roles", "R-1", "/org-units/" + unit + "/role-holders", "R-1");
@@ -305,24 +309,26 @@ class ExternalIdsIT {
                 + corporation + "\", \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         JsonNode staff = Api.json(api.post("/staff", "{\"userId\": \"" + realm.user("cook") + "\", \"employerId\": \""
                 + company + "\", \"orgUnitId\": \"" + kitchen + "\", \"validFrom\": \"2020-04-01\"}"));
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         String assignment = staff.get("assignment").get("id").asText();
         String boss = realm.user("boss");
         String heldLine = created(api, "/reporting-lines", "{\"assignmentId\": \"" + assignment
                 + "\", \"managerUserId\": \"" + boss + "\", \"validFrom\": \"2020-04-01\"}", "L-1");
         String plannedLine = created(api, "/reporting-lines", "{\"assignmentId\": \"" + assignment
                 + "\", \"managerUserId\": \"" + boss + "\", \"kind\": \"DOTTED\", \"validFrom\": \"2027-07-01\"}", "L-2");
-        String heldRole = created(api, "/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        String heldRole = created(api, "/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + kitchen + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}", "R-1");
-        String plannedRole = created(api, "/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+        String plannedRole = created(api, "/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \""
                 + kitchen + "\", \"role\": \"hr-contact\", \"validFrom\": \"2027-04-01\"}", "R-2");
-        HttpResponse<String> planned = api.post("/assignments", "{\"employmentId\": \"" + employment
+        HttpResponse<String> planned = api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2027-07-01\", \"externalId\": \"A-1\", "
                 + "\"source\": \"hr\"}");
         assertEquals(201, planned.statusCode(), planned.body());
         String plannedAssignment = Api.json(planned).get("id").asText();
 
-        HttpResponse<String> response = api.postWithVersion("/employments/" + employment + "/transfer",
+        HttpResponse<String> response = api.postWithVersion("/periods-of-service/" + periodOfService + "/transfer",
                 "{\"employerId\": \"" + corporation + "\", \"validFrom\": \"2027-04-01\"}");
         assertEquals(201, response.statusCode(), response.body());
         JsonNode transfer = Api.json(response);
@@ -371,14 +377,15 @@ class ExternalIdsIT {
         for (String name : List.of("masked", "erased")) {
             JsonNode staff = Api.json(api.post("/staff", "{\"userId\": \"" + realm.user(name) + "\", \"orgUnitId\": \""
                     + unit + "\", \"validFrom\": \"2020-04-01\"}"));
-            String employment = staff.get("employment").get("id").asText();
-            String person = staff.get("employment").get("personId").asText();
-            String role = created(api, "/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+            String periodOfService = staff.get("periodOfService").get("id").asText();
+            String person = staff.get("periodOfService").get("personId").asText();
+            String role = created(api, "/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                    + "\", \"orgUnitId\": \""
                     + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}", "R-" + name);
             String line = created(api, "/reporting-lines", "{\"assignmentId\": \""
                     + staff.get("assignment").get("id").asText() + "\", \"managerUserId\": \"" + boss
                     + "\", \"validFrom\": \"2020-04-01\"}", "L-" + name);
-            assertEquals(200, api.putWithVersion("/employments/" + employment + "/end",
+            assertEquals(200, api.putWithVersion("/periods-of-service/" + periodOfService + "/end",
                     "{\"validTo\": \"2021-04-01\"}").statusCode());
             long roleVersion = ok(api.get("/unit-roles/" + role)).get("version").asLong();
             long lineVersion = ok(api.get("/reporting-lines/" + line)).get("version").asLong();

@@ -69,7 +69,7 @@ public class ExportResource {
             @Parameter(
                     description = "The list.",
                     schema = @Schema(enumeration = {"ref-kinds", "ref-items", "attribute-definitions", "hierarchies",
-                        "org-units", "people", "employments", "assignments", "reporting-lines", "unit-roles",
+                        "org-units", "people", "periods-of-service", "assignments", "reporting-lines", "unit-roles",
                         "qualifications", "external-ids", "change-orders", "erasures"}))
             @PathParam("list") String list,
             @Parameter(

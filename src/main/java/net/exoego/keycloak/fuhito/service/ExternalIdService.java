@@ -303,7 +303,7 @@ public class ExternalIdService {
     public static boolean isStructure(String kind) {
         return switch (kind(kind)) {
             case ORG_UNIT, REF_ITEM, REF_KIND, HIERARCHY, ATTRIBUTE_DEFINITION -> true;
-            case PERSON, EMPLOYMENT, ASSIGNMENT, QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER -> false;
+            case PERSON, PERIOD_OF_SERVICE, ASSIGNMENT, QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER -> false;
         };
     }
 

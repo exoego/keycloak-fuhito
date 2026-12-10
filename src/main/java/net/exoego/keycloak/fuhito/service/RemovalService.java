@@ -7,7 +7,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.store.ResourceRemoval;
 
 /**
- * Removes an org unit, an employment, or an assignment that was made by mistake. It works only when nothing
+ * Removes an org unit, a period of service, or an assignment that was made by mistake. It works only when nothing
  * refers to the resource.
  */
 public class RemovalService {
@@ -57,7 +57,7 @@ public class RemovalService {
     private static String prefix(ResourceRemoval.Kind kind) {
         return switch (kind) {
             case ORG_UNIT -> "org_unit";
-            case EMPLOYMENT -> "employment";
+            case PERIOD_OF_SERVICE -> "period_of_service";
             case ASSIGNMENT -> "assignment";
         };
     }

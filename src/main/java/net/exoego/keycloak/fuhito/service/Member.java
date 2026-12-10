@@ -3,16 +3,16 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 
 /**
  * One assignment of one person on one date, with what is known about the person and the org unit on that date.
  *
  * @param assignment the details of the assignment on the date
- * @param employment the employment of the assignment
- * @param externalEmployer the code of the external employer of the employment, or null for a legal entity
- * @param terms the terms of the employment on the date
+ * @param periodOfService the period of service of the assignment
+ * @param externalEmployer the code of the external employer of the period of service, or null for a legal entity
+ * @param terms the terms of the period of service on the date
  * @param jobTitle the code of the job title, or null
  * @param occupation the code of the occupation, or null
  * @param kind the code of the assignment kind, or null
@@ -25,8 +25,8 @@ import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
  *        none. A unit that belongs to none, or an external employer, gives no secondment.
  * @param places the work location and the cost center of the assignment and the ones that apply on the date
  */
-public record Member(Assignment assignment, Employment employment, String externalEmployer, EmploymentTerms terms,
-        String jobTitle,
+public record Member(Assignment assignment, PeriodOfService periodOfService, String externalEmployer,
+        EmploymentTerms terms, String jobTitle,
         String occupation, String kind, String employmentType, String grade, OrgUnitState orgUnit,
         List<OrgUnitState> orgUnitPath, boolean seconded, LocationAndCost places) {
 }

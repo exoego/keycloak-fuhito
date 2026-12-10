@@ -38,9 +38,10 @@ class UnitRolesIT {
         List<String> units = List.of(division, ward, ward);
         List<String> starts = List.of("2026-04-01", "2026-04-01", "2026-05-01");
         for (int i = 0; i < 3; i++) {
-            String employment = created(api.post("/employments", "{\"userId\": \"" + realm.user("holder-" + i)
-                    + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
-            ids.add(created(api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
+            String periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + realm.user("holder-"
+                    + i) + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
+            ids.add(created(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                    + "\", \"orgUnitId\": \""
                     + units.get(i) + "\", \"role\": \"" + roles.get(i) + "\", \"includesDescendants\": " + (i == 0)
                     + ", \"validFrom\": \"" + starts.get(i) + "\"}")).get("id").asText());
         }
@@ -50,7 +51,7 @@ class UnitRolesIT {
         assertEquals(ids.stream().sorted().toList(), every.findValuesAsText("id"));
         JsonNode approver = every.get(every.findValuesAsText("id").indexOf(ids.get(2)));
         JsonNode stored = Api.json(api.get("/unit-roles/" + ids.get(2)));
-        for (String field : List.of("employmentId", "personId", "userId", "orgUnitId", "role", "validFrom")) {
+        for (String field : List.of("periodOfServiceId", "personId", "userId", "orgUnitId", "role", "validFrom")) {
             assertEquals(stored.get(field), approver.get(field), field);
         }
         assertEquals("承認者", approver.get("roleName").asText());
@@ -112,7 +113,7 @@ class UnitRolesIT {
         TestRealm realm = TestRealm.withEmployer("unit-roles-no-person");
         Api api = realm.api;
         String withPerson = realm.user("with-person");
-        assertEquals(201, api.post("/employments", "{\"userId\": \"" + withPerson
+        assertEquals(201, api.post("/periods-of-service", "{\"userId\": \"" + withPerson
                 + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
         String withoutPerson = realm.user("without-person");
         List<String> expected = new ArrayList<>();
@@ -135,7 +136,7 @@ class UnitRolesIT {
     }
 
     @Test
-    void anHrContactOfADivisionCoversItsWardsUntilTheEmploymentEnds() throws Exception {
+    void anHrContactOfADivisionCoversItsWardsUntilThePeriodOfServiceEnds() throws Exception {
         TestRealm realm = TestRealm.withEmployer("unit-roles");
         Api api = realm.api;
         realm.refItem("UNIT_ROLE", "hr-contact", "人事担当");
@@ -144,11 +145,11 @@ class UnitRolesIT {
         String ward = created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}}, \"parentId\": \"" + division
                 + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
         String user = realm.user("hr-contact");
-        String employment = created(api.post("/employments", "{\"userId\": \"" + user
+        String periodOfService = created(api.post("/periods-of-service", "{\"userId\": \"" + user
                 + "\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
 
-        JsonNode role = created(api.post("/unit-roles", "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \""
-                + division + "\", \"role\": \"hr-contact\", \"includesDescendants\": true, "
+        JsonNode role = created(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+                + "\", \"orgUnitId\": \"" + division + "\", \"role\": \"hr-contact\", \"includesDescendants\": true, "
                 + "\"validFrom\": \"2026-04-01\"}"));
         String id = role.get("id").asText();
         String person = role.get("personId").asText();
@@ -160,7 +161,7 @@ class UnitRolesIT {
         assertEquals(List.of(id), Api.json(api.get("/users/" + user + "/unit-roles?asOf=2026-05-01"))
                 .findValuesAsText("id"));
         realm.refItem("UNIT_ROLE", "approver", "承認者");
-        String approver = created(api.post("/unit-roles", "{\"employmentId\": \"" + employment
+        String approver = created(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}"))
                 .get("id").asText();
         assertEquals(List.of(approver), Api.json(api.get("/org-units/" + ward
@@ -169,7 +170,7 @@ class UnitRolesIT {
         assertEquals(200, ended.statusCode(), ended.body());
         assertEquals("2026-06-01", Api.json(ended).get("validTo").asText());
         assertEquals(204, api.deleteWithVersion("/unit-roles/" + approver).statusCode());
-        String wardContact = created(api.post("/unit-roles", "{\"employmentId\": \"" + employment
+        String wardContact = created(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"hr-contact\", \"validFrom\": \"2026-04-01\"}"))
                 .get("id").asText();
         assertEquals(List.of(wardContact, id), Api.json(api.get("/org-units/" + ward
@@ -203,8 +204,9 @@ class UnitRolesIT {
         HttpResponse<String> divisionEnd = api.putWithVersion("/org-units/" + division + "/end", "{\"validTo\": \"2026-10-01\"}");
         assertEquals("org_unit.has_unit_roles", Api.json(divisionEnd).get("error").asText());
 
-        // The person leaves, and the role ends with the employment.
-        assertEquals(200, api.putWithVersion("/employments/" + employment + "/end", "{\"validTo\": \"2026-10-01\"}").statusCode());
+        // The person leaves, and the role ends with the period of service.
+        assertEquals(200, api.putWithVersion("/periods-of-service/" + periodOfService + "/end",
+                "{\"validTo\": \"2026-10-01\"}").statusCode());
         assertEquals("2026-10-01", Api.json(api.get("/unit-roles/" + id)).get("validTo").asText());
         assertEquals(List.of(), Api.json(api.get("/org-units/" + division + "/role-holders?asOf=2026-10-01"))
                 .findValuesAsText("id"));

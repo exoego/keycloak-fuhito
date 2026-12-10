@@ -15,11 +15,11 @@ import net.exoego.keycloak.fuhito.store.WriteScopes;
  */
 public class JpaWriteScopes implements WriteScopes {
 
-    // The conditions on an employment e that name the employments of a scope.
+    // The conditions on a period of service e that name the periods of service of a scope.
     private static final String OF_PERSON = "e.personId = :id";
     private static final String ONE = "e.id = :id";
     private static final String OF_EMPLOYER = "e.employerId = :id";
-    private static final String OF_ASSIGNMENT = "e.id in (select b.employmentId from AssignmentEntity b "
+    private static final String OF_ASSIGNMENT = "e.id in (select b.periodOfServiceId from AssignmentEntity b "
             + "where b.assignmentId = :id)";
 
     private final EntityManager em;
@@ -38,7 +38,7 @@ public class JpaWriteScopes implements WriteScopes {
 
     @Override
     public Map<String, Set<String>> personData(String personId) {
-        Map<String, Set<String>> all = employments(OF_PERSON, personId);
+        Map<String, Set<String>> all = periodsOfService(OF_PERSON, personId);
         if (personId != null) {
             all.put("people", Set.of(personId));
             all.put("qualifications", ids("""
@@ -77,18 +77,18 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Map<String, Set<String>> employment(String employmentId) {
-        return employments(ONE, employmentId);
+    public Map<String, Set<String>> periodOfService(String periodOfServiceId) {
+        return periodsOfService(ONE, periodOfServiceId);
     }
 
     @Override
     public Map<String, Set<String>> employer(String employerId) {
-        return employments(OF_EMPLOYER, employerId);
+        return periodsOfService(OF_EMPLOYER, employerId);
     }
 
     @Override
-    public Map<String, Set<String>> assignmentsOfPerson(String employmentId) {
-        return Map.of("assignments", ids(ofPeople(ONE), employmentId));
+    public Map<String, Set<String>> assignmentsOfPerson(String periodOfServiceId) {
+        return Map.of("assignments", ids(ofPeople(ONE), periodOfServiceId));
     }
 
     @Override
@@ -96,24 +96,25 @@ public class JpaWriteScopes implements WriteScopes {
         return Map.of("assignments", ids(ofPeople(OF_ASSIGNMENT), assignmentId));
     }
 
-    // The assignments of every employment of the people of the employments that a condition names.
+    // The assignments of every period of service of the people of the periods of service that a condition names.
     private static String ofPeople(String condition) {
         return """
-                select distinct a.realmId, a.assignmentId from AssignmentEntity a where a.employmentId in
-                (select p.id from EmploymentEntity p where p.personId in
-                (select e.personId from EmploymentEntity e where %s))""".formatted(condition);
+                select distinct a.realmId, a.assignmentId from AssignmentEntity a where a.periodOfServiceId in
+                (select p.id from PeriodOfServiceEntity p where p.personId in
+                (select e.personId from PeriodOfServiceEntity e where %s))""".formatted(condition);
     }
 
     // Each condition is one of the fixed texts above.
-    private Map<String, Set<String>> employments(String condition, String id) {
-        String employments = "select e.id from EmploymentEntity e where " + condition;
-        String assignments = "select a.assignmentId from AssignmentEntity a where a.employmentId in ("
-                + employments + ")";
+    private Map<String, Set<String>> periodsOfService(String condition, String id) {
+        String periodsOfService = "select e.id from PeriodOfServiceEntity e where " + condition;
+        String assignments = "select a.assignmentId from AssignmentEntity a where a.periodOfServiceId in ("
+                + periodsOfService + ")";
         Map<String, Set<String>> all = new HashMap<>();
-        all.put("employments", ids("select e.realmId, e.id from EmploymentEntity e where " + condition, id));
+        all.put("periods-of-service", ids("select e.realmId, e.id from PeriodOfServiceEntity e where " + condition,
+                id));
         all.put("assignments", ids(ofPeople(condition), id));
         all.put("unit-roles", ids("select r.realmId, r.id from UnitRoleEntity r "
-                + "where r.employmentId in (" + employments + ")", id));
+                + "where r.periodOfServiceId in (" + periodsOfService + ")", id));
         all.put("reporting-lines", ids("select l.realmId, l.id from ReportingLineEntity l "
                 + "where l.assignmentId in (" + assignments + ")", id));
         return all;

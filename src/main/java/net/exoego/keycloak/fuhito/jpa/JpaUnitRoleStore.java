@@ -18,7 +18,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
 
     private static final String FROM_PERSON = """
              from UnitRoleEntity r
-            join EmploymentEntity e on e.id = r.employmentId
+            join PeriodOfServiceEntity e on e.id = r.periodOfServiceId
             join PersonEntity p on p.id = e.personId
             where r.realmId = :realmId and %s""";
 
@@ -43,13 +43,13 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 from Above a where a.id is not null
             ) cycle id set looped,
             Holders as (
-                select r.id as id, r.employmentId as employmentId, e.personId as personId, p.userId as userId,
+                select r.id as id, r.periodOfServiceId as periodOfServiceId, e.personId as personId, p.userId as userId,
                     r.orgUnitId as orgUnitId, r.roleId as roleId, r.includesDescendants as includesDescendants,
                     r.validFrom as validFrom, r.validTo as validTo, r.version as version, k.code as code,
                     a.depth as depth, min(a.depth) over (partition by r.roleId) as nearest
                 from Above a
                 join UnitRoleEntity r on r.orgUnitId = a.id and r.realmId = :realmId and r.%2$s
-                join EmploymentEntity e on e.id = r.employmentId
+                join PeriodOfServiceEntity e on e.id = r.periodOfServiceId
                 join PersonEntity p on p.id = e.personId
                 join RefItemEntity k on k.id = r.roleId
                 where a.realmId = :realmId and a.looped = false and (a.depth = 0 or r.includesDescendants = true)%%s
@@ -57,7 +57,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
             select %%s from Holders h%%s"""
             .formatted(TreeQuery.parentOf("a.id", "hierarchyId"), TreeQuery.onDate("r"));
 
-    private static final String HOLDER = "h.id, h.employmentId, h.personId, h.userId, h.orgUnitId, h.roleId,"
+    private static final String HOLDER = "h.id, h.periodOfServiceId, h.personId, h.userId, h.orgUnitId, h.roleId,"
             + " h.includesDescendants, h.validFrom, h.validTo, h.version";
 
     private final EntityManager em;
@@ -81,16 +81,17 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> findByEmployment(String employmentId) {
-        return list(em.createQuery(WITH_PERSON.formatted("r.employmentId = :employmentId order by r.validFrom, r.id"),
-                Object[].class).setParameter("employmentId", employmentId));
+    public List<UnitRole> findByPeriodOfService(String periodOfServiceId) {
+        return list(em.createQuery(WITH_PERSON.formatted(
+                "r.periodOfServiceId = :periodOfServiceId order by r.validFrom, r.id"),
+                Object[].class).setParameter("periodOfServiceId", periodOfServiceId));
     }
 
     @Override
-    public List<UnitRole> findByEmployments(Collection<String> employmentIds) {
-        return list(em.createQuery(WITH_PERSON.formatted(ManyIds.has("r.employmentId", "employmentIds")
-                + " order by r.employmentId, r.validFrom, r.id"), Object[].class)
-                .setParameter("employmentIds", ManyIds.of(employmentIds)));
+    public List<UnitRole> findByPeriodsOfService(Collection<String> periodOfServiceIds) {
+        return list(em.createQuery(WITH_PERSON.formatted(ManyIds.has("r.periodOfServiceId", "periodOfServiceIds")
+                + " order by r.periodOfServiceId, r.validFrom, r.id"), Object[].class)
+                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds)));
     }
 
     @Override
@@ -154,8 +155,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .getResultList().stream()
                 .map(row -> {
                     UnitRoleEntity e = (UnitRoleEntity) row[0];
-                    return new UnitRole(e.id, e.employmentId, (String) row[1], (String) row[2], e.orgUnitId, e.roleId,
-                            e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo), e.version);
+                    return new UnitRole(e.id, e.periodOfServiceId, (String) row[1], (String) row[2], e.orgUnitId,
+                            e.roleId, e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo), e.version);
                 })
                 .toList();
     }
@@ -180,8 +181,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
         }
         TypedQuery<T> query = em.createQuery(count ? text.toString()
                 : Rows.pageOfIds("r, e.personId, p.userId", "UnitRoleEntity",
-                        "join EmploymentEntity e on e.id = r.employmentId join PersonEntity p on p.id = e.personId",
-                        text.append(" order by r.id").toString()), type)
+                        "join PeriodOfServiceEntity e on e.id = r.periodOfServiceId join PersonEntity p on p.id = "
+                        + "e.personId", text.append(" order by r.id").toString()), type)
                 .setParameter("realmId", realmId)
                 .setParameter("date", search.date());
         if (search.roleId() != null) {
@@ -212,7 +213,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
             UnitRoleEntity entity = new UnitRoleEntity();
             entity.id = role.id();
             entity.realmId = realmId;
-            entity.employmentId = role.employmentId();
+            entity.periodOfServiceId = role.periodOfServiceId();
             entity.orgUnitId = role.orgUnitId();
             entity.roleId = role.roleId();
             entity.includesDescendants = role.includesDescendants();

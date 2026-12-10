@@ -282,7 +282,7 @@ class PeopleIT {
         String user = scratch.user("tsuzuki", "Ichiro", "Tsuzuki");
         JsonNode staff = created(scratchApi.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + unit
                 + "\", \"staffNumber\": \"S-77\", \"validFrom\": \"2020-04-01\"}"));
-        String ichiro = staff.get("employment").get("personId").asText();
+        String ichiro = staff.get("periodOfService").get("personId").asText();
 
         for (Map.Entry<String, String> found : Map.of("%E3%82%84%E3%81%BE%E3%81%A0", hanako, "HANAKO", hanako,
                 "ichiro", ichiro, "TSUZUKI", ichiro).entrySet()) {
@@ -335,7 +335,8 @@ class PeopleIT {
                 .get("id").asText();
         String user = scratch.user("sato", "Hanako", "Sato");
         String person = created(scratchApi.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + unit
-                + "\", \"staffNumber\": \"N-1\", \"validFrom\": \"2020-04-01\"}")).get("employment").get("personId").asText();
+                + "\", \"staffNumber\": \"N-1\", \"validFrom\": \"2020-04-01\"}")).get("periodOfService").get(
+                "personId").asText();
         created(scratchApi.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Sato Other\"}}}"));
         String byUser = "/people?userId=" + user;
         String countByUser = "/people/count?userId=" + user;
@@ -417,19 +418,19 @@ class PeopleIT {
         String cleaner = created(scratchApi.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"清掃 花子\"}}}")).get("id").asText();
         String nurse = scratch.user("nurse");
 
-        JsonNode employment = created(scratchApi.post("/employments",
+        JsonNode periodOfService = created(scratchApi.post("/periods-of-service",
                 "{\"personId\": \"" + cleaner + "\", \"validFrom\": \"2020-04-01\"}"));
-        assertEquals(cleaner, employment.get("personId").asText());
-        assertFalse(employment.has("userId"));
-        JsonNode assignment = created(scratchApi.post("/assignments", "{\"employmentId\": \""
-                + employment.get("id").asText() + "\", \"orgUnitId\": \"" + unit
+        assertEquals(cleaner, periodOfService.get("personId").asText());
+        assertFalse(periodOfService.has("userId"));
+        JsonNode assignment = created(scratchApi.post("/assignments", "{\"periodOfServiceId\": \""
+                + periodOfService.get("id").asText() + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2020-04-01\", \"head\": true}"));
         assertFalse(assignment.has("userId"));
         // The staff shortcut takes a person too.
         String visitor = created(scratchApi.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"応援 医師\"}}}")).get("id").asText();
         JsonNode staff = created(scratchApi.post("/staff", "{\"personId\": \"" + visitor + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2020-04-01\"}"));
-        assertEquals(visitor, staff.get("employment").get("personId").asText());
+        assertEquals(visitor, staff.get("periodOfService").get("personId").asText());
         created(scratchApi.post("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2020-04-01\"}"));
 
@@ -443,10 +444,11 @@ class PeopleIT {
         assertFalse(managers.get(0).has("userId"));
         assertTrue(managers.get(0).get("derived").asBoolean());
 
-        // The person gets an account later. The employment then shows the user.
+        // The person gets an account later. The period of service then shows the user.
         String account = scratch.user("cleaner");
         ok(scratchApi.putWithVersion("/people/" + cleaner, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"清掃 花子\"}}, \"userId\": \"" + account + "\"}"));
-        assertEquals(account, ok(scratchApi.get("/employments/" + employment.get("id").asText())).get("userId").asText());
+        assertEquals(account, ok(scratchApi.get("/periods-of-service/" + periodOfService.get("id").asText())).get(
+                "userId").asText());
         assertEquals(List.of(unit), ok(scratchApi.get("/users/" + account + "/assignments")).findValuesAsText("orgUnitId"));
         assertEquals(List.of(account), ok(scratchApi.get("/users/" + nurse + "/managers")).findValuesAsText("userId"));
 
@@ -493,14 +495,15 @@ class PeopleIT {
     }
 
     @Test
-    void anEmploymentByUserIdUsesThePersonOfTheUserOrCreatesIt() throws Exception {
+    void aPeriodOfServiceByUserIdUsesThePersonOfTheUserOrCreatesIt() throws Exception {
         TestRealm scratch = TestRealm.withEmployer("people-by-user");
         Api scratchApi = scratch.api;
         String user = scratch.user("taro", "Taro", "Yamada");
         String start = "{\"userId\": \"" + user + "\", \"validFrom\": \"";
 
-        JsonNode first = created(scratchApi.post("/employments", start + "2020-04-01\", \"validTo\": \"2021-04-01\"}"));
-        JsonNode second = created(scratchApi.post("/employments", start + "2022-04-01\"}"));
+        JsonNode first = created(scratchApi.post("/periods-of-service", start
+                + "2020-04-01\", \"validTo\": \"2021-04-01\"}"));
+        JsonNode second = created(scratchApi.post("/periods-of-service", start + "2022-04-01\"}"));
 
         String personId = first.get("personId").asText();
         assertEquals(user, first.get("userId").asText());
@@ -511,11 +514,11 @@ class PeopleIT {
         assertEquals(List.of("CREATE"), Api.json(scratchApi.get("/change-log?resourceType=FUHITO_PERSON&resourceId="
                 + personId)).findValuesAsText("operation"));
 
-        assertEquals("employment.person_unknown", errorOf(400, scratchApi.post("/employments",
+        assertEquals("period_of_service.person_unknown", errorOf(400, scratchApi.post("/periods-of-service",
                 "{\"personId\": \"nobody\", \"validFrom\": \"2020-04-01\"}")));
-        assertEquals("invalid.required", errorOf(400, scratchApi.post("/employments",
+        assertEquals("invalid.required", errorOf(400, scratchApi.post("/periods-of-service",
                 "{\"validFrom\": \"2020-04-01\"}")));
-        assertEquals("employment.person_unknown", errorOf(400, otherRealm.api.post("/employments",
+        assertEquals("period_of_service.person_unknown", errorOf(400, otherRealm.api.post("/periods-of-service",
                 "{\"personId\": \"" + personId + "\", \"validFrom\": \"2020-04-01\"}")));
 
         // A new person of an import cannot take the user.
@@ -561,7 +564,8 @@ class PeopleIT {
         assertEquals(member, history.get("personId").asText());
         assertFalse(history.has("userId"));
         assertFalse(history.has("maskedAt"));
-        assertEquals(List.of(staff.get("employment").get("id").asText()), history.get("employments").findValuesAsText("id"));
+        assertEquals(List.of(staff.get("periodOfService").get("id").asText()), history.get("periodsOfService")
+                .findValuesAsText("id"));
         assertEquals(1, history.get("assignments").size());
 
         JsonNode mask = ok(scratchApi.postWithVersion(people + "/mask", ""));
@@ -572,7 +576,7 @@ class PeopleIT {
         assertEquals(List.of(), Api.externalIds(masked));
         JsonNode maskedHistory = ok(scratchApi.get(people + "/history"));
         assertEquals(mask.get("maskedAt").asText(), maskedHistory.get("maskedAt").asText());
-        assertFalse(maskedHistory.get("employments").get(0).has("staffNumber"));
+        assertFalse(maskedHistory.get("periodsOfService").get(0).has("staffNumber"));
         assertFalse(ok(scratchApi.get(people + "/qualifications?all=true")).get(0).has("number"));
         assertEquals(mask.get("maskedAt").asText(), ok(scratchApi.postWithVersion(people + "/mask", "")).get("maskedAt").asText());
 
@@ -580,7 +584,8 @@ class PeopleIT {
         assertEquals(0, KeycloakEnvironment.versionRows(staff.get("assignment").get("id").asText()));
         assertEquals("person.not_found", errorOf(404, scratchApi.get(people)));
         assertEquals("person.not_found", errorOf(404, scratchApi.deleteWithVersion(people + "/data")));
-        assertEquals(404, scratchApi.get("/employments/" + staff.get("employment").get("id").asText()).statusCode());
+        assertEquals(404, scratchApi.get("/periods-of-service/" + staff.get("periodOfService").get("id").asText())
+                .statusCode());
         // The entries of the masks and of the erase stay.
         assertEquals(List.of("UPDATE", "UPDATE", "DELETE"), Api.json(scratchApi.get(
                 "/change-log?resourceType=FUHITO_PERSON_DATA&resourceId=" + member)).findValuesAsText("operation"));
@@ -588,7 +593,7 @@ class PeopleIT {
                 + member)).findValuesAsText("operation"));
         // The other person is untouched.
         assertEquals("部長", ok(scratchApi.get("/people/" + chief)).get("name").asText());
-        assertEquals(1, ok(scratchApi.get("/people/" + chief + "/history")).get("employments").size());
+        assertEquals(1, ok(scratchApi.get("/people/" + chief + "/history")).get("periodsOfService").size());
 
         for (String path : List.of("/assignments", "/history", "/managers", "/reports", "/qualifications",
                 "/reports/count", "/unit-roles/count")) {
@@ -598,7 +603,7 @@ class PeopleIT {
         assertEquals("person.not_found", errorOf(404, scratchApi.postWithVersion("/people/nobody/mask", "")));
         assertEquals("person.still_employed", errorOf(409, scratchApi.postWithVersion("/people/" + created(scratchApi.post("/staff",
                 "{\"personId\": \"" + chief + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2025-04-01\"}"))
-                .get("employment").get("personId").asText() + "/mask", "")));
+                .get("periodOfService").get("personId").asText() + "/mask", "")));
         assertEquals("invalid.date", errorOf(400, scratchApi.get("/people/" + chief + "/managers?asOf=x")));
     }
 }

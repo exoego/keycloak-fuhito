@@ -34,9 +34,9 @@ class AssignmentRowsPlanIT {
             "select distinct a.assignment_id from fuhito_assignment a where a.assignment_id = " + SOME,
             """
             select x.assignment_id, x.realm_id, y.* from fuhito_assignment x
-            join fuhito_employment ex on ex.id = x.employment_id
-            join fuhito_employment ey on ey.person_id = ex.person_id
-            join fuhito_assignment y on y.employment_id = ey.id and y.valid_to = x.valid_from
+            join fuhito_period_of_service ex on ex.id = x.period_of_service_id
+            join fuhito_period_of_service ey on ey.person_id = ex.person_id
+            join fuhito_assignment y on y.period_of_service_id = ey.id and y.valid_to = x.valid_from
             and y.is_primary = x.is_primary
             where x.assignment_id = %s
             and not exists (select 1 from fuhito_assignment o where o.assignment_id = x.assignment_id
@@ -46,8 +46,8 @@ class AssignmentRowsPlanIT {
             order by x.assignment_id, y.assignment_id""".formatted(SOME),
             """
             select e.id, x.* from fuhito_assignment x
-            join fuhito_employment ex on ex.id = x.employment_id
-            join fuhito_employment e on e.person_id = ex.person_id
+            join fuhito_period_of_service ex on ex.id = x.period_of_service_id
+            join fuhito_period_of_service e on e.person_id = ex.person_id
             where e.id = any('{ex-new-employment-7,ex-new-employment-27}')
             and not exists (select 1 from fuhito_assignment o where o.assignment_id = x.assignment_id
             and o.valid_from < x.valid_from)
@@ -56,10 +56,10 @@ class AssignmentRowsPlanIT {
             "delete from fuhito_assignment x where x.assignment_id = %s and x.realm_id = %s and %2$s = 'ex-new-realm'"
                     .formatted(ONE, REALM_OF_ONE),
             """
-            select distinct a.realm_id, a.assignment_id from fuhito_assignment a where a.employment_id in
-            (select p.id from fuhito_employment p where p.person_id in
-            (select e.person_id from fuhito_employment e where e.id in
-            (select b.employment_id from fuhito_assignment b where b.assignment_id = %s)))""".formatted(ONE),
+            select distinct a.realm_id, a.assignment_id from fuhito_assignment a where a.period_of_service_id in
+            (select p.id from fuhito_period_of_service p where p.person_id in
+            (select e.person_id from fuhito_period_of_service e where e.id in
+            (select b.period_of_service_id from fuhito_assignment b where b.assignment_id = %s)))""".formatted(ONE),
             """
             delete from fuhito_external_id x where x.realm_id = 'ex-new-realm' and x.resource_kind = 'ASSIGNMENT'
             and x.resource_id = %s
@@ -82,7 +82,7 @@ class AssignmentRowsPlanIT {
             statement.execute("analyze fuhito_external_id");
             checks.addAll(checks(statement));
             String overlap = assertThrows(SQLException.class, () -> statement.execute("""
-                    insert into fuhito_assignment (id, realm_id, assignment_id, employment_id, org_unit_id,
+                    insert into fuhito_assignment (id, realm_id, assignment_id, period_of_service_id, org_unit_id,
                     valid_from, is_primary, attributes) values ('ex-new-row-0', 'ex-new-realm', 'ex-new-assignment-7',
                     'ex-new-employment-7', 'ex-new-unit-8', '2026-05-01', false, '{}')""")).getMessage();
             connection.rollback();

@@ -18,13 +18,13 @@ import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// The plans of the reads of employments by an external employer, the list of JpaEmploymentStore and the check of
-// JpaRefItemStore whether an item is in use, while the statistics do not know a new realm, and after they do.
+// The plans of the reads of periods of service by an external employer, the list of JpaPeriodOfServiceStore and the
+// check of JpaRefItemStore whether an item is in use, while the statistics do not know a new realm, and after they do.
 class ExternalEmployerPlanIT {
 
     private static final Pattern INDEX = Pattern.compile("(?:using|Bitmap Index Scan on) (\\w+)");
 
-    private static final Set<String> BY_AGENCY = Set.of("idx_fuhito_employment_external_employer");
+    private static final Set<String> BY_AGENCY = Set.of("idx_fuhito_period_of_service_external_employer");
 
     // The rows are written once for both statistics, as in ReportsAndHoldersPlanIT. The checks run at the end, so a
     // failure shows every read with both statistics.
@@ -47,7 +47,7 @@ class ExternalEmployerPlanIT {
     private static List<Executable> checks(Statement statement, String statistics) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String agency : List.of("ex-new-agency-1", "ex-new-agency-2")) {
-            String byAgency = "from fuhito_employment e where e.external_employer_id = '%s' and %s"
+            String byAgency = "from fuhito_period_of_service e where e.external_employer_id = '%s' and %s"
                     .formatted(agency, ofItem(agency));
             String onDate = " and e.valid_from <= '2026-04-01' and (e.valid_to is null or e.valid_to > '2026-04-01')";
             for (String query : List.of(
@@ -91,7 +91,8 @@ class ExternalEmployerPlanIT {
                 insert into fuhito_person (id, realm_id, user_id, attributes)
                 select '%1$s-dispatched-person-' || i, '%1$s-realm', '%1$s-dispatched-user-' || i, '{}'
                 from generate_series(1, %2$d / 10) i""", """
-                insert into fuhito_employment (id, realm_id, valid_from, staff_number, person_id, external_employer_id)
+                insert into fuhito_period_of_service (id, realm_id, valid_from, staff_number, person_id,
+                external_employer_id)
                 select '%1$s-dispatched-' || i, '%1$s-realm', '2026-04-01', 'D' || i, '%1$s-dispatched-person-' || i,
                 '%1$s-agency-' || (case when i %% 5 = 0 then 2 else 1 end) from generate_series(1, %2$d / 10) i""")) {
             statement.execute(insert.formatted(prefix, count));

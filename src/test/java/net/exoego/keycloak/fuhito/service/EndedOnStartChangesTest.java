@@ -7,7 +7,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,34 +15,34 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// Alice has the employments e1 and e2. Bob has e3.
+// Alice has the periods of service e1 and e2. Bob has e3.
 class EndedOnStartChangesTest {
 
     private final MemoryAssignmentStore store = new MemoryAssignmentStore();
-    private final MemoryEmploymentStore employments = new MemoryEmploymentStore();
+    private final MemoryPeriodOfServiceStore periodsOfService = new MemoryPeriodOfServiceStore();
 
     @BeforeEach
     void employTwoPeople() {
-        store.employments = employments;
+        store.periodsOfService = periodsOfService;
         employ("e1", "alice");
         employ("e2", "alice");
         employ("e3", "bob");
     }
 
     private void employ(String id, String personId) {
-        employments.employments.put(id, new Employment(id, personId, null, Employer.legalEntity("x"),
+        periodsOfService.periodsOfService.put(id, new PeriodOfService(id, personId, null, Employer.legalEntity("x"),
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), null, null, null, null, 1));
     }
 
-    private static Assignment row(String rowId, String assignmentId, String employmentId, String from, String to,
+    private static Assignment row(String rowId, String assignmentId, String periodOfServiceId, String from, String to,
             boolean primary) {
-        return new Assignment(rowId, assignmentId, employmentId, "ward",
+        return new Assignment(rowId, assignmentId, periodOfServiceId, "ward",
                 new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null,
                 null, null, false, primary, null, 0, Map.of(), null, 1);
     }
 
-    private Assignment stored(String assignmentId, String employmentId, String from, String to, boolean primary) {
-        Assignment row = row(assignmentId + "-1", assignmentId, employmentId, from, to, primary);
+    private Assignment stored(String assignmentId, String periodOfServiceId, String from, String to, boolean primary) {
+        Assignment row = row(assignmentId + "-1", assignmentId, periodOfServiceId, from, to, primary);
         store.insert(row);
         return row;
     }

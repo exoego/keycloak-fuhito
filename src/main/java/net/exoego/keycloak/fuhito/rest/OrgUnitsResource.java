@@ -192,7 +192,9 @@ public class OrgUnitsResource {
     @Operation(
             operationId = "deleteOrgUnit",
             summary = "Deletes an org unit that nothing refers to, with all its history.",
-            description = "It works only when no unit had it as a parent, no assignment, employment, role, or succession names it, and it has no link to a Keycloak organization. Its periods and its parents go with it. End a unit that existed for a while instead.")
+            description = "It works only when no unit had it as a parent, no assignment, period of service, role, or "
+            + "succession names it, and it has no link to a Keycloak organization. Its periods and its parents go "
+            + "with it. End a unit that existed for a while instead.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "204", description = "The resource is gone.")
     @BadRequest

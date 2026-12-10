@@ -47,12 +47,14 @@ class UnknownKeyIT {
                {"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}},
                {"externalId": "P2", "primaryLanguage": "ja", "names": {"ja": {"name": "鈴木"}}}],
              "qualifications": [{"externalId": "Q1", "personExternalId": "P1", "kind": "license", "number": "1"}],
-             "employments": [
+             "periodsOfService": [
                {"externalId": "E1", "personExternalId": "P1", "validFrom": "2020-04-01"},
                {"externalId": "E2", "personExternalId": "P2", "validFrom": "2020-04-01"}],
-             "unitRoles": [{"externalId": "U1", "employmentExternalId": "E2", "orgUnitExternalId": "W", "role": "approver"}],
+             "unitRoles": [{"externalId": "U1", "periodOfServiceExternalId": "E2", "orgUnitExternalId": "W", "role":
+             "approver"}],
              "assignments": [
-               {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "W", "validFrom": "2020-04-01"}],
+               {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "W", "validFrom":
+               "2020-04-01"}],
              "reportingLines": [{"externalId": "L1", "assignmentExternalId": "A1", "managerPersonExternalId": "P2"}]}
             """;
 
@@ -93,7 +95,7 @@ class UnknownKeyIT {
                 + "\"parentExternalId\": \"H\", \"validFrom\": \"2026-05-01\"}")));
         failures.add(failure(api, rows("people", "{\"externalId\": \"P1\", \"userName\": \"nurse\"}")));
         failures.add(failure(api, rows("qualifications", "{\"externalId\": \"Q1\", \"validfrom\": \"2021-04-01\"}")));
-        failures.add(failure(api, rows("employments", "{\"externalId\": \"E2\"}, "
+        failures.add(failure(api, rows("periodsOfService", "{\"externalId\": \"E2\"}, "
                 + "{\"externalId\": \"E1\", \"employerExternalID\": \"L\"}")));
         failures.add(failure(api, rows("unitRoles", "{\"externalId\": \"U1\", \"includeDescendants\": true}")));
         failures.add(failure(api, rows("assignments", "{\"externalId\": \"A1\", \"allocationPercentage\": 50}")));
@@ -109,7 +111,7 @@ class UnknownKeyIT {
                 "400 invalid.unknown_key orgUnitParents[0].validFrom",
                 "400 invalid.unknown_key people[0].userName",
                 "400 invalid.unknown_key qualifications[0].validfrom",
-                "400 invalid.unknown_key employments[1].employerExternalID",
+                "400 invalid.unknown_key periodsOfService[1].employerExternalID",
                 "400 invalid.unknown_key unitRoles[0].includeDescendants",
                 "400 invalid.unknown_key assignments[0].allocationPercentage",
                 "400 invalid.unknown_key reportingLines[0].managerUserName",
@@ -143,7 +145,7 @@ class UnknownKeyIT {
         failures.add(failure(api, rows("refItems", "{\"externalId\": \"I1\", \"names\": {\"en\": {\"title\": \"A\"}}}")));
         failures.add(failure(api, rows("refKinds", "{\"externalId\": \"K1\", \"names\": {\"en\": {\"label\": \"Site\"}}}")));
         HttpResponse<String> japanese = api.withAcceptLanguage("ja").post("/imports",
-                rows("employments", "{\"externalId\": \"E1\", \"employerExternalID\": \"L\"}"));
+                rows("periodsOfService", "{\"externalId\": \"E1\", \"employerExternalID\": \"L\"}"));
 
         assertEquals(List.of("400 invalid.unknown_key people[0].orgUnitId",
                 "400 invalid.unknown_key orgUnits[0].nulls",
@@ -153,7 +155,7 @@ class UnknownKeyIT {
                 "400 invalid.unknown_key people[0].names.ja.kana",
                 "400 invalid.unknown_key refItems[0].names.en.title",
                 "400 invalid.unknown_key refKinds[0].names.en.label"), failures);
-        assertEquals("このリクエストの本文はキー employments[0].employerExternalID を受け付けません。キーの名前と場所を確かめてください。"
+        assertEquals("このリクエストの本文はキー periodsOfService[0].employerExternalID を受け付けません。キーの名前と場所を確かめてください。"
                 + "大文字と小文字は区別されます。", Api.json(japanese).get("message").asText(), japanese.body());
         assertEquals(before, RealmExportIT.export(api));
     }
@@ -168,7 +170,7 @@ class UnknownKeyIT {
 
         List<String> failures = new ArrayList<>();
         for (String path : List.of("", "/orgUnits/0", "/orgUnits/0/versions/0", "/orgUnits/0/versions/0/names/ja",
-                "/employments/0/terms/0")) {
+                "/periodsOfService/0/terms/0")) {
             ObjectNode document = before.deepCopy();
             ((ObjectNode) document.at(path)).put("unknownKey", "x");
             failures.add(failure(api.post("/restore?replace=true", JSON.writeValueAsString(document))));
@@ -178,7 +180,7 @@ class UnknownKeyIT {
                 "400 invalid.unknown_key orgUnits[0].unknownKey",
                 "400 invalid.unknown_key orgUnits[0].versions[0].unknownKey",
                 "400 invalid.unknown_key orgUnits[0].versions[0].names.ja.unknownKey",
-                "400 invalid.unknown_key employments[0].terms[0].unknownKey"), failures);
+                "400 invalid.unknown_key periodsOfService[0].terms[0].unknownKey"), failures);
         assertEquals(before, RealmExportIT.export(api));
     }
 
@@ -195,13 +197,13 @@ class UnknownKeyIT {
         String hospital = lookup(api, "ORG_UNIT", "H");
         String ward = lookup(api, "ORG_UNIT", "W");
         String person = lookup(api, "PERSON", "P1");
-        String employment = lookup(api, "EMPLOYMENT", "E1");
+        String periodOfService = lookup(api, "PERIOD_OF_SERVICE", "E1");
         ObjectNode before = RealmExportIT.export(api);
         String unit = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"新病棟\"%s}}, \"parentId\": \""
                 + hospital + "\", \"validFrom\": \"2026-05-01\"%s}";
         String people = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"佐藤\"%s}}%s}";
-        String employments = "{\"personId\": \"" + person + "\", \"validFrom\": \"2026-05-01\"%s}";
-        String assignments = "{\"employmentId\": \"" + employment + "\", \"orgUnitId\": \"" + ward
+        String periodsOfService = "{\"personId\": \"" + person + "\", \"validFrom\": \"2026-05-01\"%s}";
+        String assignments = "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + ward
                 + "\", \"validFrom\": \"2026-05-01\"%s}";
         String changeOrders = "{\"title\": \"5月の異動\", \"effectiveDate\": \"2026-05-01\"%s}";
         String reorganizations = "{\"effectiveDate\": \"2027-04-01\"%s, \"steps\": [{\"op\": \"create\", "
@@ -217,8 +219,9 @@ class UnknownKeyIT {
                 "{\"validTo\": \"2027-04-01\", \"endReason\": \"closed\"}")));
         failures.add(failure(api.post("/people", people.formatted("", ", \"userName\": \"nurse\""))));
         failures.add(failure(api.post("/people", people.formatted(", \"kana\": \"さとう\"", ""))));
-        failures.add(failure(api.post("/employments", employments.formatted(", \"employerExternalId\": \"L\""))));
-        failures.add(failure(api.post("/employments", employments.formatted(
+        failures.add(failure(api.post("/periods-of-service", periodsOfService.formatted(
+                ", \"employerExternalId\": \"L\""))));
+        failures.add(failure(api.post("/periods-of-service", periodsOfService.formatted(
                 ", \"terms\": [{\"validFrom\": \"2026-05-01\", \"workPercentage\": 50}]"))));
         failures.add(failure(api.post("/assignments", assignments.formatted(", \"allocationPercentage\": 50"))));
         failures.add(failure(api.post("/assignments", assignments.formatted(

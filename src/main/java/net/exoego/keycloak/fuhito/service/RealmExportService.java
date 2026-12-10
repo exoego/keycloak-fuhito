@@ -22,7 +22,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -45,13 +45,13 @@ import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.RealmExport.AssignmentRows;
-import net.exoego.keycloak.fuhito.service.RealmExport.EmploymentRow;
+import net.exoego.keycloak.fuhito.service.RealmExport.PeriodOfServiceRow;
 import net.exoego.keycloak.fuhito.service.RealmExport.PersonRow;
 import net.exoego.keycloak.fuhito.service.RealmExport.QualificationRow;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
-import net.exoego.keycloak.fuhito.store.EmploymentStore;
+import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.HierarchyStore;
 import net.exoego.keycloak.fuhito.store.LongWrite;
@@ -82,7 +82,7 @@ public class RealmExportService {
      * @param hierarchies the hierarchies
      * @param orgUnits the org units
      * @param people the people
-     * @param employments the employments
+     * @param periodsOfService the periods of service
      * @param assignments the assignments
      * @param reportingLines the reporting lines
      * @param unitRoles the roles over org units
@@ -94,7 +94,7 @@ public class RealmExportService {
      */
     public record Stores(RealmExportStore export, RealmKindStore refKinds, RefItemStore refItems,
             AttributeDefinitionStore attributeDefinitions, HierarchyStore hierarchies, OrgUnitStore orgUnits,
-            PersonStore people, EmploymentStore employments, AssignmentStore assignments,
+            PersonStore people, PeriodOfServiceStore periodsOfService, AssignmentStore assignments,
             ReportingLineStore reportingLines, UnitRoleStore unitRoles, QualificationStore qualifications,
             ExternalIdStore externalIds, ChangeOrderStore changeOrders, UserDirectory users,
             OrganizationDirectory organizations) {
@@ -149,13 +149,13 @@ public class RealmExportService {
                     h -> new RealmExport.HierarchyRow(h.id(), h.version(), h.code(), h.name()));
             case "org-units" -> orgUnits(export.orgUnits().read(afterId, max));
             case "people" -> people(export.people().read(afterId, max));
-            case "employments" -> employments(export.employments().read(afterId, max));
+            case "periods-of-service" -> periodsOfService(export.periodsOfService().read(afterId, max));
             case "assignments" -> assignments(export.assignmentIds().read(afterId, max));
             case "reporting-lines" -> page(export.reportingLines().read(afterId, max), ReportingLine::id,
                     l -> new RealmExport.Line(l.id(), l.version(), l.assignmentId(), l.managerPersonId(),
                             l.kind().name(), from(l.period()), to(l.period())));
             case "unit-roles" -> page(export.unitRoles().read(afterId, max), UnitRole::id,
-                    r -> new RealmExport.Role(r.id(), r.version(), r.employmentId(), r.orgUnitId(), r.roleId(),
+                    r -> new RealmExport.Role(r.id(), r.version(), r.periodOfServiceId(), r.orgUnitId(), r.roleId(),
                             r.includesDescendants(), from(r.period()), to(r.period())));
             case "qualifications" -> page(export.qualifications().read(afterId, max), Qualification::id,
                     q -> new QualificationRow(q.id(), q.version(), q.personId(), q.kindId(), q.number(),
@@ -235,14 +235,14 @@ public class RealmExportService {
                 Optional.ofNullable(masks.get(p.id())).map(Instant::toString).orElse(null)));
     }
 
-    private ExportPage employments(List<Employment> found) {
+    private ExportPage periodsOfService(List<PeriodOfService> found) {
         Map<String, List<EmploymentTerms>> terms = found.isEmpty() ? Map.of()
-                : stores.export().termsOf(found.stream().map(Employment::id).toList()).stream()
-                        .collect(Collectors.groupingBy(EmploymentTerms::employmentId));
-        return page(found, Employment::id, e -> new EmploymentRow(e.id(), e.version(), e.personId(),
+                : stores.export().termsOf(found.stream().map(PeriodOfService::id).toList()).stream()
+                        .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
+        return page(found, PeriodOfService::id, e -> new PeriodOfServiceRow(e.id(), e.version(), e.personId(),
                 e.employer().legalEntityId(), e.employer().externalEmployerId(),
                 from(e.period()), to(e.period()), e.staffNumber(), e.endReasonId(), e.source(),
-                e.continuesEmploymentId(), terms.getOrDefault(e.id(), List.of()).stream()
+                e.continuesPeriodOfServiceId(), terms.getOrDefault(e.id(), List.of()).stream()
                         .map(t -> new RealmExport.Terms(t.id(), from(t.period()), to(t.period()),
                                 t.employmentTypeId(), t.gradeId(), t.status().name(), t.leaveReasonId(),
                                 t.workPercent(), Objects.toString(t.contractEndDate(), null), t.attributes()))
@@ -255,7 +255,7 @@ public class RealmExportService {
         // The rows of one assignment share its version.
         return page(ids, Function.identity(), id -> new AssignmentRows(id, rows.get(id).getFirst().version(),
                 rows.get(id).stream()
-                        .map(a -> new RealmExport.Period(a.rowId(), a.employmentId(), a.orgUnitId(),
+                        .map(a -> new RealmExport.Period(a.rowId(), a.periodOfServiceId(), a.orgUnitId(),
                                 from(a.period()), to(a.period()), a.jobTitleId(), a.occupationId(), a.kindId(),
                                 a.workLocationId(), a.costCenterId(), a.head(), a.primary(), a.allocationPercent(),
                                 a.displayOrder(), a.attributes(), a.source()))
@@ -368,7 +368,7 @@ public class RealmExportService {
                 stores.export().restoreMask(p.id(), Instant.parse(p.maskedAt()));
             }
         }));
-        rows("employments", () -> restoreEmployments(Optional.ofNullable(document.employments())
+        rows("periods-of-service", () -> restorePeriodsOfService(Optional.ofNullable(document.periodsOfService())
                 .orElse(List.of()), counts));
         rows("assignments", () -> restoreAssignments(Optional.ofNullable(document.assignments())
                 .orElse(List.of()), counts));
@@ -377,7 +377,7 @@ public class RealmExportService {
                         ReportingLine.Kind.valueOf(l.kind()), period(l.validFrom(), l.validTo()),
                         version(l.version())))));
         counts.put("unit-roles", each("unit-roles", document.unitRoles(), r -> stores.unitRoles().insert(new UnitRole(r.id(),
-                r.employmentId(), null, null, r.orgUnitId(), r.roleId(), r.includesDescendants(),
+                r.periodOfServiceId(), null, null, r.orgUnitId(), r.roleId(), r.includesDescendants(),
                 period(r.validFrom(), r.validTo()), version(r.version())))));
         counts.put("qualifications", each("qualifications", document.qualifications(), q -> stores.qualifications().insert(
                 new Qualification(q.id(), q.personId(), null, q.kindId(), q.number(), period(q.validFrom(),
@@ -494,23 +494,23 @@ public class RealmExportService {
         counts.put("org-units", units.size());
     }
 
-    // An employment that continues another comes after it.
-    private void restoreEmployments(List<EmploymentRow> rows, Map<String, Integer> counts) {
-        List<EmploymentRow> ordered = new ArrayList<>(rows);
-        ordered.sort(Comparator.comparing((EmploymentRow e) -> e.continuesEmploymentId() != null)
-                .thenComparing(EmploymentRow::validFrom));
-        for (EmploymentRow e : ordered) {
-            stores.employments().insert(new Employment(e.id(), e.personId(), null,
+    // A period of service that continues another comes after it.
+    private void restorePeriodsOfService(List<PeriodOfServiceRow> rows, Map<String, Integer> counts) {
+        List<PeriodOfServiceRow> ordered = new ArrayList<>(rows);
+        ordered.sort(Comparator.comparing((PeriodOfServiceRow e) -> e.continuesPeriodOfServiceId() != null)
+                .thenComparing(PeriodOfServiceRow::validFrom));
+        for (PeriodOfServiceRow e : ordered) {
+            stores.periodsOfService().insert(new PeriodOfService(e.id(), e.personId(), null,
                     new Employer(e.employerId(), e.externalEmployerId()),
                     period(e.validFrom(), e.validTo()), e.staffNumber(), e.endReasonId(), e.source(),
-                    e.continuesEmploymentId(), version(e.version())));
-            e.terms().forEach(t -> stores.employments().insertTerms(new EmploymentTerms(t.id(), e.id(),
+                    e.continuesPeriodOfServiceId(), version(e.version())));
+            e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id(), e.id(),
                     period(t.validFrom(), t.validTo()), t.employmentTypeId(), t.gradeId(),
                     EmploymentStatus.valueOf(t.status()), t.leaveReasonId(), t.workPercent(),
                     date(t.contractEndDate()), t.attributes())));
             longWrite.rowDone();
         }
-        counts.put("employments", rows.size());
+        counts.put("periods-of-service", rows.size());
     }
 
     private void restoreAssignments(List<AssignmentRows> assignments, Map<String, Integer> counts) {
@@ -521,7 +521,7 @@ public class RealmExportService {
         assignments.forEach(a -> a.periods().forEach(r -> assignmentOfRow.put(r.rowId(), a)));
         for (RealmExport.Period r : rows) {
             stores.assignments().insert(new Assignment(r.rowId(),
-                    assignmentOfRow.get(r.rowId()).assignmentId(), r.employmentId(), r.orgUnitId(),
+                    assignmentOfRow.get(r.rowId()).assignmentId(), r.periodOfServiceId(), r.orgUnitId(),
                     period(r.validFrom(), r.validTo()), r.jobTitleId(), r.occupationId(), r.kindId(),
                     r.workLocationId(), r.costCenterId(), r.head(), r.primary(), r.allocationPercent(),
                     r.displayOrder(), r.attributes(), r.source(), version(assignmentOfRow.get(r.rowId()).version())));

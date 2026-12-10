@@ -21,7 +21,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param hierarchies the hierarchies other than the default one
  * @param orgUnits the org units with their periods, parents, and successions
  * @param people the people
- * @param employments the employments with their terms
+ * @param periodsOfService the periods of service with their terms
  * @param assignments the assignments with their periods
  * @param reportingLines the reporting lines
  * @param unitRoles the roles over org units
@@ -46,7 +46,7 @@ public record RealmExport(
         List<HierarchyRow> hierarchies,
         List<Unit> orgUnits,
         List<PersonRow> people,
-        List<EmploymentRow> employments,
+        List<PeriodOfServiceRow> periodsOfService,
         List<AssignmentRows> assignments,
         List<Line> reportingLines,
         List<Role> unitRoles,
@@ -66,7 +66,7 @@ public record RealmExport(
 
     /** The names of the lists, as the paths of the export name them. */
     public static final List<String> LISTS = List.of("ref-kinds", "ref-items", "attribute-definitions",
-            "hierarchies", "org-units", "people", "employments", "assignments", "reporting-lines", "unit-roles",
+            "hierarchies", "org-units", "people", "periods-of-service", "assignments", "reporting-lines", "unit-roles",
             "qualifications", "external-ids", "change-orders", "erasures");
 
     @Schema(name = "ExportRefKind")
@@ -131,12 +131,12 @@ public record RealmExport(
             String maskedAt) {
     }
 
-    @Schema(name = "ExportEmployment",
-            description = "An employment. It has `employerId` or `externalEmployerId`, never both.")
-    public record EmploymentRow(String id, Long version, String personId, String employerId,
+    @Schema(name = "ExportPeriodOfService",
+            description = "A period of service. It has `employerId` or `externalEmployerId`, never both.")
+    public record PeriodOfServiceRow(String id, Long version, String personId, String employerId,
             @Schema(description = "The ID of the reference item of the external employer.")
             String externalEmployerId, String validFrom, String validTo, String staffNumber, String endReasonId,
-            String source, String continuesEmploymentId, List<Terms> terms) {
+            String source, String continuesPeriodOfServiceId, List<Terms> terms) {
     }
 
     @Schema(name = "ExportEmploymentTerms")
@@ -150,7 +150,7 @@ public record RealmExport(
     }
 
     @Schema(name = "ExportAssignmentPeriod")
-    public record Period(String rowId, String employmentId, String orgUnitId, String validFrom, String validTo,
+    public record Period(String rowId, String periodOfServiceId, String orgUnitId, String validFrom, String validTo,
             String jobTitleId, String occupationId, String kindId, String workLocationId, String costCenterId,
             boolean head, boolean primary, BigDecimal allocationPercent, int displayOrder,
             Map<String, Object> attributes, String source) {
@@ -162,7 +162,7 @@ public record RealmExport(
     }
 
     @Schema(name = "ExportUnitRole")
-    public record Role(String id, Long version, String employmentId, String orgUnitId, String roleId,
+    public record Role(String id, Long version, String periodOfServiceId, String orgUnitId, String roleId,
             boolean includesDescendants, String validFrom, String validTo) {
     }
 

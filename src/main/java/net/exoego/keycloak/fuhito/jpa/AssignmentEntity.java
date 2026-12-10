@@ -11,7 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * The placement of an employment in an org unit, as it is for a period. The version of the assignment is in
+ * The placement of a period of service in an org unit, as it is for a period. The version of the assignment is in
  * {@link AssignmentVersionEntity}.
  */
 @Entity
@@ -28,8 +28,8 @@ public class AssignmentEntity {
     @Column(name = "ASSIGNMENT_ID", nullable = false, length = 36)
     String assignmentId;
 
-    @Column(name = "EMPLOYMENT_ID", nullable = false, length = 36)
-    String employmentId;
+    @Column(name = "PERIOD_OF_SERVICE_ID", nullable = false, length = 36)
+    String periodOfServiceId;
 
     @Column(name = "ORG_UNIT_ID", nullable = false, length = 36)
     String orgUnitId;

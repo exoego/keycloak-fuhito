@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A nurse whose person gets another Keycloak user. The employment, the assignment, the qualification, and the role
- * of the nurse read the user, and so does the line of a clerk who reports to the nurse. Nobody writes them.
+ * A nurse whose person gets another Keycloak user. The period of service, the assignment, the qualification, and the
+ * role of the nurse read the user, and so does the line of a clerk who reports to the nurse. Nobody writes them.
  */
 class LinkedUserChangesIT {
 
@@ -50,13 +50,13 @@ class LinkedUserChangesIT {
                 + "\"names\": {\"ja\": {\"name\": \"山田 花子\"}}}"));
         JsonNode staff = created(api.post("/staff", "{\"personId\": \"" + person + "\", \"orgUnitId\": \"" + ward
                 + "\", \"validFrom\": \"2025-04-01\"}"));
-        String employment = staff.get("employment").get("id").asText();
+        String periodOfService = staff.get("periodOfService").get("id").asText();
         Map<String, String> records = new LinkedHashMap<>();
-        records.put("/employments/" + employment, "userId");
+        records.put("/periods-of-service/" + periodOfService, "userId");
         records.put("/assignments/" + staff.get("assignment").get("id").asText(), "userId");
         records.put("/qualifications/" + id(api.post("/qualifications", "{\"personId\": \"" + person
                 + "\", \"kind\": \"license\", \"validFrom\": \"2010-05-01\"}")), "userId");
-        records.put("/unit-roles/" + id(api.post("/unit-roles", "{\"employmentId\": \"" + employment
+        records.put("/unit-roles/" + id(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"safety\", \"validFrom\": \"2025-04-01\"}")), "userId");
         String clerk = created(api.post("/staff", "{\"userId\": \"" + realm.user("clerk") + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2025-04-01\"}")).get("assignment").get("id").asText();
@@ -118,7 +118,7 @@ class LinkedUserChangesIT {
     private static Set<String> recordsInLog(Nurse nurse) {
         return nurse.records().keySet().stream()
                 .map(record -> switch (record.split("/", -1)[1]) {
-                    case "employments" -> "FUHITO_EMPLOYMENT";
+                    case "periods-of-service" -> "FUHITO_PERIOD_OF_SERVICE";
                     case "assignments" -> "FUHITO_ASSIGNMENT";
                     case "qualifications" -> "FUHITO_QUALIFICATION";
                     case "unit-roles" -> "FUHITO_UNIT_ROLE";

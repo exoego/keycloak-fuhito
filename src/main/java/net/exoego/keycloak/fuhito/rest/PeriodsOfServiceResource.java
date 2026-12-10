@@ -27,7 +27,7 @@ import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.CutRecords;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
-import net.exoego.keycloak.fuhito.service.EmploymentView;
+import net.exoego.keycloak.fuhito.service.PeriodOfServiceView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -52,17 +52,17 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /**
- * The employments of one realm.
+ * The periods of service of one realm.
  */
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
-@Tag(ref = Tags.EMPLOYMENTS)
-public class EmploymentsResource {
+@Tag(ref = Tags.PERIODS_OF_SERVICE)
+public class PeriodsOfServiceResource {
 
     /**
-     * The resource type of employments in the admin event log.
+     * The resource type of periods of service in the admin event log.
      */
-    public static final ResourceType RESOURCE_TYPE = ResourceType.FUHITO_EMPLOYMENT;
+    public static final ResourceType RESOURCE_TYPE = ResourceType.FUHITO_PERIOD_OF_SERVICE;
 
     private final RequestContext context;
     private final EmploymentService service;
@@ -91,7 +91,7 @@ public class EmploymentsResource {
      * @param today the date of the realm
      * @param scopes finds the other resources that a write changes, to lock them
      */
-    public EmploymentsResource(RequestContext context, EmploymentService service, ExternalIdService externalIds,
+    public PeriodsOfServiceResource(RequestContext context, EmploymentService service, ExternalIdService externalIds,
             PersonService people, AssignmentService assignments, OrgUnitService orgUnits, PromotionService promotions,
             LeaveService leaves, RemovalService removals, Today today, WriteScopes scopes) {
         this.scopes = scopes;
@@ -109,20 +109,18 @@ public class EmploymentsResource {
 
     @GET
     @Operation(
-            operationId = "listEmployments",
-            summary = "Lists the employments of the realm, ordered by ID, each with all its terms.",
-            description = "To read every employment, follow the `Link` header of each response.")
+            operationId = "listPeriodsOfService",
+            summary = "Lists the periods of service of the realm, ordered by ID, each with all its terms.",
+            description = "To read every period of service, follow the `Link` header of each response.")
     @APIResponse(
-            responseCode = "200",
-            description = "The employments.",
-            headers = {
+            responseCode = "200", description = "The periods of service.", headers = {
                 @Header(
                         name = "Link",
                         description = "The URL of the next page, with `rel=\"next\"`. It is there when the page "
                                 + "is full. A full page can be the last one, and the next page is then empty.",
                         schema = @Schema(type = SchemaType.STRING))},
             content = @Content(mediaType = "application/json",
-                    schema = @Schema(type = SchemaType.ARRAY, implementation = EmploymentRepresentation.class)))
+                    schema = @Schema(type = SchemaType.ARRAY, implementation = PeriodOfServiceRepresentation.class)))
     @BadRequest
     @ApiErrors
     public Response list(
@@ -134,7 +132,7 @@ public class EmploymentsResource {
                     + "longer active can be named too.")
             @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
-                    description = "A date to keep the employments that hold on it. Leave it out for every date.",
+                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.",
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf,
             @Parameter(
@@ -163,16 +161,16 @@ public class EmploymentsResource {
                     externalEmployer, asOf, contractEndFrom, contractEndTo, today.ofRealm());
             return Pages.of(context, represent(service.list(search, Page.of(first, max), after)),
                     Page.of(first, max).max(),
-                    employment -> Cursor.encode(Cursor.EMPLOYMENTS, employment.id()));
+                    periodOfService -> Cursor.encode(Cursor.PERIODS_OF_SERVICE, periodOfService.id()));
         });
     }
 
     @GET
     @Path("count")
     @Operation(
-            operationId = "countEmployments",
-            summary = "Counts the employments that `GET /employments` lists with the same filters.")
-    @APIResponse(responseCode = "200", description = "The number of employments on all pages.")
+            operationId = "countPeriodsOfService",
+            summary = "Counts the periods of service that `GET /periods-of-service` lists with the same filters.")
+    @APIResponse(responseCode = "200", description = "The number of periods of service on all pages.")
     @BadRequest
     @ApiErrors
     public CountRepresentation count(
@@ -184,7 +182,7 @@ public class EmploymentsResource {
                     + "longer active can be named too.")
             @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
-                    description = "A date to keep the employments that hold on it. Leave it out for every date.",
+                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.",
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf,
             @Parameter(
@@ -198,40 +196,40 @@ public class EmploymentsResource {
             @QueryParam("contractEndTo") String contractEndTo) {
         context.requireRead();
         return Calls.run(context, () -> new CountRepresentation(service.count(new EmploymentService.Search(
-                staffNumber, employerId, externalEmployer, asOf, contractEndFrom, contractEndTo,
-                today.ofRealm()))));
+                staffNumber, employerId, externalEmployer, asOf, contractEndFrom, contractEndTo, today.ofRealm()))));
     }
 
     @POST
-    @Operation(operationId = "startEmployment", summary = "Starts an employment of a user.")
+    @Operation(operationId = "startPeriodOfService", summary = "Starts a period of service of a user.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
-            responseCode = "201",
-            description = "The new employment.",
+            responseCode = "201", description = "The new period of service.",
             content = @Content(mediaType = "application/json",
-                    schema = @Schema(implementation = EmploymentRepresentation.class)))
+                    schema = @Schema(implementation = PeriodOfServiceRepresentation.class)))
     @BadRequest
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public Response start(EmploymentRepresentation body) {
+    public Response start(PeriodOfServiceRepresentation body) {
         context.requireWrite();
         return Calls.run(context, () -> {
             Calls.body(body);
-            var employment = represent(service.start(body.toNewEmployment(
+            var periodOfService = represent(service.start(body.toNewPeriodOfService(
                     Writes.personId(context, people, "personId", body.personId(), "userId", body.userId()))));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, employment.id(), "fuhito/employments/" + employment.id(),
-                    employment);
-            return Response.status(Response.Status.CREATED).entity(employment).build();
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, periodOfService.id(), "fuhito/periods-of-service/"
+                    + periodOfService.id(), periodOfService);
+            return Response.status(Response.Status.CREATED).entity(periodOfService).build();
         });
     }
 
     @DELETE
     @Path("{id}")
     @Operation(
-            operationId = "deleteEmployment",
-            summary = "Deletes an employment that nothing refers to, with all its history.",
-            description = "It works only when the employment has no assignment and no role over an org unit, and no employment continues it. Its terms go with it. End an employment that held for a while instead.")
+            operationId = "deletePeriodOfService",
+            summary = "Deletes a period of service that nothing refers to, with all its history.",
+            description = "It works only when the period of service has no assignment and no role over an org unit, "
+            + "and no period of service continues it. Its terms go with it. End a period of service that held for a "
+            + "while instead.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "204", description = "The resource is gone.")
     @BadRequest
@@ -241,13 +239,12 @@ public class EmploymentsResource {
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
-                    description = "The version of the employment that the caller read.",
-                    required = true)
+                    description = "The version of the period of service that the caller read.", required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.guarded(context, version, () -> version(id), () -> {
-            removals.remove(ResourceRemoval.Kind.EMPLOYMENT, id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, "fuhito/employments/" + id, null);
+            removals.remove(ResourceRemoval.Kind.PERIOD_OF_SERVICE, id);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id, null);
             return Response.noContent().build();
         });
     }
@@ -256,76 +253,75 @@ public class EmploymentsResource {
     @Path("{id}/terms")
     @Operation(
             operationId = "changeEmploymentTerms",
-            summary = "Replaces the terms of an employment from the `validFrom` date of the body.",
+            summary = "Replaces the terms of a period of service from the `validFrom` date of the body.",
             description = "The terms are the employment type, the grade, the status with its leave reason, the work "
                     + "percentage, the end of a fixed-term contract, and the attributes.")
     @Parameter(ref = "changeOrder")
-    @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
+    @APIResponse(responseCode = "200", description = "The period of service with the terms of every period.")
     @BadRequest
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public EmploymentRepresentation changeTerms(
+    public PeriodOfServiceRepresentation changeTerms(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
-            EmploymentRepresentation.Terms body) {
+            PeriodOfServiceRepresentation.Terms body) {
         context.requireWrite();
         return Calls.guarded(context, body, () -> version(id), () -> {
             Writes.requireRead(body, () -> Writes.periodOn(represent(service.get(id)).terms(),
-                    EmploymentRepresentation.Terms::validFrom, EmploymentRepresentation.Terms::validTo,
-                    Checks.date("validFrom", body.validFrom())), EmploymentRepresentation.Terms.READ_ONLY);
-            var employment = represent(service.changeTerms(id, new TermsChange(body.validFrom(),
+                    PeriodOfServiceRepresentation.Terms::validFrom, PeriodOfServiceRepresentation.Terms::validTo,
+                    Checks.date("validFrom", body.validFrom())), PeriodOfServiceRepresentation.Terms.READ_ONLY);
+            var periodOfService = represent(service.changeTerms(id, new TermsChange(body.validFrom(),
                     body.employmentType(), body.grade(), body.status(), body.leaveReason(), body.workPercent(),
                     body.contractEndDate(), body.attributes())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/employments/" + id + "/terms", employment);
-            return employment;
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/terms",
+                    periodOfService);
+            return periodOfService;
         });
     }
 
     @PUT
     @Path("{id}/end")
     @Operation(
-            operationId = "endEmployment",
-            summary = "Sets the end of an employment.",
+            operationId = "endPeriodOfService", summary = "Sets the end of a period of service.",
             description = "An earlier end is how a person leaves. It also ends the terms, the assignments, the roles "
                     + "over org units, and the reporting lines of the assignments on that date, and removes the ones "
                     + "that would start later. Each assignment, role, and line that it ends or removes gets an entry "
-                    + "of its own in the change log. A later end extends a fixed-term employment. A later end that "
-                    + "comes after the start of an employment that continues this one fails with 409 and "
-                    + "`employment.continues_holds`.")
+                    + "of its own in the change log. A later end extends a fixed-term period of service. A later end "
+                    + "that "
+                    + "comes after the start of a period of service that continues this one fails with 409 and "
+                    + "`period_of_service.continues_holds`.")
     @Parameter(ref = "changeOrder")
-    @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
+    @APIResponse(responseCode = "200", description = "The period of service with the terms of every period.")
     @BadRequest
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public EmploymentRepresentation end(
+    public PeriodOfServiceRepresentation end(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
-            EmploymentEndRepresentation body) {
+            PeriodOfServiceEndRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> scopes.employment(id), () -> {
+        return Calls.guarded(context, body, () -> version(id), () -> scopes.periodOfService(id), () -> {
             EmploymentService.Ended ended = service.end(id, body.validTo(), body.endReason());
-            var employment = represent(ended.view());
+            var periodOfService = represent(ended.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,
-                    RESOURCE_TYPE, id, "fuhito/employments/" + id + "/end", employment, ended.cut().propagated())),
-                    ended.cut().writes(assignments));
-            return employment;
+                    RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/end", periodOfService, ended.cut()
+                    .propagated())), ended.cut().writes(assignments));
+            return periodOfService;
         });
     }
 
     @POST
     @Path("{id}/promotion")
     @Operation(
-            operationId = "promote",
-            summary = "Promotes a person on a date, in one write.",
-            description = "It sets the grade of the employment, and the job title or the head flag of one "
+            operationId = "promote", summary = "Promotes a person on a date, in one write.",
+            description = "It sets the grade of the period of service, and the job title or the head flag of one "
                     + "assignment, from the date on. Every value that the request does not name stays. The change "
                     + "lasts until the next change that is already stored. A failure writes nothing.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
-            responseCode = "200",
-            description = "The employment and the assignment after the promotion.",
+            responseCode = "200", description = "The period of service and the assignment after the promotion.",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = PromotionRepresentation.class)))
     @BadRequest
@@ -337,93 +333,96 @@ public class EmploymentsResource {
             @PathParam("id") String id,
             PromotionRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> scopes.employment(id), () -> {
+        return Calls.guarded(context, body, () -> version(id), () -> scopes.periodOfService(id), () -> {
             PromotionService.Promotion promotion = promotions.promote(id, body.toRequest());
-            var employment = represent(promotion.employment());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/employments/" + id + "/promotion",
-                    employment);
+            var periodOfService = represent(promotion.periodOfService());
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/promotion",
+                    periodOfService);
             AssignmentRepresentation assignment = null;
             if (promotion.assignment() != null) {
                 assignment = AssignmentsResource.represent(List.of(promotion.assignment()), externalIds).getFirst();
                 context.recordChange(Change.UPDATE, AssignmentsResource.RESOURCE_TYPE, assignment.id(),
                         "fuhito/assignments/" + assignment.id() + "/details", assignment);
             }
-            return PromotionRepresentation.of(employment, assignment);
+            return PromotionRepresentation.of(periodOfService, assignment);
         });
     }
 
     @POST
     @Path("{id}/leave")
     @Operation(
-            operationId = "startLeave",
-            summary = "Puts a person on leave from a date.",
-            description = "The status of the employment is `ON_LEAVE` from the date. Every other value of the "
+            operationId = "startLeave", summary = "Puts a person on leave from a date.",
+            description = "The status of the period of service is `ON_LEAVE` from the date. Every other value of the "
                     + "terms stays. With `validTo`, the status of before the leave comes back on that date, in "
                     + "the same write. A change of terms that is stored for a later date rejects the leave.")
     @Parameter(ref = "changeOrder")
-    @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
+    @APIResponse(responseCode = "200", description = "The period of service with the terms of every period.")
     @BadRequest
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public EmploymentRepresentation startLeave(
+    public PeriodOfServiceRepresentation startLeave(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             LeaveRepresentation body) {
         context.requireWrite();
         return Calls.guarded(context, body, () -> version(id), () -> {
-            var employment = represent(leaves.start(id, body.validFrom(), body.validTo(),
+            var periodOfService = represent(leaves.start(id, body.validFrom(), body.validTo(),
                     body.reason()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/employments/" + id + "/leave", employment);
-            return employment;
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/leave",
+                    periodOfService);
+            return periodOfService;
         });
     }
 
     @POST
     @Path("{id}/return")
     @Operation(
-            operationId = "endLeave",
-            summary = "Ends the leave of a person on a date.",
-            description = "The status of the employment is `ACTIVE` from the date. Every other value of the terms "
+            operationId = "endLeave", summary = "Ends the leave of a person on a date.",
+            description = "The status of the period of service is `ACTIVE` from the date. Every other value of the "
+            + "terms "
                     + "stays. A return that was stored for a later date stays too, and changes nothing more.")
     @Parameter(ref = "changeOrder")
-    @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
+    @APIResponse(responseCode = "200", description = "The period of service with the terms of every period.")
     @BadRequest
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public EmploymentRepresentation endLeave(
+    public PeriodOfServiceRepresentation endLeave(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             ReturnRepresentation body) {
         context.requireWrite();
         return Calls.guarded(context, body, () -> version(id), () -> {
-            var employment = represent(leaves.end(id, body.validFrom()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/employments/" + id + "/return", employment);
-            return employment;
+            var periodOfService = represent(leaves.end(id, body.validFrom()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/return",
+                    periodOfService);
+            return periodOfService;
         });
     }
 
     @POST
     @Path("{id}/transfer")
     @Operation(
-            operationId = "transferEmployment",
+            operationId = "transferPeriodOfService",
             summary = "Moves a person to another employer on a date, in one write.",
-            description = "The employment ends on the date. A new employment at the new employer starts on the "
+            description = "The period of service ends on the date. A new period of service at the new employer starts "
+            + "on the "
                     + "same date. It gets the terms, the assignments, the reporting lines, and the roles over org "
                     + "units of the old one from the date on, also the ones that were stored for a later date. It "
-                    + "names the old employment in `continuesEmploymentId`. It keeps the end of the old one, and the "
+                    + "names the old period of service in `continuesPeriodOfServiceId`. It keeps the end of the old "
+                    + "one, and the "
                     + "new employer must exist until that end. The contract in the terms of the date must not end "
                     + "before the date. An assignment, a line, or a role that "
-                    + "starts on the date or later goes away from the old employment, and its copy takes its IDs "
-                    + "of other systems. One that holds before the date only ends and keeps its IDs. Its copy "
+                    + "starts on the date or later goes away from the old period of service, and its copy takes its "
+                    + "IDs " + "of other systems. One that holds before the date only ends and keeps its IDs. Its copy "
                     + "gets none, and the `endedOnStart` of the copy lists it. Each old one that ends or goes away "
                     + "gets an entry of its own in the change log. A failure writes nothing. An "
-                    + "employment with an external employer cannot move. End it and start another employment.")
+                    + "period of service with an external employer cannot move. End it and start another period of "
+                    + "service.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
-            responseCode = "201",
-            description = "The two employments, and what the new one got.",
+            responseCode = "201", description = "The two periods of service, and what the new one got.",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = TransferRepresentation.class)))
     @BadRequest
@@ -431,11 +430,11 @@ public class EmploymentsResource {
     @ContentTooLarge
     @ApiErrors
     public Response transfer(
-            @Parameter(description = "The ID of the employment at the old employer.")
+            @Parameter(description = "The ID of the period of service at the old employer.")
             @PathParam("id") String id,
             TransferRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> scopes.employment(id), () -> {
+        return Calls.guarded(context, body, () -> version(id), () -> scopes.periodOfService(id), () -> {
             return Response.status(Response.Status.CREATED)
                     .entity(record(List.of(service.transfer(id, body.toRequest()))).getFirst())
                     .build();
@@ -445,16 +444,16 @@ public class EmploymentsResource {
     @POST
     @Path("transfers")
     @Operation(
-            operationId = "transferEmployments",
+            operationId = "transferPeriodsOfService",
             summary = "Moves every person of one employer to another employer on a date, in one write.",
-            description = "It is for a merger of two legal entities. Each employment that holds on the day before "
-                    + "and on the date is transferred, as `POST /employments/{id}/transfer` does for one. With "
+            description = "It is for a merger of two legal entities. Each period of service that holds on the day "
+            + "before "
+                    + "and on the date is transferred, as `POST /periods-of-service/{id}/transfer` does for one. With "
                     + "`endEmployer`, the old employer ends on the same date. A failure writes nothing. Both "
-                    + "employers are legal entities, so an employment with an external employer never moves.")
+                    + "employers are legal entities, so a period of service with an external employer never moves.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
-            responseCode = "201",
-            description = "The old and the new employment of each person.",
+            responseCode = "201", description = "The old and the new period of service of each person.",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = TransfersRepresentation.class)))
     @BadRequest
@@ -492,7 +491,7 @@ public class EmploymentsResource {
 
     // Every part of a transfer gets its own entry in the admin events and in the change log.
     private List<TransferRepresentation> record(List<EmploymentService.Transfer> transfers) {
-        Iterator<EmploymentRepresentation> employments = represent(transfers.stream()
+        Iterator<PeriodOfServiceRepresentation> periodsOfService = represent(transfers.stream()
                 .flatMap(transfer -> Stream.of(transfer.ended(), transfer.started()))
                 .toList()).iterator();
         Iterator<AssignmentRepresentation> newAssignments = AssignmentsResource.represent(assignments.getAll(
@@ -510,13 +509,13 @@ public class EmploymentsResource {
         List<RequestContext.ChangeRecord> changes = new ArrayList<>();
         List<TransferRepresentation> recorded = new ArrayList<>();
         for (EmploymentService.Transfer transfer : transfers) {
-            var ended = employments.next();
-            var started = employments.next();
+            var ended = periodsOfService.next();
+            var started = periodsOfService.next();
             changes.add(new RequestContext.ChangeRecord(Change.UPDATE, RESOURCE_TYPE, ended.id(),
-                    "fuhito/employments/" + ended.id() + "/transfer", ended, transfer.cut().propagated()));
+                    "fuhito/periods-of-service/" + ended.id() + "/transfer", ended, transfer.cut().propagated()));
             changes.addAll(take(cutChanges, cutOfTransfer.next().size()));
             changes.add(new RequestContext.ChangeRecord(Change.CREATE, RESOURCE_TYPE, started.id(),
-                    "fuhito/employments/" + started.id(), started));
+                    "fuhito/periods-of-service/" + started.id(), started));
             var assignmentsOfTransfer = take(newAssignments, transfer.assignmentIds().size());
             assignmentsOfTransfer.forEach(assignment -> changes.add(new RequestContext.ChangeRecord(Change.CREATE,
                     AssignmentsResource.RESOURCE_TYPE, assignment.id(), "fuhito/assignments/" + assignment.id(),
@@ -545,57 +544,59 @@ public class EmploymentsResource {
     @DELETE
     @Path("{id}/end")
     @Operation(
-            operationId = "removeEmploymentEnd",
-            summary = "Removes the end of an employment, for example to take back a resignation.",
-            description = "The end reason goes with the end, because an employment with no end has no end reason. "
-                    + "An employment that another one continues, as after a transfer, keeps its end. The "
-                    + "request then fails with 409 and `employment.continues_holds`.")
+            operationId = "removePeriodOfServiceEnd",
+            summary = "Removes the end of a period of service, for example to take back a resignation.",
+            description = "The end reason goes with the end, because a period of service with no end has no end "
+            + "reason. "
+                    + "A period of service that another one continues, as after a transfer, keeps its end. The "
+                    + "request then fails with 409 and `period_of_service.continues_holds`.")
     @Parameter(ref = "changeOrder")
-    @APIResponse(responseCode = "200", description = "The employment with the terms of every period.")
+    @APIResponse(responseCode = "200", description = "The period of service with the terms of every period.")
     @BadRequest
     @NotFound
     @ApiErrors
-    public EmploymentRepresentation removeEnd(
+    public PeriodOfServiceRepresentation removeEnd(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
-                    description = "The version of the employment that the caller read.",
-                    required = true)
+                    description = "The version of the period of service that the caller read.", required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.guarded(context, version, () -> version(id), () -> {
-            var employment = represent(service.removeEnd(id));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/employments/" + id + "/end", employment);
-            return employment;
+            var periodOfService = represent(service.removeEnd(id));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/end",
+                    periodOfService);
+            return periodOfService;
         });
     }
 
     @GET
     @Path("{id}")
-    @Operation(operationId = "getEmployment", summary = "Returns an employment with the terms of every period.")
-    @APIResponse(responseCode = "200", description = "The employment.")
+    @Operation(operationId = "getPeriodOfService",
+            summary = "Returns a period of service with the terms of every period.")
+    @APIResponse(responseCode = "200", description = "The period of service.")
     @NotFound
     @BadRequest
     @ApiErrors
-    public EmploymentRepresentation get(
+    public PeriodOfServiceRepresentation get(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
         return Calls.run(context, () -> represent(service.get(id)));
     }
 
-    // The IDs of every employment of a list are read with one query.
-    private List<EmploymentRepresentation> represent(List<EmploymentView> views) {
-        ExternalIdLists ids = externalIds.lists(ExternalId.Kind.EMPLOYMENT,
-                views.stream().map(view -> view.employment().id()).toList());
-        return views.stream().map(view -> EmploymentRepresentation.of(view, ids)).toList();
+    // The IDs of every period of service of a list are read with one query.
+    private List<PeriodOfServiceRepresentation> represent(List<PeriodOfServiceView> views) {
+        ExternalIdLists ids = externalIds.lists(ExternalId.Kind.PERIOD_OF_SERVICE,
+                views.stream().map(view -> view.periodOfService().id()).toList());
+        return views.stream().map(view -> PeriodOfServiceRepresentation.of(view, ids)).toList();
     }
 
-    private EmploymentRepresentation represent(EmploymentView view) {
+    private PeriodOfServiceRepresentation represent(PeriodOfServiceView view) {
         return represent(List.of(view)).getFirst();
     }
 
     private long version(String id) {
-        return service.get(id).employment().version();
+        return service.get(id).periodOfService().version();
     }
 }

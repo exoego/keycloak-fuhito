@@ -9,7 +9,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
  * An assignment with its details over time.
  *
  * @param assignmentId the ID of the assignment
- * @param userId the ID of the Keycloak user of the employment
+ * @param userId the ID of the Keycloak user of the period of service
  * @param period the dates from the first row to the last
  * @param rows the details of each period, oldest first
  * @param endedOnStart the last row of each assignment of the same person that ends on the start of this one with

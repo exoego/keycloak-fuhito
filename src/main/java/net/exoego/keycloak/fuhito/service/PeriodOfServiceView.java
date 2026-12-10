@@ -2,18 +2,18 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.List;
 
-import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 
 /**
- * An employment with all its terms over time.
+ * A period of service with all its terms over time.
  *
- * @param employment the employment
+ * @param periodOfService the period of service
  * @param externalEmployer the code of the external employer, or null for an employer that is a legal entity
  * @param endReason the code of the end reason, or null
  * @param terms the terms of each period, oldest first
  */
-public record EmploymentView(Employment employment, String externalEmployer, String endReason,
+public record PeriodOfServiceView(PeriodOfService periodOfService, String externalEmployer, String endReason,
         List<TermsView> terms) {
 
     /**

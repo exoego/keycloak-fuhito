@@ -3,12 +3,12 @@ package net.exoego.keycloak.fuhito.store;
 import java.util.List;
 
 /**
- * Removes an org unit, an employment, or an assignment that was made by mistake, in one realm.
+ * Removes an org unit, a period of service, or an assignment that was made by mistake, in one realm.
  */
 public interface ResourceRemoval {
 
     /**
-     * The name that {@link #dependents} gives to the employments that continue the resource.
+     * The name that {@link #dependents} gives to the periods of service that continue the resource.
      */
     String CONTINUATION = "continuation";
 
@@ -18,8 +18,8 @@ public interface ResourceRemoval {
     enum Kind {
         /** An org unit. */
         ORG_UNIT,
-        /** An employment. */
-        EMPLOYMENT,
+        /** A period of service. */
+        PERIOD_OF_SERVICE,
         /** An assignment. */
         ASSIGNMENT
     }

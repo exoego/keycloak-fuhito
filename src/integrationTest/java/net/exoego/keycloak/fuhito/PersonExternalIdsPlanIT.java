@@ -33,9 +33,10 @@ class PersonExternalIdsPlanIT {
     // Each kind and record takes the unique key of the IDs. The rows of each person and of each record take their
     // own indexes.
     private static final Set<String> INDEXES = Set.of("uk_fuhito_external_id_source", "pk_fuhito_person",
-            "idx_fuhito_employment_person", "idx_fuhito_assignment_employment", "idx_fuhito_qualification_person",
+            "idx_fuhito_period_of_service_person", "idx_fuhito_assignment_period_of_service",
+            "idx_fuhito_qualification_person",
             "idx_fuhito_reporting_line_manager_person", "idx_fuhito_reporting_line_assignment",
-            "idx_fuhito_unit_role_employment");
+            "idx_fuhito_unit_role_period_of_service");
 
     // The rows are written once for both statistics, as in ExternalEmployerPlanIT.
     @Test
@@ -56,18 +57,19 @@ class PersonExternalIdsPlanIT {
 
     // The delete of RealmData.deletePerson.
     private static Executable check(Statement statement, String statistics) throws Exception {
-        String employments = "select e.id from fuhito_employment e where e.person_id = " + PERSON;
+        String periodsOfService = "select e.id from fuhito_period_of_service e where e.person_id = " + PERSON;
         String plan = plan(statement, """
                 explain delete from fuhito_external_id x where %1$s and (x.resource_kind, x.resource_id) in (
                 select 'PERSON', p.id from fuhito_person p where p.id = %2$s
-                union all select 'EMPLOYMENT', e.id from fuhito_employment e where e.person_id = %2$s
-                union all select 'ASSIGNMENT', a.assignment_id from fuhito_assignment a where a.employment_id in (%3$s)
+                union all select 'PERIOD_OF_SERVICE', e.id from fuhito_period_of_service e where e.person_id = %2$s
+                union all select 'ASSIGNMENT', a.assignment_id from fuhito_assignment a where a.period_of_service_id in
+                (%3$s)
                 union all select 'QUALIFICATION', q.id from fuhito_qualification q where q.person_id = %2$s
                 union all select 'REPORTING_LINE', r.id from fuhito_reporting_line r where r.manager_person_id = %2$s
                 union all select 'REPORTING_LINE', r.id from fuhito_reporting_line r where r.assignment_id in
-                (select a.assignment_id from fuhito_assignment a where a.employment_id in (%3$s))
-                union all select 'UNIT_ROLE', r.id from fuhito_unit_role r where r.employment_id in (%3$s))"""
-                .formatted(ofPerson(), PERSON, employments));
+                (select a.assignment_id from fuhito_assignment a where a.period_of_service_id in (%3$s))
+                union all select 'UNIT_ROLE', r.id from fuhito_unit_role r where r.period_of_service_id in (%3$s))"""
+                .formatted(ofPerson(), PERSON, periodsOfService));
         Set<String> found = new TreeSet<>();
         Matcher index = INDEX.matcher(plan);
         while (index.find()) {
@@ -83,8 +85,8 @@ class PersonExternalIdsPlanIT {
     }
 
     // The rows of OldStatistics, and a qualification for each person, a reporting line for each assignment with a
-    // manager for each ten people, and a role over an org unit for each employment. Each person and each record has
-    // an ID of another system. With fewer IDs, PostgreSQL reads the table whole, because that costs less than the
+    // manager for each ten people, and a role over an org unit for each period of service. Each person and each record
+    // has an ID of another system. With fewer IDs, PostgreSQL reads the table whole, because that costs less than the
     // lookups. The statistics know the rows of the old realm.
     private static void rows(Statement statement) throws Exception {
         realmsWithOldStatistics(statement, TABLES);
@@ -104,13 +106,13 @@ class PersonExternalIdsPlanIT {
                 insert into fuhito_reporting_line (id, realm_id, assignment_id, kind, valid_from, manager_person_id)
                 select '%1$s-line-' || i, '%1$s-realm', '%1$s-assignment-' || i, 'DOTTED', '2026-04-01',
                 '%1$s-person-' || (i / 10 + 1) from generate_series(1, %2$d) i""", """
-                insert into fuhito_unit_role (id, realm_id, employment_id, org_unit_id, role_id, valid_from)
+                insert into fuhito_unit_role (id, realm_id, period_of_service_id, org_unit_id, role_id, valid_from)
                 select '%1$s-role-' || i, '%1$s-realm', '%1$s-employment-' || i, '%1$s-unit-' || (i %% 20 + 1),
                 '%1$s-approver', '2026-04-01' from generate_series(1, %2$d) i""", """
                 insert into fuhito_external_id (id, realm_id, resource_kind, resource_id, source, external_id)
                 select '%1$s-xid-' || r.name || '-' || i, '%1$s-realm', r.kind, '%1$s-' || r.name || '-' || i,
                 'sheet', r.kind || i from generate_series(1, %2$d) i, (values ('PERSON', 'person'),
-                ('EMPLOYMENT', 'employment'), ('ASSIGNMENT', 'assignment'), ('QUALIFICATION', 'qualification'),
+                ('PERIOD_OF_SERVICE', 'employment'), ('ASSIGNMENT', 'assignment'), ('QUALIFICATION', 'qualification'),
                 ('REPORTING_LINE', 'line'), ('UNIT_ROLE', 'role')) r (kind, name)""")) {
             statement.execute(insert.formatted(prefix, count));
         }

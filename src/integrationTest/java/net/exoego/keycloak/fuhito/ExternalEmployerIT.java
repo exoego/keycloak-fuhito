@@ -15,8 +15,8 @@ import static net.exoego.keycloak.fuhito.ImportIT.rows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-// The import, the export, and the restore of employments by an employer outside the realm. EmploymentsIT has the
-// writes and the reads of such employments, and CsvImportIT has their CSV files.
+// The import, the export, and the restore of periods of service by an employer outside the realm. PeriodsOfServiceIT
+// has the writes and the reads of such periods of service, and CsvImportIT has their CSV files.
 class ExternalEmployerIT {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -38,32 +38,32 @@ class ExternalEmployerIT {
                    {"externalId": "X", "primaryLanguage": "ja", "names": {"ja": {"name": "医療法人X会"}}, "unitType": "company"},
                    {"externalId": "Y", "primaryLanguage": "ja", "names": {"ja": {"name": "株式会社Yサービス"}}, "unitType": "company"}
                  ],
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E1", "username": "sato", "staffNumber": "1001", "externalEmployer": "staffing"},
                    {"externalId": "E2", "username": "suzuki", "staffNumber": "1001", "employerExternalId": "X"}
                  ],
                  "assignments": [
-                   {"externalId": "A1", "employmentExternalId": "E1", "orgUnitExternalId": "Y", "primary": true}
+                   {"externalId": "A1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "Y", "primary": true}
                  ]}
                 """;
 
         JsonNode first = ok(api.post("/imports", document));
 
-        assertEquals(2, first.get("counts").get("employments").get("created").asInt());
-        JsonNode ofSato = Api.json(api.get("/users/" + sato + "/history")).get("employments").get(0);
+        assertEquals(2, first.get("counts").get("periodsOfService").get("created").asInt());
+        JsonNode ofSato = Api.json(api.get("/users/" + sato + "/history")).get("periodsOfService").get(0);
         assertEquals("staffing", ofSato.get("externalEmployer").asText());
         assertFalse(ofSato.has("employerId"));
         assertFalse(Api.json(api.get("/users/" + sato + "/assignments?asOf=2026-04-01")).get(0).get("seconded")
                 .asBoolean());
 
-        // The same document changes nothing, also when the agency takes no new employments.
+        // The same document changes nothing, also when the agency takes no new periods of service.
         JsonNode again = ok(api.post("/imports", document.replace("\"names\": {\"ja\": {\"name\": \"Yスタッフ\"}}",
                 "\"names\": {\"ja\": {\"name\": \"Yスタッフ\"}}, \"active\": false")));
-        assertEquals(2, again.get("counts").get("employments").get("unchanged").asInt());
+        assertEquals(2, again.get("counts").get("periodsOfService").get("unchanged").asInt());
 
         HttpResponse<String> bad = api.post("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "employments": [
+                 "periodsOfService": [
                    {"externalId": "E1", "username": "sato", "externalEmployer": "contracting"},
                    {"externalId": "E2", "username": "suzuki", "externalEmployer": "staffing"},
                    {"externalId": "E3", "username": "sato", "validFrom": "2027-04-01", "externalEmployer": "staffing"},
@@ -74,29 +74,29 @@ class ExternalEmployerIT {
                 """);
         assertEquals(400, bad.statusCode(), bad.body());
         assertEquals(List.of("import.employer_mismatch", "import.employer_mismatch",
-                "employment.external_employer_inactive", "employment.external_employer_unknown",
-                "employment.employer_twice"), Api.json(bad).get("errors").findValuesAsText("error"));
-        assertEquals("2", rows(realm, "fuhito_employment"));
+                "period_of_service.external_employer_inactive", "period_of_service.external_employer_unknown",
+                "period_of_service.employer_twice"), Api.json(bad).get("errors").findValuesAsText("error"));
+        assertEquals("2", rows(realm, "fuhito_period_of_service"));
     }
 
-    // The source realm is removed before the restore, with its employment by the agency.
+    // The source realm is removed before the restore, with its period of service by the agency.
     @Test
     void anExportWithAnAgencyLoadsIntoAnEmptyRealmAndGivesTheSameExportAgain() throws Exception {
         TestRealm source = TestRealm.withEmployer("export-agency");
         String sato = source.user("sato");
         String agency = source.refItem("EXTERNAL_EMPLOYER", "staffing", "Yスタッフ");
-        String dispatched = Api.json(source.api.post("/employments", "{\"userId\": \"" + sato
+        String dispatched = Api.json(source.api.post("/periods-of-service", "{\"userId\": \"" + sato
                 + "\", \"externalEmployer\": \"staffing\", \"staffNumber\": \"S-1\", \"validFrom\": \"2021-04-01\"}"))
                 .get("id").asText();
-        String direct = Api.json(source.api.post("/employments", "{\"userId\": \"" + sato
+        String direct = Api.json(source.api.post("/periods-of-service", "{\"userId\": \"" + sato
                 + "\", \"validFrom\": \"2024-04-01\"}")).get("id").asText();
 
         ObjectNode first = RealmExportIT.export(source.api);
-        JsonNode employments = first.get("employments");
-        assertEquals(2, employments.size(), employments.toString());
-        assertEquals(List.of(agency), employments.findValuesAsText("externalEmployerId"));
-        assertEquals(1, employments.findValuesAsText("employerId").size(), employments.toString());
-        assertFalse(Api.json(source.api.get("/employments/" + direct)).has("externalEmployer"));
+        JsonNode periodsOfService = first.get("periodsOfService");
+        assertEquals(2, periodsOfService.size(), periodsOfService.toString());
+        assertEquals(List.of(agency), periodsOfService.findValuesAsText("externalEmployerId"));
+        assertEquals(1, periodsOfService.findValuesAsText("employerId").size(), periodsOfService.toString());
+        assertFalse(Api.json(source.api.get("/periods-of-service/" + direct)).has("externalEmployer"));
 
         TestRealm target = TestRealm.create("export-agency-target");
         target.user("sato");
@@ -105,10 +105,10 @@ class ExternalEmployerIT {
 
         assertEquals(200, restored.statusCode(), restored.body());
         assertEquals(first, RealmExportIT.export(target.api));
-        JsonNode read = Api.json(target.api.get("/employments/" + dispatched));
+        JsonNode read = Api.json(target.api.get("/periods-of-service/" + dispatched));
         assertEquals("staffing", read.get("externalEmployer").asText());
         assertFalse(read.has("employerId"));
-        assertEquals(List.of(dispatched), Api.json(target.api.get("/employments?externalEmployer=staffing"))
+        assertEquals(List.of(dispatched), Api.json(target.api.get("/periods-of-service?externalEmployer=staffing"))
                 .findValuesAsText("id"));
     }
 
@@ -117,7 +117,7 @@ class ExternalEmployerIT {
         TestRealm target = TestRealm.create("export-agency-check");
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
         document.putArray("people").addObject().put("id", uuid("p-9")).putObject("attributes");
-        ObjectNode employment = document.putArray("employments").addObject().put("id", uuid("e-9"))
+        ObjectNode periodOfService = document.putArray("periodsOfService").addObject().put("id", uuid("e-9"))
                 .put("personId", uuid("p-9")).put("externalEmployerId", uuid("r-9")).put("validFrom", "2020-04-01");
 
         HttpResponse<String> unknown = target.api.post("/restore", JSON.writeValueAsString(document));
@@ -130,12 +130,12 @@ class ExternalEmployerIT {
         ObjectNode unit = document.putArray("orgUnits").addObject().put("id", uuid("u-9"));
         unit.putArray("parents");
         unit.putArray("successors");
-        employment.put("employerId", uuid("u-9"));
+        periodOfService.put("employerId", uuid("u-9"));
         HttpResponse<String> twice = target.api.post("/restore", JSON.writeValueAsString(document));
         assertEquals(400, twice.statusCode(), twice.body());
         assertEquals("restore.bad_value", Api.json(twice).get("error").asText());
-        assertEquals(JSON.valueToTree(Map.of("list", "employments", "id", uuid("e-9"), "field",
-                "externalEmployerId", "rule", "employment.employer_twice")), Api.json(twice).get("params"));
-        assertEquals(0, Api.json(target.api.get("/export/employments")).size());
+        assertEquals(JSON.valueToTree(Map.of("list", "periods-of-service", "id", uuid("e-9"), "field",
+                "externalEmployerId", "rule", "period_of_service.employer_twice")), Api.json(twice).get("params"));
+        assertEquals(0, Api.json(target.api.get("/export/periods-of-service")).size());
     }
 }
