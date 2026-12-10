@@ -45,6 +45,8 @@ final class PeriodOfServiceImport {
     // The new periods of service that continue another, by row. The rows that set an end, by period of service.
     private final Map<Integer, PeriodOfService> continuing = new HashMap<>();
     private final Map<String, Integer> ends = new HashMap<>();
+    // The periods of service whose dates a row gave, by their IDs, with the index of the row.
+    private final Map<String, Integer> dated = new HashMap<>();
 
     PeriodOfServiceImport(PeopleImport document) {
         this.document = document;
@@ -69,7 +71,9 @@ final class PeriodOfServiceImport {
             document.rowDone.run();
         }
         started.insert();
-        unended().forEach((row, e) -> {
+        Map<Integer, FuhitoException> late = new TreeMap<>(unended());
+        overlapping().forEach(late::putIfAbsent);
+        late.forEach((row, e) -> {
             outcomes.remove(row);
             document.report.error(PERIODS_OF_SERVICE, row, e);
         });
@@ -142,6 +146,7 @@ final class PeriodOfServiceImport {
             PeriodOfService periodOfService = ids.create(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.externalId(),
                     () -> started.start(request, continues), PeriodOfService::id);
             String id = periodOfService.id();
+            dated.put(id, index);
             boolean ended = row.endReason() != null;
             // The new period of service has no end reason until the end that the row gives.
             writes.add(() -> new Write.OfPeriodOfService(true, "", ended ? withoutEndReason(views.get(id)) : views.get(
@@ -211,7 +216,8 @@ final class PeriodOfServiceImport {
         }
         String endReason = row.or("endReason", row.endReason(), before.endReason());
         if (validTo == null && storedEnd != null) {
-            written("/end", id, () -> service.removeEnd(id));
+            written("/end", id, () -> service.removeEnd(id, false));
+            dated.put(id, index);
             changed = true;
         } else if (validTo != null && (!validTo.equals(storedEnd) || !Objects.equals(endReason, before.endReason()))) {
             started.insert();
@@ -220,6 +226,7 @@ final class PeriodOfServiceImport {
             writes.add(() -> new Write.OfPeriodOfService(false, "/end", ended.view(), ended.cut().propagated()));
             ended.cut().writes(document.people.assignmentService()).forEach(write -> writes.add(() -> write));
             ends.put(id, index);
+            dated.put(id, index);
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;
@@ -278,6 +285,21 @@ final class PeriodOfServiceImport {
                 holds(found, next).ifPresent(e -> failed.putIfAbsent(ends.get(next.continuesPeriodOfServiceId()), e));
             }
         }
+        return failed;
+    }
+
+    // A person has at most one period of service at one employer on a date. The row that ends one may come after the
+    // row of the next one, so the check looks at what the whole list made.
+    private Map<Integer, FuhitoException> overlapping() {
+        if (dated.isEmpty()) {
+            return Map.of();
+        }
+        List<PeriodOfService> written = document.people.periodsOfService().findAll(dated.keySet());
+        List<PeriodOfService> all = document.people.periodsOfService().findByPeople(written.stream()
+                .map(PeriodOfService::personId).distinct().toList());
+        Map<Integer, FuhitoException> failed = new TreeMap<>();
+        written.forEach(periodOfService -> EmploymentService.overlap(all, periodOfService)
+                .ifPresent(e -> failed.putIfAbsent(dated.get(periodOfService.id()), e)));
         return failed;
     }
 

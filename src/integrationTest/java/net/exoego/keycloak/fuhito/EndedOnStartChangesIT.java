@@ -32,6 +32,14 @@ class EndedOnStartChangesIT {
             return id(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"));
         }
 
+        // A person has one period of service at one employer on a date, so a second contract is at another legal
+        // entity. After this, a write of a new period of service must name its employer.
+        String secondContract(String user) throws Exception {
+            String other = realm.legalEntity("第二法人");
+            return id(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"employerId\": \"" + other
+                    + "\", \"validFrom\": \"2020-04-01\"}"));
+        }
+
         String assignment(String periodOfServiceId, String orgUnitId, String from, String to, boolean primary)
                 throws Exception {
             return id(api.post("/assignments", body(periodOfServiceId, orgUnitId, from, to, primary)));
@@ -221,7 +229,7 @@ class EndedOnStartChangesIT {
         String post = ward.assignment(periodOfService, ward.ward(), "2028-04-01", "2029-04-01", false);
         String afterPost = ward.assignment(ward.periodOfService(ward.realm().user("other-contract")), ward.lab(),
                 "2029-04-01", null, true);
-        String ofPerson = ward.assignment(ward.periodOfService(ok(api.get("/assignments/" + next)).get("userId")
+        String ofPerson = ward.assignment(ward.secondContract(ok(api.get("/assignments/" + next)).get("userId")
                 .asText()), ward.clinic(), "2029-04-01", null, true);
         last = lastSequence(api);
         reads = DerivedReads.before(api);
@@ -244,7 +252,7 @@ class EndedOnStartChangesIT {
         Api api = ward.api();
         String user = ward.realm().user("two-contracts");
         String first = ward.periodOfService(user);
-        String second = ward.periodOfService(user);
+        String second = ward.secondContract(user);
         String a = ward.assignment(first, ward.ward(), "2020-04-01", "2028-04-01", false);
         String onOld = ward.assignment(second, ward.clinic(), "2028-04-01", null, false);
         String onNew = ward.assignment(second, ward.lab(), "2027-04-01", null, false);
@@ -359,7 +367,7 @@ class EndedOnStartChangesIT {
         Api api = ward.api();
         String user = ward.realm().user("left");
         String first = ward.periodOfService(user);
-        String second = ward.periodOfService(user);
+        String second = ward.secondContract(user);
         ward.assignment(first, ward.ward(), "2020-04-01", "2028-04-01", false);
         String onOld = ward.assignment(second, ward.clinic(), "2028-04-01", null, false);
         String onNew = ward.assignment(second, ward.lab(), "2027-04-01", null, false);

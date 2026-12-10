@@ -178,9 +178,12 @@ class EndedOnStartIT {
 
     @Test
     void anAssignmentOfAnotherPeriodOfServiceOfThePersonCountsAndOneOfAnotherPersonDoesNot() throws Exception {
-        String user = realm.user("two-contracts");
-        String first = periodOfService(api, user, null);
-        String second = periodOfService(api, user, null);
+        // A rehire. A person has one period of service at one employer on a date.
+        String user = realm.user("rehired");
+        String first = id(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": "
+                + "\"2020-04-01\", \"validTo\": \"2026-04-01\"}"));
+        String second = id(api.post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": "
+                + "\"2026-04-01\"}"));
         String other = periodOfService(api, realm.user("someone-else"), null);
         String ofFirst = assignment(api, first, ward, "2020-04-01", "2026-04-01", false);
         assignment(api, other, ward, "2020-04-01", "2026-04-01", false);

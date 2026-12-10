@@ -81,8 +81,29 @@ class RestoreRulesTest {
     @Test
     void twoEmployersMayGiveOneStaffNumberToTwoPeople() {
         assertDoesNotThrow(() -> RestoreRules.require(document(List.of(periodOfService("e-1", "p-1", "u-1", null),
-                periodOfService("e-2", "p-2", null, "agency"), periodOfService("e-3", "p-2", null, "agency")), null,
-                null)));
+                periodOfService("e-2", "p-2", null, "agency")), null, null)));
+    }
+
+    private static RealmExport.PeriodOfServiceRow dated(String id, String from, String to, String continues) {
+        return new RealmExport.PeriodOfServiceRow(id, 1L, "m-" + id, "p-1", "u-1", null, from, to, null, null, null,
+                continues, List.of(new RealmExport.Terms("t-" + id, from, to, null, null, "ACTIVE", null, null, null,
+                Map.of())));
+    }
+
+    @Test
+    void aPersonHasOnePeriodOfServiceAtOneEmployerOnADate() {
+        RealmExport.PeriodOfServiceRow first = dated("e-1", "2020-04-01", "2022-04-01", null);
+
+        assertDoesNotThrow(() -> RestoreRules.require(document(List.of(first, dated("e-2", "2022-04-01", null,
+                null)), null, null)));
+        FuhitoException overlap = assertThrows(FuhitoException.class, () -> RestoreRules.require(document(List.of(
+                first, dated("e-2", "2021-04-01", null, null)), null, null)));
+        assertEquals(Map.of("list", "periods-of-service", "id", "e-1", "field", "validFrom", "rule",
+                "period_of_service.overlap"), overlap.params());
+        // A period of service that continues another one has its own rule.
+        FuhitoException continued = assertThrows(FuhitoException.class, () -> RestoreRules.require(document(List.of(
+                first, dated("e-2", "2021-04-01", null, "e-1")), null, null)));
+        assertEquals("period_of_service.continues_holds", continued.params().get("rule"));
     }
 
     private static RealmExport orders(String announcedAt, String announcedBy) {

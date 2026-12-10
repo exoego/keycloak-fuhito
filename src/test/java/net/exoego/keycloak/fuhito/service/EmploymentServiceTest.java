@@ -41,7 +41,7 @@ class EmploymentServiceTest {
     private final MemoryUnitRoleStore roles = new MemoryUnitRoleStore();
     private final EmploymentService service =
             new EmploymentService(store, externalIds, assignments, refItems,
-            MemoryPersonStore.linked(Set.of("alice", "bob")),
+            MemoryPersonStore.linked(Set.of("alice", "bob", "carol")),
             lines, roles, new AnyEmployer(refItems));
 
     private static NewPeriodOfService minimal(String userId, String validFrom) {
@@ -108,14 +108,24 @@ class EmploymentServiceTest {
     }
 
     @Test
-    void aUserCanBeRehiredAndCanHoldTwoContractsAtOnce() {
-        service.start(new NewPeriodOfService("alice", "2020-04-01", "2024-04-01", "000123", null, null, null, null,
-                null, null, null));
+    void aUserCanBeRehiredAndHoldsOnePeriodOfServiceAtOneEmployerOnADate() {
+        String first = service.start(new NewPeriodOfService("alice", "2020-04-01", "2024-04-01", "000123", null, null,
+                null, null, null, null, null)).periodOfService().id();
 
-        // A rehire keeps the staff number. A second contract overlaps the first.
-        service.start(new NewPeriodOfService("alice", "2026-04-01", null, "000123", null, null, null, null, null, null,
-                null));
-        service.start(minimal("alice", "2026-10-01"));
+        // A rehire keeps the staff number. A second contract at the same employer would share dates with it.
+        String rehire = service.start(new NewPeriodOfService("alice", "2026-04-01", null, "000123", null, null, null,
+                null, null, null, null)).periodOfService().id();
+        FuhitoException second = failure(minimal("alice", "2026-10-01"));
+        assertEquals("period_of_service.overlap", second.code());
+        assertEquals(Map.of("id", rehire), second.params());
+        // A later end or no end of the first one would share dates with the rehire too.
+        assertEquals("period_of_service.overlap", assertThrows(FuhitoException.class,
+                () -> service.end(first, "2027-04-01", null)).code());
+        assertEquals("period_of_service.overlap", assertThrows(FuhitoException.class,
+                () -> service.removeEnd(first)).code());
+        // Another employer may hold a second contract.
+        service.start(new NewPeriodOfService("alice", "2026-10-01", null, null, null, null, null, null, null, null,
+                null, null, "company-a"));
 
         assertEquals(3, store.periodsOfService.size());
     }
@@ -193,7 +203,7 @@ class EmploymentServiceTest {
     void listsThePeriodsOfServiceWhoseContractEndsInARange() {
         String a = fixedTerm("alice", "2025-04-01", "2026-03-31");
         String b = fixedTerm("bob", "2025-04-01", "2026-04-30");
-        service.start(minimal("bob", "2025-04-01"));
+        service.start(minimal("carol", "2025-04-01"));
         service.changeTerms(a, contract("2026-04-01", "2027-03-31"));
         LocalDate today = LocalDate.of(2026, 3, 1);
         Page all = Page.of(null, null);
@@ -282,6 +292,19 @@ class EmploymentServiceTest {
         assertEquals(atB.periodOfService().id(), again.periodOfService().continuesPeriodOfServiceId());
     }
 
+    @Test
+    void aTransferToAnEmployerWhereThePersonIsFails() {
+        String atA = service.start(atCompanyA("alice", "2020-04-01", null, null)).periodOfService().id();
+        String atB = service.start(new NewPeriodOfService("alice", "2021-04-01", null, null, null, null, null, null,
+                null, null, null, null, "company-b")).periodOfService().id();
+
+        FuhitoException e = assertThrows(FuhitoException.class,
+                () -> service.transfer(atA, new TransferRequest("company-b", "2027-04-01", null, null)));
+        assertEquals("period_of_service.overlap", e.code());
+        assertEquals(Map.of("id", atB), e.params());
+        assertNull(service.get(atA).periodOfService().period().to());
+    }
+
     private static String employmentOf(PeriodOfServiceView view) {
         return view.periodOfService().employmentId();
     }
@@ -347,7 +370,7 @@ class EmploymentServiceTest {
     void eachExternalEmployerGivesItsOwnStaffNumbers() {
         item(RefKind.EXTERNAL_EMPLOYER, "staffing", true);
         item(RefKind.EXTERNAL_EMPLOYER, "contracting", true);
-        service.start(atAgency("alice", "2026-04-01", "1001", "staffing"));
+        String first = service.start(atAgency("alice", "2026-04-01", "1001", "staffing")).periodOfService().id();
 
         // Another agency and a legal entity may give the same number to another person. The same agency may not.
         service.start(atAgency("bob", "2026-04-01", "1001", "contracting"));
@@ -356,7 +379,8 @@ class EmploymentServiceTest {
         FuhitoException taken = failure(atAgency("bob", "2027-04-01", "1001", "staffing"));
         assertEquals("employment.staff_number_taken", taken.code());
         assertEquals(Map.of("staffNumber", "1001"), taken.params());
-        // The same person keeps the number in a second period of service at the same agency.
+        // The same person keeps the number in a later period of service at the same agency.
+        service.end(first, "2027-04-01", null);
         service.start(atAgency("alice", "2028-04-01", "1001", "staffing"));
         assertEquals(4, store.periodsOfService.size());
     }
@@ -640,7 +664,7 @@ class EmploymentServiceTest {
         // These stay. One left before the date, one starts on the date, and one has another employer.
         String left = service.start(new NewPeriodOfService("alice", "2010-04-01", "2015-04-01", "0900", null, null,
                 null, null, null, null, null, null, "company-y")).periodOfService().id();
-        String starting = service.start(new NewPeriodOfService("bob", "2027-04-01", null, "1003", null, null, null,
+        String starting = service.start(new NewPeriodOfService("carol", "2027-04-01", null, "1003", null, null, null,
                 null, null, null, null, null, "company-y")).periodOfService().id();
         String elsewhere = service.start(new NewPeriodOfService("bob", "2020-04-01", null, "5000", null, null, null,
                 null, null, null, null, null, "company-z")).periodOfService().id();
@@ -711,16 +735,19 @@ class EmploymentServiceTest {
     }
 
     @Test
-    void aMergerMayGiveOnePersonTheSameNumberTwice() {
-        for (String from : List.of("2020-04-01", "2021-04-01")) {
-            service.start(new NewPeriodOfService("alice", from, null, "1001", null, null, null, null, null, null, null,
-                    null, "company-y"));
-        }
+    void aMergerFailsForAPersonWhoIsAtBothEmployers() {
+        service.start(new NewPeriodOfService("alice", "2020-04-01", null, "1001", null, null, null, null, null, null,
+                null, null, "company-y"));
+        String atX = service.start(new NewPeriodOfService("alice", "2021-04-01", null, "2001", null, null, null, null,
+                null, null, null, null, "company-x")).periodOfService().id();
 
-        assertEquals(List.of("1001", "1001"), service.transferAll(new TransferAllRequest("company-y", "company-x",
-                "2027-04-01", null, true, null)).stream().map(t -> t.started().periodOfService().staffNumber()).toList(
-                ));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> service.transferAll(new TransferAllRequest(
+                "company-y", "company-x", "2027-04-01", null, true, null)));
+        assertEquals("period_of_service.overlap", e.code());
+        assertEquals(Map.of("id", atX), e.params());
+        assertEquals(2, store.periodsOfService.size());
     }
+
 
     @Test
     void aTransferIsRejectedWhenItCannotHappen() {
@@ -1025,7 +1052,9 @@ class EmploymentServiceTest {
     void anEndChangesTheListsOfTheAssignmentsOfAnotherPeriodOfServiceOfThePerson() {
         assignments.periodsOfService = store;
         String first = service.start(minimal("alice", "2020-04-01")).periodOfService().id();
-        String second = service.start(minimal("alice", "2020-04-01")).periodOfService().id();
+        // A second contract at another employer.
+        String second = service.start(new NewPeriodOfService("alice", "2020-04-01", null, null, null, null, null, null,
+                null, null, null, null, "company-b")).periodOfService().id();
         assignment("ward-row", "ward", first, "2020-04-01", "2028-04-01");
         assignment("early-row", "early", second, "2027-04-01", null);
         assignment("next-row", "next", second, "2028-04-01", null);
@@ -1067,7 +1096,7 @@ class EmploymentServiceTest {
                 null, null, "sheet"));
         checking.newPeriodsOfService((source, value) -> Optional.empty()).start(new NewPeriodOfService("bob",
                 "2027-04-01", "2027-05-01", null, null, null, null, null, null, "E-2", "payroll"), null);
-        service.start(new NewPeriodOfService("alice", "2028-04-01", "2028-05-01", null, null, null, null, null, null,
+        service.start(new NewPeriodOfService("carol", "2028-04-01", "2028-05-01", null, null, null, null, null, null,
                 "E-3", "budget"));
 
         assertEquals(List.of("hr", "sheet", "payroll"), asked);

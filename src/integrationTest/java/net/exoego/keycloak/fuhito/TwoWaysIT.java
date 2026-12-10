@@ -21,6 +21,9 @@ class TwoWaysIT {
     private static final List<String> CREATES = List.of("/periods-of-service", "/staff", "/qualifications",
             "/reporting-lines");
 
+    // A person has one period of service at one employer on a date, so each new one gets a year of its own.
+    private static int year = 2030;
+
     private static JsonNode created(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
         return Api.json(response);
@@ -60,6 +63,11 @@ class TwoWaysIT {
         }
         if (userId != null) {
             body.append('"').append(line ? "managerUserId" : "userId").append("\": \"").append(userId).append("\", ");
+        }
+        if (path.equals("/periods-of-service") || path.equals("/staff")) {
+            year++;
+            return body.append("\"validFrom\": \"").append(year).append("-04-01\", \"validTo\": \"").append(year + 1)
+                    .append("-04-01\"}").toString();
         }
         return body.append(START).append('}').toString();
     }
@@ -134,7 +142,7 @@ class TwoWaysIT {
                 + "\"orgUnitId\": \"" + ward + "\", " + START + "}")).get("assignment").get("id").asText();
         // A read of a period of service of a person with a user has both IDs.
         JsonNode read = Api.json(api.get("/periods-of-service/" + created(api.post("/periods-of-service",
-                "{\"userId\": \"" + nurse + "\", " + START + "}")).get("id").asText()));
+                "{\"userId\": \"" + nurse + "\", " + START + ", \"validTo\": \"2027-04-01\"}")).get("id").asText()));
         String person = read.get("personId").asText();
         assertEquals(nurse, read.get("userId").asText());
 

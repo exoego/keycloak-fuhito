@@ -124,7 +124,10 @@ class ValueTypeIT {
                 ", \"displayOrder\": 3, \"active\": false")));
         assertEquals(List.of("3", "false"), List.of(item.get("displayOrder").asText(),
                 String.valueOf(item.path("active").asBoolean(false))));
-        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + person + "\", \"validFrom\": "
+        // P1 works at the employer already, so the new period of service is of another person.
+        String other = Api.json(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+                + "\"山田\"}}}")).get("id").asText();
+        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + other + "\", \"validFrom\": "
                 + "\"2026-05-01\", \"terms\": [{\"validFrom\": \"2026-05-01\", \"workPercent\": 80.0}]}").statusCode());
     }
 

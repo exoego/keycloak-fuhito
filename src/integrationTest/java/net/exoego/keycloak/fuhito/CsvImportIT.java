@@ -669,9 +669,8 @@ class CsvImportIT {
         // Neither holds on the date of the export.
         assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + taro
                 + "\", \"validFrom\": \"2015-04-01\", " + "\"validTo\": \"2020-04-01\"}").statusCode());
-        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + hanako
-                + "\", \"validFrom\": \"2027-04-01\"}")
-                .statusCode());
+        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + taro
+                + "\", \"validFrom\": \"2027-04-01\"}").statusCode());
 
         for (String header : List.of("en", "ja")) {
             HttpResponse<String> exported = api.get("/imports/csv/periods-of-service?asOf=2026-05-01&header=" + header);

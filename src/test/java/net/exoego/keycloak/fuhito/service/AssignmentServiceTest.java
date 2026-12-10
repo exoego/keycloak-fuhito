@@ -858,7 +858,7 @@ class AssignmentServiceTest {
     void aNewAssignmentChangesTheListOfAnotherPeriodOfServiceOfThePersonAndNotOfAnotherPerson() {
         store.periodsOfService = periodsOfService;
         String second = employmentService.start(new NewPeriodOfService("alice", "2026-04-01", null, null, null, null,
-                null, null, null, null, null)).periodOfService().id();
+                null, null, null, null, null, null, "company-b")).periodOfService().id();
         String ofBob = employmentService.start(new NewPeriodOfService("bob", "2026-04-01", null, null, null, null, null,
                 null, null, null, null)).periodOfService().id();
         String next = service.add(new AssignmentValues(second, xHospital, "2027-04-01", null, null, null, null, null,

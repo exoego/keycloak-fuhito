@@ -7,6 +7,7 @@ import java.util.List;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,8 +19,9 @@ class PeriodsOfServiceIT {
     private static TestRealm realm;
     private static TestRealm otherRealm;
     private static Api api;
-    private static String nurse;
-    private static String doctor;
+    private static int users;
+    private String nurse;
+    private String doctor;
     private static String fullTimeId;
 
     @BeforeAll
@@ -27,11 +29,17 @@ class PeriodsOfServiceIT {
         realm = TestRealm.withEmployer("periods-of-service");
         otherRealm = TestRealm.withEmployer("periods-of-service");
         api = realm.api;
-        nurse = realm.user("nurse");
-        doctor = realm.user("doctor");
         fullTimeId = realm.refItem("EMPLOYMENT_TYPE", "full-time", "常勤");
         realm.refItem("EMPLOYMENT_TYPE", "temporary", "臨時職員");
         realm.refItem("GRADE", "g3", "3等級");
+    }
+
+    // A person has one period of service at one employer on a date, so each test has people of its own.
+    @BeforeEach
+    void createUsers() {
+        users++;
+        nurse = realm.user("nurse-" + users);
+        doctor = realm.user("doctor-" + users);
     }
 
     private static JsonNode created(HttpResponse<String> response) throws Exception {
@@ -181,6 +189,12 @@ class PeriodsOfServiceIT {
                 .get("id").asText();
         assertEquals(ended, Api.json(api.get("/periods-of-service/" + id)));
         assertFalse(Api.json(api.get("/periods-of-service/" + rehire)).has("validTo"));
+
+        // The resignation cannot be taken back while the rehire holds at the same employer.
+        HttpResponse<String> overlap = api.deleteWithVersion("/periods-of-service/" + id + "/end");
+        assertEquals("period_of_service.overlap", errorOf(409, overlap));
+        assertEquals(rehire, Api.json(overlap).get("params").get("id").asText());
+        assertEquals(204, api.deleteWithVersion("/periods-of-service/" + rehire).statusCode());
 
         // The resignation is taken back.
         JsonNode reopened = Api.json(api.deleteWithVersion("/periods-of-service/" + id + "/end"));
@@ -707,7 +721,7 @@ class PeriodsOfServiceIT {
 
     // The first assignment starts after the date, so that the end removes it, or holds on the date and stays.
     @Test
-    void aMergerOfTwoPeriodsOfServiceOfOnePersonKeepsTheDatesBetweenTheirAssignments() throws Exception {
+    void aMergerKeepsTheDatesBetweenTheAssignmentsOfAPeriodOfService() throws Exception {
         for (String start : List.of("2027-06-01", "2027-01-01")) {
             TestRealm group = TestRealm.create("employments-merger-link");
             try {
@@ -717,29 +731,26 @@ class PeriodsOfServiceIT {
                 String ward = created(groupApi.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": "
                         + "{\"ja\": {\"name\": \"病棟\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
                 String sato = group.user("sato");
-                List<String> olds = new ArrayList<>();
-                for (String from : List.of("2020-04-01", "2021-04-01")) {
-                    olds.add(created(groupApi.post("/periods-of-service", "{\"userId\": \"" + sato
-                            + "\", \"employerId\": \""
-                            + corporation + "\", \"validFrom\": \"" + from + "\"}")).get("id").asText());
-                }
-                created(groupApi.post("/assignments", "{\"periodOfServiceId\": \"" + olds.get(0)
-                        + "\", \"orgUnitId\": \""
+                String old = created(groupApi.post("/periods-of-service", "{\"userId\": \"" + sato
+                        + "\", \"employerId\": \"" + corporation + "\", \"validFrom\": \"2020-04-01\"}")).get("id")
+                        .asText();
+                created(groupApi.post("/assignments", "{\"periodOfServiceId\": \"" + old + "\", \"orgUnitId\": \""
                         + ward + "\", \"validFrom\": \"" + start + "\", \"validTo\": \"2027-09-01\"}"));
                 HttpResponse<String> imported = groupApi.post("/imports", "{\"effectiveDate\": \"2027-09-01\", "
                         + "\"source\": \"sheet\", \"assignments\": [{\"externalId\": \"B\", \"periodOfServiceId\": \""
-                        + olds.get(1) + "\", \"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2027-09-01\"}]}");
+                        + old + "\", \"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2027-09-01\"}]}");
                 assertEquals(200, imported.statusCode(), imported.body());
 
                 JsonNode merger = created(groupApi.post("/periods-of-service/transfers", "{\"fromEmployerId\": \""
                         + corporation + "\", \"toEmployerId\": \"" + company + "\", \"validFrom\": \"2027-04-01\"}"));
 
-                assertEquals(olds, merger.get("periodsOfService").findValuesAsText("endedPeriodOfServiceId"));
-                List<String> news = merger.get("periodsOfService").findValuesAsText("startedPeriodOfServiceId");
+                assertEquals(List.of(old), merger.get("periodsOfService").findValuesAsText("endedPeriodOfServiceId"));
+                String copy = merger.get("periodsOfService").get(0).get("startedPeriodOfServiceId").asText();
                 JsonNode history = Api.json(groupApi.get("/users/" + sato + "/history"));
-                JsonNode copyOfSecond = onlyAssignmentOf(history, news.get(1));
-                assertEquals(List.of(onlyAssignmentOf(history, news.get(0)).get("id").asText()),
-                        copyOfSecond.get("endedOnStart").findValuesAsText("assignmentId"), start);
+                JsonNode first = assignmentOf(history, copy, "2027-09-01", "validTo");
+                JsonNode second = assignmentOf(history, copy, "2027-09-01", "validFrom");
+                assertEquals(List.of(first.get("id").asText()),
+                        second.get("endedOnStart").findValuesAsText("assignmentId"), start);
                 ObjectNode export = RealmExportIT.export(groupApi);
                 HttpResponse<String> restored = groupApi.post("/restore?replace=true", export.toString());
                 assertEquals(200, restored.statusCode(), start + " " + restored.body());
@@ -750,10 +761,11 @@ class PeriodsOfServiceIT {
         }
     }
 
-    private static JsonNode onlyAssignmentOf(JsonNode history, String periodOfServiceId) {
+    private static JsonNode assignmentOf(JsonNode history, String periodOfServiceId, String date, String field) {
         List<JsonNode> found = new ArrayList<>();
         history.get("assignments").forEach(assignment -> {
-            if (periodOfServiceId.equals(assignment.get("periodOfServiceId").asText())) {
+            if (periodOfServiceId.equals(assignment.get("periodOfServiceId").asText())
+                    && date.equals(assignment.path(field).asText())) {
                 found.add(assignment);
             }
         });

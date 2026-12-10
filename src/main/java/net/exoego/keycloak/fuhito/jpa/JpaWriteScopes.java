@@ -112,6 +112,7 @@ public class JpaWriteScopes implements WriteScopes {
         Map<String, Set<String>> all = new HashMap<>();
         all.put("periods-of-service", ids("select e.realmId, e.id from PeriodOfServiceEntity e where " + condition,
                 id));
+        all.put("people", ids("select e.realmId, e.personId from PeriodOfServiceEntity e where " + condition, id));
         all.put("assignments", ids(ofPeople(condition), id));
         all.put("unit-roles", ids("select r.realmId, r.id from UnitRoleEntity r "
                 + "where r.periodOfServiceId in (" + periodsOfService + ")", id));

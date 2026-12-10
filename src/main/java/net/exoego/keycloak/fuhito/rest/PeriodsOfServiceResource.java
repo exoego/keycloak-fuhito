@@ -214,9 +214,11 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.run(context, () -> {
             Calls.body(body);
+            String personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
+            // The new period of service is checked against the others of the person, so the write locks the person.
+            context.lock(Map.of("people", Set.of(personId)));
             var periodOfService = represent(Calls.staffNumberFree(context, body.staffNumber(),
-                    () -> service.start(body.toNewPeriodOfService(Writes.personId(context, people, "personId",
-                            body.personId(), "userId", body.userId())))));
+                    () -> service.start(body.toNewPeriodOfService(personId))));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, periodOfService.id(), "fuhito/periods-of-service/"
                     + periodOfService.id(), periodOfService);
             return Response.status(Response.Status.CREATED).entity(periodOfService).build();
