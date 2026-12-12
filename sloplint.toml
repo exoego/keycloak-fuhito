@@ -22,7 +22,6 @@ log_callees = [
 "agent/stringly-api".level = "off"
 "agent/unique-patch-anchors".level = "off"
 "complexity/boolean-params".level = "off"
-"complexity/cognitive-depth".level = "off"
 "complexity/mutable-span".level = "off"
 "grep/homonym-definitions".level = "off"
 "grep/no-dynamic-symbol".level = "off"

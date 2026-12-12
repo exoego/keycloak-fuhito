@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.NavigableSet;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -70,20 +71,7 @@ final class PlaceChanges {
         for (String unit : units) {
             List<PlaceSpan> old = was.getOrDefault(unit, List.of());
             List<PlaceSpan> current = now.getOrDefault(unit, List.of());
-            TreeSet<LocalDate> dates = new TreeSet<>();
-            for (List<PlaceSpan> spans : List.of(old, current)) {
-                spans.forEach(span -> {
-                    dates.add(span.period().from());
-                    if (span.period().to() != null) {
-                        dates.add(span.period().to());
-                    }
-                });
-            }
-            if (Stream.concat(old.stream(), current.stream())
-                    .anyMatch(span -> span.workLocationId() == null || span.costCenterId() == null)) {
-                dates.addAll(before.above().get().keySet());
-                dates.addAll(after.above().get().keySet());
-            }
+            NavigableSet<LocalDate> dates = dates(old, current, before, after);
             List<ValidPeriod> workLocation = new ArrayList<>();
             List<ValidPeriod> costCenter = new ArrayList<>();
             for (LocalDate date : dates) {
@@ -119,6 +107,26 @@ final class PlaceChanges {
     static boolean reads(List<ValidPeriod> changed, ValidPeriod row, LocalDate today) {
         LocalDate date = row.nearest(today);
         return changed.stream().anyMatch(period -> period.contains(date));
+    }
+
+    // The dates on which a value of the unit can change.
+    private static NavigableSet<LocalDate> dates(List<PlaceSpan> old, List<PlaceSpan> current, Applying before,
+            Applying after) {
+        TreeSet<LocalDate> dates = new TreeSet<>();
+        for (List<PlaceSpan> spans : List.of(old, current)) {
+            spans.forEach(span -> {
+                dates.add(span.period().from());
+                if (span.period().to() != null) {
+                    dates.add(span.period().to());
+                }
+            });
+        }
+        if (Stream.concat(old.stream(), current.stream())
+                .anyMatch(span -> span.workLocationId() == null || span.costCenterId() == null)) {
+            dates.addAll(before.above().get().keySet());
+            dates.addAll(after.above().get().keySet());
+        }
+        return dates;
     }
 
     private static Map<String, List<PlaceSpan>> byUnit(List<PlaceSpan> spans) {

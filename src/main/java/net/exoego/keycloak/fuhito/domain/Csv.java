@@ -30,6 +30,7 @@ public final class Csv {
      * @return the rows
      * @throws FuhitoException when a quoted cell has no end
      */
+    // sloplint-allow(complexity/cognitive-depth): one loop reads the text as a state machine
     public static List<Row> parse(String text) {
         List<Row> rows = new ArrayList<>();
         List<String> cells = new ArrayList<>();
