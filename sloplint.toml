@@ -50,3 +50,95 @@ query = '''
   (switch_block_statement_group (switch_label (identifier)))
   (switch_block_statement_group (switch_label "default") @match))
 '''
+
+[[custom_rules]]
+id = "custom/meta-comment"
+language = "java"
+severity = "minor"
+message = "comment tells the history of an edit"
+why = "the history belongs to the commit message"
+fix = "remove the comment"
+query = '''
+((line_comment) @match
+  (#match? @match "(?i)(as requested|updated (this|to)|changed from the previous|refactored|\\.\\.\\.\\s*(existing|rest of the) code|remains unchanged|^// ?(new|added|fixed|changed|updated):|i've |i have (added|updated|changed|fixed))"))
+'''
+
+[[custom_rules]]
+id = "custom/commented-out-code"
+language = "java"
+severity = "minor"
+message = "comment looks like code"
+why = "git keeps the old code"
+fix = "remove the comment"
+query = '''
+((line_comment) @match (#match? @match "^//\\s*(.*;|.*\\{|\\})\\s*$"))
+'''
+
+[[custom_rules]]
+id = "custom/catch-rethrow-only"
+language = "java"
+severity = "minor"
+message = "catch only throws `{e}` again"
+why = "the try does nothing"
+fix = "remove the try"
+query = '''
+(catch_clause
+  (catch_formal_parameter name: (identifier) @e)
+  body: (block . (throw_statement (identifier) @t) .)
+  (#eq? @e @t)) @match
+'''
+
+[[custom_rules]]
+id = "custom/double-cast"
+language = "java"
+severity = "minor"
+message = "cast through another type"
+why = "the first cast only silences the compiler"
+fix = "check the type before the cast"
+query = '''
+(cast_expression value: (cast_expression)) @match
+'''
+
+[[custom_rules]]
+id = "custom/boolean-literal-compare"
+language = "java"
+severity = "minor"
+message = "comparison with `true` or `false`"
+why = "the value is already the answer"
+fix = "use the value, or its negation"
+query = '''
+(binary_expression operator: ["==" "!="] right: [(true) (false)]) @match
+(binary_expression left: [(true) (false)] operator: ["==" "!="]) @match
+'''
+
+[[custom_rules]]
+id = "custom/tautological-assert"
+language = "java"
+severity = "minor"
+message = "`{n}` of literals cannot fail"
+why = "the test checks nothing"
+fix = "assert on a value that the code under test gives"
+query = '''
+(method_invocation
+  name: (identifier) @n
+  arguments: (argument_list . [(true) (false)] .)
+  (#any-of? @n "assertTrue" "assertFalse")) @match
+(method_invocation
+  name: (identifier) @n
+  arguments: (argument_list .
+    [(decimal_integer_literal) (string_literal) (true) (false) (character_literal)] @a .
+    [(decimal_integer_literal) (string_literal) (true) (false) (character_literal)] @b .)
+  (#any-of? @n "assertEquals" "assertSame")
+  (#eq? @a @b)) @match
+'''
+
+[[custom_rules]]
+id = "custom/javadoc-echo"
+language = "java"
+severity = "minor"
+message = "Javadoc only says the name again"
+why = "it tells nothing that the name does not"
+fix = "say what the name cannot, or remove the Javadoc"
+query = '''
+((block_comment) @match (#match? @match "^/\\*\\*\\s*(Gets|Sets|Returns|Get|Set|Return) the \\w+\\.?\\s*\\*/$"))
+'''
