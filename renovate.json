@@ -36,6 +36,7 @@
       "description": "These tools gate the build and can add checks in any release, so check each update by hand",
       "matchPackageNames": [
         "aislop",
+        "gosuda/sloplint",
         "com.google.errorprone:**"
       ],
       "automerge": false
