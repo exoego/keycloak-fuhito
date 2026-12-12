@@ -319,7 +319,9 @@ public class CsvImportService {
         Set<String> localized = switch (kind) {
             case ORG_UNITS -> Set.copyOf(UNIT_NAMES);
             case PEOPLE -> Set.copyOf(PERSON_NAMES);
-            default -> LOCALIZED;
+            case REF_KINDS, ATTRIBUTE_DEFINITIONS, HIERARCHIES, ORG_UNIT_PARENTS, REPORTING_LINES, UNIT_ROLES,
+                    QUALIFICATIONS, EXTERNAL_IDS, CHANGE_ORDERS, REF_ITEMS, PERIODS_OF_SERVICE, ASSIGNMENTS ->
+                    LOCALIZED;
         };
         Map<String, String> columns = columns(rows.getFirst().cells(), FIELDS.get(kind), localized, defined);
         List<Csv.Row> data = rows.subList(1, rows.size());
@@ -702,7 +704,7 @@ public class CsvImportService {
             return switch (type) {
                 case NUMBER -> asJson(column, text);
                 case BOOLEAN -> truth(column, text);
-                default -> text;
+                case STRING, DATE, REF_ITEM -> text;
             };
         }
 
