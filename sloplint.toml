@@ -13,10 +13,9 @@ log_callees = [
     "LOG.tracef", "LOG.debugf", "LOG.infof", "LOG.warnf", "LOG.errorf", "LOG.fatalf",
 ]
 
+[rules]
 # These rules have findings today, and nobody has looked at them yet.
 # A pull request for one rule fixes its findings and removes its line here.
-[rules]
-"agent/catch-all-match".level = "off"
 "agent/colocated-tests".level = "off"
 "agent/file-token-budget".level = "off"
 "agent/informative-assertions".level = "off"
@@ -29,3 +28,25 @@ log_callees = [
 "grep/homonym-definitions".level = "off"
 "grep/no-dynamic-symbol".level = "off"
 "slop/passthrough-wrapper".level = "off"
+
+# The rules below stay off.
+
+# Java needs a `default` in a switch over a type that is not sealed, and the rule reports it.
+# custom/enum-switch-default reports a `default` in a switch over an enum.
+"agent/catch-all-match".level = "off"
+
+[[custom_rules]]
+id = "custom/enum-switch-default"
+language = "java"
+severity = "minor"
+message = "`default` in a switch over an enum"
+why = "a new constant falls into `default`, and the compiler says nothing"
+fix = "name every constant in a case"
+query = '''
+(switch_block .
+  (switch_rule (switch_label (identifier)))
+  (switch_rule (switch_label "default") @match))
+(switch_block .
+  (switch_block_statement_group (switch_label (identifier)))
+  (switch_block_statement_group (switch_label "default") @match))
+'''
