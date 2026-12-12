@@ -72,6 +72,7 @@ why = "git keeps the old code"
 fix = "remove the comment"
 query = '''
 ((line_comment) @match (#match? @match "^//\\s*(.*;|.*\\{|\\})\\s*$"))
+((block_comment) @match (#match? @match "(?s)^/\\*[^*].*[;{}][ \\t]*(\\n|\\*/$)"))
 '''
 
 [[custom_rules]]
@@ -115,19 +116,28 @@ query = '''
 id = "custom/tautological-assert"
 language = "java"
 severity = "minor"
-message = "`{n}` of literals cannot fail"
+message = "`{n}` does not depend on the code under test"
 why = "the test checks nothing"
 fix = "assert on a value that the code under test gives"
 query = '''
 (method_invocation
   name: (identifier) @n
-  arguments: (argument_list . [(true) (false)] .)
+  arguments: (argument_list . [(true) (false)])
   (#any-of? @n "assertTrue" "assertFalse")) @match
 (method_invocation
   name: (identifier) @n
   arguments: (argument_list .
-    [(decimal_integer_literal) (string_literal) (true) (false) (character_literal)] @a .
-    [(decimal_integer_literal) (string_literal) (true) (false) (character_literal)] @b .)
+    (binary_expression
+      left: [(identifier) (decimal_integer_literal) (string_literal) (character_literal)] @a
+      operator: "=="
+      right: [(identifier) (decimal_integer_literal) (string_literal) (character_literal)] @b))
+  (#eq? @n "assertTrue")
+  (#eq? @a @b)) @match
+(method_invocation
+  name: (identifier) @n
+  arguments: (argument_list .
+    [(identifier) (decimal_integer_literal) (string_literal) (true) (false) (character_literal) (null_literal)] @a .
+    [(identifier) (decimal_integer_literal) (string_literal) (true) (false) (character_literal) (null_literal)] @b)
   (#any-of? @n "assertEquals" "assertSame")
   (#eq? @a @b)) @match
 '''
@@ -140,5 +150,5 @@ message = "Javadoc only says the name again"
 why = "it tells nothing that the name does not"
 fix = "say what the name cannot, or remove the Javadoc"
 query = '''
-((block_comment) @match (#match? @match "^/\\*\\*\\s*(Gets|Sets|Returns|Get|Set|Return) the \\w+\\.?\\s*\\*/$"))
+((block_comment) @match (#match? @match "^/\\*\\*[\\s*]*(Gets|Sets|Returns|Get|Set|Return) the \\w+\\.?[\\s*]*\\*/$"))
 '''
