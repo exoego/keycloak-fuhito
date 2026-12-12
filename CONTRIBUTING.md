@@ -110,6 +110,19 @@ The script scans tracked files with their changes that are not committed yet. Ru
 The rules are in `.aislop/config.yml`. The gate fails on any finding of the level error, and on a score below 90.
 When a finding is wrong, add `aislop-ignore-next-line <rule> -- <reason>` in a comment on the line above it.
 
+## sloplint
+
+CI also runs [sloplint](https://github.com/gosuda/sloplint), a linter for code that is hard to read, to search, or to change. Run the same gate before you open a pull request.
+
+```sh
+scripts/sloplint.sh
+```
+
+The script needs Docker. sloplint is a third-party tool, so the script runs it the same way as [aislop](#quality-scan), in a container with no network and a read-only copy of the tracked files.
+
+The rules are in `sloplint.toml`. The gate fails on any finding.
+When a finding is wrong, add `sloplint-allow(<rule>): <reason>` in a comment on the line above it.
+
 ## CodeQL
 
 CI also runs CodeQL, the code scanning of GitHub, on the Java code and on the workflows.

@@ -1,0 +1,31 @@
+# The rules of sloplint. scripts/sloplint.sh runs it, and CI fails on any finding.
+
+[project]
+# Every built-in rule is on, and each rule that is off is named below.
+strictness = "strict"
+fail_on = "info"
+test_globs = ["**/src/test/**", "**/src/integrationTest/**"]
+
+[languages.java]
+# The methods of JBoss Logging that write a log line.
+log_callees = [
+    "LOG.trace", "LOG.debug", "LOG.info", "LOG.warn", "LOG.error", "LOG.fatal",
+    "LOG.tracef", "LOG.debugf", "LOG.infof", "LOG.warnf", "LOG.errorf", "LOG.fatalf",
+]
+
+# These rules have findings today, and nobody has looked at them yet.
+# A pull request for one rule fixes its findings and removes its line here.
+[rules]
+"agent/catch-all-match".level = "off"
+"agent/colocated-tests".level = "off"
+"agent/file-token-budget".level = "off"
+"agent/informative-assertions".level = "off"
+"agent/no-sleep-in-tests".level = "off"
+"agent/stringly-api".level = "off"
+"agent/unique-patch-anchors".level = "off"
+"complexity/boolean-params".level = "off"
+"complexity/cognitive-depth".level = "off"
+"complexity/mutable-span".level = "off"
+"grep/homonym-definitions".level = "off"
+"grep/no-dynamic-symbol".level = "off"
+"slop/passthrough-wrapper".level = "off"
