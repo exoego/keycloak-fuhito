@@ -71,7 +71,7 @@ final class PlaceChanges {
         for (String unit : units) {
             List<PlaceSpan> old = was.getOrDefault(unit, List.of());
             List<PlaceSpan> current = now.getOrDefault(unit, List.of());
-            NavigableSet<LocalDate> dates = dates(old, current, before, after);
+            NavigableSet<LocalDate> dates = possibleChangeDates(old, current, before, after);
             List<ValidPeriod> workLocation = new ArrayList<>();
             List<ValidPeriod> costCenter = new ArrayList<>();
             for (LocalDate date : dates) {
@@ -109,9 +109,8 @@ final class PlaceChanges {
         return changed.stream().anyMatch(period -> period.contains(date));
     }
 
-    // The dates on which a value of the unit can change.
-    private static NavigableSet<LocalDate> dates(List<PlaceSpan> old, List<PlaceSpan> current, Applying before,
-            Applying after) {
+    private static NavigableSet<LocalDate> possibleChangeDates(List<PlaceSpan> old, List<PlaceSpan> current,
+            Applying before, Applying after) {
         TreeSet<LocalDate> dates = new TreeSet<>();
         for (List<PlaceSpan> spans : List.of(old, current)) {
             spans.forEach(span -> {

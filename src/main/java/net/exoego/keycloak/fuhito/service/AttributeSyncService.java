@@ -283,12 +283,12 @@ public class AttributeSyncService {
                 if (pieceFailed instanceof FuhitoException known && REALM_GONE.equals(known.code())) {
                     throw known;
                 }
-                oneByOne(some, userOf, body);
+                retryUserByUser(some, userOf, body);
             }
         }
     }
 
-    private <E> void oneByOne(List<E> some, Function<E, String> userOf, Consumer<List<E>> body) {
+    private <E> void retryUserByUser(List<E> some, Function<E, String> userOf, Consumer<List<E>> body) {
         for (E one : some) {
             try {
                 total.add(tallied(List.of(one), body));
