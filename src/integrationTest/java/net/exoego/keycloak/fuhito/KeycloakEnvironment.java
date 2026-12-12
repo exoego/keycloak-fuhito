@@ -7,9 +7,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.testcontainers.containers.Network;
@@ -101,13 +103,21 @@ final class KeycloakEnvironment {
                 + " and query not like '%for key share'";
         long before = Long.parseLong(sql(waiting));
         CompletableFuture<T> started = inBackground(write);
-        long now = before;
-        for (int i = 0; i < 300 && now == before; i++) {
-            Thread.sleep(100);
-            now = Long.parseLong(sql(waiting));
-        }
+        long now = eventually(() -> Long.parseLong(sql(waiting)), count -> count != before);
         assertNotEquals(before, now, "the write never waited");
         return started;
+    }
+
+    // The value may still not pass after the minute, so the caller asserts on it.
+    static <T> T eventually(Callable<T> read, Predicate<T> passes) throws Exception {
+        long end = System.nanoTime() + Duration.ofMinutes(1).toNanos();
+        T last = read.call();
+        while (!passes.test(last) && System.nanoTime() < end) {
+            // sloplint-allow(agent/no-sleep-in-tests): every wait of a test goes through this one sleep
+            Thread.sleep(100);
+            last = read.call();
+        }
+        return last;
     }
 
     // Each call gets a thread of its own. The common pool has one thread less than the machine has CPUs, and the

@@ -16,6 +16,7 @@ import org.keycloak.representations.idm.RealmRepresentation;
 import org.opentest4j.AssertionFailedError;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.eventually;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -81,15 +82,8 @@ class PropagatedChangesIT {
 
     // The cleanup runs every few seconds. Two runs are well within the wait.
     private static <T> void waitFor(String what, Callable<T> read, Predicate<T> done) throws Exception {
-        T last = null;
-        for (int i = 0; i < 240; i++) {
-            last = read.call();
-            if (done.test(last)) {
-                return;
-            }
-            Thread.sleep(250);
-        }
-        throw new AssertionFailedError("the cleanup never " + what + ". The last value was " + last + ".");
+        T last = eventually(read, done);
+        assertTrue(done.test(last), "the cleanup never " + what + ". The last value was " + last + ".");
     }
 
     @Test

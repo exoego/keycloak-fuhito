@@ -22,12 +22,14 @@ import org.opentest4j.AssertionFailedError;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.connection;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.deadlocksSince;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.eventually;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRealm;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -86,14 +88,9 @@ class ChangeLogCleanupLocksIT {
 
     // The timer starts the cleanup, so the test waits until it waits for the connection.
     private static String cleanupWaitingFor(Connection holder) throws Exception {
-        for (int i = 0; i < 300; i++) {
-            String pid = waiterOf(holder);
-            if (!pid.isEmpty()) {
-                return pid;
-            }
-            Thread.sleep(100);
-        }
-        throw new AssertionFailedError("the cleanup never waited");
+        String pid = eventually(() -> waiterOf(holder), waiter -> !waiter.isEmpty());
+        assertFalse(pid.isEmpty(), "the cleanup never waited");
+        return pid;
     }
 
     private static String rows(String table, String realmId) throws Exception {
@@ -117,23 +114,21 @@ class ChangeLogCleanupLocksIT {
 
     // The holder of the realm that a run of the cleanup comes to first.
     private static int firstWaitedFor(List<Connection> holders) throws Exception {
-        for (int i = 0; i < 300; i++) {
+        int first = eventually(() -> {
             for (int holder = 0; holder < holders.size(); holder++) {
                 if (!waiterOf(holders.get(holder)).isEmpty()) {
                     return holder;
                 }
             }
-            Thread.sleep(100);
-        }
-        throw new AssertionFailedError("the cleanup never waited");
+            return -1;
+        }, holder -> holder >= 0);
+        assertTrue(first >= 0, "the cleanup never waited");
+        return first;
     }
 
     // For a realm with no writes that keeps no propagated change.
     private static void removedByTheCleanup(String realmId) throws Exception {
-        for (int i = 0; i < 300 && !rows("fuhito_change_log", realmId).equals("0"); i++) {
-            Thread.sleep(100);
-        }
-        assertEquals("0", rows("fuhito_change_log", realmId));
+        assertEquals("0", eventually(() -> rows("fuhito_change_log", realmId), "0"::equals));
     }
 
     private static void addPropagated(String realmId, int sequence) throws Exception {
@@ -216,10 +211,7 @@ class ChangeLogCleanupLocksIT {
             try (Connection connection = connection()) {
                 propagated(connection, realmId, 1);
             }
-            for (int i = 0; i < 300 && !rows("fuhito_change_log", realmId).equals("0"); i++) {
-                Thread.sleep(100);
-            }
-            assertEquals("0", rows("fuhito_change_log", realmId));
+            assertEquals("0", eventually(() -> rows("fuhito_change_log", realmId), "0"::equals));
             bulk.commit();
         }
     }

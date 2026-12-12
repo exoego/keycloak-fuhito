@@ -19,7 +19,6 @@ log_callees = [
 "agent/colocated-tests".level = "off"
 "agent/file-token-budget".level = "off"
 "agent/informative-assertions".level = "off"
-"agent/no-sleep-in-tests".level = "off"
 "agent/stringly-api".level = "off"
 "agent/unique-patch-anchors".level = "off"
 "complexity/boolean-params".level = "off"

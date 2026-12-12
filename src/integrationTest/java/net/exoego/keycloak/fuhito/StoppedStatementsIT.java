@@ -21,6 +21,7 @@ import org.keycloak.representations.userprofile.config.UPConfig;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.connection;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.eventually;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holding;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRealm;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
@@ -81,11 +82,8 @@ class StoppedStatementsIT {
         }
         String before = "";
         for (int stopped = 0; stopped < times; stopped++) {
-            String now = sql(waiting);
-            for (int i = 0; i < 300 && (now.isEmpty() || now.equals(before)); i++) {
-                Thread.sleep(100);
-                now = sql(waiting);
-            }
+            String last = before;
+            String now = eventually(() -> sql(waiting), found -> !found.isEmpty() && !found.equals(last));
             assertFalse(now.isEmpty() || now.equals(before), "nothing waited again after " + stopped + " stops");
             assertEquals("true", sql("select pg_cancel_backend(" + now.substring(0, now.indexOf(' ')) + ")"));
             before = now;
@@ -120,11 +118,9 @@ class StoppedStatementsIT {
 
     // The line of the extension about the request. The container hands the log over a little later.
     private static void assertLogged(int since, String line) throws Exception {
-        List<String> lines = List.of();
-        for (int i = 0; i < 100 && lines.isEmpty(); i++) {
-            Thread.sleep(100);
-            lines = KEYCLOAK.getLogs().substring(since).lines().filter(each -> each.endsWith(line)).toList();
-        }
+        List<String> lines = eventually(
+                () -> KEYCLOAK.getLogs().substring(since).lines().filter(each -> each.endsWith(line)).toList(),
+                found -> !found.isEmpty());
         assertEquals(1, lines.size(), line);
         assertTrue(lines.getFirst().contains(" WARN "), lines.getFirst());
         String log = KEYCLOAK.getLogs().substring(since);

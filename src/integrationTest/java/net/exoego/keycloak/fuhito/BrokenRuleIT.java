@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.eventually;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.update;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
@@ -50,12 +51,11 @@ class BrokenRuleIT {
 
     // The container hands the log over a little later.
     private static void assertLogged(int since, String path, String cause, String secret) throws Exception {
-        List<String> lines = List.of();
-        for (int i = 0; i < 100 && lines.isEmpty(); i++) {
-            Thread.sleep(100);
-            lines = KEYCLOAK.getLogs().substring(since).lines().filter(line -> line.endsWith(" POST " + path
-                    + " failed with 409 write.aborted. PostgreSQL stopped a statement with " + cause + ".")).toList();
-        }
+        String end = " POST " + path + " failed with 409 write.aborted. PostgreSQL stopped a statement with " + cause
+                + ".";
+        List<String> lines = eventually(
+                () -> KEYCLOAK.getLogs().substring(since).lines().filter(line -> line.endsWith(end)).toList(),
+                found -> !found.isEmpty());
         String log = KEYCLOAK.getLogs().substring(since);
         assertEquals(1, lines.size(), log);
         assertTrue(lines.getFirst().contains(" WARN "), lines.getFirst());
