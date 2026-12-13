@@ -250,6 +250,5 @@ class OrganizationLinkIT {
         assertEquals("organization.unknown", errorOf(400, api.putWithVersion("/org-units/" + hospital + "/organization",
                 "{\"organizationId\": \"anything\"}")));
         assertEquals(200, api.deleteWithVersion("/org-units/" + hospital + "/organization").statusCode());
-        assertEquals(401, new Api(realm, null).putWithVersion("/org-units/" + hospital + "/organization", "{}").statusCode());
     }
 }

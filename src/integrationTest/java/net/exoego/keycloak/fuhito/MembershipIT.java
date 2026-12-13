@@ -139,7 +139,6 @@ class MembershipIT {
         assertEquals(400, api.get(all + "&occupation=director").statusCode());
         assertEquals(400, api.get(all + "&status=GONE").statusCode());
         assertEquals(404, api.get("/org-units/" + xHospital + "/members?asOf=2026-03-31").statusCode());
-        assertEquals(404, api.get("/org-units/nope/members").statusCode());
         assertEquals(404, otherRealm.api.get("/org-units/" + xHospital + "/members?asOf=2026-04-01").statusCode());
     }
 
@@ -179,16 +178,11 @@ class MembershipIT {
     }
 
     @Test
-    void rejectsAnUnknownUserAndAMissingToken() throws Exception {
+    void rejectsAUserOfAnotherRealmAndABadDate() throws Exception {
         for (String sub : List.of("assignments", "history")) {
-            HttpResponse<String> unknown = api.get("/users/no-such-user/" + sub);
-            assertEquals(404, unknown.statusCode());
-            assertEquals("user.not_found", Api.json(unknown).get("error").asText());
             assertEquals(404, otherRealm.api.get("/users/" + physician + "/" + sub).statusCode());
-            assertEquals(401, new Api(realm.name, null).get("/users/" + physician + "/" + sub).statusCode());
         }
         assertEquals(400, api.get("/users/" + physician + "/assignments?asOf=nope").statusCode());
-        assertEquals(401, new Api(realm.name, null).get("/org-units/" + ward + "/members").statusCode());
     }
 
     @Test

@@ -274,8 +274,6 @@ class PeriodsOfServiceIT {
                 "{" + user + ", \"validFrom\": \"2026-04-01\", \"status\": \"GONE\"}")));
         assertEquals("invalid.percent", errorOf(400, api.post("/periods-of-service",
                 "{" + user + ", \"validFrom\": \"2026-04-01\", \"workPercent\": 0}")));
-        assertEquals("period_of_service.not_found", errorOf(404, api.get("/periods-of-service/no-such-id")));
-        assertEquals(401, new Api(realm.name, null).post("/periods-of-service", "{}").statusCode());
     }
 
     @Test

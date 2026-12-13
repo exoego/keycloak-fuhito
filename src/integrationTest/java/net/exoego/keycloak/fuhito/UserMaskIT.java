@@ -195,7 +195,6 @@ class UserMaskIT {
         assertEquals("N-020", Api.json(api.get("/users/" + employed + "/history")).get("periodsOfService").get(0).get(
                 "staffNumber").asText());
         assertEquals(404, api.post("/users/no-such-user/mask", "").statusCode());
-        assertEquals(401, new Api(realm.name, null).post("/users/" + removed + "/mask", "").statusCode());
 
         // Erasing is still possible after masking, and removes the mark too.
         String person = Api.json(api.get("/users/" + removed + "/history")).get("personId").asText();

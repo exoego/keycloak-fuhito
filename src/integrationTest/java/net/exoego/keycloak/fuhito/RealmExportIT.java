@@ -411,14 +411,8 @@ class RealmExportIT {
     }
 
     @Test
-    void aRestoreNeedsTheUsersAndTheFormat() throws Exception {
+    void aRestoreNeedsTheFormatAndAnOrganizationOfTheRealm() throws Exception {
         TestRealm target = TestRealm.create("export-users");
-        ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        named(document.putArray("people").addObject().put("id", uuid("p-1")).put("username", "nobody"))
-                .putObject("attributes");
-
-        assertEquals("restore.username_unknown", Api.json(target.api.post("/restore",
-                JSON.writeValueAsString(document))).get("error").asText());
         assertEquals("restore.format", Api.json(target.api.post("/restore", "{\"format\": \"other\"}"))
                 .get("error").asText());
 

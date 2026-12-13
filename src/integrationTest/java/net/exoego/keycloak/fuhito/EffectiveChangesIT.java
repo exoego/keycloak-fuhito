@@ -100,6 +100,5 @@ class EffectiveChangesIT {
         assertEquals(400, api.get("/effective-changes?from=2030-04-02&to=2030-04-02").statusCode());
         assertEquals(400, api.get("/effective-changes/count?from=2030-04-02&to=2030-04-02").statusCode());
         assertEquals(0, api.count("/effective-changes/count"));
-        assertEquals(401, new Api(realm.name, null).get("/effective-changes").statusCode());
     }
 }

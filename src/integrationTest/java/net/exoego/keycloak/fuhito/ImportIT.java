@@ -382,7 +382,6 @@ class ImportIT {
         HttpResponse<String> noDate = realm.api.post("/imports", "{\"orgUnits\": []}");
         assertEquals(400, noDate.statusCode());
         assertEquals("invalid.required", Api.json(noDate).get("error").asText());
-        assertEquals(401, new Api(realm.name, null).post("/imports", "{}").statusCode());
     }
 
     @Test

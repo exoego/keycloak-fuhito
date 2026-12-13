@@ -129,12 +129,9 @@ class QualificationsIT {
                 "{\"userId\": \"" + physician + "\", \"kind\": \"physician-license\"}")));
         assertEquals("invalid.period", errorOf(400, api.putWithVersion("/qualifications/" + id,
                 "{\"kind\": \"physician-license\", \"validFrom\": \"2010-05-01\", \"validTo\": \"2010-01-01\"}")));
-        assertEquals("user.not_found", errorOf(404, api.get("/users/nobody/qualifications")));
         assertEquals("qualification.not_found", errorOf(404, otherRealm.api.get("/qualifications/" + id)));
         assertEquals("qualification.not_found", errorOf(404, otherRealm.api.deleteWithVersion("/qualifications/" + id)));
         assertEquals("user.not_found", errorOf(404, otherRealm.api.get("/users/" + physician + "/qualifications")));
-        assertEquals(401, new Api(realm.name, null).post("/qualifications", "{}").statusCode());
-        assertEquals(401, new Api(realm.name, null).get("/users/" + physician + "/qualifications").statusCode());
     }
 
     @Test

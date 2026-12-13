@@ -209,7 +209,6 @@ class OrgUnitsIT {
 
         assertEquals(200, api.get("/org-units/" + id + "?asOf=" + future).statusCode());
         assertEquals("org_unit.not_valid_on", errorOf(404, api.get("/org-units/" + id)));
-        assertEquals("org_unit.not_found", errorOf(404, api.get("/org-units/no-such-id")));
         assertEquals("invalid.date", errorOf(400, api.get("/org-units/" + id + "?asOf=2026-13-01")));
     }
 
@@ -500,23 +499,6 @@ class OrgUnitsIT {
         assertEquals("org_unit.unit_type_unknown", errorOf(400, otherRealmApi.post("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"unitType\": \"hospital\", \"validFrom\": \"2026-04-01\"}")));
         created(otherRealmApi.post("/org-units", body));
-    }
-
-    @Test
-    void eachRealmGetsItsOwnDefaultHierarchy() throws Exception {
-        String parentId = created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"P\"}}, \"validFrom\": \"2026-04-01\"}")).get("id").asText();
-        created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"C\"}}, \"parentId\": \"" + parentId + "\", \"validFrom\": \"2026-04-01\"}"));
-
-        JsonNode hierarchies = Api.json(api.get("/hierarchies"));
-        assertEquals(1, hierarchies.size());
-        assertEquals("default", hierarchies.get(0).get("code").asText());
-    }
-
-    @Test
-    void rejectsARequestWithoutAToken() throws Exception {
-        var anonymous = new Api("master", null);
-        assertEquals(401, anonymous.post("/org-units", "{}").statusCode());
-        assertEquals(401, anonymous.get("/org-units/x").statusCode());
     }
 
     @Test

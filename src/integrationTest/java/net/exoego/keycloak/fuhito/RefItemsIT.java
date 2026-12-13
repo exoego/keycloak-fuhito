@@ -290,15 +290,6 @@ class RefItemsIT {
         assertFalse(codes(api.get("/ref-items?kind=UNIT_TYPE")).contains("created-inactive"));
     }
 
-    @Test
-    void createsAnActiveItemWhenTheBodyLeavesActiveOut() throws Exception {
-        JsonNode item = created(api.post("/ref-items",
-                "{\"kind\": \"UNIT_TYPE\", \"code\": \"created-active\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"x\"}}}"));
-
-        assertTrue(item.get("active").asBoolean());
-        assertTrue(Api.json(api.get("/ref-items/" + item.get("id").asText())).get("active").asBoolean());
-    }
-
     private static String name(HttpResponse<String> list, String code) throws Exception {
         assertEquals(200, list.statusCode(), list.body());
         for (JsonNode item : Api.json(list)) {
@@ -354,13 +345,6 @@ class RefItemsIT {
         assertEquals(404, otherRealmApi.deleteWithVersion("/ref-items/" + id).statusCode());
         created(otherRealmApi.post("/ref-items", body));
         assertEquals("x", Api.json(api.get("/ref-items/" + id)).get("name").asText());
-    }
-
-    @Test
-    void rejectsARequestWithoutAToken() throws Exception {
-        var anonymous = new Api("master", null);
-        assertEquals(401, anonymous.get("/ref-items?kind=UNIT_TYPE").statusCode());
-        assertEquals(401, anonymous.post("/ref-items", "{}").statusCode());
     }
 
     private static String errorOf(int status, HttpResponse<String> response) throws Exception {

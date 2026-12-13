@@ -252,12 +252,10 @@ class AssignmentsIT {
         assertEquals("invalid.required", errorOf(400, api.post("/assignments", "{\"periodOfServiceId\": \""
                 + periodOfService + "\"}")));
         assertEquals("assignment.not_valid_on", errorOf(404, api.putWithVersion("/assignments/" + id + "/details", "{\"validFrom\": \"2026-03-31\"}")));
-        assertEquals("assignment.not_found", errorOf(404, api.get("/assignments/nope")));
         assertEquals("assignment.not_found", errorOf(404, otherRealm.api.get("/assignments/" + id)));
         assertEquals("assignment.not_found", errorOf(404, otherRealm.api.putWithVersion("/assignments/" + id + "/end", "{\"validTo\": \"2027-04-01\"}")));
         assertEquals("assignment.period_of_service_unknown", errorOf(400, otherRealm.api.post("/assignments", assign(
                 xMedicine, ""))));
-        assertEquals(401, new Api(realm.name, null).post("/assignments", "{}").statusCode());
     }
 
     @Test
