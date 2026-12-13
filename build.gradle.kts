@@ -161,6 +161,9 @@ testing {
                 testTask.configure {
                     runsTheProviderJar()
                     inputs.file(schemaDiagram)
+                    // Each process starts a Keycloak and a PostgreSQL of its own, so the classes of one do not
+                    // meet the classes of the other.
+                    maxParallelForks = 2
                     // The provider runs in the JVM of Keycloak, so the JaCoCo agent goes into that container.
                     val agent = jacocoContainerAgent
                     val coverageDir = layout.buildDirectory.dir("jacoco/keycloak")
