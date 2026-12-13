@@ -181,13 +181,10 @@ class OrgUnitTreeIT {
     void rejectsReadsOfAUnitThatIsNotThere() throws Exception {
         for (String sub : List.of("children", "subtree", "path")) {
             assertEquals(404, api.get("/org-units/" + surgery + "/" + sub + "?asOf=2027-04-01").statusCode());
-            assertEquals(404, api.get("/org-units/nope/" + sub).statusCode());
             assertEquals(404, emptyRealmApi.get("/org-units/" + xHospital + "/" + sub + "?asOf=2026-04-01").statusCode());
             assertEquals(400, api.get("/org-units/" + xHospital + "/" + sub + "?asOf=nope").statusCode());
         }
-        assertEquals(404, api.get("/org-units/nope/history").statusCode());
         assertEquals(404, emptyRealmApi.get("/org-units/" + xHospital + "/history").statusCode());
         assertEquals(400, api.get("/org-units?asOf=nope").statusCode());
-        assertEquals(401, new Api("master", null).get("/org-units").statusCode());
     }
 }

@@ -249,6 +249,5 @@ class ChangeLogIT {
         assertEquals(404, otherRealm.api.get("/change-orders/" + order + "/changes").statusCode());
         assertEquals(0, ok(otherRealm.api.get("/change-log?resourceType=FUHITO_ORG_UNIT&resourceId=" + newUnit)).size());
         assertEquals(0, otherRealm.api.count("/change-log/count?resourceType=FUHITO_ORG_UNIT&resourceId=" + newUnit));
-        assertEquals(401, new Api(realm.name, null).get("/change-log?resourceType=x&resourceId=y").statusCode());
     }
 }

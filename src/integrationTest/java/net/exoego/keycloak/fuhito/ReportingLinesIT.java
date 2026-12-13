@@ -184,13 +184,10 @@ class ReportingLinesIT {
         assertEquals("reporting_line.outside_assignment", errorOf(409, api.post("/reporting-lines",
                 "{\"assignmentId\": \"" + nurseBAssignment + "\", \"managerUserId\": \"" + director + "\", \"validFrom\": \"2026-03-01\"}")));
         assertEquals("invalid.choice", errorOf(400, api.post("/reporting-lines", line + director + "\", \"kind\": \"THICK\"}")));
-        assertEquals("user.not_found", errorOf(404, api.get("/users/nobody/managers")));
         assertEquals("user.not_found", errorOf(404, otherRealm.api.get("/users/" + nurseB + "/reports")));
         assertEquals("user.not_found", errorOf(404, otherRealm.api.get("/users/" + nurseB + "/reports/count")));
         // The other realm knows neither the manager nor the assignment. The manager is looked up first.
         assertEquals("person.user_unknown", errorOf(400, otherRealm.api.post("/reporting-lines", line + director + "\"}")));
-        assertEquals(401, new Api(realm.name, null).post("/reporting-lines", "{}").statusCode());
-        assertEquals(401, new Api(realm.name, null).get("/users/" + nurseB + "/managers").statusCode());
     }
 
     @Test

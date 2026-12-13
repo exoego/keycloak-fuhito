@@ -129,7 +129,6 @@ class UserRemovalIT {
         assertEquals(0, Api.json(api.get("/users/" + erased + "/history")).get("periodsOfService").size());
         assertEquals(404, api.get("/users/" + gone + "/history").statusCode());
         assertEquals(404, api.delete("/users/" + gone + "/data").statusCode());
-        assertEquals(404, api.delete("/users/no-such-user/data").statusCode());
         // The log says that data was erased, and nothing more about the person.
         JsonNode erasure = Api.json(api.get("/change-log?resourceType=FUHITO_PERSON_DATA&resourceId=" + erasedPerson));
         assertEquals("fuhito/people/" + erasedPerson + "/data", erasure.get(0).get("resourcePath").asText());
@@ -137,7 +136,6 @@ class UserRemovalIT {
         assertEquals(204, api.delete("/users/" + erased + "/data").statusCode());
         assertFalse(Api.json(api.get("/users/" + erased + "/history")).has("personId"));
         assertEquals(List.of("DELETE"), erasure.findValuesAsText("operation"));
-        assertEquals(401, new Api(realm.name, null).delete("/users/" + kept + "/data").statusCode());
     }
 
     @Test

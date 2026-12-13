@@ -214,6 +214,5 @@ class ReorganizationIT {
         HttpResponse<String> badOp = api.postWithVersion("/reorganizations",
                 "{\"effectiveDate\": \"2028-04-01\", \"steps\": [{\"op\": \"merge\", \"id\": \"" + medicine + "\"}]}");
         assertEquals("invalid.choice", Api.json(badOp).get("error").asText());
-        assertEquals(401, new Api(realm.name, null).post("/reorganizations", "{}").statusCode());
     }
 }

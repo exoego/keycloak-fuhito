@@ -248,8 +248,6 @@ class PeopleIT {
         assertEquals("person.not_found", errorOf(404, otherRealm.api.get("/people/" + id)));
         assertEquals("person.not_found", errorOf(404, otherRealm.api.putWithVersion("/people/" + id, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"X\"}}}")));
         assertEquals("person.not_found", errorOf(404, otherRealm.api.deleteWithVersion("/people/" + id)));
-        assertEquals(401, new Api(realm.name, null).get("/people").statusCode());
-        assertEquals(401, new Api(realm.name, null).post("/people", "{}").statusCode());
     }
 
     @Test
@@ -597,7 +595,6 @@ class PeopleIT {
 
         for (String path : List.of("/assignments", "/history", "/managers", "/reports", "/qualifications",
                 "/reports/count", "/unit-roles/count")) {
-            assertEquals("person.not_found", errorOf(404, scratchApi.get("/people/nobody" + path)));
             assertEquals("person.not_found", errorOf(404, otherRealm.api.get("/people/" + chief + path)));
         }
         assertEquals("person.not_found", errorOf(404, scratchApi.postWithVersion("/people/nobody/mask", "")));

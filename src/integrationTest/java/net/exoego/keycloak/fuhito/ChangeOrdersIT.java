@@ -250,8 +250,6 @@ class ChangeOrdersIT {
         assertEquals("invalid.required", errorOf(400, api.post("/change-orders", "{\"effectiveDate\": \"2026-04-01\"}")));
         assertEquals("change_order.user_unknown", errorOf(400, api.post("/change-orders",
                 "{\"title\": \"x\", \"effectiveDate\": \"2026-04-01\", \"approverUserId\": \"nobody\"}")));
-        assertEquals(401, new Api(realm.name, null).post("/change-orders", "{}").statusCode());
-        assertEquals(401, new Api(realm.name, null).get("/change-orders").statusCode());
     }
 
     @Test

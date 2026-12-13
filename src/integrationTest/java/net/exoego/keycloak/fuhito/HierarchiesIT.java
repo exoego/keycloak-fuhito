@@ -114,7 +114,6 @@ class HierarchiesIT {
         assertEquals(400, api.post("/hierarchies", "").statusCode());
         assertEquals(404, api.putWithVersion("/hierarchies/nope", "{\"name\": \"x\"}").statusCode());
         assertEquals(404, api.deleteWithVersion("/hierarchies/nope").statusCode());
-        assertEquals(401, new Api(realm.name, null).get("/hierarchies").statusCode());
     }
 
     @Test

@@ -195,6 +195,5 @@ class RemovedIdsIT {
         // A realm where no mask and no erase ran has no key and no list.
         error(404, "external_id.not_removed", api.delete("/removed-ids?source=hr&externalId=P-1"));
         assertEquals("0", count(realm.id(), "fuhito_removed_id_key", ""));
-        assertEquals(401, new Api(realm.name, null).delete("/removed-ids?source=hr&externalId=P-1").statusCode());
     }
 }

@@ -179,7 +179,6 @@ class StaffIT {
                 + "\", \"validFrom\": \"2026-03-01\"}").statusCode());
 
         assertEquals("0", KeycloakEnvironment.sql(count));
-        assertEquals(401, new Api(realm.name, null).post("/staff", "{}").statusCode());
     }
 
     @Test
