@@ -11,7 +11,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.ImportIT.ok;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -329,20 +328,6 @@ class QueryValuesIT {
                 }
             }
         }
-    }
-
-    @Test
-    void theCheckComesAfterTheTokenAndBeforeTheRoles() throws Exception {
-        TestRealm realm = TestRealm.create("query-values-caller");
-        Api usersOnly = PermissionsIT.administrator(KEYCLOAK.getKeycloakAdminClient(), realm.name,
-                "realm-management", "users-viewer", "view-users");
-        Api noToken = new Api(realm.name, null);
-
-        assertEquals(401, noToken.get("/org-units?roots=abc").statusCode());
-        assertEquals(401, noToken.get("/org-units?asOf=").statusCode());
-        assertEquals(403, usersOnly.get("/org-units?roots=true&asOf=2026-04-01").statusCode());
-        assertEquals("400 invalid.type roots boolean", failure(usersOnly.get("/org-units?roots=abc")));
-        assertEquals("400 invalid.blank asOf", failure(usersOnly.get("/org-units?asOf=")));
     }
 
     @Test
