@@ -24,7 +24,6 @@ log_callees = [
 "complexity/boolean-params".level = "off"
 "complexity/mutable-span".level = "off"
 "grep/homonym-definitions".level = "off"
-"grep/no-dynamic-symbol".level = "off"
 "slop/passthrough-wrapper".level = "off"
 
 # The rules below stay off.
