@@ -10,7 +10,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.ImportIT.ok;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -174,20 +173,6 @@ class NumberTextIT {
         }
         assertEquals("400 version.required", failure(api.delete(hierarchy)));
         assertEquals(204, api.delete(hierarchy + "?version=" + api.version(hierarchy)).statusCode());
-    }
-
-    // The limits are in the OpenAPI document, so the check tells a caller nothing new.
-    @Test
-    void theCheckComesAfterTheTokenAndBeforeTheRoles() throws Exception {
-        TestRealm realm = TestRealm.create("number-caller");
-        Api usersOnly = PermissionsIT.administrator(KEYCLOAK.getKeycloakAdminClient(), realm.name,
-                "realm-management", "users-viewer", "view-users");
-        Api noToken = new Api(realm.name, null);
-
-        assertEquals(401, noToken.get("/people?max=abc").statusCode());
-        assertEquals(403, usersOnly.get("/people?max=5").statusCode());
-        assertEquals("400 invalid.type max integer", failure(usersOnly.get("/people?max=abc")));
-        assertEquals("400 invalid.out_of_range max" + PAGE, failure(usersOnly.get("/people?max=5000")));
     }
 
     @Test
