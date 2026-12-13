@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Each key that a restore checks, by a document with two rows that have it. The restore runs with no realm, so a
- * case that passed a check and went on to write would fail.
+ * Each key that a restore checks, by a document with two rows that have it, and each pair of rows that must not
+ * share a date. The restore runs with no realm, so a case that passed a check and went on to write would fail.
  */
 class RestoreKeyCasesTest {
 
@@ -69,5 +69,30 @@ class RestoreKeyCasesTest {
                         + "\"source\": \"hr\", \"externalId\": \"U-9\"}", "external-ids", "x-2", "source", "x-1"),
                 new Case("/erasures", "{\"personId\": \"p-9\", \"erasedAt\": \"2024-05-01T00:00:00Z\"}",
                         "erasures", "p-9", "personId", "p-9")));
+    }
+
+    @Test
+    void twoRowsThatMustNotShareADateFailTheRestoreAndNothingIsWritten() {
+        assertEachFails("restore.overlap", List.of(
+                new Case("/orgUnits/0/versions", "{\"id\": \"v-3\", \"validFrom\": \"2021-04-01\", " + NAMES
+                        + ", \"attributes\": {}}", "org-unit-versions", "v-3", "validFrom", "v-1"),
+                new Case("/orgUnits/1/versions/0", "{\"code\": \"U1\"}", "org-unit-versions", "v-2", "code", "v-1"),
+                new Case("/orgUnits/1/parents", "{\"id\": \"l-2\", \"hierarchy\": \"default\", \"parentId\": \"u-1\", "
+                        + "\"validFrom\": \"2021-04-01\"}", "org-unit-parents", "l-2", "hierarchy", "l-1"),
+                new Case("/periodsOfService/0/terms", "{\"id\": \"t-2\", \"validFrom\": \"2021-04-01\", "
+                        + "\"status\": \"ON_LEAVE\", \"attributes\": {}}",
+                        "employment-terms", "t-2", "validFrom", "t-1"),
+                new Case("/assignments/0/periods", "{\"rowId\": \"r-2\", \"periodOfServiceId\": \"e-1\", "
+                        + "\"orgUnitId\": \"u-2\", \"validFrom\": \"2021-04-01\", \"attributes\": {}}",
+                        "assignments", "r-2", "validFrom", "r-1"),
+                new Case("/assignments", "{\"assignmentId\": \"a-2\", \"periods\": [{\"rowId\": \"r-3\", "
+                        + "\"periodOfServiceId\": \"e-1\", \"orgUnitId\": \"u-2\", \"validFrom\": \"2020-04-01\", "
+                        + "\"primary\": true, \"attributes\": {}}]}", "assignments", "r-3", "primary", "r-1"),
+                new Case("/unitRoles", "{\"id\": \"ur-2\", \"periodOfServiceId\": \"e-1\", \"orgUnitId\": \"u-1\", "
+                        + "\"roleId\": \"role-1\", \"validFrom\": \"2021-04-01\"}",
+                        "unit-roles", "ur-2", "roleId", "ur-1"),
+                // The first names of the item hold from the start.
+                new Case("/refItems/0/versions", "{\"id\": \"n-2\", \"validFrom\": \"2021-04-01\", " + NAMES + "}",
+                        "ref-item-names", "n-2", "validFrom", "n-1")));
     }
 }
