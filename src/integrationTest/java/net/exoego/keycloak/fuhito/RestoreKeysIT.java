@@ -136,38 +136,15 @@ class RestoreKeysIT {
         }
     }
 
+    // The unit tests have each key that the document alone gives. These two need the users and the organizations of
+    // the realm. Keycloak finds a user by a username in any case.
     @Test
-    void twoRowsWithTheSameKeyFailTheRestoreAndNothingIsWritten() throws Exception {
+    void twoRowsWithTheSameUserOrOrganizationFailTheRestoreAndNothingIsWritten() throws Exception {
         assertEachFails("restore-keys", "restore.duplicate", List.of(
-                new Case("/people", "{\"id\": \"p-1\", " + NAMES + ", \"attributes\": {}}",
-                        "people", "p-1", "id", "p-1"),
-                new Case("/orgUnits/1/versions", "{\"id\": \"v-1\", \"validFrom\": \"2021-04-01\", " + NAMES
-                        + ", \"attributes\": {}}", "org-unit-versions", "v-1", "id", "v-1"),
-                new Case("/hierarchies", "{\"id\": \"h-2\", \"code\": \"project\", \"name\": \"Other\"}",
-                        "hierarchies", "h-2", "code", "h-1"),
-                new Case("/changeOrders", "{\"id\": \"o-2\", \"number\": \"N-1\", \"title\": \"X\", "
-                        + "\"effectiveDate\": \"2024-04-01\", \"createdAt\": \"2024-03-01T00:00:00Z\"}",
-                        "change-orders", "o-2", "number", "o-1"),
-                // Keycloak finds a user by a username in any case.
                 new Case("/people", "{\"id\": \"p-2\", \"username\": \"NURSE\", " + NAMES + ", \"attributes\": {}}",
                         "people", "p-2", "username", "p-1"),
-                new Case("/refKinds", "{\"id\": \"k-2\", \"code\": \"site\", " + NAMES + "}",
-                        "ref-kinds", "k-2", "code", "k-1"),
-                new Case("/refItems", "{\"id\": \"role-2\", \"kind\": \"UNIT_ROLE\", \"code\": \"approver\", "
-                        + "\"attributes\": {}, \"versions\": [{\"id\": \"n-2\", " + NAMES + "}]}",
-                        "ref-items", "role-2", "code", "role-1"),
-                new Case("/attributeDefinitions", "{\"id\": \"d-2\", \"target\": \"PERSON\", \"name\": \"note\", "
-                        + "\"type\": \"STRING\"}", "attribute-definitions", "d-2", "name", "d-1"),
-                new Case("/orgUnits/2/successors", "{\"id\": \"s-2\", \"successorId\": \"u-2\", "
-                        + "\"effectiveDate\": \"2022-04-01\"}", "org-unit-successions", "s-2", "successorId", "s-1"),
-                new Case("/externalIds", "{\"id\": \"x-2\", \"resourceType\": \"ORG_UNIT\", \"resourceId\": \"u-2\", "
-                        + "\"source\": \"hr\", \"externalId\": \"U-1\"}", "external-ids", "x-2", "externalId", "x-1"),
-                new Case("/externalIds", "{\"id\": \"x-2\", \"resourceType\": \"ORG_UNIT\", \"resourceId\": \"u-1\", "
-                        + "\"source\": \"hr\", \"externalId\": \"U-9\"}", "external-ids", "x-2", "source", "x-1"),
                 new Case("/orgUnits/1", "{\"organizationAlias\": \"x-hospital\"}",
-                        "org-units", "u-2", "organizationAlias", "u-1"),
-                new Case("/erasures", "{\"personId\": \"p-9\", \"erasedAt\": \"2024-05-01T00:00:00Z\"}",
-                        "erasures", "p-9", "personId", "p-9")));
+                        "org-units", "u-2", "organizationAlias", "u-1")));
     }
 
     @Test
