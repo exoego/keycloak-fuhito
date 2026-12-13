@@ -72,10 +72,10 @@ public class QueryParameterFilter implements ContainerRequestFilter {
         if (!endpoint.getResourceClass().getName().startsWith(EXTENSION)) {
             return;
         }
-        problem(endpoint.getResourceMethod(), request.getUriInfo().getQueryParameters()).ifPresent(problem -> {
-            throw new ErrorResponseException(KeycloakRequestContext.error(Response.Status.BAD_REQUEST,
+        firstProblem(endpoint.getResourceMethod(), request.getUriInfo().getQueryParameters()).ifPresent(problem -> {
+            throw new ErrorResponseException(KeycloakRequestContext.errorResponse(Response.Status.BAD_REQUEST,
                     problem.code(), problem.params(),
-                    KeycloakRequestContext.locale(KeycloakSessionUtil.getKeycloakSession())));
+                    KeycloakRequestContext.localeOf(KeycloakSessionUtil.getKeycloakSession())));
         });
     }
 
@@ -104,8 +104,8 @@ public class QueryParameterFilter implements ContainerRequestFilter {
      * @param query the query parameters of the request by name
      * @return the error, or empty when the method takes the query
      */
-    static Optional<Problem> problem(Method method, Map<String, List<String>> query) {
-        Map<String, Class<?>> taken = taken(method);
+    static Optional<Problem> firstProblem(Method method, Map<String, List<String>> query) {
+        Map<String, Class<?>> taken = takenParameters(method);
         for (Map.Entry<String, List<String>> parameter : new TreeMap<>(query).entrySet()) {
             String name = parameter.getKey();
             if (!taken.containsKey(name)) {
@@ -115,7 +115,7 @@ public class QueryParameterFilter implements ContainerRequestFilter {
                 return Optional.of(new Problem(TWICE, Map.of("field", name)));
             }
             Class<?> type = taken.get(name);
-            Optional<Limits> limits = limits(type, name);
+            Optional<Limits> limits = wholeNumberLimits(type, name);
             String value = parameter.getValue().getFirst();
             if (limits.isPresent() && !NumberText.isWhole(value)) {
                 return Optional.of(new Problem(TYPE, Map.of("field", name, "type", "integer")));
@@ -157,7 +157,7 @@ public class QueryParameterFilter implements ContainerRequestFilter {
      * @param name the name of the parameter
      * @return the limits, or empty for a parameter that is no whole number
      */
-    static Optional<Limits> limits(Class<?> type, String name) {
+    static Optional<Limits> wholeNumberLimits(Class<?> type, String name) {
         Limits whole = WHOLE.get(type);
         if (whole == null) {
             return Optional.empty();
@@ -175,7 +175,7 @@ public class QueryParameterFilter implements ContainerRequestFilter {
      * @param method the resource method
      * @return the types by name
      */
-    static Map<String, Class<?>> taken(Method method) {
+    static Map<String, Class<?>> takenParameters(Method method) {
         Map<String, Class<?>> names = new HashMap<>();
         for (Parameter parameter : method.getParameters()) {
             QueryParam name = parameter.getAnnotation(QueryParam.class);

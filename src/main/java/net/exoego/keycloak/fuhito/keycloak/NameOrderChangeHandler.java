@@ -22,17 +22,17 @@ final class NameOrderChangeHandler {
     private NameOrderChangeHandler() {
     }
 
-    static void record(KeycloakSession session, String realmId, String order) {
+    static void recordOrderChange(KeycloakSession session, String realmId, String order) {
         boolean familyFirst = UserNames.familyFirst(order);
         KeycloakSessionFactory factory = session.getKeycloakSessionFactory();
-        if (!reorders(factory, realmId, familyFirst)) {
+        if (!changesOrder(factory, realmId, familyFirst)) {
             return;
         }
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         // The change can touch every person of the realm, so it waits for the other writes as a bulk write does.
         RowLocks.lockRealm(em, realmId, true);
         // Another change of the order may have committed while this one waited.
-        if (reorders(factory, realmId, familyFirst)) {
+        if (changesOrder(factory, realmId, familyFirst)) {
             PeopleNamedByUsers.reorder(em, realmId, Instant.now().truncatedTo(ChronoUnit.MILLIS),
                     ChangeLogEntry.Cause.KEYCLOAK_REALM_NAME_ORDER_CHANGED);
         }
@@ -40,7 +40,7 @@ final class NameOrderChangeHandler {
 
     // The event has only the new value. Another transaction still reads the old one, until this one commits.
     // A realm that Keycloak creates in this transaction has no people yet.
-    private static boolean reorders(KeycloakSessionFactory factory, String realmId, boolean familyFirst) {
+    private static boolean changesOrder(KeycloakSessionFactory factory, String realmId, boolean familyFirst) {
         return KeycloakModelUtils.runJobInTransactionWithResult(factory, own -> {
             RealmModel realm = own.realms().getRealm(realmId);
             return realm != null && UserNames.familyFirst(realm.getAttribute(UserNames.ORDER_ATTRIBUTE)) != familyFirst;

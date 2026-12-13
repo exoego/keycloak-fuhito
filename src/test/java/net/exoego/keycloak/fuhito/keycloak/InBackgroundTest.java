@@ -21,7 +21,7 @@ class InBackgroundTest {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @AfterEach
-    void stop() {
+    void stopExecutor() {
         executor.shutdownNow();
     }
 

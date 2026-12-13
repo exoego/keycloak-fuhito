@@ -20,8 +20,8 @@ final class OrganizationRemovalHandler {
     private OrganizationRemovalHandler() {
     }
 
-    static void unlink(EntityManager em, String realmId, String organizationId, int lockWaitSeconds) {
-        RealmLock.share(em, realmId, lockWaitSeconds);
+    static void unlinkOrganization(EntityManager em, String realmId, String organizationId, int lockWaitSeconds) {
+        RealmLock.shareLock(em, realmId, lockWaitSeconds);
         List<String> unitIds = RealmData.unlinkOrganization(em, realmId, organizationId);
         if (!unitIds.isEmpty()) {
             Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);

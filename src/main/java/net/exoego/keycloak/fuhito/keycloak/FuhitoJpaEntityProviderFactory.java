@@ -105,17 +105,18 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
                 case RealmModel.RealmRemovedEvent removed ->
                         RealmData.delete(entityManager(removed.getKeycloakSession()), removed.getRealm().getId());
                 case UserModel.UserRemovedEvent removed ->
-                        UserRemovalHandler.retire(entityManager(removed.getKeycloakSession()), removed.getRealm(),
+                        UserRemovalHandler.retireUser(entityManager(removed.getKeycloakSession()), removed.getRealm(),
                                 removed.getUser(), lockWaitSeconds);
                 // Keycloak sends it only when the value changes, also for a write that records no admin event.
                 case RealmModel.RealmAttributeUpdateEvent updated
                         when UserNames.ORDER_ATTRIBUTE.equals(updated.getAttributeName()) ->
-                        NameOrderChangeHandler.record(updated.getKeycloakSession(), updated.getRealm().getId(),
-                                updated.getAttributeValue());
+                        NameOrderChangeHandler.recordOrderChange(updated.getKeycloakSession(),
+                                updated.getRealm().getId(), updated.getAttributeValue());
                 case OrganizationModel.OrganizationRemovedEvent removed -> {
                     KeycloakSession session = removed.getKeycloakSession();
-                    OrganizationRemovalHandler.unlink(entityManager(session), session.getContext().getRealm().getId(),
-                            removed.getOrganization().getId(), lockWaitSeconds);
+                    OrganizationRemovalHandler.unlinkOrganization(entityManager(session),
+                            session.getContext().getRealm().getId(), removed.getOrganization().getId(),
+                            lockWaitSeconds);
                 }
                 default -> { }
             }

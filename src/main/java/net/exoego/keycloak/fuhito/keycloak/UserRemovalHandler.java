@@ -39,12 +39,12 @@ final class UserRemovalHandler {
     private UserRemovalHandler() {
     }
 
-    static void retire(EntityManager em, RealmModel realm, UserModel user, int lockWaitSeconds) {
+    static void retireUser(EntityManager em, RealmModel realm, UserModel user, int lockWaitSeconds) {
         String realmId = realm.getId();
         String userId = user.getId();
         // The removal ends the periods of service of the user with what belongs to them, as a write of the API does.
         // It finds them after a bulk write of the realm that runs.
-        RealmLock.share(em, realmId, lockWaitSeconds);
+        RealmLock.shareLock(em, realmId, lockWaitSeconds);
         RowLocks.lock(em, realmId, new JpaWriteScopes(em, realmId).userData(userId));
         var periodsOfService = new JpaPeriodOfServiceStore(em, realmId);
         var assignments = new JpaAssignmentStore(em, realmId);
@@ -68,7 +68,7 @@ final class UserRemovalHandler {
                     write.deleted() ? "DELETE" : "UPDATE", write.path(), null));
         }
         // A person with no names reads the name of the user, which goes with the user.
-        RealmData.personNamedByUser(em, realmId, userId).filter(person -> !UserNames.of(realm, user).isEmpty())
+        RealmData.personNamedByUser(em, realmId, userId).filter(person -> !UserNames.fullName(realm, user).isEmpty())
                 .ifPresent(person -> {
                     RealmData.countUpPerson(em, realmId, person);
                     changeLog.append(ChangeLogEntry.propagated(UUID.randomUUID().toString(),

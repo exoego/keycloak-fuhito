@@ -62,11 +62,11 @@ final class OneAtATime {
      * @return the result of the job
      * @throws FuhitoException with the code of the job and ".running" when another run is going on
      */
-    static <T> T run(KeycloakSessionFactory factory, String job, String realmId, boolean record, Supplier<T> run) {
-        return locked(factory, job, realmId, () -> record ? recorded(factory, job, realmId, run) : run.get());
+    static <T> T runJob(KeycloakSessionFactory factory, String job, String realmId, boolean record, Supplier<T> run) {
+        return runLocked(factory, job, realmId, () -> record ? runRecorded(factory, job, realmId, run) : run.get());
     }
 
-    private static <T> T locked(KeycloakSessionFactory factory, String job, String realmId, Supplier<T> run) {
+    private static <T> T runLocked(KeycloakSessionFactory factory, String job, String realmId, Supplier<T> run) {
         // The session has no transaction, so no timeout of a transaction ends a long run.
         try (KeycloakSession session = factory.create()) {
             ExecutionResult<T> result = session.getProvider(ClusterProvider.class)
@@ -80,33 +80,34 @@ final class OneAtATime {
 
     // A caller whose call a proxy ended reads the result later. So the state of the run is written in
     // transactions of its own, at its start and at its end.
-    private static <T> T recorded(KeycloakSessionFactory factory, String job, String realmId, Supplier<T> run) {
-        KeycloakModelUtils.runJobInTransaction(factory, session -> runs(session, realmId).started(job, Instant.now()));
+    private static <T> T runRecorded(KeycloakSessionFactory factory, String job, String realmId, Supplier<T> run) {
+        KeycloakModelUtils.runJobInTransaction(factory,
+                session -> jobRuns(session, realmId).started(job, Instant.now()));
         try {
             T result = run.get();
-            String report = Unchecked.io(() -> JSON.writeValueAsString(summary(result)));
-            KeycloakModelUtils.runJobInTransaction(factory, session -> runs(session, realmId)
+            String report = Unchecked.io(() -> JSON.writeValueAsString(reportCounts(result)));
+            KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
                     .ended(job, Instant.now(), "DONE", report, null));
             return result;
         } catch (FuhitoException e) {
-            KeycloakModelUtils.runJobInTransaction(factory, session -> runs(session, realmId)
+            KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
                     .ended(job, Instant.now(), "FAILED", null, e.code()));
             throw e;
         } catch (RuntimeException e) {
             // The code that an error response of the job would have.
             String code = StoppedStatement.of(e).map(StoppedStatement::code).orElse("internal");
-            KeycloakModelUtils.runJobInTransaction(factory, session -> runs(session, realmId)
+            KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
                     .ended(job, Instant.now(), "FAILED", null, code));
             throw e;
         }
     }
 
-    private static JpaJobRunStore runs(KeycloakSession session, String realmId) {
+    private static JpaJobRunStore jobRuns(KeycloakSession session, String realmId) {
         return new JpaJobRunStore(session.getProvider(JpaConnectionProvider.class).getEntityManager(), realmId);
     }
 
     // The counts of a report. A list counts as its size, because the writes of a sync can be many.
-    static Map<String, Object> summary(Object result) {
+    static Map<String, Object> reportCounts(Object result) {
         Map<String, Object> counts = new LinkedHashMap<>();
         if (result instanceof Record report) {
             for (RecordComponent component : report.getClass().getRecordComponents()) {

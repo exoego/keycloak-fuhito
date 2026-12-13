@@ -31,19 +31,19 @@ final class UserNameChangeHandler {
     private UserNameChangeHandler() {
     }
 
-    static void record(KeycloakSession session, String realmId, String userId, int lockWaitSeconds) {
+    static void recordNameChange(KeycloakSession session, String realmId, String userId, int lockWaitSeconds) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         Optional<String> person = RealmData.personNamedByUser(em, realmId, userId);
         if (person.isEmpty()) {
             return;
         }
-        RealmLock.share(em, realmId, lockWaitSeconds);
+        RealmLock.shareLock(em, realmId, lockWaitSeconds);
         RowLocks.lock(em, realmId, Map.of("people", List.of(person.get())));
         RealmModel realm = session.realms().getRealm(realmId);
         // A write of the API may have given the person names before the lock.
         if (person.equals(RealmData.personNamedByUser(em, realmId, userId))
                 && !committedName(session.getKeycloakSessionFactory(), realmId, userId)
-                        .equals(Optional.of(UserNames.of(realm, session.users().getUserById(realm, userId))))) {
+                        .equals(Optional.of(UserNames.fullName(realm, session.users().getUserById(realm, userId))))) {
             RealmData.countUpPerson(em, realmId, person.get());
             new JpaChangeLogStore(em, realmId).append(ChangeLogEntry.propagated(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), DerivedValue.PERSON_NAME, person.get(),
@@ -59,7 +59,7 @@ final class UserNameChangeHandler {
             return Optional.of(KeycloakModelUtils.runJobInTransactionWithResult(factory, own -> {
                 RealmModel realm = own.realms().getRealm(realmId);
                 own.getContext().setRealm(realm);
-                return UserNames.of(realm, own.users().getUserById(realm, userId));
+                return UserNames.fullName(realm, own.users().getUserById(realm, userId));
             }));
         } catch (RuntimeException e) {
             LOG.warnf(e, "In the realm with the ID %s, the extension could not read the name that the user with the "

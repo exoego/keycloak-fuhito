@@ -58,8 +58,8 @@ public class FuhitoAdminRealmResourceProviderFactory implements AdminRealmResour
 
     @Override
     public void init(Config.Scope config) {
-        cleanupSeconds = seconds(config, CLEANUP_INTERVAL_OPTION, DEFAULT_CLEANUP_SECONDS);
-        statementTimeoutSeconds = seconds(config, STATEMENT_TIMEOUT_OPTION, DEFAULT_STATEMENT_TIMEOUT_SECONDS);
+        cleanupSeconds = secondsOption(config, CLEANUP_INTERVAL_OPTION, DEFAULT_CLEANUP_SECONDS);
+        statementTimeoutSeconds = secondsOption(config, STATEMENT_TIMEOUT_OPTION, DEFAULT_STATEMENT_TIMEOUT_SECONDS);
         if (statementTimeoutSeconds > MAX_STATEMENT_TIMEOUT_SECONDS) {
             throw new IllegalArgumentException("The option " + STATEMENT_TIMEOUT_OPTION
                     + " must be a number of seconds of " + MAX_STATEMENT_TIMEOUT_SECONDS + " or less, not "
@@ -67,7 +67,7 @@ public class FuhitoAdminRealmResourceProviderFactory implements AdminRealmResour
         }
     }
 
-    private static int seconds(Config.Scope config, String option, int defaultSeconds) {
+    private static int secondsOption(Config.Scope config, String option, int defaultSeconds) {
         int seconds = config.getInt(option, defaultSeconds);
         if (seconds < 1) {
             throw new IllegalArgumentException("The option " + option
@@ -81,7 +81,7 @@ public class FuhitoAdminRealmResourceProviderFactory implements AdminRealmResour
         // The tables exist only after the migration of the database.
         factory.register(event -> {
             if (event instanceof PostMigrationEvent) {
-                ChangeLogSchedule.start(factory, cleanupSeconds * 1000L);
+                ChangeLogSchedule.startCleanup(factory, cleanupSeconds * 1000L);
             }
         });
     }

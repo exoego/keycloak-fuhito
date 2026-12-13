@@ -51,12 +51,12 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
             AdminEventBuilder adminEvent) {
         KeycloakRequestContext.checkLanguage(session);
         // The filter that runs before a body is read asks this context for the role.
-        return resource(session, session, realm, auth, adminEvent,
+        return newResource(session, session, realm, auth, adminEvent,
                 context -> session.setAttribute(BodyRoleFilter.CONTEXT, context));
     }
 
     // The request session knows the request. The other session does the reads and the writes.
-    private FuhitoResource resource(KeycloakSession request, KeycloakSession session, RealmModel realm,
+    private FuhitoResource newResource(KeycloakSession request, KeycloakSession session, RealmModel realm,
             AdminPermissionEvaluator auth, AdminEventBuilder adminEvent, Consumer<KeycloakRequestContext> made) {
         var entityManager = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         StatementTimeout.limit(entityManager, statementTimeoutSeconds);
@@ -65,7 +65,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
         BusinessDay.Rule rule = RealmTime.UTC;
         FuhitoException timeSettingsError = null;
         try {
-            rule = RealmTime.rule(realm);
+            rule = RealmTime.businessDayRule(realm);
         } catch (FuhitoException e) {
             timeSettingsError = e;
         }
@@ -92,24 +92,24 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
 
                     @Override
                     public Optional<String> displayName(String userId) {
-                        return Optional.of(UserNames.of(realm, session.users().getUserById(realm, userId)))
+                        return Optional.of(UserNames.fullName(realm, session.users().getUserById(realm, userId)))
                                 .filter(name -> !name.isEmpty());
                     }
 
                     @Override
                     public Map<String, String> usernames(Collection<String> userIds) {
-                        return each(userIds, row -> Optional.of(row.username()), this::username);
+                        return readEachUser(userIds, row -> Optional.of(row.username()), this::username);
                     }
 
                     @Override
                     public Map<String, String> displayNames(Collection<String> userIds) {
                         String order = realm.getAttribute(UserNames.ORDER_ATTRIBUTE);
-                        return each(userIds, row -> Optional.of(UserNames.of(row.firstName(), row.lastName(), order))
-                                .filter(name -> !name.isEmpty()), this::displayName);
+                        return readEachUser(userIds, row -> Optional.of(UserNames.fullName(row.firstName(),
+                                row.lastName(), order)).filter(name -> !name.isEmpty()), this::displayName);
                     }
 
                     // A user of a user storage provider is read through Keycloak, one at a time.
-                    private Map<String, String> each(Collection<String> userIds,
+                    private Map<String, String> readEachUser(Collection<String> userIds,
                             Function<LocalUsers.Row, Optional<String>> local,
                             Function<String, Optional<String>> other) {
                         Set<String> ids = new HashSet<>(userIds);
@@ -141,7 +141,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                 new FuhitoResource.Pieces() {
                     @Override
                     public <T> T alone(String job, boolean record, Supplier<T> run) {
-                        return OneAtATime.outsideTransaction(request, () -> OneAtATime.run(
+                        return OneAtATime.outsideTransaction(request, () -> OneAtATime.runJob(
                                 session.getKeycloakSessionFactory(), job, realm.getId(), record, run));
                     }
 
@@ -154,7 +154,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                                         throw RowLocks.realmNotFound(realm.getId());
                                     }
                                     own.getContext().setRealm(ownRealm);
-                                    T result = piece.apply(resource(request, own, ownRealm, auth,
+                                    T result = piece.apply(newResource(request, own, ownRealm, auth,
                                             new AdminEventBuilder(ownRealm, auth.adminAuth(), own,
                                                     request.getContext().getConnection()), context -> { }));
                                     if (rollBack) {

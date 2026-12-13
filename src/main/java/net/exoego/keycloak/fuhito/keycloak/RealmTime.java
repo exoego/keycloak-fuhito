@@ -36,7 +36,7 @@ final class RealmTime {
      *
      * @throws FuhitoException when the realm has no time zone, or a setting is bad
      */
-    static BusinessDay.Rule rule(RealmModel realm) {
+    static BusinessDay.Rule businessDayRule(RealmModel realm) {
         return BusinessDay.rule(realm.getAttribute(TIME_ZONE_ATTRIBUTE), realm.getAttribute(DAY_START_ATTRIBUTE));
     }
 
@@ -44,7 +44,7 @@ final class RealmTime {
     // UTC is used then. It is a fixed zone, not the zone of the server.
     static BusinessDay.Rule ruleOrUtc(RealmModel realm) {
         try {
-            return rule(realm);
+            return businessDayRule(realm);
         } catch (FuhitoException e) {
             LOG.warnf("Realm %s has no usable time zone (%s). UTC is used to decide what today is.",
                     realm.getName(), e.code());
