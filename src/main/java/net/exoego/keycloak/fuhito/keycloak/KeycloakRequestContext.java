@@ -108,7 +108,7 @@ final class KeycloakRequestContext implements RequestContext {
 
     // Keycloak picks the client of the roles by the realm of the caller, the same as for its own admin roles.
     void requireRole(String... roles) {
-        if (!stoppable(() -> auth.hasOneAdminRole(roles))) {
+        if (!runStoppable(() -> auth.hasOneAdminRole(roles))) {
             throw new ForbiddenException();
         }
     }
@@ -126,7 +126,8 @@ final class KeycloakRequestContext implements RequestContext {
             days = -1;
         }
         if (days < 0) {
-            throw failure(error(Response.Status.CONFLICT, "structure.days_ahead_invalid", Map.of("value", setting)));
+            throw failure(errorResponse(Response.Status.CONFLICT, "structure.days_ahead_invalid",
+                    Map.of("value", setting)));
         }
         return OptionalInt.of(days);
     }
@@ -134,15 +135,16 @@ final class KeycloakRequestContext implements RequestContext {
     // Every date in a response depends on what today is, so a realm must say where it is first.
     private void requireTimeSettings() {
         if (timeSettingsError != null) {
-            throw failure(error(Response.Status.CONFLICT, timeSettingsError.code(), timeSettingsError.params()));
+            throw failure(errorResponse(Response.Status.CONFLICT, timeSettingsError.code(),
+                    timeSettingsError.params()));
         }
     }
 
-    private Response error(Response.Status status, String code, Map<String, String> params) {
-        return error(status, code, params, locale());
+    private Response errorResponse(Response.Status status, String code, Map<String, String> params) {
+        return errorResponse(status, code, params, locale());
     }
 
-    static Response error(Response.Status status, String code, Map<String, String> params, Locale locale) {
+    static Response errorResponse(Response.Status status, String code, Map<String, String> params, Locale locale) {
         return Response.status(status)
                 .type(MediaType.APPLICATION_JSON_TYPE)
                 .entity(new ErrorRepresentation(code, params, Messages.format(code, params, locale)))
@@ -173,14 +175,14 @@ final class KeycloakRequestContext implements RequestContext {
     public void requireWrite(BooleanSupplier changesOtherReads) {
         requireRole(WRITE);
         requireTimeSettings();
-        requireWrite(stoppable(changesOtherReads::getAsBoolean), WRITE);
+        requireWrite(runStoppable(changesOtherReads::getAsBoolean), WRITE);
     }
 
     @Override
     public String requireWriteOfUser(Supplier<String> userId) {
         requireRole(WRITE);
         requireTimeSettings();
-        String id = stoppable(() -> {
+        String id = runStoppable(() -> {
             String found = userId.get();
             if (found != null) {
                 RowLocks.lockUser(entityManager, realm.getId(), found);
@@ -201,13 +203,13 @@ final class KeycloakRequestContext implements RequestContext {
 
     private void lockForWrite(boolean alone) {
         writing = true;
-        stoppable(() -> {
+        runStoppable(() -> {
             // Before the check, so that it finds a change order that a bulk write added.
             lockRealm(alone);
             String changeOrderId = changeOrderId();
             if (changeOrderId != null
                     && new JpaChangeOrderStore(entityManager, realm.getId()).find(changeOrderId).isEmpty()) {
-                throw failure(error(Response.Status.BAD_REQUEST, "change_order.not_found",
+                throw failure(errorResponse(Response.Status.BAD_REQUEST, "change_order.not_found",
                         Map.of("id", changeOrderId)));
             }
             return null;
@@ -215,7 +217,7 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     // The checks and the locks of a requirement run before Calls.run, which handles a stop in the operation.
-    private <T> T stoppable(Supplier<T> step) {
+    private <T> T runStoppable(Supplier<T> step) {
         try {
             return step.get();
         } catch (RuntimeException e) {
@@ -235,7 +237,7 @@ final class KeycloakRequestContext implements RequestContext {
     public void requireManageOrganization(String organizationId) {
         OrganizationProvider provider = session.getProvider(OrganizationProvider.class);
         if (provider != null && organizationId != null) {
-            KeycloakOrganizations.find(provider, organizationId).ifPresent(auth.orgs()::requireManage);
+            KeycloakOrganizations.findOrganization(provider, organizationId).ifPresent(auth.orgs()::requireManage);
         }
     }
 
@@ -263,7 +265,7 @@ final class KeycloakRequestContext implements RequestContext {
             try {
                 RowLocks.lockRealm(entityManager, realm.getId(), alone);
             } catch (FuhitoException e) {
-                throw failure(error(Response.Status.NOT_FOUND, e.code(), e.params()));
+                throw failure(errorResponse(Response.Status.NOT_FOUND, e.code(), e.params()));
             }
             realmLocked = true;
         }
@@ -279,16 +281,16 @@ final class KeycloakRequestContext implements RequestContext {
 
     @Override
     public Locale locale() {
-        return locale(session);
+        return localeOf(session);
     }
 
     @Override
     public String nameLanguage() {
-        return language(session).tag();
+        return languageOf(session).tag();
     }
 
-    static Locale locale(KeycloakSession session) {
-        String tag = language(session).tag();
+    static Locale localeOf(KeycloakSession session) {
+        String tag = languageOf(session).tag();
         return tag == null ? Locale.ENGLISH : Locale.forLanguageTag(tag);
     }
 
@@ -304,13 +306,14 @@ final class KeycloakRequestContext implements RequestContext {
         String header = session.getContext().getHttpRequest().getHttpHeaders()
                 .getHeaderString(HttpHeaders.ACCEPT_LANGUAGE);
         try {
-            session.setAttribute(LANGUAGE_ATTRIBUTE, new Language(language(header)));
+            session.setAttribute(LANGUAGE_ATTRIBUTE, new Language(acceptedLanguage(header)));
         } catch (FuhitoException e) {
-            throw new ErrorResponseException(error(Response.Status.BAD_REQUEST, e.code(), e.params(), Locale.ENGLISH));
+            throw new ErrorResponseException(errorResponse(Response.Status.BAD_REQUEST, e.code(), e.params(),
+                    Locale.ENGLISH));
         }
     }
 
-    private static Language language(KeycloakSession session) {
+    private static Language languageOf(KeycloakSession session) {
         return session.getAttribute(LANGUAGE_ATTRIBUTE, Language.class);
     }
 
@@ -325,7 +328,7 @@ final class KeycloakRequestContext implements RequestContext {
      * @throws FuhitoException with {@code invalid.header} when an element is not a basic language range of RFC 4647
      *         or {@code *}, with at most a {@code q} of RFC 9110
      */
-    static String language(String header) {
+    static String acceptedLanguage(String header) {
         if (header == null) {
             return null;
         }
@@ -367,7 +370,7 @@ final class KeycloakRequestContext implements RequestContext {
                 session.getContext().getHttpRequest().getHttpMethod(),
                 session.getContext().getUri().getRequestUri().getRawPath(), stopped.status().getStatusCode(),
                 stopped.code(), stopped.sqlState(), stopped.message());
-        return failure(error(stopped.status(), stopped.code(), Map.of()));
+        return failure(errorResponse(stopped.status(), stopped.code(), Map.of()));
     }
 
     @Override

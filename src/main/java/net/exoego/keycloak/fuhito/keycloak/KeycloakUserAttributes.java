@@ -37,8 +37,8 @@ final class KeycloakUserAttributes implements UserAttributeSource {
 
     @Override
     public Settings settings() {
-        return new Settings(realm.getAttribute(PREFIX + "enabled", false), name("department"), name("title"),
-                name("manager"), name("employeeNumber"), employerCode());
+        return new Settings(realm.getAttribute(PREFIX + "enabled", false), attributeName("department"),
+                attributeName("title"), attributeName("manager"), attributeName("employeeNumber"), employerCode());
     }
 
     private String employerCode() {
@@ -46,7 +46,7 @@ final class KeycloakUserAttributes implements UserAttributeSource {
         return configured == null || configured.isBlank() ? null : configured.strip();
     }
 
-    private String name(String field) {
+    private String attributeName(String field) {
         String configured = realm.getAttribute(PREFIX + "attribute." + field);
         return configured == null || configured.isBlank() ? field : configured;
     }
@@ -54,7 +54,7 @@ final class KeycloakUserAttributes implements UserAttributeSource {
     @Override
     public List<String> editableByUsers(Settings settings) {
         UPConfig profile = session.getProvider(UserProfileProvider.class).getConfiguration();
-        return names(settings).stream().filter(name -> editableByUsers(profile, name)).sorted().toList();
+        return attributeNames(settings).stream().filter(name -> editableByUsers(profile, name)).sorted().toList();
     }
 
     private static boolean editableByUsers(UPConfig profile, String name) {
@@ -67,7 +67,7 @@ final class KeycloakUserAttributes implements UserAttributeSource {
     }
 
     // Two fields can read one attribute.
-    private static Set<String> names(Settings settings) {
+    private static Set<String> attributeNames(Settings settings) {
         return new HashSet<>(List.of(settings.department(), settings.title(), settings.manager(),
                 settings.employeeNumber()));
     }
@@ -75,13 +75,13 @@ final class KeycloakUserAttributes implements UserAttributeSource {
     @Override
     public List<Values> usersWithDepartment(Settings settings) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
-        Set<String> names = names(settings);
+        Set<String> names = attributeNames(settings);
         List<Values> result = new ArrayList<>();
         UserAttributeValues.ofRealm(em, realm.getId(), names).forEach((userId, values) -> {
-            String department = value(values, settings.department());
+            String department = nonBlankValue(values, settings.department());
             if (department != null) {
-                result.add(new Values(userId, department, value(values, settings.title()),
-                        value(values, settings.manager()), value(values, settings.employeeNumber())));
+                result.add(new Values(userId, department, nonBlankValue(values, settings.title()),
+                        nonBlankValue(values, settings.manager()), nonBlankValue(values, settings.employeeNumber())));
             }
         });
         return result;
@@ -93,7 +93,7 @@ final class KeycloakUserAttributes implements UserAttributeSource {
                 realm.getId(), userIds);
     }
 
-    private static String value(Map<String, String> values, String attribute) {
+    private static String nonBlankValue(Map<String, String> values, String attribute) {
         String value = values.get(attribute);
         // Keycloak itself stores no value of only spaces. Another writer to its tables can.
         return value == null || value.isBlank() ? null : value.strip();

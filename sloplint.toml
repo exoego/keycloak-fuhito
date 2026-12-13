@@ -149,3 +149,34 @@ fix = "say what the name cannot, or remove the Javadoc"
 query = '''
 ((block_comment) @match (#match? @match "^/\\*\\*[\\s*]*(Gets|Sets|Returns|Get|Set|Return) the \\w+\\.?[\\s*]*\\*/$"))
 '''
+
+# An override keeps the name that its interface gives it, so the rule reads only a method that starts with no
+# `@Override`. The packages come under the rule one at a time.
+[[custom_rules]]
+id = "custom/one-word-method"
+language = "java"
+severity = "minor"
+message = "the method name `{n}` is one word"
+why = "one word names a kind of thing or a kind of step, and not which one"
+fix = "add the word that says which one, such as `claimEntry` for `entry`"
+include = ["src/*/java/net/exoego/keycloak/fuhito/keycloak/**"]
+query = '''
+(method_declaration .
+  [(void_type) (type_identifier) (generic_type) (integral_type) (floating_point_type) (boolean_type) (array_type)
+   (scoped_type_identifier) (type_parameters)]
+  name: (identifier) @n @match
+  (#match? @n "^[a-z][a-z0-9]*$"))
+(method_declaration
+  (modifiers . ["public" "protected" "private" "static" "final" "abstract" "default" "synchronized" "native"])
+  name: (identifier) @n @match
+  (#match? @n "^[a-z][a-z0-9]*$"))
+(method_declaration
+  (modifiers . (marker_annotation name: (identifier) @a))
+  name: (identifier) @n @match
+  (#not-eq? @a "Override")
+  (#match? @n "^[a-z][a-z0-9]*$"))
+(method_declaration
+  (modifiers . (annotation))
+  name: (identifier) @n @match
+  (#match? @n "^[a-z][a-z0-9]*$"))
+'''

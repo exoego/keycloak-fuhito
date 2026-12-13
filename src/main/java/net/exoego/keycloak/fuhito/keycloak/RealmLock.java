@@ -20,7 +20,7 @@ final class RealmLock {
      * @param realmId the ID of the realm
      * @param waitSeconds the longest wait in seconds
      */
-    static void share(EntityManager em, String realmId, int waitSeconds) {
+    static void shareLock(EntityManager em, String realmId, int waitSeconds) {
         if (!RowLocks.lockRealmWithin(em, realmId, waitSeconds)) {
             throw new ServiceUnavailableException("A bulk write of the extension held the realm with the ID "
                     + realmId + " for more than " + waitSeconds + " seconds. The change in Keycloak was not made."

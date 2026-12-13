@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BodyRoleFilterTest {
 
-    private static final Map<String, Method> ENDPOINTS = QueryParameterFilterTest.endpoints();
+    private static final Map<String, Method> ENDPOINTS = QueryParameterFilterTest.resourceEndpoints();
 
-    private static Set<String> verbs(boolean body) {
+    private static Set<String> endpointVerbs(boolean body) {
         return ENDPOINTS.entrySet().stream()
                 .filter(endpoint -> BodyRoleFilter.readsBody(endpoint.getValue()) == body)
                 .map(endpoint -> endpoint.getKey().substring(0, endpoint.getKey().indexOf(' ')))
@@ -38,7 +38,7 @@ class BodyRoleFilterTest {
     // The filter asks for the role of a write, or of a restore. A read or an erase with a body would need another.
     @Test
     void onlyAPostOrAPutReadsABody() {
-        assertEquals(Set.of("POST", "PUT"), verbs(true));
+        assertEquals(Set.of("POST", "PUT"), endpointVerbs(true));
     }
 
     @Test

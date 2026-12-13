@@ -78,7 +78,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
     private static final String NUMBER = "invalid.number";
     private static final String EXTENSION = "net.exoego.keycloak.fuhito.";
 
-    static final ObjectReader READER = strict(new ObjectMapperResolver().getContext(Record.class))
+    static final ObjectReader READER = strictReader(new ObjectMapperResolver().getContext(Record.class))
             .with(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
@@ -115,27 +115,27 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
                 }
                 Optional<String> key = duplicateKey(parser, e);
                 if (key.isPresent()) {
-                    throw error(DUPLICATE_KEY, Map.of("field", key.get()));
+                    throw badRequest(DUPLICATE_KEY, Map.of("field", key.get()));
                 }
                 if (e instanceof UnrecognizedPropertyException unknown) {
-                    throw error(UNKNOWN_KEY, Map.of("field", path(unknown.getPath())));
+                    throw badRequest(UNKNOWN_KEY, Map.of("field", pathOf(unknown.getPath())));
                 }
                 Optional<Map<String, String>> wrongType = wrongType(e);
                 if (wrongType.isPresent()) {
-                    throw error(TYPE, wrongType.get());
+                    throw badRequest(TYPE, wrongType.get());
                 }
                 Optional<Map<String, String>> outOfRange = outOfRange(e);
                 if (outOfRange.isPresent()) {
-                    throw error(OUT_OF_RANGE, outOfRange.get());
+                    throw badRequest(OUT_OF_RANGE, outOfRange.get());
                 }
                 Optional<String> longNumber = longNumber(parser, e);
                 if (longNumber.isPresent()) {
-                    throw error(TOO_LONG, Map.of("field", longNumber.get(),
+                    throw badRequest(TOO_LONG, Map.of("field", longNumber.get(),
                             "max", Integer.toString(parser.streamReadConstraints().getMaxNumberLength())));
                 }
                 Optional<String> unreadable = unreadableNumber(parser, e);
                 if (unreadable.isPresent()) {
-                    throw error(NUMBER, Map.of("field", unreadable.get(), "value", parser.getText()));
+                    throw badRequest(NUMBER, Map.of("field", unreadable.get(), "value", parser.getText()));
                 }
                 // As Keycloak reads a body, so that its error handlers answer as before.
                 if (e instanceof MismatchedInputException || e instanceof InvalidDefinitionException) {
@@ -146,13 +146,13 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         }
     }
 
-    private static ErrorResponseException error(String code, Map<String, String> params) {
-        return new ErrorResponseException(KeycloakRequestContext.error(Response.Status.BAD_REQUEST, code,
-                params, KeycloakRequestContext.locale(KeycloakSessionUtil.getKeycloakSession())));
+    private static ErrorResponseException badRequest(String code, Map<String, String> params) {
+        return new ErrorResponseException(KeycloakRequestContext.errorResponse(Response.Status.BAD_REQUEST, code,
+                params, KeycloakRequestContext.localeOf(KeycloakSessionUtil.getKeycloakSession())));
     }
 
     // A copy, so that the mapper of Keycloak keeps its settings.
-    private static ObjectReader strict(ObjectMapper keycloak) {
+    private static ObjectReader strictReader(ObjectMapper keycloak) {
         ObjectMapper mapper = keycloak.copy();
         mapper.setConfig(mapper.getDeserializationConfig().without(MapperFeature.ALLOW_COERCION_OF_SCALARS));
         mapper.coercionConfigFor(LogicalType.Textual)
@@ -225,7 +225,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         if (!(error instanceof MismatchedInputException mismatch) || error instanceof UnrecognizedPropertyException) {
             return Optional.empty();
         }
-        String field = mismatch.getPath().isEmpty() ? "body" : path(mismatch.getPath());
+        String field = mismatch.getPath().isEmpty() ? "body" : pathOf(mismatch.getPath());
         return jsonType(mismatch.getTargetType()).map(type -> Map.of("field", field, "type", type));
     }
 
@@ -267,7 +267,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
             for (Throwable cause = error.getCause(); cause != null; cause = cause.getCause()) {
                 if (cause instanceof InputCoercionException coercion && LIMITS.containsKey(coercion.getTargetType())) {
                     List<String> limits = LIMITS.get(coercion.getTargetType());
-                    return Optional.of(Map.of("field", path(mapping.getPath()), "min", limits.get(0),
+                    return Optional.of(Map.of("field", pathOf(mapping.getPath()), "min", limits.get(0),
                             "max", limits.get(1)));
                 }
             }
@@ -281,7 +281,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
             // Jackson tells this error apart only by its text.
             if (cause instanceof StreamConstraintsException limit
                     && limit.getOriginalMessage().startsWith("Number value length")) {
-                return Optional.of(path(parser.getParsingContext()));
+                return Optional.of(pathOf(parser.getParsingContext()));
             }
         }
         return Optional.empty();
@@ -294,7 +294,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         }
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof NumberFormatException) {
-                return Optional.of(path(parser.getParsingContext()));
+                return Optional.of(pathOf(parser.getParsingContext()));
             }
         }
         return Optional.empty();
@@ -307,13 +307,13 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         String duplicate = "Duplicate field '" + context.getCurrentName() + "'";
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof JsonParseException parse && duplicate.equals(parse.getOriginalMessage())) {
-                return Optional.of(path(context));
+                return Optional.of(pathOf(context));
             }
         }
         return Optional.empty();
     }
 
-    private static String path(JsonStreamContext context) {
+    private static String pathOf(JsonStreamContext context) {
         String path = "";
         for (JsonStreamContext part = context; !part.inRoot(); part = part.getParent()) {
             String step = part.inArray() ? "[" + part.getCurrentIndex() + "]" : part.getCurrentName();
@@ -322,7 +322,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         return path;
     }
 
-    private static String path(List<JsonMappingException.Reference> references) {
+    private static String pathOf(List<JsonMappingException.Reference> references) {
         StringBuilder path = new StringBuilder();
         for (JsonMappingException.Reference reference : references) {
             if (reference.getFieldName() == null) {

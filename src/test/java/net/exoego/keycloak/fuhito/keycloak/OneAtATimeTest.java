@@ -15,7 +15,7 @@ class OneAtATimeTest {
     @Test
     void theSummaryOfAReportHasTheNumbersAndTheSizesOfLists() {
         assertEquals(Map.of("users", 3, "dryRun", true, "writes", 2),
-                OneAtATime.summary(new Report(3, true, List.of("a", "b"), "left out")));
-        assertEquals(Map.of(), OneAtATime.summary("not a report"));
+                OneAtATime.reportCounts(new Report(3, true, List.of("a", "b"), "left out")));
+        assertEquals(Map.of(), OneAtATime.reportCounts("not a report"));
     }
 }

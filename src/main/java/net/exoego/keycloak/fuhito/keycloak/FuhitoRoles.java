@@ -84,7 +84,7 @@ public final class FuhitoRoles {
             List<RoleModel> ofAdmins = addTo(management);
             RoleModel realmAdmin = management.getRole(AdminRoles.REALM_ADMIN);
             if (realmAdmin != null) {
-                contain(realmAdmin, ofAdmins);
+                addComposites(realmAdmin, ofAdmins);
             }
         }
         ClientModel master = realm.getMasterAdminClient();
@@ -92,7 +92,7 @@ public final class FuhitoRoles {
             List<RoleModel> ofAdmins = addTo(master);
             RoleModel admin = master.getRealm().getRole(AdminRoles.ADMIN);
             if (admin != null) {
-                contain(admin, ofAdmins);
+                addComposites(admin, ofAdmins);
             }
         }
     }
@@ -119,14 +119,14 @@ public final class FuhitoRoles {
     private static List<RoleModel> addTo(ClientModel client) {
         Map<String, RoleModel> roles = new HashMap<>();
         for (Definition definition : ROLES) {
-            RoleModel role = role(client, definition.name(), definition.description());
-            contain(role, definition.contains().stream().map(roles::get).toList());
+            RoleModel role = ensureRole(client, definition.name(), definition.description());
+            addComposites(role, definition.contains().stream().map(roles::get).toList());
             roles.put(definition.name(), role);
         }
         return OF_ADMINS.stream().map(roles::get).toList();
     }
 
-    private static RoleModel role(ClientModel client, String name, String description) {
+    private static RoleModel ensureRole(ClientModel client, String name, String description) {
         RoleModel role = client.getRole(name);
         if (role == null) {
             role = client.addRole(name);
@@ -135,7 +135,7 @@ public final class FuhitoRoles {
         return role;
     }
 
-    private static void contain(RoleModel parent, List<RoleModel> children) {
+    private static void addComposites(RoleModel parent, List<RoleModel> children) {
         Set<String> contained = parent.getCompositesStream().map(RoleModel::getId).collect(Collectors.toSet());
         children.stream().filter(child -> !contained.contains(child.getId())).forEach(parent::addCompositeRole);
     }

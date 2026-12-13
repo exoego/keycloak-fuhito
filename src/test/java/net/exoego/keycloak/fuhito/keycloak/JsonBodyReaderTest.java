@@ -33,7 +33,7 @@ class JsonBodyReaderTest {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Record read(String json) throws Exception {
+    private static Record readBody(String json) throws Exception {
         return new JsonBodyReader().readFrom((Class) Body.class, Body.class, new Annotation[0],
                 MediaType.APPLICATION_JSON_TYPE, null, new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
     }
@@ -50,55 +50,55 @@ class JsonBodyReaderTest {
     @Test
     void readsABodyWithEachKeyOnce() throws Exception {
         assertEquals(new Body("ja", Map.of("ja", Map.of("name", "甲")), List.of(new Row("r", null))),
-                read("{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"甲\"}}, "
+                readBody("{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"甲\"}}, "
                         + "\"rows\": [{\"id\": \"r\"}]}"));
-        assertNull(read(""));
-        assertNull(read(" \n"));
-        assertNull(read("null"));
+        assertNull(readBody(""));
+        assertNull(readBody(" \n"));
+        assertNull(readBody("null"));
     }
 
-    private static Values values(String json) throws Exception {
+    private static Values readValues(String json) throws Exception {
         return JsonBodyReader.READER.forType(Values.class).readValue(json);
     }
 
     // The error itself needs the server of Keycloak to answer, as for a key twice or a key that the body does not
     // have. The integration tests have it.
     private static Map<String, String> wrongType(String json) {
-        JsonProcessingException error = assertThrows(JsonProcessingException.class, () -> values(json));
+        JsonProcessingException error = assertThrows(JsonProcessingException.class, () -> readValues(json));
         return JsonBodyReader.wrongType(error).orElseThrow(() -> new AssertionError(error));
     }
 
-    private static Map<String, String> type(String field, String type) {
+    private static Map<String, String> expectedType(String field, String type) {
         return Map.of("field", field, "type", type);
     }
 
     @Test
     void aValueOfAnotherJsonTypeFails() {
-        assertEquals(type("displayOrder", "integer"), wrongType("{\"displayOrder\": 3.7}"));
-        assertEquals(type("displayOrder", "integer"), wrongType("{\"displayOrder\": 3.0}"));
-        assertEquals(type("displayOrder", "integer"), wrongType("{\"displayOrder\": \"3\"}"));
-        assertEquals(type("displayOrder", "integer"), wrongType("{\"displayOrder\": \"\"}"));
-        assertEquals(type("displayOrder", "integer"), wrongType("{\"displayOrder\": true}"));
-        assertEquals(type("version", "integer"), wrongType("{\"version\": 2.5}"));
-        assertEquals(type("version", "integer"), wrongType("{\"version\": null}"));
-        assertEquals(type("head", "boolean"), wrongType("{\"head\": 1}"));
-        assertEquals(type("head", "boolean"), wrongType("{\"head\": null}"));
-        assertEquals(type("active", "boolean"), wrongType("{\"active\": \"false\"}"));
-        assertEquals(type("active", "boolean"), wrongType("{\"active\": 0}"));
-        assertEquals(type("code", "string"), wrongType("{\"code\": 123}"));
-        assertEquals(type("code", "string"), wrongType("{\"code\": 1.5}"));
-        assertEquals(type("code", "string"), wrongType("{\"code\": true}"));
-        assertEquals(type("code", "string"), wrongType("{\"code\": [\"a\"]}"));
-        assertEquals(type("code", "string"), wrongType("{\"code\": {}}"));
-        assertEquals(type("workPercent", "number"), wrongType("{\"workPercent\": \"50\"}"));
-        assertEquals(type("workPercent", "number"), wrongType("{\"workPercent\": true}"));
-        assertEquals(type("ids", "array"), wrongType("{\"ids\": \"a\"}"));
-        assertEquals(type("ids[1]", "string"), wrongType("{\"ids\": [\"a\", 2]}"));
-        assertEquals(type("rows", "object"), wrongType("{\"rows\": []}"));
-        assertEquals(type("rows.r", "object"), wrongType("{\"rows\": {\"r\": \"x\"}}"));
-        assertEquals(type("rows.r.id", "string"), wrongType("{\"rows\": {\"r\": {\"id\": 1}}}"));
-        assertEquals(type("attributes", "object"), wrongType("{\"attributes\": \"\"}"));
-        assertEquals(type("body", "object"), wrongType("[]"));
+        assertEquals(expectedType("displayOrder", "integer"), wrongType("{\"displayOrder\": 3.7}"));
+        assertEquals(expectedType("displayOrder", "integer"), wrongType("{\"displayOrder\": 3.0}"));
+        assertEquals(expectedType("displayOrder", "integer"), wrongType("{\"displayOrder\": \"3\"}"));
+        assertEquals(expectedType("displayOrder", "integer"), wrongType("{\"displayOrder\": \"\"}"));
+        assertEquals(expectedType("displayOrder", "integer"), wrongType("{\"displayOrder\": true}"));
+        assertEquals(expectedType("version", "integer"), wrongType("{\"version\": 2.5}"));
+        assertEquals(expectedType("version", "integer"), wrongType("{\"version\": null}"));
+        assertEquals(expectedType("head", "boolean"), wrongType("{\"head\": 1}"));
+        assertEquals(expectedType("head", "boolean"), wrongType("{\"head\": null}"));
+        assertEquals(expectedType("active", "boolean"), wrongType("{\"active\": \"false\"}"));
+        assertEquals(expectedType("active", "boolean"), wrongType("{\"active\": 0}"));
+        assertEquals(expectedType("code", "string"), wrongType("{\"code\": 123}"));
+        assertEquals(expectedType("code", "string"), wrongType("{\"code\": 1.5}"));
+        assertEquals(expectedType("code", "string"), wrongType("{\"code\": true}"));
+        assertEquals(expectedType("code", "string"), wrongType("{\"code\": [\"a\"]}"));
+        assertEquals(expectedType("code", "string"), wrongType("{\"code\": {}}"));
+        assertEquals(expectedType("workPercent", "number"), wrongType("{\"workPercent\": \"50\"}"));
+        assertEquals(expectedType("workPercent", "number"), wrongType("{\"workPercent\": true}"));
+        assertEquals(expectedType("ids", "array"), wrongType("{\"ids\": \"a\"}"));
+        assertEquals(expectedType("ids[1]", "string"), wrongType("{\"ids\": [\"a\", 2]}"));
+        assertEquals(expectedType("rows", "object"), wrongType("{\"rows\": []}"));
+        assertEquals(expectedType("rows.r", "object"), wrongType("{\"rows\": {\"r\": \"x\"}}"));
+        assertEquals(expectedType("rows.r.id", "string"), wrongType("{\"rows\": {\"r\": {\"id\": 1}}}"));
+        assertEquals(expectedType("attributes", "object"), wrongType("{\"attributes\": \"\"}"));
+        assertEquals(expectedType("body", "object"), wrongType("[]"));
     }
 
     private static Map<String, String> outOfRange(Class<?> type, String json) {
@@ -107,7 +107,7 @@ class JsonBodyReaderTest {
         return JsonBodyReader.outOfRange(error).orElseThrow(() -> new AssertionError(error));
     }
 
-    private static Map<String, String> range(String field, long min, long max) {
+    private static Map<String, String> expectedRange(String field, long min, long max) {
         return Map.of("field", field, "min", Long.toString(min), "max", Long.toString(max));
     }
 
@@ -119,19 +119,21 @@ class JsonBodyReaderTest {
     void aWholeNumberOutsideTheRangeOfItsFieldFails() {
         int min = Integer.MIN_VALUE;
         int max = Integer.MAX_VALUE;
-        assertEquals(range("displayOrder", min, max), outOfRange(Numbers.class, "{\"displayOrder\": 2147483648}"));
-        assertEquals(range("displayOrder", min, max), outOfRange(Numbers.class, "{\"displayOrder\": -2147483649}"));
-        assertEquals(range("displayOrder", min, max),
+        assertEquals(expectedRange("displayOrder", min, max),
+                outOfRange(Numbers.class, "{\"displayOrder\": 2147483648}"));
+        assertEquals(expectedRange("displayOrder", min, max),
+                outOfRange(Numbers.class, "{\"displayOrder\": -2147483649}"));
+        assertEquals(expectedRange("displayOrder", min, max),
                 outOfRange(Numbers.class, "{\"displayOrder\": 99999999999999999999999}"));
-        assertEquals(range("primitive", min, max), outOfRange(Numbers.class, "{\"primitive\": 2147483648}"));
-        assertEquals(range("orders[1]", min, max), outOfRange(Numbers.class, "{\"orders\": [1, 2147483648]}"));
-        assertEquals(range("rows.r.displayOrder", min, max),
+        assertEquals(expectedRange("primitive", min, max), outOfRange(Numbers.class, "{\"primitive\": 2147483648}"));
+        assertEquals(expectedRange("orders[1]", min, max), outOfRange(Numbers.class, "{\"orders\": [1, 2147483648]}"));
+        assertEquals(expectedRange("rows.r.displayOrder", min, max),
                 outOfRange(Numbers.class, "{\"rows\": {\"r\": {\"displayOrder\": -2147483649}}}"));
-        assertEquals(range("version", Long.MIN_VALUE, Long.MAX_VALUE),
+        assertEquals(expectedRange("version", Long.MIN_VALUE, Long.MAX_VALUE),
                 outOfRange(Numbers.class, "{\"version\": 9223372036854775808}"));
-        assertEquals(range("count", Long.MIN_VALUE, Long.MAX_VALUE),
+        assertEquals(expectedRange("count", Long.MIN_VALUE, Long.MAX_VALUE),
                 outOfRange(Numbers.class, "{\"count\": -9223372036854775809}"));
-        assertEquals(range("rows[0].displayOrder", min, max), outOfRange(Rows.class,
+        assertEquals(expectedRange("rows[0].displayOrder", min, max), outOfRange(Rows.class,
                 "{\"rows\": [{\"displayOrder\": 2147483648}]}"));
     }
 
@@ -164,20 +166,20 @@ class JsonBodyReaderTest {
     void aValueOfTheJsonTypeOfItsFieldIsRead() throws Exception {
         assertEquals(new Values("c", 3, 2, true, false, new BigDecimal("80.0"), List.of("a"),
                         Map.of("r", new Row("1", null)), Map.of("n", "3", "b", true)),
-                values("{\"code\": \"c\", \"displayOrder\": 3, \"version\": 2, \"head\": true, \"active\": false, "
+                readValues("{\"code\": \"c\", \"displayOrder\": 3, \"version\": 2, \"head\": true, \"active\": false, "
                         + "\"workPercent\": 80.0, \"ids\": [\"a\"], \"rows\": {\"r\": {\"id\": \"1\"}}, "
                         + "\"attributes\": {\"n\": \"3\", \"b\": true}}"));
-        assertEquals(new BigDecimal("50"), values("{\"workPercent\": 50}").workPercent());
-        assertEquals(new BigDecimal("80.00"), values("{\"workPercent\": 80.00}").workPercent());
-        assertEquals(new Values(null, null, 0, false, null, null, null, null, null), values("{}"));
+        assertEquals(new BigDecimal("50"), readValues("{\"workPercent\": 50}").workPercent());
+        assertEquals(new BigDecimal("80.00"), readValues("{\"workPercent\": 80.00}").workPercent());
+        assertEquals(new Values(null, null, 0, false, null, null, null, null, null), readValues("{}"));
         assertEquals(new Values(null, null, 0, false, null, null, null, null, null),
-                values("{\"code\": null, \"displayOrder\": null, \"active\": null, \"ids\": null}"));
+                readValues("{\"code\": null, \"displayOrder\": null, \"active\": null, \"ids\": null}"));
     }
 
     // A decimal that a double gives back the same is a Double, as Keycloak reads it. Another one stays as written.
     @Test
     void aNumberOfAValueWithNoTypeIsReadAsWritten() throws Exception {
-        Map<String, Object> attributes = values("{\"attributes\": {\"a\": 0.1, \"b\": 50.000000000000001, "
+        Map<String, Object> attributes = readValues("{\"attributes\": {\"a\": 0.1, \"b\": 50.000000000000001, "
                 + "\"c\": 1e400, \"d\": -1e-400, \"e\": 7, \"f\": 9007199254740993, \"g\": [2.5, 1e400], "
                 + "\"h\": 1.7976931348623157e308}}").attributes();
 

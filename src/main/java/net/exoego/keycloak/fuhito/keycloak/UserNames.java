@@ -22,7 +22,7 @@ final class UserNames {
     private UserNames() {
     }
 
-    static String of(String firstName, String lastName, String order) {
+    static String fullName(String firstName, String lastName, String order) {
         Stream<String> parts = familyFirst(order) ? Stream.of(lastName, firstName) : Stream.of(firstName, lastName);
         return parts.filter(part -> part != null && !part.isBlank())
                 .map(String::strip)
@@ -33,7 +33,8 @@ final class UserNames {
         return FAMILY_FIRST.equals(order);
     }
 
-    static String of(RealmModel realm, UserModel user) {
-        return user == null ? "" : of(user.getFirstName(), user.getLastName(), realm.getAttribute(ORDER_ATTRIBUTE));
+    static String fullName(RealmModel realm, UserModel user) {
+        return user == null ? ""
+                : fullName(user.getFirstName(), user.getLastName(), realm.getAttribute(ORDER_ATTRIBUTE));
     }
 }

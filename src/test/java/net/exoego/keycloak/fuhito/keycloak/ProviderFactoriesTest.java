@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ProviderFactoriesTest {
 
     // A configuration with the values of some options. Any other option has its default.
-    private static Config.Scope options(Map<String, Object> values) {
+    private static Config.Scope configWith(Map<String, Object> values) {
         return (Config.Scope) Proxy.newProxyInstance(ProviderFactoriesTest.class.getClassLoader(),
                 new Class<?>[] {Config.Scope.class},
                 (proxy, method, args) -> values.getOrDefault((String) args[0], args[1]));
@@ -39,7 +39,7 @@ class ProviderFactoriesTest {
     @Test
     void theTimersWaitForTheMigration() {
         var factory = new FuhitoAdminRealmResourceProviderFactory();
-        factory.init(options(Map.of()));
+        factory.init(configWith(Map.of()));
         List<String> calls = new ArrayList<>();
         var sessions = (KeycloakSessionFactory) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[] {KeycloakSessionFactory.class}, (proxy, method, args) -> {
@@ -58,9 +58,9 @@ class ProviderFactoriesTest {
 
         String option = "change-log-cleanup-interval";
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> factory.init(options(Map.of(option, 0))));
+                () -> factory.init(configWith(Map.of(option, 0))));
         assertEquals("The option " + option + " must be a number of seconds of 1 or more, not 0.", e.getMessage());
-        assertDoesNotThrow(() -> factory.init(options(Map.of(option, 1))));
+        assertDoesNotThrow(() -> factory.init(configWith(Map.of(option, 1))));
     }
 
     @Test
@@ -69,21 +69,21 @@ class ProviderFactoriesTest {
 
         String option = "statement-timeout";
         assertEquals("The option " + option + " must be a number of seconds of 1 or more, not 0.",
-                assertThrows(IllegalArgumentException.class, () -> factory.init(options(Map.of(option, 0))))
+                assertThrows(IllegalArgumentException.class, () -> factory.init(configWith(Map.of(option, 0))))
                         .getMessage());
         assertEquals("The option " + option + " must be a number of seconds of 2147483 or less, not 2147484.",
-                assertThrows(IllegalArgumentException.class, () -> factory.init(options(Map.of(option, 2_147_484))))
+                assertThrows(IllegalArgumentException.class, () -> factory.init(configWith(Map.of(option, 2_147_484))))
                         .getMessage());
-        assertDoesNotThrow(() -> factory.init(options(Map.of(option, 2_147_483))));
+        assertDoesNotThrow(() -> factory.init(configWith(Map.of(option, 2_147_483))));
     }
 
     @Test
     void aChangeInKeycloakWaitsFiveSecondsForTheRealmUnlessTheOptionSaysOtherwise() {
         var factory = new FuhitoJpaEntityProviderFactory();
         List<ProviderConfigProperty> options = factory.getConfigMetadata();
-        factory.init(options(Map.of()));
+        factory.init(configWith(Map.of()));
         int byDefault = factory.lockWaitSeconds();
-        factory.init(options(Map.of("lock-wait", 30)));
+        factory.init(configWith(Map.of("lock-wait", 30)));
 
         assertEquals(List.of("lock-wait Integer 5"), options.stream()
                 .map(option -> option.getName() + " " + option.getType() + " " + option.getDefaultValue()).toList());
@@ -97,7 +97,7 @@ class ProviderFactoriesTest {
         for (int seconds : List.of(0, 2_147_484)) {
             assertEquals("The option lock-wait must be a number of seconds from 1 to 2147483, not " + seconds + ".",
                     assertThrows(IllegalArgumentException.class,
-                            () -> factory.init(options(Map.of("lock-wait", seconds)))).getMessage());
+                            () -> factory.init(configWith(Map.of("lock-wait", seconds)))).getMessage());
         }
     }
 

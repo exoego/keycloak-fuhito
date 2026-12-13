@@ -63,7 +63,7 @@ final class ChangeLogSchedule {
 
     // The cleanup of a realm waits for its writes and for its removal, so it runs on a thread of its own and holds up
     // no task of Keycloak.
-    static void start(KeycloakSessionFactory factory, long intervalMillis) {
+    static void startCleanup(KeycloakSessionFactory factory, long intervalMillis) {
         KeycloakModelUtils.runJobInTransaction(factory, session -> {
             var run = new ClusterAwareScheduledTaskRunner(factory, new FuhitoChangeLogTask(), intervalMillis);
             Executor executor = session.getProvider(ExecutorsProvider.class).getExecutor(TASK);

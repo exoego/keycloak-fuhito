@@ -16,7 +16,7 @@ class UserUpdateEventsTest {
     private final List<String> updated = new ArrayList<>();
     private final UserUpdateEvents events = new UserUpdateEvents((realmId, userId) -> updated.add(realmId + " " + userId));
 
-    private static Event event(EventType type) {
+    private static Event userEvent(EventType type) {
         var event = new Event();
         event.setType(type);
         event.setRealmId("r1");
@@ -35,10 +35,10 @@ class UserUpdateEventsTest {
 
     @Test
     void anUpdateOfTheProfileByTheUserPassesOnTheUser() {
-        events.onEvent(event(EventType.UPDATE_PROFILE));
-        events.onEvent(event(EventType.UPDATE_PROFILE_ERROR));
-        events.onEvent(event(EventType.LOGIN));
-        events.onEvent(event(EventType.UPDATE_EMAIL));
+        events.onEvent(userEvent(EventType.UPDATE_PROFILE));
+        events.onEvent(userEvent(EventType.UPDATE_PROFILE_ERROR));
+        events.onEvent(userEvent(EventType.LOGIN));
+        events.onEvent(userEvent(EventType.UPDATE_EMAIL));
 
         assertEquals(List.of("r1 u1"), updated);
     }

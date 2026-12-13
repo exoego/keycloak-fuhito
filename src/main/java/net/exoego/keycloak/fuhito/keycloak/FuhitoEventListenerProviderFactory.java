@@ -27,8 +27,8 @@ public class FuhitoEventListenerProviderFactory implements EventListenerProvider
 
     @Override
     public EventListenerProvider create(KeycloakSession session) {
-        return new UserUpdateEvents((realmId, userId) -> UserNameChangeHandler.record(session, realmId, userId,
-                lockWaitSeconds));
+        return new UserUpdateEvents((realmId, userId) -> UserNameChangeHandler.recordNameChange(session, realmId,
+                userId, lockWaitSeconds));
     }
 
     @Override

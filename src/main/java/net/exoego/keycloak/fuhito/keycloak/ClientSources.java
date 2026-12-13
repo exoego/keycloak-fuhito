@@ -53,18 +53,18 @@ final class ClientSources implements SourceAccess {
             String name = (client.getRealm().getId().equals(realm.getId()) ? ATTRIBUTE : MASTER_ATTRIBUTE)
                     + client.getClientId();
             String value = realm.getAttribute(name);
-            sources = parse(value).orElseThrow(() -> failure(Response.Status.CONFLICT, "source.setting_invalid",
-                    Map.of("setting", name, "value", value)));
+            sources = parseNames(value).orElseThrow(() -> requestFailure(Response.Status.CONFLICT,
+                    "source.setting_invalid", Map.of("setting", name, "value", value)));
             setting = name;
         }
         if (!sources.contains(source)) {
-            throw failure(Response.Status.FORBIDDEN, "source.not_allowed",
+            throw requestFailure(Response.Status.FORBIDDEN, "source.not_allowed",
                     Map.of("source", source, "client", client.getClientId(), "setting", setting));
         }
     }
 
-    private RuntimeException failure(Response.Status status, String code, Map<String, String> params) {
-        return context.failure(KeycloakRequestContext.error(status, code, params, context.locale()));
+    private RuntimeException requestFailure(Response.Status status, String code, Map<String, String> params) {
+        return context.failure(KeycloakRequestContext.errorResponse(status, code, params, context.locale()));
     }
 
     /**
@@ -73,7 +73,7 @@ final class ClientSources implements SourceAccess {
      * @param value the value of the attribute, or null when the realm has none for the client
      * @return the names, none for a missing or empty value, or empty when a part of the value is no name of a system
      */
-    static Optional<Set<String>> parse(String value) {
+    static Optional<Set<String>> parseNames(String value) {
         Set<String> names = new LinkedHashSet<>();
         if (value == null || value.isBlank()) {
             return Optional.of(names);

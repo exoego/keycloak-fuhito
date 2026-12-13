@@ -15,14 +15,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BodySizeFilterTest {
 
-    private static InputStream limited(int size, long max) {
+    private static InputStream limitedStream(int size, long max) {
         return new BodySizeFilter.Limited(new ByteArrayInputStream(new byte[size]), max, TooLarge::new);
     }
 
     @Test
     void aBodyOfTheLimitIsReadToItsEnd() throws Exception {
-        assertArrayEquals(new byte[3], limited(3, 3).readAllBytes());
-        InputStream single = limited(1, 1);
+        assertArrayEquals(new byte[3], limitedStream(3, 3).readAllBytes());
+        InputStream single = limitedStream(1, 1);
         assertEquals(0, single.read());
         assertEquals(-1, single.read());
         assertEquals(-1, single.read());
@@ -30,9 +30,9 @@ class BodySizeFilterTest {
 
     @Test
     void aBodyPastTheLimitFailsForEachWayToReadIt() throws Exception {
-        assertThrows(TooLarge.class, () -> limited(4, 3).readAllBytes());
-        assertThrows(TooLarge.class, () -> limited(4, 3).skip(4));
-        InputStream single = limited(2, 1);
+        assertThrows(TooLarge.class, () -> limitedStream(4, 3).readAllBytes());
+        assertThrows(TooLarge.class, () -> limitedStream(4, 3).skip(4));
+        InputStream single = limitedStream(2, 1);
         assertEquals(0, single.read());
         assertThrows(TooLarge.class, single::read);
     }
@@ -40,14 +40,14 @@ class BodySizeFilterTest {
     @Test
     void theDocumentGives413ToEachEndpointWithALimit() throws Exception {
         Set<String> documented = new TreeSet<>();
-        QueryParameterFilterTest.operations().forEach((name, operation) -> {
+        QueryParameterFilterTest.apiOperations().forEach((name, operation) -> {
             if (operation.get("responses").has("413")) {
                 documented.add(name);
             }
         });
         Set<String> limited = new TreeSet<>();
-        QueryParameterFilterTest.endpoints().forEach((name, method) -> {
-            if (BodySizeFilter.limits(method)) {
+        QueryParameterFilterTest.resourceEndpoints().forEach((name, method) -> {
+            if (BodySizeFilter.limitsBody(method)) {
                 limited.add(name);
             }
         });
@@ -60,7 +60,7 @@ class BodySizeFilterTest {
     // A reset would count the same bytes twice.
     @Test
     void theStreamHasNoMark() {
-        assertFalse(limited(1, 1).markSupported());
+        assertFalse(limitedStream(1, 1).markSupported());
     }
 
     private static final class TooLarge extends RuntimeException {

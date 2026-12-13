@@ -42,7 +42,7 @@ class KeycloakRequestContextTest {
         "null | null",
     })
     void picksTheFirstTagOfTheHighestWeightAboveZero(String header, String language) {
-        assertEquals(language, KeycloakRequestContext.language(header));
+        assertEquals(language, KeycloakRequestContext.acceptedLanguage(header));
     }
 
     @ParameterizedTest
@@ -80,7 +80,8 @@ class KeycloakRequestContextTest {
     }
 
     private static void assertBad(String header, String element) {
-        FuhitoException error = assertThrows(FuhitoException.class, () -> KeycloakRequestContext.language(header));
+        FuhitoException error = assertThrows(FuhitoException.class,
+                () -> KeycloakRequestContext.acceptedLanguage(header));
         assertEquals("invalid.header", error.code());
         assertEquals(Map.of("field", "Accept-Language", "value", element), error.params());
     }

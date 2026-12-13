@@ -48,7 +48,7 @@ public class BodySizeFilter implements ContainerRequestFilter {
     @Override
     public void filter(ContainerRequestContext request) {
         if (!endpoint.getResourceClass().getName().startsWith(EXTENSION)
-                || !limits(endpoint.getResourceMethod())) {
+                || !limitsBody(endpoint.getResourceMethod())) {
             return;
         }
         String length = request.getHeaderString(HttpHeaders.CONTENT_LENGTH);
@@ -60,14 +60,14 @@ public class BodySizeFilter implements ContainerRequestFilter {
         }
     }
 
-    static boolean limits(Method method) {
+    static boolean limitsBody(Method method) {
         return BodyRoleFilter.readsBody(method) && !method.isAnnotationPresent(RestoreOnly.class);
     }
 
     private static ErrorResponseException tooLarge() {
-        return new ErrorResponseException(KeycloakRequestContext.error(Response.Status.REQUEST_ENTITY_TOO_LARGE,
+        return new ErrorResponseException(KeycloakRequestContext.errorResponse(Response.Status.REQUEST_ENTITY_TOO_LARGE,
                 TOO_LARGE, Map.of("max", Long.toString(MAX)),
-                KeycloakRequestContext.locale(KeycloakSessionUtil.getKeycloakSession())));
+                KeycloakRequestContext.localeOf(KeycloakSessionUtil.getKeycloakSession())));
     }
 
     /**
@@ -87,21 +87,21 @@ public class BodySizeFilter implements ContainerRequestFilter {
         @Override
         public int read() throws IOException {
             int value = super.read();
-            count(value < 0 ? 0 : 1);
+            countBytes(value < 0 ? 0 : 1);
             return value;
         }
 
         @Override
         public int read(byte[] bytes, int offset, int length) throws IOException {
             int read = super.read(bytes, offset, length);
-            count(Math.max(read, 0));
+            countBytes(Math.max(read, 0));
             return read;
         }
 
         @Override
         public long skip(long bytes) throws IOException {
             long skipped = super.skip(bytes);
-            count(skipped);
+            countBytes(skipped);
             return skipped;
         }
 
@@ -110,7 +110,7 @@ public class BodySizeFilter implements ContainerRequestFilter {
             return false;
         }
 
-        private void count(long bytes) {
+        private void countBytes(long bytes) {
             left -= bytes;
             if (left < 0) {
                 throw tooLarge.get();
