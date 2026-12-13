@@ -48,6 +48,7 @@ public final class ImportRowReader extends StdDeserializer<Object> implements Co
         this.components = row.getRecordComponents();
         this.keys = Arrays.stream(components, 0, components.length - 1).map(RecordComponent::getName).toList();
         try {
+            // sloplint-allow(grep/no-dynamic-symbol): the types of the components pick the constructor, not a name
             this.constructor = row.getDeclaredConstructor(
                     Arrays.stream(components).map(RecordComponent::getType).toArray(Class<?>[]::new));
         } catch (NoSuchMethodException e) {
