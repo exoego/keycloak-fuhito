@@ -25,6 +25,7 @@ class RestoreCheckTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 
     // A restore takes only the form of a UUID as an ID.
+    private static final String ASSIGNMENT = id("a-1");
     private static final String CHILD = id("u-2");
     private static final String DEFINITION = id("d-1");
     private static final String PERIOD_OF_SERVICE = id("e-1");
@@ -35,6 +36,7 @@ class RestoreCheckTest {
     private static final String LINK = id("l-1");
     private static final String ORDER = id("o-1");
     private static final String PERSON = id("p-1");
+    private static final String ROW = id("r-1");
     private static final String TERMS = id("t-1");
     private static final String UNIT = id("u-1");
 
@@ -119,6 +121,25 @@ class RestoreCheckTest {
     private static RealmExport person(String primaryLanguage, Map<String, PersonName> names) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(new RealmExport.PersonRow(
                 PERSON, 1L, null, primaryLanguage, names, Map.of(), null, null)), null, null, null, null, null, null,
+                null, null);
+    }
+
+    private static RealmExport person(String id) {
+        return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(new RealmExport.PersonRow(
+                id, 1L, null, null, null, Map.of(), null, null)), null, null, null, null, null, null, null, null);
+    }
+
+    private static RealmExport unitVersion(String id) {
+        return of(null, List.of(new RealmExport.Unit(UNIT, 1L, null, null, null, List.of(new RealmExport.Version(id,
+                "2020-04-01", null, null, null, null, null, null, null, 0, Map.of())), List.of(), List.of(), null)),
+                null, null, null);
+    }
+
+    private static RealmExport assignment(String assignmentId, String rowId) {
+        RealmExport.Period period = new RealmExport.Period(rowId, PERIOD_OF_SERVICE, UNIT, "2020-04-01", null, null,
+                null, null, null, null, false, true, null, 0, Map.of(), null);
+        return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null,
+                List.of(new RealmExport.AssignmentRows(assignmentId, 1L, List.of(period))), null, null, null, null,
                 null, null);
     }
 
@@ -333,8 +354,12 @@ class RestoreCheckTest {
         assertBadValue(hierarchy(id), "hierarchies", id, "id");
         assertBadValue(link(id, UNIT), "org-unit-parents", id, "id");
         assertBadValue(link(LINK, id), "org-unit-parents", LINK, "parentId");
+        assertBadValue(unitVersion(id), "org-unit-versions", id, "id");
+        assertBadValue(person(id), "people", id, "id");
         assertBadValue(termsOf(id, PERIOD_OF_SERVICE), "employment-terms", id, "id");
         assertBadValue(termsOf(TERMS, id), "periods-of-service", id, "id");
+        assertBadValue(assignment(id, ROW), "assignments", id, "assignmentId");
+        assertBadValue(assignment(ASSIGNMENT, id), "assignments", id, "rowId");
         assertBadValue(erasure(id, "2024-03-01T00:00:00Z"), "erasures", id, "personId");
         assertBadValue(resource(id), "external-ids", EXTERNAL_ID, "resourceId");
     }
