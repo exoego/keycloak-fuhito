@@ -1,59 +1,20 @@
 package net.exoego.keycloak.fuhito.service;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
-import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.service.RestoreDocument.Change;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.NAMES;
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.assertEachBreaks;
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.brokenBy;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.changeAt;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.refItem;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Each rule between rows that a restore checks, by a document that breaks it. The restore runs with no realm, so a
  * case that passed a check and went on to write would fail.
  */
 class RestoreRuleCasesTest {
-
-    /**
-     * Changes of the document of {@link RestoreDocument} and the row of the error that they give.
-     *
-     * @param list the list of the error
-     * @param id the name of the ID of the row of the error
-     * @param field the field of the error
-     * @param rule the error of a write for the rule, or null when a write has none
-     * @param changes the changes
-     */
-    private record Case(String list, String id, String field, String rule, List<Change> changes) {
-
-        Map<String, String> errorParams() {
-            Map<String, String> params = new HashMap<>(Map.of("list", list, "id", RestoreDocument.uuidOf(id),
-                    "field", field));
-            if (rule != null) {
-                params.put("rule", rule);
-            }
-            return params;
-        }
-    }
-
-    private static Case brokenBy(String list, String id, String field, String rule, Change... changes) {
-        return new Case(list, id, field, rule, List.of(changes));
-    }
-
-    private static void assertEachBreaks(List<Case> cases) {
-        assertAll(cases.stream().map(broken -> (Executable) () -> {
-            FuhitoException e = RestoreDocument.failureOf(broken.changes());
-            assertEquals(FuhitoException.Reason.INVALID, e.reason(), broken.toString());
-            assertEquals("restore.bad_value", e.code(), broken.toString());
-            assertEquals(broken.errorParams(), e.params(), broken.toString());
-        }));
-    }
 
     private static final String TERMS = "{\"id\": \"t-2\", \"validFrom\": \"2022-04-01\", \"status\": \"ACTIVE\", "
             + "\"attributes\": {}}";

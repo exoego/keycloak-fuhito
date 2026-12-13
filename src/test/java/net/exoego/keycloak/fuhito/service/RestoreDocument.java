@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,7 +19,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.RealmExportStore;
+import org.junit.jupiter.api.function.Executable;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -112,6 +116,40 @@ final class RestoreDocument {
     static String refItem(String id, String kind, String marks) {
         return "{\"id\": \"" + id + "\", \"kind\": \"" + kind + "\", \"code\": \"" + id + "\", " + marks
                 + "\"attributes\": {}, \"versions\": [{\"id\": \"n-" + id + "\", " + NAMES + "}]}";
+    }
+
+    /**
+     * Changes of the document and the row of the error that they give.
+     *
+     * @param list the list of the error
+     * @param id the name of the ID of the row of the error
+     * @param field the field of the error
+     * @param rule the error of a write for the rule, or null when a write has none
+     * @param changes the changes
+     */
+    record Case(String list, String id, String field, String rule, List<Change> changes) {
+
+        Map<String, String> errorParams() {
+            Map<String, String> params = new HashMap<>(Map.of("list", list, "id", uuidOf(id),
+                    "field", field));
+            if (rule != null) {
+                params.put("rule", rule);
+            }
+            return params;
+        }
+    }
+
+    static Case brokenBy(String list, String id, String field, String rule, Change... changes) {
+        return new Case(list, id, field, rule, List.of(changes));
+    }
+
+    static void assertEachBreaks(List<Case> cases) {
+        assertAll(cases.stream().map(broken -> (Executable) () -> {
+            FuhitoException e = failureOf(broken.changes());
+            assertEquals(FuhitoException.Reason.INVALID, e.reason(), broken.toString());
+            assertEquals("restore.bad_value", e.code(), broken.toString());
+            assertEquals(broken.errorParams(), e.params(), broken.toString());
+        }));
     }
 
     /**
