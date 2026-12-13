@@ -34,6 +34,9 @@ final class RestoreDocument {
 
     static final String NAMES = "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"X\"}}";
 
+    /** The time of the restore. */
+    static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     // Every list with one row, and rows that the cases add to or change.
@@ -90,7 +93,7 @@ final class RestoreDocument {
 
     private static final RealmExportService SERVICE = new RealmExportService(new RealmExportService.Stores(
             EMPTY_REALM, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
-            LongWrite.NONE, Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
+            LongWrite.NONE, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private RestoreDocument() {
     }

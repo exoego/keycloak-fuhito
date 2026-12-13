@@ -59,11 +59,6 @@ class RestoreRulesIT {
         return new Case(list, id, field, rule, List.of(changes));
     }
 
-    static String item(String id, String kind, String marks) {
-        return "{\"id\": \"" + id + "\", \"kind\": \"" + kind + "\", \"code\": \"" + id + "\", " + marks
-                + "\"attributes\": {}, \"versions\": [{\"id\": \"n-" + id + "\", " + NAMES + "}]}";
-    }
-
     // Each case fails before anything is written. So the document restores into the realm at the end.
     static void assertEachBreaks(String prefix, List<Case> cases) throws Exception {
         TestRealm target = RestoreKeysIT.target(prefix);
