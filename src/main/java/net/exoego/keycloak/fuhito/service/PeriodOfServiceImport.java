@@ -193,29 +193,7 @@ final class PeriodOfServiceImport {
         String storedEnd = Objects.toString(periodOfService.period().to(), null);
         String validTo = row.givenOr("validTo", row.validTo(), storedEnd);
         requireEnd(validTo, row.endReason());
-        boolean changed = false;
-        // A period of service that ended by the effective date has no terms to compare. One that starts later can only
-        // come again as it is, for example in the document that made it.
-        LocalDate date = Checks.requiredDate("effectiveDate", document.effectiveDate);
-        boolean endsBefore = periodOfService.period().to() != null && !periodOfService.period().to().isAfter(date);
-        if (!endsBefore) {
-            boolean later = periodOfService.period().from().isAfter(date);
-            LocalDate on = later ? periodOfService.period().from() : date;
-            PeriodOfServiceView.TermsView terms = before.terms().stream()
-                    .filter(t -> t.terms().period().containsDate(on))
-                    .findFirst()
-                    .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
-                            Map.of("id", id, "date", document.effectiveDate)));
-            TermsChange wanted = mergeTerms(row, terms);
-            if (!sameTerms(wanted, terms)) {
-                if (later) {
-                    throw FuhitoException.notFound("period_of_service.not_valid_on",
-                            Map.of("id", id, "date", document.effectiveDate));
-                }
-                recordWrite("/terms", id, () -> service.changeTerms(id, wanted));
-                changed = true;
-            }
-        }
+        boolean changed = applyTerms(row, before);
         String endReason = row.givenOr("endReason", row.endReason(), before.endReason());
         if (validTo == null && storedEnd != null) {
             recordWrite("/end", id, () -> service.removeEnd(id, false));
@@ -247,6 +225,34 @@ final class PeriodOfServiceImport {
             throw FuhitoException.invalidValue("period_of_service.end_reason_without_end",
                     Map.of("endReason", endReason));
         }
+    }
+
+    private boolean applyTerms(PeriodOfServiceRow row, PeriodOfServiceView before) {
+        PeriodOfService periodOfService = before.periodOfService();
+        String id = periodOfService.id();
+        // A period of service that ended by the effective date has no terms to compare. One that starts later can only
+        // come again as it is, for example in the document that made it.
+        LocalDate date = Checks.requiredDate("effectiveDate", document.effectiveDate);
+        if (periodOfService.period().to() != null && !periodOfService.period().to().isAfter(date)) {
+            return false;
+        }
+        boolean later = periodOfService.period().from().isAfter(date);
+        LocalDate on = later ? periodOfService.period().from() : date;
+        PeriodOfServiceView.TermsView terms = before.terms().stream()
+                .filter(t -> t.terms().period().containsDate(on))
+                .findFirst()
+                .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
+                        Map.of("id", id, "date", document.effectiveDate)));
+        TermsChange wanted = mergeTerms(row, terms);
+        if (sameTerms(wanted, terms)) {
+            return false;
+        }
+        if (later) {
+            throw FuhitoException.notFound("period_of_service.not_valid_on",
+                    Map.of("id", id, "date", document.effectiveDate));
+        }
+        recordWrite("/terms", id, () -> service.changeTerms(id, wanted));
+        return true;
     }
 
     // A status that is not a leave drops the stored reason, unless the row gives one.

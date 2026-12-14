@@ -308,21 +308,7 @@ final class OrgUnitImport {
             }
         } else if (end == null || end.isAfter(date)) {
             OrgUnitState before = units.stateOn(id, date);
-            String parent = keepsParent ? before.parentId() : parentId;
-            boolean moves = !Objects.equals(parent, before.parentId());
-            // A unit that becomes a rollup unit leaves its parent first. A rollup unit has no parent.
-            if (moves && parent == null) {
-                recordPropagatingWrite("/parent", id, () -> orgUnitService.moveOrgUnit(id, null, effectiveDate));
-            }
-            OrgUnitChange details = mergeDetails(row, before);
-            if (!sameDetails(details, before)) {
-                recordPropagatingWrite("", id, () -> orgUnitService.changeDetails(id, details));
-                changed = true;
-            }
-            if (moves && parent != null) {
-                recordPropagatingWrite("/parent", id, () -> orgUnitService.moveOrgUnit(id, parent, effectiveDate));
-            }
-            changed |= moves;
+            changed = applyDetailsAndParent(row, before, keepsParent ? before.parentId() : parentId);
         }
         changed |= applyOrganizationLink(id, row);
         changed |= applyTimeSettings(id, row);
@@ -337,6 +323,24 @@ final class OrgUnitImport {
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;
+    }
+
+    private boolean applyDetailsAndParent(OrgUnitRow row, OrgUnitState before, String parent) {
+        String id = before.unit().id();
+        boolean moves = !Objects.equals(parent, before.parentId());
+        // A unit that becomes a rollup unit leaves its parent first. A rollup unit has no parent.
+        if (moves && parent == null) {
+            recordPropagatingWrite("/parent", id, () -> orgUnitService.moveOrgUnit(id, null, effectiveDate));
+        }
+        OrgUnitChange details = mergeDetails(row, before);
+        boolean differs = !sameDetails(details, before);
+        if (differs) {
+            recordPropagatingWrite("", id, () -> orgUnitService.changeDetails(id, details));
+        }
+        if (moves && parent != null) {
+            recordPropagatingWrite("/parent", id, () -> orgUnitService.moveOrgUnit(id, parent, effectiveDate));
+        }
+        return differs || moves;
     }
 
     private static boolean clearsSuccessors(OrgUnitRow row) {

@@ -36,8 +36,10 @@ public final class Csv {
         List<String> cells = new ArrayList<>();
         StringBuilder cell = new StringBuilder();
         boolean quoted = false;
+        // sloplint-allow(complexity/mutable-span): the loop counts the lines of the text as it reads them
         int line = 1;
         int rowLine = 1;
+        // sloplint-allow(complexity/mutable-span): the loop keeps its place in the text and skips a second character
         int i = text.startsWith("﻿") ? 1 : 0;
         for (; i < text.length(); i++) {
             char c = text.charAt(i);

@@ -22,7 +22,6 @@ log_callees = [
 "agent/stringly-api".level = "off"
 "agent/unique-patch-anchors".level = "off"
 "complexity/boolean-params".level = "off"
-"complexity/mutable-span".level = "off"
 "slop/passthrough-wrapper".level = "off"
 
 # The rules below stay off.
