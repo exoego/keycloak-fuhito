@@ -88,7 +88,7 @@ class CsvImportServiceTest {
     }
 
     private static List<String> errors(CsvImportService.Result result) {
-        return result.errors().stream().map(e -> "line " + e.line() + " row " + e.row() + " " + e.error().code())
+        return result.errors().stream().map(e -> "line " + e.line() + " row " + e.row() + " " + e.error().errorCode())
                 .toList();
     }
 
@@ -147,7 +147,7 @@ class CsvImportServiceTest {
         assertEquals(List.of("line 3 row 1 invalid.date"), errors(result));
         RefItem item = refItems.findByCode(RefKind.JOB_TITLE, "chief").orElseThrow();
         assertEquals(List.of("null 主任 Chief", "2027-04-01 主任 Senior Chief"), refItems.names(item.id()).stream()
-                .map(n -> n.validFrom() + " " + n.names().primary().name() + " "
+                .map(n -> n.validFrom() + " " + n.names().primaryValue().name() + " "
                         + n.names().byLanguage().get("en").name())
                 .toList());
     }
@@ -162,7 +162,7 @@ class CsvImportServiceTest {
         CsvImportService.Result result = load("refItems", "2026-04-01", "externalId,name,name:en\nC,主任,#CLEAR\n");
 
         assertEquals(List.of(), errors(result));
-        assertEquals(Localized.of("ja", new RefItemName("主任")),
+        assertEquals(Localized.ofLanguage("ja", new RefItemName("主任")),
                 refItems.findByCode(RefKind.JOB_TITLE, "chief").orElseThrow().names());
     }
 
@@ -191,7 +191,7 @@ class CsvImportServiceTest {
         assertNull(ward.unitType());
         assertEquals(unit("H", "2027-04-01").unit().id(), ward.parentId());
         assertEquals(5, ward.version().displayOrder());
-        assertEquals("1病棟", unit("W", "2027-03-31").version().names().primary().name());
+        assertEquals("1病棟", unit("W", "2027-03-31").version().names().primaryValue().name());
 
         // Clearing the parent makes the unit a root. Clearing the name of a language removes that language.
         load("orgUnits", "2028-04-01", "外部ID,親の外部ID,名称:en,よみがな:zh-Hant\nW,#CLEAR,#CLEAR,#CLEAR\n");
@@ -233,9 +233,9 @@ class CsvImportServiceTest {
                 "line 4 row 2 invalid.duplicate_language", "line 5 row 3 invalid.duplicate_language"), errors(twice));
         assertEquals(List.of(Map.of("field", "名称:JA", "value", "JA"), Map.of("field", "略称:ja", "value", "ja"),
                 Map.of("field", "略称:ja", "value", "ja"), Map.of("field", "よみがな:ja", "value", "ja")),
-                twice.errors().stream().map(e -> e.error().params()).toList());
+                twice.errors().stream().map(e -> e.error().messageParams()).toList());
         assertEquals(List.of("line 2 row 0 invalid.duplicate_language"), errors(inTheRow));
-        assertEquals(Map.of("field", "name:en", "value", "en"), inTheRow.errors().getFirst().error().params());
+        assertEquals(Map.of("field", "name:en", "value", "en"), inTheRow.errors().getFirst().error().messageParams());
         assertEquals(stored, unit("U", "2027-04-01").version().names());
         assertTrue(externalIdStore.idOf(ExternalId.Kind.ORG_UNIT, "import", "N1").isEmpty());
 
@@ -245,9 +245,9 @@ class CsvImportServiceTest {
                 U,,#CLEAR,,販売部,,#CLEAR
                 V,経理部,,,,経理課,
                 """)));
-        assertEquals(Localized.of("ja", new OrgUnitName("販売部", null, null)),
+        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("販売部", null, null)),
                 unit("U", "2027-04-01").version().names());
-        assertEquals(Localized.of("ja", new OrgUnitName("経理部", "経理課", "けいり")),
+        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("経理部", "経理課", "けいり")),
                 unit("V", "2027-04-01").version().names());
         assertEquals(stored, unit("U", "2026-04-01").version().names());
     }
@@ -295,7 +295,7 @@ class CsvImportServiceTest {
                 """)));
         assertEquals(new Localized<>("ja", Map.of("ja", new OrgUnitName("営業部", "営業課", null),
                 "zh-hant", new OrgUnitName("營業部", "營業", null))), unit("U", "2027-04-01").version().names());
-        assertEquals(Localized.of("ja", new PersonName("山田", "やまだ たろう")),
+        assertEquals(Localized.ofLanguage("ja", new PersonName("山田", "やまだ たろう")),
                 personStore.find(person).orElseThrow().names());
     }
 
@@ -317,7 +317,7 @@ class CsvImportServiceTest {
                         externalId,primaryLanguage,name,phoneticName:en-us,name:en-us,phoneticName:en-US
                         P,ja,山田,x,y,z
                         """));
-        assertEquals(Localized.of("ja", new OrgUnitName("営業部", null, null)), unit("U", "2027-04-01").version()
+        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("営業部", null, null)), unit("U", "2027-04-01").version()
                 .names());
 
         // Each row fills the columns of one text.
@@ -326,7 +326,7 @@ class CsvImportServiceTest {
                 U,,,,,営業
                 V,en,Planning,,企画部,
                 """)));
-        assertEquals(Localized.of("ja", new OrgUnitName("営業部", "営業", null)), unit("U", "2027-04-01").version()
+        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("営業部", "営業", null)), unit("U", "2027-04-01").version()
                 .names());
         assertEquals(new Localized<>("en", Map.of("en", new OrgUnitName("Planning", null, null),
                 "JA", new OrgUnitName("企画部", null, null))), unit("V", "2027-04-01").version().names());
@@ -337,7 +337,7 @@ class CsvImportServiceTest {
         CsvImportService.Result result = load(list, "2027-04-01", csv);
         assertEquals(1, result.errors().size(), list + " " + csv + " " + result.errors());
         FuhitoException error = result.errors().getFirst().error();
-        return error.code() + " " + error.params().get("field") + " " + error.params().get("value");
+        return error.errorCode() + " " + error.messageParams().get("field") + " " + error.messageParams().get("value");
     }
 
     @Test
@@ -396,7 +396,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of("line 4 row 2 period_of_service.continues_holds"), errors(transfer));
         assertEquals(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "D1"),
-                transfer.errors().getFirst().error().params().get("id"));
+                transfer.errors().getFirst().error().messageParams().get("id"));
     }
 
     @Test
@@ -419,7 +419,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of(), errors(renamed));
         assertEquals(hospital, orgUnits.get(first, "2026-10-01").parentId());
-        assertEquals("第1病棟", orgUnits.get(first, "2026-10-01").version().names().primary().name());
+        assertEquals("第1病棟", orgUnits.get(first, "2026-10-01").version().names().primaryValue().name());
         assertEquals(clinic, orgUnits.get(second, "2026-10-01").parentId());
         // The cell #CLEAR still makes it a root.
         load("orgUnits", "2027-04-01", "外部ID,親の外部ID,ソース\nW1,#CLEAR,sheet\n");
@@ -435,9 +435,9 @@ class CsvImportServiceTest {
                 """);
 
         assertEquals(List.of("line 2 row 0 csv.too_many_cells"), errors(result));
-        assertEquals(Map.of("columns", "4", "cells", "5"), result.errors().getFirst().error().params());
+        assertEquals(Map.of("columns", "4", "cells", "5"), result.errors().getFirst().error().messageParams());
         // An empty cell at the end is fine.
-        assertEquals("にびょうとう", unit("W2", "2026-04-01").version().names().primary().phoneticName());
+        assertEquals("にびょうとう", unit("W2", "2026-04-01").version().names().primaryValue().phoneticName());
     }
 
     @Test
@@ -447,8 +447,9 @@ class CsvImportServiceTest {
                 "外部ID,主言語,名称\nW1,ja,a" + nul + "b\nW" + nul + ",,1病棟\nW3,ja,3病棟\n");
 
         assertEquals(List.of("line 2 row 0 invalid.character", "line 3 row 1 invalid.character"), errors(result));
-        assertEquals(Map.of("field", "name", "codePoint", "U+0000"), result.errors().getFirst().error().params());
-        assertEquals("externalId", result.errors().getLast().error().params().get("field"));
+        assertEquals(Map.of("field", "name", "codePoint", "U+0000"),
+                result.errors().getFirst().error().messageParams());
+        assertEquals("externalId", result.errors().getLast().error().messageParams().get("field"));
         assertEquals(new Counts(1, 0, 0), result.report().counts().get("orgUnits"));
     }
 
@@ -480,7 +481,7 @@ class CsvImportServiceTest {
                 Map.of("columns", "4", "cells", "5"), Map.of("field", "externalId"), Map.of("field", "names.ja.name"),
                 Map.of("field", "names.ja.name"), Map.of("field", "timeZone"), Map.of("field", "names.ja.name"),
                 Map.of("field", "names.ja.name", "codePoint", "U+000A")),
-                result.errors().stream().map(e -> e.error().params()).toList());
+                result.errors().stream().map(e -> e.error().messageParams()).toList());
     }
 
     // The import and the cells of the primary names find a stored unit by these keys.
@@ -501,8 +502,8 @@ class CsvImportServiceTest {
                 "line 4 row 2 invalid.surrounding_space", "line 5 row 3 invalid.code"), errors(result));
         assertEquals(List.of(Map.of("field", "externalId"), Map.of("field", "externalId"),
                 Map.of("field", "parentExternalId"), Map.of("field", "source")),
-                result.errors().stream().map(e -> e.error().params()).toList());
-        assertEquals("病院", unit("H", "2026-05-01").version().names().primary().name());
+                result.errors().stream().map(e -> e.error().messageParams()).toList());
+        assertEquals("病院", unit("H", "2026-05-01").version().names().primaryValue().name());
     }
 
     @Test
@@ -569,7 +570,7 @@ class CsvImportServiceTest {
         assertEquals("csv.bad_column", assertThrows(FuhitoException.class, () -> load("orgUnits", "2026-06-01", """
                 外部ID,attributes.rooms
                 W,3
-                """)).code());
+                """)).errorCode());
     }
 
     @Test
@@ -625,11 +626,11 @@ class CsvImportServiceTest {
                 "line 4 row 2 csv.bad_number", "line 5 row 3 csv.bad_boolean", "line 6 row 4 invalid.blank",
                 "line 7 row 5 invalid.blank", "line 8 row 6 csv.bad_number"), errors(bad));
         assertEquals(Map.of("field", "attributes.tags", "value", "night||icu"),
-                bad.errors().getFirst().error().params());
-        assertEquals(Map.of("field", "attributes.sizes", "value", "many"), bad.errors().get(2).error().params());
-        assertEquals(Map.of("field", "attributes.tags"), bad.errors().get(4).error().params());
-        assertEquals(Map.of("field", "attributes.tags"), bad.errors().get(5).error().params());
-        assertEquals(Map.of("field", "attributes.sizes", "value", " 2"), bad.errors().get(6).error().params());
+                bad.errors().getFirst().error().messageParams());
+        assertEquals(Map.of("field", "attributes.sizes", "value", "many"), bad.errors().get(2).error().messageParams());
+        assertEquals(Map.of("field", "attributes.tags"), bad.errors().get(4).error().messageParams());
+        assertEquals(Map.of("field", "attributes.tags"), bad.errors().get(5).error().messageParams());
+        assertEquals(Map.of("field", "attributes.sizes", "value", " 2"), bad.errors().get(6).error().messageParams());
 
         load("orgUnits", "2026-07-01", """
                 外部ID,attributes.tags,attributes.sizes,attributes.flags
@@ -657,7 +658,7 @@ class CsvImportServiceTest {
                 OLD,2027-04-01,100\\|2024 |C:\\\\200
                 """);
         assertEquals(List.of("line 2 row 0 invalid.surrounding_space"), errors(padded));
-        assertEquals(Map.of("field", "successorExternalIds"), padded.errors().getFirst().error().params());
+        assertEquals(Map.of("field", "successorExternalIds"), padded.errors().getFirst().error().messageParams());
         assertEquals(List.of(), errors(load("orgUnits", "2026-05-01", """
                 外部ID,終了日,後継の外部ID
                 OLD,2027-04-01,100\\|2024|C:\\\\200
@@ -715,7 +716,7 @@ class CsvImportServiceTest {
         assertEquals(new Counts(0, 1, 0), result.report().counts().get("people"));
         var renamed = personStore.find(person).orElseThrow();
         // A blank cell keeps what is stored, also for a row of another system.
-        assertEquals(Localized.of("ja", new PersonName("山田 華子", "やまだ")), renamed.names());
+        assertEquals(Localized.ofLanguage("ja", new PersonName("山田 華子", "やまだ")), renamed.names());
         assertEquals("import", renamed.source());
     }
 
@@ -727,7 +728,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of("line 2 row 0 import.user_taken"), errors(taken));
         assertEquals(Map.of("userId", "user-nurse", "personId", stored(ExternalId.Kind.PERSON, "import", "P1")),
-                taken.errors().getFirst().error().params());
+                taken.errors().getFirst().error().messageParams());
         assertEquals(new Counts(0, 0, 1), load("people", "2026-04-01", "externalId,username\nP1,nurse\n")
                 .report().counts().get("people"));
     }
@@ -748,7 +749,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of("line 3 row 0 csv.bad_number", "line 4 row 1 import.parent_unknown",
                 "line 6 row 2 invalid.required"), errors(result));
-        assertEquals(Map.of("field", "displayOrder", "value", "x"), result.errors().getFirst().error().params());
+        assertEquals(Map.of("field", "displayOrder", "value", "x"), result.errors().getFirst().error().messageParams());
         assertEquals(new Counts(1, 0, 0), result.report().counts().get("orgUnits"));
 
         CsvImportService.Result flags = load("assignments", "2026-04-01",
@@ -765,19 +766,22 @@ class CsvImportServiceTest {
         for (String cell : List.of("\uFF15", "\u0665", "+5", "05", "-", "1.0", "1e2", "0x10", "1,000", "5.")) {
             CsvImportService.Result order = load("orgUnits", "2026-05-01", "外部ID,表示順\nH,\"" + cell + "\"\n");
             assertEquals(List.of("line 2 row 0 csv.bad_number"), errors(order), cell);
-            assertEquals(Map.of("field", "displayOrder", "value", cell), order.errors().getFirst().error().params());
+            assertEquals(Map.of("field", "displayOrder", "value", cell),
+                    order.errors().getFirst().error().messageParams());
         }
         for (String cell : List.of("\uFF15\uFF10", "+50", ".5", "50.", "050", "5e", "0x10", "Infinity")) {
             CsvImportService.Result beds = load("orgUnits", "2026-05-01", "外部ID,attributes.beds\nH,\"" + cell
                     + "\"\n");
             assertEquals(List.of("line 2 row 0 csv.bad_number"), errors(beds), cell);
-            assertEquals(Map.of("field", "attributes.beds", "value", cell), beds.errors().getFirst().error().params());
+            assertEquals(Map.of("field", "attributes.beds", "value", cell),
+                    beds.errors().getFirst().error().messageParams());
             CsvImportService.Result work = load("periodsOfService", "2026-05-01", "外部ID,勤務割合\nE1,\"" + cell + "\"\n");
-            assertEquals(Map.of("field", "workPercent", "value", cell), work.errors().getFirst().error().params());
+            assertEquals(Map.of("field", "workPercent", "value", cell),
+                    work.errors().getFirst().error().messageParams());
             CsvImportService.Result share = load("assignments", "2026-05-01",
                     "外部ID,在籍期間の外部ID,組織の外部ID,配分割合\nA1,E1,H,\"" + cell + "\"\n");
             assertEquals(Map.of("field", "allocationPercent", "value", cell),
-                    share.errors().getFirst().error().params());
+                    share.errors().getFirst().error().messageParams());
         }
 
         assertEquals(List.of(), errors(load("orgUnits", "2026-05-01", "外部ID,表示順,attributes.beds\nH,-0,5E1\n")));
@@ -791,31 +795,31 @@ class CsvImportServiceTest {
 
     @Test
     void rejectsABadFile() {
-        assertEquals("csv.no_header", failure("orgUnits", "\n\n").code());
+        assertEquals("csv.no_header", failure("orgUnits", "\n\n").errorCode());
         FuhitoException unknown = failure("orgUnits", "外部ID,名前\nH,x\n");
-        assertEquals("csv.bad_column", unknown.code());
-        assertEquals(Map.of("column", "名前"), unknown.params());
-        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称,name\nH,x,y\n").code());
-        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称,ユーザー名\nH,x,y\n").code());
-        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称,表示順:en\nH,x,1\n").code());
+        assertEquals("csv.bad_column", unknown.errorCode());
+        assertEquals(Map.of("column", "名前"), unknown.messageParams());
+        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称,name\nH,x,y\n").errorCode());
+        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称,ユーザー名\nH,x,y\n").errorCode());
+        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称,表示順:en\nH,x,1\n").errorCode());
         // A column name is read as it is, with the spaces around it.
         Map.of(" 外部ID,名称", " 外部ID", "外部ID,名称 ", "名称 ", "外部ID,名称:en\t", "名称:en\t", "外部ID,　名称", "　名称")
                 .forEach((header, column) -> {
                     FuhitoException padded = failure("orgUnits", header + "\nH,x\n");
-                    assertEquals("csv.bad_column", padded.code());
-                    assertEquals(Map.of("column", column), padded.params());
+                    assertEquals("csv.bad_column", padded.errorCode());
+                    assertEquals(Map.of("column", column), padded.messageParams());
                 });
-        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称:ja,name:ja\nH,x,y\n").code());
-        assertEquals("csv.open_quote", failure("orgUnits", "外部ID,名称\nH,\"x\n").code());
-        assertEquals("invalid.choice", failure("rooms", "a\n1\n").code());
-        assertEquals("invalid.required", failure(null, "a\n1\n").code());
+        assertEquals("csv.bad_column", failure("orgUnits", "外部ID,名称:ja,name:ja\nH,x,y\n").errorCode());
+        assertEquals("csv.open_quote", failure("orgUnits", "外部ID,名称\nH,\"x\n").errorCode());
+        assertEquals("invalid.choice", failure("rooms", "a\n1\n").errorCode());
+        assertEquals("invalid.required", failure(null, "a\n1\n").errorCode());
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.apply("orgUnits", null, "2026-04-01", false, null))
-                        .code());
+                        .errorCode());
         assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> service.apply("orgUnits", "外部ID\nH\n", "x", false, null)).code());
+                () -> service.apply("orgUnits", "外部ID\nH\n", "x", false, null)).errorCode());
         assertEquals("invalid.code", assertThrows(FuhitoException.class,
-                () -> service.apply("orgUnits", "外部ID\nH\n", "2026-04-01", false, "bad source")).code());
+                () -> service.apply("orgUnits", "外部ID\nH\n", "2026-04-01", false, "bad source")).errorCode());
     }
 
     private FuhitoException failure(String list, String csv) {
@@ -874,15 +878,15 @@ class CsvImportServiceTest {
         for (String name : List.of("no-such-charset", "+abc", "")) {
             FuhitoException e = assertThrows(FuhitoException.class,
                     () -> CsvImportService.decode(new byte[] {'a'}, name));
-            assertEquals("csv.bad_charset", e.code());
-            assertEquals(Map.of("charset", name), e.params());
+            assertEquals("csv.bad_charset", e.errorCode());
+            assertEquals(Map.of("charset", name), e.messageParams());
         }
     }
 
     private static Map<String, String> badEncoding(byte[] file, String charset) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> CsvImportService.decode(file, charset));
-        assertEquals("csv.bad_encoding", e.code());
-        return e.params();
+        assertEquals("csv.bad_encoding", e.errorCode());
+        return e.messageParams();
     }
 
     private static byte[] bytes(String text, int... more) {
@@ -901,7 +905,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of(), errors(result));
         assertEquals("X", orgUnits.get(stored(ExternalId.Kind.ORG_UNIT, "sheet", "H"),
-                "2026-04-01").version().names().primary().name());
+                "2026-04-01").version().names().primaryValue().name());
         assertTrue(externalIdStore.idOf(ExternalId.Kind.ORG_UNIT, "other", "K").isPresent());
     }
 

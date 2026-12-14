@@ -37,7 +37,7 @@ public record Localized<T>(String primaryLanguage, Map<String, T> byLanguage) {
      * @param value the value
      * @return the values
      */
-    public static <T> Localized<T> of(String language, T value) {
+    public static <T> Localized<T> ofLanguage(String language, T value) {
         return new Localized<>(language, Map.of(language, value));
     }
 
@@ -46,7 +46,7 @@ public record Localized<T>(String primaryLanguage, Map<String, T> byLanguage) {
      *
      * @return the value of the primary language
      */
-    public T primary() {
+    public T primaryValue() {
         return byLanguage.get(primaryLanguage);
     }
 
@@ -58,15 +58,15 @@ public record Localized<T>(String primaryLanguage, Map<String, T> byLanguage) {
      * @param language the language tag of the reader, or null for the primary value
      * @return the value
      */
-    public T in(String language) {
+    public T valueIn(String language) {
         if (language == null) {
-            return primary();
+            return primaryValue();
         }
         String alone = language.split("-", 2)[0];
-        return find(language).or(() -> find(alone)).orElseGet(this::primary);
+        return findByTag(language).or(() -> findByTag(alone)).orElseGet(this::primaryValue);
     }
 
-    private Optional<T> find(String language) {
+    private Optional<T> findByTag(String language) {
         return byLanguage.entrySet().stream()
                 .filter(entry -> entry.getKey().equalsIgnoreCase(language))
                 .map(Map.Entry::getValue)
@@ -85,17 +85,18 @@ public record Localized<T>(String primaryLanguage, Map<String, T> byLanguage) {
      * @throws FuhitoException when a value or a tag is missing or bad, two tags differ only in case, or no value has
      *         the primary language. The primary language must be the same text as a tag.
      */
-    public static <V, T> Localized<T> check(String primaryLanguage, Map<String, V> names,
+    public static <V, T> Localized<T> checkedValues(String primaryLanguage, Map<String, V> names,
             BiFunction<String, V, T> check) {
-        String primary = Checks.languageTag("primaryLanguage", Checks.required("primaryLanguage", primaryLanguage));
-        checkLanguages(Checks.required("names", names));
+        String primary = Checks.languageTag("primaryLanguage",
+                Checks.requiredValue("primaryLanguage", primaryLanguage));
+        checkLanguages(Checks.requiredValue("names", names));
         Map<String, T> checked = new TreeMap<>();
         names.forEach((language, value) -> {
             String field = "names." + language;
-            checked.put(language, check.apply(field, Checks.required(field, value)));
+            checked.put(language, check.apply(field, Checks.requiredValue(field, value)));
         });
         if (!checked.containsKey(primary)) {
-            throw FuhitoException.invalid("invalid.primary_language", Map.of("value", primary));
+            throw FuhitoException.invalidValue("invalid.primary_language", Map.of("value", primary));
         }
         return new Localized<>(primary, checked);
     }
@@ -111,7 +112,7 @@ public record Localized<T>(String primaryLanguage, Map<String, T> byLanguage) {
         for (String language : names.keySet()) {
             Checks.languageTag("names", language);
             if (!seen.add(language)) {
-                throw FuhitoException.invalid("invalid.duplicate_language",
+                throw FuhitoException.invalidValue("invalid.duplicate_language",
                         Map.of("field", "names." + language, "value", language));
             }
         }

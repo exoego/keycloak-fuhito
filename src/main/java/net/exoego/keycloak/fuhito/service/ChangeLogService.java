@@ -60,11 +60,11 @@ public class ChangeLogService {
     private void requireKept(long after, ChangeLogEntry.Kind kind) {
         ChangeLogStore.Bounds bounds = store.bounds();
         if (after > bounds.lastSequence()) {
-            throw FuhitoException.invalid("invalid.out_of_range", Map.of("field", "after", "min", "0",
+            throw FuhitoException.invalidValue("invalid.out_of_range", Map.of("field", "after", "min", "0",
                     "max", Long.toString(bounds.lastSequence())));
         }
         if (kind != ChangeLogEntry.Kind.WRITE && after < bounds.expiredSequence()) {
-            throw FuhitoException.gone("change_log.cursor_expired", Map.of("after", Long.toString(after),
+            throw FuhitoException.goneTarget("change_log.cursor_expired", Map.of("after", Long.toString(after),
                     "keptAfter", Long.toString(bounds.expiredSequence())));
         }
     }

@@ -253,9 +253,9 @@ class ReportingLineServiceTest {
 
         FuhitoException e = addFailure(nurseA, "project-lead", "SOLID", "2026-10-01", null);
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("reporting_line.solid_exists", e.code());
-        assertEquals(Map.of("assignmentId", nurseA, "lineId", first.id()), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("reporting_line.solid_exists", e.errorCode());
+        assertEquals(Map.of("assignmentId", nurseA, "lineId", first.id()), e.messageParams());
         service.add(nurseA, "project-lead", "SOLID", "2027-04-01", null);
         service.add(nurseB, "project-lead", "SOLID", "2026-10-01", null);
         assertEquals(3, store.lines.size());
@@ -263,25 +263,26 @@ class ReportingLineServiceTest {
 
     @Test
     void rejectsBadLines() {
-        assertEquals("invalid.required", addFailure(null, "director", null, "2026-04-01", null).code());
-        assertEquals("invalid.required", addFailure(nurseA, null, null, "2026-04-01", null).code());
-        assertEquals("invalid.required", addFailure(nurseA, "director", null, null, null).code());
-        assertEquals("invalid.choice", addFailure(nurseA, "director", "THICK", "2026-04-01", null).code());
-        assertEquals("invalid.period", addFailure(nurseA, "director", null, "2026-04-01", "2026-04-01").code());
+        assertEquals("invalid.required", addFailure(null, "director", null, "2026-04-01", null).errorCode());
+        assertEquals("invalid.required", addFailure(nurseA, null, null, "2026-04-01", null).errorCode());
+        assertEquals("invalid.required", addFailure(nurseA, "director", null, null, null).errorCode());
+        assertEquals("invalid.choice", addFailure(nurseA, "director", "THICK", "2026-04-01", null).errorCode());
+        assertEquals("invalid.period", addFailure(nurseA, "director", null, "2026-04-01", "2026-04-01").errorCode());
         assertEquals("reporting_line.assignment_unknown",
-                addFailure("nope", "director", null, "2026-04-01", null).code());
+                addFailure("nope", "director", null, "2026-04-01", null).errorCode());
         FuhitoException early = addFailure(nurseA, "director", null, "2026-03-31", null);
-        assertEquals(FuhitoException.Reason.CONFLICT, early.reason());
-        assertEquals("reporting_line.outside_assignment", early.code());
-        assertEquals("reporting_line.manager_unknown", addFailure(nurseA, "nobody", null, "2026-04-01", null).code());
-        assertEquals("reporting_line.self", addFailure(nurseA, "nurse-a", null, "2026-04-01", null).code());
+        assertEquals(FuhitoException.Reason.CONFLICT, early.failureReason());
+        assertEquals("reporting_line.outside_assignment", early.errorCode());
+        assertEquals("reporting_line.manager_unknown",
+                addFailure(nurseA, "nobody", null, "2026-04-01", null).errorCode());
+        assertEquals("reporting_line.self", addFailure(nurseA, "nurse-a", null, "2026-04-01", null).errorCode());
         assertTrue(store.lines.isEmpty());
         assertEquals("user.not_found",
-                assertThrows(FuhitoException.class, () -> service.managersOf("nobody", null)).code());
+                assertThrows(FuhitoException.class, () -> service.managersOf("nobody", null)).errorCode());
         assertEquals("user.not_found",
-                assertThrows(FuhitoException.class, () -> service.reportsOf("nobody", null, Page.of(null, null))).code());
+                assertThrows(FuhitoException.class, () -> service.reportsOf("nobody", null, Page.of(null, null))).errorCode());
         assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.managersOf("nurse-a", "x")).code());
+                assertThrows(FuhitoException.class, () -> service.managersOf("nurse-a", "x")).errorCode());
     }
 
     @Test
@@ -292,19 +293,19 @@ class ReportingLineServiceTest {
         assertEquals(LocalDate.of(2027, 1, 1), service.end(line.id(), "2027-01-01").period().to());
         for (String date : new String[] {"2026-10-01", "2027-01-02"}) {
             assertEquals("invalid.period",
-                    assertThrows(FuhitoException.class, () -> service.end(line.id(), date)).code());
+                    assertThrows(FuhitoException.class, () -> service.end(line.id(), date)).errorCode());
         }
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.end(line.id(), null)).code());
+                assertThrows(FuhitoException.class, () -> service.end(line.id(), null)).errorCode());
 
         service.delete(line.id());
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.get(line.id()));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, e.reason());
-        assertEquals("reporting_line.not_found", e.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
+        assertEquals("reporting_line.not_found", e.errorCode());
         assertEquals("reporting_line.not_found",
-                assertThrows(FuhitoException.class, () -> service.delete(line.id())).code());
+                assertThrows(FuhitoException.class, () -> service.delete(line.id())).errorCode());
         assertEquals("reporting_line.not_found",
-                assertThrows(FuhitoException.class, () -> service.end(line.id(), "2027-01-01")).code());
+                assertThrows(FuhitoException.class, () -> service.end(line.id(), "2027-01-01")).errorCode());
     }
 
     @Test
@@ -315,7 +316,7 @@ class ReportingLineServiceTest {
 
         assertEquals(LocalDate.of(2027, 4, 1), line.period().to());
         assertEquals("reporting_line.outside_assignment",
-                addFailure(nurseA, "project-lead", "DOTTED", "2026-10-01", "2027-04-02").code());
+                addFailure(nurseA, "project-lead", "DOTTED", "2026-10-01", "2027-04-02").errorCode());
     }
 
     @Test
@@ -328,7 +329,7 @@ class ReportingLineServiceTest {
         assignments.end(nurseA, "2028-01-01");
         assertEquals(LocalDate.of(2028, 1, 1), service.get(open.id()).period().to());
         assertEquals("reporting_line.not_found",
-                assertThrows(FuhitoException.class, () -> service.get(future.id())).code());
+                assertThrows(FuhitoException.class, () -> service.get(future.id())).errorCode());
 
         periodsOfService.end(nurseAPeriodOfService, "2027-04-01", null);
         assertEquals(LocalDate.of(2027, 4, 1), service.get(open.id()).period().to());

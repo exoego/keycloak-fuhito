@@ -52,8 +52,8 @@ class RestoreKindsTest {
 
     private static void assertBroken(RealmExport document, String list, String id, String field, String rule) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreKinds.require(document));
-        assertEquals("restore.bad_value", e.code());
-        assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.params());
+        assertEquals("restore.bad_value", e.errorCode());
+        assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.messageParams());
     }
 
     @Test

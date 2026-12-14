@@ -199,14 +199,14 @@ class RestoreCheckTest {
 
     private static void assertBadValue(RealmExport document, String list, String id, String field) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> check(document));
-        assertEquals("restore.bad_value", e.code());
-        assertEquals(Map.of("list", list, "id", id, "field", field), e.params());
+        assertEquals("restore.bad_value", e.errorCode());
+        assertEquals(Map.of("list", list, "id", id, "field", field), e.messageParams());
     }
 
     private static void assertBroken(RealmExport document, String list, String id, String field, String rule) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> check(document));
-        assertEquals("restore.bad_value", e.code());
-        assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.params());
+        assertEquals("restore.bad_value", e.errorCode());
+        assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.messageParams());
     }
 
     @Test
@@ -380,9 +380,9 @@ class RestoreCheckTest {
                         null, null, List.of())), null, null, null, null, null, null, null);
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreCheck.requireReferences(document));
-        assertEquals("restore.bad_value", e.code());
+        assertEquals("restore.bad_value", e.errorCode());
         assertEquals(Map.of("list", "periods-of-service", "id", PERIOD_OF_SERVICE, "field", "externalEmployerId",
-                "rule", "period_of_service.employer_twice"), e.params());
+                "rule", "period_of_service.employer_twice"), e.messageParams());
     }
 
     @Test
@@ -399,8 +399,8 @@ class RestoreCheckTest {
         assertDoesNotThrow(() -> RestoreCheck.requireReferences(link("default")));
         for (String code : List.of("race", "Project")) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreCheck.requireReferences(link(code)));
-            assertEquals("restore.reference_unknown", e.code());
-            assertEquals(Map.of("list", "org-units", "field", "hierarchy", "value", code), e.params());
+            assertEquals("restore.reference_unknown", e.errorCode());
+            assertEquals(Map.of("list", "org-units", "field", "hierarchy", "value", code), e.messageParams());
         }
     }
 }

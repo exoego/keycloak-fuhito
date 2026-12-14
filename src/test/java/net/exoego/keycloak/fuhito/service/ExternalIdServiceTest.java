@@ -31,7 +31,7 @@ class ExternalIdServiceTest {
     }
 
     private static String code(Runnable call) {
-        return assertThrows(FuhitoException.class, call::run).code();
+        return assertThrows(FuhitoException.class, call::run).errorCode();
     }
 
     private static List<String> summary(List<ExternalIdService.View> views) {
@@ -100,8 +100,8 @@ class ExternalIdServiceTest {
         for (String padded : List.of(" P-1", "P-1 ", "P-1　", "P-1\n")) {
             FuhitoException e = assertThrows(FuhitoException.class,
                     () -> service.put("ORG_UNIT", "ward", "payroll", padded));
-            assertEquals("invalid.surrounding_space", e.code());
-            assertEquals(Map.of("field", "externalId"), e.params());
+            assertEquals("invalid.surrounding_space", e.errorCode());
+            assertEquals(Map.of("field", "externalId"), e.messageParams());
         }
         assertEquals(List.of("hr=W-1 own"), summary(service.list("ORG_UNIT", "ward")));
         assertEquals("P 1", service.put("ORG_UNIT", "ward", "payroll", "P 1").view().externalId());

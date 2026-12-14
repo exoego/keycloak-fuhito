@@ -80,7 +80,7 @@ final class ClientSources implements SourceAccess {
         }
         for (String name : SPACES.split(value.strip(), -1)) {
             try {
-                names.add(Checks.code("source", name));
+                names.add(Checks.requiredCode("source", name));
             } catch (FuhitoException e) {
                 return Optional.empty();
             }

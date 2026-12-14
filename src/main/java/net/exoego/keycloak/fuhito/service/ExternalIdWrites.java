@@ -77,7 +77,7 @@ final class ExternalIdWrites {
             }
             return null;
         }
-        Checks.required("source", system);
+        Checks.requiredValue("source", system);
         Optional<String> taken = lookup.resourceOf(system, value);
         if (resourceId == null || !taken.equals(Optional.of(resourceId))) {
             guards.sources().require(system);
@@ -89,7 +89,7 @@ final class ExternalIdWrites {
             }
         }
         if (taken.isPresent() && !taken.get().equals(resourceId)) {
-            throw FuhitoException.conflict("external_id.taken", Map.of("source", system, "externalId", value));
+            throw FuhitoException.dataConflict("external_id.taken", Map.of("source", system, "externalId", value));
         }
         return new ExternalId.Pair(system, value);
     }

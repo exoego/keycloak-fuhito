@@ -24,8 +24,8 @@ public record PersonName(
      * @return the same names
      * @throws FuhitoException when the name is missing, or a name is blank, too long, or has spaces around it
      */
-    public PersonName checked(String field) {
-        return new PersonName(Checks.name(field + ".name", name),
+    public PersonName checkedAt(String field) {
+        return new PersonName(Checks.requiredName(field + ".name", name),
                 Checks.optionalName(field + ".phoneticName", phoneticName));
     }
 
@@ -37,10 +37,10 @@ public record PersonName(
      * @return the checked names, or null when the request has no primary language and no names
      * @throws FuhitoException when a name or a tag is bad, or no names have the primary language
      */
-    public static Localized<PersonName> check(String primaryLanguage, Map<String, PersonName> names) {
+    public static Localized<PersonName> checkedNames(String primaryLanguage, Map<String, PersonName> names) {
         if (primaryLanguage == null && (names == null || names.isEmpty())) {
             return null;
         }
-        return Localized.check(primaryLanguage, names, (field, name) -> name.checked(field));
+        return Localized.checkedValues(primaryLanguage, names, (field, name) -> name.checkedAt(field));
     }
 }

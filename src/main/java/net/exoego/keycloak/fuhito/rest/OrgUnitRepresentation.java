@@ -184,7 +184,7 @@ public record OrgUnitRepresentation(
         var version = state.version();
         var period = version.period();
         var places = state.places();
-        OrgUnitName read = version.names().in(language);
+        OrgUnitName read = version.names().valueIn(language);
         return new OrgUnitRepresentation(unit.id(), unit.version(), version.code(), read.name(), read.shortName(),
                 read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
                 state.unitType(), places.workLocation(), places.costCenter(), places.effectiveWorkLocation(),

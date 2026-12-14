@@ -83,7 +83,7 @@ public record RefKindRepresentation(
             return new RefKindRepresentation(null, view.code(), null, null, null, view.fixed(), view.version(), null,
                     null, null);
         }
-        return new RefKindRepresentation(view.id(), view.code(), view.names().in(language).name(),
+        return new RefKindRepresentation(view.id(), view.code(), view.names().valueIn(language).name(),
                 view.names().primaryLanguage(), view.names().byLanguage(), view.fixed(), view.version(), null, null,
                 ExternalIdPairRepresentation.of(ids.of(view.id(), null)));
     }

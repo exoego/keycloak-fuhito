@@ -136,7 +136,7 @@ final class RestoreRules {
                     () -> EmploymentService.requireSamePerson(previous.id(), previous.personId(), e.personId()));
             EmploymentService.stillHolds(previous.id(), period(previous.validFrom(), previous.validTo()),
                     period.from()).ifPresent(error -> {
-                        throw broken("periods-of-service", previous.id(), "validTo", error.code()).causedBy(error);
+                        throw broken("periods-of-service", previous.id(), "validTo", error.errorCode()).causedBy(error);
                     });
         }
         // A person has at most one period of service at one employer on a date. A period of service that continues
@@ -146,7 +146,7 @@ final class RestoreRules {
                     && !e.id().equals(other.continuesPeriodOfServiceId())
                     && Objects.equals(other.employerId(), e.employerId())
                     && Objects.equals(other.externalEmployerId(), e.externalEmployerId())
-                    && period(other.validFrom(), other.validTo()).overlaps(period)) {
+                    && period(other.validFrom(), other.validTo()).overlapsPeriod(period)) {
                 throw broken("periods-of-service", e.id(), "validFrom", "period_of_service.overlap");
             }
         }
@@ -255,7 +255,7 @@ final class RestoreRules {
         try {
             rule.run();
         } catch (FuhitoException e) {
-            throw broken(list, id, field, e.code()).causedBy(e);
+            throw broken(list, id, field, e.errorCode()).causedBy(e);
         }
     }
 
@@ -273,7 +273,7 @@ final class RestoreRules {
         if (rule != null) {
             params.put("rule", rule);
         }
-        return FuhitoException.invalid("restore.bad_value", params);
+        return FuhitoException.invalidValue("restore.bad_value", params);
     }
 
     /**

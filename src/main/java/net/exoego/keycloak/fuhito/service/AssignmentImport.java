@@ -122,7 +122,7 @@ final class AssignmentImport {
     }
 
     private Outcome apply(AssignmentRow row) {
-        String source = Checks.code("source", row.source() == null ? document.defaultSource : row.source());
+        String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
         Optional<String> storedId = row.id() == null
                 ? ids.resourceForWrite(ExternalId.Kind.ASSIGNMENT, source, row.externalId())
@@ -146,17 +146,17 @@ final class AssignmentImport {
         AssignmentView before = find(id).orElseThrow();
         Assignment first = before.rows().getFirst().row();
         if (!first.periodOfServiceId().equals(periodOfServiceId) || !first.orgUnitId().equals(orgUnitId)) {
-            throw FuhitoException.conflict("import.assignment_mismatch", Map.of("externalId", name));
+            throw FuhitoException.dataConflict("import.assignment_mismatch", Map.of("externalId", name));
         }
         ImportMatch.start(row, id, before.period().from(), row.validFrom());
         boolean changed = false;
-        LocalDate date = Checks.date("effectiveDate", document.effectiveDate);
+        LocalDate date = Checks.requiredDate("effectiveDate", document.effectiveDate);
         boolean endsBefore = !before.period().endsAfter(date);
         if (!endsBefore) {
             boolean later = before.period().from().isAfter(date);
             LocalDate on = later ? before.period().from() : date;
             AssignmentView.Row current = before.rows().stream()
-                    .filter(r -> r.row().period().contains(on))
+                    .filter(r -> r.row().period().containsDate(on))
                     .findFirst()
                     .orElseThrow(() -> FuhitoException.notFound("assignment.not_valid_on",
                             Map.of("id", id, "date", document.effectiveDate)));
@@ -211,7 +211,7 @@ final class AssignmentImport {
     // A row with an ID changes that assignment. An external ID beside it must be one of that assignment.
     private String byId(AssignmentRow row, String source) {
         AssignmentView view = find(row.id())
-                .orElseThrow(() -> FuhitoException.invalid("import.id_unknown", Map.of("id", row.id())));
+                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.source(row.id(), view.rows().getFirst().row().source(), row.source(), row.externalId(),
                 row.periodOfServiceExternalId(), row.orgUnitExternalId());
         PeopleImport.requireNames(ids, ExternalId.Kind.ASSIGNMENT, row.id(), source, row.externalId());
@@ -221,13 +221,13 @@ final class AssignmentImport {
     // A row of a stored assignment that leaves out the period of service keeps the stored one.
     private String periodOfServiceId(AssignmentRow row, String source, Optional<Assignment> stored) {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
-            throw FuhitoException.invalid("import.period_of_service_twice",
+            throw FuhitoException.invalidValue("import.period_of_service_twice",
                     Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId(), "periodOfServiceId", row
                     .periodOfServiceId()));
         }
         if (row.periodOfServiceId() != null) {
             if (added.periodOfService(row.periodOfServiceId()).isEmpty()) {
-                throw FuhitoException.invalid("import.id_unknown", Map.of("id", row.periodOfServiceId()));
+                throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.periodOfServiceId()));
             }
             return row.periodOfServiceId();
         }
@@ -235,21 +235,21 @@ final class AssignmentImport {
                 && stored.isPresent()) {
             return stored.get().periodOfServiceId();
         }
-        String externalId = Checks.required("periodOfServiceExternalId", row.periodOfServiceExternalId());
+        String externalId = Checks.requiredValue("periodOfServiceExternalId", row.periodOfServiceExternalId());
         return ids.resourceForWrite(ExternalId.Kind.PERIOD_OF_SERVICE, source, externalId)
-                .orElseThrow(() -> FuhitoException.invalid("import.period_of_service_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", externalId)));
     }
 
     // A row of a stored assignment that leaves out the org unit keeps the stored one.
     private String orgUnitId(AssignmentRow row, String source, Optional<Assignment> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
-            throw FuhitoException.invalid("import.org_unit_twice",
+            throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
         }
         if (row.orgUnitId() != null) {
             if (!units.computeIfAbsent(row.orgUnitId(), id -> document.orgUnits.findUnit(id).isPresent())) {
-                throw FuhitoException.invalid("import.id_unknown", Map.of("id", row.orgUnitId()));
+                throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.orgUnitId()));
             }
             return row.orgUnitId();
         }
@@ -257,9 +257,9 @@ final class AssignmentImport {
                 && stored.isPresent()) {
             return stored.get().orgUnitId();
         }
-        String externalId = Checks.required("orgUnitExternalId", row.orgUnitExternalId());
+        String externalId = Checks.requiredValue("orgUnitExternalId", row.orgUnitExternalId());
         return ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, externalId)
-                .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", externalId)));
     }
 

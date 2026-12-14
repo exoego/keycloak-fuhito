@@ -177,7 +177,7 @@ public class AssignmentsResource {
             AssignmentService.Written added = service.add(body.toValues());
             var assignment = represent(added.view());
             // The list is known only once the assignment is there. A failure rolls the write back.
-            Checks.fixed("endedOnStart", assignment.endedOnStart(), body.endedOnStart());
+            Checks.fixedValue("endedOnStart", assignment.endedOnStart(), body.endedOnStart());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.CREATE,
                     RESOURCE_TYPE, assignment.id(), path(assignment.id()), assignment, added.propagated())),
                     added.others());
@@ -247,7 +247,7 @@ public class AssignmentsResource {
         return Calls.guarded(context, body, () -> version(id), () -> scopes.assignmentsBeside(id), () -> {
             Writes.requireRead(body, () -> Writes.periodOn(represent(service.get(id)).periods(),
                     AssignmentRepresentation.Details::validFrom, AssignmentRepresentation.Details::validTo,
-                    Checks.date("validFrom", body.validFrom())), AssignmentRepresentation.Details.READ_ONLY);
+                    Checks.requiredDate("validFrom", body.validFrom())), AssignmentRepresentation.Details.READ_ONLY);
             AssignmentService.Written changed = service.changeDetails(id, body.toValues());
             var assignment = represent(changed.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,

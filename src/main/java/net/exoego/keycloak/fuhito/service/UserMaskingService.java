@@ -51,7 +51,7 @@ public class UserMaskingService {
         boolean active = periodsOfService.findByPerson(personId).stream()
                 .anyMatch(periodOfService -> periodOfService.period().endsAfter(today));
         if (active) {
-            throw FuhitoException.conflict("person.still_employed", Map.of("id", personId));
+            throw FuhitoException.dataConflict("person.still_employed", Map.of("id", personId));
         }
         Instant first = masker.maskedAt(personId).orElse(Instant.now(timestamps).truncatedTo(ChronoUnit.MILLIS));
         masker.mask(personId, first);

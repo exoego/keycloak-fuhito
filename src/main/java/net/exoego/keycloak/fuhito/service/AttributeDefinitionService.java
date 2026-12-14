@@ -130,10 +130,11 @@ public class AttributeDefinitionService implements AttributeRules {
     public Written create(String target, String name, String type, String refKind, Boolean multiple,
             Boolean required, Object fillValue) {
         AttributeDefinition.Target of = Checks.optionalEnum("target", AttributeDefinition.Target.class,
-                Checks.required("target", target), null);
+                Checks.requiredValue("target", target), null);
         String checkedName = name(name);
         if (store.list(of).stream().anyMatch(other -> other.name().equals(checkedName))) {
-            throw FuhitoException.conflict("attribute.name_taken", Map.of("target", of.name(), "name", checkedName));
+            throw FuhitoException.dataConflict("attribute.name_taken",
+                    Map.of("target", of.name(), "name", checkedName));
         }
         AttributeDefinition definition = definition(UUID.randomUUID().toString(), of, checkedName, type, refKind,
                 multiple, required, 1);
@@ -161,9 +162,9 @@ public class AttributeDefinitionService implements AttributeRules {
     public Written replace(String id, String type, String refKind, Boolean multiple, Boolean required,
             Object fillValue) {
         AttributeDefinition current = get(id);
-        Checks.fixed("type", current.type().name(), type);
-        Checks.fixed("refKind", current.refKind(), refKind);
-        Checks.fixed("multiple", current.multiple(), multiple);
+        Checks.fixedValue("type", current.type().name(), type);
+        Checks.fixedValue("refKind", current.refKind(), refKind);
+        Checks.fixedValue("multiple", current.multiple(), multiple);
         AttributeDefinition changed = new AttributeDefinition(id, current.target(), current.name(), current.type(),
                 current.refKind(), current.multiple(), Boolean.TRUE.equals(required), current.version());
         Object fill = fillValue(changed, fillValue);
@@ -186,7 +187,7 @@ public class AttributeDefinitionService implements AttributeRules {
         AttributeDefinition definition = get(id);
         long used = values.countPresent(definition.target(), definition.name());
         if (used > 0 && !clearValues) {
-            throw FuhitoException.conflict("attribute.in_use", Map.of("id", id, "target",
+            throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id, "target",
                     definition.target().name(), "name", definition.name(), "count", Long.toString(used)));
         }
         List<Write.OfAttributeValue> cleared = used == 0 ? List.of()
@@ -209,12 +210,12 @@ public class AttributeDefinitionService implements AttributeRules {
             return null;
         }
         if (!definition.required()) {
-            throw FuhitoException.invalid("invalid.not_together",
+            throw FuhitoException.invalidValue("invalid.not_together",
                     Map.of("field", "fillValue", "otherField", "required"));
         }
         EmptyValues.rejectEmptyValues("fillValue", fillValue);
         if (!fitsAll(definition, fillValue, this::hasItem)) {
-            throw FuhitoException.invalid("attribute.bad_value",
+            throw FuhitoException.invalidValue("attribute.bad_value",
                     Map.of("name", definition.name(), "type", typeOf(definition)));
         }
         requireUnpadded("fillValue", definition, fillValue);
@@ -230,12 +231,12 @@ public class AttributeDefinitionService implements AttributeRules {
             return false;
         }
         if (fillValue == null) {
-            throw FuhitoException.invalid("attribute.fill_value_required", Map.of("target",
+            throw FuhitoException.invalidValue("attribute.fill_value_required", Map.of("target",
                     definition.target().name(), "name", definition.name(), "count", Long.toString(missing)));
         }
         long size = values.largestAfterFill(definition.target(), definition.name(), fillValue);
         if (size > AttributeSize.MAX_BYTES) {
-            throw FuhitoException.invalid("attribute.too_large",
+            throw FuhitoException.invalidValue("attribute.too_large",
                     Map.of("size", Long.toString(size), "max", Integer.toString(AttributeSize.MAX_BYTES)));
         }
         return true;
@@ -252,7 +253,7 @@ public class AttributeDefinitionService implements AttributeRules {
     private AttributeDefinition definition(String id, AttributeDefinition.Target target, String name,
             String type, String refKind, Boolean multiple, Boolean required, long version) {
         AttributeDefinition.Type of = Checks.optionalEnum("type", AttributeDefinition.Type.class,
-                Checks.required("type", type), null);
+                Checks.requiredValue("type", type), null);
         requireRefKind(of, refKind, knownKinds);
         return new AttributeDefinition(id, target, name, of, refKind, Boolean.TRUE.equals(multiple),
                 Boolean.TRUE.equals(required), version);
@@ -268,10 +269,10 @@ public class AttributeDefinitionService implements AttributeRules {
      */
     static void requireRefKind(AttributeDefinition.Type type, String refKind, Predicate<String> knownKinds) {
         if (refKind != null && !knownKinds.test(refKind)) {
-            throw FuhitoException.invalid("invalid.choice", Map.of("field", "refKind", "value", refKind));
+            throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "refKind", "value", refKind));
         }
         if ((type == AttributeDefinition.Type.REF_ITEM) != (refKind != null)) {
-            throw FuhitoException.invalid("attribute.ref_kind", Map.of("type", type.name()));
+            throw FuhitoException.invalidValue("attribute.ref_kind", Map.of("type", type.name()));
         }
     }
 
@@ -342,7 +343,7 @@ public class AttributeDefinitionService implements AttributeRules {
             List<AttributeDefinition> definitions) {
         Set<String> names = definitions.stream().map(AttributeDefinition::name).collect(Collectors.toSet());
         attributes.keySet().stream().filter(name -> !names.contains(name)).findFirst().ifPresent(name -> {
-            throw FuhitoException.invalid("attribute.unknown", Map.of("target", target.name(), "name", name));
+            throw FuhitoException.invalidValue("attribute.unknown", Map.of("target", target.name(), "name", name));
         });
     }
 
@@ -358,7 +359,8 @@ public class AttributeDefinitionService implements AttributeRules {
         values.forEach((name, value) -> {
             AttributeDefinition definition = byName.get(name);
             if (!fitsAll(definition, value, items)) {
-                throw FuhitoException.invalid("attribute.bad_value", Map.of("name", name, "type", typeOf(definition)));
+                throw FuhitoException.invalidValue("attribute.bad_value",
+                        Map.of("name", name, "type", typeOf(definition)));
             }
             requireUnpadded("attributes." + name, definition, value);
         });
@@ -366,7 +368,7 @@ public class AttributeDefinitionService implements AttributeRules {
                 .filter(definition -> definition.required() && !values.containsKey(definition.name()))
                 .findFirst()
                 .ifPresent(definition -> {
-                    throw FuhitoException.invalid("attribute.required",
+                    throw FuhitoException.invalidValue("attribute.required",
                             Map.of("target", target.name(), "name", definition.name()));
                 });
         return values;
@@ -381,17 +383,17 @@ public class AttributeDefinitionService implements AttributeRules {
      *         character
      */
     static String name(String name) {
-        Checks.required("name", name);
-        if (name.isBlank() || !name.strip().equals(name) || !Checks.fits(name, MAX_NAME_LENGTH)) {
-            throw FuhitoException.invalid("attribute.bad_name", Map.of("name", name));
+        Checks.requiredValue("name", name);
+        if (name.isBlank() || !name.strip().equals(name) || !Checks.fitsColumn(name, MAX_NAME_LENGTH)) {
+            throw FuhitoException.invalidValue("attribute.bad_name", Map.of("name", name));
         }
-        return TextChecks.visible("name", name);
+        return TextChecks.visibleText("name", name);
     }
 
     private static void requireUnpadded(String field, AttributeDefinition definition, Object value) {
         if (definition.type() == AttributeDefinition.Type.STRING) {
             List<?> texts = definition.multiple() ? (List<?>) value : List.of(value);
-            texts.forEach(text -> Checks.unpadded(field, (String) text));
+            texts.forEach(text -> Checks.unpaddedText(field, (String) text));
         }
     }
 

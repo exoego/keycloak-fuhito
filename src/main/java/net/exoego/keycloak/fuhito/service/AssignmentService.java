@@ -247,14 +247,15 @@ public class AssignmentService {
          * @return the ID of the new assignment
          */
         String add(AssignmentValues request) {
-            Checks.required("body", request);
-            String periodOfServiceId = Checks.required("periodOfServiceId", request.periodOfServiceId());
-            String orgUnitId = Checks.required("orgUnitId", request.orgUnitId());
-            LocalDate from = Checks.date("validFrom", request.validFrom());
+            Checks.requiredValue("body", request);
+            String periodOfServiceId = Checks.requiredValue("periodOfServiceId", request.periodOfServiceId());
+            String orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
+            LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
             LocalDate to = Checks.optionalDate("validTo", request.validTo());
             PeriodOfService periodOfService = periodOfService(periodOfServiceId).orElseThrow(() -> FuhitoException
-                    .invalid( "assignment.period_of_service_unknown", Map.of("periodOfServiceId", periodOfServiceId)));
-            ValidPeriod period = Checks.period(from, to == null ? periodOfService.period().to() : to);
+                    .invalidValue("assignment.period_of_service_unknown",
+                            Map.of("periodOfServiceId", periodOfServiceId)));
+            ValidPeriod period = Checks.validPeriod(from, to == null ? periodOfService.period().to() : to);
             requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
             requireOrgUnitCovers(orgUnitId, period, lives.computeIfAbsent(orgUnitId, AssignmentService.this::lifeOf));
             ExternalId.Pair externalId = ids.check(null, request.source(), request.externalId());
@@ -325,11 +326,11 @@ public class AssignmentService {
      * @throws FuhitoException when the assignment does not exist on the date or a value is bad
      */
     public Written changeDetails(String id, AssignmentValues request) {
-        Checks.required("body", request);
-        LocalDate from = Checks.date("validFrom", request.validFrom());
+        Checks.requiredValue("body", request);
+        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
         List<Assignment> rows = requireRows(id);
         Assignment current = rows.stream()
-                .filter(r -> r.period().contains(from))
+                .filter(r -> r.period().containsDate(from))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("assignment.not_valid_on",
                         Map.of("id", id, "date", from.toString())));
@@ -385,14 +386,14 @@ public class AssignmentService {
 
     // Gives the writes of the reporting lines that the end ended or removed.
     private List<Write> end(String id, String validTo, EndedOnStartChanges endings) {
-        LocalDate to = Checks.date("validTo", validTo);
+        LocalDate to = Checks.requiredDate("validTo", validTo);
         List<Assignment> rows = requireRows(id);
         if (!to.isAfter(rows.getFirst().period().from())) {
             throw FuhitoException.notFound("assignment.not_valid_on", Map.of("id", id, "date", validTo));
         }
         Assignment last = rows.getLast();
         if (!to.isAfter(last.period().from())) {
-            throw FuhitoException.conflict("assignment.later_changes_exist", Map.of("id", id, "validTo", validTo));
+            throw FuhitoException.dataConflict("assignment.later_changes_exist", Map.of("id", id, "validTo", validTo));
         }
         endings.note(rows);
         setEnd(last, to, endings);
@@ -431,16 +432,16 @@ public class AssignmentService {
      *         period
      */
     public Move move(String id, MoveRequest request) {
-        Checks.required("body", request);
-        String orgUnitId = Checks.required("orgUnitId", request.orgUnitId());
-        LocalDate date = Checks.date("validFrom", request.validFrom());
+        Checks.requiredValue("body", request);
+        String orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
+        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
         List<Assignment> rows = requireRows(id);
         Assignment last = rows.getLast();
         if (!date.isAfter(rows.getFirst().period().from()) || !last.period().endsAfter(date)) {
             throw FuhitoException.notFound("assignment.not_valid_on", Map.of("id", id, "date", request.validFrom()));
         }
         if (orgUnitId.equals(last.orgUnitId())) {
-            throw FuhitoException.invalid("assignment.same_org_unit", Map.of("orgUnitId", orgUnitId));
+            throw FuhitoException.invalidValue("assignment.same_org_unit", Map.of("orgUnitId", orgUnitId));
         }
         ValidPeriod period = new ValidPeriod(date, last.period().to());
         requireOrgUnitCovers(orgUnitId, period);
@@ -640,13 +641,13 @@ public class AssignmentService {
             List<Assignment> ofPeriodOfService, EndedOnStartChanges endings) {
         if (!claimant.primary()) {
             if (Boolean.TRUE.equals(request.switchPrimary())) {
-                throw FuhitoException.invalid("assignment.switch_primary_unused", Map.of());
+                throw FuhitoException.invalidValue("assignment.switch_primary_unused", Map.of());
             }
             return List.of();
         }
         List<Assignment> holders = ofPeriodOfService.stream()
                 .filter(other -> other.primary() && !other.assignmentId().equals(claimant.assignmentId())
-                        && other.period().overlaps(claimant.period()))
+                        && other.period().overlapsPeriod(claimant.period()))
                 .sorted(Comparator.comparing((Assignment other) -> other.period().from())
                         .thenComparing(Assignment::rowId))
                 .toList();
@@ -654,7 +655,7 @@ public class AssignmentService {
             return List.of();
         }
         if (!Boolean.TRUE.equals(request.switchPrimary())) {
-            throw FuhitoException.conflict("assignment.primary_exists", Map.of("periodOfServiceId",
+            throw FuhitoException.dataConflict("assignment.primary_exists", Map.of("periodOfServiceId",
                     claimant.periodOfServiceId(), "assignmentId", holders.getFirst().assignmentId(), "validFrom",
                     claimant.period().from().toString()));
         }
@@ -666,18 +667,18 @@ public class AssignmentService {
 
     // Splits the holder so that it stays primary before and after the period, and is not primary inside it.
     private void releasePrimary(Assignment holder, ValidPeriod period) {
-        ValidPeriod shared = holder.period().intersection(period).orElseThrow();
+        ValidPeriod shared = holder.period().sharedPeriod(period).orElseThrow();
         boolean startsBefore = holder.period().from().isBefore(shared.from());
         boolean endsAfter = shared.to() != null
                 && holder.period().endsAfter(shared.to());
         if (startsBefore) {
             store.update(holder.withPeriod(new ValidPeriod(holder.period().from(), shared.from())));
-            store.insert(holder.part(newId(), shared, false));
+            store.insert(holder.copyForPeriod(newId(), shared, false));
         } else {
-            store.update(holder.part(holder.rowId(), shared, false));
+            store.update(holder.copyForPeriod(holder.rowId(), shared, false));
         }
         if (endsAfter) {
-            store.insert(holder.part(newId(), new ValidPeriod(shared.to(), holder.period().to()), true));
+            store.insert(holder.copyForPeriod(newId(), new ValidPeriod(shared.to(), holder.period().to()), true));
         }
     }
 
@@ -708,8 +709,8 @@ public class AssignmentService {
      */
     static void requireInsidePeriodOfService(String periodOfServiceId, ValidPeriod periodOfService,
             ValidPeriod period) {
-        if (!periodOfService.encloses(period)) {
-            throw FuhitoException.conflict("assignment.outside_period_of_service", Map.of("periodOfServiceId",
+        if (!periodOfService.enclosesPeriod(period)) {
+            throw FuhitoException.dataConflict("assignment.outside_period_of_service", Map.of("periodOfServiceId",
                     periodOfServiceId, "validFrom", period.from().toString()));
         }
     }
@@ -723,10 +724,10 @@ public class AssignmentService {
      * @throws FuhitoException when the realm has no such unit, or it does not exist on a date of the row
      */
     static void requireOrgUnitCovers(String orgUnitId, ValidPeriod period, Optional<ValidPeriod> unitLife) {
-        ValidPeriod life = unitLife.orElseThrow(() -> FuhitoException.invalid("assignment.org_unit_unknown",
+        ValidPeriod life = unitLife.orElseThrow(() -> FuhitoException.invalidValue("assignment.org_unit_unknown",
                 Map.of("orgUnitId", orgUnitId)));
-        if (!life.encloses(period)) {
-            throw FuhitoException.conflict("assignment.org_unit_not_valid",
+        if (!life.enclosesPeriod(period)) {
+            throw FuhitoException.dataConflict("assignment.org_unit_not_valid",
                     Map.of("orgUnitId", orgUnitId, "validFrom", period.from().toString()));
         }
     }
@@ -755,7 +756,7 @@ public class AssignmentService {
         return refItems.findByCode(kind, code)
                 .filter(item -> item.active() || item.id().equals(currentId))
                 .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", kind.name(), "code", code)));
     }
 

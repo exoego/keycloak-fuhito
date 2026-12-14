@@ -31,7 +31,7 @@ public interface ErasedUsers {
      */
     default void requireNone(String userId) {
         if (has(userId)) {
-            throw FuhitoException.conflict("person.user_erased", Map.of("userId", userId));
+            throw FuhitoException.dataConflict("person.user_erased", Map.of("userId", userId));
         }
     }
 }

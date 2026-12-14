@@ -82,7 +82,7 @@ final class PersonImport {
     }
 
     private Outcome apply(PersonRow row) {
-        String source = Checks.code("source", row.source() == null ? document.defaultSource : row.source());
+        String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
         Optional<Person> before = row.id() == null
@@ -92,7 +92,7 @@ final class PersonImport {
             // A row never finds a person by its user. The file must name the person of the user.
             Optional<Person> ofUser = userId == null ? Optional.empty() : created.ofUser(userId);
             if (ofUser.isPresent()) {
-                throw FuhitoException.conflict("import.user_taken",
+                throw FuhitoException.dataConflict("import.user_taken",
                         Map.of("userId", userId, "personId", ofUser.get().id()));
             }
             PersonValues values = new PersonValues(userId, row.primaryLanguage(),
@@ -114,7 +114,7 @@ final class PersonImport {
                 Merged.attributes(row, row.attributes(), person.attributes(), rules, Target.PERSON), row.externalId(),
                 source);
         boolean same = Objects.equals(linked, person.userId())
-                && Objects.equals(PersonName.check(wanted.primaryLanguage(), wanted.names()), person.names())
+                && Objects.equals(PersonName.checkedNames(wanted.primaryLanguage(), wanted.names()), person.names())
                 && (wanted.attributes() == null ? Map.of() : wanted.attributes()).equals(person.attributes());
         if (same) {
             return Outcome.UNCHANGED;
@@ -130,7 +130,7 @@ final class PersonImport {
     // A row with an ID changes that person. An external ID beside it must be one of that person.
     private Person byId(PersonRow row, String source) {
         Person person = find(row.id())
-                .orElseThrow(() -> FuhitoException.invalid("import.id_unknown", Map.of("id", row.id())));
+                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.source(row.id(), person.source(), row.source(), row.externalId());
         PeopleImport.requireNames(ids, ExternalId.Kind.PERSON, row.id(), source, row.externalId());
         return person;

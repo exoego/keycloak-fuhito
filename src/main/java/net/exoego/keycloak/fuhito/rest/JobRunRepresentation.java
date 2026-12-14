@@ -39,7 +39,7 @@ public record JobRunRepresentation(
     static JobRunRepresentation of(JobRun run, Instant now) {
         boolean abandoned = run.state().equals("RUNNING") && run.startedAt().plus(ABANDONED_AFTER).isBefore(now);
         Map<String, Object> report = run.report() == null ? null
-                : Unchecked.io(() -> JSON.readValue(run.report(), new TypeReference<Map<String, Object>>() { }));
+                : Unchecked.runIo(() -> JSON.readValue(run.report(), new TypeReference<Map<String, Object>>() { }));
         return new JobRunRepresentation(run.job(), abandoned ? "ABANDONED" : run.state(), run.startedAt().toString(),
                 Objects.toString(run.endedAt(), null), report, run.errorCode());
     }

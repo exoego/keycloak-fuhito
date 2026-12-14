@@ -57,8 +57,8 @@ public class EffectiveChangeService {
     }
 
     private ValidPeriod range(String from, String to) {
-        LocalDate first = from == null ? LocalDate.now(clock) : Checks.date("from", from);
-        LocalDate after = to == null ? first.plusDays(1) : Checks.date("to", to);
-        return Checks.period(first, after);
+        LocalDate first = from == null ? LocalDate.now(clock) : Checks.requiredDate("from", from);
+        LocalDate after = to == null ? first.plusDays(1) : Checks.requiredDate("to", to);
+        return Checks.validPeriod(first, after);
     }
 }

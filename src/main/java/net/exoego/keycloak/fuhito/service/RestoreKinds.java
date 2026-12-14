@@ -71,7 +71,7 @@ final class RestoreKinds {
                 RefItemMarks.require(item.kind(), item.code(), new RefItemService.Marks(item.legalEntity(),
                         item.actingHead(), item.lateral(), item.rollup()));
             } catch (FuhitoException e) {
-                throw broken("ref-items", item.id(), MARKS.get(e.code()), e.code()).causedBy(e);
+                throw broken("ref-items", item.id(), MARKS.get(e.errorCode()), e.errorCode()).causedBy(e);
             }
         }
         for (RealmExport.Definition definition : all(document.attributeDefinitions())) {

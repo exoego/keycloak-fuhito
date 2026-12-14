@@ -67,7 +67,7 @@ public class ReorganizationsResource {
         context.requireWrite(() -> body != null && ReorganizationService.changesOtherReads(body.steps()));
         return Calls.run(context, () -> {
             // The service checks the empty values of each step, so that the error names the step.
-            Checks.required("body", body);
+            Checks.requiredValue("body", body);
             List<ReorganizationRepresentation.Result> results = new ArrayList<>();
             // A second request that changes the same unit waits for the first one.
             List<ReorganizationService.Result> applied = Calls.codeFree(context, null,

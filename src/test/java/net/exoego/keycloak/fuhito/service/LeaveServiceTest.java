@@ -50,7 +50,7 @@ class LeaveServiceTest {
     }
 
     private static String code(Runnable call) {
-        return assertThrows(FuhitoException.class, call::run).code();
+        return assertThrows(FuhitoException.class, call::run).errorCode();
     }
 
     @Test
@@ -130,8 +130,8 @@ class LeaveServiceTest {
         // The return of January is a change that is stored for later.
         FuhitoException stored = assertThrows(FuhitoException.class,
                 () -> service.start(periodOfService, "2026-06-01", null, null));
-        assertEquals("period_of_service.terms_change_stored", stored.code());
-        assertEquals("2027-01-01", stored.params().get("date"));
+        assertEquals("period_of_service.terms_change_stored", stored.errorCode());
+        assertEquals("2027-01-01", stored.messageParams().get("date"));
         // After the return, a new leave is fine.
         assertEquals(5, service.start(periodOfService, "2027-06-01", "2027-07-01", null).terms().size());
     }

@@ -50,12 +50,12 @@ final class ExternalIdImport {
     }
 
     private Outcome apply(ExternalIdRow row) {
-        String kind = Checks.required("resourceType", row.resourceType());
-        String resourceId = Checks.required("resourceId", row.resourceId());
-        String source = Checks.code("source", row.source() == null ? defaultSource : row.source());
+        String kind = Checks.requiredValue("resourceType", row.resourceType());
+        String resourceId = Checks.requiredValue("resourceId", row.resourceId());
+        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         String value = row.externalId();
         if (!seen.add(kind + "\u0000" + resourceId + "\u0000" + source)) {
-            throw FuhitoException.invalid("import.duplicate_row",
+            throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(value, resourceId)));
         }
         Optional<ExternalIdService.View> stored = externalIds.list(kind, resourceId).stream()

@@ -51,7 +51,7 @@ public record ValidPeriod(LocalDate from, LocalDate to) {
      * @param date the date
      * @return true when the date is in the period
      */
-    public boolean contains(LocalDate date) {
+    public boolean containsDate(LocalDate date) {
         return !date.isBefore(from) && endsAfter(date);
     }
 
@@ -61,7 +61,7 @@ public record ValidPeriod(LocalDate from, LocalDate to) {
      * @param other the other period
      * @return true when the periods share a date
      */
-    public boolean overlaps(ValidPeriod other) {
+    public boolean overlapsPeriod(ValidPeriod other) {
         return endsAfter(other.from) && other.endsAfter(from);
     }
 
@@ -71,7 +71,7 @@ public record ValidPeriod(LocalDate from, LocalDate to) {
      * @param other the other period
      * @return true when this period covers the other period
      */
-    public boolean encloses(ValidPeriod other) {
+    public boolean enclosesPeriod(ValidPeriod other) {
         if (other.from.isBefore(from)) {
             return false;
         }
@@ -87,8 +87,8 @@ public record ValidPeriod(LocalDate from, LocalDate to) {
      * @param other the other period
      * @return the shared period, or empty when the periods do not overlap
      */
-    public Optional<ValidPeriod> intersection(ValidPeriod other) {
-        if (!overlaps(other)) {
+    public Optional<ValidPeriod> sharedPeriod(ValidPeriod other) {
+        if (!overlapsPeriod(other)) {
             return Optional.empty();
         }
         LocalDate start = from.isAfter(other.from) ? from : other.from;
@@ -144,7 +144,7 @@ public record ValidPeriod(LocalDate from, LocalDate to) {
      * @param date the date
      * @return the date itself when the period contains it, else the first or the last date of the period
      */
-    public LocalDate nearest(LocalDate date) {
+    public LocalDate nearestDate(LocalDate date) {
         if (date.isBefore(from)) {
             return from;
         }

@@ -54,7 +54,7 @@ final class ChangeOrderImport {
     }
 
     private Outcome apply(ChangeOrderRow row) {
-        String source = Checks.code("source", row.source() == null ? defaultSource : row.source());
+        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<ChangeOrder> stored = match.stored(source, row.id(), row.externalId(),
                 id -> orders.find(id).isPresent()).map(orders::get);
         String approver = userId(row.approverUserId(), row.approverUsername(), "approverUserId");
@@ -86,7 +86,7 @@ final class ChangeOrderImport {
                 row.or("externalReference", row.externalReference(), before.externalReference()));
         boolean same = Objects.equals(before.number(), values.number())
                 && Objects.equals(before.kind(), values.kind())
-                && before.title().equals(Checks.name("title", values.title()))
+                && before.title().equals(Checks.requiredName("title", values.title()))
                 && Objects.equals(before.note(), values.note())
                 && Objects.equals(Objects.toString(before.orderDate(), null), values.orderDate())
                 && before.effectiveDate().toString().equals(values.effectiveDate())
@@ -102,12 +102,12 @@ final class ChangeOrderImport {
 
     private String userId(String userId, String username, String field) {
         if (userId != null && username != null) {
-            throw FuhitoException.invalid("import.user_twice", Map.of("field", field));
+            throw FuhitoException.invalidValue("import.user_twice", Map.of("field", field));
         }
         if (username == null) {
             return userId;
         }
-        return users.findIdByUsername(username).orElseThrow(() -> FuhitoException.invalid(
+        return users.findIdByUsername(username).orElseThrow(() -> FuhitoException.invalidValue(
                 "import.username_unknown", Map.of("username", username)));
     }
 }

@@ -43,7 +43,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
             boolean own = depth == 0;
             Set<String> nearer = found.stream().map(UnitRole::roleId).collect(Collectors.toSet());
             roles.stream()
-                    .filter(r -> r.orgUnitId().equals(unitId) && r.period().contains(date)
+                    .filter(r -> r.orgUnitId().equals(unitId) && r.period().containsDate(date)
                             && (own || r.includesDescendants()) && (roleId == null || roleId.equals(r.roleId()))
                             && !(nearest && nearer.contains(r.roleId())))
                     .sorted(Comparator.comparing((UnitRole r) -> refItems.find(r.roleId()).orElseThrow().code())
@@ -67,7 +67,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     @Override
     public List<UnitRole> ofPersonOn(String personId, LocalDate date, int first, int max) {
         return roles.stream()
-                .filter(r -> r.personId().equals(personId) && r.period().contains(date))
+                .filter(r -> r.personId().equals(personId) && r.period().containsDate(date))
                 .sorted(Comparator.comparing((UnitRole r) -> r.period().from()).thenComparing(UnitRole::id))
                 .skip(first).limit(max).toList();
     }
@@ -88,7 +88,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     private Stream<UnitRole> found(Search search) {
-        return roles.stream().filter(r -> r.period().contains(search.date())
+        return roles.stream().filter(r -> r.period().containsDate(search.date())
                 && (search.roleId() == null || search.roleId().equals(r.roleId()))
                 && (search.orgUnitId() == null || search.orgUnitId().equals(r.orgUnitId())));
     }

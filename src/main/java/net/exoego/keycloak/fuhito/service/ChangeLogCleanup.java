@@ -52,7 +52,7 @@ public final class ChangeLogCleanup {
             days = -1;
         }
         if (days < 0) {
-            throw FuhitoException.conflict("change_log.keep_days_invalid", Map.of("value", setting));
+            throw FuhitoException.dataConflict("change_log.keep_days_invalid", Map.of("value", setting));
         }
         return days;
     }

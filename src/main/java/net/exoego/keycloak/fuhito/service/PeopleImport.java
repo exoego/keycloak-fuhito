@@ -73,33 +73,33 @@ final class PeopleImport {
     void requireFirst(Set<String> seen, String source, String externalId, String id) {
         if (id != null) {
             if (!seen.add("\\u0000id\\u0000" + id)) {
-                throw FuhitoException.invalid("import.duplicate_row", Map.of("externalId", id));
+                throw FuhitoException.invalidValue("import.duplicate_row", Map.of("externalId", id));
             }
             return;
         }
-        Checks.required("externalId", externalId);
+        Checks.requiredValue("externalId", externalId);
         if (!seen.add(sourceOf(source) + "\\u0000" + externalId)) {
-            throw FuhitoException.invalid("import.duplicate_row", Map.of("externalId", externalId));
+            throw FuhitoException.invalidValue("import.duplicate_row", Map.of("externalId", externalId));
         }
     }
 
     // A row with an ID changes that record. An external ID beside it must be one of that record.
     static void requireNames(ListIds ids, ExternalId.Kind kind, String id, String source, String externalId) {
         if (externalId != null && !ids.resourceOf(kind, source, externalId).equals(Optional.of(id))) {
-            throw FuhitoException.invalid("import.id_mismatch", Map.of("id", id, "externalId", externalId));
+            throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", id, "externalId", externalId));
         }
     }
 
     String userId(String userId, String username) {
         if (userId != null && username != null) {
-            throw FuhitoException.invalid("import.user_twice", Map.of("field", "userId"));
+            throw FuhitoException.invalidValue("import.user_twice", Map.of("field", "userId"));
         }
         if (userId != null) {
             return userId;
         }
-        String name = Checks.required("username", username);
+        String name = Checks.requiredValue("username", username);
         return people.users().findIdByUsername(name)
-                .orElseThrow(() -> FuhitoException.invalid("import.username_unknown", Map.of("username", name)));
+                .orElseThrow(() -> FuhitoException.invalidValue("import.username_unknown", Map.of("username", name)));
     }
 
     static boolean sameNumber(BigDecimal a, BigDecimal b) {

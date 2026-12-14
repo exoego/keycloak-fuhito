@@ -81,7 +81,7 @@ public class StaffResource {
         return Calls.run(context, () -> {
             Calls.body(body);
             // The org unit is checked first, so that a request without it does not get as far as the period of service.
-            Checks.required("orgUnitId", body.orgUnitId());
+            Checks.requiredValue("orgUnitId", body.orgUnitId());
             String personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
             // The new period of service is checked against the others of the person, so the write locks the person.
             context.lock(Map.of("people", Set.of(personId)));

@@ -57,18 +57,18 @@ public class PromotionService {
      *         another period of service, or a code is unknown
      */
     public Promotion promote(String periodOfServiceId, PromotionRequest request) {
-        Checks.required("body", request);
-        LocalDate date = Checks.date("validFrom", request.validFrom());
+        Checks.requiredValue("body", request);
+        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
         boolean changesAssignment = request.jobTitle() != null || request.head() != null;
         if (request.assignmentId() != null && !changesAssignment) {
-            throw FuhitoException.invalid("period_of_service.promotion_assignment_unused",
+            throw FuhitoException.invalidValue("period_of_service.promotion_assignment_unused",
                     Map.of("assignmentId", request.assignmentId()));
         }
         if (request.grade() == null && !changesAssignment) {
-            throw FuhitoException.invalid("period_of_service.promotion_empty", Map.of());
+            throw FuhitoException.invalidValue("period_of_service.promotion_empty", Map.of());
         }
         TermsView current = periodsOfService.get(periodOfServiceId).terms().stream()
-                .filter(terms -> terms.terms().period().contains(date))
+                .filter(terms -> terms.terms().period().containsDate(date))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
                         Map.of("id", periodOfServiceId, "date", request.validFrom())));
@@ -84,7 +84,7 @@ public class PromotionService {
         AssignmentView assignment = null;
         if (assignmentId != null) {
             AssignmentView.Row details = assignments.get(assignmentId).rows().stream()
-                    .filter(row -> row.row().period().contains(date))
+                    .filter(row -> row.row().period().containsDate(date))
                     .findFirst()
                     .orElseThrow();
             Assignment row = details.row();
@@ -100,15 +100,15 @@ public class PromotionService {
 
     private String assignmentOf(String periodOfServiceId, PromotionRequest request, LocalDate date) {
         return assignmentStore.rowsOfPeriodOfService(periodOfServiceId).stream()
-                .filter(row -> row.period().contains(date))
+                .filter(row -> row.period().containsDate(date))
                 .filter(row -> request.assignmentId() == null ? row.primary()
                         : row.assignmentId().equals(request.assignmentId()))
                 .map(Assignment::assignmentId)
                 .findFirst()
                 .orElseThrow(() -> request.assignmentId() == null
-                        ? FuhitoException.invalid("period_of_service.no_primary_assignment",
+                        ? FuhitoException.invalidValue("period_of_service.no_primary_assignment",
                                 Map.of("id", periodOfServiceId, "date", request.validFrom()))
-                        : FuhitoException.invalid("period_of_service.assignment_not_on",
+                        : FuhitoException.invalidValue("period_of_service.assignment_not_on",
                                 Map.of("id", periodOfServiceId, "assignmentId", request.assignmentId(), "date",
                                         request.validFrom())));
     }

@@ -42,7 +42,7 @@ public class UnitDays implements Today {
 
     @Override
     public LocalDate ofRealm() {
-        return LocalDate.now(realmRule.clock(base));
+        return LocalDate.now(realmRule.dateClock(base));
     }
 
     @Override
@@ -91,7 +91,7 @@ public class UnitDays implements Today {
     }
 
     private LocalDate dateOf(List<String> line) {
-        return LocalDate.now(ruleOf(line).clock(base));
+        return LocalDate.now(ruleOf(line).dateClock(base));
     }
 
     private String hierarchyId() {
@@ -119,6 +119,6 @@ public class UnitDays implements Today {
                 dayStart = unit.dayStart();
             }
         }
-        return realmRule.with(timeZone, dayStart);
+        return realmRule.withUnitSettings(timeZone, dayStart);
     }
 }

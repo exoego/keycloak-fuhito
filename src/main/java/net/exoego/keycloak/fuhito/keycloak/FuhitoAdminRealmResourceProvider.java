@@ -130,7 +130,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                             user.setFirstName(null);
                             user.setLastName(null);
                         } catch (ReadOnlyException e) {
-                            throw FuhitoException.conflict("person.keycloak_name_read_only",
+                            throw FuhitoException.dataConflict("person.keycloak_name_read_only",
                                     Map.of("userId", userId)).causedBy(e);
                         }
                         return true;

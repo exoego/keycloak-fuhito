@@ -36,7 +36,7 @@ public final class NumberText {
      * @param max the largest number
      * @return the number, or empty when the text is no whole number in the form of JSON or is outside the limits
      */
-    public static OptionalLong whole(String text, long min, long max) {
+    public static OptionalLong wholeNumber(String text, long min, long max) {
         if (!isWhole(text)) {
             return OptionalLong.empty();
         }
@@ -55,7 +55,7 @@ public final class NumberText {
      * @return the number as written, or empty when the text is no number in the form of JSON or its exponent is
      *         too large or too small to read
      */
-    public static Optional<BigDecimal> decimal(String text) {
+    public static Optional<BigDecimal> decimalNumber(String text) {
         if (!NUMBER.matcher(text).matches()) {
             return Optional.empty();
         }

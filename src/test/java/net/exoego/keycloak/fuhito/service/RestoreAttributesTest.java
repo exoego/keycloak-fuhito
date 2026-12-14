@@ -53,8 +53,8 @@ class RestoreAttributesTest {
 
     private static void assertBroken(RealmExport document, String list, String id, String field, String rule) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreAttributes.require(document));
-        assertEquals("restore.bad_value", e.code());
-        assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.params());
+        assertEquals("restore.bad_value", e.errorCode());
+        assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.messageParams());
     }
 
     @Test
@@ -142,8 +142,8 @@ class RestoreAttributesTest {
         List<RealmExport.Definition> definitions = List.of(definition("PERSON", "note", "STRING", null, false, false));
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> RestoreAttributes.require(document(definitions, Map.of("p-1", withNull))));
-        assertEquals("restore.bad_value", e.code());
-        assertEquals(Map.of("list", "people", "id", "p-1", "field", "attributes.note"), e.params());
+        assertEquals("restore.bad_value", e.errorCode());
+        assertEquals(Map.of("list", "people", "id", "p-1", "field", "attributes.note"), e.messageParams());
         assertBroken(document(definitions, Map.of("q-1", withNull)), "qualifications", "q-1", "attributes.note",
                 "attribute.unknown");
     }

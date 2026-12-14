@@ -34,7 +34,7 @@ final class MemoryRefItemStore implements RefItemStore {
         return list(kind, includeInactive).stream()
                 .skip(first)
                 .limit(max)
-                .map(i -> i.withNames(RefItemPeriod.on(names(i.id()), date)))
+                .map(i -> i.withNames(RefItemPeriod.shownOn(names(i.id()), date)))
                 .toList();
     }
 
@@ -50,7 +50,7 @@ final class MemoryRefItemStore implements RefItemStore {
 
     @Override
     public Optional<RefItem> find(String id, LocalDate date) {
-        return Optional.ofNullable(items.get(id)).map(i -> i.withNames(RefItemPeriod.on(names(id), date)));
+        return Optional.ofNullable(items.get(id)).map(i -> i.withNames(RefItemPeriod.shownOn(names(id), date)));
     }
 
     @Override

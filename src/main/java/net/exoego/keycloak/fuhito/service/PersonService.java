@@ -131,7 +131,7 @@ public class PersonService {
      * @throws FuhitoException when the user has no person, and does not exist or had its person erased
      */
     public Resolved forUser(String userId) {
-        Checks.required("userId", userId);
+        Checks.requiredValue("userId", userId);
         return store.findByUser(userId).map(linked -> new Resolved(linked, null)).orElseGet(() -> {
             PersonView created = create(new PersonValues(userId, null, null, null, null, null));
             return new Resolved(created.person(), created);
@@ -250,7 +250,7 @@ public class PersonService {
          * @return the new person
          */
         PersonView create(PersonValues request) {
-            Checks.required("body", request);
+            Checks.requiredValue("body", request);
             ExternalId.Pair externalId = ids.check(null, request.source(), request.externalId());
             Person person = checked(UUID.randomUUID().toString(), request,
                     Checks.optionalCode("source", request.source()), 1, this::ofUser);
@@ -285,7 +285,7 @@ public class PersonService {
      *         person
      */
     public Replaced replace(String id, PersonValues request) {
-        Checks.required("body", request);
+        Checks.requiredValue("body", request);
         Person current = get(id).person();
         ExternalId.Pair externalId = externalIds.check(id, request.source(), request.externalId());
         Person replaced = checked(id, request, current.source(), current.version(), store::findByUser);
@@ -319,7 +319,7 @@ public class PersonService {
     public void delete(String id) {
         get(id);
         if (inUse.test(id)) {
-            throw FuhitoException.conflict("person.in_use", Map.of("id", id));
+            throw FuhitoException.dataConflict("person.in_use", Map.of("id", id));
         }
         store.delete(id);
     }
@@ -410,20 +410,20 @@ public class PersonService {
 
     private Person checked(String id, PersonValues request, String source, long version,
             Function<String, Optional<Person>> ofUser) {
-        Localized<PersonName> names = PersonName.check(request.primaryLanguage(), request.names());
+        Localized<PersonName> names = PersonName.checkedNames(request.primaryLanguage(), request.names());
         String userId = request.userId();
         if (userId == null && names == null) {
-            throw FuhitoException.invalid("person.name_required", Map.of());
+            throw FuhitoException.invalidValue("person.name_required", Map.of());
         }
         if (userId != null) {
             if (!users.exists(userId)) {
-                throw FuhitoException.invalid("person.user_unknown", Map.of("userId", userId));
+                throw FuhitoException.invalidValue("person.user_unknown", Map.of("userId", userId));
             }
             Optional<Person> linked = ofUser.apply(userId);
             if (linked.isEmpty()) {
                 guards.erased().requireNone(userId);
             } else if (!linked.get().id().equals(id)) {
-                throw FuhitoException.conflict("person.user_taken",
+                throw FuhitoException.dataConflict("person.user_taken",
                         Map.of("userId", userId, "personId", linked.get().id()));
             }
         }

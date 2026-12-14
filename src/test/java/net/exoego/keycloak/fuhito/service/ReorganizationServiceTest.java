@@ -72,8 +72,8 @@ class ReorganizationServiceTest {
 
     private List<String> tree(String asOf) {
         return Trees.all(orgUnits, asOf, null).stream()
-                .map(s -> s.version().names().primary().name() + (s.parentId() == null ? "" : " < "
-                        + orgUnits.get(s.parentId(), asOf).version().names().primary().name()))
+                .map(s -> s.version().names().primaryValue().name() + (s.parentId() == null ? "" : " < "
+                        + orgUnits.get(s.parentId(), asOf).version().names().primaryValue().name()))
                 .toList();
     }
 
@@ -100,9 +100,9 @@ class ReorganizationServiceTest {
                 results.stream().map(ReorganizationService.Result::op).toList());
         // Every stored unit of the steps is locked at once. A unit that a step creates needs no lock.
         assertEquals(List.of(List.of(hospital, medicine, surgery, oldOffice)), locked);
-        assertEquals("General Hospital", results.getFirst().unit().version().names().primary().name());
+        assertEquals("General Hospital", results.getFirst().unit().version().names().primaryValue().name());
         assertEquals(results.get(1).unit().unit().id(), results.get(2).unit().parentId());
-        assertEquals("Old Office", results.get(5).unit().version().names().primary().name());
+        assertEquals("Old Office", results.get(5).unit().version().names().primaryValue().name());
         assertEquals(List.of("Hospital", "Medicine < Hospital", "Old Office < Hospital", "Surgery < Hospital"),
                 tree("2027-03-31"));
         assertEquals(List.of("General Hospital", "Clinical Division < General Hospital",
@@ -150,7 +150,7 @@ class ReorganizationServiceTest {
         String ab = results.getFirst().unit().unit().id();
         String c1 = results.get(3).unit().unit().id();
         String c2 = results.get(4).unit().unit().id();
-        assertEquals("Ward A", results.get(1).unit().version().names().primary().name());
+        assertEquals("Ward A", results.get(1).unit().version().names().primaryValue().name());
         assertEquals(List.of(ab), results.get(1).successions().successors().stream()
                 .map(OrgUnitSuccession::successorId).toList());
         assertNull(results.getFirst().successions());
@@ -173,21 +173,23 @@ class ReorganizationServiceTest {
                 null, null, null, null)).unit().id();
 
         FuhitoException none = failure("2027-04-01", List.of(succeed(b, null, null)));
-        assertEquals("invalid.required", none.code());
-        assertEquals(Map.of("field", "successorIds", "step", "0"), none.params());
+        assertEquals("invalid.required", none.errorCode());
+        assertEquals(Map.of("field", "successorIds", "step", "0"), none.messageParams());
         FuhitoException empty = failure("2027-04-01", List.of(succeed(b, List.of(), null)));
-        assertEquals("invalid.blank", empty.code());
-        assertEquals(Map.of("field", "successorIds", "step", "0"), empty.params());
+        assertEquals("invalid.blank", empty.errorCode());
+        assertEquals(Map.of("field", "successorIds", "step", "0"), empty.messageParams());
         assertEquals(Map.of("field", "successorRefs", "step", "0"),
-                failure("2027-04-01", List.of(succeed(b, List.of(b), List.of()))).params());
-        assertEquals("org_unit.successor_self", failure("2027-04-01", List.of(succeed(b, List.of(b), null))).code());
-        assertEquals("org_unit.not_found", failure("2027-04-01", List.of(succeed(b, List.of("nope"), null))).code());
+                failure("2027-04-01", List.of(succeed(b, List.of(b), List.of()))).messageParams());
+        assertEquals("org_unit.successor_self",
+                failure("2027-04-01", List.of(succeed(b, List.of(b), null))).errorCode());
+        assertEquals("org_unit.not_found",
+                failure("2027-04-01", List.of(succeed(b, List.of("nope"), null))).errorCode());
         assertEquals("org_unit.not_valid_on",
-                failure("2027-04-01", List.of(succeed(b, List.of(later), null))).code());
+                failure("2027-04-01", List.of(succeed(b, List.of(later), null))).errorCode());
         assertEquals(Map.of("field", "successorRef", "ref", "x", "step", "0"),
-                failure("2027-04-01", List.of(succeed(b, null, List.of("x")))).params());
+                failure("2027-04-01", List.of(succeed(b, null, List.of("x")))).messageParams());
         // The unit ends as an end does, so the units below must move first.
-        assertEquals("org_unit.has_children", failure("2027-04-01", List.of(succeed(a, List.of(b), null))).code());
+        assertEquals("org_unit.has_children", failure("2027-04-01", List.of(succeed(a, List.of(b), null))).errorCode());
         assertEquals(List.of(), store.successions);
         assertEquals(List.of(child), List.of(orgUnits.get(child, "2027-04-01").unit().id()));
     }
@@ -216,13 +218,13 @@ class ReorganizationServiceTest {
         assertEquals(List.of("B", "A2 < B"), tree("2027-04-01"));
         FuhitoException none = failure("2028-04-01", List.of(change(b, "B2"), new ReorganizationStep("end", null, a,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
-        assertEquals(FuhitoException.Reason.INVALID, none.reason());
-        assertEquals("version.required", none.code());
-        assertEquals(Map.of("step", "1"), none.params());
+        assertEquals(FuhitoException.Reason.INVALID, none.failureReason());
+        assertEquals("version.required", none.errorCode());
+        assertEquals(Map.of("step", "1"), none.messageParams());
         FuhitoException old = failure("2028-04-01", List.of(new ReorganizationStep("end", null, a, null, current - 1,
                 null, null, null, null, null, null, null, null, null, null, null, null)));
-        assertEquals(FuhitoException.Reason.CONFLICT, old.reason());
-        assertEquals(Map.of("version", Long.toString(current), "step", "0"), old.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, old.failureReason());
+        assertEquals(Map.of("version", Long.toString(current), "step", "0"), old.messageParams());
         // The check comes before every step, so the change of the first step was not written.
         assertEquals(List.of("B", "A2 < B"), tree("2028-04-01"));
     }
@@ -234,10 +236,10 @@ class ReorganizationServiceTest {
 
         FuhitoException e = failure("2027-04-01", List.of(change(child, "Child 2"), end(a)));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("org_unit.has_children", e.code());
-        assertEquals("1", e.params().get("step"));
-        assertEquals(a, e.params().get("id"));
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("org_unit.has_children", e.errorCode());
+        assertEquals("1", e.messageParams().get("step"));
+        assertEquals(a, e.messageParams().get("id"));
     }
 
     @Test
@@ -247,10 +249,10 @@ class ReorganizationServiceTest {
 
         FuhitoException e = failure("2027-04-01", List.of(change(a, "A2"), change(b, " ")));
 
-        assertEquals("invalid.blank", e.code());
-        assertEquals(Map.of("field", "names.ja.name", "step", "1"), e.params());
-        assertEquals("A", orgUnits.get(a, "2027-04-01").version().names().primary().name());
-        assertEquals(Map.of("field", "effectiveDate"), failure(" ", List.of(end(a))).params());
+        assertEquals("invalid.blank", e.errorCode());
+        assertEquals(Map.of("field", "names.ja.name", "step", "1"), e.messageParams());
+        assertEquals("A", orgUnits.get(a, "2027-04-01").version().names().primaryValue().name());
+        assertEquals(Map.of("field", "effectiveDate"), failure(" ", List.of(end(a))).messageParams());
     }
 
     @Test
@@ -285,10 +287,10 @@ class ReorganizationServiceTest {
         steps.forEach((name, step) -> {
             FuhitoException e = failure("2027-04-01", List.of(create("new", "New", null, null), change(a, "A2"),
                     step));
-            assertEquals(FuhitoException.Reason.INVALID, e.reason(), name);
-            assertEquals("reorganization.field_unused", e.code(), name);
+            assertEquals(FuhitoException.Reason.INVALID, e.failureReason(), name);
+            assertEquals("reorganization.field_unused", e.errorCode(), name);
             String field = name.substring(name.indexOf(' ') + 1);
-            assertEquals(Map.of("field", field, "op", step.op(), "step", "2"), e.params(), name);
+            assertEquals(Map.of("field", field, "op", step.op(), "step", "2"), e.messageParams(), name);
         });
 
         // The check comes before the lock, so no step ran.
@@ -309,10 +311,10 @@ class ReorganizationServiceTest {
         steps.forEach((name, step) -> {
             FuhitoException e = failure("2027-04-01", List.of(create("new", "New", null, null), change(a, "A2"),
                     step));
-            assertEquals(FuhitoException.Reason.INVALID, e.reason(), name);
-            assertEquals("invalid.twice", e.code(), name);
+            assertEquals(FuhitoException.Reason.INVALID, e.failureReason(), name);
+            assertEquals("invalid.twice", e.errorCode(), name);
             String[] fields = name.split(" ", -1);
-            assertEquals(Map.of("field", fields[0], "otherField", fields[1], "step", "2"), e.params(), name);
+            assertEquals(Map.of("field", fields[0], "otherField", fields[1], "step", "2"), e.messageParams(), name);
         });
 
         assertEquals(List.of(), locked);
@@ -323,31 +325,31 @@ class ReorganizationServiceTest {
     void rejectsBadRequests() {
         String a = unit("A", null);
 
-        assertEquals("invalid.required", failure(null, List.of(end(a))).code());
-        assertEquals("invalid.date", failure("soon", List.of(end(a))).code());
-        assertEquals("invalid.required", failure("2027-04-01", null).code());
+        assertEquals("invalid.required", failure(null, List.of(end(a))).errorCode());
+        assertEquals("invalid.date", failure("soon", List.of(end(a))).errorCode());
+        assertEquals("invalid.required", failure("2027-04-01", null).errorCode());
         FuhitoException empty = failure("2027-04-01", List.of());
-        assertEquals("invalid.blank", empty.code());
-        assertEquals(Map.of("field", "steps"), empty.params());
-        assertNull(empty.params().get("step"));
+        assertEquals("invalid.blank", empty.errorCode());
+        assertEquals(Map.of("field", "steps"), empty.messageParams());
+        assertNull(empty.messageParams().get("step"));
 
         FuhitoException noOp = failure("2027-04-01", List.of(new ReorganizationStep(null, null, a, null, null, null,
                 null, null, "ja", ja(null), null, null, null, null, null, null, null)));
-        assertEquals("invalid.required", noOp.code());
-        assertEquals(Map.of("field", "op", "step", "0"), noOp.params());
+        assertEquals("invalid.required", noOp.errorCode());
+        assertEquals(Map.of("field", "op", "step", "0"), noOp.messageParams());
         FuhitoException badOp = failure("2027-04-01", List.of(new ReorganizationStep("merge", null, a, null, null,
                 null, null, null, "ja", ja(null), null, null, null, null, null, null, null)));
-        assertEquals("invalid.choice", badOp.code());
-        assertEquals(Map.of("field", "op", "value", "merge", "step", "0"), badOp.params());
+        assertEquals("invalid.choice", badOp.errorCode());
+        assertEquals(Map.of("field", "op", "value", "merge", "step", "0"), badOp.messageParams());
         List<ReorganizationStep> withNull = new ArrayList<>();
         withNull.add(null);
-        assertEquals("invalid.required", failure("2027-04-01", withNull).code());
+        assertEquals("invalid.required", failure("2027-04-01", withNull).errorCode());
 
-        assertEquals(Map.of("field", "id", "step", "0"), failure("2027-04-01", List.of(end(null))).params());
+        assertEquals(Map.of("field", "id", "step", "0"), failure("2027-04-01", List.of(end(null))).messageParams());
         assertEquals(Map.of("field", "id", "step", "0"),
-                failure("2027-04-01", List.of(change(null, "x"))).params());
+                failure("2027-04-01", List.of(change(null, "x"))).messageParams());
         assertEquals(Map.of("field", "id", "step", "0"),
-                failure("2027-04-01", List.of(move(null, null, a, null))).params());
+                failure("2027-04-01", List.of(move(null, null, a, null))).messageParams());
     }
 
     @Test
@@ -355,15 +357,15 @@ class ReorganizationServiceTest {
         String a = unit("A", null);
 
         FuhitoException unknownParent = failure("2027-04-01", List.of(create(null, "B", null, "nope")));
-        assertEquals("reorganization.ref_unknown", unknownParent.code());
-        assertEquals(Map.of("field", "parentRef", "ref", "nope", "step", "0"), unknownParent.params());
+        assertEquals("reorganization.ref_unknown", unknownParent.errorCode());
+        assertEquals(Map.of("field", "parentRef", "ref", "nope", "step", "0"), unknownParent.messageParams());
         FuhitoException unknownUnit = failure("2027-04-01", List.of(move(null, "later", a, null),
                 create("later", "L", null, null)));
-        assertEquals(Map.of("field", "unitRef", "ref", "later", "step", "0"), unknownUnit.params());
+        assertEquals(Map.of("field", "unitRef", "ref", "later", "step", "0"), unknownUnit.messageParams());
 
         FuhitoException repeated = failure("2027-04-01", List.of(create("x", "X1", null, null),
                 create("x", "X2", null, null)));
-        assertEquals("reorganization.ref_taken", repeated.code());
-        assertEquals(Map.of("ref", "x", "step", "1"), repeated.params());
+        assertEquals("reorganization.ref_taken", repeated.errorCode());
+        assertEquals(Map.of("ref", "x", "step", "1"), repeated.messageParams());
     }
 }

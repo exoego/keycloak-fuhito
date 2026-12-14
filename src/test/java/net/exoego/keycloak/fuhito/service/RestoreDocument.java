@@ -149,9 +149,9 @@ final class RestoreDocument {
     static void assertEachBreaks(List<Case> cases) {
         assertAll(cases.stream().map(broken -> (Executable) () -> {
             FuhitoException e = failureOf(broken.changes());
-            assertEquals(FuhitoException.Reason.INVALID, e.reason(), broken.toString());
-            assertEquals("restore.bad_value", e.code(), broken.toString());
-            assertEquals(broken.errorParams(), e.params(), broken.toString());
+            assertEquals(FuhitoException.Reason.INVALID, e.failureReason(), broken.toString());
+            assertEquals("restore.bad_value", e.errorCode(), broken.toString());
+            assertEquals(broken.errorParams(), e.messageParams(), broken.toString());
         }));
     }
 

@@ -38,10 +38,10 @@ class RemovalServiceTest {
 
         assertEquals(List.of("ASSIGNMENT a1"), removed);
         FuhitoException used = assertThrows(FuhitoException.class, () -> service.remove(Kind.ORG_UNIT, "used"));
-        assertEquals("org_unit.in_use", used.code());
-        assertEquals(Map.of("id", "used", "uses", "assignments, children"), used.params());
+        assertEquals("org_unit.in_use", used.errorCode());
+        assertEquals(Map.of("id", "used", "uses", "assignments, children"), used.messageParams());
         assertEquals("period_of_service.not_found", assertThrows(FuhitoException.class,
-                () -> service.remove(Kind.PERIOD_OF_SERVICE, "nope")).code());
+                () -> service.remove(Kind.PERIOD_OF_SERVICE, "nope")).errorCode());
         assertEquals(List.of("ASSIGNMENT a1"), removed);
     }
 }

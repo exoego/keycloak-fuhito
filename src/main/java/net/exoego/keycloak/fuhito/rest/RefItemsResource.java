@@ -212,8 +212,8 @@ public class RefItemsResource {
         context.requireWrite();
         return Calls.guarded(context, body, () -> service.version(id), () -> {
             RefItem stored = service.get(id);
-            Checks.fixed("kind", stored.kind(), body.kind());
-            Checks.fixed("code", stored.code(), body.code());
+            Checks.fixedValue("kind", stored.kind(), body.kind());
+            Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> represent(service.get(id,
                     Objects.toString(Checks.optionalDate("validFrom", body.validFrom()), null))),

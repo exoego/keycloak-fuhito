@@ -76,12 +76,12 @@ final class UnitPlaces {
             ValidPeriod dates = unit.getValue();
             store.versions(unit.getKey()).stream()
                     .map(version -> version.period().from())
-                    .filter(dates::contains)
+                    .filter(dates::containsDate)
                     .forEach(changes::add);
             for (OrgUnitLink link : store.parentLinks(hierarchyId, unit.getKey())) {
-                link.period().intersection(dates).ifPresent(shared -> {
+                link.period().sharedPeriod(dates).ifPresent(shared -> {
                     changes.add(shared.from());
-                    Optional.ofNullable(shared.to()).filter(dates::contains).ifPresent(changes::add);
+                    Optional.ofNullable(shared.to()).filter(dates::containsDate).ifPresent(changes::add);
                     line.push(Map.entry(link.parentId(), shared));
                 });
             }
@@ -105,7 +105,7 @@ final class UnitPlaces {
     static NavigableMap<LocalDate, UnitDefaults> above(OrgUnitStore store, String id, ValidPeriod period) {
         NavigableMap<LocalDate, UnitDefaults> above = new TreeMap<>(Map.of(period.from(), UnitDefaults.NONE));
         for (OrgUnitLink link : store.parentLinks(store.defaultHierarchyId(), id)) {
-            link.period().intersection(period).ifPresent(shared -> {
+            link.period().sharedPeriod(period).ifPresent(shared -> {
                 if (shared.to() != null) {
                     above.putIfAbsent(shared.to(), UnitDefaults.NONE);
                 }
@@ -128,7 +128,7 @@ final class UnitPlaces {
     static List<LocationAndCost> ofRows(List<Assignment> rows, Function<Assignment, LocalDate> dateOf,
             OrgUnitStore store, RefItemStore refItems) {
         Map<LocalDate, Set<String>> unitsByDay = new HashMap<>();
-        rows.forEach(row -> unitsByDay.computeIfAbsent(row.period().nearest(dateOf.apply(row)),
+        rows.forEach(row -> unitsByDay.computeIfAbsent(row.period().nearestDate(dateOf.apply(row)),
                 day -> new HashSet<>()).add(row.orgUnitId()));
         Map<LocalDate, Map<String, UnitDefaults>> defaults = new HashMap<>();
         unitsByDay.forEach((day, ids) -> defaults.put(day, store.defaultsOn(ids, day)));
@@ -137,7 +137,7 @@ final class UnitPlaces {
                 defaults.values().stream().flatMap(units -> units.values().stream())
                         .flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
         return rows.stream().map(row -> {
-            UnitDefaults unit = defaults.get(row.period().nearest(dateOf.apply(row)))
+            UnitDefaults unit = defaults.get(row.period().nearestDate(dateOf.apply(row)))
                     .getOrDefault(row.orgUnitId(), UnitDefaults.NONE);
             String workLocation = code.apply(row.workLocationId());
             String costCenter = code.apply(row.costCenterId());

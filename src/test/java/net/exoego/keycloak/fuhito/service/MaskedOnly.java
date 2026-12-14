@@ -45,8 +45,8 @@ final class MaskedOnly implements MaskedPeople {
     /** The person and the field of a write that a mask refuses. */
     static String refused(Runnable write) {
         FuhitoException refused = assertThrows(FuhitoException.class, write::run);
-        assertEquals("person.masked", refused.code());
-        assertEquals(FuhitoException.Reason.CONFLICT, refused.reason());
-        return refused.params().get("id") + " " + refused.params().get("field");
+        assertEquals("person.masked", refused.errorCode());
+        assertEquals(FuhitoException.Reason.CONFLICT, refused.failureReason());
+        return refused.messageParams().get("id") + " " + refused.messageParams().get("field");
     }
 }

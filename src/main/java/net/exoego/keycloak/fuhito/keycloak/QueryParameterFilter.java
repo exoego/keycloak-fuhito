@@ -120,7 +120,7 @@ public class QueryParameterFilter implements ContainerRequestFilter {
             if (limits.isPresent() && !NumberText.isWhole(value)) {
                 return Optional.of(new Problem(TYPE, Map.of("field", name, "type", "integer")));
             }
-            if (limits.isPresent() && NumberText.whole(value, limits.get().min(), limits.get().max()).isEmpty()) {
+            if (limits.isPresent() && NumberText.wholeNumber(value, limits.get().min(), limits.get().max()).isEmpty()) {
                 return Optional.of(new Problem(OUT_OF_RANGE, Map.of("field", name,
                         "min", Long.toString(limits.get().min()), "max", Long.toString(limits.get().max()))));
             }

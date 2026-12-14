@@ -111,7 +111,7 @@ public record MemberRepresentation(
             String name) {
 
         static PathEntry of(OrgUnitState state, String language) {
-            return new PathEntry(state.unit().id(), state.version().names().in(language).name());
+            return new PathEntry(state.unit().id(), state.version().names().valueIn(language).name());
         }
     }
 
@@ -129,7 +129,7 @@ public record MemberRepresentation(
                 member.periodOfService().personId(), member.periodOfService().userId(),
                 member.periodOfService().employer().legalEntityId(), member.externalEmployer(), member.seconded(),
                 member.periodOfService().staffNumber(), row.orgUnitId(),
-                member.orgUnit().version().names().in(language).name(), member.orgUnitPath() == null ? null
+                member.orgUnit().version().names().valueIn(language).name(), member.orgUnitPath() == null ? null
                         : member.orgUnitPath().stream().map(unit -> PathEntry.of(unit, language)).toList(),
                 row.period().from().toString(), Objects.toString(row.period().to(), null),
                 member.jobTitle(), member.occupation(), member.kind(), member.places().workLocation(),

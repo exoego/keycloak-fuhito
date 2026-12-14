@@ -117,7 +117,8 @@ public interface OrgUnitStore {
      */
     default List<CodeAndName> codesAndNamesOn(LocalDate date) {
         return versionsOn(date).stream()
-                .map(version -> new CodeAndName(version.orgUnitId(), version.code(), version.names().primary().name()))
+                .map(version -> new CodeAndName(version.orgUnitId(), version.code(),
+                        version.names().primaryValue().name()))
                 .toList();
     }
 

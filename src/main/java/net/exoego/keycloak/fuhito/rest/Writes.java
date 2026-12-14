@@ -39,12 +39,12 @@ final class Writes {
             String userField, String userId) {
         if (personId != null) {
             if (userId != null) {
-                people.find(personId).ifPresent(person -> Checks.agree(field, person.userId(), userField, userId));
+                people.find(personId).ifPresent(person -> Checks.bothAgree(field, person.userId(), userField, userId));
             }
             return personId;
         }
         if (userId == null) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", field));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", field));
         }
         PersonService.Resolved resolved = people.forUser(userId);
         if (resolved.created() != null) {
@@ -66,7 +66,7 @@ final class Writes {
     // With externalId, source names the system of that ID. Without it, source is the system that made the resource.
     static void requireSource(String stored, String source, String externalId) {
         if (externalId == null) {
-            Checks.fixed("source", stored, source);
+            Checks.fixedValue("source", stored, source);
         }
     }
 
@@ -106,7 +106,7 @@ final class Writes {
             }
             Object value = EmptyValues.valueOf(component, stored);
             // A read leaves out a flag that is false.
-            Checks.fixed(field, value == null && given instanceof Boolean ? false : value, given);
+            Checks.fixedValue(field, value == null && given instanceof Boolean ? false : value, given);
         }
     }
 
@@ -123,7 +123,7 @@ final class Writes {
     static <P> P periodOn(List<P> periods, Function<P, String> from, Function<P, String> to, LocalDate date) {
         return periods.stream()
                 .filter(period -> new ValidPeriod(LocalDate.parse(from.apply(period)),
-                        Optional.ofNullable(to.apply(period)).map(LocalDate::parse).orElse(null)).contains(date))
+                        Optional.ofNullable(to.apply(period)).map(LocalDate::parse).orElse(null)).containsDate(date))
                 .findFirst()
                 .orElse(null);
     }

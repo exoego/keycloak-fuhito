@@ -39,7 +39,7 @@ public record Employer(String legalEntityId, String externalEmployerId) {
      * @param refItemId the ID of the reference item of the kind {@link RefKind#EXTERNAL_EMPLOYER}
      * @return the employer
      */
-    public static Employer external(String refItemId) {
+    public static Employer externalEmployer(String refItemId) {
         return new Employer(null, refItemId);
     }
 

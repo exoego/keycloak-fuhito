@@ -28,7 +28,7 @@ public final class EmptyValues {
      * @throws FuhitoException when the row is missing, a value is empty, a text cannot be stored, or a key is bad
      */
     static <R extends Record> R checked(R row) {
-        withoutEmptyValues(Checks.required("row", row));
+        withoutEmptyValues(Checks.requiredValue("row", row));
         RowKeys.require(row);
         return row;
     }
@@ -90,12 +90,12 @@ public final class EmptyValues {
      */
     static void rejectEmptyValues(String field, Object value) {
         switch (value) {
-            case String text -> Checks.storable(field, Checks.optionalText(field, text));
+            case String text -> Checks.storableText(field, Checks.optionalText(field, text));
             case Collection<?> items -> Checks.optionalList(field, items)
                     .forEach(item -> rejectEmptyValues(field, item));
             case Map<?, ?> values -> values.forEach((key, item) -> {
                 String named = field + "." + key;
-                Checks.storable(named, String.valueOf(key));
+                Checks.storableText(named, String.valueOf(key));
                 rejectEmptyValues(named, item);
             });
             case Record names -> {

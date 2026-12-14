@@ -135,8 +135,8 @@ final class KeycloakRequestContext implements RequestContext {
     // Every date in a response depends on what today is, so a realm must say where it is first.
     private void requireTimeSettings() {
         if (timeSettingsError != null) {
-            throw failure(errorResponse(Response.Status.CONFLICT, timeSettingsError.code(),
-                    timeSettingsError.params()));
+            throw failure(errorResponse(Response.Status.CONFLICT, timeSettingsError.errorCode(),
+                    timeSettingsError.messageParams()));
         }
     }
 
@@ -147,7 +147,7 @@ final class KeycloakRequestContext implements RequestContext {
     static Response errorResponse(Response.Status status, String code, Map<String, String> params, Locale locale) {
         return Response.status(status)
                 .type(MediaType.APPLICATION_JSON_TYPE)
-                .entity(new ErrorRepresentation(code, params, Messages.format(code, params, locale)))
+                .entity(new ErrorRepresentation(code, params, Messages.errorMessage(code, params, locale)))
                 .build();
     }
 
@@ -265,7 +265,7 @@ final class KeycloakRequestContext implements RequestContext {
             try {
                 RowLocks.lockRealm(entityManager, realm.getId(), alone);
             } catch (FuhitoException e) {
-                throw failure(errorResponse(Response.Status.NOT_FOUND, e.code(), e.params()));
+                throw failure(errorResponse(Response.Status.NOT_FOUND, e.errorCode(), e.messageParams()));
             }
             realmLocked = true;
         }
@@ -308,8 +308,8 @@ final class KeycloakRequestContext implements RequestContext {
         try {
             session.setAttribute(LANGUAGE_ATTRIBUTE, new Language(acceptedLanguage(header)));
         } catch (FuhitoException e) {
-            throw new ErrorResponseException(errorResponse(Response.Status.BAD_REQUEST, e.code(), e.params(),
-                    Locale.ENGLISH));
+            throw new ErrorResponseException(errorResponse(Response.Status.BAD_REQUEST, e.errorCode(),
+                    e.messageParams(), Locale.ENGLISH));
         }
     }
 
@@ -341,7 +341,7 @@ final class KeycloakRequestContext implements RequestContext {
             }
             Matcher parts = LANGUAGE_RANGE.matcher(range);
             if (!parts.matches()) {
-                throw FuhitoException.invalid("invalid.header",
+                throw FuhitoException.invalidValue("invalid.header",
                         Map.of("field", HttpHeaders.ACCEPT_LANGUAGE, "value", range));
             }
             double weight = parts.group(2) == null ? 1 : Double.parseDouble(parts.group(2));
@@ -384,7 +384,7 @@ final class KeycloakRequestContext implements RequestContext {
                     .resourcePath(change.resourcePath())
                     .representation(change.representation())
                     .success();
-            entries.add(ChangeLogEntry.write(UUID.randomUUID().toString(),
+            entries.add(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), actorUserId, change.resourceType(),
                     change.resourceId(), change.change().name(), change.resourcePath(), changeOrderId));
         }
@@ -399,7 +399,7 @@ final class KeycloakRequestContext implements RequestContext {
             for (PropagatedChange read : changes.get(i).propagated()) {
                 List<Object> resource = List.of(read.value().resourceType(), read.resourceId());
                 if (!written.contains(resource)) {
-                    propagated.computeIfAbsent(resource, any -> write.causing(UUID.randomUUID().toString(), read));
+                    propagated.computeIfAbsent(resource, any -> write.causedChange(UUID.randomUUID().toString(), read));
                 }
             }
         }

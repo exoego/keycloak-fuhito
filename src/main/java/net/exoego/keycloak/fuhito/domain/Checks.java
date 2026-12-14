@@ -55,9 +55,9 @@ public final class Checks {
      * @return the value
      * @throws FuhitoException when the value is missing
      */
-    public static <T> T required(String field, T value) {
+    public static <T> T requiredValue(String field, T value) {
         if (value == null) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", field));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", field));
         }
         return value;
     }
@@ -73,7 +73,7 @@ public final class Checks {
      */
     public static void notBoth(String field, Object value, String otherField, Object other) {
         if (value != null && other != null) {
-            throw FuhitoException.invalid("invalid.twice", Map.of("field", field, "otherField", otherField));
+            throw FuhitoException.invalidValue("invalid.twice", Map.of("field", field, "otherField", otherField));
         }
     }
 
@@ -85,10 +85,10 @@ public final class Checks {
      * @return the code
      * @throws FuhitoException when the code is missing or has a bad form
      */
-    public static String code(String field, String value) {
-        required(field, value);
-        if (!fits(value, MAX_CODE_LENGTH) || !CODE.matcher(value).matches()) {
-            throw FuhitoException.invalid("invalid.code", Map.of("field", field));
+    public static String requiredCode(String field, String value) {
+        requiredValue(field, value);
+        if (!fitsColumn(value, MAX_CODE_LENGTH) || !CODE.matcher(value).matches()) {
+            throw FuhitoException.invalidValue("invalid.code", Map.of("field", field));
         }
         return value;
     }
@@ -102,9 +102,9 @@ public final class Checks {
      * @param given the value of the write, or null
      * @throws FuhitoException when the write gives another value
      */
-    public static void fixed(String field, Object stored, Object given) {
-        if (differs(stored, given)) {
-            throw FuhitoException.invalid("invalid.value_fixed", Map.of("field", field));
+    public static void fixedValue(String field, Object stored, Object given) {
+        if (givenDiffers(stored, given)) {
+            throw FuhitoException.invalidValue("invalid.value_fixed", Map.of("field", field));
         }
     }
 
@@ -119,14 +119,14 @@ public final class Checks {
      */
     public static void fixedAmong(String field, Collection<?> stored, Object given) {
         if (given != null && !stored.contains(given)) {
-            throw FuhitoException.invalid("invalid.value_fixed", Map.of("field", field));
+            throw FuhitoException.invalidValue("invalid.value_fixed", Map.of("field", field));
         }
     }
 
     /**
      * Requires that two fields that are two names of one thing name the same one, when a request gives both, as a
      * read gives them. A request that leaves out the other field agrees. The values compare as in
-     * {@link #fixed(String, Object, Object)}.
+     * {@link #fixedValue(String, Object, Object)}.
      *
      * @param field the name of the first field, for the error
      * @param named the value of the other field that names what the first field names, or null when there is none
@@ -134,13 +134,13 @@ public final class Checks {
      * @param other the value of the other field, or null
      * @throws FuhitoException when the other field names another thing
      */
-    public static void agree(String field, Object named, String otherField, Object other) {
-        if (differs(named, other)) {
-            throw FuhitoException.invalid("invalid.mismatch", Map.of("field", field, "otherField", otherField));
+    public static void bothAgree(String field, Object named, String otherField, Object other) {
+        if (givenDiffers(named, other)) {
+            throw FuhitoException.invalidValue("invalid.mismatch", Map.of("field", field, "otherField", otherField));
         }
     }
 
-    private static boolean differs(Object expected, Object given) {
+    private static boolean givenDiffers(Object expected, Object given) {
         return given != null && !given.equals(expected);
     }
 
@@ -153,14 +153,14 @@ public final class Checks {
      * @param value the name
      * @return the same name
      * @throws FuhitoException when the name is missing, blank, too long, has spaces around it, or has a hidden
-     *         character, as {@link TextChecks#visible(String, String)} finds it
+     *         character, as {@link TextChecks#visibleText(String, String)} finds it
      */
-    public static String name(String field, String value) {
-        required(field, value);
-        if (value.isBlank() || !fits(value, MAX_NAME_LENGTH)) {
-            throw FuhitoException.invalid("invalid.name", Map.of("field", field));
+    public static String requiredName(String field, String value) {
+        requiredValue(field, value);
+        if (value.isBlank() || !fitsColumn(value, MAX_NAME_LENGTH)) {
+            throw FuhitoException.invalidValue("invalid.name", Map.of("field", field));
         }
-        return TextChecks.visibleName(field, unpadded(field, value));
+        return TextChecks.visibleName(field, unpaddedText(field, value));
     }
 
     /**
@@ -173,9 +173,9 @@ public final class Checks {
      * @return the text, or null
      * @throws FuhitoException when the text starts or ends with white space
      */
-    public static String unpadded(String field, String value) {
+    public static String unpaddedText(String field, String value) {
         if (value != null && value.strip().length() != value.length()) {
-            throw FuhitoException.invalid("invalid.surrounding_space", Map.of("field", field));
+            throw FuhitoException.invalidValue("invalid.surrounding_space", Map.of("field", field));
         }
         return value;
     }
@@ -188,7 +188,7 @@ public final class Checks {
      * @param length the number of characters of the column
      * @return true when the text has at most that many characters
      */
-    public static boolean fits(String value, int length) {
+    public static boolean fitsColumn(String value, int length) {
         return value.codePointCount(0, value.length()) <= length;
     }
 
@@ -203,8 +203,9 @@ public final class Checks {
      * @throws FuhitoException when the text is empty, only spaces, or has more characters than the column
      */
     public static String optionalText(String field, String value, int length) {
-        if (optionalText(field, value) != null && !fits(value, length)) {
-            throw FuhitoException.invalid("invalid.too_long", Map.of("field", field, "max", Integer.toString(length)));
+        if (optionalText(field, value) != null && !fitsColumn(value, length)) {
+            throw FuhitoException.invalidValue("invalid.too_long",
+                    Map.of("field", field, "max", Integer.toString(length)));
         }
         return value;
     }
@@ -219,7 +220,7 @@ public final class Checks {
      */
     public static String optionalText(String field, String value) {
         if (value != null && value.isBlank()) {
-            throw FuhitoException.invalid("invalid.blank", Map.of("field", field));
+            throw FuhitoException.invalidValue("invalid.blank", Map.of("field", field));
         }
         return value;
     }
@@ -233,8 +234,8 @@ public final class Checks {
      * @return the text, or null
      * @throws FuhitoException when the text has NUL or half of a surrogate pair. The error names the code point.
      */
-    public static String storable(String field, String value) {
-        return TextChecks.without(field, value, c -> c == 0 || Character.getType(c) == Character.SURROGATE,
+    public static String storableText(String field, String value) {
+        return TextChecks.withoutRefused(field, value, c -> c == 0 || Character.getType(c) == Character.SURROGATE,
                 "invalid.character");
     }
 
@@ -249,7 +250,7 @@ public final class Checks {
      */
     public static <C extends Collection<?>> C optionalList(String field, C value) {
         if (value != null && value.isEmpty()) {
-            throw FuhitoException.invalid("invalid.blank", Map.of("field", field));
+            throw FuhitoException.invalidValue("invalid.blank", Map.of("field", field));
         }
         return value;
     }
@@ -263,7 +264,7 @@ public final class Checks {
      * @throws FuhitoException when the code has a bad form
      */
     public static String optionalCode(String field, String value) {
-        return value == null ? null : code(field, value);
+        return value == null ? null : requiredCode(field, value);
     }
 
     /**
@@ -272,10 +273,10 @@ public final class Checks {
      * @param field the name of the field, for the error
      * @param value the name, or null
      * @return the same name, or null
-     * @throws FuhitoException when the name is bad, as {@link #name(String, String)} says
+     * @throws FuhitoException when the name is bad, as {@link #requiredName(String, String)} says
      */
     public static String optionalName(String field, String value) {
-        return value == null ? null : name(field, value);
+        return value == null ? null : requiredName(field, value);
     }
 
     /**
@@ -293,7 +294,7 @@ public final class Checks {
         try {
             return inRange(LocalDate.parse(value));
         } catch (DateTimeException e) {
-            throw FuhitoException.invalid("invalid.date", Map.of("field", field, "value", value)).causedBy(e);
+            throw FuhitoException.invalidValue("invalid.date", Map.of("field", field, "value", value)).causedBy(e);
         }
     }
 
@@ -305,8 +306,8 @@ public final class Checks {
      * @return the date
      * @throws FuhitoException when the text is missing or not such a date
      */
-    public static LocalDate date(String field, String value) {
-        return optionalDate(field, required(field, value));
+    public static LocalDate requiredDate(String field, String value) {
+        return optionalDate(field, requiredValue(field, value));
     }
 
     /**
@@ -333,9 +334,9 @@ public final class Checks {
      * @return the period
      * @throws FuhitoException when the end is not after the start
      */
-    public static ValidPeriod period(LocalDate from, LocalDate to) {
+    public static ValidPeriod validPeriod(LocalDate from, LocalDate to) {
         if (to != null && !to.isAfter(from)) {
-            throw FuhitoException.invalid("invalid.period", Map.of("validFrom", from.toString(), "validTo",
+            throw FuhitoException.invalidValue("invalid.period", Map.of("validFrom", from.toString(), "validTo",
                     to.toString()));
         }
         return new ValidPeriod(from, to);
@@ -349,12 +350,12 @@ public final class Checks {
      * @throws FuhitoException when the request has no version, or another one. The error of another one has the
      *         current version.
      */
-    public static void version(Long version, long current) {
+    public static void currentVersion(Long version, long current) {
         if (version == null) {
-            throw FuhitoException.invalid("version.required", Map.of());
+            throw FuhitoException.invalidValue("version.required", Map.of());
         }
         if (version != current) {
-            throw FuhitoException.conflict("version.conflict", Map.of("version", Long.toString(current)));
+            throw FuhitoException.dataConflict("version.conflict", Map.of("version", Long.toString(current)));
         }
     }
 
@@ -372,7 +373,7 @@ public final class Checks {
         }
         if (value.signum() <= 0 || value.compareTo(HUNDRED) > 0 || value.stripTrailingZeros().scale() > 2) {
             // 1e999999999 has a billion digits without an exponent.
-            throw FuhitoException.invalid("invalid.percent", Map.of("field", field, "value", value.toString()));
+            throw FuhitoException.invalidValue("invalid.percent", Map.of("field", field, "value", value.toString()));
         }
         return value;
     }
@@ -395,7 +396,7 @@ public final class Checks {
         try {
             return Enum.valueOf(type, value);
         } catch (IllegalArgumentException e) {
-            throw FuhitoException.invalid("invalid.choice", Map.of("field", field, "value", value)).causedBy(e);
+            throw FuhitoException.invalidValue("invalid.choice", Map.of("field", field, "value", value)).causedBy(e);
         }
     }
 
@@ -410,14 +411,15 @@ public final class Checks {
      */
     public static String languageTag(String field, String tag) {
         FuhitoException bad =
-                FuhitoException.invalid("invalid.language_tag", Map.of("field", field, "value", String.valueOf(tag)));
+                FuhitoException.invalidValue("invalid.language_tag",
+                        Map.of("field", field, "value", String.valueOf(tag)));
         if (tag == null) {
             throw bad;
         }
         try {
             // An empty tag gives "und", with no exception.
             if (new Locale.Builder().setLanguageTag(tag).build().toLanguageTag().equals("und")
-                    || !fits(tag, MAX_LANGUAGE_TAG_LENGTH)) {
+                    || !fitsColumn(tag, MAX_LANGUAGE_TAG_LENGTH)) {
                 throw bad;
             }
             return tag;

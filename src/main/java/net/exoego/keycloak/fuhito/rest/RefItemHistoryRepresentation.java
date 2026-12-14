@@ -47,7 +47,7 @@ public record RefItemHistoryRepresentation(
                 ExternalIdPairRepresentation.of(ids.of(item.id(), null)),
                 history.names().stream()
                         .map(period -> new Names(Objects.toString(period.validFrom(), null),
-                                Objects.toString(period.validTo(), null), period.names().in(language).name(),
+                                Objects.toString(period.validTo(), null), period.names().valueIn(language).name(),
                                 period.names().primaryLanguage(), period.names().byLanguage()))
                         .toList());
     }

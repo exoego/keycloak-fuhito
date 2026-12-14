@@ -45,17 +45,17 @@ public class LegalEntityEmployers implements Employers {
             return Employer.legalEntity(legalEntity(requestedId, firstDate));
         }
         if (requestedId != null) {
-            throw FuhitoException.invalid("period_of_service.employer_twice", Map.of("externalEmployer",
+            throw FuhitoException.invalidValue("period_of_service.employer_twice", Map.of("externalEmployer",
                     externalEmployer));
         }
         RefItem item = refItems.findByCode(RefKind.EXTERNAL_EMPLOYER, externalEmployer)
-                .orElseThrow(() -> FuhitoException.invalid("period_of_service.external_employer_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("period_of_service.external_employer_unknown",
                         Map.of("externalEmployer", externalEmployer)));
         if (!item.active()) {
-            throw FuhitoException.invalid("period_of_service.external_employer_inactive",
+            throw FuhitoException.invalidValue("period_of_service.external_employer_inactive",
                     Map.of("externalEmployer", externalEmployer));
         }
-        return Employer.external(item.id());
+        return Employer.externalEmployer(item.id());
     }
 
     private String legalEntity(String requestedId, LocalDate firstDate) {
@@ -64,12 +64,12 @@ public class LegalEntityEmployers implements Employers {
             // Two are enough to know that there is more than one.
             List<PlacedOrgUnit> entities = orgUnits.searchOn(hierarchy, LEGAL_ENTITIES, firstDate, null, 0, 2);
             if (entities.isEmpty()) {
-                throw FuhitoException.invalid("period_of_service.no_legal_entity", Map.of("date", firstDate.toString(
-                        )));
+                throw FuhitoException.invalidValue("period_of_service.no_legal_entity",
+                        Map.of("date", firstDate.toString()));
             }
             if (entities.size() > 1) {
-                throw FuhitoException.invalid("period_of_service.employer_required", Map.of("date", firstDate.toString(
-                        )));
+                throw FuhitoException.invalidValue("period_of_service.employer_required",
+                        Map.of("date", firstDate.toString()));
             }
             return entities.getFirst().unit().id();
         }
@@ -78,7 +78,7 @@ public class LegalEntityEmployers implements Employers {
         String unitTypeId = unit.map(placed -> placed.version().unitTypeId()).orElse(null);
         requireLegalEntity(requestedId, firstDate, unit.isPresent(),
                 unitTypeId != null && refItems.find(unitTypeId).map(RefItem::legalEntity).orElse(false),
-                () -> unit.orElseThrow().version().names().primary().name());
+                () -> unit.orElseThrow().version().names().primaryValue().name());
         return requestedId;
     }
 
@@ -95,11 +95,11 @@ public class LegalEntityEmployers implements Employers {
     static void requireLegalEntity(String employerId, LocalDate firstDate, boolean exists, boolean legalEntity,
             Supplier<String> name) {
         if (!exists) {
-            throw FuhitoException.invalid("period_of_service.employer_unknown",
+            throw FuhitoException.invalidValue("period_of_service.employer_unknown",
                     Map.of("employerId", employerId, "date", firstDate.toString()));
         }
         if (!legalEntity) {
-            throw FuhitoException.invalid("period_of_service.employer_not_legal_entity",
+            throw FuhitoException.invalidValue("period_of_service.employer_not_legal_entity",
                     Map.of("employerId", employerId, "name", name.get()));
         }
     }
@@ -130,7 +130,7 @@ public class LegalEntityEmployers implements Employers {
      */
     static void requireEndsBy(String employerId, LocalDate end, ValidPeriod period) {
         if (end != null && (period.to() == null || period.to().isAfter(end))) {
-            throw FuhitoException.conflict("period_of_service.employer_ends",
+            throw FuhitoException.dataConflict("period_of_service.employer_ends",
                     Map.of("employerId", employerId, "date", end.toString()));
         }
     }

@@ -47,21 +47,23 @@ class OrganizationLinkServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.link("y", "org-x"));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("organization.linked", e.code());
-        assertEquals(Map.of("organizationId", "org-x", "orgUnitId", "x"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("organization.linked", e.errorCode());
+        assertEquals(Map.of("organizationId", "org-x", "orgUnitId", "x"), e.messageParams());
         assertNull(store.findUnit("y").orElseThrow().keycloakOrganizationId());
     }
 
     @Test
     void rejectsUnknownThings() {
         FuhitoException organization = assertThrows(FuhitoException.class, () -> service.link("x", "nope"));
-        assertEquals(FuhitoException.Reason.INVALID, organization.reason());
-        assertEquals("organization.unknown", organization.code());
-        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.link("x", null)).code());
+        assertEquals(FuhitoException.Reason.INVALID, organization.failureReason());
+        assertEquals("organization.unknown", organization.errorCode());
+        assertEquals("invalid.required",
+                assertThrows(FuhitoException.class, () -> service.link("x", null)).errorCode());
         FuhitoException unit = assertThrows(FuhitoException.class, () -> service.link("nope", "org-x"));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, unit.reason());
-        assertEquals("org_unit.not_found", unit.code());
-        assertEquals("org_unit.not_found", assertThrows(FuhitoException.class, () -> service.unlink("nope")).code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, unit.failureReason());
+        assertEquals("org_unit.not_found", unit.errorCode());
+        assertEquals("org_unit.not_found",
+                assertThrows(FuhitoException.class, () -> service.unlink("nope")).errorCode());
     }
 }

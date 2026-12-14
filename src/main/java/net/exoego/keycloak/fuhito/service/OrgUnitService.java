@@ -308,13 +308,13 @@ public class OrgUnitService {
         OrgUnitState stateOn(String id, LocalDate date) {
             OrgUnit unit = unit(id).orElseThrow();
             OrgUnitVersion version = versions(id).stream()
-                    .filter(v -> v.period().contains(date))
+                    .filter(v -> v.period().containsDate(date))
                     .findFirst()
                     .orElseThrow();
             RefItem unitType = version.unitTypeId() == null ? null
                     : items.byId().apply(version.unitTypeId()).orElse(null);
             String parentId = parents.computeIfAbsent(id, key -> store.parentLinks(hierarchyId(), key)).stream()
-                    .filter(link -> link.period().contains(date))
+                    .filter(link -> link.period().containsDate(date))
                     .map(OrgUnitLink::parentId)
                     .findFirst()
                     .orElse(null);
@@ -364,8 +364,8 @@ public class OrgUnitService {
          * @return the new unit on its first date, without the work location and the cost center that apply to it
          */
         OrgUnitState create(NewOrgUnit request) {
-            Checks.required("body", request);
-            LocalDate validFrom = Checks.date("validFrom", request.validFrom());
+            Checks.requiredValue("body", request);
+            LocalDate validFrom = Checks.requiredDate("validFrom", request.validFrom());
             ValidPeriod period = ValidPeriod.startingAt(validFrom);
             RefItem unitType = request.unitType() == null ? null : activeUnitType(request.unitType());
             ExternalId.Pair externalId = ids.check(null, request.source(), request.externalId());
@@ -484,7 +484,7 @@ public class OrgUnitService {
      */
     public boolean changesPlaces(String id, String validFrom, String workLocation, String costCenter) {
         try {
-            OrgUnitVersion current = versionOn(id, Checks.date("validFrom", validFrom));
+            OrgUnitVersion current = versionOn(id, Checks.requiredDate("validFrom", validFrom));
             Function<String, String> code = RefItemLookup.codes(refItems,
                     Stream.of(current.workLocationId(), current.costCenterId()));
             return !Objects.equals(code.apply(current.workLocationId()), workLocation)
@@ -496,8 +496,8 @@ public class OrgUnitService {
 
     private Written changeDetails(String id, OrgUnitChange request, String parentHierarchyId,
             String hierarchy) {
-        Checks.required("body", request);
-        LocalDate from = Checks.date("validFrom", request.validFrom());
+        Checks.requiredValue("body", request);
+        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
         requireUnit(id);
         OrgUnitVersion current = versionOn(id, from);
         RefItem unitType = request.unitType() == null ? null : unitTypeForChange(request.unitType(), current);
@@ -505,7 +505,7 @@ public class OrgUnitService {
             // A period of service needs its employer to be a legal entity on its first date.
             long periodsOfService = store.periodsOfServiceStartingIn(id, from, current.period().to());
             if (periodsOfService > 0) {
-                throw FuhitoException.conflict("org_unit.is_employer",
+                throw FuhitoException.dataConflict("org_unit.is_employer",
                         Map.of("id", id, "validFrom", request.validFrom(), "count", Long.toString(periodsOfService)));
             }
         }
@@ -565,12 +565,12 @@ public class OrgUnitService {
      *         cycle
      */
     public Written move(String id, String parentId, String validFrom, String hierarchy) {
-        LocalDate from = Checks.date("validFrom", validFrom);
+        LocalDate from = Checks.requiredDate("validFrom", validFrom);
         requireUnit(id);
         versionOn(id, from);
         String hierarchyId = hierarchyId(hierarchy);
         List<OrgUnitLink> links = store.parentLinks(hierarchyId, id);
-        OrgUnitLink current = links.stream().filter(l -> l.period().contains(from)).findFirst().orElse(null);
+        OrgUnitLink current = links.stream().filter(l -> l.period().containsDate(from)).findFirst().orElse(null);
         List<OrgUnitVersion> versions = store.versions(id);
         // With no later parent change, the new parent lasts as long as the unit does.
         LocalDate until = current != null ? current.period().to() : links.stream()
@@ -619,7 +619,7 @@ public class OrgUnitService {
      *         not exist before the date, has units that follow it, or a parent does not exist on the new dates
      */
     public OrgUnitState end(String id, String validTo) {
-        LocalDate to = Checks.date("validTo", validTo);
+        LocalDate to = Checks.requiredDate("validTo", validTo);
         requireUnit(id);
         List<OrgUnitVersion> versions = store.versions(id);
         OrgUnitVersion last = versions.getLast();
@@ -645,29 +645,29 @@ public class OrgUnitService {
                 || parentLinks.stream().anyMatch(l -> !l.period().from().isBefore(to)
                         || (l.period().to() != null && l.period().to().isAfter(to) && !l.period().to().equals(current)));
         if (laterChange) {
-            throw FuhitoException.conflict("org_unit.later_changes_exist", Map.of("id", id, "validTo", validTo));
+            throw FuhitoException.dataConflict("org_unit.later_changes_exist", Map.of("id", id, "validTo", validTo));
         }
         long children = store.childrenHoldingFrom(id, to);
         if (children > 0) {
-            throw FuhitoException.conflict("org_unit.has_children",
+            throw FuhitoException.dataConflict("org_unit.has_children",
                     Map.of("id", id, "validTo", validTo, "count", Long.toString(children)));
         }
 
         long employed = store.periodsOfServiceHoldingFrom(id, to);
         if (employed > 0) {
-            throw FuhitoException.conflict("org_unit.has_periods_of_service",
+            throw FuhitoException.dataConflict("org_unit.has_periods_of_service",
                     Map.of("id", id, "validTo", validTo, "count", Long.toString(employed)));
         }
 
         long staffed = assignments.assignmentsHoldingFrom(id, to);
         if (staffed > 0) {
-            throw FuhitoException.conflict("org_unit.has_assignments",
+            throw FuhitoException.dataConflict("org_unit.has_assignments",
                     Map.of("id", id, "validTo", validTo, "count", Long.toString(staffed)));
         }
 
         long roles = store.unitRolesHoldingFrom(id, to);
         if (roles > 0) {
-            throw FuhitoException.conflict("org_unit.has_unit_roles",
+            throw FuhitoException.dataConflict("org_unit.has_unit_roles",
                     Map.of("id", id, "validTo", validTo, "count", Long.toString(roles)));
         }
 
@@ -732,15 +732,15 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit does not exist on the date
      */
     static void requireFollows(String id, ValidPeriod life, LocalDate date) {
-        if (!life.contains(date)) {
-            throw FuhitoException.conflict("org_unit.follows_others", Map.of("id", id, "date", date.toString()));
+        if (!life.containsDate(date)) {
+            throw FuhitoException.dataConflict("org_unit.follows_others", Map.of("id", id, "date", date.toString()));
         }
     }
 
     // A merger or a split names the date of the end. The end stays where the successions put it.
     private void requireNoSuccessors(String id) {
         if (store.successions(id).stream().anyMatch(succession -> succession.predecessorId().equals(id))) {
-            throw FuhitoException.conflict("org_unit.has_successors", Map.of("id", id));
+            throw FuhitoException.dataConflict("org_unit.has_successors", Map.of("id", id));
         }
     }
 
@@ -757,22 +757,22 @@ public class OrgUnitService {
      *         date, or the unit cannot end
      */
     public OrgUnitState succeed(String id, String validTo, List<String> successorIds) {
-        LocalDate to = Checks.date("validTo", validTo);
+        LocalDate to = Checks.requiredDate("validTo", validTo);
         if (successorIds == null || successorIds.isEmpty()) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", "successorIds"));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", "successorIds"));
         }
         requireUnit(id);
         Set<String> successors = new LinkedHashSet<>(successorIds);
         for (String successorId : successors) {
-            Checks.required("successorIds", successorId);
+            Checks.requiredValue("successorIds", successorId);
             if (successorId.equals(id)) {
-                throw FuhitoException.invalid("org_unit.successor_self", Map.of("id", id));
+                throw FuhitoException.invalidValue("org_unit.successor_self", Map.of("id", id));
             }
             get(successorId, validTo);
         }
         OrgUnitVersion last = store.versions(id).getLast();
         if (last.period().to() != null) {
-            throw FuhitoException.conflict("org_unit.already_ended",
+            throw FuhitoException.dataConflict("org_unit.already_ended",
                     Map.of("id", id, "validTo", last.period().to().toString()));
         }
         OrgUnitState ended = end(id, validTo);
@@ -820,13 +820,13 @@ public class OrgUnitService {
     static void requireNoCycle(Function<String, List<OrgUnitLink>> parentLinks, String movedId, String ancestorId,
             ValidPeriod period, Set<String> path) {
         if (ancestorId.equals(movedId)) {
-            throw FuhitoException.conflict("org_unit.cycle", Map.of("id", movedId));
+            throw FuhitoException.dataConflict("org_unit.cycle", Map.of("id", movedId));
         }
         if (!path.add(ancestorId)) {
             return;
         }
         for (OrgUnitLink link : parentLinks.apply(ancestorId)) {
-            link.period().intersection(period)
+            link.period().sharedPeriod(period)
                     .ifPresent(shared -> requireNoCycle(parentLinks, movedId, link.parentId(), shared, path));
         }
         path.remove(ancestorId);
@@ -845,13 +845,13 @@ public class OrgUnitService {
      */
     public OrgUnit setTime(String id, String timeZone, String dayStart) {
         OrgUnit unit = requireUnit(id);
-        Checks.unpadded("timeZone", Checks.optionalText("timeZone", timeZone));
-        Checks.unpadded("dayStart", Checks.optionalText("dayStart", dayStart));
+        Checks.unpaddedText("timeZone", Checks.optionalText("timeZone", timeZone));
+        Checks.unpaddedText("dayStart", Checks.optionalText("dayStart", dayStart));
         try {
             // Any rule will do for the check. Only the two new values are parsed.
-            new BusinessDay.Rule(ZoneOffset.UTC, LocalTime.MIDNIGHT).with(timeZone, dayStart);
+            new BusinessDay.Rule(ZoneOffset.UTC, LocalTime.MIDNIGHT).withUnitSettings(timeZone, dayStart);
         } catch (FuhitoException e) {
-            throw FuhitoException.invalid(e.code(), e.params()).causedBy(e);
+            throw FuhitoException.invalidValue(e.errorCode(), e.messageParams()).causedBy(e);
         }
         store.updateUnit(new OrgUnit(unit.id(), unit.source(), unit.keycloakOrganizationId(), timeZone, dayStart,
                 unit.version()));
@@ -889,7 +889,7 @@ public class OrgUnitService {
         RefItem unitType = version.unitTypeId() == null ? null
                 : items.byId().apply(version.unitTypeId()).orElse(null);
         String parentId = store.parentLinks(hierarchyId, id).stream()
-                .filter(link -> link.period().contains(date))
+                .filter(link -> link.period().containsDate(date))
                 .map(OrgUnitLink::parentId)
                 .findFirst()
                 .orElse(null);
@@ -1042,7 +1042,7 @@ public class OrgUnitService {
         String unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
                         search.unitType())
                 .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalid("org_unit.unit_type_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
                         Map.of("unitType", search.unitType())));
         String text = search.q() == null || search.q().isBlank() ? null : search.q().strip();
         OrgUnitStore.Roots roots = !search.roots() ? null
@@ -1056,9 +1056,9 @@ public class OrgUnitService {
     private OrgUnitVersion versionAfter(String after, LocalDate date) {
         String id = Cursor.decode(Cursor.ORG_UNITS, after).getFirst();
         return store.versions(id).stream()
-                .filter(version -> version.period().contains(date))
+                .filter(version -> version.period().containsDate(date))
                 .findFirst()
-                .orElseThrow(() -> FuhitoException.invalid("invalid.cursor_unit",
+                .orElseThrow(() -> FuhitoException.invalidValue("invalid.cursor_unit",
                         Map.of("field", "after", "id", id, "date", date.toString())));
     }
 
@@ -1187,12 +1187,12 @@ public class OrgUnitService {
      *         date
      */
     public ReplacedDetails replacedDetails(String id, String validFrom, String hierarchy) {
-        LocalDate from = Checks.date("validFrom", validFrom);
+        LocalDate from = Checks.requiredDate("validFrom", validFrom);
         String parentHierarchyId = hierarchyId(hierarchy);
         requireUnit(id);
         ValidPeriod replaced = new ValidPeriod(from, versionOn(id, from).period().to());
         Set<String> parentIds = store.parentLinks(parentHierarchyId, id).stream()
-                .filter(link -> link.period().intersection(replaced).isPresent())
+                .filter(link -> link.period().sharedPeriod(replaced).isPresent())
                 .map(OrgUnitLink::parentId)
                 .collect(Collectors.toUnmodifiableSet());
         Collection<UnitDefaults> applyingOnDates = UnitPlaces.applying(store, id, replaced).values();
@@ -1250,7 +1250,7 @@ public class OrgUnitService {
 
     private OrgUnitVersion versionOn(String id, LocalDate date) {
         return store.versions(id).stream()
-                .filter(v -> v.period().contains(date))
+                .filter(v -> v.period().containsDate(date))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("org_unit.not_valid_on",
                         Map.of("id", id, "date", date.toString())));
@@ -1261,7 +1261,8 @@ public class OrgUnitService {
             RefItem unitType, OrgUnitVersion current) {
         return new OrgUnitVersion(versionId, unitId, period,
                 Checks.optionalCode("code", details.code()),
-                Localized.check(details.primaryLanguage(), details.names(), (field, name) -> name.checked(field)),
+                Localized.checkedValues(details.primaryLanguage(), details.names(),
+                        (field, name) -> name.checkedAt(field)),
                 unitType == null ? null : unitType.id(),
                 idOf(RefKind.WORK_LOCATION, details.workLocation(), current == null ? null : current.workLocationId()),
                 idOf(RefKind.COST_CENTER, details.costCenter(), current == null ? null : current.costCenterId()),
@@ -1276,7 +1277,7 @@ public class OrgUnitService {
         return items.byCode().apply(kind, code)
                 .filter(item -> item.active() || item.id().equals(currentId))
                 .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", kind.name(), "code", code)));
     }
 
@@ -1284,13 +1285,15 @@ public class OrgUnitService {
     private RefItem unitTypeForChange(String code, OrgUnitVersion current) {
         return items.byCode().apply(RefKind.UNIT_TYPE, code)
                 .filter(item -> item.active() || item.id().equals(current.unitTypeId()))
-                .orElseThrow(() -> FuhitoException.invalid("org_unit.unit_type_unknown", Map.of("unitType", code)));
+                .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
+                        Map.of("unitType", code)));
     }
 
     private RefItem activeUnitType(String code) {
         return items.byCode().apply(RefKind.UNIT_TYPE, code)
                 .filter(RefItem::active)
-                .orElseThrow(() -> FuhitoException.invalid("org_unit.unit_type_unknown", Map.of("unitType", code)));
+                .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
+                        Map.of("unitType", code)));
     }
 
     private void requireFreeCode(String code, String unitId, ValidPeriod period) {
@@ -1302,8 +1305,8 @@ public class OrgUnitService {
     // No two org units have the same code on the same date. One unit keeps its code over many periods.
     private static void requireFreeCode(List<OrgUnitVersion> holders, String code, String unitId,
             ValidPeriod period) {
-        if (holders.stream().anyMatch(v -> !v.orgUnitId().equals(unitId) && v.period().overlaps(period))) {
-            throw FuhitoException.conflict("org_unit.code_taken", Map.of("code", code));
+        if (holders.stream().anyMatch(v -> !v.orgUnitId().equals(unitId) && v.period().overlapsPeriod(period))) {
+            throw FuhitoException.dataConflict("org_unit.code_taken", Map.of("code", code));
         }
     }
 
@@ -1347,21 +1350,21 @@ public class OrgUnitService {
             ValidPeriod link) {
         for (Nature below : child) {
             for (Nature above : parent) {
-                Optional<ValidPeriod> both = link.intersection(below.period())
-                        .flatMap(period -> period.intersection(above.period()));
+                Optional<ValidPeriod> both = link.sharedPeriod(below.period())
+                        .flatMap(period -> period.sharedPeriod(above.period()));
                 if (both.isEmpty()) {
                     continue;
                 }
                 Map<String, String> params = Map.of("id", childId, "parentId", parentId,
                         "date", both.get().from().toString());
                 if (below.rollup()) {
-                    throw FuhitoException.conflict("org_unit.rollup_has_parent", params);
+                    throw FuhitoException.dataConflict("org_unit.rollup_has_parent", params);
                 }
                 if (above.rollup()) {
-                    throw FuhitoException.conflict("org_unit.rollup_has_child", params);
+                    throw FuhitoException.dataConflict("org_unit.rollup_has_child", params);
                 }
                 if (!below.lateral() && above.lateral()) {
-                    throw FuhitoException.conflict("org_unit.line_below_lateral", params);
+                    throw FuhitoException.dataConflict("org_unit.line_below_lateral", params);
                 }
             }
         }
@@ -1387,9 +1390,9 @@ public class OrgUnitService {
      */
     static void requireParentCovers(String parentId, Optional<ValidPeriod> parentLife, ValidPeriod period) {
         ValidPeriod life = parentLife.orElseThrow(
-                () -> FuhitoException.invalid("org_unit.parent_unknown", Map.of("parentId", parentId)));
-        if (!life.encloses(period)) {
-            throw FuhitoException.conflict("org_unit.parent_not_valid",
+                () -> FuhitoException.invalidValue("org_unit.parent_unknown", Map.of("parentId", parentId)));
+        if (!life.enclosesPeriod(period)) {
+            throw FuhitoException.dataConflict("org_unit.parent_not_valid",
                     Map.of("parentId", parentId, "validFrom", period.from().toString()));
         }
     }

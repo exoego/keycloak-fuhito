@@ -159,7 +159,10 @@ severity = "minor"
 message = "the method name `{n}` is one word"
 why = "one word names a kind of thing or a kind of step, and not which one"
 fix = "add the word that says which one, such as `claimEntry` for `entry`"
-include = ["src/*/java/net/exoego/keycloak/fuhito/keycloak/**"]
+include = [
+    "src/*/java/net/exoego/keycloak/fuhito/domain/**",
+    "src/*/java/net/exoego/keycloak/fuhito/keycloak/**",
+]
 query = '''
 (method_declaration .
   [(void_type) (type_identifier) (generic_type) (integral_type) (floating_point_type) (boolean_type) (array_type)

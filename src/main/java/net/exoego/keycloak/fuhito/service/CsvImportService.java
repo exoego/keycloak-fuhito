@@ -153,7 +153,7 @@ public class CsvImportService {
             return Arrays.stream(values())
                     .filter(kind -> kind.list.equals(list))
                     .findFirst()
-                    .orElseThrow(() -> FuhitoException.invalid("invalid.choice",
+                    .orElseThrow(() -> FuhitoException.invalidValue("invalid.choice",
                             Map.of("field", "list", "value", list)));
         }
     }
@@ -266,7 +266,7 @@ public class CsvImportService {
         try {
             return Charset.forName(name);
         } catch (IllegalArgumentException e) {
-            throw FuhitoException.invalid("csv.bad_charset", Map.of("charset", name)).causedBy(e);
+            throw FuhitoException.invalidValue("csv.bad_charset", Map.of("charset", name)).causedBy(e);
         }
     }
 
@@ -289,7 +289,7 @@ public class CsvImportService {
 
     private static FuhitoException badEncoding(byte[] file, Charset charset, int offset, int length) {
         String before = new String(file, 0, offset, charset);
-        return FuhitoException.invalid("csv.bad_encoding", Map.of(
+        return FuhitoException.invalidValue("csv.bad_encoding", Map.of(
                 "charset", charset.name(),
                 "line", Integer.toString(LINE_BREAK.split(before, -1).length),
                 "offset", Integer.toString(offset),
@@ -308,12 +308,12 @@ public class CsvImportService {
      * @throws FuhitoException when the file as a whole is bad, for example with an unknown column
      */
     public Result apply(String list, String csv, String effectiveDate, boolean dryRun, String source) {
-        Kind kind = Kind.of(Checks.required("list", list));
-        LocalDate date = Checks.date("effectiveDate", effectiveDate);
+        Kind kind = Kind.of(Checks.requiredValue("list", list));
+        LocalDate date = Checks.requiredDate("effectiveDate", effectiveDate);
         String defaultSource = Checks.optionalCode("source", source) == null ? ImportService.DEFAULT_SOURCE : source;
-        List<Csv.Row> rows = Csv.parse(Checks.required("body", csv));
+        List<Csv.Row> rows = Csv.parseRows(Checks.requiredValue("body", csv));
         if (rows.isEmpty()) {
-            throw FuhitoException.invalid("csv.no_header", Map.of());
+            throw FuhitoException.invalidValue("csv.no_header", Map.of());
         }
         List<AttributeDefinition> defined = kind.target == null ? List.of() : definitions.apply(kind.target);
         Set<String> localized = switch (kind) {
@@ -381,13 +381,13 @@ public class CsvImportService {
         Map<String, String> columns = new LinkedHashMap<>();
         for (String name : header) {
             if (name.strip().length() != name.length()) {
-                throw FuhitoException.invalid("csv.bad_column", Map.of("column", name));
+                throw FuhitoException.invalidValue("csv.bad_column", Map.of("column", name));
             }
             if (name.startsWith(ATTRIBUTE_COLUMN)) {
                 String attribute = name.substring(ATTRIBUTE_COLUMN.length());
                 if (defined.stream().noneMatch(definition -> definition.name().equals(attribute))
                         || columns.containsKey(name)) {
-                    throw FuhitoException.invalid("csv.bad_column", Map.of("column", name));
+                    throw FuhitoException.invalidValue("csv.bad_column", Map.of("column", name));
                 }
                 columns.put(name, name);
                 continue;
@@ -402,7 +402,7 @@ public class CsvImportService {
             String column = localized ? field + name.substring(colon) : field;
             if (field == null || !fields.contains(field) || (localized && !localizedFields.contains(field))
                     || columns.containsKey(column)) {
-                throw FuhitoException.invalid("csv.bad_column", Map.of("column", name));
+                throw FuhitoException.invalidValue("csv.bad_column", Map.of("column", name));
             }
             columns.put(column, name);
         }
@@ -497,7 +497,7 @@ public class CsvImportService {
     private RefItemRow refItem(Cells cells, LocalDate effectiveDate, String defaultSource) {
         String validFrom = cells.text("validFrom");
         String primaryLanguage = cells.primaryLanguage(() -> {
-            LocalDate date = validFrom == null ? effectiveDate : Checks.date("validFrom", validFrom);
+            LocalDate date = validFrom == null ? effectiveDate : Checks.requiredDate("validFrom", validFrom);
             return storedId(ExternalId.Kind.REF_ITEM, cells, defaultSource)
                     .flatMap(id -> refItems.find(id, date))
                     .map(item -> item.names().primaryLanguage());
@@ -603,7 +603,7 @@ public class CsvImportService {
             // A comma that should have been in quotes moves every later value one column to the right.
             if (cells.subList(Math.min(columns.size(), cells.size()), cells.size()).stream()
                     .anyMatch(cell -> !cell.isEmpty())) {
-                throw FuhitoException.invalid("csv.too_many_cells",
+                throw FuhitoException.invalidValue("csv.too_many_cells",
                         Map.of("columns", Integer.toString(columns.size()), "cells", Integer.toString(cells.size())));
             }
             Map<String, String> values = new LinkedHashMap<>();
@@ -612,7 +612,7 @@ public class CsvImportService {
             int i = 0;
             for (String column : columns.keySet()) {
                 // A row reads stored data by its cells, before the import checks the row.
-                String cell = Checks.storable(column, i < cells.size() ? cells.get(i) : "");
+                String cell = Checks.storableText(column, i < cells.size() ? cells.get(i) : "");
                 String value = CsvCell.read(cell);
                 i++;
                 if (!value.isEmpty()) {
@@ -727,7 +727,7 @@ public class CsvImportService {
 
         // A number has the form of a number of JSON, as in a JSON row. Java would also read ５ and +5.
         Integer integer(String field) {
-            return parsed(field, value -> (int) NumberText.whole(value, Integer.MIN_VALUE, Integer.MAX_VALUE)
+            return parsed(field, value -> (int) NumberText.wholeNumber(value, Integer.MIN_VALUE, Integer.MAX_VALUE)
                     .orElseThrow(() -> badNumber(field, value)));
         }
 
@@ -736,11 +736,11 @@ public class CsvImportService {
         }
 
         private static BigDecimal number(String field, String value) {
-            return NumberText.decimal(value).orElseThrow(() -> badNumber(field, value));
+            return NumberText.decimalNumber(value).orElseThrow(() -> badNumber(field, value));
         }
 
         private static FuhitoException badNumber(String field, String value) {
-            return FuhitoException.invalid("csv.bad_number", Map.of("field", field, "value", value));
+            return FuhitoException.invalidValue("csv.bad_number", Map.of("field", field, "value", value));
         }
 
         Boolean bool(String field) {
@@ -755,7 +755,7 @@ public class CsvImportService {
             if (FALSE.contains(lower)) {
                 return false;
             }
-            throw FuhitoException.invalid("csv.bad_boolean", Map.of("field", field, "value", value));
+            throw FuhitoException.invalidValue("csv.bad_boolean", Map.of("field", field, "value", value));
         }
 
         private <T> T parsed(String field, Function<String, T> parse) {
@@ -793,7 +793,7 @@ public class CsvImportService {
                 String language = Checks.languageTag(column, column.substring(colon + 1));
                 if (!texts.computeIfAbsent(language, text -> language).equals(language)
                         || (language.equals(primaryLanguage) && given.contains(field))) {
-                    throw FuhitoException.invalid("invalid.duplicate_language",
+                    throw FuhitoException.invalidValue("invalid.duplicate_language",
                             Map.of("field", headers.get(column), "value", language));
                 }
                 if (field.equals("name") && isClear(column)) {
@@ -807,7 +807,7 @@ public class CsvImportService {
             given.forEach(field -> others.put(field, primaryLanguage));
             others.forEach((column, language) -> {
                 if (removed.contains(language)) {
-                    throw FuhitoException.invalid("csv.clear_conflict",
+                    throw FuhitoException.invalidValue("csv.clear_conflict",
                             Map.of("field", headers.get(column), "value", language));
                 }
             });
@@ -815,7 +815,7 @@ public class CsvImportService {
                 return result.isEmpty() ? null : result;
             }
             if (primaryLanguage == null) {
-                throw FuhitoException.invalid("invalid.required", Map.of("field", "primaryLanguage"));
+                throw FuhitoException.invalidValue("invalid.required", Map.of("field", "primaryLanguage"));
             }
             T primary = result.get(primaryLanguage);
             for (String field : given) {

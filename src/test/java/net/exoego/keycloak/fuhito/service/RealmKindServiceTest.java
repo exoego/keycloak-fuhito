@@ -60,7 +60,7 @@ class RealmKindServiceTest {
     private final RefItemService refItems = new RefItemService(items, AttributeRules.NONE, kinds::isKnown);
 
     private static String code(Runnable call) {
-        return assertThrows(FuhitoException.class, call::run).code();
+        return assertThrows(FuhitoException.class, call::run).errorCode();
     }
 
     @Test
@@ -103,8 +103,9 @@ class RealmKindServiceTest {
         refItems.delete(refItems.list("work-location", true, null, Page.of(null, null)).getFirst().id());
         // The definition still has the kind.
         FuhitoException used = assertThrows(FuhitoException.class, () -> kinds.delete("work-location"));
-        assertEquals("ref_kind.in_use", used.code());
-        assertEquals(Map.of("code", "work-location", "target", "ASSIGNMENT", "name", "workLocation"), used.params());
+        assertEquals("ref_kind.in_use", used.errorCode());
+        assertEquals(Map.of("code", "work-location", "target", "ASSIGNMENT", "name", "workLocation"),
+                used.messageParams());
         definitions.delete(workLocation.id(), false);
         kinds.delete("work-location");
         assertFalse(kinds.isKnown("work-location"));

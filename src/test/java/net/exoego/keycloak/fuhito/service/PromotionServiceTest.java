@@ -141,9 +141,9 @@ class PromotionServiceTest {
         for (String assignmentId : List.of(ward, committee, ofOther, "nope")) {
             for (String grade : new String[] {"g2", null}) {
                 FuhitoException e = failure(periodOfService, request("2026-10-01", grade, null, assignmentId, null));
-                assertEquals(FuhitoException.Reason.INVALID, e.reason());
-                assertEquals("period_of_service.promotion_assignment_unused", e.code());
-                assertEquals(Map.of("assignmentId", assignmentId), e.params());
+                assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
+                assertEquals("period_of_service.promotion_assignment_unused", e.errorCode());
+                assertEquals(Map.of("assignmentId", assignmentId), e.messageParams());
             }
         }
 
@@ -153,7 +153,7 @@ class PromotionServiceTest {
         // With a job title, the assignment must be one of the period of service on the date.
         for (String assignmentId : List.of(ofOther, "nope")) {
             assertEquals("period_of_service.assignment_not_on",
-                    failure(periodOfService, request("2026-10-01", "g2", "chief", assignmentId, null)).code());
+                    failure(periodOfService, request("2026-10-01", "g2", "chief", assignmentId, null)).errorCode());
         }
         assertEquals(1, periodsOfService.get(periodOfService).terms().size());
     }
@@ -162,24 +162,24 @@ class PromotionServiceTest {
     void aBadPromotionWritesNothing() {
         assertEquals("period_of_service.promotion_empty", failure(periodOfService, request("2026-10-01", null, null,
                 null, null))
-                .code());
-        assertEquals("invalid.required", failure(periodOfService, null).code());
-        assertEquals("period_of_service.not_found", failure("nope", request("2026-10-01", "g2", null, null, null)).code(
-                ));
+                .errorCode());
+        assertEquals("invalid.required", failure(periodOfService, null).errorCode());
+        assertEquals("period_of_service.not_found",
+                failure("nope", request("2026-10-01", "g2", null, null, null)).errorCode());
         assertEquals("period_of_service.not_valid_on",
-                failure(periodOfService, request("2026-03-01", "g2", null, null, null)).code());
+                failure(periodOfService, request("2026-03-01", "g2", null, null, null)).errorCode());
         // The grade is good and the assignment is not. Nothing is written.
         FuhitoException other = failure(periodOfService, request("2026-10-01", "g2", "chief", "nope", null));
-        assertEquals("period_of_service.assignment_not_on", other.code());
-        assertEquals("nope", other.params().get("assignmentId"));
+        assertEquals("period_of_service.assignment_not_on", other.errorCode());
+        assertEquals("nope", other.messageParams().get("assignmentId"));
         assertEquals(1, periodsOfService.get(periodOfService).terms().size());
-        assertEquals("ref_item.unknown", failure(periodOfService, request("2026-10-01", "g9", null, null, null)).code(
-                ));
+        assertEquals("ref_item.unknown",
+                failure(periodOfService, request("2026-10-01", "g9", null, null, null)).errorCode());
 
         // With no primary assignment on the date, the request must name the assignment.
         assignments.end(ward, "2026-09-01");
         assertEquals("period_of_service.no_primary_assignment",
-                failure(periodOfService, request("2026-10-01", null, "chief", null, null)).code());
+                failure(periodOfService, request("2026-10-01", null, "chief", null, null)).errorCode());
         assertEquals("chief", service.promote(periodOfService, request("2026-10-01", null, "chief", committee, null))
                 .assignment().rows().getLast().jobTitle());
     }

@@ -105,8 +105,8 @@ final class PlaceChanges {
      * @return true when the date of the read is one of the changed dates
      */
     static boolean reads(List<ValidPeriod> changed, ValidPeriod row, LocalDate today) {
-        LocalDate date = row.nearest(today);
-        return changed.stream().anyMatch(period -> period.contains(date));
+        LocalDate date = row.nearestDate(today);
+        return changed.stream().anyMatch(period -> period.containsDate(date));
     }
 
     private static NavigableSet<LocalDate> possibleChangeDates(List<PlaceSpan> old, List<PlaceSpan> current,
@@ -137,7 +137,7 @@ final class PlaceChanges {
     private static UnitDefaults valueOn(List<PlaceSpan> spans, Supplier<NavigableMap<LocalDate, UnitDefaults>> above,
             LocalDate date) {
         for (PlaceSpan span : spans) {
-            if (span.period().contains(date)) {
+            if (span.period().containsDate(date)) {
                 if (span.workLocationId() != null && span.costCenterId() != null) {
                     return new UnitDefaults(span.workLocationId(), span.costCenterId());
                 }

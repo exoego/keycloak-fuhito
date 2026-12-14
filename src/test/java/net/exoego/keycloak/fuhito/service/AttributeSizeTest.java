@@ -25,12 +25,12 @@ class AttributeSizeTest {
             assertEquals(ofBytes(65_536), rules.check(Target.PERSON, ofBytes(65_536)));
             FuhitoException e = assertThrows(FuhitoException.class, () -> rules.check(Target.PERSON,
                     ofBytes(65_537)));
-            assertEquals("attribute.too_large", e.code());
-            assertEquals(Map.of("size", "65537", "max", "65536"), e.params());
+            assertEquals("attribute.too_large", e.errorCode());
+            assertEquals(Map.of("size", "65537", "max", "65536"), e.messageParams());
         }
         // The limit counts bytes. A Japanese letter has three.
         assertEquals("attribute.too_large", assertThrows(FuhitoException.class,
-                () -> AttributeRules.NONE.check(Target.ORG_UNIT, Map.of("x", "あ".repeat(21_843)))).code());
+                () -> AttributeRules.NONE.check(Target.ORG_UNIT, Map.of("x", "あ".repeat(21_843)))).errorCode());
         assertEquals(1, AttributeRules.NONE.check(Target.ORG_UNIT, Map.of("x", "あ".repeat(21_842))).size());
     }
 }

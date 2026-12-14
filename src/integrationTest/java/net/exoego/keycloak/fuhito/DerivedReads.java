@@ -148,8 +148,9 @@ final class DerivedReads {
             List<Value> values = new ArrayList<>();
             for (Object value : type.getEnumConstants()) {
                 values.add(new Value(type.getMethod("resourceType").invoke(value).toString(),
-                        ((String) type.getMethod("path", String.class).invoke(value, "")).substring("fuhito".length()),
-                        (String) type.getMethod("field").invoke(value)));
+                        ((String) type.getMethod("resourcePath", String.class).invoke(value, ""))
+                                .substring("fuhito".length()),
+                        (String) type.getMethod("fieldName").invoke(value)));
             }
             return List.copyOf(values);
         } catch (Exception e) {

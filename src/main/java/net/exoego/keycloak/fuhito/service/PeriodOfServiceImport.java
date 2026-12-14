@@ -127,7 +127,7 @@ final class PeriodOfServiceImport {
 
     private Outcome apply(PeriodOfServiceRow row, int index, Set<String> seen) {
         document.requireFirst(seen, row.source(), row.externalId(), row.id());
-        String source = Checks.code("source", row.source() == null ? document.defaultSource : row.source());
+        String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
         Optional<PeriodOfServiceView> before = row.id() == null
                 ? ids.resourceForWrite(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.externalId()).flatMap(this::find)
@@ -168,7 +168,7 @@ final class PeriodOfServiceImport {
         PeriodOfService periodOfService = before.periodOfService();
         String id = periodOfService.id();
         if (!periodOfService.personId().equals(personId)) {
-            throw FuhitoException.conflict("import.user_mismatch", Map.of("externalId", name));
+            throw FuhitoException.dataConflict("import.user_mismatch", Map.of("externalId", name));
         }
         // The employer never changes. A transfer to another employer is the way to move a person. The code of an
         // external employer is compared, so a row may name an item that is no longer active. Null names none.
@@ -177,7 +177,7 @@ final class PeriodOfServiceImport {
         if ((givesEmployer && !Objects.equals(employerId, periodOfService.employer().legalEntityId()))
                 || (row.gives("externalEmployer", row.externalEmployer())
                         && !Objects.equals(row.externalEmployer(), before.externalEmployer()))) {
-            throw FuhitoException.conflict("import.employer_mismatch", Map.of("externalId", name));
+            throw FuhitoException.dataConflict("import.employer_mismatch", Map.of("externalId", name));
         }
         if (row.gives("staffNumber", row.staffNumber())) {
             service.requireStaffNumber(periodOfService, row.staffNumber(), name);
@@ -185,7 +185,7 @@ final class PeriodOfServiceImport {
         boolean givesContinued = row.gives("continuesPeriodOfServiceExternalId", row.continuesPeriodOfServiceExternalId(
                 )) || row.gives("continuesPeriodOfServiceId", row.continuesPeriodOfServiceId());
         if (givesContinued && !Objects.equals(continues, periodOfService.continuesPeriodOfServiceId())) {
-            throw FuhitoException.conflict("import.continues_mismatch", Map.of("externalId", name));
+            throw FuhitoException.dataConflict("import.continues_mismatch", Map.of("externalId", name));
         }
         ImportMatch.start(row, id, periodOfService.period().from(), row.validFrom());
         String storedEnd = Objects.toString(periodOfService.period().to(), null);
@@ -194,13 +194,13 @@ final class PeriodOfServiceImport {
         boolean changed = false;
         // A period of service that ended by the effective date has no terms to compare. One that starts later can only
         // come again as it is, for example in the document that made it.
-        LocalDate date = Checks.date("effectiveDate", document.effectiveDate);
+        LocalDate date = Checks.requiredDate("effectiveDate", document.effectiveDate);
         boolean endsBefore = periodOfService.period().to() != null && !periodOfService.period().to().isAfter(date);
         if (!endsBefore) {
             boolean later = periodOfService.period().from().isAfter(date);
             LocalDate on = later ? periodOfService.period().from() : date;
             PeriodOfServiceView.TermsView terms = before.terms().stream()
-                    .filter(t -> t.terms().period().contains(on))
+                    .filter(t -> t.terms().period().containsDate(on))
                     .findFirst()
                     .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
                             Map.of("id", id, "date", document.effectiveDate)));
@@ -242,7 +242,8 @@ final class PeriodOfServiceImport {
      */
     static void requireEnd(String validTo, String endReason) {
         if (validTo == null && endReason != null) {
-            throw FuhitoException.invalid("period_of_service.end_reason_without_end", Map.of("endReason", endReason));
+            throw FuhitoException.invalidValue("period_of_service.end_reason_without_end",
+                    Map.of("endReason", endReason));
         }
     }
 
@@ -325,7 +326,7 @@ final class PeriodOfServiceImport {
     // A row with an ID changes that period of service. An external ID beside it must be one of that period of service.
     private PeriodOfServiceView byId(PeriodOfServiceRow row, String source) {
         PeriodOfServiceView view = find(row.id())
-                .orElseThrow(() -> FuhitoException.invalid("import.id_unknown", Map.of("id", row.id())));
+                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.source(row.id(), view.periodOfService().source(), row.source(), row.externalId(),
                 row.personExternalId(), row.employerExternalId(), row.continuesPeriodOfServiceExternalId());
         PeopleImport.requireNames(ids, ExternalId.Kind.PERIOD_OF_SERVICE, row.id(), source, row.externalId());
@@ -335,34 +336,34 @@ final class PeriodOfServiceImport {
     // The ID of the legal entity that a row names. The rule for a new period of service checks the external employer.
     private String employerId(PeriodOfServiceRow row, String source) {
         if (row.employerExternalId() != null && row.employerId() != null) {
-            throw FuhitoException.invalid("import.employer_twice",
+            throw FuhitoException.invalidValue("import.employer_twice",
                     Map.of("employerExternalId", row.employerExternalId(), "employerId", row.employerId()));
         }
         if (row.externalEmployer() != null && (row.employerExternalId() != null || row.employerId() != null)) {
-            throw FuhitoException.invalid("period_of_service.employer_twice",
+            throw FuhitoException.invalidValue("period_of_service.employer_twice",
                     Map.of("externalEmployer", row.externalEmployer()));
         }
         if (row.employerId() != null) {
             if (!units.computeIfAbsent(row.employerId(), id -> document.orgUnits.findUnit(id).isPresent())) {
-                throw FuhitoException.invalid("import.id_unknown", Map.of("id", row.employerId()));
+                throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.employerId()));
             }
             return row.employerId();
         }
         return row.employerExternalId() == null ? null
                 : ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.employerExternalId())
-                        .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
+                        .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.employerExternalId())));
     }
 
     private String continued(PeriodOfServiceRow row, String source) {
         if (row.continuesPeriodOfServiceExternalId() != null && row.continuesPeriodOfServiceId() != null) {
-            throw FuhitoException.invalid("import.continues_twice", Map.of());
+            throw FuhitoException.invalidValue("import.continues_twice", Map.of());
         }
         if (row.continuesPeriodOfServiceExternalId() == null) {
             return row.continuesPeriodOfServiceId();
         }
         return ids.resourceForWrite(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.continuesPeriodOfServiceExternalId())
-                .orElseThrow(() -> FuhitoException.invalid("import.period_of_service_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", row.continuesPeriodOfServiceExternalId())));
     }
 
@@ -371,20 +372,20 @@ final class PeriodOfServiceImport {
     private String personId(PeriodOfServiceRow row, String name, String source, Optional<PeriodOfServiceView> before) {
         boolean namesUser = row.userId() != null || row.username() != null;
         if (row.personExternalId() != null && row.personId() != null) {
-            throw FuhitoException.invalid("import.person_twice",
+            throw FuhitoException.invalidValue("import.person_twice",
                     Map.of("personExternalId", row.personExternalId(), "personId", row.personId()));
         }
         if (row.personExternalId() != null || row.personId() != null) {
             String id = row.personId() != null
                     ? started.person(row.personId()).map(Person::id)
-                            .orElseThrow(() -> FuhitoException.invalid("import.id_unknown",
+                            .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown",
                                     Map.of("id", row.personId())))
                     : ids.resourceForWrite(ExternalId.Kind.PERSON, source, row.personExternalId())
-                            .orElseThrow(() -> FuhitoException.invalid("import.person_unknown",
+                            .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                                     Map.of("personExternalId", row.personExternalId())));
             if (namesUser && !document.userId(row.userId(), row.username())
                     .equals(started.person(id).map(Person::userId).orElse(null))) {
-                throw FuhitoException.conflict("import.user_mismatch", Map.of("externalId", name));
+                throw FuhitoException.dataConflict("import.user_mismatch", Map.of("externalId", name));
             }
             return id;
         }

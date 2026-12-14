@@ -92,9 +92,9 @@ final class ChangeLogSchedule {
                     KeycloakModelUtils.runJobInTransaction(factory, each -> removeOld(each, realm));
                     SKIPPED.remove(realm.id());
                 } catch (FuhitoException e) {
-                    if (!e.code().equals(SKIPPED.put(realm.id(), e.code()))) {
+                    if (!e.errorCode().equals(SKIPPED.put(realm.id(), e.errorCode()))) {
                         LOG.warnf("The cleanup of the change log skips realm %s. %s", realm.name(),
-                                Messages.format(e.code(), e.params(), Locale.ENGLISH));
+                                Messages.errorMessage(e.errorCode(), e.messageParams(), Locale.ENGLISH));
                     }
                 } catch (RuntimeException e) {
                     LOG.errorf(e, "The cleanup of the change log failed for the realm with the ID %s.", realm.id());

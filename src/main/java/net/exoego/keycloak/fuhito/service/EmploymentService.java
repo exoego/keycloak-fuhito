@@ -243,17 +243,18 @@ public class EmploymentService {
          * @return the new period of service
          */
         PeriodOfService start(NewPeriodOfService request, String continuesPeriodOfServiceId) {
-            Checks.required("body", request);
-            String personId = Checks.required("personId", request.personId());
-            LocalDate from = Checks.date("validFrom", request.validFrom());
-            ValidPeriod period = Checks.period(from, Checks.optionalDate("validTo", request.validTo()));
+            Checks.requiredValue("body", request);
+            String personId = Checks.requiredValue("personId", request.personId());
+            LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
+            ValidPeriod period = Checks.validPeriod(from, Checks.optionalDate("validTo", request.validTo()));
             String staffNumber = Checks.optionalCode("staffNumber", request.staffNumber());
             TermsChange firstTerms = new TermsChange(request.validFrom(), request.employmentType(), request.grade(),
                     request.status(), request.leaveReason(), request.workPercent(), request.contractEndDate(),
                     request.attributes());
             EmploymentTerms first = terms(newId(), null, period, firstTerms, null);
             Person person = person(personId).orElseThrow(
-                    () -> FuhitoException.invalid("period_of_service.person_unknown", Map.of("personId", personId)));
+                    () -> FuhitoException.invalidValue("period_of_service.person_unknown",
+                            Map.of("personId", personId)));
             Employer employer = employers.of(request.employerId(), request.externalEmployer(), from);
             employers.requireCovers(employer, period);
             Employment employment = employments.of(personId, employer, staffNumber);
@@ -264,7 +265,7 @@ public class EmploymentService {
             if (continuesPeriodOfServiceId != null) {
                 PeriodOfService previous = Optional.ofNullable(started.get(continuesPeriodOfServiceId))
                         .or(() -> store.find(continuesPeriodOfServiceId))
-                        .orElseThrow(() -> FuhitoException.invalid("period_of_service.continues_unknown",
+                        .orElseThrow(() -> FuhitoException.invalidValue("period_of_service.continues_unknown",
                                 Map.of("id", continuesPeriodOfServiceId)));
                 requireSamePerson(continuesPeriodOfServiceId, previous.personId(), personId);
             }
@@ -274,7 +275,7 @@ public class EmploymentService {
                     employer, period, staffNumber, null, Checks.optionalCode("source", request.source()),
                     continuesPeriodOfServiceId, 1);
             started.put(periodOfService.id(), periodOfService);
-            terms.add(first.copy(first.id(), periodOfService.id(), first.period()));
+            terms.add(first.copyForPeriod(first.id(), periodOfService.id(), first.period()));
             ids.forNew(periodOfService.id(), externalId).ifPresent(rows::add);
             return periodOfService;
         }
@@ -332,11 +333,11 @@ public class EmploymentService {
      * @throws FuhitoException when the period of service does not exist on the date or a value is bad
      */
     public PeriodOfServiceView changeTerms(String id, TermsChange request) {
-        Checks.required("body", request);
-        LocalDate from = Checks.date("validFrom", request.validFrom());
+        Checks.requiredValue("body", request);
+        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
         String personId = get(id).periodOfService().personId();
         EmploymentTerms current = store.terms(id).stream()
-                .filter(t -> t.period().contains(from))
+                .filter(t -> t.period().containsDate(from))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
                         Map.of("id", id, "date", from.toString())));
@@ -390,7 +391,7 @@ public class EmploymentService {
      */
     static void requireOwnStaffNumber(String staffNumber, String personId, Collection<String> holders) {
         if (holders.stream().anyMatch(holder -> !holder.equals(personId))) {
-            throw FuhitoException.conflict("employment.staff_number_taken", Map.of("staffNumber", staffNumber));
+            throw FuhitoException.dataConflict("employment.staff_number_taken", Map.of("staffNumber", staffNumber));
         }
     }
 
@@ -407,7 +408,7 @@ public class EmploymentService {
         String number = Checks.optionalCode("staffNumber", staffNumber);
         if (!Objects.equals(number, periodOfService.staffNumber())) {
             guards.masked().requireNone(periodOfService.personId(), "staffNumber", number);
-            throw FuhitoException.conflict("import.staff_number_mismatch", Map.of("externalId", externalId));
+            throw FuhitoException.dataConflict("import.staff_number_mismatch", Map.of("externalId", externalId));
         }
     }
 
@@ -466,7 +467,7 @@ public class EmploymentService {
      */
     static void requireSamePerson(String continuesPeriodOfServiceId, String previousPersonId, String personId) {
         if (!previousPersonId.equals(personId)) {
-            throw FuhitoException.invalid("period_of_service.continues_other", Map.of("id",
+            throw FuhitoException.invalidValue("period_of_service.continues_other", Map.of("id",
                     continuesPeriodOfServiceId));
         }
     }
@@ -480,7 +481,7 @@ public class EmploymentService {
      */
     static void requireLeave(EmploymentStatus status, String leaveReason) {
         if (leaveReason != null && status != EmploymentStatus.ON_LEAVE) {
-            throw FuhitoException.invalid("period_of_service.leave_reason_not_on_leave",
+            throw FuhitoException.invalidValue("period_of_service.leave_reason_not_on_leave",
                     Map.of("leaveReason", leaveReason, "status", status.name()));
         }
     }
@@ -494,7 +495,7 @@ public class EmploymentService {
      */
     static void requireContractEnd(LocalDate contractEnd, LocalDate from) {
         if (contractEnd != null && contractEnd.isBefore(from)) {
-            throw FuhitoException.invalid("period_of_service.contract_end_before_terms",
+            throw FuhitoException.invalidValue("period_of_service.contract_end_before_terms",
                     Map.of("contractEndDate", contractEnd.toString(), "validFrom", from.toString()));
         }
     }
@@ -541,7 +542,7 @@ public class EmploymentService {
      * @throws FuhitoException as {@link #end(String, String, String)} does
      */
     Ended end(String id, String validTo, String endReason, boolean checkOthers) {
-        LocalDate to = Checks.date("validTo", validTo);
+        LocalDate to = Checks.requiredDate("validTo", validTo);
         PeriodOfService periodOfService = get(id).periodOfService();
         if (!to.isAfter(periodOfService.period().from())) {
             throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", validTo));
@@ -607,9 +608,9 @@ public class EmploymentService {
                         && !periodOfService.id().equals(other.continuesPeriodOfServiceId())
                         && other.personId().equals(periodOfService.personId())
                         && other.employer().equals(periodOfService.employer())
-                        && other.period().overlaps(periodOfService.period()))
+                        && other.period().overlapsPeriod(periodOfService.period()))
                 .findFirst()
-                .map(other -> FuhitoException.conflict("period_of_service.overlap", Map.of("id", other.id())));
+                .map(other -> FuhitoException.dataConflict("period_of_service.overlap", Map.of("id", other.id())));
     }
 
     /**
@@ -624,7 +625,7 @@ public class EmploymentService {
         if (!period.endsAfter(from)) {
             return Optional.empty();
         }
-        return Optional.of(FuhitoException.conflict("period_of_service.continues_holds",
+        return Optional.of(FuhitoException.dataConflict("period_of_service.continues_holds",
                 Map.of("id", id, "date", from.toString())));
     }
 
@@ -674,18 +675,18 @@ public class EmploymentService {
      *         a legal entity, is the old one, or ends before the new period of service, or a value is bad
      */
     public Transfer transfer(String id, TransferRequest request) {
-        Checks.required("body", request);
-        LocalDate date = Checks.date("validFrom", request.validFrom());
+        Checks.requiredValue("body", request);
+        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
         PeriodOfService old = get(id).periodOfService();
         // A move from an agency to direct employment is the end of one period of service and the start of another.
         if (old.employer().isExternal()) {
-            throw FuhitoException.invalid("period_of_service.transfer_external", Map.of("id", id));
+            throw FuhitoException.invalidValue("period_of_service.transfer_external", Map.of("id", id));
         }
-        if (!old.period().contains(date) || date.equals(old.period().from())) {
+        if (!old.period().containsDate(date) || date.equals(old.period().from())) {
             throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", request.validFrom(
                     )));
         }
-        Employer employer = employers.of(Checks.required("employerId", request.employerId()), null, date);
+        Employer employer = employers.of(Checks.requiredValue("employerId", request.employerId()), null, date);
         return transfer(List.of(new Move(old, request.staffNumber())), employer, date, request.endReason())
                 .getFirst();
     }
@@ -703,23 +704,23 @@ public class EmploymentService {
      *         is not moved, or one transfer cannot happen
      */
     public List<Transfer> transferAll(TransferAllRequest request) {
-        Checks.required("body", request);
-        String fromEmployerId = Checks.required("fromEmployerId", request.fromEmployerId());
-        String toEmployerId = Checks.required("toEmployerId", request.toEmployerId());
-        LocalDate date = Checks.date("validFrom", request.validFrom());
+        Checks.requiredValue("body", request);
+        String fromEmployerId = Checks.requiredValue("fromEmployerId", request.fromEmployerId());
+        String toEmployerId = Checks.requiredValue("toEmployerId", request.toEmployerId());
+        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
         Employer from = employers.of(fromEmployerId, null, date);
         Employer to = employers.of(toEmployerId, null, date);
         if (from.equals(to)) {
-            throw FuhitoException.invalid("period_of_service.same_employer", Map.of("employerId", toEmployerId));
+            throw FuhitoException.invalidValue("period_of_service.same_employer", Map.of("employerId", toEmployerId));
         }
         List<PeriodOfService> moving = store.findByEmployer(fromEmployerId).stream()
-                .filter(e -> e.period().contains(date) && e.period().from().isBefore(date))
+                .filter(e -> e.period().containsDate(date) && e.period().from().isBefore(date))
                 .toList();
         Map<String, String> staffNumbers = request.staffNumbers() == null ? Map.of() : request.staffNumbers();
         Set<String> movingIds = moving.stream().map(PeriodOfService::id).collect(Collectors.toSet());
         for (String id : staffNumbers.keySet()) {
             if (!movingIds.contains(id)) {
-                throw FuhitoException.invalid("period_of_service.not_transferred",
+                throw FuhitoException.invalidValue("period_of_service.not_transferred",
                         Map.of("id", id, "date", request.validFrom()));
             }
         }
@@ -833,7 +834,7 @@ public class EmploymentService {
         for (Move move : moves) {
             PeriodOfService old = move.periodOfService();
             if (employer.equals(old.employer())) {
-                throw FuhitoException.invalid("period_of_service.same_employer",
+                throw FuhitoException.invalidValue("period_of_service.same_employer",
                         Map.of("employerId", employer.legalEntityId()));
             }
             holding.terms().getOrDefault(old.id(), List.of())
@@ -880,7 +881,7 @@ public class EmploymentService {
     private Copy copy(PeriodOfService old, PeriodOfService started, LocalDate date, Holding holding,
             Map<String, String> newAssignmentIds) {
         List<EmploymentTerms> terms = holding.terms().getOrDefault(old.id(), List.of()).stream()
-                .map(t -> t.copy(newId(), started.id(), from(date, t.period())))
+                .map(t -> t.copyForPeriod(newId(), started.id(), from(date, t.period())))
                 .toList();
         List<Assignment> all = holding.rows().getOrDefault(old.id(), List.of());
         List<Assignment> moved = all.stream().filter(row -> row.period().endsAfter(date)).toList();
@@ -1175,12 +1176,12 @@ public class EmploymentService {
             LocalDate from = Checks.optionalDate("contractEndFrom", contractEndFrom);
             LocalDate to = Checks.optionalDate("contractEndTo", contractEndTo);
             if (from != null && to != null && !to.isAfter(from)) {
-                throw FuhitoException.invalid("invalid.period", Map.of("validFrom", contractEndFrom,
+                throw FuhitoException.invalidValue("invalid.period", Map.of("validFrom", contractEndFrom,
                         "validTo", contractEndTo));
             }
             String externalEmployerId = externalEmployer == null ? null
                     : refItems.findByCode(RefKind.EXTERNAL_EMPLOYER, externalEmployer).map(RefItem::id)
-                            .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                            .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                                     Map.of("kind", RefKind.EXTERNAL_EMPLOYER.name(), "code", externalEmployer)));
             return new PeriodOfServiceStore.Search(staffNumber, employerId, externalEmployerId, date,
                     date == null ? today : date, from, to);
@@ -1258,7 +1259,7 @@ public class EmploymentService {
         PeriodOfServiceStore.EmploymentSearch toStore(RefItemStore refItems) {
             String externalEmployerId = externalEmployer == null ? null
                     : refItems.findByCode(RefKind.EXTERNAL_EMPLOYER, externalEmployer).map(RefItem::id)
-                            .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                            .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                                     Map.of("kind", RefKind.EXTERNAL_EMPLOYER.name(), "code", externalEmployer)));
             return new PeriodOfServiceStore.EmploymentSearch(staffNumber, employerId, externalEmployerId, personId);
         }
@@ -1308,7 +1309,7 @@ public class EmploymentService {
 
     private static RefItem usable(RefKind kind, String code, Optional<RefItem> found, String currentId) {
         return found.filter(item -> item.active() || item.id().equals(currentId))
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", kind.name(), "code", code)));
     }
 

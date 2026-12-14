@@ -69,7 +69,7 @@ public class FuhitoException extends RuntimeException {
      * @param params the values that the message refers to
      * @return the exception
      */
-    public static FuhitoException invalid(String code, Map<String, String> params) {
+    public static FuhitoException invalidValue(String code, Map<String, String> params) {
         return new FuhitoException(Reason.INVALID, code, params);
     }
 
@@ -91,7 +91,7 @@ public class FuhitoException extends RuntimeException {
      * @param params the values that the message refers to
      * @return the exception
      */
-    public static FuhitoException conflict(String code, Map<String, String> params) {
+    public static FuhitoException dataConflict(String code, Map<String, String> params) {
         return new FuhitoException(Reason.CONFLICT, code, params);
     }
 
@@ -102,7 +102,7 @@ public class FuhitoException extends RuntimeException {
      * @param params the values that the message refers to
      * @return the exception
      */
-    public static FuhitoException forbidden(String code, Map<String, String> params) {
+    public static FuhitoException forbiddenTarget(String code, Map<String, String> params) {
         return new FuhitoException(Reason.FORBIDDEN, code, params);
     }
 
@@ -113,7 +113,7 @@ public class FuhitoException extends RuntimeException {
      * @param params the values that the message refers to
      * @return the exception
      */
-    public static FuhitoException gone(String code, Map<String, String> params) {
+    public static FuhitoException goneTarget(String code, Map<String, String> params) {
         return new FuhitoException(Reason.GONE, code, params);
     }
 
@@ -122,7 +122,7 @@ public class FuhitoException extends RuntimeException {
      *
      * @return the reason
      */
-    public Reason reason() {
+    public Reason failureReason() {
         return reason;
     }
 
@@ -131,7 +131,7 @@ public class FuhitoException extends RuntimeException {
      *
      * @return the code
      */
-    public String code() {
+    public String errorCode() {
         return code;
     }
 
@@ -140,7 +140,7 @@ public class FuhitoException extends RuntimeException {
      *
      * @return the values by name
      */
-    public Map<String, String> params() {
+    public Map<String, String> messageParams() {
         return params;
     }
 }

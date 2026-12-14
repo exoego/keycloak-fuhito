@@ -72,7 +72,7 @@ final class OneAtATime {
             ExecutionResult<T> result = session.getProvider(ClusterProvider.class)
                     .executeIfNotExecuted("fuhito-" + job + "-" + realmId, LOCK_SECONDS, run::get);
             if (!result.isExecuted()) {
-                throw FuhitoException.conflict(job + ".running", Map.of());
+                throw FuhitoException.dataConflict(job + ".running", Map.of());
             }
             return result.getResult();
         }
@@ -85,13 +85,13 @@ final class OneAtATime {
                 session -> jobRuns(session, realmId).started(job, Instant.now()));
         try {
             T result = run.get();
-            String report = Unchecked.io(() -> JSON.writeValueAsString(reportCounts(result)));
+            String report = Unchecked.runIo(() -> JSON.writeValueAsString(reportCounts(result)));
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
                     .ended(job, Instant.now(), "DONE", report, null));
             return result;
         } catch (FuhitoException e) {
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
-                    .ended(job, Instant.now(), "FAILED", null, e.code()));
+                    .ended(job, Instant.now(), "FAILED", null, e.errorCode()));
             throw e;
         } catch (RuntimeException e) {
             // The code that an error response of the job would have.

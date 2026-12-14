@@ -101,8 +101,8 @@ public class ReorganizationService {
      */
     public List<Result> apply(String effectiveDate, List<ReorganizationStep> steps,
             Consumer<Collection<String>> lock) {
-        Checks.date("effectiveDate", Checks.optionalText("effectiveDate", effectiveDate));
-        Checks.optionalList("steps", Checks.required("steps", steps));
+        Checks.requiredDate("effectiveDate", Checks.optionalText("effectiveDate", effectiveDate));
+        Checks.optionalList("steps", Checks.requiredValue("steps", steps));
         Map<Integer, ReorganizationStep> stored = new LinkedHashMap<>();
         for (int i = 0; i < steps.size(); i++) {
             ReorganizationStep step = steps.get(i);
@@ -118,7 +118,7 @@ public class ReorganizationService {
         lock.accept(stored.values().stream().map(ReorganizationStep::id).distinct().toList());
         // Every version is checked before the first step counts one up.
         stored.forEach((i, step) -> atStep(i, () -> {
-            Checks.version(step.version(), orgUnits.version(step.id()));
+            Checks.currentVersion(step.version(), orgUnits.version(step.id()));
             return step;
         }));
         // Each step has an entry of its own write, so a step gives the units of the other steps no propagated change.
@@ -144,7 +144,8 @@ public class ReorganizationService {
             boolean unread = !field.equals("op")
                     && (!reads.contains(field) || (field.equals("version") && step.id() == null));
             if (unread && EmptyValues.valueOf(component, step) != null) {
-                throw FuhitoException.invalid("reorganization.field_unused", Map.of("field", field, "op", step.op()));
+                throw FuhitoException.invalidValue("reorganization.field_unused",
+                        Map.of("field", field, "op", step.op()));
             }
         }
         return step;
@@ -160,16 +161,16 @@ public class ReorganizationService {
         try {
             return work.get();
         } catch (FuhitoException e) {
-            Map<String, String> params = new HashMap<>(e.params());
+            Map<String, String> params = new HashMap<>(e.messageParams());
             params.put("step", Integer.toString(index));
-            throw new FuhitoException(e.reason(), e.code(), params).causedBy(e);
+            throw new FuhitoException(e.failureReason(), e.errorCode(), params).causedBy(e);
         }
     }
 
     private static Result apply(OrgUnitService orgUnits, String date, ReorganizationStep step,
             Map<String, String> created) {
-        Checks.required("step", step);
-        String op = Checks.required("op", step.op());
+        Checks.requiredValue("step", step);
+        String op = Checks.requiredValue("op", step.op());
         return switch (op) {
             case "create" -> {
                 OrgUnitState unit = orgUnits.create(new NewOrgUnit(step.code(), step.primaryLanguage(),
@@ -177,7 +178,7 @@ public class ReorganizationService {
                         resolve("parent", step.parentId(), step.parentRef(), created), date, step.displayOrder(),
                         step.attributes(), null, null));
                 if (step.ref() != null && created.put(step.ref(), unit.unit().id()) != null) {
-                    throw FuhitoException.invalid("reorganization.ref_taken", Map.of("ref", step.ref()));
+                    throw FuhitoException.invalidValue("reorganization.ref_taken", Map.of("ref", step.ref()));
                 }
                 yield new Result(op, unit);
             }
@@ -199,14 +200,14 @@ public class ReorganizationService {
                 OrgUnitState ended = orgUnits.succeed(id, date, successors);
                 yield new Result(op, ended, orgUnits.successions(id), List.of());
             }
-            default -> throw FuhitoException.invalid("invalid.choice", Map.of("field", "op", "value", op));
+            default -> throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "op", "value", op));
         };
     }
 
     private static String target(ReorganizationStep step, Map<String, String> created) {
         String id = resolve("unit", step.id(), step.unitRef(), created);
         if (id == null) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", "id"));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", "id"));
         }
         return id;
     }
@@ -217,7 +218,7 @@ public class ReorganizationService {
         }
         String resolved = created.get(ref);
         if (resolved == null) {
-            throw FuhitoException.invalid("reorganization.ref_unknown", Map.of("field", what + "Ref", "ref", ref));
+            throw FuhitoException.invalidValue("reorganization.ref_unknown", Map.of("field", what + "Ref", "ref", ref));
         }
         return resolved;
     }

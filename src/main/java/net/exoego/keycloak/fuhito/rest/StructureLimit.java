@@ -152,6 +152,6 @@ final class StructureLimit {
     }
 
     private static FuhitoException tooFarAhead(LocalDate lastDay) {
-        return FuhitoException.forbidden("structure.too_far_ahead", Map.of("lastDay", lastDay.toString()));
+        return FuhitoException.forbiddenTarget("structure.too_far_ahead", Map.of("lastDay", lastDay.toString()));
     }
 }

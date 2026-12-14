@@ -138,7 +138,7 @@ public class RealmExportService {
      */
     public ExportPage page(String list, String afterId, int max) {
         RealmExportStore export = stores.export();
-        return switch (Checks.required("list", list)) {
+        return switch (Checks.requiredValue("list", list)) {
             case "ref-kinds" -> page(export.refKinds().read(afterId, max), RealmKind::id,
                     kind -> new RealmExport.Kind(kind.id(), kind.version(), kind.code(),
                             kind.names().primaryLanguage(), kind.names().byLanguage()));
@@ -316,12 +316,12 @@ public class RealmExportService {
     }
 
     private Map<String, Integer> restoreLists(RealmExport document, boolean replace, Consumer<String> linking) {
-        Checks.required("body", document);
+        Checks.requiredValue("body", document);
         if (!RealmExport.FORMAT.equals(document.format())) {
-            throw FuhitoException.invalid("restore.format", Map.of("format", String.valueOf(document.format())));
+            throw FuhitoException.invalidValue("restore.format", Map.of("format", String.valueOf(document.format())));
         }
         if (!replace && !stores.export().isEmpty()) {
-            throw FuhitoException.conflict("restore.realm_not_empty", Map.of());
+            throw FuhitoException.dataConflict("restore.realm_not_empty", Map.of());
         }
         RestoreCheck.requireValues(document, stores.export()::lengths, Instant.now(clock));
         RestoreCheck.requireReferences(document);
@@ -343,7 +343,7 @@ public class RealmExportService {
         requireFreeIds(document);
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put("ref-kinds", each("ref-kinds", document.refKinds(), k -> stores.refKinds().insert(
-                new RealmKind(k.id(), k.code(), RefKindName.check(k.primaryLanguage(), k.names()),
+                new RealmKind(k.id(), k.code(), RefKindName.checkedNames(k.primaryLanguage(), k.names()),
                         version(k.version())))));
         counts.put("ref-items", each("ref-items", document.refItems(), this::restoreRefItem));
         counts.put("attribute-definitions", each("attribute-definitions", document.attributeDefinitions(),
@@ -364,7 +364,7 @@ public class RealmExportService {
                 hierarchyIds, organizations, counts));
         counts.put("people", each("people", document.people(), p -> {
             stores.people().insert(new Person(p.id(), users.get(p.username()),
-                    PersonName.check(p.primaryLanguage(), p.names()), p.attributes(), p.source(),
+                    PersonName.checkedNames(p.primaryLanguage(), p.names()), p.attributes(), p.source(),
                     version(p.version())));
             if (p.maskedAt() != null) {
                 stores.export().restoreMask(p.id(), Instant.parse(p.maskedAt()));
@@ -408,7 +408,7 @@ public class RealmExportService {
                 continue;
             }
             String id = ids.computeIfAbsent(alias, a -> stores.organizations().idOfAlias(a).orElseThrow(
-                    () -> FuhitoException.invalid("restore.organization_unknown", Map.of("list", "org-units", "id",
+                    () -> FuhitoException.invalidValue("restore.organization_unknown", Map.of("list", "org-units", "id",
                             unit.id(), "field", "organizationAlias", "alias", a))));
             String other = unitOfOrganization.putIfAbsent(id, unit.id());
             if (other != null) {
@@ -446,7 +446,7 @@ public class RealmExportService {
             return null;
         }
         return ids.computeIfAbsent(username, name -> stores.users().findIdByUsername(name).orElseThrow(
-                () -> FuhitoException.invalid("restore.username_unknown", Map.of("list", list, "id", id, "field",
+                () -> FuhitoException.invalidValue("restore.username_unknown", Map.of("list", list, "id", id, "field",
                         field, "username", name))));
     }
 
@@ -455,7 +455,7 @@ public class RealmExportService {
     private void requireFreeIds(RealmExport document) {
         for (RestoreKeys.Ids ids : RestoreKeys.ids(document)) {
             if (stores.export().anyTaken(ids.list(), ids.field(), ids.ids())) {
-                throw FuhitoException.conflict("restore.id_taken", Map.of("list", ids.list()));
+                throw FuhitoException.dataConflict("restore.id_taken", Map.of("list", ids.list()));
             }
         }
     }
@@ -463,9 +463,9 @@ public class RealmExportService {
     private void restoreRefItem(RealmExport.Item i) {
         RefItem item = new RefItem(i.id(), i.kind(), i.code(), null, i.displayOrder(), i.attributes(), i.active(),
                 i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(), version(i.version()), null, null);
-        stores.refItems().insert(item, Checks.required("versions", i.versions()).stream()
+        stores.refItems().insert(item, Checks.requiredValue("versions", i.versions()).stream()
                 .map(n -> new RefItemPeriod(n.id(), i.id(), date(n.validFrom()), date(n.validTo()),
-                        RefItemName.check(n.primaryLanguage(), n.names())))
+                        RefItemName.checkedNames(n.primaryLanguage(), n.names())))
                 .toList());
     }
 
@@ -481,8 +481,8 @@ public class RealmExportService {
         }
         for (RealmExport.Unit u : units) {
             u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id(), u.id(), period(v.validFrom(),
-                    v.validTo()), v.code(), Localized.check(v.primaryLanguage(), v.names(),
-                    (field, name) -> name.checked(field)), v.unitTypeId(),
+                    v.validTo()), v.code(), Localized.checkedValues(v.primaryLanguage(), v.names(),
+                    (field, name) -> name.checkedAt(field)), v.unitTypeId(),
                     v.workLocationId(), v.costCenterId(), v.displayOrder(), v.attributes())));
             longWrite.rowDone();
         }
@@ -550,7 +550,7 @@ public class RealmExportService {
         try {
             write.run();
         } catch (NullPointerException | IllegalArgumentException | DateTimeException e) {
-            throw FuhitoException.invalid("restore.bad_value", Map.of("list", list)).causedBy(e);
+            throw FuhitoException.invalidValue("restore.bad_value", Map.of("list", list)).causedBy(e);
         }
     }
 

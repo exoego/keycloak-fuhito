@@ -25,13 +25,13 @@ class ChangeLogServiceTest {
     private static final Instant APRIL = Instant.parse("2026-04-01T00:00:00Z");
 
     private void write(String resourceId, String operation, String changeOrderId) {
-        store.append(ChangeLogEntry.write("entry-" + store.entries.size(), APRIL, "admin",
+        store.append(ChangeLogEntry.ofWrite("entry-" + store.entries.size(), APRIL, "admin",
                 ResourceType.FUHITO_ORG_UNIT, resourceId, operation, "fuhito/org-units/" + resourceId,
                 changeOrderId));
     }
 
     private void propagated(String resourceId, Instant at) {
-        store.append(ChangeLogEntry.propagated("entry-" + store.entries.size(), at,
+        store.append(ChangeLogEntry.ofPropagatedChange("entry-" + store.entries.size(), at,
                 DerivedValue.KEYCLOAK_ORGANIZATION_ID, resourceId,
                 ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null));
     }
@@ -39,7 +39,7 @@ class ChangeLogServiceTest {
     private static void assertError(FuhitoException.Reason reason, String code, Map<String, String> params,
             Executable read) {
         FuhitoException e = assertThrows(FuhitoException.class, read);
-        assertEquals(List.of(reason, code, params), List.of(e.reason(), e.code(), e.params()));
+        assertEquals(List.of(reason, code, params), List.of(e.failureReason(), e.errorCode(), e.messageParams()));
     }
 
     private static List<String> summary(List<ChangeLogEntry> entries) {
@@ -87,8 +87,8 @@ class ChangeLogServiceTest {
         assertEquals(List.of("1 u1 CREATE", "3 u3 UPDATE"), summary(service.ofChangeOrder("order", null, null)));
         assertEquals(List.of("3 u3 UPDATE"), summary(service.ofChangeOrder("order", 1, 5)));
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.ofChangeOrder("nope", null, null));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, e.reason());
-        assertEquals("change_order.not_found", e.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
+        assertEquals("change_order.not_found", e.errorCode());
     }
 
     @Test
@@ -125,9 +125,9 @@ class ChangeLogServiceTest {
             for (Executable read : List.<Executable>of(() -> service.list(null, type, null, null, null, null),
                     () -> service.count(type, null, null))) {
                 FuhitoException e = assertThrows(FuhitoException.class, read, type);
-                assertEquals(FuhitoException.Reason.INVALID, e.reason());
-                assertEquals("invalid.choice", e.code());
-                assertEquals(Map.of("field", "resourceType", "value", type), e.params());
+                assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
+                assertEquals("invalid.choice", e.errorCode());
+                assertEquals(Map.of("field", "resourceType", "value", type), e.messageParams());
             }
         }
         assertEquals(1, service.count("FUHITO_ORG_UNIT", null, null));
@@ -151,7 +151,7 @@ class ChangeLogServiceTest {
         for (Executable read : List.<Executable>of(() -> service.list(null, null, null, "write", null, null),
                 () -> service.count(null, null, "READ"))) {
             FuhitoException e = assertThrows(FuhitoException.class, read);
-            assertEquals(List.of("invalid.choice", "kind"), List.of(e.code(), e.params().get("field")));
+            assertEquals(List.of("invalid.choice", "kind"), List.of(e.errorCode(), e.messageParams().get("field")));
         }
     }
 
@@ -208,8 +208,8 @@ class ChangeLogServiceTest {
         };
         ChangeLogService reading = new ChangeLogService(removing, changeOrders);
         for (int i = 0; i < 3; i++) {
-            removing.append(ChangeLogEntry.propagated("p" + i, APRIL, DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1",
-                    ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null));
+            removing.append(ChangeLogEntry.ofPropagatedChange("p" + i, APRIL, DerivedValue.KEYCLOAK_ORGANIZATION_ID,
+                    "u1", ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null));
         }
 
         assertError(FuhitoException.Reason.GONE, "change_log.cursor_expired", Map.of("after", "1", "keptAfter", "3"),

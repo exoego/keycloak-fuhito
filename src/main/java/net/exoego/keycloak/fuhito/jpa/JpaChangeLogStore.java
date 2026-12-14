@@ -103,7 +103,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
                 .setParameter("last", last)
                 .setParameter("recordedAt", recordedAt)
                 .setParameter("resourceType", value.resourceType().name())
-                .setParameter("path", value.path(""))
+                .setParameter("path", value.resourcePath(""))
                 .setParameter("cause", cause.name());
         parameters.forEach(insert::setParameter);
         int added = insert.executeUpdate();

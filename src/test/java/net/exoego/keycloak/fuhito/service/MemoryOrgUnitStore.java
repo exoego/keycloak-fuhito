@@ -62,7 +62,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     @Override
     public Optional<OrgUnit> findUnitByCode(String code, LocalDate date) {
         return versions.stream()
-                .filter(v -> code.equals(v.code()) && v.period().contains(date))
+                .filter(v -> code.equals(v.code()) && v.period().containsDate(date))
                 .findFirst()
                 .map(v -> units.get(v.orgUnitId()));
     }
@@ -156,9 +156,9 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
 
     // The order of siblings that the database uses.
     private static final Comparator<OrgUnitVersion> ORDER = Comparator.comparingInt(OrgUnitVersion::displayOrder)
-            .thenComparing((OrgUnitVersion v) -> v.names().primary().phoneticName(),
+            .thenComparing((OrgUnitVersion v) -> v.names().primaryValue().phoneticName(),
                     Comparator.nullsLast(Comparator.naturalOrder()))
-            .thenComparing(v -> v.names().primary().name())
+            .thenComparing(v -> v.names().primaryValue().name())
             .thenComparing(OrgUnitVersion::orgUnitId);
 
     @Override
@@ -255,7 +255,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
             String costCenterId = null;
             for (String unitId : line(defaultHierarchyId(), id, date)) {
                 Optional<OrgUnitVersion> version = stored(unitId).stream()
-                        .filter(v -> v.period().contains(date))
+                        .filter(v -> v.period().containsDate(date))
                         .findFirst();
                 if (version.isEmpty()) {
                     break;
@@ -318,7 +318,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
             String child = next;
             next = links.stream()
                     .filter(l -> l.hierarchyId().equals(hierarchyId) && l.childId().equals(child)
-                            && l.period().contains(date))
+                            && l.period().containsDate(date))
                     .map(OrgUnitLink::parentId)
                     .findFirst()
                     .orElse(null);
@@ -339,12 +339,14 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
 
     @Override
     public List<OrgUnitVersion> versionsOn(LocalDate date) {
-        return versions.stream().filter(v -> v.period().contains(date)).toList();
+        return versions.stream().filter(v -> v.period().containsDate(date)).toList();
     }
 
     @Override
     public List<OrgUnitLink> linksOn(String hierarchyId, LocalDate date) {
-        return links.stream().filter(l -> l.hierarchyId().equals(hierarchyId) && l.period().contains(date)).toList();
+        return links.stream()
+                .filter(l -> l.hierarchyId().equals(hierarchyId) && l.period().containsDate(date))
+                .toList();
     }
 
     @Override

@@ -29,7 +29,7 @@ public record EmploymentTerms(String id, String periodOfServiceId, ValidPeriod p
      * @return the terms
      */
     public EmploymentTerms withPeriod(ValidPeriod newPeriod) {
-        return copy(id, periodOfServiceId, newPeriod);
+        return copyForPeriod(id, periodOfServiceId, newPeriod);
     }
 
     /**
@@ -40,7 +40,7 @@ public record EmploymentTerms(String id, String periodOfServiceId, ValidPeriod p
      * @param newPeriod the period
      * @return the terms
      */
-    public EmploymentTerms copy(String newId, String newPeriodOfServiceId, ValidPeriod newPeriod) {
+    public EmploymentTerms copyForPeriod(String newId, String newPeriodOfServiceId, ValidPeriod newPeriod) {
         return new EmploymentTerms(newId, newPeriodOfServiceId, newPeriod, employmentTypeId, gradeId, status,
                 leaveReasonId, workPercent, contractEndDate, attributes);
     }

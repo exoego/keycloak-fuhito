@@ -27,7 +27,7 @@ public final class Messages {
      * @param locale the language. English is used when no bundle exists for it.
      * @return the message, or the code when no message exists
      */
-    public static String format(String code, Map<String, String> params, Locale locale) {
+    public static String errorMessage(String code, Map<String, String> params, Locale locale) {
         String text;
         try {
             text = ResourceBundle.getBundle(BUNDLE, locale, Messages.class.getClassLoader(), NO_JVM_DEFAULT)

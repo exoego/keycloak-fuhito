@@ -112,10 +112,10 @@ public class QualificationService {
      *         qualification
      */
     public QualificationView add(QualificationValues request) {
-        Checks.required("body", request);
-        String personId = Checks.required("personId", request.personId());
+        Checks.requiredValue("body", request);
+        String personId = Checks.requiredValue("personId", request.personId());
         Person person = people.find(personId).orElseThrow(
-                () -> FuhitoException.invalid("qualification.person_unknown", Map.of("personId", personId)));
+                () -> FuhitoException.invalidValue("qualification.person_unknown", Map.of("personId", personId)));
         ExternalId.Pair externalId = externalIds.check(null, request.source(), request.externalId());
         Qualification qualification = checked(UUID.randomUUID().toString(), person, request, null,
                 Checks.optionalCode("source", request.source()), 1);
@@ -137,7 +137,7 @@ public class QualificationService {
      *         another qualification
      */
     public QualificationView replace(String id, QualificationValues request) {
-        Checks.required("body", request);
+        Checks.requiredValue("body", request);
         Qualification current = get(id).qualification();
         ExternalId.Pair externalId = externalIds.check(id, request.source(), request.externalId());
         store.update(checked(id,
@@ -196,7 +196,7 @@ public class QualificationService {
             throw FuhitoException.notFound("user.not_found", Map.of("userId", userId));
         }
         return views(store.findByUser(userId).stream()
-                .filter(qualification -> all || qualification.period().contains(date))
+                .filter(qualification -> all || qualification.period().containsDate(date))
                 .toList());
     }
 
@@ -212,7 +212,7 @@ public class QualificationService {
     public List<QualificationView> ofPerson(String personId, String asOf, boolean all) {
         LocalDate date = dateOrToday(asOf, all);
         return views(store.findByPerson(personId).stream()
-                .filter(qualification -> all || qualification.period().contains(date))
+                .filter(qualification -> all || qualification.period().containsDate(date))
                 .toList());
     }
 
@@ -220,21 +220,21 @@ public class QualificationService {
     private LocalDate dateOrToday(String asOf, boolean all) {
         LocalDate date = Checks.optionalDate("asOf", asOf);
         if (date != null && all) {
-            throw FuhitoException.invalid("invalid.not_together", Map.of("field", "asOf", "otherField", "all"));
+            throw FuhitoException.invalidValue("invalid.not_together", Map.of("field", "asOf", "otherField", "all"));
         }
         return date == null ? LocalDate.now(clock) : date;
     }
 
     private Qualification checked(String id, Person person, QualificationValues request, String currentKindId,
             String source, long version) {
-        String kind = Checks.required("kind", request.kind());
+        String kind = Checks.requiredValue("kind", request.kind());
         // A qualification may keep a kind that was deactivated after it got it.
         String kindId = refItems.findByCode(RefKind.QUALIFICATION, kind)
                 .filter(item -> item.active() || item.id().equals(currentKindId))
                 .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
-        ValidPeriod period = Checks.period(Checks.date("validFrom", request.validFrom()),
+        ValidPeriod period = Checks.validPeriod(Checks.requiredDate("validFrom", request.validFrom()),
                 Checks.optionalDate("validTo", request.validTo()));
         Qualification qualification = new Qualification(id, person.id(), person.userId(), kindId,
                 Checks.optionalName("number", request.number()), period,
@@ -275,7 +275,7 @@ public class QualificationService {
     private QualificationStore.Search search(String kind, String asOf) {
         String kindId = kind == null ? null : refItems.findByCode(RefKind.QUALIFICATION, kind)
                 .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
         return new QualificationStore.Search(kindId, Checks.optionalDate("asOf", asOf));
     }

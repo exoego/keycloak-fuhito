@@ -49,7 +49,7 @@ final class MemoryQualificationStore implements QualificationStore {
     public List<Qualification> search(Search search, String afterId, int first, int max) {
         return rows.stream()
                 .filter(q -> search.kindId() == null || search.kindId().equals(q.kindId()))
-                .filter(q -> search.date() == null || q.period().contains(search.date()))
+                .filter(q -> search.date() == null || q.period().containsDate(search.date()))
                 .filter(q -> afterId == null || q.id().compareTo(afterId) > 0)
                 .sorted(Comparator.comparing(Qualification::id))
                 .skip(first).limit(max).toList();

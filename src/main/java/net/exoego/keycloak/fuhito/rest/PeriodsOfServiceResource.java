@@ -273,7 +273,7 @@ public class PeriodsOfServiceResource {
         return Calls.guarded(context, body, () -> version(id), () -> {
             Writes.requireRead(body, () -> Writes.periodOn(represent(service.get(id)).terms(),
                     PeriodOfServiceRepresentation.Terms::validFrom, PeriodOfServiceRepresentation.Terms::validTo,
-                    Checks.date("validFrom", body.validFrom())), PeriodOfServiceRepresentation.Terms.READ_ONLY);
+                    Checks.requiredDate("validFrom", body.validFrom())), PeriodOfServiceRepresentation.Terms.READ_ONLY);
             var periodOfService = represent(service.changeTerms(id, new TermsChange(body.validFrom(),
                     body.employmentType(), body.grade(), body.status(), body.leaveReason(), body.workPercent(),
                     body.contractEndDate(), body.attributes())));

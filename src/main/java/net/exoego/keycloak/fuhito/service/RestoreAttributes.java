@@ -73,9 +73,9 @@ final class RestoreAttributes {
         try {
             stored = rules.check(target, attributes);
         } catch (FuhitoException e) {
-            String name = e.params().get("name");
-            String field = e.params().getOrDefault("field", name == null ? "attributes" : "attributes." + name);
-            throw RestoreRules.broken(list, id, field, e.code()).causedBy(e);
+            String name = e.messageParams().get("name");
+            String field = e.messageParams().getOrDefault("field", name == null ? "attributes" : "attributes." + name);
+            throw RestoreRules.broken(list, id, field, e.errorCode()).causedBy(e);
         }
         attributes.keySet().stream().filter(name -> !stored.containsKey(name)).findFirst().ifPresent(name -> {
             throw RestoreRules.broken(list, id, "attributes." + name, null);

@@ -287,7 +287,7 @@ class AttributeSyncServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> new AttributeSyncService(work).run());
 
-        assertEquals("realm.not_found", e.code());
+        assertEquals("realm.not_found", e.errorCode());
         // The plan, and the piece that found the realm gone.
         assertEquals(2, work.count);
     }
@@ -347,7 +347,7 @@ class AttributeSyncServiceTest {
     }
 
     private String unitName(Assignment row) {
-        return orgUnitStore.versions(row.orgUnitId()).getFirst().names().primary().name();
+        return orgUnitStore.versions(row.orgUnitId()).getFirst().names().primaryValue().name();
     }
 
     private List<String> managersOf(String userId) {
@@ -704,9 +704,9 @@ class AttributeSyncServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, this::run);
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("sync.attribute_editable_by_user", e.code());
-        assertEquals(Map.of("attributes", "department, title"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("sync.attribute_editable_by_user", e.errorCode());
+        assertEquals(Map.of("attributes", "department, title"), e.messageParams());
         assertTrue(periodOfServiceStore.periodsOfService.isEmpty());
     }
 
@@ -717,15 +717,15 @@ class AttributeSyncServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, this::run);
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("sync.disabled", e.code());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("sync.disabled", e.errorCode());
         assertTrue(periodOfServiceStore.periodsOfService.isEmpty());
         assertEquals(LocalDate.of(2026, 6, 15), LocalDate.now(clock));
     }
 
     // 23:00 on June 14 in New York, where the realm is. Surgery is in Tokyo, where it is already June 15.
     private void putSurgeryOnTheNextDate() {
-        rule = BusinessDay.rule("America/New_York", null);
+        rule = BusinessDay.realmRule("America/New_York", null);
         new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock).setTime(surgery, "Asia/Tokyo", null);
     }
 

@@ -33,7 +33,8 @@ public interface RemovedIds {
      */
     default void requireNone(String source, String externalId) {
         if (has(source, externalId)) {
-            throw FuhitoException.conflict("external_id.removed", Map.of("source", source, "externalId", externalId));
+            throw FuhitoException.dataConflict("external_id.removed",
+                    Map.of("source", source, "externalId", externalId));
         }
     }
 }

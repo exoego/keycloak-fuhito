@@ -103,32 +103,32 @@ public class UnitRoleService {
      */
     public View add(String periodOfServiceId, String orgUnitId, String role, Boolean includesDescendants,
             String validFrom, String validTo) {
-        Checks.required("periodOfServiceId", periodOfServiceId);
-        Checks.required("orgUnitId", orgUnitId);
-        Checks.required("role", role);
-        LocalDate from = Checks.date("validFrom", validFrom);
+        Checks.requiredValue("periodOfServiceId", periodOfServiceId);
+        Checks.requiredValue("orgUnitId", orgUnitId);
+        Checks.requiredValue("role", role);
+        LocalDate from = Checks.requiredDate("validFrom", validFrom);
         LocalDate to = Checks.optionalDate("validTo", validTo);
         PeriodOfService periodOfService = sources.periodsOfService().find(periodOfServiceId).orElseThrow((
-                ) -> FuhitoException.invalid(
+                ) -> FuhitoException.invalidValue(
                 "unit_role.period_of_service_unknown", Map.of("periodOfServiceId", periodOfServiceId)));
-        ValidPeriod period = Checks.period(from, to == null ? periodOfService.period().to() : to);
+        ValidPeriod period = Checks.validPeriod(from, to == null ? periodOfService.period().to() : to);
         requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
         List<OrgUnitVersion> versions = sources.orgUnits().versions(orgUnitId);
         if (versions.isEmpty()) {
-            throw FuhitoException.invalid("unit_role.org_unit_unknown", Map.of("orgUnitId", orgUnitId));
+            throw FuhitoException.invalidValue("unit_role.org_unit_unknown", Map.of("orgUnitId", orgUnitId));
         }
         requireInsideOrgUnit(orgUnitId, new ValidPeriod(versions.getFirst().period().from(),
                 versions.getLast().period().to()), period);
         RefItem item = sources.refItems().findByCode(RefKind.UNIT_ROLE, role)
                 .filter(RefItem::active)
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.UNIT_ROLE.name(), "code", role)));
         store.findByPeriodOfService(periodOfServiceId).stream()
                 .filter(other -> other.orgUnitId().equals(orgUnitId) && other.roleId().equals(item.id())
-                        && other.period().overlaps(period))
+                        && other.period().overlapsPeriod(period))
                 .findFirst()
                 .ifPresent(other -> {
-                    throw FuhitoException.conflict("unit_role.overlap", Map.of("id", other.id()));
+                    throw FuhitoException.dataConflict("unit_role.overlap", Map.of("id", other.id()));
                 });
         UnitRole added = new UnitRole(UUID.randomUUID().toString(), periodOfServiceId, periodOfService.personId(),
                 periodOfService.userId(), orgUnitId, item.id(), Boolean.TRUE.equals(includesDescendants), period, 1);
@@ -146,8 +146,8 @@ public class UnitRoleService {
      */
     static void requireInsidePeriodOfService(String periodOfServiceId, ValidPeriod periodOfService,
             ValidPeriod period) {
-        if (!periodOfService.encloses(period)) {
-            throw FuhitoException.conflict("unit_role.outside_period_of_service",
+        if (!periodOfService.enclosesPeriod(period)) {
+            throw FuhitoException.dataConflict("unit_role.outside_period_of_service",
                     Map.of("periodOfServiceId", periodOfServiceId, "validFrom", period.from().toString()));
         }
     }
@@ -161,8 +161,8 @@ public class UnitRoleService {
      * @throws FuhitoException when the org unit does not exist on a date of the role
      */
     static void requireInsideOrgUnit(String orgUnitId, ValidPeriod life, ValidPeriod period) {
-        if (!life.encloses(period)) {
-            throw FuhitoException.conflict("unit_role.org_unit_not_valid",
+        if (!life.enclosesPeriod(period)) {
+            throw FuhitoException.dataConflict("unit_role.org_unit_not_valid",
                     Map.of("orgUnitId", orgUnitId, "validFrom", period.from().toString()));
         }
     }
@@ -259,7 +259,7 @@ public class UnitRoleService {
     private String roleId(String role) {
         return role == null ? null : sources.refItems().findByCode(RefKind.UNIT_ROLE, role)
                 .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.UNIT_ROLE.name(), "code", role)));
     }
 
@@ -272,10 +272,10 @@ public class UnitRoleService {
      * @throws FuhitoException when the role does not exist or the date is not inside it
      */
     public View end(String id, String validTo) {
-        LocalDate to = Checks.date("validTo", validTo);
+        LocalDate to = Checks.requiredDate("validTo", validTo);
         UnitRole role = get(id).role();
         if (!to.isAfter(role.period().from()) || (role.period().to() != null && to.isAfter(role.period().to()))) {
-            throw FuhitoException.conflict("unit_role.end_outside",
+            throw FuhitoException.dataConflict("unit_role.end_outside",
                     Map.of("validFrom", role.period().from().toString(), "validTo", validTo));
         }
         UnitRole changed = role.withPeriod(role.period().endingAt(to));

@@ -8,22 +8,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ExternalIdTest {
 
-    private static ExternalId id(String source) {
+    private static ExternalId idFrom(String source) {
         return new ExternalId("row-" + source, ExternalId.Kind.PERSON, "person", source, "ID-" + source, 1);
     }
 
-    private static List<String> sources(List<ExternalId> ids) {
+    private static List<String> sourcesOf(List<ExternalId> ids) {
         return ids.stream().map(ExternalId::source).toList();
     }
 
     @Test
     void putsTheIdOfTheSystemThatMadeTheResourceFirstAndTheOthersBySystem() {
-        List<ExternalId> ids = List.of(id("time"), id("payroll"), id("hr"), id("budget"));
+        List<ExternalId> ids = List.of(idFrom("time"), idFrom("payroll"), idFrom("hr"), idFrom("budget"));
 
-        assertEquals(List.of("payroll", "budget", "hr", "time"), sources(ExternalId.ordered(ids, "payroll")));
+        assertEquals(List.of("payroll", "budget", "hr", "time"), sourcesOf(ExternalId.originFirst(ids, "payroll")));
         // A resource that names no system, or a system with no ID left, has its IDs by system only.
-        assertEquals(List.of("budget", "hr", "payroll", "time"), sources(ExternalId.ordered(ids, null)));
-        assertEquals(List.of("budget", "hr", "payroll", "time"), sources(ExternalId.ordered(ids, "ledger")));
-        assertEquals(List.of(), ExternalId.ordered(List.of(), "hr"));
+        assertEquals(List.of("budget", "hr", "payroll", "time"), sourcesOf(ExternalId.originFirst(ids, null)));
+        assertEquals(List.of("budget", "hr", "payroll", "time"), sourcesOf(ExternalId.originFirst(ids, "ledger")));
+        assertEquals(List.of(), ExternalId.originFirst(List.of(), "hr"));
     }
 }

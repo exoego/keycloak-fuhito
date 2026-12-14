@@ -247,7 +247,7 @@ class MembershipServiceTest {
 
         assertEquals("invalid.cursor_with_first", assertThrows(FuhitoException.class, () -> service.members(hospital,
                 new MemberQuery("2026-04-01", true, null, null, null, 1, null, null, afterFirst, null, null, null)))
-                .code());
+                .errorCode());
         for (String bad : List.of(Cursor.encode(Cursor.MEMBERS, "one"),
                 Cursor.encode(Cursor.MEMBERS, "u", "x", "2026-04-01", "a"),
                 // Java would read these as 1.
@@ -261,14 +261,14 @@ class MembershipServiceTest {
                 Cursor.encode(Cursor.PEOPLE, "p"))) {
             assertEquals("invalid.cursor", assertThrows(FuhitoException.class, () -> service.members(hospital,
                     new MemberQuery("2026-04-01", true, null, null, null, null, null, null, bad, null, null, null)))
-                    .code());
+                    .errorCode());
         }
         // A unit outside the tree has no place to go on from.
         String outside = Cursor.encode(Cursor.MEMBERS, otherHospital, "1", "2026-04-01", "a");
         FuhitoException gone = assertThrows(FuhitoException.class, () -> service.members(hospital,
                 new MemberQuery("2026-04-01", true, null, null, null, null, null, null, outside, null, null, null)));
-        assertEquals("invalid.cursor_unit", gone.code());
-        assertEquals(Map.of("field", "after", "id", otherHospital, "date", "2026-04-01"), gone.params());
+        assertEquals("invalid.cursor_unit", gone.errorCode());
+        assertEquals(Map.of("field", "after", "id", otherHospital, "date", "2026-04-01"), gone.messageParams());
     }
 
     private static MemberQuery on(String asOf) {
@@ -302,7 +302,7 @@ class MembershipServiceTest {
         assertEquals("D-1", doctor.periodOfService().staffNumber());
         assertNull(doctor.employmentType());
         assertNull(doctor.grade());
-        assertEquals("Ward", doctor.orgUnit().version().names().primary().name());
+        assertEquals("Ward", doctor.orgUnit().version().names().primaryValue().name());
         assertNull(doctor.orgUnitPath());
         Member nurse = spring.get(1);
         assertEquals("part-time", nurse.employmentType());
@@ -364,7 +364,7 @@ class MembershipServiceTest {
                 "2026-04-15"), Page.of(null, null), Cursor.encode(Cursor.ASSIGNMENTS, all.get(0))).stream()
                 .map(member -> member.assignment().assignmentId()).toList());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.count(
-                new MembershipService.Search(null, "chief", null, null, null))).code());
+                new MembershipService.Search(null, "chief", null, null, null))).errorCode());
     }
 
     @Test
@@ -390,19 +390,19 @@ class MembershipServiceTest {
     @Test
     void rejectsABadMemberQuery() {
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.members("nope", on("2026-04-01"))).code());
+                assertThrows(FuhitoException.class, () -> service.members("nope", on("2026-04-01"))).errorCode());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.members(ward, on("2026-03-31"))).code());
+                assertThrows(FuhitoException.class, () -> service.members(ward, on("2026-03-31"))).errorCode());
         assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.members(ward, on("x"))).code());
+                assertThrows(FuhitoException.class, () -> service.members(ward, on("x"))).errorCode());
         assertEquals("invalid.choice", assertThrows(FuhitoException.class, () -> service.members(ward,
-                new MemberQuery("2026-04-01", false, null, null, "GONE", null, null))).code());
+                new MemberQuery("2026-04-01", false, null, null, "GONE", null, null))).errorCode());
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.members(ward,
                 new MemberQuery("2026-04-01", false, "director", null, null, null, null)));
-        assertEquals("ref_item.unknown", e.code());
-        assertEquals(Map.of("kind", "OCCUPATION", "code", "director"), e.params());
+        assertEquals("ref_item.unknown", e.errorCode());
+        assertEquals(Map.of("kind", "OCCUPATION", "code", "director"), e.messageParams());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.members(ward,
-                new MemberQuery("2026-04-01", false, null, "nope", null, null, null))).code());
+                new MemberQuery("2026-04-01", false, null, "nope", null, null, null))).errorCode());
     }
 
     @Test
@@ -434,16 +434,16 @@ class MembershipServiceTest {
         assertEquals(List.of(ward, otherHospital), today.stream().map(m -> m.assignment().orgUnitId()).toList());
         assertEquals(primary, today.getFirst().assignment().assignmentId());
         assertEquals(List.of("Hospital", "Nursing", "Ward"),
-                today.getFirst().orgUnitPath().stream().map(s -> s.version().names().primary().name()).toList());
+                today.getFirst().orgUnitPath().stream().map(s -> s.version().names().primaryValue().name()).toList());
         assertEquals(List.of("Other Hospital"),
-                today.get(1).orgUnitPath().stream().map(s -> s.version().names().primary().name()).toList());
+                today.get(1).orgUnitPath().stream().map(s -> s.version().names().primaryValue().name()).toList());
         assertNull(service.assignmentsOf("doctor", "2026-06-15", false).getFirst().orgUnitPath());
         assertEquals(1, service.assignmentsOf("doctor", "2026-04-15", false).size());
         assertEquals(3, service.assignmentsOf("doctor", "2027-04-01", false).size());
         assertEquals(List.of(), service.assignmentsOf("idle", null, false));
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.assignmentsOf("nope", null, false));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, e.reason());
-        assertEquals("user.not_found", e.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
+        assertEquals("user.not_found", e.errorCode());
     }
 
     @Test
@@ -474,7 +474,7 @@ class MembershipServiceTest {
         assertEquals(2, history.assignments().getFirst().rows().size());
         assertEquals(List.of(), service.historyOf("idle", periodsOfService, assignments).periodsOfService());
         assertEquals("user.not_found", assertThrows(FuhitoException.class,
-                () -> service.historyOf("nope", periodsOfService, assignments)).code());
+                () -> service.historyOf("nope", periodsOfService, assignments)).errorCode());
     }
 
     @Test
@@ -527,11 +527,12 @@ class MembershipServiceTest {
 
         FuhitoException unknown = assertThrows(FuhitoException.class, () -> service.members(company,
                 places("2026-04-01", true, "nope", null, null, null)));
-        assertEquals("ref_item.unknown", unknown.code());
-        assertEquals(Map.of("kind", "WORK_LOCATION", "code", "nope"), unknown.params());
+        assertEquals("ref_item.unknown", unknown.errorCode());
+        assertEquals(Map.of("kind", "WORK_LOCATION", "code", "nope"), unknown.messageParams());
         // A code of another kind is unknown too.
         assertEquals(Map.of("kind", "COST_CENTER", "code", "tokyo"), assertThrows(FuhitoException.class,
-                () -> service.countMembers(company, places("2026-04-01", true, null, "tokyo", null, null))).params());
+                () -> service.countMembers(company,
+                        places("2026-04-01", true, null, "tokyo", null, null))).messageParams());
     }
 
     @Test
@@ -599,14 +600,14 @@ class MembershipServiceTest {
         String startsInJuly = assign(doctorPeriodOfService, hospital, "2026-07-01", "physician", null, true, 0);
         assign(nursePeriodOfService, otherHospital, "2026-07-01", "nurse", null, false, 0);
         MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
-                knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.rule("Asia/Tokyo", null), base));
+                knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.realmRule("Asia/Tokyo", null), base));
 
         List<Member> today = zoned.assignmentsOf("doctor", null, true);
 
         // The one in New York holds until its June 30 ends. The one in Tokyo started on its July 1.
         assertEquals(List.of(startsInJuly, endsInJune),
                 today.stream().map(m -> m.assignment().assignmentId()).toList());
-        assertEquals(List.of("Hospital"), today.getFirst().orgUnitPath().stream().map(s -> s.version().names().primary().name()).toList());
+        assertEquals(List.of("Hospital"), today.getFirst().orgUnitPath().stream().map(s -> s.version().names().primaryValue().name()).toList());
         assertEquals(List.of(startsInJuly),
                 zoned.assignmentsOf("doctor", "2026-07-01", false).stream()
                         .map(m -> m.assignment().assignmentId()).toList());
@@ -625,7 +626,7 @@ class MembershipServiceTest {
         String ended = assign(nursePeriodOfService, otherHospital, "2026-04-01", "nurse", null, false, 0);
         assignments.end(ended, "2026-06-28");
         MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
-                knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.rule("+18:00", null), base));
+                knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.realmRule("+18:00", null), base));
 
         assertEquals(List.of(endsInJune), zoned.assignmentsOf("doctor", null, false).stream()
                 .map(m -> m.assignment().assignmentId()).toList());

@@ -77,19 +77,20 @@ public class ReportingLineService {
      */
     public ReportingLine add(String assignmentId, String managerPersonId, String kind, String validFrom,
             String validTo) {
-        Checks.required("assignmentId", assignmentId);
-        Checks.required("managerPersonId", managerPersonId);
+        Checks.requiredValue("assignmentId", assignmentId);
+        Checks.requiredValue("managerPersonId", managerPersonId);
         Kind lineKind = Checks.optionalEnum("kind", Kind.class, kind, Kind.SOLID);
-        LocalDate from = Checks.date("validFrom", validFrom);
+        LocalDate from = Checks.requiredDate("validFrom", validFrom);
         LocalDate to = Checks.optionalDate("validTo", validTo);
         List<Assignment> rows = sources.assignments().rows(assignmentId);
         if (rows.isEmpty()) {
-            throw FuhitoException.invalid("reporting_line.assignment_unknown", Map.of("assignmentId", assignmentId));
+            throw FuhitoException.invalidValue("reporting_line.assignment_unknown",
+                    Map.of("assignmentId", assignmentId));
         }
         ValidPeriod life = new ValidPeriod(rows.getFirst().period().from(), rows.getLast().period().to());
-        ValidPeriod period = Checks.period(from, to == null ? life.to() : to);
+        ValidPeriod period = Checks.validPeriod(from, to == null ? life.to() : to);
         requireInsideAssignment(assignmentId, life, period);
-        Person manager = sources.people().find(managerPersonId).orElseThrow(() -> FuhitoException.invalid(
+        Person manager = sources.people().find(managerPersonId).orElseThrow(() -> FuhitoException.invalidValue(
                 "reporting_line.manager_unknown", Map.of("managerPersonId", managerPersonId)));
         ReportingLineRules.requireNotSelf(managerPersonId,
                 periodOfServiceOf(rows.getFirst()).map(PeriodOfService::personId).orElse(null));
@@ -111,8 +112,8 @@ public class ReportingLineService {
      * @throws FuhitoException when the line is not inside the assignment
      */
     static void requireInsideAssignment(String assignmentId, ValidPeriod life, ValidPeriod period) {
-        if (!life.encloses(period)) {
-            throw FuhitoException.conflict("reporting_line.outside_assignment",
+        if (!life.enclosesPeriod(period)) {
+            throw FuhitoException.dataConflict("reporting_line.outside_assignment",
                     Map.of("assignmentId", assignmentId, "validFrom", period.from().toString()));
         }
     }
@@ -170,12 +171,12 @@ public class ReportingLineService {
      * @throws FuhitoException when the date is not inside the line
      */
     public ReportingLine end(String id, String validTo) {
-        LocalDate to = Checks.date("validTo", validTo);
+        LocalDate to = Checks.requiredDate("validTo", validTo);
         ReportingLine line = get(id);
         boolean inside = to.isAfter(line.period().from())
                 && (line.period().to() == null || !to.isAfter(line.period().to()));
         if (!inside) {
-            throw FuhitoException.invalid("invalid.period",
+            throw FuhitoException.invalidValue("invalid.period",
                     Map.of("validFrom", line.period().from().toString(), "validTo", validTo));
         }
         store.update(line.withPeriod(line.period().endingAt(to)));
@@ -357,19 +358,19 @@ public class ReportingLineService {
             return sources.periodsOfService().findByPerson(personId).stream()
                     .flatMap(periodOfService -> sources.assignments().rowsOfPeriodOfService(periodOfService.id())
                     .stream())
-                    .filter(row -> row.period().contains(date))
+                    .filter(row -> row.period().containsDate(date))
                     .toList();
         }
 
         List<ReportingLine> linesOf(String assignmentId) {
             return store.findByAssignment(assignmentId).stream()
-                    .filter(line -> line.period().contains(date))
+                    .filter(line -> line.period().containsDate(date))
                     .toList();
         }
 
         private boolean present(Assignment row) {
             return sources.periodsOfService().terms(row.periodOfServiceId()).stream()
-                    .anyMatch(terms -> terms.period().contains(date) && terms.status() == EmploymentStatus.ACTIVE);
+                    .anyMatch(terms -> terms.period().containsDate(date) && terms.status() == EmploymentStatus.ACTIVE);
         }
 
         private boolean acting(Assignment row) {

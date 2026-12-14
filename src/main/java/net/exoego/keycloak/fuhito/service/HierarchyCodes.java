@@ -30,6 +30,6 @@ final class HierarchyCodes {
                 .filter(entry -> entry.getValue().equals(code))
                 .map(Map.Entry::getKey)
                 .findFirst()
-                .orElseThrow(() -> FuhitoException.invalid("hierarchy.unknown", Map.of("code", code)));
+                .orElseThrow(() -> FuhitoException.invalidValue("hierarchy.unknown", Map.of("code", code)));
     }
 }

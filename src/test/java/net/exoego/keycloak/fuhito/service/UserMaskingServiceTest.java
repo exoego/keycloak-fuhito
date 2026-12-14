@@ -83,9 +83,9 @@ class UserMaskingServiceTest {
 
         for (String userId : List.of("open", "ends-tomorrow", "future")) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> service().mask(userId));
-            assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-            assertEquals("person.still_employed", e.code());
-            assertEquals(Map.of("id", userId), e.params());
+            assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+            assertEquals("person.still_employed", e.errorCode());
+            assertEquals(Map.of("id", userId), e.messageParams());
         }
         assertEquals(List.of(), calls);
     }
@@ -99,8 +99,8 @@ class UserMaskingServiceTest {
 
         assertEquals(Optional.empty(), service().maskedAt("left"));
         FuhitoException none = assertThrows(FuhitoException.class, () -> service().unmask("left"));
-        assertEquals("person.not_masked", none.code());
-        assertEquals(FuhitoException.Reason.NOT_FOUND, none.reason());
-        assertEquals(Map.of("id", "left"), none.params());
+        assertEquals("person.not_masked", none.errorCode());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, none.failureReason());
+        assertEquals(Map.of("id", "left"), none.messageParams());
     }
 }
