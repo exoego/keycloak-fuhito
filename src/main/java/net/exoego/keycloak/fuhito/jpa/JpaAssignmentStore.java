@@ -42,7 +42,7 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rows(String assignmentId) {
+    public List<Assignment> rowsOf(String assignmentId) {
         return AssignmentReads.of(em, em.createQuery("""
                         select a from AssignmentEntity a where a.assignmentId = :assignmentId
                         order by a.validFrom""", AssignmentEntity.class)

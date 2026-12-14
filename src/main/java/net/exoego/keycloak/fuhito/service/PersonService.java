@@ -155,7 +155,7 @@ public class PersonService {
      * @return the person, or empty when the realm has none with the ID
      */
     public Optional<Person> find(String id) {
-        return store.find(id);
+        return store.findById(id);
     }
 
     /**
@@ -266,7 +266,7 @@ public class PersonService {
          * Stores the new people that are not stored yet.
          */
         void insert() {
-            people.forEach(store::insert);
+            people.forEach(store::insertNew);
             externalIdStore.insertAll(List.copyOf(rows));
             people.clear();
             rows.clear();
@@ -291,7 +291,7 @@ public class PersonService {
         Person replaced = checked(id, request, current.source(), current.version(), store::findByUser);
         guards.masked().requireNone(id, "names", replaced.names());
         guards.masked().requireNone(id, "attributes", replaced.attributes());
-        store.update(replaced);
+        store.updateExisting(replaced);
         externalIds.store(id, externalId);
         List<PropagatedChange> propagated = Objects.equals(current.userId(), replaced.userId()) ? List.of()
                 : store.countUpReadsOfUser(id);
@@ -306,7 +306,7 @@ public class PersonService {
      * @throws FuhitoException when the realm has no such person
      */
     public PersonView get(String id) {
-        return store.find(id).map(this::view)
+        return store.findById(id).map(this::view)
                 .orElseThrow(() -> FuhitoException.notFound("person.not_found", Map.of("id", id)));
     }
 
@@ -321,7 +321,7 @@ public class PersonService {
         if (inUse.test(id)) {
             throw FuhitoException.dataConflict("person.in_use", Map.of("id", id));
         }
-        store.delete(id);
+        store.deleteById(id);
     }
 
     /**
@@ -358,7 +358,7 @@ public class PersonService {
      * @return the people
      */
     public List<Person> listAfter(String afterId, int max) {
-        return store.list(afterId, 0, max);
+        return store.listPage(afterId, 0, max);
     }
 
     /**
@@ -381,8 +381,8 @@ public class PersonService {
         String search = stripped(text);
         String number = stripped(staffNumber);
         List<Person> people = userId == null && search == null && number == null
-                ? store.list(afterId, page.first(), page.max())
-                : store.search(userId, search, number, afterId, page.first(), page.max());
+                ? store.listPage(afterId, page.first(), page.max())
+                : store.searchPage(userId, search, number, afterId, page.first(), page.max());
         Map<String, String> names = users.displayNames(people.stream()
                 .filter(person -> person.names() == null && person.userId() != null)
                 .map(Person::userId)
@@ -401,7 +401,7 @@ public class PersonService {
      * @return the number of people
      */
     public long count(String userId, String text, String staffNumber) {
-        return store.count(userId, stripped(text), stripped(staffNumber));
+        return store.countMatching(userId, stripped(text), stripped(staffNumber));
     }
 
     private static String stripped(String value) {
@@ -416,7 +416,7 @@ public class PersonService {
             throw FuhitoException.invalidValue("person.name_required", Map.of());
         }
         if (userId != null) {
-            if (!users.exists(userId)) {
+            if (!users.userExists(userId)) {
                 throw FuhitoException.invalidValue("person.user_unknown", Map.of("userId", userId));
             }
             Optional<Person> linked = ofUser.apply(userId);

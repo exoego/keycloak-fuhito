@@ -16,7 +16,7 @@ public interface AttributeDefinitionStore {
      * @param target the kind of resource, or null for all
      * @return the definitions
      */
-    List<AttributeDefinition> list(AttributeDefinition.Target target);
+    List<AttributeDefinition> listByTarget(AttributeDefinition.Target target);
 
     /**
      * Finds a definition by ID.
@@ -24,26 +24,26 @@ public interface AttributeDefinitionStore {
      * @param id the ID
      * @return the definition, or empty when the realm has none with the ID
      */
-    Optional<AttributeDefinition> find(String id);
+    Optional<AttributeDefinition> findById(String id);
 
     /**
      * Stores a new definition.
      *
      * @param definition the definition
      */
-    void insert(AttributeDefinition definition);
+    void insertNew(AttributeDefinition definition);
 
     /**
      * Stores the changed type and rule of a definition.
      *
      * @param definition the definition
      */
-    void update(AttributeDefinition definition);
+    void updateExisting(AttributeDefinition definition);
 
     /**
      * Deletes a definition.
      *
      * @param id the ID
      */
-    void delete(String id);
+    void deleteById(String id);
 }

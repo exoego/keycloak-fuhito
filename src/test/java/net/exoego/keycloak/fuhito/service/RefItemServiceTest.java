@@ -252,7 +252,7 @@ class RefItemServiceTest {
 
         assertTrue(region.rollup());
         assertFalse(region.lateral());
-        assertTrue(store.find(region.id()).orElseThrow().rollup());
+        assertTrue(store.findById(region.id()).orElseThrow().rollup());
         assertEquals("ref_item.rollup_kind", assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.JOB_TITLE, "chair", "en", english("Chair"), null, null,
                         new RefItemService.Marks(null, null, null, true))).errorCode());

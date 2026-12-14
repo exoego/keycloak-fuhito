@@ -155,12 +155,12 @@ class QualificationServiceTest {
     @Test
     void aQualificationMayKeepADeactivatedKindButNotTakeANewOne() {
         String id = service.add(of("doctor", "specialist", null, "2018-04-01", null)).qualification().id();
-        refItems.update(new RefItem("kind-specialist", RefKind.QUALIFICATION, "specialist", ItemNames.of("x"), 0,
-                Map.of(), false));
+        refItems.updateExisting(new RefItem("kind-specialist", RefKind.QUALIFICATION, "specialist", ItemNames.of("x"),
+                0, Map.of(), false));
 
         assertEquals("specialist", service.replace(id, of(null, "specialist", "N", "2018-04-01", null)).kind());
         assertEquals("ref_item.unknown", failure(of("nurse", "specialist", null, "2020-04-01", null)).errorCode());
-        refItems.delete("kind-specialist");
+        refItems.deleteById("kind-specialist");
         assertNull(service.get(id).kind());
     }
 

@@ -33,7 +33,7 @@ class KeycloakOrganizationsTest {
     void thereAreNoOrganizationsWhenTheServerRunsWithoutTheFeature() {
         var organizations = new KeycloakOrganizations(sessionWith(null));
 
-        assertFalse(organizations.exists("org-1"));
+        assertFalse(organizations.organizationExists("org-1"));
         assertEquals(Optional.empty(), organizations.aliasOf("org-1"));
         assertEquals(Optional.empty(), organizations.idOfAlias("hospital"));
     }
@@ -42,7 +42,7 @@ class KeycloakOrganizationsTest {
     void thereAreNoOrganizationsWhenTheRealmTurnedThemOff() {
         var organizations = new KeycloakOrganizations(sessionWith(turnedOff()));
 
-        assertFalse(organizations.exists("org-1"));
+        assertFalse(organizations.organizationExists("org-1"));
         assertEquals(Optional.empty(), organizations.aliasOf("org-1"));
         assertEquals(Optional.empty(), organizations.idOfAlias("hospital"));
     }

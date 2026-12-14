@@ -16,7 +16,7 @@ final class MemoryRealmKindStore implements RealmKindStore {
     private final List<RealmKind> rows = new ArrayList<>();
 
     @Override
-    public List<RealmKind> list() {
+    public List<RealmKind> listAll() {
         return rows.stream().sorted(Comparator.comparing(RealmKind::code)).toList();
     }
 
@@ -31,17 +31,17 @@ final class MemoryRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public void insert(RealmKind kind) {
+    public void insertNew(RealmKind kind) {
         rows.add(kind);
     }
 
     @Override
-    public void update(RealmKind kind) {
+    public void updateExisting(RealmKind kind) {
         rows.replaceAll(stored -> stored.id().equals(kind.id()) ? kind : stored);
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         rows.removeIf(kind -> kind.id().equals(id));
     }
 }

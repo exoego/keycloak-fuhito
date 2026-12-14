@@ -108,12 +108,12 @@ public class UnitRoleService {
         Checks.requiredValue("role", role);
         LocalDate from = Checks.requiredDate("validFrom", validFrom);
         LocalDate to = Checks.optionalDate("validTo", validTo);
-        PeriodOfService periodOfService = sources.periodsOfService().find(periodOfServiceId).orElseThrow((
+        PeriodOfService periodOfService = sources.periodsOfService().findById(periodOfServiceId).orElseThrow((
                 ) -> FuhitoException.invalidValue(
                 "unit_role.period_of_service_unknown", Map.of("periodOfServiceId", periodOfServiceId)));
         ValidPeriod period = Checks.validPeriod(from, to == null ? periodOfService.period().to() : to);
         requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
-        List<OrgUnitVersion> versions = sources.orgUnits().versions(orgUnitId);
+        List<OrgUnitVersion> versions = sources.orgUnits().versionsOf(orgUnitId);
         if (versions.isEmpty()) {
             throw FuhitoException.invalidValue("unit_role.org_unit_unknown", Map.of("orgUnitId", orgUnitId));
         }
@@ -132,7 +132,7 @@ public class UnitRoleService {
                 });
         UnitRole added = new UnitRole(UUID.randomUUID().toString(), periodOfServiceId, periodOfService.personId(),
                 periodOfService.userId(), orgUnitId, item.id(), Boolean.TRUE.equals(includesDescendants), period, 1);
-        store.insert(added);
+        store.insertNew(added);
         return new View(added, item.code());
     }
 
@@ -185,7 +185,7 @@ public class UnitRoleService {
      * @return the role, or empty when the realm has no such role
      */
     public Optional<View> find(String id) {
-        return store.find(id).map(role -> views(List.of(role)).getFirst());
+        return store.findById(id).map(role -> views(List.of(role)).getFirst());
     }
 
     /**
@@ -224,7 +224,8 @@ public class UnitRoleService {
         String afterId = after == null ? null : Cursor.decode(Cursor.UNIT_ROLES, after).getFirst();
         List<UnitRole> roles = store.searchOn(filter, afterId, page.first(), page.max());
         Map<String, RefItem> items = new HashMap<>();
-        sources.refItems().list(RefKind.UNIT_ROLE, true, filter.date()).forEach(item -> items.put(item.id(), item));
+        sources.refItems().listByKind(RefKind.UNIT_ROLE, true, filter.date())
+                .forEach(item -> items.put(item.id(), item));
         Map<String, Localized<OrgUnitName>> unitNames = new HashMap<>();
         sources.orgUnits().placedOn(sources.orgUnits().defaultHierarchyId(),
                         roles.stream().map(UnitRole::orgUnitId).distinct().toList(), filter.date())
@@ -279,7 +280,7 @@ public class UnitRoleService {
                     Map.of("validFrom", role.period().from().toString(), "validTo", validTo));
         }
         UnitRole changed = role.withPeriod(role.period().endingAt(to));
-        store.update(changed);
+        store.updateExisting(changed);
         return get(id);
     }
 
@@ -291,7 +292,7 @@ public class UnitRoleService {
      */
     public void delete(String id) {
         get(id);
-        store.delete(id);
+        store.deleteById(id);
     }
 
     /**

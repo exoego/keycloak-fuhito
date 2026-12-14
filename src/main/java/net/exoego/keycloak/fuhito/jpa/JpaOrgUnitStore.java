@@ -192,7 +192,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     @Override
     public Map<String, String> hierarchyCodes() {
-        return new JpaHierarchyStore(em, realmId).list(0, Integer.MAX_VALUE).stream()
+        return new JpaHierarchyStore(em, realmId).listPage(0, Integer.MAX_VALUE).stream()
                 .collect(Collectors.toMap(Hierarchy::id, Hierarchy::code));
     }
 
@@ -265,7 +265,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnit> units() {
+    public List<OrgUnit> allUnits() {
         return em.createQuery("select u from OrgUnitEntity u where u.realmId = :realmId", OrgUnitEntity.class)
                 .setParameter("realmId", realmId)
                 .getResultList().stream()
@@ -707,7 +707,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitVersion> versions(String orgUnitId) {
+    public List<OrgUnitVersion> versionsOf(String orgUnitId) {
         return withNames(em.createQuery("""
                         select v from OrgUnitVersionEntity v where v.orgUnitId = :orgUnitId
                         order by v.validFrom""", OrgUnitVersionEntity.class)
@@ -880,7 +880,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitSuccession> successions(String orgUnitId) {
+    public List<OrgUnitSuccession> successionsOf(String orgUnitId) {
         return em.createQuery("""
                         select s from OrgUnitSuccessionEntity s where s.realmId = :realmId
                         and (s.predecessorId = :id or s.successorId = :id)

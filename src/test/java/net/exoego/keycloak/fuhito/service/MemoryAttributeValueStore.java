@@ -67,14 +67,14 @@ final class MemoryAttributeValueStore implements AttributeValueStore {
     }
 
     @Override
-    public List<String> fill(Target target, String name, Object value) {
+    public List<String> fillMissing(Target target, String name, Object value) {
         List<Row> picked = of(target, missing(name)).toList();
         picked.forEach(row -> row.attributes().put(name, value));
         return countUp(picked);
     }
 
     @Override
-    public List<String> clear(Target target, String name) {
+    public List<String> clearValues(Target target, String name) {
         List<Row> picked = of(target, present(name)).toList();
         picked.forEach(row -> row.attributes().remove(name));
         return countUp(picked);

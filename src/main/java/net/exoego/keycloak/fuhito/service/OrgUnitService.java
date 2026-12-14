@@ -143,7 +143,7 @@ public class OrgUnitService {
             BiFunction<RefKind, String, Optional<RefItem>> byCode) {
 
         static Items of(RefItemStore store) {
-            return new Items(store::find, store::findByCode);
+            return new Items(store::findById, store::findByCode);
         }
 
         Items remembering() {
@@ -294,7 +294,7 @@ public class OrgUnitService {
          * @return the versions, oldest first, or none when the realm has no such unit
          */
         List<OrgUnitVersion> versions(String unitId) {
-            return versions.computeIfAbsent(unitId, store::versions);
+            return versions.computeIfAbsent(unitId, store::versionsOf);
         }
 
         /**
@@ -571,7 +571,7 @@ public class OrgUnitService {
         String hierarchyId = hierarchyId(hierarchy);
         List<OrgUnitLink> links = store.parentLinks(hierarchyId, id);
         OrgUnitLink current = links.stream().filter(l -> l.period().containsDate(from)).findFirst().orElse(null);
-        List<OrgUnitVersion> versions = store.versions(id);
+        List<OrgUnitVersion> versions = store.versionsOf(id);
         // With no later parent change, the new parent lasts as long as the unit does.
         LocalDate until = current != null ? current.period().to() : links.stream()
                 .map(l -> l.period().from())
@@ -621,7 +621,7 @@ public class OrgUnitService {
     public OrgUnitState end(String id, String validTo) {
         LocalDate to = Checks.requiredDate("validTo", validTo);
         requireUnit(id);
-        List<OrgUnitVersion> versions = store.versions(id);
+        List<OrgUnitVersion> versions = store.versionsOf(id);
         OrgUnitVersion last = versions.getLast();
         LocalDate current = last.period().to();
         if (!to.isAfter(versions.getFirst().period().from())) {
@@ -689,7 +689,7 @@ public class OrgUnitService {
      */
     public OrgUnitState removeEnd(String id) {
         requireUnit(id);
-        OrgUnitVersion last = store.versions(id).getLast();
+        OrgUnitVersion last = store.versionsOf(id).getLast();
         if (last.period().to() != null) {
             requireNoSuccessors(id);
             lengthen(id, last, null);
@@ -718,7 +718,7 @@ public class OrgUnitService {
     }
 
     private void requireLaterThanPredecessors(String id, ValidPeriod life) {
-        store.successions(id).stream()
+        store.successionsOf(id).stream()
                 .filter(link -> link.successorId().equals(id))
                 .forEach(link -> requireFollows(id, life, link.effectiveDate()));
     }
@@ -739,7 +739,7 @@ public class OrgUnitService {
 
     // A merger or a split names the date of the end. The end stays where the successions put it.
     private void requireNoSuccessors(String id) {
-        if (store.successions(id).stream().anyMatch(succession -> succession.predecessorId().equals(id))) {
+        if (store.successionsOf(id).stream().anyMatch(succession -> succession.predecessorId().equals(id))) {
             throw FuhitoException.dataConflict("org_unit.has_successors", Map.of("id", id));
         }
     }
@@ -770,7 +770,7 @@ public class OrgUnitService {
             }
             get(successorId, validTo);
         }
-        OrgUnitVersion last = store.versions(id).getLast();
+        OrgUnitVersion last = store.versionsOf(id).getLast();
         if (last.period().to() != null) {
             throw FuhitoException.dataConflict("org_unit.already_ended",
                     Map.of("id", id, "validTo", last.period().to().toString()));
@@ -800,7 +800,7 @@ public class OrgUnitService {
      */
     public OrgUnitSuccessions successions(String id) {
         requireUnit(id);
-        List<OrgUnitSuccession> all = store.successions(id);
+        List<OrgUnitSuccession> all = store.successionsOf(id);
         return new OrgUnitSuccessions(all.stream().filter(link -> link.successorId().equals(id)).toList(),
                 all.stream().filter(link -> link.predecessorId().equals(id)).toList());
     }
@@ -1055,7 +1055,7 @@ public class OrgUnitService {
     // The cursor has only the ID. The details of the unit on the date give the other values of the order.
     private OrgUnitVersion versionAfter(String after, LocalDate date) {
         String id = Cursor.decode(Cursor.ORG_UNITS, after).getFirst();
-        return store.versions(id).stream()
+        return store.versionsOf(id).stream()
                 .filter(version -> version.period().containsDate(date))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.invalidValue("invalid.cursor_unit",
@@ -1133,8 +1133,8 @@ public class OrgUnitService {
     public OrgUnitHistory history(String id) {
         OrgUnit unit = requireUnit(id);
         Map<String, RefItem> unitTypes = new HashMap<>();
-        refItems.list(RefKind.UNIT_TYPE, true).forEach(item -> unitTypes.put(item.id(), item));
-        List<OrgUnitState> versions = UnitPlaces.own(store.versions(id).stream()
+        refItems.listByKind(RefKind.UNIT_TYPE, true).forEach(item -> unitTypes.put(item.id(), item));
+        List<OrgUnitState> versions = UnitPlaces.own(store.versionsOf(id).stream()
                 .map(version -> OrgUnitState.of(unit, version, unitTypes.get(version.unitTypeId()), null)
                         .withHierarchy(null))
                 .toList(), refItems);
@@ -1216,7 +1216,7 @@ public class OrgUnitService {
      */
     public Optional<LocalDate> endOf(String id) {
         requireUnit(id);
-        return Optional.ofNullable(store.versions(id).getLast().period().to());
+        return Optional.ofNullable(store.versionsOf(id).getLast().period().to());
     }
 
     /**
@@ -1249,7 +1249,7 @@ public class OrgUnitService {
     }
 
     private OrgUnitVersion versionOn(String id, LocalDate date) {
-        return store.versions(id).stream()
+        return store.versionsOf(id).stream()
                 .filter(v -> v.period().containsDate(date))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("org_unit.not_valid_on",
@@ -1325,7 +1325,7 @@ public class OrgUnitService {
     }
 
     private List<Nature> natures(String unitId) {
-        return natures(store.versions(unitId));
+        return natures(store.versionsOf(unitId));
     }
 
     private List<Nature> natures(List<OrgUnitVersion> versions) {
@@ -1371,7 +1371,7 @@ public class OrgUnitService {
     }
 
     private void requireParentCovers(String parentId, ValidPeriod period) {
-        requireParentCovers(parentId, lifeOf(store.versions(parentId)), period);
+        requireParentCovers(parentId, lifeOf(store.versionsOf(parentId)), period);
     }
 
     // Versions of one unit have no gaps.

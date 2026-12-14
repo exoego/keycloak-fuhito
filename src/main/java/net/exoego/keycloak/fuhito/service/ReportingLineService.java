@@ -82,7 +82,7 @@ public class ReportingLineService {
         Kind lineKind = Checks.optionalEnum("kind", Kind.class, kind, Kind.SOLID);
         LocalDate from = Checks.requiredDate("validFrom", validFrom);
         LocalDate to = Checks.optionalDate("validTo", validTo);
-        List<Assignment> rows = sources.assignments().rows(assignmentId);
+        List<Assignment> rows = sources.assignments().rowsOf(assignmentId);
         if (rows.isEmpty()) {
             throw FuhitoException.invalidValue("reporting_line.assignment_unknown",
                     Map.of("assignmentId", assignmentId));
@@ -90,7 +90,7 @@ public class ReportingLineService {
         ValidPeriod life = new ValidPeriod(rows.getFirst().period().from(), rows.getLast().period().to());
         ValidPeriod period = Checks.validPeriod(from, to == null ? life.to() : to);
         requireInsideAssignment(assignmentId, life, period);
-        Person manager = sources.people().find(managerPersonId).orElseThrow(() -> FuhitoException.invalidValue(
+        Person manager = sources.people().findById(managerPersonId).orElseThrow(() -> FuhitoException.invalidValue(
                 "reporting_line.manager_unknown", Map.of("managerPersonId", managerPersonId)));
         ReportingLineRules.requireNotSelf(managerPersonId,
                 periodOfServiceOf(rows.getFirst()).map(PeriodOfService::personId).orElse(null));
@@ -99,7 +99,7 @@ public class ReportingLineService {
         }
         ReportingLine line = new ReportingLine(UUID.randomUUID().toString(), assignmentId, managerPersonId,
                 manager.userId(), lineKind, period, 1);
-        store.insert(line);
+        store.insertNew(line);
         return line;
     }
 
@@ -126,7 +126,7 @@ public class ReportingLineService {
      * @throws FuhitoException when the realm has no such line
      */
     public ReportingLine get(String id) {
-        return store.find(id)
+        return store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("reporting_line.not_found", Map.of("id", id)));
     }
 
@@ -137,7 +137,7 @@ public class ReportingLineService {
      * @return the line, or empty when the realm has no such line
      */
     public Optional<ReportingLine> find(String id) {
-        return store.find(id);
+        return store.findById(id);
     }
 
     /**
@@ -179,7 +179,7 @@ public class ReportingLineService {
             throw FuhitoException.invalidValue("invalid.period",
                     Map.of("validFrom", line.period().from().toString(), "validTo", validTo));
         }
-        store.update(line.withPeriod(line.period().endingAt(to)));
+        store.updateExisting(line.withPeriod(line.period().endingAt(to)));
         return get(id);
     }
 
@@ -191,7 +191,7 @@ public class ReportingLineService {
      */
     public void delete(String id) {
         get(id);
-        store.delete(id);
+        store.deleteById(id);
     }
 
     /**
@@ -312,7 +312,7 @@ public class ReportingLineService {
     }
 
     private Optional<PeriodOfService> periodOfServiceOf(Assignment row) {
-        return sources.periodsOfService().find(row.periodOfServiceId());
+        return sources.periodsOfService().findById(row.periodOfServiceId());
     }
 
     // A user with no person has no period of service, so nobody reports to them and they report to nobody.
@@ -369,12 +369,12 @@ public class ReportingLineService {
         }
 
         private boolean present(Assignment row) {
-            return sources.periodsOfService().terms(row.periodOfServiceId()).stream()
+            return sources.periodsOfService().termsOf(row.periodOfServiceId()).stream()
                     .anyMatch(terms -> terms.period().containsDate(date) && terms.status() == EmploymentStatus.ACTIVE);
         }
 
         private boolean acting(Assignment row) {
-            return row.kindId() != null && sources.refItems().find(row.kindId()).map(RefItem::actingHead)
+            return row.kindId() != null && sources.refItems().findById(row.kindId()).map(RefItem::actingHead)
                     .orElse(false);
         }
 

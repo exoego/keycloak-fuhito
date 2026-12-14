@@ -21,7 +21,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     final List<EmploymentTerms> terms = new ArrayList<>();
 
     @Override
-    public Optional<PeriodOfService> find(String id) {
+    public Optional<PeriodOfService> findById(String id) {
         return Optional.ofNullable(periodsOfService.get(id));
     }
 
@@ -108,7 +108,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> terms(String periodOfServiceId) {
+    public List<EmploymentTerms> termsOf(String periodOfServiceId) {
         return terms.stream()
                 .filter(t -> t.periodOfServiceId().equals(periodOfServiceId))
                 .sorted(Comparator.comparing(t -> t.period().from()))
@@ -126,7 +126,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void update(PeriodOfService e) {
+    public void updateExisting(PeriodOfService e) {
         periodsOfService.put(e.id(), new PeriodOfService(e.id(), e.employmentId(), e.personId(), e.userId(),
                 e.employer(), e.period(),
                 e.staffNumber(), e.endReasonId(), e.source(), periodsOfService.get(e.id()).continuesPeriodOfServiceId(),
@@ -134,7 +134,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         PeriodOfService removed = periodsOfService.remove(id);
         if (periodsOfService.values().stream().noneMatch(e -> e.employmentId().equals(removed.employmentId()))) {
             employments.remove(removed.employmentId());
@@ -147,7 +147,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<PeriodOfService> search(Search search, String afterId, int first, int max) {
+    public List<PeriodOfService> searchPage(Search search, String afterId, int first, int max) {
         return periodsOfService.values().stream()
                 .filter(e -> search.staffNumber() == null || search.staffNumber().equals(e.staffNumber()))
                 .filter(e -> search.employerId() == null
@@ -168,8 +168,8 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public long count(Search search) {
-        return search(search, null, 0, Integer.MAX_VALUE).size();
+    public long countMatching(Search search) {
+        return searchPage(search, null, 0, Integer.MAX_VALUE).size();
     }
 
     @Override

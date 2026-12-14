@@ -56,7 +56,7 @@ public interface WriteScopes {
      * @param employerId the ID of the org unit that employs
      * @return the IDs
      */
-    Map<String, Set<String>> employer(String employerId);
+    Map<String, Set<String>> periodsOfEmployer(String employerId);
 
     /**
      * Finds the assignments of every period of service of the person of a period of service. A new assignment can

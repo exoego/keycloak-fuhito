@@ -36,7 +36,7 @@ final class KeycloakUserAttributes implements UserAttributeSource {
     }
 
     @Override
-    public Settings settings() {
+    public Settings syncSettings() {
         return new Settings(realm.getAttribute(PREFIX + "enabled", false), attributeName("department"),
                 attributeName("title"), attributeName("manager"), attributeName("employeeNumber"), employerCode());
     }

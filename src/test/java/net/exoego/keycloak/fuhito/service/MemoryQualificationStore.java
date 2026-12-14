@@ -15,7 +15,7 @@ final class MemoryQualificationStore implements QualificationStore {
     final List<Qualification> rows = new ArrayList<>();
 
     @Override
-    public Optional<Qualification> find(String id) {
+    public Optional<Qualification> findById(String id) {
         return rows.stream().filter(q -> q.id().equals(id)).findFirst();
     }
 
@@ -31,22 +31,22 @@ final class MemoryQualificationStore implements QualificationStore {
     }
 
     @Override
-    public void insert(Qualification qualification) {
+    public void insertNew(Qualification qualification) {
         rows.add(qualification);
     }
 
     @Override
-    public void update(Qualification qualification) {
+    public void updateExisting(Qualification qualification) {
         rows.replaceAll(q -> q.id().equals(qualification.id()) ? qualification : q);
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         rows.removeIf(q -> q.id().equals(id));
     }
 
     @Override
-    public List<Qualification> search(Search search, String afterId, int first, int max) {
+    public List<Qualification> searchPage(Search search, String afterId, int first, int max) {
         return rows.stream()
                 .filter(q -> search.kindId() == null || search.kindId().equals(q.kindId()))
                 .filter(q -> search.date() == null || q.period().containsDate(search.date()))
@@ -56,7 +56,7 @@ final class MemoryQualificationStore implements QualificationStore {
     }
 
     @Override
-    public long count(Search search) {
-        return search(search, null, 0, Integer.MAX_VALUE).size();
+    public long countMatching(Search search) {
+        return searchPage(search, null, 0, Integer.MAX_VALUE).size();
     }
 }

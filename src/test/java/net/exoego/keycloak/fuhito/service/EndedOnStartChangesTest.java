@@ -43,13 +43,13 @@ class EndedOnStartChangesTest {
 
     private Assignment stored(String assignmentId, String periodOfServiceId, String from, String to, boolean primary) {
         Assignment row = row(assignmentId + "-1", assignmentId, periodOfServiceId, from, to, primary);
-        store.insert(row);
+        store.insertNew(row);
         return row;
     }
 
     private void replace(Assignment row) {
         store.deleteAll(List.of(row.rowId()));
-        store.insert(row);
+        store.insertNew(row);
     }
 
     private static List<PropagatedChange> propagated(String... assignmentIds) {
@@ -66,15 +66,15 @@ class EndedOnStartChangesTest {
         stored("otherFlag", "e2", "2026-07-01", null, false);
         stored("ofBob", "e3", "2026-07-01", null, true);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
-        changes.note(store.rows("a"));
+        changes.note(store.rowsOf("a"));
 
         replace(row(a.rowId(), "a", "e1", "2024-04-01", "2026-07-01", true));
 
         assertEquals(Map.of("a", propagated("onNew", "onOld")), changes.changedBy());
         assertEquals(List.of(List.of("onNew", "onOld")), store.countedUp);
-        assertEquals(List.of(2L, 2L, 1L, 1L), List.of(store.rows("onOld").getFirst().version(),
-                store.rows("onNew").getFirst().version(), store.rows("otherFlag").getFirst().version(),
-                store.rows("ofBob").getFirst().version()));
+        assertEquals(List.of(2L, 2L, 1L, 1L), List.of(store.rowsOf("onOld").getFirst().version(),
+                store.rowsOf("onNew").getFirst().version(), store.rowsOf("otherFlag").getFirst().version(),
+                store.rowsOf("ofBob").getFirst().version()));
     }
 
     @Test
@@ -83,10 +83,10 @@ class EndedOnStartChangesTest {
         stored("primary", "e2", "2026-04-01", null, true);
         stored("post", "e2", "2026-04-01", null, false);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
-        changes.note(store.rows("a"));
+        changes.note(store.rowsOf("a"));
 
         replace(row("a-1", "a", "e1", "2024-04-01", "2025-04-01", true));
-        store.insert(row("a-2", "a", "e1", "2025-04-01", "2026-04-01", false));
+        store.insertNew(row("a-2", "a", "e1", "2025-04-01", "2026-04-01", false));
 
         assertEquals(propagated("post", "primary"), changes.changed());
     }
@@ -97,11 +97,11 @@ class EndedOnStartChangesTest {
         stored("next", "e1", "2026-04-01", null, true);
         stored("before", "e1", "2023-04-01", "2024-04-01", true);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
-        changes.note(store.rows("a"));
+        changes.note(store.rowsOf("a"));
 
         // The start and the flag of the first row count only for the list of the assignment itself.
         replace(row("a-1", "a", "e1", "2024-05-01", "2025-04-01", false));
-        store.insert(row("a-2", "a", "e1", "2025-04-01", "2026-04-01", true));
+        store.insertNew(row("a-2", "a", "e1", "2025-04-01", "2026-04-01", true));
 
         assertEquals(List.of(), changes.changed());
         assertEquals(List.of(), store.countedUp);
@@ -113,7 +113,7 @@ class EndedOnStartChangesTest {
         stored("next", "e2", "2026-04-01", null, false);
         stored("later", "e2", "2027-04-01", null, true);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
-        changes.note(store.rows("removed"));
+        changes.note(store.rowsOf("removed"));
         Assignment added = row("added-1", "added", "e1", "2026-04-01", "2027-04-01", true);
         Assignment open = row("open-1", "open", "e1", "2027-04-01", null, true);
 
@@ -129,12 +129,12 @@ class EndedOnStartChangesTest {
         Assignment a = stored("a", "e1", "2024-04-01", "2026-10-01", true);
         stored("c", "e2", "2026-10-01", null, true);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
-        changes.note(store.rows("a"));
+        changes.note(store.rowsOf("a"));
 
         // A move of A in July. The new assignment B starts on the new end of A and ends on the start of C.
         replace(row(a.rowId(), "a", "e1", "2024-04-01", "2026-07-01", true));
         Assignment b = row("b-1", "b", "e1", "2026-07-01", "2026-10-01", true);
-        store.insert(b);
+        store.insertNew(b);
         changes.noteNew(List.of(b));
 
         assertEquals(Map.of("a", propagated("c")), changes.changedBy());
@@ -145,7 +145,7 @@ class EndedOnStartChangesTest {
     void aWriteThatKeepsTheEndReadsNothingMore() {
         stored("a", "e1", "2024-04-01", "2026-04-01", true);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
-        changes.note(store.rows("a"));
+        changes.note(store.rowsOf("a"));
         changes.noteNew(List.of(row("open-1", "open", "e1", "2026-04-01", null, true)));
 
         assertEquals(List.of(), changes.changed());

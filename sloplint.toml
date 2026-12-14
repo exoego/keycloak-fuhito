@@ -162,6 +162,7 @@ fix = "add the word that says which one, such as `claimEntry` for `entry`"
 include = [
     "src/*/java/net/exoego/keycloak/fuhito/domain/**",
     "src/*/java/net/exoego/keycloak/fuhito/keycloak/**",
+    "src/*/java/net/exoego/keycloak/fuhito/store/**",
 ]
 query = '''
 (method_declaration .

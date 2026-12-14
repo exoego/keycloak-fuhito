@@ -74,7 +74,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
         return new FuhitoResource(realm.getId(), context, new ClientSources(realm, auth, context), entityManager, rule,
                 new UserDirectory() {
                     @Override
-                    public boolean exists(String userId) {
+                    public boolean userExists(String userId) {
                         return session.users().getUserById(realm, userId) != null;
                     }
 
@@ -85,7 +85,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                     }
 
                     @Override
-                    public Optional<String> username(String userId) {
+                    public Optional<String> usernameOf(String userId) {
                         return Optional.ofNullable(session.users().getUserById(realm, userId))
                                 .map(UserModel::getUsername);
                     }
@@ -97,8 +97,8 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                     }
 
                     @Override
-                    public Map<String, String> usernames(Collection<String> userIds) {
-                        return readEachUser(userIds, row -> Optional.of(row.username()), this::username);
+                    public Map<String, String> usernamesOf(Collection<String> userIds) {
+                        return readEachUser(userIds, row -> Optional.of(row.username()), this::usernameOf);
                     }
 
                     @Override

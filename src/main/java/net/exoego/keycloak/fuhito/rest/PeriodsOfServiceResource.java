@@ -468,7 +468,7 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.run(context, () -> {
             Calls.body(body);
-            Map<String, Set<String>> changed = new HashMap<>(scopes.employer(body.fromEmployerId()));
+            Map<String, Set<String>> changed = new HashMap<>(scopes.periodsOfEmployer(body.fromEmployerId()));
             if (Boolean.TRUE.equals(body.endEmployer()) && body.fromEmployerId() != null) {
                 changed.put("org-units", Set.of(body.fromEmployerId()));
             }

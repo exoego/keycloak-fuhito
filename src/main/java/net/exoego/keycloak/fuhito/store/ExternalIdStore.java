@@ -47,7 +47,7 @@ public interface ExternalIdStore {
      * @param externalId the ID in that system
      * @return the row, or empty when none names one
      */
-    Optional<ExternalId> find(ExternalId.Kind kind, String source, String externalId);
+    Optional<ExternalId> findByExternalId(ExternalId.Kind kind, String source, String externalId);
 
     /**
      * Finds the IDs of one system that name resources of a kind, with one read.
@@ -66,14 +66,14 @@ public interface ExternalIdStore {
      * @param max the largest number of rows
      * @return the rows
      */
-    List<ExternalId> list(String afterId, int max);
+    List<ExternalId> listPage(String afterId, int max);
 
     /**
      * Stores a new ID.
      *
      * @param externalId the row
      */
-    void insert(ExternalId externalId);
+    void insertNew(ExternalId externalId);
 
     /**
      * Stores new IDs.
@@ -81,7 +81,7 @@ public interface ExternalIdStore {
      * @param externalIds the rows
      */
     default void insertAll(List<ExternalId> externalIds) {
-        externalIds.forEach(this::insert);
+        externalIds.forEach(this::insertNew);
     }
 
     /**
@@ -89,7 +89,7 @@ public interface ExternalIdStore {
      *
      * @param externalId the row
      */
-    void update(ExternalId externalId);
+    void updateExisting(ExternalId externalId);
 
     /**
      * Gives the IDs of resources to other resources of the same kind, with one read and one write.
@@ -105,5 +105,5 @@ public interface ExternalIdStore {
      *
      * @param id the ID of the row
      */
-    void delete(String id);
+    void deleteById(String id);
 }

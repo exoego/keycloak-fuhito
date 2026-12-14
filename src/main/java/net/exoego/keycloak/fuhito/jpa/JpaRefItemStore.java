@@ -77,14 +77,14 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public List<RefItem> list(String kind, boolean includeInactive) {
+    public List<RefItem> listByKind(String kind, boolean includeInactive) {
         return items(ofKind(ITEMS + OF_KIND + LAST_NAMES + ORDER, Object[].class, kind, includeInactive)
                 .getResultList());
     }
 
     // An item has a row for each language, so the page is of the items alone. Their names come next.
     @Override
-    public List<RefItem> list(String kind, boolean includeInactive, LocalDate date, int first, int max) {
+    public List<RefItem> listPage(String kind, boolean includeInactive, LocalDate date, int first, int max) {
         return withNames(em, realmId, ofKind(ENTITIES + OF_KIND + ORDER, RefItemEntity.class, kind, includeInactive)
                 .setFirstResult(first)
                 .setMaxResults(max)
@@ -99,7 +99,7 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public long count(String kind, boolean includeInactive) {
+    public long countByKind(String kind, boolean includeInactive) {
         return em.createQuery(COUNT, Long.class)
                 .setParameter("realmId", realmId)
                 .setParameter("kind", kind)
@@ -108,8 +108,8 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> find(String id) {
-        return find(id, null);
+    public Optional<RefItem> findById(String id) {
+        return findById(id, null);
     }
 
     @Override
@@ -139,7 +139,7 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> find(String id, LocalDate date) {
+    public Optional<RefItem> findById(String id, LocalDate date) {
         return first(onDate(ITEMS + " and r.id = :id", date).setParameter("id", id));
     }
 
@@ -167,7 +167,7 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public List<RefItemPeriod> names(String id) {
+    public List<RefItemPeriod> namesOf(String id) {
         return periodsOf(em, realmId, List.of(id));
     }
 
@@ -225,7 +225,7 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public void insert(RefItem item, List<RefItemPeriod> names) {
+    public void insertNew(RefItem item, List<RefItemPeriod> names) {
         RefItemEntity entity = new RefItemEntity();
         entity.id = item.id();
         entity.realmId = realmId;
@@ -242,7 +242,7 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public void update(RefItem item) {
+    public void updateExisting(RefItem item) {
         RefItemEntity entity = findEntity(item.id()).orElseThrow();
         copyChangeable(item, entity);
         entity.countUp();
@@ -289,7 +289,7 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         findEntity(id).ifPresent(entity -> {
             em.createQuery("delete from RefItemNameEntity n where n.realmId = :realmId and n.refItemId = :id")
                     .setParameter("realmId", realmId)

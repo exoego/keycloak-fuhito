@@ -116,7 +116,8 @@ public class RefItemService {
      * @throws FuhitoException when the kind is unknown or the date is bad
      */
     public List<RefItem> list(String kind, boolean includeInactive, String asOf, Page page) {
-        return store.list(knownKind(kind, knownKinds), includeInactive, dateOrToday(asOf), page.first(), page.max());
+        return store.listPage(knownKind(kind, knownKinds), includeInactive, dateOrToday(asOf), page.first(),
+                page.max());
     }
 
     /**
@@ -129,7 +130,7 @@ public class RefItemService {
      * @throws FuhitoException when the kind is unknown
      */
     public long count(String kind, boolean includeInactive) {
-        return store.count(knownKind(kind, knownKinds), includeInactive);
+        return store.countByKind(knownKind(kind, knownKinds), includeInactive);
     }
 
     /**
@@ -173,7 +174,7 @@ public class RefItemService {
      */
     public RefItem get(String id, String asOf) {
         LocalDate date = dateOrToday(asOf);
-        return store.find(id, date).orElseThrow(() -> notFound(id));
+        return store.findById(id, date).orElseThrow(() -> notFound(id));
     }
 
     /**
@@ -195,11 +196,11 @@ public class RefItemService {
      * @throws FuhitoException when the realm has no such item
      */
     public History history(String id) {
-        return new History(get(id), store.names(id));
+        return new History(get(id), store.namesOf(id));
     }
 
     private RefItem stored(String id) {
-        return store.find(id).orElseThrow(() -> notFound(id));
+        return store.findById(id).orElseThrow(() -> notFound(id));
     }
 
     private static FuhitoException notFound(String id) {
@@ -319,7 +320,7 @@ public class RefItemService {
         }
         RefItem item = item(newId(), kind, code, primaryLanguage, names, displayOrder, attributes, active, marks, 1);
         RefItemPeriod first = new RefItemPeriod(newId(), item.id(), from, null, item.names());
-        store.insert(item, List.of(first));
+        store.insertNew(item, List.of(first));
         return item.withNames(first);
     }
 
@@ -375,15 +376,15 @@ public class RefItemService {
         if (changed.rollup() != current.rollup() && store.isInUse(id)) {
             throw FuhitoException.dataConflict("ref_item.rollup_in_use", Map.of("id", id, "code", current.code()));
         }
-        store.update(changed);
+        store.updateExisting(changed);
         LocalDate date = from == null ? today.ofRealm() : from;
         rename(id, from, date, changed.names());
-        return store.find(id, date).orElseThrow();
+        return store.findById(id, date).orElseThrow();
     }
 
     // Names that are the same as the ones of the date change nothing, so they split no period.
     private void rename(String id, LocalDate from, LocalDate date, Localized<RefItemName> names) {
-        RefItemPeriod held = RefItemPeriod.shownOn(store.names(id), date);
+        RefItemPeriod held = RefItemPeriod.shownOn(store.namesOf(id), date);
         if (held.names().equals(names)) {
             return;
         }
@@ -416,7 +417,7 @@ public class RefItemService {
                     throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id,
                             "target", definition.target().name(), "name", definition.name()));
                 });
-        store.delete(id);
+        store.deleteById(id);
     }
 
     private RefItem item(String id, String kind, String code, String primaryLanguage,

@@ -15,7 +15,7 @@ public interface RealmKindStore {
      *
      * @return the kinds
      */
-    List<RealmKind> list();
+    List<RealmKind> listAll();
 
     /**
      * Finds a kind by code.
@@ -38,19 +38,19 @@ public interface RealmKindStore {
      *
      * @param kind the kind
      */
-    void insert(RealmKind kind);
+    void insertNew(RealmKind kind);
 
     /**
      * Stores new names of a kind.
      *
      * @param kind the kind with its ID
      */
-    void update(RealmKind kind);
+    void updateExisting(RealmKind kind);
 
     /**
      * Deletes a kind.
      *
      * @param id the ID
      */
-    void delete(String id);
+    void deleteById(String id);
 }

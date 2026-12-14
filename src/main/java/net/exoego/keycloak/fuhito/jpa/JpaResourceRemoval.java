@@ -89,12 +89,12 @@ public class JpaResourceRemoval implements ResourceRemoval {
     }
 
     @Override
-    public boolean exists(Kind kind, String id) {
+    public boolean resourceExists(Kind kind, String id) {
         return inRealm(EXISTS.get(kind), id);
     }
 
     @Override
-    public List<String> dependents(Kind kind, String id) {
+    public List<String> dependentsOf(Kind kind, String id) {
         List<String> found = new ArrayList<>();
         DEPENDENTS.get(kind).forEach((name, query) -> {
             if (inRealm(query, id)) {
@@ -105,7 +105,7 @@ public class JpaResourceRemoval implements ResourceRemoval {
     }
 
     @Override
-    public void remove(Kind kind, String id) {
+    public void removeResource(Kind kind, String id) {
         // The session may hold the rows from the checks before. The bulk deletes do not see them.
         em.flush();
         em.clear();

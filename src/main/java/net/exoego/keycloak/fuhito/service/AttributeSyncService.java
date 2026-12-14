@@ -320,7 +320,7 @@ public class AttributeSyncService {
     }
 
     private Plan plan() {
-        Settings settings = from.attributes().settings();
+        Settings settings = from.attributes().syncSettings();
         if (!settings.enabled()) {
             throw FuhitoException.dataConflict("sync.disabled", Map.of());
         }
@@ -504,7 +504,7 @@ public class AttributeSyncService {
     // The versions of one org unit have no gaps.
     private ValidPeriod lifeOf(String orgUnitId) {
         return unitLives.computeIfAbsent(orgUnitId, id -> {
-            List<OrgUnitVersion> versions = from.orgUnits().versions(id);
+            List<OrgUnitVersion> versions = from.orgUnits().versionsOf(id);
             return new ValidPeriod(versions.getFirst().period().from(), versions.getLast().period().to());
         });
     }
@@ -516,14 +516,14 @@ public class AttributeSyncService {
 
     // An assignment that started today never held, so it is removed. Any other ends today.
     private void retire(Assignment row, LocalDate today) {
-        List<Assignment> rows = from.assignments().rows(row.assignmentId());
+        List<Assignment> rows = from.assignments().rowsOf(row.assignmentId());
         if (!rows.getFirst().period().from().isBefore(today)) {
             from.lines().findByAssignment(row.assignmentId()).forEach(line -> {
-                from.lines().delete(line.id());
+                from.lines().deleteById(line.id());
                 record.accept(Write.Removed.line(line.id()));
             });
             EndedOnStartChanges endings = from.assignmentService().watch(row.assignmentId());
-            rows.forEach(each -> from.assignments().delete(each.rowId()));
+            rows.forEach(each -> from.assignments().deleteById(each.rowId()));
             record.accept(Write.Removed.assignment(row.assignmentId(), endings.changed()));
             return;
         }
@@ -564,7 +564,7 @@ public class AttributeSyncService {
 
     // A user of a user storage provider is not in the tables of Keycloak, so the API looks for one that is missing.
     private boolean exists(String userId) {
-        return usersFound.contains(userId) || from.users().exists(userId);
+        return usersFound.contains(userId) || from.users().userExists(userId);
     }
 
     private void written(AssignmentService.Written written, boolean created, String suffix) {
@@ -572,7 +572,7 @@ public class AttributeSyncService {
     }
 
     private String codeOf(String refItemId) {
-        return Optional.ofNullable(refItemId).flatMap(from.refItems()::find).map(RefItem::code).orElse(null);
+        return Optional.ofNullable(refItemId).flatMap(from.refItems()::findById).map(RefItem::code).orElse(null);
     }
 
     /**
@@ -594,7 +594,7 @@ public class AttributeSyncService {
                 unitsByName.computeIfAbsent(unit.name(), name -> new ArrayList<>()).add(unit.id());
             }
             // The code wins over the name, and an active title wins over a deactivated one.
-            List<RefItem> all = from.refItems().list(RefKind.JOB_TITLE, true, today);
+            List<RefItem> all = from.refItems().listByKind(RefKind.JOB_TITLE, true, today);
             for (boolean active : List.of(true, false)) {
                 List<RefItem> some = all.stream().filter(item -> item.active() == active).toList();
                 some.forEach(item -> titles.putIfAbsent(item.code(), item));

@@ -83,7 +83,7 @@ public class AttributeSyncResource {
     @ApiErrors
     public JobRunRepresentation lastRun() {
         context.requireRead();
-        return Calls.run(context, () -> runs.last("sync").map(run -> JobRunRepresentation.of(run, Instant.now()))
+        return Calls.run(context, () -> runs.lastRun("sync").map(run -> JobRunRepresentation.of(run, Instant.now()))
                 .orElseThrow(() -> FuhitoException.notFound("job.never_ran", Map.of("job", "sync"))));
     }
 }

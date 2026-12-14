@@ -22,7 +22,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     MemoryRefItemStore refItems = new MemoryRefItemStore();
 
     @Override
-    public Optional<UnitRole> find(String id) {
+    public Optional<UnitRole> findById(String id) {
         return roles.stream().filter(r -> r.id().equals(id)).findFirst();
     }
 
@@ -46,7 +46,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
                     .filter(r -> r.orgUnitId().equals(unitId) && r.period().containsDate(date)
                             && (own || r.includesDescendants()) && (roleId == null || roleId.equals(r.roleId()))
                             && !(nearest && nearer.contains(r.roleId())))
-                    .sorted(Comparator.comparing((UnitRole r) -> refItems.find(r.roleId()).orElseThrow().code())
+                    .sorted(Comparator.comparing((UnitRole r) -> refItems.findById(r.roleId()).orElseThrow().code())
                             .thenComparing(UnitRole::id))
                     .forEach(found::add);
         }

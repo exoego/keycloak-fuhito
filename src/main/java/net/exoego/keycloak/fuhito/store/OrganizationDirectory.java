@@ -14,7 +14,7 @@ public interface OrganizationDirectory {
      * @param organizationId the ID of the organization
      * @return true when the organization exists
      */
-    boolean exists(String organizationId);
+    boolean organizationExists(String organizationId);
 
     /**
      * Returns the alias of a Keycloak organization.

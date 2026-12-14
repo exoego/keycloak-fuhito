@@ -585,7 +585,7 @@ class MembershipServiceTest {
     @Test
     void readsAMemberWhoseReferenceItemWasRemoved() {
         assign(doctorPeriodOfService, ward, "2026-04-01", "physician", null, true, 0);
-        refItems.delete("OCCUPATION-physician");
+        refItems.deleteById("OCCUPATION-physician");
 
         assertNull(service.members(ward, on("2026-04-01")).getFirst().occupation());
     }

@@ -227,7 +227,7 @@ public class AssignmentService {
          * @return the period of service, or empty when the realm has none with the ID
          */
         Optional<PeriodOfService> periodOfService(String id) {
-            return periodsOfServiceById.computeIfAbsent(id, periodsOfService::find);
+            return periodsOfServiceById.computeIfAbsent(id, periodsOfService::findById);
         }
 
         /**
@@ -343,7 +343,7 @@ public class AssignmentService {
                     current.period(), request, current, current.source());
             guards.masked().requireNone(ExternalId.Kind.ASSIGNMENT, id, "attributes", corrected.attributes());
             holders = claimPrimary(corrected, request, endings);
-            store.update(corrected);
+            store.updateExisting(corrected);
         } else {
             List<ValidPeriod> parts = current.period().splitAt(from);
             // Build the new row first, so that a bad value fails before anything is written.
@@ -351,8 +351,8 @@ public class AssignmentService {
                     current, current.source());
             guards.masked().requireNone(ExternalId.Kind.ASSIGNMENT, id, "attributes", next.attributes());
             holders = claimPrimary(next, request, endings);
-            store.update(current.withPeriod(parts.getFirst()));
-            store.insert(next);
+            store.updateExisting(current.withPeriod(parts.getFirst()));
+            store.insertNew(next);
         }
         return new Written(get(id), switched(holders), endings.changed());
     }
@@ -455,7 +455,7 @@ public class AssignmentService {
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
         // The end rejects a change that is stored for the date or later, and ends the reporting lines.
         List<Write> lines = end(id, request.validFrom(), endings);
-        store.insert(next);
+        store.insertNew(next);
         endings.noteNew(List.of(next));
         return new Move(get(id), get(next.assignmentId()), lines, endings.changed());
     }
@@ -472,7 +472,7 @@ public class AssignmentService {
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
         endings.note(rows);
         Assignment last = rows.getLast();
-        LocalDate periodOfServiceEnd = periodsOfService.find(last.periodOfServiceId()).orElseThrow().period().to();
+        LocalDate periodOfServiceEnd = periodsOfService.findById(last.periodOfServiceId()).orElseThrow().period().to();
         setEnd(last, periodOfServiceEnd, endings);
         return new Written(get(id), List.of(), endings.changed());
     }
@@ -486,7 +486,7 @@ public class AssignmentService {
      */
     public EndedOnStartChanges watch(String id) {
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
-        endings.note(store.rows(id));
+        endings.note(store.rowsOf(id));
         return endings;
     }
 
@@ -494,7 +494,7 @@ public class AssignmentService {
         Assignment changed = last.withPeriod(last.period().endingAt(to));
         boolean longer = last.period().to() != null && (to == null || to.isAfter(last.period().to()));
         if (longer) {
-            PeriodOfService periodOfService = periodsOfService.find(last.periodOfServiceId()).orElseThrow();
+            PeriodOfService periodOfService = periodsOfService.findById(last.periodOfServiceId()).orElseThrow();
             requireInsidePeriodOfService(periodOfService.id(), periodOfService.period(), changed.period());
             requireOrgUnitCovers(last.orgUnitId(), changed.period());
             if (changed.primary()) {
@@ -502,7 +502,7 @@ public class AssignmentService {
                         false, null, null, null, null, null), endings);
             }
         }
-        store.update(changed);
+        store.updateExisting(changed);
     }
 
     /**
@@ -672,18 +672,18 @@ public class AssignmentService {
         boolean endsAfter = shared.to() != null
                 && holder.period().endsAfter(shared.to());
         if (startsBefore) {
-            store.update(holder.withPeriod(new ValidPeriod(holder.period().from(), shared.from())));
-            store.insert(holder.copyForPeriod(newId(), shared, false));
+            store.updateExisting(holder.withPeriod(new ValidPeriod(holder.period().from(), shared.from())));
+            store.insertNew(holder.copyForPeriod(newId(), shared, false));
         } else {
-            store.update(holder.copyForPeriod(holder.rowId(), shared, false));
+            store.updateExisting(holder.copyForPeriod(holder.rowId(), shared, false));
         }
         if (endsAfter) {
-            store.insert(holder.copyForPeriod(newId(), new ValidPeriod(shared.to(), holder.period().to()), true));
+            store.insertNew(holder.copyForPeriod(newId(), new ValidPeriod(shared.to(), holder.period().to()), true));
         }
     }
 
     private List<Assignment> requireRows(String id) {
-        List<Assignment> rows = store.rows(id);
+        List<Assignment> rows = store.rowsOf(id);
         if (rows.isEmpty()) {
             throw FuhitoException.notFound("assignment.not_found", Map.of("id", id));
         }

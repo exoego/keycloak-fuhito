@@ -82,22 +82,22 @@ final class OneAtATime {
     // transactions of its own, at its start and at its end.
     private static <T> T runRecorded(KeycloakSessionFactory factory, String job, String realmId, Supplier<T> run) {
         KeycloakModelUtils.runJobInTransaction(factory,
-                session -> jobRuns(session, realmId).started(job, Instant.now()));
+                session -> jobRuns(session, realmId).recordStart(job, Instant.now()));
         try {
             T result = run.get();
             String report = Unchecked.runIo(() -> JSON.writeValueAsString(reportCounts(result)));
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
-                    .ended(job, Instant.now(), "DONE", report, null));
+                    .recordEnd(job, Instant.now(), "DONE", report, null));
             return result;
         } catch (FuhitoException e) {
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
-                    .ended(job, Instant.now(), "FAILED", null, e.errorCode()));
+                    .recordEnd(job, Instant.now(), "FAILED", null, e.errorCode()));
             throw e;
         } catch (RuntimeException e) {
             // The code that an error response of the job would have.
             String code = StoppedStatement.of(e).map(StoppedStatement::code).orElse("internal");
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
-                    .ended(job, Instant.now(), "FAILED", null, code));
+                    .recordEnd(job, Instant.now(), "FAILED", null, code));
             throw e;
         }
     }

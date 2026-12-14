@@ -44,7 +44,7 @@ public class JpaUserDataMasker implements UserDataMasker {
 
     // The rows of the person are found by IDs alone, for the reason in Rows.inRealm.
     @Override
-    public void mask(String personId, Instant now) {
+    public void maskPerson(String personId, Instant now) {
         List<PeriodOfServiceEntity> periodsOfService = em.createQuery("""
                         select e from PeriodOfServiceEntity e where e.personId =
                         :personId""", PeriodOfServiceEntity.class)
@@ -118,7 +118,7 @@ public class JpaUserDataMasker implements UserDataMasker {
     }
 
     @Override
-    public boolean unmask(String personId) {
+    public boolean unmaskPerson(String personId) {
         int removed = em.createQuery("""
                         delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId""")
                 .setParameter("realmId", realmId)

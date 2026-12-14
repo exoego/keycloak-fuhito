@@ -99,11 +99,11 @@ public class UserRetirement {
                 .orElse(List.of());
         for (ReportingLine line : managed) {
             if (!line.period().from().isBefore(today)) {
-                lines.delete(line.id());
+                lines.deleteById(line.id());
                 written.add(Write.Removed.line(line.id()));
             } else if (line.period().endsAfter(today)) {
-                lines.update(line.withPeriod(line.period().endingAt(today)));
-                written.add(new Write.OfReportingLine(false, "/end", lines.find(line.id()).orElseThrow()));
+                lines.updateExisting(line.withPeriod(line.period().endingAt(today)));
+                written.add(new Write.OfReportingLine(false, "/end", lines.findById(line.id()).orElseThrow()));
             }
         }
         return written;
@@ -111,16 +111,16 @@ public class UserRetirement {
 
     private void removeNeverHeld(PeriodOfService periodOfService, List<Write> written) {
         unitRoles.findByPeriodOfService(periodOfService.id()).forEach(role -> {
-            unitRoles.delete(role.id());
+            unitRoles.deleteById(role.id());
             written.add(Write.Removed.unitRole(role.id()));
         });
         Set<String> assignmentIds = new LinkedHashSet<>();
         for (Assignment row : assignments.rowsOfPeriodOfService(periodOfService.id())) {
             lines.findByAssignment(row.assignmentId()).forEach(line -> {
-                lines.delete(line.id());
+                lines.deleteById(line.id());
                 written.add(Write.Removed.line(line.id()));
             });
-            assignments.delete(row.rowId());
+            assignments.deleteById(row.rowId());
             assignmentIds.add(row.assignmentId());
         }
         assignmentIds.forEach(id -> {
@@ -128,13 +128,13 @@ public class UserRetirement {
             written.add(Write.Removed.assignment(id));
         });
         removeExternalIds(ExternalId.Kind.PERIOD_OF_SERVICE, periodOfService.id());
-        periodsOfService.terms(periodOfService.id()).forEach(terms -> periodsOfService.deleteTerms(terms.id()));
-        periodsOfService.delete(periodOfService.id());
+        periodsOfService.termsOf(periodOfService.id()).forEach(terms -> periodsOfService.deleteTerms(terms.id()));
+        periodsOfService.deleteById(periodOfService.id());
         written.add(Write.Removed.periodOfService(periodOfService.id()));
     }
 
     // The entry of the removed resource stands for its IDs.
     private void removeExternalIds(ExternalId.Kind kind, String resourceId) {
-        externalIds.ofResource(kind, resourceId).forEach(row -> externalIds.delete(row.id()));
+        externalIds.ofResource(kind, resourceId).forEach(row -> externalIds.deleteById(row.id()));
     }
 }

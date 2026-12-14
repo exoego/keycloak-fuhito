@@ -333,7 +333,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnit> units() {
+    public List<OrgUnit> allUnits() {
         return List.copyOf(units.values());
     }
 
@@ -360,7 +360,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitVersion> versions(String orgUnitId) {
+    public List<OrgUnitVersion> versionsOf(String orgUnitId) {
         oneReads++;
         return stored(orgUnitId);
     }
@@ -445,7 +445,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitSuccession> successions(String orgUnitId) {
+    public List<OrgUnitSuccession> successionsOf(String orgUnitId) {
         return successions.stream()
                 .filter(s -> s.predecessorId().equals(orgUnitId) || s.successorId().equals(orgUnitId))
                 .sorted(Comparator.comparing(OrgUnitSuccession::effectiveDate)

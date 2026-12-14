@@ -109,7 +109,7 @@ final class UnitRoleImport {
         String validTo = row.or("validTo", row.validTo(), Objects.toString(end, null));
         if (validTo == null) {
             ImportMatch.clearedEnd(before.id(), end,
-                    periodsOfService.find(before.periodOfServiceId()).orElseThrow().period().to());
+                    periodsOfService.findById(before.periodOfServiceId()).orElseThrow().period().to());
             return Outcome.UNCHANGED;
         }
         if (validTo.equals(Objects.toString(end, null))) {

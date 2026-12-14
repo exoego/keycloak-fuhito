@@ -45,9 +45,10 @@ final class UserNameChangeHandler {
                 && !committedName(session.getKeycloakSessionFactory(), realmId, userId)
                         .equals(Optional.of(UserNames.fullName(realm, session.users().getUserById(realm, userId))))) {
             RealmData.countUpPerson(em, realmId, person.get());
-            new JpaChangeLogStore(em, realmId).append(ChangeLogEntry.ofPropagatedChange(UUID.randomUUID().toString(),
-                    Instant.now().truncatedTo(ChronoUnit.MILLIS), DerivedValue.PERSON_NAME, person.get(),
-                    ChangeLogEntry.Cause.KEYCLOAK_USER_NAME_CHANGED, null, null));
+            new JpaChangeLogStore(em, realmId).appendEntry(ChangeLogEntry.ofPropagatedChange(
+                    UUID.randomUUID().toString(), Instant.now().truncatedTo(ChronoUnit.MILLIS),
+                    DerivedValue.PERSON_NAME, person.get(), ChangeLogEntry.Cause.KEYCLOAK_USER_NAME_CHANGED, null,
+                    null));
         }
     }
 

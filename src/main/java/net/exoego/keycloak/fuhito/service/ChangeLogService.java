@@ -47,7 +47,7 @@ public class ChangeLogService {
         Page page = Page.of(first, max);
         ResourceType type = type(resourceType);
         ChangeLogEntry.Kind of = kind(kind);
-        List<ChangeLogEntry> entries = store.list(after == null ? 0 : after, type, resourceId, of, page.first(),
+        List<ChangeLogEntry> entries = store.listPage(after == null ? 0 : after, type, resourceId, of, page.first(),
                 page.max());
         if (after != null && after > 0) {
             requireKept(after, of);
@@ -58,7 +58,7 @@ public class ChangeLogService {
     // The numbers are read after the entries. So a removal that ends between the two reads fails the read, and no read
     // leaves out a removed entry with no error.
     private void requireKept(long after, ChangeLogEntry.Kind kind) {
-        ChangeLogStore.Bounds bounds = store.bounds();
+        ChangeLogStore.Bounds bounds = store.sequenceBounds();
         if (after > bounds.lastSequence()) {
             throw FuhitoException.invalidValue("invalid.out_of_range", Map.of("field", "after", "min", "0",
                     "max", Long.toString(bounds.lastSequence())));
@@ -79,7 +79,7 @@ public class ChangeLogService {
      * @throws FuhitoException when the change log has no such type or kind
      */
     public long count(String resourceType, String resourceId, String kind) {
-        return store.count(type(resourceType), resourceId, kind(kind));
+        return store.countMatching(type(resourceType), resourceId, kind(kind));
     }
 
     private static ResourceType type(String resourceType) {
@@ -118,7 +118,7 @@ public class ChangeLogService {
     }
 
     private void requireChangeOrder(String changeOrderId) {
-        if (changeOrders.find(changeOrderId).isEmpty()) {
+        if (changeOrders.findById(changeOrderId).isEmpty()) {
             throw FuhitoException.notFound("change_order.not_found", Map.of("id", changeOrderId));
         }
     }

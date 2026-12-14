@@ -231,7 +231,7 @@ public class EmploymentService {
          * @return the person, or empty when the realm has none with the ID
          */
         Optional<Person> person(String id) {
-            return persons.computeIfAbsent(id, people::find);
+            return persons.computeIfAbsent(id, people::findById);
         }
 
         /**
@@ -264,7 +264,7 @@ public class EmploymentService {
             requireUnmasked(personId, first);
             if (continuesPeriodOfServiceId != null) {
                 PeriodOfService previous = Optional.ofNullable(started.get(continuesPeriodOfServiceId))
-                        .or(() -> store.find(continuesPeriodOfServiceId))
+                        .or(() -> store.findById(continuesPeriodOfServiceId))
                         .orElseThrow(() -> FuhitoException.invalidValue("period_of_service.continues_unknown",
                                 Map.of("id", continuesPeriodOfServiceId)));
                 requireSamePerson(continuesPeriodOfServiceId, previous.personId(), personId);
@@ -336,7 +336,7 @@ public class EmploymentService {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
         String personId = get(id).periodOfService().personId();
-        EmploymentTerms current = store.terms(id).stream()
+        EmploymentTerms current = store.termsOf(id).stream()
                 .filter(t -> t.period().containsDate(from))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
@@ -797,7 +797,7 @@ public class EmploymentService {
         List<Assignment> copiedRows = copies.stream().flatMap(copy -> copy.rows().stream()).toList();
         assignments.insertAll(copiedRows);
         endings.noteNew(copiedRows);
-        copies.forEach(copy -> copy.lines().forEach(reportingLines::insert));
+        copies.forEach(copy -> copy.lines().forEach(reportingLines::insertNew));
         unitRoles.insertAll(copies.stream().flatMap(copy -> copy.roles().stream()).toList());
         // A copy belongs to the transfer of the period of service that it copies.
         Map<String, String> periodOfServiceOf = periodOfServiceOf(rows);
@@ -1030,7 +1030,7 @@ public class EmploymentService {
     private Map<String, CutRecords> writeEnd(List<PeriodOfService> periodsOfService, LocalDate to,
             Function<PeriodOfService, String> endReasonId, List<Assignment> rows, EndedOnStartChanges endings) {
         for (PeriodOfService periodOfService : periodsOfService) {
-            store.update(new PeriodOfService(periodOfService.id(), periodOfService.employmentId(),
+            store.updateExisting(new PeriodOfService(periodOfService.id(), periodOfService.employmentId(),
                     periodOfService.personId(), periodOfService.userId(), periodOfService.employer(),
                     periodOfService.period().endingAt(to), periodOfService.staffNumber(),
                     endReasonId.apply(periodOfService), periodOfService.source(),
@@ -1126,9 +1126,9 @@ public class EmploymentService {
      * @throws FuhitoException when the period of service does not exist
      */
     public PeriodOfServiceView get(String id) {
-        PeriodOfService periodOfService = store.find(id)
+        PeriodOfService periodOfService = store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_found", Map.of("id", id)));
-        return views(List.of(periodOfService), Map.of(id, store.terms(id))).getFirst();
+        return views(List.of(periodOfService), Map.of(id, store.termsOf(id))).getFirst();
     }
 
     /**
@@ -1199,7 +1199,7 @@ public class EmploymentService {
      */
     public List<PeriodOfServiceView> list(Search search, Page page, String after) {
         String afterId = after == null ? null : Cursor.decode(Cursor.PERIODS_OF_SERVICE, after).getFirst();
-        return views(store.search(search.toStore(refItems), afterId, page.first(), page.max()));
+        return views(store.searchPage(search.toStore(refItems), afterId, page.first(), page.max()));
     }
 
     private List<PeriodOfServiceView> views(List<PeriodOfService> periodsOfService) {
@@ -1231,7 +1231,7 @@ public class EmploymentService {
      * @throws FuhitoException when a value is bad
      */
     public long count(Search search) {
-        return store.count(search.toStore(refItems));
+        return store.countMatching(search.toStore(refItems));
     }
 
     /**

@@ -18,7 +18,7 @@ public interface UnitRoleStore {
      * @param id the ID
      * @return the role, or empty when the realm has none with the ID
      */
-    Optional<UnitRole> find(String id);
+    Optional<UnitRole> findById(String id);
 
     /**
      * Lists the roles of a period of service over all time, oldest first.
@@ -92,7 +92,7 @@ public interface UnitRoleStore {
      *
      * @param role the role
      */
-    default void insert(UnitRole role) {
+    default void insertNew(UnitRole role) {
         insertAll(List.of(role));
     }
 
@@ -137,7 +137,7 @@ public interface UnitRoleStore {
      *
      * @param role the role with its new period
      */
-    default void update(UnitRole role) {
+    default void updateExisting(UnitRole role) {
         updateAll(List.of(role));
     }
 
@@ -153,7 +153,7 @@ public interface UnitRoleStore {
      *
      * @param id the ID
      */
-    default void delete(String id) {
+    default void deleteById(String id) {
         deleteAll(List.of(id));
     }
 

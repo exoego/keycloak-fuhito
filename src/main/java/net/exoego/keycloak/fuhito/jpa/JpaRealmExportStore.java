@@ -90,13 +90,13 @@ public class JpaRealmExportStore implements RealmExportStore {
     @Override
     public Page<RealmKind> refKinds() {
         Page<RealmKindEntity> rows = page(RealmKindEntity.class, Function.identity());
-        return (afterId, max) -> JpaRealmKindStore.withNames(em, realmId, rows.read(afterId, max));
+        return (afterId, max) -> JpaRealmKindStore.withNames(em, realmId, rows.readPage(afterId, max));
     }
 
     @Override
     public Page<RefItem> refItems() {
         Page<RefItemEntity> rows = page(RefItemEntity.class, Function.identity());
-        return (afterId, max) -> JpaRefItemStore.withNames(em, realmId, rows.read(afterId, max), null);
+        return (afterId, max) -> JpaRefItemStore.withNames(em, realmId, rows.readPage(afterId, max), null);
     }
 
     @Override
@@ -110,7 +110,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Page<Hierarchy> hierarchies() {
+    public Page<Hierarchy> otherHierarchies() {
         return page(HierarchyEntity.class, JpaHierarchyStore::toDomain);
     }
 
@@ -159,9 +159,9 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Page<Person> people() {
+    public Page<Person> allPeople() {
         Page<PersonEntity> rows = page(PersonEntity.class, Function.identity());
-        return (afterId, max) -> JpaPersonStore.withNames(em, realmId, rows.read(afterId, max));
+        return (afterId, max) -> JpaPersonStore.withNames(em, realmId, rows.readPage(afterId, max));
     }
 
     @Override
@@ -225,7 +225,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Page<Qualification> qualifications() {
+    public Page<Qualification> allQualifications() {
         return pageWithUser(QualificationEntity.class, "person", JpaQualificationStore::toDomain);
     }
 
@@ -301,7 +301,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Map<String, Integer> lengths(String list) {
+    public Map<String, Integer> fieldLengths(String list) {
         return LENGTHS.get(list);
     }
 
@@ -358,7 +358,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     // The unique key of the realm and the person gives the page in its order, also while the statistics are old.
     @Override
-    public Page<Erasure> erasures() {
+    public Page<Erasure> recordedErasures() {
         return (afterId, max) -> em.createQuery("""
                         select e from ErasureEntity e where e.realmId = :realmId and e.personId > :after
                         order by e.personId""", ErasureEntity.class)

@@ -26,7 +26,7 @@ class ExternalIdServiceTest {
     @BeforeEach
     void createUnits() {
         store.resource(Kind.ORG_UNIT, "ward", "hr");
-        store.insert(new ExternalId("row-w", Kind.ORG_UNIT, "ward", "hr", "W-1", 1));
+        store.insertNew(new ExternalId("row-w", Kind.ORG_UNIT, "ward", "hr", "W-1", 1));
         store.resource(Kind.ORG_UNIT, "clinic", null);
     }
 
@@ -183,7 +183,7 @@ class ExternalIdServiceTest {
     void aWriteThatGivesWhatIsStoredAsksForNoSystem() {
         List<String> asked = new ArrayList<>();
         ExternalIdService checking = new ExternalIdService(store, asked::add);
-        store.insert(new ExternalId("row-r", Kind.UNIT_ROLE, "role", "sheet", "R-1", 1));
+        store.insertNew(new ExternalId("row-r", Kind.UNIT_ROLE, "role", "sheet", "R-1", 1));
 
         assertFalse(checking.put("ORG_UNIT", "ward", "hr", "W-1").created());
         checking.write(Kind.UNIT_ROLE, "role", "sheet", "R-1", () -> "role");

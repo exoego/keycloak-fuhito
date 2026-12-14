@@ -174,7 +174,7 @@ final class AssignmentImport {
         String validTo = row.or("validTo", row.validTo(), storedEnd);
         // With no end of its own, an assignment ends with its period of service.
         if (validTo == null && !Objects.equals(storedEnd, Objects.toString(document.people.periodsOfService()
-                .find(first.periodOfServiceId()).orElseThrow().period().to(), null))) {
+                .findById(first.periodOfServiceId()).orElseThrow().period().to(), null))) {
             written("/end", first, () -> service.removeEnd(id));
             changed = true;
         } else if (validTo != null && !validTo.equals(storedEnd)) {

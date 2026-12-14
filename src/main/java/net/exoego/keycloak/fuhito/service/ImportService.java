@@ -127,7 +127,7 @@ public class ImportService {
      */
     public ImportReport apply(ImportDocument document) {
         Checks.requiredValue("body", document);
-        return longWrite.run(() -> applyLists(document));
+        return longWrite.runWrite(() -> applyLists(document));
     }
 
     private ImportReport applyLists(ImportDocument document) {

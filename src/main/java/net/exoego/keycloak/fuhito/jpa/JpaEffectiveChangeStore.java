@@ -71,7 +71,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
     }
 
     @Override
-    public List<EffectiveChange> list(LocalDate from, LocalDate to, int first, int max) {
+    public List<EffectiveChange> listPage(LocalDate from, LocalDate to, int first, int max) {
         return inRange(QUERY, from, to, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
@@ -81,7 +81,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
     }
 
     @Override
-    public long count(LocalDate from, LocalDate to) {
+    public long countMatching(LocalDate from, LocalDate to) {
         return inRange(COUNT, from, to, Long.class).getSingleResult();
     }
 

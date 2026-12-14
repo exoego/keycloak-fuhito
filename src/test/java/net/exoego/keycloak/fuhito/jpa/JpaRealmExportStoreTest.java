@@ -13,21 +13,21 @@ class JpaRealmExportStoreTest {
 
     @Test
     void theLengthOfATextComesFromItsColumn() {
-        assertEquals(Map.of("id", 36, "realmId", 36, "code", 64, "name", 255), store.lengths("hierarchies"));
-        assertEquals(36, store.lengths("erasures").get("personId"));
+        assertEquals(Map.of("id", 36, "realmId", 36, "code", 64, "name", 255), store.fieldLengths("hierarchies"));
+        assertEquals(36, store.fieldLengths("erasures").get("personId"));
     }
 
     @Test
     void aFieldOfAnExportHasTheLengthOfItsColumnAlsoUnderAnotherName() {
-        assertEquals(36, store.lengths("assignments").get("rowId"));
-        assertEquals(36, store.lengths("assignments").get("assignmentId"));
-        assertEquals(36, store.lengths("ref-item-names").get("id"));
-        assertEquals(32, store.lengths("external-ids").get("resourceType"));
+        assertEquals(36, store.fieldLengths("assignments").get("rowId"));
+        assertEquals(36, store.fieldLengths("assignments").get("assignmentId"));
+        assertEquals(36, store.fieldLengths("ref-item-names").get("id"));
+        assertEquals(32, store.fieldLengths("external-ids").get("resourceType"));
     }
 
     @Test
     void aClobTakesAnyLength() {
-        assertFalse(store.lengths("change-orders").containsKey("note"));
-        assertEquals(255, store.lengths("change-orders").get("title"));
+        assertFalse(store.fieldLengths("change-orders").containsKey("note"));
+        assertEquals(255, store.fieldLengths("change-orders").get("title"));
     }
 }

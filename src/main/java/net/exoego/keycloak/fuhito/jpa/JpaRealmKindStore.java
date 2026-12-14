@@ -30,7 +30,7 @@ public class JpaRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public List<RealmKind> list() {
+    public List<RealmKind> listAll() {
         return withNames(em, realmId, em.createQuery(
                         "select k from RealmKindEntity k where k.realmId = :realmId order by k.code",
                         RealmKindEntity.class)
@@ -61,7 +61,7 @@ public class JpaRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public void insert(RealmKind kind) {
+    public void insertNew(RealmKind kind) {
         RealmKindEntity entity = new RealmKindEntity();
         entity.id = kind.id();
         entity.realmId = realmId;
@@ -74,14 +74,14 @@ public class JpaRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public void update(RealmKind kind) {
+    public void updateExisting(RealmKind kind) {
         RealmKindEntity entity = Rows.require(em, RealmKindEntity.class, kind.id(), realmId, found -> found.realmId);
         RefKindNames.replace(em, realmId, kind.id(), kind.names());
         entity.countUp();
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         RealmKindEntity entity = em.find(RealmKindEntity.class, id);
         if (entity != null && entity.realmId.equals(realmId)) {
             RefKindNames.delete(em, realmId, id);

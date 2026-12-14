@@ -40,7 +40,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public Optional<Person> find(String id) {
+    public Optional<Person> findById(String id) {
         return findEntity(id).map(entity -> withNames(em, realmId, List.of(entity)).getFirst());
     }
 
@@ -78,7 +78,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> search(String userId, String text, String staffNumber, String afterId, int first,
+    public List<Person> searchPage(String userId, String text, String staffNumber, String afterId, int first,
             int max) {
         return withNames(em, realmId, searchQuery(userId, text, staffNumber, afterId, false, PersonEntity.class)
                 .setFirstResult(first)
@@ -87,7 +87,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public long count(String userId, String text, String staffNumber) {
+    public long countMatching(String userId, String text, String staffNumber) {
         return searchQuery(userId, text, staffNumber, null, true, Long.class).getSingleResult();
     }
 
@@ -144,7 +144,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> list(String afterId, int first, int max) {
+    public List<Person> listPage(String afterId, int first, int max) {
         // The cursor makes the database start in the index at the ID, so a late page costs as much as the first.
         var query = em.createQuery("select p from PersonEntity p where %s%s order by p.id"
                 .formatted(Rows.ofPage("p.realmId"), afterId == null ? "" : " and p.id > :afterId"),
@@ -159,7 +159,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public void insert(Person person) {
+    public void insertNew(Person person) {
         PersonEntity entity = new PersonEntity();
         entity.id = person.id();
         entity.realmId = realmId;
@@ -172,7 +172,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public void update(Person person) {
+    public void updateExisting(Person person) {
         PersonEntity entity = findEntity(person.id()).orElseThrow();
         copy(person, entity);
         PersonNames.replace(em, realmId, person.id(), person.names());
@@ -180,7 +180,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         findEntity(id).ifPresent(entity -> {
             ExternalIds.deleteOf(em, realmId, "PERSON", id);
             PersonNames.replace(em, realmId, id, null);

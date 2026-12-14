@@ -13,7 +13,7 @@ final class MemoryAttributeDefinitionStore implements AttributeDefinitionStore {
     final List<AttributeDefinition> definitions = new ArrayList<>();
 
     @Override
-    public List<AttributeDefinition> list(AttributeDefinition.Target target) {
+    public List<AttributeDefinition> listByTarget(AttributeDefinition.Target target) {
         return definitions.stream()
                 .filter(d -> target == null || d.target() == target)
                 .sorted(Comparator.comparing(AttributeDefinition::target).thenComparing(AttributeDefinition::name))
@@ -21,22 +21,22 @@ final class MemoryAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public Optional<AttributeDefinition> find(String id) {
+    public Optional<AttributeDefinition> findById(String id) {
         return definitions.stream().filter(d -> d.id().equals(id)).findFirst();
     }
 
     @Override
-    public void insert(AttributeDefinition definition) {
+    public void insertNew(AttributeDefinition definition) {
         definitions.add(definition);
     }
 
     @Override
-    public void update(AttributeDefinition definition) {
+    public void updateExisting(AttributeDefinition definition) {
         definitions.replaceAll(d -> d.id().equals(definition.id()) ? definition : d);
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         definitions.removeIf(d -> d.id().equals(id));
     }
 }

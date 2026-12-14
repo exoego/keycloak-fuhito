@@ -25,7 +25,7 @@ public interface ChangeLogStore {
      *
      * @param entry the entry. Its sequence number is ignored.
      */
-    default void append(ChangeLogEntry entry) {
+    default void appendEntry(ChangeLogEntry entry) {
         appendAll(List.of(entry));
     }
 
@@ -48,7 +48,7 @@ public interface ChangeLogStore {
      * @param max the largest number of entries to return
      * @return the entries
      */
-    List<ChangeLogEntry> list(long after, ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind,
+    List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind,
             int first, int max);
 
     /**
@@ -59,14 +59,14 @@ public interface ChangeLogStore {
      * @param kind the kind of the entries, or null for both kinds
      * @return the number of entries
      */
-    long count(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind);
+    long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind);
 
     /**
      * Reads the numbers that a read of the log can go on after.
      *
      * @return the numbers as they are now
      */
-    Bounds bounds();
+    Bounds sequenceBounds();
 
     /**
      * Locks the realm against its removal until the end of the transaction. It waits only for a removal of the realm

@@ -25,13 +25,13 @@ class ChangeLogServiceTest {
     private static final Instant APRIL = Instant.parse("2026-04-01T00:00:00Z");
 
     private void write(String resourceId, String operation, String changeOrderId) {
-        store.append(ChangeLogEntry.ofWrite("entry-" + store.entries.size(), APRIL, "admin",
+        store.appendEntry(ChangeLogEntry.ofWrite("entry-" + store.entries.size(), APRIL, "admin",
                 ResourceType.FUHITO_ORG_UNIT, resourceId, operation, "fuhito/org-units/" + resourceId,
                 changeOrderId));
     }
 
     private void propagated(String resourceId, Instant at) {
-        store.append(ChangeLogEntry.ofPropagatedChange("entry-" + store.entries.size(), at,
+        store.appendEntry(ChangeLogEntry.ofPropagatedChange("entry-" + store.entries.size(), at,
                 DerivedValue.KEYCLOAK_ORGANIZATION_ID, resourceId,
                 ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null));
     }
@@ -78,7 +78,7 @@ class ChangeLogServiceTest {
 
     @Test
     void listsTheWritesOfAChangeOrder() {
-        changeOrders.insert(new ChangeOrder("order", null, null, "Order", null, null,
+        changeOrders.insertNew(new ChangeOrder("order", null, null, "Order", null, null,
                 LocalDate.of(2026, 4, 1), null, null, null, Instant.EPOCH, null, null, 1));
         write("u1", "CREATE", "order");
         write("u2", "CREATE", null);
@@ -199,17 +199,18 @@ class ChangeLogServiceTest {
     void aRemovalThatEndsDuringTheReadFailsIt() {
         MemoryChangeLogStore removing = new MemoryChangeLogStore() {
             @Override
-            public List<ChangeLogEntry> list(long after, ResourceType resourceType, String resourceId,
+            public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
                     ChangeLogEntry.Kind kind, int first, int max) {
-                List<ChangeLogEntry> read = super.list(after, resourceType, resourceId, kind, first, max);
+                List<ChangeLogEntry> read = super.listPage(after, resourceType, resourceId, kind, first, max);
                 removePropagated(APRIL.plusSeconds(1));
                 return read;
             }
         };
         ChangeLogService reading = new ChangeLogService(removing, changeOrders);
         for (int i = 0; i < 3; i++) {
-            removing.append(ChangeLogEntry.ofPropagatedChange("p" + i, APRIL, DerivedValue.KEYCLOAK_ORGANIZATION_ID,
-                    "u1", ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null));
+            removing.appendEntry(ChangeLogEntry.ofPropagatedChange("p" + i, APRIL,
+                    DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1", ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED,
+                    null, null));
         }
 
         assertError(FuhitoException.Reason.GONE, "change_log.cursor_expired", Map.of("after", "1", "keptAfter", "3"),

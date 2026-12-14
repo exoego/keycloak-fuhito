@@ -29,7 +29,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     @Override
-    public Optional<Qualification> find(String id) {
+    public Optional<Qualification> findById(String id) {
         return findEntity(id).map(JpaQualificationStore::toDomain);
     }
 
@@ -80,7 +80,7 @@ public class JpaQualificationStore implements QualificationStore {
 
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
-    public List<Qualification> search(QualificationStore.Search search, String afterId, int first, int max) {
+    public List<Qualification> searchPage(QualificationStore.Search search, String afterId, int first, int max) {
         return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
                 .map(row -> toDomain((QualificationEntity) row[0], (String) row[1]))
@@ -88,7 +88,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     @Override
-    public long count(QualificationStore.Search search) {
+    public long countMatching(QualificationStore.Search search) {
         return searchQuery(search, null, true, Long.class).getSingleResult();
     }
 
@@ -106,7 +106,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     @Override
-    public void insert(Qualification qualification) {
+    public void insertNew(Qualification qualification) {
         QualificationEntity entity = new QualificationEntity();
         entity.id = qualification.id();
         entity.realmId = realmId;
@@ -121,14 +121,14 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     @Override
-    public void update(Qualification qualification) {
+    public void updateExisting(Qualification qualification) {
         QualificationEntity entity = findEntity(qualification.id()).orElseThrow();
         copy(qualification, entity);
         entity.countUp();
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         findEntity(id).ifPresent(entity -> {
             ExternalIds.deleteOf(em, realmId, "QUALIFICATION", id);
             em.remove(entity);

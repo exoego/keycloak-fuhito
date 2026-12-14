@@ -25,13 +25,13 @@ class EffectiveChangeServiceTest {
     private final EffectiveChange found = new EffectiveChange(LocalDate.of(2026, 4, 1), Kind.ASSIGNMENT, "a1");
     private final EffectiveChangeService service = new EffectiveChangeService(new EffectiveChangeStore() {
         @Override
-        public List<EffectiveChange> list(LocalDate from, LocalDate to, int first, int max) {
+        public List<EffectiveChange> listPage(LocalDate from, LocalDate to, int first, int max) {
             asked.add(from + " " + to + " " + first + " " + max);
             return List.of(found);
         }
 
         @Override
-        public long count(LocalDate from, LocalDate to) {
+        public long countMatching(LocalDate from, LocalDate to) {
             asked.add(from + " " + to);
             return 1;
         }

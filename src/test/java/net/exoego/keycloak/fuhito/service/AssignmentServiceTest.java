@@ -123,7 +123,7 @@ class AssignmentServiceTest {
         String old = service.add(new AssignmentValues(periodOfService, ward, "2026-04-01", "2030-04-01", "head-nurse",
                 "nurse", null, true, true, null, new BigDecimal("60"), 3, Map.of("shift", "night"), "A-1", "hr"))
                 .view().assignmentId();
-        lines.insert(new ReportingLine("line", old, "boss", "boss", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("line", old, "boss", "boss", ReportingLine.Kind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
 
         AssignmentService.Move move = service.move(old, new MoveRequest(yHospital, "2027-04-01", null, null, null));
@@ -148,7 +148,7 @@ class AssignmentServiceTest {
         assertNull(row.source());
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.ASSIGNMENT, started.assignmentId()));
         // The line to the old manager ends with the old assignment.
-        assertEquals(LocalDate.of(2027, 4, 1), lines.find("line").orElseThrow().period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), lines.findById("line").orElseThrow().period().to());
         assertEquals(List.of(), lines.findByAssignment(started.assignmentId()));
         assertEquals(List.of("UPDATE fuhito/reporting-lines/line/end"), writes(move.lines()));
 
@@ -328,7 +328,7 @@ class AssignmentServiceTest {
         item(RefKind.OCCUPATION, "nurse", true);
         String id = service.add(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "staff", "nurse", null,
                 true, true, null, new BigDecimal("50"), 4, Map.of("k", "v"), null, null)).view().assignmentId();
-        String rowId = store.rows(id).getFirst().rowId();
+        String rowId = store.rowsOf(id).getFirst().rowId();
 
         AssignmentView view = service.changeDetails(id, details("2026-04-01", null, null)).view();
 
@@ -350,14 +350,15 @@ class AssignmentServiceTest {
         item(RefKind.OCCUPATION, "retired", false);
         String id = service.add(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "old-title", null, null,
                 null, null, null, null, null, null, null, null)).view().assignmentId();
-        refItems.update(new RefItem(old.id(), RefKind.JOB_TITLE, "old-title", ItemNames.of("old"), 0, Map.of(), false));
+        refItems.updateExisting(
+                new RefItem(old.id(), RefKind.JOB_TITLE, "old-title", ItemNames.of("old"), 0, Map.of(), false));
 
         assertEquals("old-title", service.changeDetails(id, details("2026-10-01", "old-title", true)).view().rows().get(1)
                 .jobTitle());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.changeDetails(id,
                 new AssignmentValues(null, null, "2027-04-01", null, null, "retired", null, null, null, null, null, null,
                         null, null, null))).errorCode());
-        assertEquals(2, store.rows(id).size());
+        assertEquals(2, store.rowsOf(id).size());
     }
 
     @Test
@@ -376,8 +377,8 @@ class AssignmentServiceTest {
         assertEquals("assignment.not_valid_on", e.errorCode());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class,
                 () -> service.changeDetails(id, details("2026-10-01", "nope", null))).errorCode());
-        assertEquals(1, store.rows(id).size());
-        assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), store.rows(id).getFirst().period());
+        assertEquals(1, store.rowsOf(id).size());
+        assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), store.rowsOf(id).getFirst().period());
     }
 
     @Test
@@ -413,11 +414,11 @@ class AssignmentServiceTest {
     @Test
     void anEarlierEndEndsTheLinesOfTheAssignmentAndRemovesTheOnesThatStartLater() {
         String id = service.add(to(ward, "2026-04-01")).view().assignmentId();
-        lines.insert(new ReportingLine("held", id, "boss", "boss", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("held", id, "boss", "boss", ReportingLine.Kind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        lines.insert(new ReportingLine("planned", id, "boss", "boss", ReportingLine.Kind.DOTTED,
+        lines.insertNew(new ReportingLine("planned", id, "boss", "boss", ReportingLine.Kind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        lines.insert(new ReportingLine("past", id, "boss", "boss", ReportingLine.Kind.DOTTED,
+        lines.insertNew(new ReportingLine("past", id, "boss", "boss", ReportingLine.Kind.DOTTED,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         AssignmentService.Written ended = service.end(id, "2027-04-01");
@@ -446,7 +447,7 @@ class AssignmentServiceTest {
         }
         assertEquals("assignment.primary_exists",
                 assertThrows(FuhitoException.class, () -> service.removeEnd(old)).errorCode());
-        assertEquals(LocalDate.of(2027, 4, 1), store.rows(old).getLast().period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), store.rowsOf(old).getLast().period().to());
         assertEquals(List.of(old), ended(service.get(next)));
 
         // An end before the start of the next one leaves a gap, and the next one then lists none.
@@ -508,7 +509,7 @@ class AssignmentServiceTest {
 
         assertEquals("assignment.primary_exists",
                 assertThrows(FuhitoException.class, () -> service.end(first, "2027-10-01")).errorCode());
-        assertEquals(LocalDate.of(2027, 4, 1), store.rows(first).getFirst().period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), store.rowsOf(first).getFirst().period().to());
     }
 
     @Test
@@ -534,7 +535,7 @@ class AssignmentServiceTest {
     }
 
     private List<String> primaryPeriods(String assignmentId) {
-        return store.rows(assignmentId).stream()
+        return store.rowsOf(assignmentId).stream()
                 .map(r -> r.period().from() + " " + r.period().to() + " " + r.primary())
                 .toList();
     }
@@ -590,12 +591,12 @@ class AssignmentServiceTest {
     @Test
     void switchingFromTheFirstDateOfTheHolderChangesItInPlace() {
         String old = service.add(primary(ward, "2026-04-01", null, null)).view().assignmentId();
-        String rowId = store.rows(old).getFirst().rowId();
+        String rowId = store.rowsOf(old).getFirst().rowId();
 
         service.add(primary(xHospital, "2026-04-01", "2027-04-01", true));
 
         assertEquals(List.of("2026-04-01 2027-04-01 false", "2027-04-01 null true"), primaryPeriods(old));
-        assertEquals(rowId, store.rows(old).getFirst().rowId());
+        assertEquals(rowId, store.rowsOf(old).getFirst().rowId());
     }
 
     @Test
@@ -623,7 +624,7 @@ class AssignmentServiceTest {
 
         assertEquals("assignment.primary_exists",
                 assertThrows(FuhitoException.class, () -> service.changeDetails(other, claim)).errorCode());
-        assertEquals(1, store.rows(other).size());
+        assertEquals(1, store.rowsOf(other).size());
 
         assertEquals(List.of("UPDATE fuhito/assignments/" + old + "/details"),
                 writes(service.changeDetails(other, claimAndSwitch).others()));
@@ -665,7 +666,7 @@ class AssignmentServiceTest {
         RefItem title = item(RefKind.JOB_TITLE, "staff", true);
         String id = service.add(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "staff", null, null,
                 null, null, null, null, null, null, null, null)).view().assignmentId();
-        refItems.delete(title.id());
+        refItems.deleteById(title.id());
         periodsOfService.periodsOfService.clear();
 
         AssignmentView view = service.get(id);
@@ -849,7 +850,7 @@ class AssignmentServiceTest {
         String next = service.add(post(xHospital, "2027-04-01", null)).view().assignmentId();
         EndedOnStartChanges endings = service.watch(a);
 
-        store.deleteAll(store.rows(a).stream().map(Assignment::rowId).toList());
+        store.deleteAll(store.rowsOf(a).stream().map(Assignment::rowId).toList());
 
         assertEquals(List.of(next), propagated(endings.changed()));
     }

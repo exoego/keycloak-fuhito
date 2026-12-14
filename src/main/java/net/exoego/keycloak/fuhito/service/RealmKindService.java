@@ -69,7 +69,7 @@ public class RealmKindService {
         List<View> kinds = new ArrayList<>(Arrays.stream(RefKind.values())
                 .map(kind -> new View(null, kind.name(), null, true, null))
                 .toList());
-        store.list().forEach(kind -> kinds.add(View.of(kind)));
+        store.listAll().forEach(kind -> kinds.add(View.of(kind)));
         return kinds;
     }
 
@@ -93,7 +93,7 @@ public class RealmKindService {
         }
         RealmKind kind = new RealmKind(UUID.randomUUID().toString(), code,
                 RefKindName.checkedNames(primaryLanguage, names), 1);
-        store.insert(kind);
+        store.insertNew(kind);
         return View.of(kind);
     }
 
@@ -153,7 +153,8 @@ public class RealmKindService {
     public View rename(String code, String primaryLanguage, Map<String, RefKindName> names) {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
-        store.update(new RealmKind(kind.id(), code, RefKindName.checkedNames(primaryLanguage, names), kind.version()));
+        store.updateExisting(
+                new RealmKind(kind.id(), code, RefKindName.checkedNames(primaryLanguage, names), kind.version()));
         return get(code);
     }
 
@@ -166,17 +167,17 @@ public class RealmKindService {
     public void delete(String code) {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
-        if (!items.list(code, true).isEmpty()) {
+        if (!items.listByKind(code, true).isEmpty()) {
             throw FuhitoException.dataConflict("ref_kind.in_use", Map.of("code", code));
         }
-        definitions.list(null).stream()
+        definitions.listByTarget(null).stream()
                 .filter(definition -> code.equals(definition.refKind()))
                 .findFirst()
                 .ifPresent(definition -> {
                     throw FuhitoException.dataConflict("ref_kind.in_use", Map.of("code", code,
                             "target", definition.target().name(), "name", definition.name()));
                 });
-        store.delete(kind.id());
+        store.deleteById(kind.id());
     }
 
     /**

@@ -166,7 +166,7 @@ public class ExternalIdService {
                 .orElseThrow(() -> FuhitoException.notFound("external_id.not_found",
                         Map.of("source", String.valueOf(source), "resourceId", resourceId)));
         guards.sources().require(row.source());
-        store.delete(row.id());
+        store.deleteById(row.id());
         return new View(of, resourceId, row.source(), row.externalId(), false, row.id(), row.version());
     }
 
@@ -199,7 +199,7 @@ public class ExternalIdService {
         ExternalId.Kind of = kind(kind);
         String system = Checks.requiredValue("source", source);
         String value = Checks.requiredValue("externalId", externalId);
-        ExternalId row = store.find(of, system, value).orElseThrow(() -> FuhitoException.notFound(
+        ExternalId row = store.findByExternalId(of, system, value).orElseThrow(() -> FuhitoException.notFound(
                 "external_id.unknown", Map.of("source", system, "externalId", value)));
         return view(row, store.originOf(of, row.resourceId()).orElseThrow());
     }
@@ -213,7 +213,7 @@ public class ExternalIdService {
      * @return the ID of the resource, or empty when none has the ID
      */
     public Optional<String> resourceOf(ExternalId.Kind kind, String source, String externalId) {
-        return store.find(kind, source, externalId).map(ExternalId::resourceId);
+        return store.findByExternalId(kind, source, externalId).map(ExternalId::resourceId);
     }
 
     /**
@@ -287,7 +287,7 @@ public class ExternalIdService {
      * @return the IDs
      */
     public List<View> list(String afterId, int max) {
-        return store.list(afterId, max).stream()
+        return store.listPage(afterId, max).stream()
                 .map(row -> new View(row.kind(), row.resourceId(), row.source(), row.externalId(), false, row.id(),
                         row.version()))
                 .toList();

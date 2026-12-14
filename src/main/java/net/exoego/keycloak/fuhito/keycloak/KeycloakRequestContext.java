@@ -208,7 +208,7 @@ final class KeycloakRequestContext implements RequestContext {
             lockRealm(alone);
             String changeOrderId = changeOrderId();
             if (changeOrderId != null
-                    && new JpaChangeOrderStore(entityManager, realm.getId()).find(changeOrderId).isEmpty()) {
+                    && new JpaChangeOrderStore(entityManager, realm.getId()).findById(changeOrderId).isEmpty()) {
                 throw failure(errorResponse(Response.Status.BAD_REQUEST, "change_order.not_found",
                         Map.of("id", changeOrderId)));
             }

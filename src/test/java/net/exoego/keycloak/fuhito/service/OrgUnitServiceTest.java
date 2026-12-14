@@ -107,7 +107,7 @@ class OrgUnitServiceTest {
         // A unit with a phonetic name comes before the units with none.
         assertEquals(List.of("1病棟"), names(service.list(search(null, null, null, null), Page.of(0, 1), null)));
         assertEquals(0, service.count(search("病棟", null, null, "2026-03-31")));
-        assertEquals(ward.id(), store.versions(service.list(search(null, "W1", null, null), all, null).getFirst()
+        assertEquals(ward.id(), store.versionsOf(service.list(search(null, "W1", null, null), all, null).getFirst()
                 .unit().id()).getFirst().unitTypeId());
         assertEquals("org_unit.unit_type_unknown", assertThrows(FuhitoException.class,
                 () -> service.list(search(null, null, "room", null), all, null)).errorCode());
@@ -509,19 +509,19 @@ class OrgUnitServiceTest {
         assertEquals("A", service.get(id, "2026-09-30").version().names().primaryValue().name());
         assertEquals("B", service.get(id, "2027-03-31").version().names().primaryValue().name());
         assertEquals("C", service.get(id, "2027-04-01").version().names().primaryValue().name());
-        assertEquals(3, store.versions(id).size());
+        assertEquals(3, store.versionsOf(id).size());
     }
 
     @Test
     void aChangeOnTheFirstDateOfDetailsCorrectsThem() {
         String id = service.create(named("Typo", null, "2026-04-01")).unit().id();
-        String versionId = store.versions(id).getFirst().id();
+        String versionId = store.versionsOf(id).getFirst().id();
 
         OrgUnitState changed = service.changeDetails(id, rename("2026-04-01", "Fixed")).state();
 
         assertEquals(versionId, changed.version().id());
         assertEquals("Fixed", changed.version().names().primaryValue().name());
-        assertEquals(1, store.versions(id).size());
+        assertEquals(1, store.versionsOf(id).size());
     }
 
     @Test
@@ -566,7 +566,8 @@ class OrgUnitServiceTest {
         unitType("retired", false);
         String id = service.create(new NewOrgUnit(null, "ja", ja("Ward"), "ward", null, "2026-04-01",
                 null, null, null, null)).unit().id();
-        refItems.update(new RefItem(ward.id(), RefKind.UNIT_TYPE, "ward", ItemNames.of("ward"), 0, Map.of(), false));
+        refItems.updateExisting(
+                new RefItem(ward.id(), RefKind.UNIT_TYPE, "ward", ItemNames.of("ward"), 0, Map.of(), false));
 
         assertEquals("ward", service.changeDetails(id, new OrgUnitChange("2026-10-01", null, "ja", ja("Ward 2"),
                 "ward", null, null)).state().unitType());
@@ -593,7 +594,7 @@ class OrgUnitServiceTest {
                         () -> service.changeDetails(id, rename("2026-03-31", "x"))).errorCode());
         assertEquals("org_unit.not_found",
                 assertThrows(FuhitoException.class, () -> service.changeDetails("nope", rename("2026-10-01", "x"))).errorCode());
-        assertEquals(1, store.versions(id).size());
+        assertEquals(1, store.versionsOf(id).size());
         assertEquals("A", service.get(id, "2026-10-01").version().names().primaryValue().name());
     }
 
@@ -900,7 +901,7 @@ class OrgUnitServiceTest {
     }
 
     private void assign(String assignmentId, String orgUnitId, String from, String to) {
-        assignments.insert(new Assignment(assignmentId + "-" + from, assignmentId, "employment", orgUnitId,
+        assignments.insertNew(new Assignment(assignmentId + "-" + from, assignmentId, "employment", orgUnitId,
                 new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null,
                 null, null, false, false, null, 0, Map.of(), null, 1));
     }
@@ -1163,7 +1164,7 @@ class OrgUnitServiceTest {
         // An unknown hierarchy fails before anything is written.
         assertEquals("hierarchy.unknown", assertThrows(FuhitoException.class,
                 () -> service.changeDetails(ward, rename("2027-04-01", "Later"), "nope", null, null)).errorCode());
-        assertEquals(2, store.versions(ward).size());
+        assertEquals(2, store.versionsOf(ward).size());
     }
 
     private static Set<String> hierarchies(List<OrgUnitState> states) {
@@ -1261,7 +1262,7 @@ class OrgUnitServiceTest {
         store.periodsOfService = periodsOfService;
         String company = service.create(new NewOrgUnit(null, "ja", ja("Company"), "company", null,
                 "2020-04-01", null, null, null, null)).unit().id();
-        periodsOfService.insert(new PeriodOfService("e1", "e1", "alice", null, Employer.legalEntity(company),
+        periodsOfService.insertNew(new PeriodOfService("e1", "e1", "alice", null, Employer.legalEntity(company),
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)), null, null, null, null, 1));
         OrgUnitChange toDepartment = new OrgUnitChange("2026-01-01", null, "ja", ja("Company"), "department",
                 null, null);
@@ -1393,7 +1394,7 @@ class OrgUnitServiceTest {
         assertEquals(List.of("tokyo cc-hq tokyo cc-hq", "null cc-sales tokyo cc-sales", "null null tokyo cc-sales"),
                 service.path(team, null, null).stream().map(OrgUnitServiceTest::places).toList());
         assertEquals(List.of(), service.children(team, null, null, null, all));
-        assertEquals("WORK_LOCATION-tokyo", store.versions(company).getFirst().workLocationId());
+        assertEquals("WORK_LOCATION-tokyo", store.versionsOf(company).getFirst().workLocationId());
     }
 
     @Test

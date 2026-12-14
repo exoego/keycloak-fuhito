@@ -27,7 +27,7 @@ final class MemoryPersonStore implements PersonStore {
     /** A store with one person for each user. The ID of the person is the ID of the user. */
     static MemoryPersonStore linked(Collection<String> userIds) {
         MemoryPersonStore store = new MemoryPersonStore();
-        userIds.forEach(id -> store.insert(of(id)));
+        userIds.forEach(id -> store.insertNew(of(id)));
         return store;
     }
 
@@ -43,7 +43,7 @@ final class MemoryPersonStore implements PersonStore {
     }
 
     @Override
-    public Optional<Person> find(String id) {
+    public Optional<Person> findById(String id) {
         if (everyIdIsAPerson) {
             people.putIfAbsent(id, of(id));
         }
@@ -56,7 +56,7 @@ final class MemoryPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> list(String afterId, int first, int max) {
+    public List<Person> listPage(String afterId, int first, int max) {
         return people.values().stream()
                 .sorted(java.util.Comparator.comparing(Person::id))
                 .filter(person -> afterId == null || person.id().compareTo(afterId) > 0)
@@ -64,10 +64,10 @@ final class MemoryPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> search(String userId, String text, String staffNumber, String afterId, int first,
+    public List<Person> searchPage(String userId, String text, String staffNumber, String afterId, int first,
             int max) {
         // Only the users and the names. The staff numbers are in the store of periods of service.
-        return list(afterId, 0, Integer.MAX_VALUE).stream()
+        return listPage(afterId, 0, Integer.MAX_VALUE).stream()
                 .filter(person -> userId == null || userId.equals(person.userId()))
                 .filter(person -> text == null || (person.names() != null && person.names().byLanguage().values()
                         .stream()
@@ -78,22 +78,22 @@ final class MemoryPersonStore implements PersonStore {
     }
 
     @Override
-    public long count(String userId, String text, String staffNumber) {
-        return search(userId, text, staffNumber, null, 0, Integer.MAX_VALUE).size();
+    public long countMatching(String userId, String text, String staffNumber) {
+        return searchPage(userId, text, staffNumber, null, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public void insert(Person person) {
+    public void insertNew(Person person) {
         people.put(person.id(), person);
     }
 
     @Override
-    public void update(Person person) {
+    public void updateExisting(Person person) {
         people.put(person.id(), person);
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         people.remove(id);
     }
 

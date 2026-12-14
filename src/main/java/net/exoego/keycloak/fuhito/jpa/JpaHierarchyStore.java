@@ -37,13 +37,13 @@ public class JpaHierarchyStore implements HierarchyStore {
     public String defaultId() {
         return findByCode(Hierarchy.DEFAULT_CODE).map(Hierarchy::id).orElseGet(() -> {
             Hierarchy created = new Hierarchy(UUID.randomUUID().toString(), Hierarchy.DEFAULT_CODE, "Default", 1);
-            insert(created);
+            insertNew(created);
             return created.id();
         });
     }
 
     @Override
-    public List<Hierarchy> list(int first, int max) {
+    public List<Hierarchy> listPage(int first, int max) {
         return em.createQuery(LIST, HierarchyEntity.class)
                 .setParameter("realmId", realmId)
                 .setFirstResult(first)
@@ -54,14 +54,14 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public long count() {
+    public long countAll() {
         return em.createQuery(COUNT, Long.class)
                 .setParameter("realmId", realmId)
                 .getSingleResult();
     }
 
     @Override
-    public Optional<Hierarchy> find(String id) {
+    public Optional<Hierarchy> findById(String id) {
         HierarchyEntity entity = em.find(HierarchyEntity.class, id);
         // The realm filter keeps one realm from reaching the rows of another by ID.
         return entity != null && entity.getRealmId().equals(realmId) ? Optional.of(toDomain(entity))
@@ -80,7 +80,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public void insert(Hierarchy hierarchy) {
+    public void insertNew(Hierarchy hierarchy) {
         HierarchyEntity entity = new HierarchyEntity();
         entity.setId(hierarchy.id());
         entity.setRealmId(realmId);
@@ -93,7 +93,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public void update(Hierarchy hierarchy) {
+    public void updateExisting(Hierarchy hierarchy) {
         HierarchyEntity entity = Rows.require(em, HierarchyEntity.class, hierarchy.id(), realmId,
                 HierarchyEntity::getRealmId);
         entity.setName(hierarchy.name());
@@ -101,7 +101,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         HierarchyEntity entity = Rows.require(em, HierarchyEntity.class, id, realmId, HierarchyEntity::getRealmId);
         ExternalIds.deleteOf(em, realmId, "HIERARCHY", id);
         em.remove(entity);

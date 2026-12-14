@@ -27,7 +27,7 @@ public interface JobRunStore {
      * @param job the name of the job
      * @return the run, or empty when the job never ran
      */
-    Optional<JobRun> last(String job);
+    Optional<JobRun> lastRun(String job);
 
     /**
      * Records the start of a run, in place of the run before.
@@ -35,7 +35,7 @@ public interface JobRunStore {
      * @param job the name of the job
      * @param at when it started
      */
-    void started(String job, Instant at);
+    void recordStart(String job, Instant at);
 
     /**
      * Records the end of the run that started last.
@@ -46,5 +46,5 @@ public interface JobRunStore {
      * @param report the counts of the report as JSON, or null
      * @param errorCode the code of the error, or null
      */
-    void ended(String job, Instant at, String state, String report, String errorCode);
+    void recordEnd(String job, Instant at, String state, String report, String errorCode);
 }

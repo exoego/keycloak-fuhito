@@ -16,7 +16,7 @@ public interface UserDirectory {
      * @param userId the ID of the user
      * @return true when the user exists
      */
-    boolean exists(String userId);
+    boolean userExists(String userId);
 
     /**
      * Tells whether the ID is of a user of the realm, or of a removed user that the extension still has data
@@ -26,7 +26,7 @@ public interface UserDirectory {
      * @return true when the user exists or left data behind
      */
     default boolean isKnown(String userId) {
-        return exists(userId);
+        return userExists(userId);
     }
 
     /**
@@ -45,7 +45,7 @@ public interface UserDirectory {
      * @param userId the ID of the user
      * @return the username, or empty when the realm has no such user
      */
-    default Optional<String> username(String userId) {
+    default Optional<String> usernameOf(String userId) {
         return Optional.empty();
     }
 
@@ -65,9 +65,9 @@ public interface UserDirectory {
      * @param userIds the IDs of the users
      * @return the username by the ID of the user. A user that the realm does not have is left out.
      */
-    default Map<String, String> usernames(Collection<String> userIds) {
+    default Map<String, String> usernamesOf(Collection<String> userIds) {
         Map<String, String> found = new HashMap<>();
-        userIds.forEach(id -> username(id).ifPresent(name -> found.put(id, name)));
+        userIds.forEach(id -> usernameOf(id).ifPresent(name -> found.put(id, name)));
         return found;
     }
 

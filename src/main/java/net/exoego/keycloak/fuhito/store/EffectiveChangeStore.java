@@ -20,14 +20,14 @@ public interface EffectiveChangeStore {
      * @param max the largest number of entries to return
      * @return the entries of the page
      */
-    List<EffectiveChange> list(LocalDate from, LocalDate to, int first, int max);
+    List<EffectiveChange> listPage(LocalDate from, LocalDate to, int first, int max);
 
     /**
-     * Counts the entries that {@link #list} lists on all pages together.
+     * Counts the entries that {@link #listPage} lists on all pages together.
      *
      * @param from the first date of the range
      * @param to the first date after the range
      * @return the number of entries
      */
-    long count(LocalDate from, LocalDate to);
+    long countMatching(LocalDate from, LocalDate to);
 }

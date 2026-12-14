@@ -20,7 +20,7 @@ public interface AssignmentStore {
      * @param assignmentId the ID of the assignment
      * @return the rows, or an empty list when the realm has no such assignment
      */
-    List<Assignment> rows(String assignmentId);
+    List<Assignment> rowsOf(String assignmentId);
 
     /**
      * Lists all rows of many assignments, by the ID of the assignment and then oldest first.
@@ -147,7 +147,7 @@ public interface AssignmentStore {
      *
      * @param row the row
      */
-    default void insert(Assignment row) {
+    default void insertNew(Assignment row) {
         insertAll(List.of(row));
     }
 
@@ -164,12 +164,12 @@ public interface AssignmentStore {
      *
      * @param row the row
      */
-    default void update(Assignment row) {
+    default void updateExisting(Assignment row) {
         updateAll(List.of(row));
     }
 
     /**
-     * Stores the new state of several existing rows, as {@link #update} says.
+     * Stores the new state of several existing rows, as {@link #updateExisting} says.
      *
      * @param rows the rows
      */
@@ -180,12 +180,12 @@ public interface AssignmentStore {
      *
      * @param rowId the ID of the row
      */
-    default void delete(String rowId) {
+    default void deleteById(String rowId) {
         deleteAll(List.of(rowId));
     }
 
     /**
-     * Removes several rows, as {@link #delete} says.
+     * Removes several rows, as {@link #deleteById} says.
      *
      * @param rowIds the IDs of the rows
      */

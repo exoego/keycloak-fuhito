@@ -43,7 +43,7 @@ class CsvImportServiceTest {
     private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final UserDirectory users = new UserDirectory() {
         @Override
-        public boolean exists(String userId) {
+        public boolean userExists(String userId) {
             return userId.startsWith("user-");
         }
 
@@ -76,7 +76,7 @@ class CsvImportServiceTest {
                             new ExternalIdService(externalIdStore, SourceAccess.ANY), null), LongWrite.NONE),
                     refItems, orgUnits,
             people,
-            definitions::list);
+            definitions::listByTarget);
 
     // The record that an ID of a system names, as an import finds it.
     private String stored(ExternalId.Kind kind, String source, String externalId) {
@@ -146,7 +146,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of("line 3 row 1 invalid.date"), errors(result));
         RefItem item = refItems.findByCode(RefKind.JOB_TITLE, "chief").orElseThrow();
-        assertEquals(List.of("null 主任 Chief", "2027-04-01 主任 Senior Chief"), refItems.names(item.id()).stream()
+        assertEquals(List.of("null 主任 Chief", "2027-04-01 主任 Senior Chief"), refItems.namesOf(item.id()).stream()
                 .map(n -> n.validFrom() + " " + n.names().primaryValue().name() + " "
                         + n.names().byLanguage().get("en").name())
                 .toList());
@@ -264,7 +264,7 @@ class CsvImportServiceTest {
                 """);
         Localized<OrgUnitName> unitNames = unit("U", "2027-04-01").version().names();
         String person = stored(ExternalId.Kind.PERSON, "import", "P");
-        Localized<PersonName> personNames = personStore.find(person).orElseThrow().names();
+        Localized<PersonName> personNames = personStore.findById(person).orElseThrow().names();
 
         // The order of the columns does not matter, and #CLEAR counts as a cell.
         assertEquals("csv.clear_conflict shortName:en en",
@@ -282,7 +282,7 @@ class CsvImportServiceTest {
                 rowError("people", "externalId,phoneticName:en,name:en\nP,Yamada,#CLEAR\n"));
         assertEquals("csv.clear_conflict よみがな ja", rowError("people", "外部ID,よみがな,名称:ja\nP,やまだ,#CLEAR\n"));
         assertEquals(unitNames, unit("U", "2027-04-01").version().names());
-        assertEquals(personNames, personStore.find(person).orElseThrow().names());
+        assertEquals(personNames, personStore.findById(person).orElseThrow().names());
 
         // #CLEAR of a language alone removes it, and a name alone sets it. Other languages may do either.
         assertEquals(List.of(), errors(load("orgUnits", "2027-04-01", """
@@ -296,7 +296,7 @@ class CsvImportServiceTest {
         assertEquals(new Localized<>("ja", Map.of("ja", new OrgUnitName("営業部", "営業課", null),
                 "zh-hant", new OrgUnitName("營業部", "營業", null))), unit("U", "2027-04-01").version().names());
         assertEquals(Localized.ofLanguage("ja", new PersonName("山田", "やまだ たろう")),
-                personStore.find(person).orElseThrow().names());
+                personStore.findById(person).orElseThrow().names());
     }
 
     // The columns with no language have the text of primaryLanguage, which may be the stored one.
@@ -685,11 +685,12 @@ class CsvImportServiceTest {
         // A blank cell keeps the stored name.
         assertEquals(List.of(), errors(load("people", "2026-04-01", "外部ID,よみがな\nP1,やまだ\n")));
 
-        var person = personStore.find(stored(ExternalId.Kind.PERSON, "import", "P1")).orElseThrow();
+        var person = personStore.findById(stored(ExternalId.Kind.PERSON, "import", "P1")).orElseThrow();
         assertEquals(new Localized<>("ja", Map.of("ja", new PersonName("山田 花子", "やまだ"),
                 "en", new PersonName("Hanako Yamada", null))), person.names());
-        assertEquals(person.id(), periodOfServiceStore.find(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1"))
-                .orElseThrow().personId());
+        assertEquals(person.id(),
+                periodOfServiceStore.findById(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1"))
+                        .orElseThrow().personId());
         assertEquals(new Counts(0, 0, 1), load("periodsOfService", "2026-04-01", "外部ID,終了日\nE1,2000-04-01\n")
                 .report().counts().get("periodsOfService"));
 
@@ -698,7 +699,7 @@ class CsvImportServiceTest {
                 "外部ID,名称:en,名称:zh-Hant,よみがな:zh-Hant\nP1,#CLEAR,山田花子,shān tián\n")));
         assertEquals(new Localized<>("ja", Map.of("ja", new PersonName("山田 花子", "やまだ"),
                 "zh-Hant", new PersonName("山田花子", "shān tián"))),
-                personStore.find(person.id()).orElseThrow().names());
+                personStore.findById(person.id()).orElseThrow().names());
         // The names of a new person need the primary language.
         assertEquals(List.of("line 2 row 0 invalid.required"), errors(load("people", "2026-04-01",
                 "外部ID,名称\nP2,山田 太郎\n")));
@@ -708,13 +709,13 @@ class CsvImportServiceTest {
     void aFileOfAnotherSystemFindsAPersonByTheIdThatSystemHasForIt() {
         assertEquals(List.of(), errors(load("people", "2026-04-01", "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
         String person = stored(ExternalId.Kind.PERSON, "import", "P1");
-        externalIdStore.insert(new ExternalId("row-pay", ExternalId.Kind.PERSON, person, "payroll", "PAY-1", 1));
+        externalIdStore.insertNew(new ExternalId("row-pay", ExternalId.Kind.PERSON, person, "payroll", "PAY-1", 1));
 
         CsvImportService.Result result = service.apply("people", "externalId,name\nPAY-1,山田 華子\n", "2026-04-01",
                 false, "payroll");
 
         assertEquals(new Counts(0, 1, 0), result.report().counts().get("people"));
-        var renamed = personStore.find(person).orElseThrow();
+        var renamed = personStore.findById(person).orElseThrow();
         // A blank cell keeps what is stored, also for a row of another system.
         assertEquals(Localized.ofLanguage("ja", new PersonName("山田 華子", "やまだ")), renamed.names());
         assertEquals("import", renamed.source());

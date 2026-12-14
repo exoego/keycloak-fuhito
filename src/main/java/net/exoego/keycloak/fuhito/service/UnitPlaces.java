@@ -74,7 +74,7 @@ final class UnitPlaces {
         while (!line.isEmpty()) {
             Map.Entry<String, ValidPeriod> unit = line.pop();
             ValidPeriod dates = unit.getValue();
-            store.versions(unit.getKey()).stream()
+            store.versionsOf(unit.getKey()).stream()
                     .map(version -> version.period().from())
                     .filter(dates::containsDate)
                     .forEach(changes::add);

@@ -51,7 +51,7 @@ public final class JpaLongWrite implements LongWrite {
     }
 
     @Override
-    public <T> T run(Supplier<T> work) {
+    public <T> T runWrite(Supplier<T> work) {
         COUNTED.set(new HashSet<>());
         try {
             return work.get();
@@ -130,7 +130,7 @@ public final class JpaLongWrite implements LongWrite {
     /**
      * Tells whether a long write runs, so that the marks of {@link #markCounted} are kept.
      *
-     * @return true inside {@link #run}
+     * @return true inside {@link #runWrite}
      */
     static boolean marking() {
         return COUNTED.get() != null;
