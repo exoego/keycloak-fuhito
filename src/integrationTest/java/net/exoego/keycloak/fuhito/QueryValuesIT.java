@@ -286,6 +286,8 @@ class QueryValuesIT {
         }
     }
 
+    // The check of a value is the same for every endpoint, and the other tests have each form of a bad value. Only
+    // the type of a parameter comes from its endpoint, so one bad value shows it.
     @Test
     void everyTextAndBooleanParameterIsChecked() throws Exception {
         Api api = TestRealm.create("query-values").api;
@@ -293,21 +295,14 @@ class QueryValuesIT {
 
         for (Map.Entry<String, List<String>> endpoint : TEXTS.entrySet()) {
             for (String name : endpoint.getValue()) {
-                String where = endpoint.getKey() + " " + name;
-                for (String blank : List.of(name + "=", name, name + "=%20")) {
-                    assertEquals("400 invalid.blank " + name, failure(send(api, endpoint.getKey(), blank)),
-                            where + " " + blank);
-                }
+                assertEquals("400 invalid.blank " + name, failure(send(api, endpoint.getKey(), name + "=")),
+                        endpoint.getKey() + " " + name);
             }
         }
         for (Map.Entry<String, List<String>> endpoint : BOOLEANS.entrySet()) {
             for (String name : endpoint.getValue()) {
-                String where = endpoint.getKey() + " " + name;
-                for (String bad : List.of(name + "=abc", name + "=", name, name + "=True", name + "=FALSE",
-                        name + "=0")) {
-                    assertEquals("400 invalid.type " + name + " boolean", failure(send(api, endpoint.getKey(), bad)),
-                            where + " " + bad);
-                }
+                assertEquals("400 invalid.type " + name + " boolean",
+                        failure(send(api, endpoint.getKey(), name + "=abc")), endpoint.getKey() + " " + name);
             }
         }
         assertEquals(before, RealmExportIT.export(api));
