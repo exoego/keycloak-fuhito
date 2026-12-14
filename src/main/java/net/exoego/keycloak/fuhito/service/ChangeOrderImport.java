@@ -38,7 +38,7 @@ final class ChangeOrderImport {
         this.effectiveDate = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
-        this.match = new ImportMatch(externalIds, ExternalId.Kind.CHANGE_ORDER);
+        this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.CHANGE_ORDER);
     }
 
     void applyRows(List<ChangeOrderRow> rows) {

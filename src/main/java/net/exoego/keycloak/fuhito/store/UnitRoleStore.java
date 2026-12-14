@@ -110,7 +110,7 @@ public interface UnitRoleStore {
      * @param orgUnitId the ID of the org unit that the role is over. A unit above does not count.
      * @param date the date on which the roles hold
      */
-    record Search(String roleId, String orgUnitId, LocalDate date) {
+    record UnitRoleFilter(String roleId, String orgUnitId, LocalDate date) {
     }
 
     /**
@@ -122,7 +122,7 @@ public interface UnitRoleStore {
      * @param max the largest number of roles to return
      * @return the roles of the page
      */
-    List<UnitRole> searchOn(Search search, String afterId, int first, int max);
+    List<UnitRole> searchOn(UnitRoleFilter search, String afterId, int first, int max);
 
     /**
      * Counts the roles that match a search.
@@ -130,7 +130,7 @@ public interface UnitRoleStore {
      * @param search what to keep
      * @return the number of roles
      */
-    long countSearchOn(Search search);
+    long countSearchOn(UnitRoleFilter search);
 
     /**
      * Stores the new period of a role.

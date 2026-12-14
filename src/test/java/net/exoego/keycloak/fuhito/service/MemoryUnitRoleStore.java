@@ -73,7 +73,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> searchOn(Search search, String afterId, int first, int max) {
+    public List<UnitRole> searchOn(UnitRoleFilter search, String afterId, int first, int max) {
         return findMatching(search)
                 .filter(r -> afterId == null || r.id().compareTo(afterId) > 0)
                 .sorted(Comparator.comparing(UnitRole::id))
@@ -83,11 +83,11 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public long countSearchOn(Search search) {
+    public long countSearchOn(UnitRoleFilter search) {
         return findMatching(search).count();
     }
 
-    private Stream<UnitRole> findMatching(Search search) {
+    private Stream<UnitRole> findMatching(UnitRoleFilter search) {
         return roles.stream().filter(r -> r.period().containsDate(search.date())
                 && (search.roleId() == null || search.roleId().equals(r.roleId()))
                 && (search.orgUnitId() == null || search.orgUnitId().equals(r.orgUnitId())));

@@ -46,7 +46,7 @@ final class MemoryQualificationStore implements QualificationStore {
     }
 
     @Override
-    public List<Qualification> searchPage(Search search, String afterId, int first, int max) {
+    public List<Qualification> searchPage(QualificationFilter search, String afterId, int first, int max) {
         return rows.stream()
                 .filter(q -> search.kindId() == null || search.kindId().equals(q.kindId()))
                 .filter(q -> search.date() == null || q.period().containsDate(search.date()))
@@ -56,7 +56,7 @@ final class MemoryQualificationStore implements QualificationStore {
     }
 
     @Override
-    public long countMatching(Search search) {
+    public long countMatching(QualificationFilter search) {
         return searchPage(search, null, 0, Integer.MAX_VALUE).size();
     }
 }

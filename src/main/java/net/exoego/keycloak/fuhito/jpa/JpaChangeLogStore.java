@@ -141,7 +141,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
 
     @Override
     public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
-            ChangeLogEntry.Kind kind, int first, int max) {
+            ChangeLogEntry.EntryKind kind, int first, int max) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<ChangeLogEntity> query = builder.createQuery(ChangeLogEntity.class);
         Root<ChangeLogEntity> entry = query.from(ChangeLogEntity.class);
@@ -156,7 +156,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
+    public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.EntryKind kind) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<Long> query = builder.createQuery(Long.class);
         Root<ChangeLogEntity> entry = query.from(ChangeLogEntity.class);
@@ -166,7 +166,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     private Predicate[] filterPredicates(CriteriaBuilder builder, Root<ChangeLogEntity> entry, long after,
-            ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
+            ResourceType resourceType, String resourceId, ChangeLogEntry.EntryKind kind) {
         List<Predicate> where = new ArrayList<>();
         where.add(builder.equal(entry.get("realmId"), realmId));
         where.add(builder.gt(entry.get("sequence"), after));
@@ -249,8 +249,8 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     private static ChangeLogEntry toDomain(ChangeLogEntity e) {
-        return new ChangeLogEntry(e.id, e.sequence, e.recordedAt, ChangeLogEntry.Kind.valueOf(e.kind), e.actorUserId,
-                ResourceType.valueOf(e.resourceType), e.resourceId, e.operation, e.resourcePath, e.changeOrderId,
-                e.cause == null ? null : ChangeLogEntry.Cause.valueOf(e.cause), e.causeSequence);
+        return new ChangeLogEntry(e.id, e.sequence, e.recordedAt, ChangeLogEntry.EntryKind.valueOf(e.kind),
+                e.actorUserId, ResourceType.valueOf(e.resourceType), e.resourceId, e.operation, e.resourcePath,
+                e.changeOrderId, e.cause == null ? null : ChangeLogEntry.Cause.valueOf(e.cause), e.causeSequence);
     }
 }

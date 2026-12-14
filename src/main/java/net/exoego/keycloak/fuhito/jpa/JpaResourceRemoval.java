@@ -15,8 +15,8 @@ public class JpaResourceRemoval implements ResourceRemoval {
 
     // For each kind, the realms of the rows that refer to a resource, by the name that an error shows. The rows come
     // by the ID alone, for the reason in Rows.inRealm.
-    private static final Map<Kind, Map<String, String>> DEPENDENTS = Map.of(
-            Kind.ORG_UNIT, Map.of(
+    private static final Map<RemovableResource, Map<String, String>> DEPENDENTS = Map.of(
+            RemovableResource.ORG_UNIT, Map.of(
                     "children", "select distinct x.realmId from OrgUnitLinkEntity x where x.parentId = :id",
                     "assignments", "select distinct x.realmId from AssignmentEntity x where x.orgUnitId = :id",
                     "periods-of-service",
@@ -28,21 +28,21 @@ public class JpaResourceRemoval implements ResourceRemoval {
                     "organization", """
                             select distinct x.realmId from OrgUnitEntity x where x.id = :id
                             and x.keycloakOrganizationId is not null"""),
-            Kind.PERIOD_OF_SERVICE, Map.of(
+            RemovableResource.PERIOD_OF_SERVICE, Map.of(
                     "assignments", "select distinct x.realmId from AssignmentEntity x where x.periodOfServiceId = :id",
                     "unitRoles", "select distinct x.realmId from UnitRoleEntity x where x.periodOfServiceId = :id",
                     CONTINUATION, """
                             select distinct x.realmId from PeriodOfServiceEntity x where x.continuesPeriodOfServiceId =
                             :id"""),
-            Kind.ASSIGNMENT, Map.of(
+            RemovableResource.ASSIGNMENT, Map.of(
                     "reportingLines", """
                             select distinct x.realmId from ReportingLineEntity x where x.assignmentId = :id"""));
 
     private static final String OF_PERIOD_OF_SERVICE = Rows.ofRecord("x.realmId", "PeriodOfServiceEntity", "id", "id");
 
     // For each kind, the rows that go with the resource, in an order that the foreign keys allow.
-    private static final Map<Kind, List<String>> REMOVALS = Map.of(
-            Kind.ORG_UNIT, List.of(
+    private static final Map<RemovableResource, List<String>> REMOVALS = Map.of(
+            RemovableResource.ORG_UNIT, List.of(
                     "delete from OrgUnitLinkEntity x where x.realmId = :realmId and x.childId = :id",
                     """
                     delete from OrgUnitVersionNameEntity x where x.realmId = :realmId and x.versionId in
@@ -53,13 +53,13 @@ public class JpaResourceRemoval implements ResourceRemoval {
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ORG_UNIT'
                     and x.resourceId = :id""",
                     "delete from OrgUnitEntity x where x.id = :id and " + Rows.ofUnit("x.realmId", "id")),
-            Kind.PERIOD_OF_SERVICE, List.of(
+            RemovableResource.PERIOD_OF_SERVICE, List.of(
                     "delete from EmploymentTermsEntity x where x.periodOfServiceId = :id and " + OF_PERIOD_OF_SERVICE,
                     """
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERIOD_OF_SERVICE'
                     and x.resourceId = :id""",
                     "delete from PeriodOfServiceEntity x where x.id = :id and " + OF_PERIOD_OF_SERVICE),
-            Kind.ASSIGNMENT, List.of(
+            RemovableResource.ASSIGNMENT, List.of(
                     """
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ASSIGNMENT'
                     and x.resourceId = :id""",
@@ -69,10 +69,11 @@ public class JpaResourceRemoval implements ResourceRemoval {
                             + Rows.ofRecord("x.realmId", "AssignmentVersionEntity", "id", "id")));
 
     // The realms of the resource, found by the ID alone.
-    private static final Map<Kind, String> EXISTS = Map.of(
-            Kind.ORG_UNIT, "select x.realmId from OrgUnitEntity x where x.id = :id",
-            Kind.PERIOD_OF_SERVICE, "select x.realmId from PeriodOfServiceEntity x where x.id = :id",
-            Kind.ASSIGNMENT, "select distinct x.realmId from AssignmentEntity x where x.assignmentId = :id");
+    private static final Map<RemovableResource, String> EXISTS = Map.of(
+            RemovableResource.ORG_UNIT, "select x.realmId from OrgUnitEntity x where x.id = :id",
+            RemovableResource.PERIOD_OF_SERVICE, "select x.realmId from PeriodOfServiceEntity x where x.id = :id",
+            RemovableResource.ASSIGNMENT,
+            "select distinct x.realmId from AssignmentEntity x where x.assignmentId = :id");
 
     private final EntityManager em;
     private final String realmId;
@@ -89,12 +90,12 @@ public class JpaResourceRemoval implements ResourceRemoval {
     }
 
     @Override
-    public boolean resourceExists(Kind kind, String id) {
+    public boolean resourceExists(RemovableResource kind, String id) {
         return inRealm(EXISTS.get(kind), id);
     }
 
     @Override
-    public List<String> dependentsOf(Kind kind, String id) {
+    public List<String> dependentsOf(RemovableResource kind, String id) {
         List<String> found = new ArrayList<>();
         DEPENDENTS.get(kind).forEach((name, query) -> {
             if (inRealm(query, id)) {
@@ -105,11 +106,11 @@ public class JpaResourceRemoval implements ResourceRemoval {
     }
 
     @Override
-    public void removeResource(Kind kind, String id) {
+    public void removeResource(RemovableResource kind, String id) {
         // The session may hold the rows from the checks before. The bulk deletes do not see them.
         em.flush();
         em.clear();
-        List<String> employments = kind != Kind.PERIOD_OF_SERVICE ? List.of() : em.createQuery(
+        List<String> employments = kind != RemovableResource.PERIOD_OF_SERVICE ? List.of() : em.createQuery(
                         "select x.employmentId from PeriodOfServiceEntity x where x.id = :id and x.realmId = :realmId",
                         String.class)
                 .setParameter("id", id)

@@ -247,7 +247,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     // none. A search by a staff number finds its periods of service by it. A search by the end of the contract does not
     // page through the IDs. PostgreSQL then read the periods of service or the terms of every realm in the order of the
     // period of service.
-    private static String searchText(PeriodOfServiceStore.Search search, String afterId, boolean count) {
+    private static String searchText(PeriodOfServiceStore.PeriodOfServiceFilter search, String afterId, boolean count) {
         boolean wholeRealm = !count && search.staffNumber() == null && !search.byContractEnd();
         StringBuilder text = new StringBuilder(count ? "select count(e) from PeriodOfServiceEntity e where "
                 : search.byContractEnd() ? "select e, p.userId from PeriodOfServiceEntity e join e.person p where "
@@ -289,8 +289,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
                 : Rows.pageOfIds("r, p.userId", "PeriodOfServiceEntity", "join r.person p", text.toString());
     }
 
-    private <T> TypedQuery<T> searchQuery(PeriodOfServiceStore.Search search, String afterId, boolean count,
-            Class<T> type) {
+    private <T> TypedQuery<T> searchQuery(PeriodOfServiceStore.PeriodOfServiceFilter search, String afterId,
+            boolean count, Class<T> type) {
         TypedQuery<T> query = em.createQuery(searchText(search, afterId, count), type)
                 .setParameter("realmId", realmId);
         if (search.staffNumber() != null) {
@@ -322,7 +322,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
-    public List<PeriodOfService> searchPage(PeriodOfServiceStore.Search search, String afterId, int first, int max) {
+    public List<PeriodOfService> searchPage(PeriodOfServiceStore.PeriodOfServiceFilter search, String afterId,
+            int first, int max) {
         return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
                 .map(row -> toDomain((PeriodOfServiceEntity) row[0], (String) row[1]))
@@ -330,7 +331,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public long countMatching(PeriodOfServiceStore.Search search) {
+    public long countMatching(PeriodOfServiceStore.PeriodOfServiceFilter search) {
         return searchQuery(search, null, true, Long.class).getSingleResult();
     }
 

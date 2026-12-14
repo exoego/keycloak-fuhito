@@ -40,7 +40,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public record RealmExport(
         @Schema(description = "The name and the version of the format.", examples = {"fuhito.export.v1"})
         String format,
-        List<Kind> refKinds,
+        List<ExportRefKind> refKinds,
         List<Item> refItems,
         List<Definition> attributeDefinitions,
         List<HierarchyRow> hierarchies,
@@ -70,7 +70,7 @@ public record RealmExport(
             "qualifications", "external-ids", "change-orders", "erasures");
 
     @Schema(name = "ExportRefKind")
-    public record Kind(String id, Long version, String code, String primaryLanguage,
+    public record ExportRefKind(String id, Long version, String code, String primaryLanguage,
             Map<String, RefKindName> names) {
     }
 

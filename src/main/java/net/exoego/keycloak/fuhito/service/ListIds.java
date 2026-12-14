@@ -18,11 +18,12 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
  */
 final class ListIds {
 
-    private record Name(ExternalId.Kind kind, String source, String externalId) {
+    private record Name(ExternalId.ResourceKind kind, String source, String externalId) {
     }
 
     private final ExternalIdService externalIds;
-    private final Map<ExternalId.Kind, Map<String, Set<String>>> wanted = new EnumMap<>(ExternalId.Kind.class);
+    private final Map<ExternalId.ResourceKind, Map<String, Set<String>>> wanted = new EnumMap<>(
+            ExternalId.ResourceKind.class);
     private final Map<Name, Optional<String>> known = new HashMap<>();
 
     ListIds(ExternalIdService externalIds) {
@@ -37,7 +38,7 @@ final class ListIds {
      * @param externalId the ID in that system, or null for none
      * @return this
      */
-    ListIds wantId(ExternalId.Kind kind, String source, String externalId) {
+    ListIds wantId(ExternalId.ResourceKind kind, String source, String externalId) {
         if (source != null && externalId != null) {
             wanted.computeIfAbsent(kind, k -> new HashMap<>())
                     .computeIfAbsent(source, s -> new LinkedHashSet<>())
@@ -65,7 +66,7 @@ final class ListIds {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    Optional<String> resourceOf(ExternalId.Kind kind, String source, String externalId) {
+    Optional<String> resourceOf(ExternalId.ResourceKind kind, String source, String externalId) {
         return known.computeIfAbsent(new Name(kind, source, externalId),
                 name -> externalIds.resourceOf(kind, source, externalId));
     }
@@ -79,7 +80,7 @@ final class ListIds {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    Optional<String> resourceForWrite(ExternalId.Kind kind, String source, String externalId) {
+    Optional<String> resourceForWrite(ExternalId.ResourceKind kind, String source, String externalId) {
         requireSource(source);
         return resourceOf(kind, source, externalId);
     }
@@ -105,7 +106,7 @@ final class ListIds {
      * @param idOf gives the ID of the new resource
      * @return the new resource
      */
-    <T> T createWithId(ExternalId.Kind kind, String source, String externalId, Supplier<T> create,
+    <T> T createWithId(ExternalId.ResourceKind kind, String source, String externalId, Supplier<T> create,
             Function<T, String> idOf) {
         Name name = new Name(kind, source, externalId);
         T created;

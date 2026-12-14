@@ -15,7 +15,7 @@ public interface ResourceRemoval {
     /**
      * The kinds of resources that can be removed.
      */
-    enum Kind {
+    enum RemovableResource {
         /** An org unit. */
         ORG_UNIT,
         /** A period of service. */
@@ -31,7 +31,7 @@ public interface ResourceRemoval {
      * @param id the ID
      * @return true when it exists
      */
-    boolean resourceExists(Kind kind, String id);
+    boolean resourceExists(RemovableResource kind, String id);
 
     /**
      * Names what still refers to the resource, for example {@code children} or {@code assignments}.
@@ -40,7 +40,7 @@ public interface ResourceRemoval {
      * @param id the ID
      * @return the names, empty when nothing refers to it
      */
-    List<String> dependentsOf(Kind kind, String id);
+    List<String> dependentsOf(RemovableResource kind, String id);
 
     /**
      * Removes the resource with the rows that belong to it alone, such as its periods.
@@ -48,5 +48,5 @@ public interface ResourceRemoval {
      * @param kind the kind of resource
      * @param id the ID
      */
-    void removeResource(Kind kind, String id);
+    void removeResource(RemovableResource kind, String id);
 }

@@ -540,7 +540,7 @@ public class AttributeSyncService {
         }
         // A new assignment has no lines, and the read ahead has none for it.
         Optional<ReportingLine> current = linesOfAssignments.getOrDefault(assignmentId, List.of()).stream()
-                .filter(line -> line.kind() == ReportingLine.Kind.SOLID && line.period().containsDate(today))
+                .filter(line -> line.kind() == ReportingLine.LineKind.SOLID && line.period().containsDate(today))
                 .findFirst();
         if (Objects.equals(wanted, current.map(ReportingLine::managerUserId).orElse(null))) {
             return;

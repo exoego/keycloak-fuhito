@@ -85,7 +85,7 @@ class QualificationServiceTest {
         assertEquals("第12345号", q.number());
         assertEquals(new ValidPeriod(LocalDate.of(2024, 4, 1), LocalDate.of(2027, 1, 1)), q.period());
         assertEquals(Map.of("issuer", "Tokyo"), q.attributes());
-        assertEquals(Optional.of(q.id()), externalIds.idOf(ExternalId.Kind.QUALIFICATION, "hr", "Q-1"));
+        assertEquals(Optional.of(q.id()), externalIds.idOf(ExternalId.ResourceKind.QUALIFICATION, "hr", "Q-1"));
         assertEquals("hr", q.source());
         assertEquals(view, service.getQualification(q.id()));
     }
@@ -144,7 +144,7 @@ class QualificationServiceTest {
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2019, 4, 1)), q.period());
         assertEquals(Map.of(), q.attributes());
         assertEquals("hr", q.source());
-        assertEquals(List.of("hr Q-1", "payroll P-7"), externalIds.ofResource(ExternalId.Kind.QUALIFICATION, id)
+        assertEquals(List.of("hr Q-1", "payroll P-7"), externalIds.ofResource(ExternalId.ResourceKind.QUALIFICATION, id)
                 .stream().map(row -> row.source() + " " + row.externalId()).toList());
         assertEquals(changed, service.getQualification(id));
         // Another qualification cannot take an ID that names this one.
@@ -244,7 +244,8 @@ class QualificationServiceTest {
         String stored = service.addQualification(valuesOf("doctor", "specialist", null, "2018-04-01", null))
                 .qualification().id();
         QualificationService guarding = service.withGuards(
-                new MaskedOnly("doctor").withRecord(ExternalId.Kind.QUALIFICATION, stored, "doctor").toGuards());
+                new MaskedOnly("doctor").withRecord(ExternalId.ResourceKind.QUALIFICATION, stored, "doctor")
+                        .toGuards());
 
         assertEquals("doctor number", MaskedOnly.refusedField(
                 () -> guarding.addQualification(valuesOf("doctor", "narcotics-license", "A-1", "2018-04-01", null))));

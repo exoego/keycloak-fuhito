@@ -184,7 +184,7 @@ public class CsvExportService {
         languages.forEach(language -> header.add(headerOf("name", japanese) + ":" + language));
         csv.accept(BYTE_ORDER_MARK);
         writeLine(csv, header);
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.REF_KIND,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_KIND,
                 added.stream().map(RealmKindService.View::id).toList());
         for (RealmKindService.View kind : added) {
             List<String> cells = new ArrayList<>(withIds(ids, kind.id(), kind.code(), kind.names().primaryLanguage(),
@@ -200,7 +200,7 @@ public class CsvExportService {
                 headerOf("code", japanese), headerOf("name", japanese)));
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<Hierarchy> page = hierarchies.listHierarchies(Page.ofRequest(first, ROWS_AT_A_TIME));
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.HIERARCHY,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.HIERARCHY,
                     page.stream().map(Hierarchy::id).toList());
             page.forEach(hierarchy -> writeLine(csv, withIds(ids, hierarchy.id(), hierarchy.code(), hierarchy.name())));
             if (page.size() < ROWS_AT_A_TIME) {
@@ -242,7 +242,7 @@ public class CsvExportService {
         writeLine(csv, header);
         for (AttributeDefinition.Target target : AttributeDefinition.Target.values()) {
             List<AttributeDefinition> defined = definitions.apply(target);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ATTRIBUTE_DEFINITION,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION,
                     defined.stream().map(AttributeDefinition::id).toList());
             for (AttributeDefinition definition : defined) {
                 writeLine(csv, withIds(ids, definition.id(), target.name(), definition.name(), definition.type().name(),
@@ -282,7 +282,8 @@ public class CsvExportService {
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         csv.accept(BYTE_ORDER_MARK);
         writeLine(csv, header);
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.REF_ITEM, items.stream().map(RefItem::id).toList());
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_ITEM,
+                items.stream().map(RefItem::id).toList());
         for (RefItem item : items) {
             List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind(), item.code(),
                     item.names().primaryLanguage(), item.names().primaryValue().name()));
@@ -320,7 +321,8 @@ public class CsvExportService {
         csv.accept(BYTE_ORDER_MARK);
         writeLine(csv, header);
         eachPage(page -> {
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.PERSON, page.stream().map(Person::id).toList());
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.PERSON,
+                    page.stream().map(Person::id).toList());
             for (Person person : page) {
                 Localized<PersonName> names = person.names();
                 List<String> cells = new ArrayList<>(List.of(person.id(),
@@ -355,9 +357,9 @@ public class CsvExportService {
         String after = null;
         while (true) {
             List<PeriodOfServiceView> page = periodsOfService.listPeriodsOfService(
-                    new EmploymentService.Search(null, null, date.toString()), Page.ofRequest(0, ROWS_AT_A_TIME),
-                    after);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.PERIOD_OF_SERVICE,
+                    new EmploymentService.PeriodOfServiceQuery(null, null, date.toString()),
+                    Page.ofRequest(0, ROWS_AT_A_TIME), after);
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
                     page.stream().map(view -> view.periodOfService().id()).toList());
             for (PeriodOfServiceView view : page) {
                 PeriodOfService periodOfService = view.periodOfService();
@@ -408,7 +410,7 @@ public class CsvExportService {
         String after = null;
         while (true) {
             List<AssignmentView> page = assignments.listOn(date, after, ROWS_AT_A_TIME);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ASSIGNMENT,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
                     page.stream().map(AssignmentView::assignmentId).toList());
             for (AssignmentView view : page) {
                 AssignmentView.Row current = view.rows().stream()
@@ -448,7 +450,7 @@ public class CsvExportService {
         String after = null;
         while (true) {
             List<ReportingLine> page = reportingLines.listOn(date, after, ROWS_AT_A_TIME);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.REPORTING_LINE,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REPORTING_LINE,
                     page.stream().map(ReportingLine::id).toList());
             page.forEach(l -> writeLine(csv, withIds(ids, l.id(), l.assignmentId(), l.managerPersonId(),
                     l.kind().name(), l.period().from().toString(), textOf(l.period().to()))));
@@ -471,7 +473,7 @@ public class CsvExportService {
         writeLine(csv, header);
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<ChangeOrder> page = changeOrders.listChangeOrders(null, null, first, ROWS_AT_A_TIME);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.CHANGE_ORDER,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.CHANGE_ORDER,
                     page.stream().map(ChangeOrder::id).toList());
             page.forEach(order -> writeLine(csv, withIds(ids, order.id(), textOf(order.number()), textOf(order.kind()),
                     order.title(), textOf(order.note()), textOf(order.orderDate()), order.effectiveDate().toString(),
@@ -522,7 +524,7 @@ public class CsvExportService {
         while (true) {
             List<QualificationView> page = qualifications.listQualifications(null, asOf,
                     Page.ofRequest(0, ROWS_AT_A_TIME), after);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.QUALIFICATION,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.QUALIFICATION,
                     page.stream().map(view -> view.qualification().id()).toList());
             for (QualificationView view : page) {
                 Qualification q = view.qualification();
@@ -554,7 +556,7 @@ public class CsvExportService {
         String after = null;
         while (true) {
             List<UnitRoleService.View> page = unitRoles.listOn(date, after, ROWS_AT_A_TIME);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.UNIT_ROLE,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.UNIT_ROLE,
                     page.stream().map(view -> view.role().id()).toList());
             for (UnitRoleService.View view : page) {
                 UnitRole role = view.role();
@@ -608,9 +610,9 @@ public class CsvExportService {
         writeLine(csv, header);
         String after = null;
         while (true) {
-            List<OrgUnitState> page = orgUnits.listOrgUnits(OrgUnitService.Search.allOn(asOf),
+            List<OrgUnitState> page = orgUnits.listOrgUnits(OrgUnitService.OrgUnitQuery.allOn(asOf),
                     Page.ofRequest(0, ROWS_AT_A_TIME), after);
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ORG_UNIT,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,
                     page.stream().map(unit -> unit.unit().id()).toList());
             for (OrgUnitState unit : page) {
                 OrgUnitVersion version = unit.version();

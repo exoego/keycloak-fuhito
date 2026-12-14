@@ -140,7 +140,7 @@ public class RealmExportService {
         RealmExportStore export = stores.export();
         return switch (Checks.requiredValue("list", list)) {
             case "ref-kinds" -> toPage(export.refKinds().readPage(afterId, max), RealmKind::id,
-                    kind -> new RealmExport.Kind(kind.id(), kind.version(), kind.code(),
+                    kind -> new RealmExport.ExportRefKind(kind.id(), kind.version(), kind.code(),
                             kind.names().primaryLanguage(), kind.names().byLanguage()));
             case "ref-items" -> refItems(export.refItems().readPage(afterId, max));
             case "attribute-definitions" -> toPage(export.attributeDefinitions().readPage(afterId, max),
@@ -379,7 +379,7 @@ public class RealmExportService {
         counts.put("reporting-lines", writeEach("reporting-lines", document.reportingLines(),
                 l -> stores.reportingLines().insertNew(
                         new ReportingLine(l.id(), l.assignmentId(), l.managerPersonId(), null,
-                                ReportingLine.Kind.valueOf(l.kind()), parsePeriod(l.validFrom(), l.validTo()),
+                                ReportingLine.LineKind.valueOf(l.kind()), parsePeriod(l.validFrom(), l.validTo()),
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),
                 r -> stores.unitRoles().insertNew(new UnitRole(r.id(),
@@ -398,8 +398,8 @@ public class RealmExportService {
         // An ID of another system needs the resource that has it.
         counts.put("external-ids", writeEach("external-ids", document.externalIds(),
                 x -> stores.externalIds().insertNew(new ExternalId(
-                        x.id(), ExternalId.Kind.valueOf(x.resourceType()), x.resourceId(), x.source(), x.externalId(),
-                        versionOrFirst(x.version())))));
+                        x.id(), ExternalId.ResourceKind.valueOf(x.resourceType()), x.resourceId(), x.source(),
+                        x.externalId(), versionOrFirst(x.version())))));
         counts.put("erasures", writeEach("erasures", document.erasures(), e -> stores.export().restoreErasure(
                 new RealmExportStore.Erasure(Objects.requireNonNull(e.personId()), Instant.parse(e.erasedAt())))));
         stores.export().eraseAgain();

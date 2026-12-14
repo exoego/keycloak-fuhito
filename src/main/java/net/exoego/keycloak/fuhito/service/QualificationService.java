@@ -77,7 +77,7 @@ public class QualificationService {
         this.people = people;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.QUALIFICATION, guards);
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.QUALIFICATION, guards);
         this.refItems = refItems;
         this.users = users;
         this.clock = clock;
@@ -272,12 +272,12 @@ public class QualificationService {
         return store.countMatching(toSearch(kind, asOf));
     }
 
-    private QualificationStore.Search toSearch(String kind, String asOf) {
+    private QualificationStore.QualificationFilter toSearch(String kind, String asOf) {
         String kindId = kind == null ? null : refItems.findByCode(RefKind.QUALIFICATION, kind)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
-        return new QualificationStore.Search(kindId, Checks.optionalDate("asOf", asOf));
+        return new QualificationStore.QualificationFilter(kindId, Checks.optionalDate("asOf", asOf));
     }
 
     private QualificationView toView(Qualification qualification) {

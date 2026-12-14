@@ -30,7 +30,7 @@ public class RemovalService {
      * @param id the ID
      * @throws FuhitoException when the resource does not exist, or other data refers to it
      */
-    public void removeResource(ResourceRemoval.Kind kind, String id) {
+    public void removeResource(ResourceRemoval.RemovableResource kind, String id) {
         if (!removal.resourceExists(kind, id)) {
             throw FuhitoException.notFound(codePrefix(kind) + ".not_found", Map.of("id", id));
         }
@@ -49,12 +49,12 @@ public class RemovalService {
      * @param dependents the names of what refers to it, as {@link ResourceRemoval#dependentsOf} gives them
      * @return the error
      */
-    static FuhitoException inUse(ResourceRemoval.Kind kind, String id, List<String> dependents) {
+    static FuhitoException inUse(ResourceRemoval.RemovableResource kind, String id, List<String> dependents) {
         return FuhitoException.dataConflict(codePrefix(kind) + ".in_use", Map.of("id", id, "uses",
                 String.join(", ", dependents)));
     }
 
-    private static String codePrefix(ResourceRemoval.Kind kind) {
+    private static String codePrefix(ResourceRemoval.RemovableResource kind) {
         return switch (kind) {
             case ORG_UNIT -> "org_unit";
             case PERIOD_OF_SERVICE -> "period_of_service";

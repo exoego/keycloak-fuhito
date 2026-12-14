@@ -121,7 +121,7 @@ public class AttributeDefinitionsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            Written written = externalIds.createWithId(ExternalId.Kind.ATTRIBUTE_DEFINITION, body.source(),
+            Written written = externalIds.createWithId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, body.source(),
                     body.externalId(),
                     () -> service.createDefinition(body.target(), body.name(), body.type(), body.refKind(),
                             body.multiple(), body.required(), body.fillValue()),
@@ -165,7 +165,7 @@ public class AttributeDefinitionsResource {
             Checks.fixedValue("name", stored.name(), body.name());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), AttributeDefinitionRepresentation.READ_ONLY);
-            Written written = externalIds.writeWithId(ExternalId.Kind.ATTRIBUTE_DEFINITION, id, body.source(),
+            Written written = externalIds.writeWithId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, id, body.source(),
                     body.externalId(), () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(),
                             body.required(), body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new Write.OfAttributeDefinition(false, written.definition())));
@@ -227,7 +227,7 @@ public class AttributeDefinitionsResource {
 
     // The IDs of every definition of a list are read with one query.
     private List<AttributeDefinitionRepresentation> toRepresentations(List<AttributeDefinition> definitions) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ATTRIBUTE_DEFINITION,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION,
                 definitions.stream().map(AttributeDefinition::id).toList());
         return definitions.stream()
                 .map(definition -> AttributeDefinitionRepresentation.ofDefinition(definition, ids)).toList();

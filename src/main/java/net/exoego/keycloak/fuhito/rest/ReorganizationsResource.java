@@ -73,7 +73,7 @@ public class ReorganizationsResource {
             List<ReorganizationService.Result> applied = Calls.codeFree(context, null,
                     () -> service.applySteps(body.effectiveDate(), body.steps(),
                             ids -> context.lockRows(Map.of("org-units", ids))));
-            ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ORG_UNIT,
+            ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,
                     applied.stream().map(result -> result.unit().unit().id()).distinct().toList());
             String language = context.nameLanguage();
             List<ChangeRecord> records = new ArrayList<>();

@@ -389,7 +389,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     private static final String OF_LEGAL_ENTITY_TYPE = ManyIds.isOneOf("v.unitTypeId", "legalEntityTypes");
 
     // Each piece is a fixed text. The values of the search go in as parameters.
-    private static String searchText(OrgUnitStore.Search search, OrgUnitVersion after, boolean count) {
+    private static String searchText(OrgUnitStore.OrgUnitFilter search, OrgUnitVersion after, boolean count) {
         boolean legalEntities = Boolean.TRUE.equals(search.legalEntity());
         StringBuilder text = new StringBuilder(count ? "select count(v)" : """
                 select u, v, (select l.parentId from OrgUnitLinkEntity l where l.realmId = :realmId
@@ -428,7 +428,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         return text.toString();
     }
 
-    private <T> TypedQuery<T> searchQuery(String hierarchyId, OrgUnitStore.Search search, LocalDate date,
+    private <T> TypedQuery<T> searchQuery(String hierarchyId, OrgUnitStore.OrgUnitFilter search, LocalDate date,
             OrgUnitVersion after, boolean count, Class<T> type) {
         TypedQuery<T> query = em.createQuery(searchText(search, after, count), type)
                 .setParameter("date", date);
@@ -470,14 +470,14 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<PlacedOrgUnit> searchOn(String hierarchyId, OrgUnitStore.Search search, LocalDate date,
+    public List<PlacedOrgUnit> searchOn(String hierarchyId, OrgUnitStore.OrgUnitFilter search, LocalDate date,
             OrgUnitVersion after, int first, int max) {
         return toPlacedUnits(searchQuery(hierarchyId, search, date, after, false, Object[].class)
                 .setFirstResult(first).setMaxResults(max).getResultList(), row -> (String) row[2]);
     }
 
     @Override
-    public long countSearchOn(String hierarchyId, OrgUnitStore.Search search, LocalDate date) {
+    public long countSearchOn(String hierarchyId, OrgUnitStore.OrgUnitFilter search, LocalDate date) {
         return searchQuery(hierarchyId, search, date, null, true, Long.class).getSingleResult();
     }
 

@@ -157,8 +157,8 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            EmploymentService.Search search = new EmploymentService.Search(staffNumber, employerId,
-                    externalEmployer, asOf, contractEndFrom, contractEndTo, today.ofRealm());
+            EmploymentService.PeriodOfServiceQuery search = new EmploymentService.PeriodOfServiceQuery(staffNumber,
+                    employerId, externalEmployer, asOf, contractEndFrom, contractEndTo, today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -197,8 +197,9 @@ public class PeriodsOfServiceResource {
             @QueryParam("contractEndTo") String contractEndTo) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countPeriodsOfService(new EmploymentService.Search(staffNumber,
-                        employerId, externalEmployer, asOf, contractEndFrom, contractEndTo, today.ofRealm()))));
+                () -> new CountRepresentation(service.countPeriodsOfService(new EmploymentService.PeriodOfServiceQuery(
+                        staffNumber, employerId, externalEmployer, asOf, contractEndFrom, contractEndTo,
+                        today.ofRealm()))));
     }
 
     @POST
@@ -248,7 +249,7 @@ public class PeriodsOfServiceResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            removals.removeResource(ResourceRemoval.Kind.PERIOD_OF_SERVICE, id);
+            removals.removeResource(ResourceRemoval.RemovableResource.PERIOD_OF_SERVICE, id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id, null);
             return Response.noContent().build();
         });
@@ -485,7 +486,7 @@ public class PeriodsOfServiceResource {
                 String employerId = body.fromEmployerId();
                 OrgUnitState ended = orgUnits.endOrgUnit(employerId, body.validFrom());
                 endedEmployer = OrgUnitRepresentation.ofState(ended,
-                        externalIds.readLists(ExternalId.Kind.ORG_UNIT, List.of(ended.unit().id())),
+                        externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(ended.unit().id())),
                         context.nameLanguage());
                 context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, employerId,
                         "fuhito/org-units/" + employerId + "/end", endedEmployer);
@@ -594,7 +595,7 @@ public class PeriodsOfServiceResource {
 
     // The IDs of every period of service of a list are read with one query.
     private List<PeriodOfServiceRepresentation> toRepresentations(List<PeriodOfServiceView> views) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.PERIOD_OF_SERVICE,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
                 views.stream().map(view -> view.periodOfService().id()).toList());
         return views.stream().map(view -> PeriodOfServiceRepresentation.ofView(view, ids)).toList();
     }

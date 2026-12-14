@@ -200,7 +200,7 @@ public interface AssignmentStore {
      * @param kindId the ID of the assignment kind
      * @param date the date on which the rows hold
      */
-    record Search(String orgUnitId, String jobTitleId, String occupationId, String kindId, LocalDate date) {
+    record AssignmentFilter(String orgUnitId, String jobTitleId, String occupationId, String kindId, LocalDate date) {
     }
 
     /**
@@ -212,7 +212,7 @@ public interface AssignmentStore {
      * @param max the largest number of rows to return
      * @return the rows of the page
      */
-    List<Assignment> searchOn(Search search, String afterAssignmentId, int first, int max);
+    List<Assignment> searchOn(AssignmentFilter search, String afterAssignmentId, int first, int max);
 
     /**
      * Counts the rows of a date that match a search.
@@ -220,5 +220,5 @@ public interface AssignmentStore {
      * @param search what to keep
      * @return the number of rows
      */
-    long countSearchOn(Search search);
+    long countSearchOn(AssignmentFilter search);
 }

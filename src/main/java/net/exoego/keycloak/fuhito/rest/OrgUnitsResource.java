@@ -211,7 +211,7 @@ public class OrgUnitsResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            removals.removeResource(ResourceRemoval.Kind.ORG_UNIT, id);
+            removals.removeResource(ResourceRemoval.RemovableResource.ORG_UNIT, id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
@@ -334,7 +334,7 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            OrgUnitService.Search search = new OrgUnitService.Search(q, code, unitType, lateral, rollup,
+            OrgUnitService.OrgUnitQuery search = new OrgUnitService.OrgUnitQuery(q, code, unitType, lateral, rollup,
                     legalEntity, roots, hierarchy, limit.checkedDate(asOf));
             return Pages.ofEntries(context,
                     toRepresentations(service.listOrgUnits(search, Page.ofRequest(first, max), after)),
@@ -387,7 +387,7 @@ public class OrgUnitsResource {
             @QueryParam("asOf") String asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countOrgUnits(new OrgUnitService.Search(q, code, unitType,
+                () -> new CountRepresentation(service.countOrgUnits(new OrgUnitService.OrgUnitQuery(q, code, unitType,
                         lateral, rollup, legalEntity, roots, hierarchy, limit.checkedDate(asOf)))));
     }
 
@@ -910,7 +910,7 @@ public class OrgUnitsResource {
 
     // The IDs of every unit of a list are read with one query.
     private List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ORG_UNIT,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,
                 states.stream().map(state -> state.unit().id()).toList());
         String language = context.nameLanguage();
         return states.stream().map(limit::withinLimit).map(state -> OrgUnitRepresentation.ofState(state, ids, language))
@@ -919,12 +919,14 @@ public class OrgUnitsResource {
 
     private OrgUnitRepresentation toRepresentation(OrgUnitState state) {
         return OrgUnitRepresentation.ofState(state,
-                externalIds.readLists(ExternalId.Kind.ORG_UNIT, List.of(state.unit().id())), context.nameLanguage());
+                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(state.unit().id())),
+                context.nameLanguage());
     }
 
     private OrgUnitHistoryRepresentation toHistoryRepresentation(OrgUnitHistory history) {
         return OrgUnitHistoryRepresentation.ofHistory(history,
-                externalIds.readLists(ExternalId.Kind.ORG_UNIT, List.of(history.unit().id())), context.nameLanguage());
+                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(history.unit().id())),
+                context.nameLanguage());
     }
 
     @GET

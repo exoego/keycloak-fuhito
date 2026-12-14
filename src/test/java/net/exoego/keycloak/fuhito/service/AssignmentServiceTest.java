@@ -125,7 +125,7 @@ class AssignmentServiceTest {
                 "head-nurse", "nurse", null, true, true, null, new BigDecimal("60"), 3, Map.of("shift", "night"), "A-1",
                 "hr"))
                 .view().assignmentId();
-        lines.insertNew(new ReportingLine("line", old, "boss", "boss", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("line", old, "boss", "boss", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
 
         AssignmentService.Move move = service.moveAssignment(old,
@@ -149,7 +149,7 @@ class AssignmentServiceTest {
         assertFalse(row.head());
         assertEquals(0, row.displayOrder());
         assertNull(row.source());
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.ASSIGNMENT, started.assignmentId()));
+        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.ASSIGNMENT, started.assignmentId()));
         // The line to the old manager ends with the old assignment.
         assertEquals(LocalDate.of(2027, 4, 1), lines.findById("line").orElseThrow().period().to());
         assertEquals(List.of(), lines.findByAssignment(started.assignmentId()));
@@ -223,7 +223,8 @@ class AssignmentServiceTest {
         assertEquals(new BigDecimal("60"), row.row().allocationPercent());
         assertEquals(3, row.row().displayOrder());
         assertEquals(Map.of("shift", "night"), row.row().attributes());
-        assertEquals(Optional.of(view.assignmentId()), externalIds.idOf(ExternalId.Kind.ASSIGNMENT, "hr", "A-1"));
+        assertEquals(Optional.of(view.assignmentId()),
+                externalIds.idOf(ExternalId.ResourceKind.ASSIGNMENT, "hr", "A-1"));
         assertEquals("hr", row.row().source());
     }
 
@@ -427,11 +428,11 @@ class AssignmentServiceTest {
     @Test
     void anEarlierEndEndsTheLinesOfTheAssignmentAndRemovesTheOnesThatStartLater() {
         String id = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
-        lines.insertNew(new ReportingLine("held", id, "boss", "boss", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("held", id, "boss", "boss", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        lines.insertNew(new ReportingLine("planned", id, "boss", "boss", ReportingLine.Kind.DOTTED,
+        lines.insertNew(new ReportingLine("planned", id, "boss", "boss", ReportingLine.LineKind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        lines.insertNew(new ReportingLine("past", id, "boss", "boss", ReportingLine.Kind.DOTTED,
+        lines.insertNew(new ReportingLine("past", id, "boss", "boss", ReportingLine.LineKind.DOTTED,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         AssignmentService.Written ended = service.endAssignment(id, "2027-04-01");
@@ -924,7 +925,7 @@ class AssignmentServiceTest {
     void aMaskedPersonTakesNoAttributeAndNoIdOfAnAssignment() {
         String stored = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
         AssignmentService guarding = service.withGuards(
-                new MaskedOnly("alice").withRecord(ExternalId.Kind.ASSIGNMENT, stored, "alice").toGuards());
+                new MaskedOnly("alice").withRecord(ExternalId.ResourceKind.ASSIGNMENT, stored, "alice").toGuards());
         Map<String, Object> desk = Map.of("desk", "3F");
 
         assertEquals("alice attributes",

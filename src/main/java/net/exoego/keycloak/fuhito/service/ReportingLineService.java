@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.RefItem;
-import net.exoego.keycloak.fuhito.domain.ReportingLine.Kind;
+import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -79,7 +79,7 @@ public class ReportingLineService {
             String validTo) {
         Checks.requiredValue("assignmentId", assignmentId);
         Checks.requiredValue("managerPersonId", managerPersonId);
-        Kind lineKind = Checks.optionalEnum("kind", Kind.class, kind, Kind.SOLID);
+        LineKind lineKind = Checks.optionalEnum("kind", LineKind.class, kind, LineKind.SOLID);
         LocalDate from = Checks.requiredDate("validFrom", validFrom);
         LocalDate to = Checks.optionalDate("validTo", validTo);
         List<Assignment> rows = sources.assignments().rowsOf(assignmentId);
@@ -94,7 +94,7 @@ public class ReportingLineService {
                 "reporting_line.manager_unknown", Map.of("managerPersonId", managerPersonId)));
         ReportingLineRules.requireNotSelf(managerPersonId,
                 periodOfServiceOf(rows.getFirst()).map(PeriodOfService::personId).orElse(null));
-        if (lineKind == Kind.SOLID) {
+        if (lineKind == LineKind.SOLID) {
             ReportingLineRules.requireNoOtherSolid(assignmentId, period, store.findByAssignment(assignmentId));
         }
         ReportingLine line = new ReportingLine(UUID.randomUUID().toString(), assignmentId, managerPersonId,
@@ -234,9 +234,9 @@ public class ReportingLineService {
             List<ReportingLine> lines = snapshot.linesOf(row.assignmentId());
             lines.forEach(line -> result.add(new Reporting(line.managerPersonId(), line.managerUserId(),
                     line.kind(), false, line.id(), row.assignmentId(), row.orgUnitId())));
-            if (lines.stream().noneMatch(line -> line.kind() == Kind.SOLID)) {
+            if (lines.stream().noneMatch(line -> line.kind() == LineKind.SOLID)) {
                 snapshot.headsAbove(row.orgUnitId(), personId).forEach(head -> result.add(new Reporting(
-                        snapshot.personOf(head), snapshot.userOf(head), Kind.SOLID, true, null,
+                        snapshot.personOf(head), snapshot.userOf(head), LineKind.SOLID, true, null,
                         row.assignmentId(), row.orgUnitId())));
             }
         }

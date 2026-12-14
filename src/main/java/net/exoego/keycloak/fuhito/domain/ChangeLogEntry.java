@@ -19,14 +19,14 @@ import java.time.Instant;
  * @param cause what caused a propagated change, or null for a write
  * @param causeSequence the sequence number of the entry of the write that caused a propagated change, or null
  */
-public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Kind kind, String actorUserId,
+public record ChangeLogEntry(String id, long sequence, Instant recordedAt, EntryKind kind, String actorUserId,
         ResourceType resourceType, String resourceId, String operation, String resourcePath, String changeOrderId,
         Cause cause, Long causeSequence) {
 
     /**
      * The kind of an entry.
      */
-    public enum Kind {
+    public enum EntryKind {
         /** A write to the resource. */
         WRITE,
         /** A change of the read of the resource that a write to other resources made. Nobody wrote the resource. */
@@ -64,7 +64,7 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Kind 
      */
     public static ChangeLogEntry ofWrite(String id, Instant recordedAt, String actorUserId, ResourceType resourceType,
             String resourceId, String operation, String resourcePath, String changeOrderId) {
-        return new ChangeLogEntry(id, 0, recordedAt, Kind.WRITE, actorUserId, resourceType, resourceId, operation,
+        return new ChangeLogEntry(id, 0, recordedAt, EntryKind.WRITE, actorUserId, resourceType, resourceId, operation,
                 resourcePath, changeOrderId, null, null);
     }
 
@@ -83,7 +83,7 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Kind 
      */
     public static ChangeLogEntry ofPropagatedChange(String id, Instant recordedAt, DerivedValue value,
             String resourceId, Cause cause, Long causeSequence, String changeOrderId) {
-        return new ChangeLogEntry(id, 0, recordedAt, Kind.PROPAGATED, null, value.resourceType(), resourceId,
+        return new ChangeLogEntry(id, 0, recordedAt, EntryKind.PROPAGATED, null, value.resourceType(), resourceId,
                 "UPDATE", value.resourcePath(resourceId), changeOrderId, cause, causeSequence);
     }
 

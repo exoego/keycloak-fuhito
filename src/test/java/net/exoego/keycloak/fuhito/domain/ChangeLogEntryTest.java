@@ -18,7 +18,7 @@ class ChangeLogEntryTest {
         ChangeLogEntry entry = ChangeLogEntry.ofWrite("e1", AT, "admin", ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE",
                 "fuhito/org-units/u1", "order");
 
-        assertEquals(new ChangeLogEntry("e1", 0, AT, ChangeLogEntry.Kind.WRITE, "admin",
+        assertEquals(new ChangeLogEntry("e1", 0, AT, ChangeLogEntry.EntryKind.WRITE, "admin",
                 ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE", "fuhito/org-units/u1", "order", null, null), entry);
     }
 
@@ -27,14 +27,14 @@ class ChangeLogEntryTest {
         ChangeLogEntry entry = ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1",
                 ChangeLogEntry.Cause.WRITE, 41L, "order");
 
-        assertEquals(new ChangeLogEntry("e2", 0, AT, ChangeLogEntry.Kind.PROPAGATED, null,
+        assertEquals(new ChangeLogEntry("e2", 0, AT, ChangeLogEntry.EntryKind.PROPAGATED, null,
                 ResourceType.FUHITO_ORG_UNIT, "u1", "UPDATE", "fuhito/org-units/u1", "order",
                 ChangeLogEntry.Cause.WRITE, 41L), entry);
     }
 
     @Test
     void aWriteMakesThePropagatedChangeOfAReadThatItChangedWithItsTimeAndItsChangeOrder() {
-        ChangeLogEntry write = new ChangeLogEntry("e1", 41, AT, ChangeLogEntry.Kind.WRITE, "admin",
+        ChangeLogEntry write = new ChangeLogEntry("e1", 41, AT, ChangeLogEntry.EntryKind.WRITE, "admin",
                 ResourceType.FUHITO_PERSON, "p1", "UPDATE", "fuhito/people/p1", "order", null, null);
 
         assertEquals(ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.ASSIGNMENT_USER_ID, "a1",

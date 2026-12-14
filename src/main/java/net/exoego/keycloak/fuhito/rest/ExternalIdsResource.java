@@ -80,7 +80,7 @@ public class ExternalIdsResource {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             // A unit that starts after the last date that a limited caller may read stays unknown to it.
-            if (ExternalId.Kind.ORG_UNIT.name().equals(resourceType) && resourceId != null
+            if (ExternalId.ResourceKind.ORG_UNIT.name().equals(resourceType) && resourceId != null
                     && limit.hidesUnit(resourceId, orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.resource_unknown",
                         Map.of("resourceType", resourceType, "resourceId", resourceId));
@@ -112,7 +112,7 @@ public class ExternalIdsResource {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             ExternalIdService.View found = service.lookUpExternalId(resourceType, source, externalId);
-            if (found.kind() == ExternalId.Kind.ORG_UNIT && limit.hidesUnit(found.resourceId(),
+            if (found.kind() == ExternalId.ResourceKind.ORG_UNIT && limit.hidesUnit(found.resourceId(),
                     orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.unknown",
                         Map.of("source", found.source(), "externalId", found.externalId()));
@@ -186,13 +186,13 @@ public class ExternalIdsResource {
 
     // The IDs are part of the resource that has them, so a write of one counts up the version of that resource.
     private void lockOwner(String resourceType, String resourceId) {
-        ExternalId.Kind kind = Checks.optionalEnum("resourceType", ExternalId.Kind.class,
+        ExternalId.ResourceKind kind = Checks.optionalEnum("resourceType", ExternalId.ResourceKind.class,
                 Checks.requiredValue("resourceType", resourceType), null);
         if (resourceId == null) {
             return;
         }
         // The rows of a kind of reference data are locked by the code that its path names.
-        List<String> ids = kind == ExternalId.Kind.REF_KIND ? refKinds.codeOf(resourceId).stream().toList()
+        List<String> ids = kind == ExternalId.ResourceKind.REF_KIND ? refKinds.codeOf(resourceId).stream().toList()
                 : List.of(resourceId);
         context.lockRows(Map.of(Write.OfExternalIds.collectionOf(kind), ids));
     }

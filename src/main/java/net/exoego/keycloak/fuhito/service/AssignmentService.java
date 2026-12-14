@@ -96,7 +96,7 @@ public class AssignmentService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.guards = guards;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ASSIGNMENT, guards);
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.ASSIGNMENT, guards);
         this.periodsOfService = periodsOfService;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
@@ -170,7 +170,8 @@ public class AssignmentService {
      * @return the new assignments
      */
     NewAssignments newAssignments(ExternalIdWrites.Lookup ids) {
-        return new NewAssignments(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ASSIGNMENT, ids, guards));
+        return new NewAssignments(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.ASSIGNMENT, ids,
+                guards));
     }
 
     /**
@@ -341,7 +342,7 @@ public class AssignmentService {
         if (current.period().from().equals(from)) {
             Assignment corrected = buildRow(current.rowId(), id, current.periodOfServiceId(), current.orgUnitId(),
                     current.period(), request, current, current.source());
-            guards.masked().requireNone(ExternalId.Kind.ASSIGNMENT, id, "attributes", corrected.attributes());
+            guards.masked().requireNone(ExternalId.ResourceKind.ASSIGNMENT, id, "attributes", corrected.attributes());
             holders = claimPrimary(corrected, request, endings);
             store.updateExisting(corrected);
         } else {
@@ -349,7 +350,7 @@ public class AssignmentService {
             // Build the new row first, so that a bad value fails before anything is written.
             Assignment next = buildRow(newId(), id, current.periodOfServiceId(), current.orgUnitId(), parts.get(1),
                     request, current, current.source());
-            guards.masked().requireNone(ExternalId.Kind.ASSIGNMENT, id, "attributes", next.attributes());
+            guards.masked().requireNone(ExternalId.ResourceKind.ASSIGNMENT, id, "attributes", next.attributes());
             holders = claimPrimary(next, request, endings);
             store.updateExisting(current.withPeriod(parts.getFirst()));
             store.insertNew(next);
@@ -607,7 +608,8 @@ public class AssignmentService {
      * @return the assignments of the page
      */
     public List<AssignmentView> listOn(LocalDate date, String afterId, int max) {
-        List<String> ids = store.searchOn(new AssignmentStore.Search(null, null, null, null, date), afterId, 0, max)
+        List<String> ids = store
+                .searchOn(new AssignmentStore.AssignmentFilter(null, null, null, null, date), afterId, 0, max)
                 .stream()
                 .map(Assignment::assignmentId)
                 .toList();

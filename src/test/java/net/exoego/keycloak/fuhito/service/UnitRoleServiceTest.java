@@ -122,8 +122,8 @@ class UnitRoleServiceTest {
         String contact = service.addUnitRole(alice, division, "hr-contact", true, "2026-04-01", null).role().id();
         String officer = service.addUnitRole(bob, ward, "safety-officer", null, "2026-04-01", null).role().id();
         String approver = service.addUnitRole(bob, division, "approver", null, "2026-07-01", null).role().id();
-        UnitRoleService.Search today = new UnitRoleService.Search(null, null, null);
-        UnitRoleService.Search july = new UnitRoleService.Search(null, null, "2026-07-01");
+        UnitRoleService.UnitRoleQuery today = new UnitRoleService.UnitRoleQuery(null, null, null);
+        UnitRoleService.UnitRoleQuery july = new UnitRoleService.UnitRoleQuery(null, null, "2026-07-01");
 
         List<UnitRoleService.Holder> listed = service.listUnitRoles(today, Page.ofRequest(null, null), null);
         assertEquals(sortedIds(contact, officer), idsOf(listed));
@@ -136,18 +136,18 @@ class UnitRoleServiceTest {
         assertEquals(sortedIds(contact, officer, approver),
                 idsOf(service.listUnitRoles(july, Page.ofRequest(null, null), null)));
         service.endUnitRole(officer, "2026-09-01");
-        assertEquals(sortedIds(contact, approver), idsOf(service.listUnitRoles(new UnitRoleService.Search(null, null,
-                "2026-09-01"), Page.ofRequest(null, null), null)));
+        assertEquals(sortedIds(contact, approver), idsOf(service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null,
+                null, "2026-09-01"), Page.ofRequest(null, null), null)));
 
-        UnitRoleService.Search approvers = new UnitRoleService.Search("approver", null, "2026-07-01");
+        UnitRoleService.UnitRoleQuery approvers = new UnitRoleService.UnitRoleQuery("approver", null, "2026-07-01");
         assertEquals(List.of(approver), idsOf(service.listUnitRoles(approvers, Page.ofRequest(null, null), null)));
         assertEquals(1, service.countUnitRoles(approvers));
         // The HR contact of the division covers the ward, but it is over the division.
-        assertEquals(List.of(officer), idsOf(service.listUnitRoles(new UnitRoleService.Search(null, ward, "2026-07-01"),
-                Page.ofRequest(null, null), null)));
+        assertEquals(List.of(officer), idsOf(service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null, ward,
+                "2026-07-01"), Page.ofRequest(null, null), null)));
         assertEquals(sortedIds(contact, approver), idsOf(service.listUnitRoles(
-                new UnitRoleService.Search(null, division, "2026-07-01"), Page.ofRequest(null, null), null)));
-        assertEquals(0, service.countUnitRoles(new UnitRoleService.Search("approver", ward, "2026-07-01")));
+                new UnitRoleService.UnitRoleQuery(null, division, "2026-07-01"), Page.ofRequest(null, null), null)));
+        assertEquals(0, service.countUnitRoles(new UnitRoleService.UnitRoleQuery("approver", ward, "2026-07-01")));
 
         List<String> pages = new ArrayList<>();
         String after = null;
@@ -167,24 +167,25 @@ class UnitRoleServiceTest {
         new RefItemService(refItems).updateItem(approver.id(), "en", ItemNames.englishNames("Head approver"), null,
                 null, null, RefItemService.Marks.NONE, "2026-07-01");
 
-        assertEquals(List.of("approver"), service.listUnitRoles(new UnitRoleService.Search(null, null, "2026-06-30"),
-                Page.ofRequest(null, null), null).stream().filter(h -> h.view().role().id().equals(role))
+        assertEquals(List.of("approver"), service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null, null,
+                "2026-06-30"), Page.ofRequest(null, null), null).stream().filter(h -> h.view().role().id().equals(role))
                 .map(h -> h.roleNames().primaryValue().name()).toList());
-        assertEquals(List.of("Head approver"), service.listUnitRoles(new UnitRoleService.Search(null, null,
+        assertEquals(List.of("Head approver"), service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null, null,
                 "2026-07-01"), Page.ofRequest(null, null), null).stream().filter(h -> h.view().role().id().equals(role))
                 .map(h -> h.roleNames().primaryValue().name()).toList());
     }
 
     @Test
     void rejectsAListWithAnUnknownRoleABadDateOrACursorOfAnotherList() {
-        assertEquals("ref_item.unknown", errorCodeOf(() -> service.listUnitRoles(new UnitRoleService.Search("nurse",
-                null, null), Page.ofRequest(null, null), null)));
         assertEquals("ref_item.unknown",
-                errorCodeOf(() -> service.countUnitRoles(new UnitRoleService.Search("nurse", null, null))));
-        assertEquals("invalid.date", errorCodeOf(() -> service.listUnitRoles(new UnitRoleService.Search(null, null,
-                "soon"), Page.ofRequest(null, null), null)));
-        assertEquals("invalid.cursor", errorCodeOf(() -> service.listUnitRoles(new UnitRoleService.Search(null, null,
-                null), Page.ofRequest(null, null), Cursor.encodeValues(Cursor.PEOPLE, alice))));
+                errorCodeOf(() -> service.listUnitRoles(new UnitRoleService.UnitRoleQuery("nurse", null, null),
+                        Page.ofRequest(null, null), null)));
+        assertEquals("ref_item.unknown",
+                errorCodeOf(() -> service.countUnitRoles(new UnitRoleService.UnitRoleQuery("nurse", null, null))));
+        assertEquals("invalid.date", errorCodeOf(() -> service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null,
+                null, "soon"), Page.ofRequest(null, null), null)));
+        assertEquals("invalid.cursor", errorCodeOf(() -> service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null,
+                null, null), Page.ofRequest(null, null), Cursor.encodeValues(Cursor.PEOPLE, alice))));
     }
 
     @Test

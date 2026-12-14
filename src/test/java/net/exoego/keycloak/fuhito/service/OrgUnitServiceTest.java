@@ -54,16 +54,16 @@ class OrgUnitServiceTest {
         return assertThrows(FuhitoException.class, () -> service.createOrgUnit(request));
     }
 
-    private static OrgUnitService.Search searchFor(String q, String code, String unitType, String asOf) {
-        return new OrgUnitService.Search(q, code, unitType, null, null, null, false, null, asOf);
+    private static OrgUnitService.OrgUnitQuery searchFor(String q, String code, String unitType, String asOf) {
+        return new OrgUnitService.OrgUnitQuery(q, code, unitType, null, null, null, false, null, asOf);
     }
 
-    private static OrgUnitService.Search rootsSearch(String asOf, String hierarchy, Boolean lateral) {
-        return new OrgUnitService.Search(null, null, null, lateral, null, null, true, hierarchy, asOf);
+    private static OrgUnitService.OrgUnitQuery rootsSearch(String asOf, String hierarchy, Boolean lateral) {
+        return new OrgUnitService.OrgUnitQuery(null, null, null, lateral, null, null, true, hierarchy, asOf);
     }
 
-    private static OrgUnitService.Search legalEntities(String asOf) {
-        return new OrgUnitService.Search(null, null, null, null, null, true, false, null, asOf);
+    private static OrgUnitService.OrgUnitQuery legalEntities(String asOf) {
+        return new OrgUnitService.OrgUnitQuery(null, null, null, null, null, true, false, null, asOf);
     }
 
     private RefItem unitType(String code, boolean active) {
@@ -173,8 +173,8 @@ class OrgUnitServiceTest {
         unitType("branch", true);
     }
 
-    private static OrgUnitService.Search rollupsSearch(Boolean rollup, boolean roots) {
-        return new OrgUnitService.Search(null, null, null, null, rollup, null, roots, null, null);
+    private static OrgUnitService.OrgUnitQuery rollupsSearch(Boolean rollup, boolean roots) {
+        return new OrgUnitService.OrgUnitQuery(null, null, null, null, rollup, null, roots, null, null);
     }
 
     @Test
@@ -352,7 +352,8 @@ class OrgUnitServiceTest {
                 "department", parentId, "2026-04-01", 3, Map.of("floor", 2), "D-001", "hr-system"));
 
         assertEquals("naika", state.version().code());
-        assertEquals(Optional.of(state.unit().id()), externalIds.idOf(ExternalId.Kind.ORG_UNIT, "hr-system", "D-001"));
+        assertEquals(Optional.of(state.unit().id()),
+                externalIds.idOf(ExternalId.ResourceKind.ORG_UNIT, "hr-system", "D-001"));
         assertEquals("hr-system", state.unit().source());
         assertEquals("department", state.unitType());
         assertEquals(parentId, state.parentId());
@@ -564,7 +565,7 @@ class OrgUnitServiceTest {
         assertEquals("c1", v.code());
         assertEquals("w1", service.getOrgUnit(id, "2026-09-30").version().code());
         // Not details, so they stay.
-        assertEquals(Optional.of(id), externalIds.idOf(ExternalId.Kind.ORG_UNIT, "hr", "X-1"));
+        assertEquals(Optional.of(id), externalIds.idOf(ExternalId.ResourceKind.ORG_UNIT, "hr", "X-1"));
         assertEquals("hr", changed.unit().source());
         assertEquals(parentId, changed.parentId());
 
@@ -1033,7 +1034,7 @@ class OrgUnitServiceTest {
         createUnit("Alpha", root, 1, null);
         createUnit("総務", root, 0, "そうむ");
         String later = service.createOrgUnit(namedUnit("Later", root, "2026-05-01")).unit().id();
-        OrgUnitService.Search on = OrgUnitService.Search.allOn("2026-04-01");
+        OrgUnitService.OrgUnitQuery on = OrgUnitService.OrgUnitQuery.allOn("2026-04-01");
 
         List<OrgUnitState> every = service.listOrgUnits(on, Page.ofRequest(null, null), null);
         assertEquals(List.of("総務", "Root", "眼科", "外科", "内科", "Alpha", "Zebra"), namesOf(every));
@@ -1076,18 +1077,19 @@ class OrgUnitServiceTest {
         Page all = Page.ofRequest(null, null);
 
         assertEquals(List.of("Branch", "Company", "Safety", "Sales", "Union"),
-                namesOf(service.listOrgUnits(OrgUnitService.Search.allOn(null), all, null)));
+                namesOf(service.listOrgUnits(OrgUnitService.OrgUnitQuery.allOn(null), all, null)));
         assertEquals(List.of("Branch", "Company"), namesOf(service.listOrgUnits(legalEntities(null), all, null)));
         assertEquals(List.of("Safety", "Sales", "Union"), namesOf(service.listOrgUnits(
-                new OrgUnitService.Search(null, null, null, null, null, false, false, null, null), all, null)));
+                new OrgUnitService.OrgUnitQuery(null, null, null, null, null, false, false, null, null), all, null)));
         assertEquals(List.of("Union"), namesOf(service.listOrgUnits(
-                new OrgUnitService.Search(null, null, null, null, null, false, true, null, null), all, null)));
+                new OrgUnitService.OrgUnitQuery(null, null, null, null, null, false, true, null, null), all, null)));
         assertEquals(List.of("Company"), namesOf(service.listOrgUnits(
-                new OrgUnitService.Search(null, null, null, null, null, true, true, null, null), all, null)));
+                new OrgUnitService.OrgUnitQuery(null, null, null, null, null, true, true, null, null), all, null)));
         assertEquals(List.of("Safety"), namesOf(service.listOrgUnits(
-                new OrgUnitService.Search("a", null, "committee", true, null, null, false, null, null), all, null)));
-        assertEquals(1, service.countOrgUnits(new OrgUnitService.Search(null, null, null, false, null, null, true, null,
+                new OrgUnitService.OrgUnitQuery("a", null, "committee", true, null, null, false, null, null), all,
                 null)));
+        assertEquals(1, service.countOrgUnits(new OrgUnitService.OrgUnitQuery(null, null, null, false, null, null, true,
+                null, null)));
     }
 
     @Test

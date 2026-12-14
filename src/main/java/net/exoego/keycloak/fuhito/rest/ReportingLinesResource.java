@@ -82,7 +82,7 @@ public class ReportingLinesResource {
             Writes.lockParent(context, "assignments", body.assignmentId());
             String manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
                     "managerUserId", body.managerUserId());
-            var line = toRepresentation(externalIds.createWithId(ExternalId.Kind.REPORTING_LINE, body.source(),
+            var line = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.REPORTING_LINE, body.source(),
                     body.externalId(),
                     () -> service.addReportingLine(body.assignmentId(), manager, body.kind(), body.validFrom(),
                             body.validTo()),
@@ -159,7 +159,7 @@ public class ReportingLinesResource {
     // The IDs of every line of a list are read with one query.
     static List<ReportingLineRepresentation> toRepresentations(List<ReportingLine> lines,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.REPORTING_LINE,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REPORTING_LINE,
                 lines.stream().map(ReportingLine::id).toList());
         return lines.stream().map(line -> ReportingLineRepresentation.ofLine(line, ids)).toList();
     }

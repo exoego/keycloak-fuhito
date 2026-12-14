@@ -205,7 +205,7 @@ class ChangeLogServiceTest {
         MemoryChangeLogStore removing = new MemoryChangeLogStore() {
             @Override
             public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
-                    ChangeLogEntry.Kind kind, int first, int max) {
+                    ChangeLogEntry.EntryKind kind, int first, int max) {
                 List<ChangeLogEntry> read = super.listPage(after, resourceType, resourceId, kind, first, max);
                 removePropagated(APRIL.plusSeconds(1));
                 return read;

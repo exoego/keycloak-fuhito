@@ -62,7 +62,7 @@ public interface QualificationStore {
      * @param kindId the ID of the kind
      * @param date a date on which the qualification holds
      */
-    record Search(String kindId, LocalDate date) {
+    record QualificationFilter(String kindId, LocalDate date) {
     }
 
     /**
@@ -74,7 +74,7 @@ public interface QualificationStore {
      * @param max the largest number of qualifications to return
      * @return the qualifications of the page
      */
-    List<Qualification> searchPage(Search search, String afterId, int first, int max);
+    List<Qualification> searchPage(QualificationFilter search, String afterId, int first, int max);
 
     /**
      * Counts the qualifications that match a search.
@@ -82,5 +82,5 @@ public interface QualificationStore {
      * @param search what to keep
      * @return the number of qualifications
      */
-    long countMatching(Search search);
+    long countMatching(QualificationFilter search);
 }

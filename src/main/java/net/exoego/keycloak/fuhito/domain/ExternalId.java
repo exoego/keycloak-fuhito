@@ -16,12 +16,13 @@ import java.util.Objects;
  * @param externalId the ID of the resource in that system
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record ExternalId(String id, Kind kind, String resourceId, String source, String externalId, long version) {
+public record ExternalId(String id, ResourceKind kind, String resourceId, String source, String externalId,
+        long version) {
 
     /**
      * The kinds of resources that can have IDs of other systems.
      */
-    public enum Kind {
+    public enum ResourceKind {
         /** An org unit. */
         ORG_UNIT,
         /** A person. */

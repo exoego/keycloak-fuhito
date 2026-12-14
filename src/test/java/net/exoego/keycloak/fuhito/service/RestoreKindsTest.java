@@ -39,7 +39,8 @@ class RestoreKindsTest {
                 new RealmExport.Period("r-1", "e-1", "u-1", "2020-04-01", null, "JOB_TITLE", "OCCUPATION",
                         "ASSIGNMENT_KIND", "WORK_LOCATION", "COST_CENTER", false, true, null, 0, Map.of(),
                         null)));
-        return new RealmExport(RealmExport.FORMAT, List.of(new RealmExport.Kind("k-1", 1L, "site", "ja", Map.of())),
+        return new RealmExport(RealmExport.FORMAT,
+                List.of(new RealmExport.ExportRefKind("k-1", 1L, "site", "ja", Map.of())),
                 items, definitions, null, List.of(unit), null, List.of(inside, outside), List.of(assignment), null,
                 List.of(new RealmExport.Role("ur-1", 1L, "e-1", "u-1", "UNIT_ROLE", false, "2020-04-01", null)),
                 List.of(new RealmExport.QualificationRow("q-1", 1L, "p-1", "QUALIFICATION", null, "2020-04-01", null,
@@ -68,8 +69,8 @@ class RestoreKindsTest {
     @Test
     void aKindOfTheExportIsNotAFixedKindInAnyCase() {
         for (String code : List.of("grade", "GRADE", "Grade")) {
-            assertBroken(new RealmExport(RealmExport.FORMAT, List.of(new RealmExport.Kind("k-1", 1L, code, "ja",
-                    Map.of())), null, null, null, null, null, null, null, null, null, null, null, null, null),
+            assertBroken(new RealmExport(RealmExport.FORMAT, List.of(new RealmExport.ExportRefKind("k-1", 1L, code,
+                    "ja", Map.of())), null, null, null, null, null, null, null, null, null, null, null, null, null),
                     "ref-kinds", "k-1", "code", "ref_kind.code_taken");
         }
     }

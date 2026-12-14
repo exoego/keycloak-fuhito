@@ -573,7 +573,7 @@ public final class ImportReport {
          * @param resourceId the ID of the resource in its path, which is the code for a kind of reference data
          * @param state the IDs of the resource after the write
          */
-        record OfExternalIds(ExternalId.Kind kind, String resourceId, List<ExternalIdService.View> state)
+        record OfExternalIds(ExternalId.ResourceKind kind, String resourceId, List<ExternalIdService.View> state)
                 implements Write {
 
             /**
@@ -590,7 +590,7 @@ public final class ImportReport {
                 List<ExternalIdService.View> state = externalIds.listOfResource(written.kind().name(),
                         written.resourceId());
                 // The path of a kind of reference data names its code.
-                String id = written.kind() == ExternalId.Kind.REF_KIND
+                String id = written.kind() == ExternalId.ResourceKind.REF_KIND
                         ? refKinds.codeOf(written.resourceId()).orElseThrow() : written.resourceId();
                 return new OfExternalIds(written.kind(), id, state);
             }
@@ -601,7 +601,7 @@ public final class ImportReport {
              * @param kind the kind of the resource
              * @return the part, for example {@code org-units}
              */
-            public static String collectionOf(ExternalId.Kind kind) {
+            public static String collectionOf(ExternalId.ResourceKind kind) {
                 return switch (kind) {
                     case ORG_UNIT -> "org-units";
                     case PERSON -> "people";

@@ -10,12 +10,12 @@ import java.time.LocalDate;
  * @param kind the kind of the resource
  * @param resourceId the ID of the resource
  */
-public record EffectiveChange(LocalDate date, Kind kind, String resourceId) {
+public record EffectiveChange(LocalDate date, DatedResource kind, String resourceId) {
 
     /**
      * The kinds of resources with valid periods.
      */
-    public enum Kind {
+    public enum DatedResource {
         /** The details of an org unit, or its parent. */
         ORG_UNIT,
         /** A period of service, or its terms. */
