@@ -45,19 +45,19 @@ public class AssignmentVersionEntity implements VersionedRow {
     }
 
     @Override
-    public boolean counted() {
+    public boolean isCounted() {
         return counted;
     }
 
     @PostLoad
-    void loaded() {
-        counted |= JpaLongWrite.counted(AssignmentVersionEntity.class, id);
+    void restoreCountedMark() {
+        counted |= JpaLongWrite.isMarkedCounted(AssignmentVersionEntity.class, id);
     }
 
     // A write may change several rows of the assignment. It counts up the version once.
     long countUp() {
         if (!counted) {
-            version = Versions.next(version);
+            version = Versions.nextAfter(version);
             counted = true;
         }
         return version;

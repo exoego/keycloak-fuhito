@@ -41,13 +41,13 @@ public class HierarchyEntity implements VersionedRow {
     }
 
     @Override
-    public boolean counted() {
+    public boolean isCounted() {
         return counted;
     }
 
     @PostLoad
-    void loaded() {
-        counted |= JpaLongWrite.counted(HierarchyEntity.class, id);
+    void restoreCountedMark() {
+        counted |= JpaLongWrite.isMarkedCounted(HierarchyEntity.class, id);
     }
 
     /**
@@ -144,7 +144,7 @@ public class HierarchyEntity implements VersionedRow {
     // A write and a change of its IDs of other systems count up the version once.
     void countUp() {
         if (!counted) {
-            version = Versions.next(version);
+            version = Versions.nextAfter(version);
             counted = true;
         }
     }

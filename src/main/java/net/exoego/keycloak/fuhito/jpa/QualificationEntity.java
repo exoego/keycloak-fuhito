@@ -69,19 +69,19 @@ public class QualificationEntity implements VersionedRow {
     }
 
     @Override
-    public boolean counted() {
+    public boolean isCounted() {
         return counted;
     }
 
     @PostLoad
-    void loaded() {
-        counted |= JpaLongWrite.counted(QualificationEntity.class, id);
+    void restoreCountedMark() {
+        counted |= JpaLongWrite.isMarkedCounted(QualificationEntity.class, id);
     }
 
     // A write may change several rows of the resource. It counts up the version once.
     void countUp() {
         if (!counted) {
-            version = Versions.next(version);
+            version = Versions.nextAfter(version);
             counted = true;
         }
     }

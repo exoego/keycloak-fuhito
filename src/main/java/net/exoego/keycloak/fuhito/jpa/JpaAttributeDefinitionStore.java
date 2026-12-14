@@ -55,16 +55,16 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
         entity.name = definition.name();
         entity.version = definition.version();
         entity.counted = true;
-        copy(definition, entity);
+        copyToEntity(definition, entity);
         em.persist(entity);
         em.flush();
     }
 
     @Override
     public void updateExisting(AttributeDefinition definition) {
-        AttributeDefinitionEntity entity = Rows.require(em, AttributeDefinitionEntity.class, definition.id(),
+        AttributeDefinitionEntity entity = Rows.requireInRealm(em, AttributeDefinitionEntity.class, definition.id(),
                 realmId, found -> found.realmId);
-        copy(definition, entity);
+        copyToEntity(definition, entity);
         entity.countUp();
         em.flush();
     }
@@ -79,7 +79,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
         }
     }
 
-    private static void copy(AttributeDefinition definition, AttributeDefinitionEntity entity) {
+    private static void copyToEntity(AttributeDefinition definition, AttributeDefinitionEntity entity) {
         entity.type = definition.type().name();
         entity.refKind = definition.refKind();
         entity.multiple = definition.multiple();

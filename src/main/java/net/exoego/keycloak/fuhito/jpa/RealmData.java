@@ -115,7 +115,7 @@ public final class RealmData {
      * @param em the entity manager
      * @param realmId the ID of the realm
      */
-    public static void delete(EntityManager em, String realmId) {
+    public static void deleteAllRows(EntityManager em, String realmId) {
         // The row for writes goes first, so that the removal waits for the writes of the realm that run. The delete
         // does not see a row that a first write added and has not ended. Adding the row waits for that write. A
         // restore keeps the row.
@@ -141,7 +141,7 @@ public final class RealmData {
      * @param personId the ID of the person
      * @param erasedAt the time of the erase
      */
-    public static void erase(EntityManager em, String realmId, String personId, Instant erasedAt) {
+    public static void erasePerson(EntityManager em, String realmId, String personId, Instant erasedAt) {
         deletePerson(em, realmId, personId);
         recordErasure(em, realmId, personId, erasedAt);
     }
@@ -201,8 +201,8 @@ public final class RealmData {
                 .setParameter("personId", personId)
                 .executeUpdate());
         if (!assignmentIds.isEmpty()) {
-            em.createQuery("delete from AssignmentVersionEntity v where %s".formatted(ManyIds.has("v.id", "ids")))
-                    .setParameter("ids", ManyIds.of(assignmentIds))
+            em.createQuery("delete from AssignmentVersionEntity v where %s".formatted(ManyIds.isOneOf("v.id", "ids")))
+                    .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                     .executeUpdate();
         }
     }
@@ -267,6 +267,6 @@ public final class RealmData {
      * @throws ArithmeticException when the person has the largest version
      */
     public static void countUpPerson(EntityManager em, String realmId, String personId) {
-        Versions.person(em, realmId, personId);
+        Versions.countUpPerson(em, realmId, personId);
     }
 }

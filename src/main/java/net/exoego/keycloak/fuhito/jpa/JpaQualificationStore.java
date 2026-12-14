@@ -116,14 +116,14 @@ public class JpaQualificationStore implements QualificationStore {
         entity.source = qualification.source();
         entity.version = qualification.version();
         entity.counted = true;
-        copy(qualification, entity);
+        copyToEntity(qualification, entity);
         em.persist(entity);
     }
 
     @Override
     public void updateExisting(Qualification qualification) {
         QualificationEntity entity = findEntity(qualification.id()).orElseThrow();
-        copy(qualification, entity);
+        copyToEntity(qualification, entity);
         entity.countUp();
     }
 
@@ -141,7 +141,7 @@ public class JpaQualificationStore implements QualificationStore {
         return entity != null && entity.realmId.equals(realmId) ? Optional.of(entity) : Optional.empty();
     }
 
-    private static void copy(Qualification qualification, QualificationEntity entity) {
+    private static void copyToEntity(Qualification qualification, QualificationEntity entity) {
         entity.kindId = qualification.kindId();
         entity.number = qualification.number();
         entity.validFrom = qualification.period().from();

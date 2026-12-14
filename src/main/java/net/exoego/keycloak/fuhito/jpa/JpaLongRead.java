@@ -22,6 +22,6 @@ public final class JpaLongRead implements LongRead {
 
     @Override
     public void pageDone() {
-        JpaLongWrite.detach(em, JpaLongWrite::leavesAfterEachRow);
+        JpaLongWrite.flushAndDetach(em, JpaLongWrite::leavesAfterEachRow);
     }
 }

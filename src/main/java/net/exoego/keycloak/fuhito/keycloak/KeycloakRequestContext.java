@@ -246,7 +246,7 @@ final class KeycloakRequestContext implements RequestContext {
         Map<String, Set<String>> all = new HashMap<>();
         others.forEach((collection, ids) -> all.computeIfAbsent(collection, any -> new HashSet<>()).addAll(ids));
         List<String> parts = pathParts();
-        if (parts.size() > 1 && RowLocks.knows(parts.getFirst())) {
+        if (parts.size() > 1 && RowLocks.knowsCollection(parts.getFirst())) {
             all.computeIfAbsent(parts.getFirst(), any -> new HashSet<>()).add(parts.get(1));
         }
         lock(all);
@@ -255,7 +255,7 @@ final class KeycloakRequestContext implements RequestContext {
     @Override
     public void lock(Map<String, ? extends Collection<String>> ids) {
         lockRealm(false);
-        RowLocks.lock(entityManager, realm.getId(), ids);
+        RowLocks.lockRows(entityManager, realm.getId(), ids);
     }
 
     // The row of the realm comes before every other lock but the row of a user, also for a write that did not ask
@@ -275,7 +275,7 @@ final class KeycloakRequestContext implements RequestContext {
     public void flush() {
         // A long job ends the transaction of the request first, and writes in transactions of its own.
         if (writing && session.getTransactionManager().isActive()) {
-            RowLocks.flush(entityManager);
+            RowLocks.flushChanges(entityManager);
         }
     }
 

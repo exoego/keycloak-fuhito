@@ -80,7 +80,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
         entity.createdAt = order.createdAt();
         entity.version = order.version();
         entity.counted = true;
-        copy(order, entity);
+        copyToEntity(order, entity);
         em.persist(entity);
         // Other rows refer to this one. Hibernate groups inserts by entity type, so this row goes to the
         // database now, before a row that needs it.
@@ -90,7 +90,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     @Override
     public void updateExisting(ChangeOrder order) {
         ChangeOrderEntity entity = findEntity(order.id()).orElseThrow();
-        copy(order, entity);
+        copyToEntity(order, entity);
         entity.countUp();
     }
 
@@ -108,7 +108,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
         return entity != null && entity.realmId.equals(realmId) ? Optional.of(entity) : Optional.empty();
     }
 
-    private static void copy(ChangeOrder order, ChangeOrderEntity entity) {
+    private static void copyToEntity(ChangeOrder order, ChangeOrderEntity entity) {
         entity.number = order.number();
         entity.kind = order.kind();
         entity.title = order.title();

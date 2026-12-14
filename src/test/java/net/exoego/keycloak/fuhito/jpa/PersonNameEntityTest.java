@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class PersonNameEntityTest {
 
-    private static PersonNameEntity.Key key(String personId, String language) {
+    private static PersonNameEntity.Key keyOf(String personId, String language) {
         PersonNameEntity.Key key = new PersonNameEntity.Key();
         key.personId = personId;
         key.language = language;
@@ -16,10 +16,10 @@ class PersonNameEntityTest {
 
     @Test
     void aKeyIsThePersonAndTheLanguage() {
-        assertEquals(key("p1", "ja"), key("p1", "ja"));
-        assertEquals(key("p1", "ja").hashCode(), key("p1", "ja").hashCode());
-        assertNotEquals(key("p1", "ja"), key("p1", "en"));
-        assertNotEquals(key("p1", "ja"), key("p2", "ja"));
-        assertNotEquals(key("p1", "ja"), (Object) "p1");
+        assertEquals(keyOf("p1", "ja"), keyOf("p1", "ja"));
+        assertEquals(keyOf("p1", "ja").hashCode(), keyOf("p1", "ja").hashCode());
+        assertNotEquals(keyOf("p1", "ja"), keyOf("p1", "en"));
+        assertNotEquals(keyOf("p1", "ja"), keyOf("p2", "ja"));
+        assertNotEquals(keyOf("p1", "ja"), (Object) "p1");
     }
 }

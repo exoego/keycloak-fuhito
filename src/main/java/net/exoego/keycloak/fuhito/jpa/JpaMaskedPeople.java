@@ -97,7 +97,7 @@ public class JpaMaskedPeople implements MaskedPeople {
             return Optional.empty();
         }
         if (asked.add(kind)) {
-            return rows(kind, 0, "= :id", "id", resourceId).stream()
+            return rowsOfRecords(kind, 0, "= :id", "id", resourceId).stream()
                     .map(row -> (String) row[2])
                     .filter(this::has)
                     .findFirst();
@@ -107,12 +107,14 @@ public class JpaMaskedPeople implements MaskedPeople {
 
     private Map<String, String> ofMasked(ExternalId.Kind kind) {
         Map<String, String> owners = new HashMap<>();
-        rows(kind, 1, "in " + MASKED, "realmId", realmId).forEach(row -> owners.put((String) row[1], (String) row[2]));
+        rowsOfRecords(kind, 1, "in " + MASKED, "realmId", realmId)
+                .forEach(row -> owners.put((String) row[1], (String) row[2]));
         return owners;
     }
 
     // The rows of the records that one of the two paths names, by the ID of a record or by the masked people.
-    private List<Object[]> rows(ExternalId.Kind kind, int path, String condition, String parameter, String value) {
+    private List<Object[]> rowsOfRecords(ExternalId.Kind kind, int path, String condition, String parameter,
+            String value) {
         List<String> queries = OWNERS.get(kind);
         List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < queries.size(); i++) {

@@ -103,7 +103,8 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
                     FuhitoRoles.addTo(created.getCreatedRealm());
                 }
                 case RealmModel.RealmRemovedEvent removed ->
-                        RealmData.delete(entityManager(removed.getKeycloakSession()), removed.getRealm().getId());
+                        RealmData.deleteAllRows(entityManager(removed.getKeycloakSession()),
+                                removed.getRealm().getId());
                 case UserModel.UserRemovedEvent removed ->
                         UserRemovalHandler.retireUser(entityManager(removed.getKeycloakSession()), removed.getRealm(),
                                 removed.getUser(), lockWaitSeconds);

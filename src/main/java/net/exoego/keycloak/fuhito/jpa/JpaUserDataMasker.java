@@ -64,22 +64,22 @@ public class JpaUserDataMasker implements UserDataMasker {
         List<String> assignmentIds = new ArrayList<>();
         if (!periodOfServiceIds.isEmpty()) {
             em.createQuery("select t from EmploymentTermsEntity t where %s"
-                            .formatted(ManyIds.has("t.periodOfServiceId", "ids")), EmploymentTermsEntity.class)
-                    .setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList().stream()
+                            .formatted(ManyIds.isOneOf("t.periodOfServiceId", "ids")), EmploymentTermsEntity.class)
+                    .setParameter("ids", ManyIds.arrayOf(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, t -> t.realmId))
                     .forEach(terms -> {
                         terms.attributes = new LinkedHashMap<>();
                         terms.leaveReasonId = null;
                     });
             em.createQuery("select a from AssignmentEntity a where %s"
-                            .formatted(ManyIds.has("a.periodOfServiceId", "ids")), AssignmentEntity.class)
-                    .setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList().stream()
+                            .formatted(ManyIds.isOneOf("a.periodOfServiceId", "ids")), AssignmentEntity.class)
+                    .setParameter("ids", ManyIds.arrayOf(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, a -> a.realmId))
                     .forEach(row -> {
                         assignmentIds.add(row.assignmentId);
                         row.attributes = new LinkedHashMap<>();
                     });
-            assignmentIds.stream().distinct().forEach(id -> Versions.assignment(em, realmId, id));
+            assignmentIds.stream().distinct().forEach(id -> Versions.countUpAssignment(em, realmId, id));
         }
         List<String> qualificationIds = new ArrayList<>();
         for (QualificationEntity qualification : em.createQuery("""
@@ -91,8 +91,8 @@ public class JpaUserDataMasker implements UserDataMasker {
             qualification.attributes = new LinkedHashMap<>();
             qualification.countUp();
         }
-        PersonEntity person = Rows.require(em, PersonEntity.class, personId, realmId, found -> found.realmId);
-        PersonNames.replace(em, realmId, personId, null);
+        PersonEntity person = Rows.requireInRealm(em, PersonEntity.class, personId, realmId, found -> found.realmId);
+        PersonNames.replaceNames(em, realmId, personId, null);
         person.attributes = new LinkedHashMap<>();
         person.countUp();
         new JpaRemovedIds(em, realmId).rememberIdsOf(personId);
@@ -102,9 +102,9 @@ public class JpaUserDataMasker implements UserDataMasker {
         removeExternalIds("QUALIFICATION", qualificationIds);
         // The lines and the roles keep their values, so only those that lose an ID are written.
         removeExternalIds("REPORTING_LINE", lineIds(personId, assignmentIds))
-                .forEach(id -> Versions.reportingLine(em, realmId, id));
+                .forEach(id -> Versions.countUpReportingLine(em, realmId, id));
         removeExternalIds("UNIT_ROLE", roleIds(periodOfServiceIds))
-                .forEach(id -> Versions.unitRole(em, realmId, id));
+                .forEach(id -> Versions.countUpUnitRole(em, realmId, id));
 
         if (maskedAt(personId).isEmpty()) {
             UserMaskEntity mark = new UserMaskEntity();
@@ -125,7 +125,7 @@ public class JpaUserDataMasker implements UserDataMasker {
                 .setParameter("personId", personId)
                 .executeUpdate();
         if (removed > 0) {
-            Rows.require(em, PersonEntity.class, personId, realmId, found -> found.realmId).countUp();
+            Rows.requireInRealm(em, PersonEntity.class, personId, realmId, found -> found.realmId).countUp();
             em.flush();
         }
         return removed > 0;
@@ -142,8 +142,8 @@ public class JpaUserDataMasker implements UserDataMasker {
                 .forEach(row -> ids.add((String) row[1]));
         if (!assignmentIds.isEmpty()) {
             em.createQuery("select l.realmId, l.id from ReportingLineEntity l where %s"
-                            .formatted(ManyIds.has("l.assignmentId", "ids")), Object[].class)
-                    .setParameter("ids", ManyIds.of(assignmentIds)).getResultList().stream()
+                            .formatted(ManyIds.isOneOf("l.assignmentId", "ids")), Object[].class)
+                    .setParameter("ids", ManyIds.arrayOf(assignmentIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                     .forEach(row -> ids.add((String) row[1]));
         }
@@ -156,8 +156,9 @@ public class JpaUserDataMasker implements UserDataMasker {
         }
         return em.createQuery("""
                         select r.id from UnitRoleEntity r where r.realmId = :realmId
-                        and %s""".formatted(ManyIds.has("r.periodOfServiceId", "ids")), String.class)
-                .setParameter("realmId", realmId).setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList();
+                        and %s""".formatted(ManyIds.isOneOf("r.periodOfServiceId", "ids")), String.class)
+                .setParameter("realmId", realmId).setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
+                .getResultList();
     }
 
     // The IDs that systems have for the records of the person can identify the person too.
@@ -168,9 +169,9 @@ public class JpaUserDataMasker implements UserDataMasker {
         Set<String> owners = new LinkedHashSet<>();
         em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and %s""".formatted(ManyIds.has("x.resourceId", "ids")), ExternalIdEntity.class)
+                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
                 .setParameter("realmId", realmId).setParameter("kind", kind)
-                .setParameter("ids", ManyIds.of(resourceIds))
+                .setParameter("ids", ManyIds.arrayOf(resourceIds))
                 .getResultList()
                 .forEach(row -> {
                     owners.add(row.resourceId);

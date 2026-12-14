@@ -10,5 +10,5 @@ interface VersionedRow {
      *
      * @return true once a write did
      */
-    boolean counted();
+    boolean isCounted();
 }

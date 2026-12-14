@@ -27,7 +27,7 @@ public final class PeopleNamedByUsers {
             where u.id = p.userId and p.realmId = :realmId and u.realmId = :realmId
             and not exists (select 1 from PersonNameEntity n where n.personId = p.id)
             and %1$s <> '' and %2$s <> '' and %1$s <> %2$s"""
-            .formatted(stripped("u.firstName"), stripped("u.lastName"));
+            .formatted(strippedText("u.firstName"), strippedText("u.lastName"));
 
     private PeopleNamedByUsers() {
     }
@@ -43,9 +43,10 @@ public final class PeopleNamedByUsers {
      * @param cause what changed the order
      * @return the number of people
      */
-    public static int reorder(EntityManager em, String realmId, Instant recordedAt, ChangeLogEntry.Cause cause) {
+    public static int propagateNameOrder(EntityManager em, String realmId, Instant recordedAt,
+            ChangeLogEntry.Cause cause) {
         // The session must not keep a copy of a row that the statements change.
-        JpaLongWrite.detach(em, PersonEntity.class::isInstance);
+        JpaLongWrite.flushAndDetach(em, PersonEntity.class::isInstance);
         long last = new JpaChangeLogStore(em, realmId).appendPropagated(recordedAt, DerivedValue.PERSON_NAME, cause,
                 REORDERED, Map.of("spaces", SPACES));
         // The count-up takes the people from the new entries. So both have the same people, also when Keycloak
@@ -60,7 +61,7 @@ public final class PeopleNamedByUsers {
     }
 
     // JPQL trims one character only.
-    private static String stripped(String path) {
+    private static String strippedText(String path) {
         return "cast(sql('btrim(?, ?)', %s, :spaces) as String)".formatted(path);
     }
 }

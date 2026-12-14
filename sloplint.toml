@@ -161,6 +161,7 @@ why = "one word names a kind of thing or a kind of step, and not which one"
 fix = "add the word that says which one, such as `claimEntry` for `entry`"
 include = [
     "src/*/java/net/exoego/keycloak/fuhito/domain/**",
+    "src/*/java/net/exoego/keycloak/fuhito/jpa/**",
     "src/*/java/net/exoego/keycloak/fuhito/keycloak/**",
     "src/*/java/net/exoego/keycloak/fuhito/store/**",
 ]

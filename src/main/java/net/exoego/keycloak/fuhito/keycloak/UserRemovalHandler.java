@@ -45,7 +45,7 @@ final class UserRemovalHandler {
         // The removal ends the periods of service of the user with what belongs to them, as a write of the API does.
         // It finds them after a bulk write of the realm that runs.
         RealmLock.shareLock(em, realmId, lockWaitSeconds);
-        RowLocks.lock(em, realmId, new JpaWriteScopes(em, realmId).userData(userId));
+        RowLocks.lockRows(em, realmId, new JpaWriteScopes(em, realmId).userData(userId));
         var periodsOfService = new JpaPeriodOfServiceStore(em, realmId);
         var assignments = new JpaAssignmentStore(em, realmId);
         var lines = new JpaReportingLineStore(em, realmId);

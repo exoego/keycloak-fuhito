@@ -35,8 +35,8 @@ public final class RoleComposites {
      * @param masterAdmin the name of the realm role of the master realm that contains those
      * @return the other pairs
      */
-    public static List<Pair> others(EntityManager em, Map<String, List<String>> contained, List<String> ofAdmins,
-            String clientAdmin, String masterRealmId, String masterAdmin) {
+    public static List<Pair> findOtherPairs(EntityManager em, Map<String, List<String>> contained,
+            List<String> ofAdmins, String clientAdmin, String masterRealmId, String masterAdmin) {
         return em.createQuery("""
                         select p.realmId, p.name, c.name, p.clientRole, p.clientId, c.clientId
                         from CompositeRoleEntity x join x.parentRole p join x.childRole c

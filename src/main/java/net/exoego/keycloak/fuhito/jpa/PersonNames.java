@@ -26,8 +26,9 @@ final class PersonNames {
      * @param personIds the IDs of the people
      * @return the names by the ID of the person. A person with no names is not in it.
      */
-    static Map<String, Localized<PersonName>> of(EntityManager em, String realmId, Collection<String> personIds) {
-        return personIds.isEmpty() ? Map.of() : names(rows(em, realmId, personIds));
+    static Map<String, Localized<PersonName>> readByIds(EntityManager em, String realmId,
+            Collection<String> personIds) {
+        return personIds.isEmpty() ? Map.of() : toNames(rowsOfNames(em, realmId, personIds));
     }
 
     /**
@@ -38,7 +39,7 @@ final class PersonNames {
      * @param personId the ID of the person
      * @param names the names, or null for none
      */
-    static void insert(EntityManager em, String realmId, String personId, Localized<PersonName> names) {
+    static void insertNames(EntityManager em, String realmId, String personId, Localized<PersonName> names) {
         if (names == null) {
             return;
         }
@@ -62,18 +63,18 @@ final class PersonNames {
      * @param personId the ID of the person
      * @param names the names, or null to remove them all
      */
-    static void replace(EntityManager em, String realmId, String personId, Localized<PersonName> names) {
-        List<PersonNameEntity> stored = rows(em, realmId, List.of(personId));
-        if (Objects.equals(names, names(stored).get(personId))) {
+    static void replaceNames(EntityManager em, String realmId, String personId, Localized<PersonName> names) {
+        List<PersonNameEntity> stored = rowsOfNames(em, realmId, List.of(personId));
+        if (Objects.equals(names, toNames(stored).get(personId))) {
             return;
         }
         stored.forEach(em::remove);
         // A new row can have the key of an old one, and only one row of a person is primary.
         em.flush();
-        insert(em, realmId, personId, names);
+        insertNames(em, realmId, personId, names);
     }
 
-    private static Map<String, Localized<PersonName>> names(List<PersonNameEntity> rows) {
+    private static Map<String, Localized<PersonName>> toNames(List<PersonNameEntity> rows) {
         Map<String, Map<String, PersonName>> byPerson = new HashMap<>();
         Map<String, String> primary = new HashMap<>();
         for (PersonNameEntity row : rows) {
@@ -88,12 +89,12 @@ final class PersonNames {
         return result;
     }
 
-    private static List<PersonNameEntity> rows(EntityManager em, String realmId, Collection<String> personIds) {
+    private static List<PersonNameEntity> rowsOfNames(EntityManager em, String realmId, Collection<String> personIds) {
         return em.createQuery("""
                         select n from PersonNameEntity n where n.realmId = :realmId and %s"""
-                        .formatted(ManyIds.has("n.personId", "ids")), PersonNameEntity.class)
+                        .formatted(ManyIds.isOneOf("n.personId", "ids")), PersonNameEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(personIds))
+                .setParameter("ids", ManyIds.arrayOf(personIds))
                 .getResultList();
     }
 }

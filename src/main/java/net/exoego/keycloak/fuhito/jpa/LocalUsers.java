@@ -34,7 +34,7 @@ public final class LocalUsers {
      * @return the row by the ID of the user. A user of a user storage provider, or one that the realm does not
      *         have, is left out.
      */
-    public static Map<String, Row> of(EntityManager em, String realmId, Collection<String> userIds) {
+    public static Map<String, Row> readByIds(EntityManager em, String realmId, Collection<String> userIds) {
         Map<String, Row> rows = new HashMap<>();
         if (userIds.isEmpty()) {
             return rows;
@@ -42,9 +42,9 @@ public final class LocalUsers {
         em.createQuery("""
                         select u.id, u.username, u.firstName, u.lastName from UserEntity u
                         where u.realmId = :realmId and u.federationLink is null and %s"""
-                        .formatted(ManyIds.has("u.id", "ids")), Object[].class)
+                        .formatted(ManyIds.isOneOf("u.id", "ids")), Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(userIds))
+                .setParameter("ids", ManyIds.arrayOf(userIds))
                 .getResultList()
                 .forEach(row -> rows.put((String) row[0], new Row((String) row[1], (String) row[2],
                         (String) row[3])));

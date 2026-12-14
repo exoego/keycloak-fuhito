@@ -59,7 +59,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
     private FuhitoResource newResource(KeycloakSession request, KeycloakSession session, RealmModel realm,
             AdminPermissionEvaluator auth, AdminEventBuilder adminEvent, Consumer<KeycloakRequestContext> made) {
         var entityManager = session.getProvider(JpaConnectionProvider.class).getEntityManager();
-        StatementTimeout.limit(entityManager, statementTimeoutSeconds);
+        StatementTimeout.limitTransaction(entityManager, statementTimeoutSeconds);
         var organizations = new KeycloakOrganizations(session);
         // With a bad setting, the request context rejects every call before the rule is used.
         BusinessDay.Rule rule = RealmTime.UTC;
@@ -113,7 +113,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                             Function<LocalUsers.Row, Optional<String>> local,
                             Function<String, Optional<String>> other) {
                         Set<String> ids = new HashSet<>(userIds);
-                        Map<String, LocalUsers.Row> rows = LocalUsers.of(entityManager, realm.getId(), ids);
+                        Map<String, LocalUsers.Row> rows = LocalUsers.readByIds(entityManager, realm.getId(), ids);
                         Map<String, String> found = new HashMap<>();
                         ids.forEach(id -> (rows.containsKey(id) ? local.apply(rows.get(id)) : other.apply(id))
                                 .ifPresent(value -> found.put(id, value)));
@@ -136,7 +136,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                         return true;
                     }
                 }, organizations, new KeycloakUserAttributes(session, realm),
-                personId -> RealmData.erase(entityManager, realm.getId(), personId,
+                personId -> RealmData.erasePerson(entityManager, realm.getId(), personId,
                         Instant.now().truncatedTo(ChronoUnit.MILLIS)),
                 new FuhitoResource.Pieces() {
                     @Override

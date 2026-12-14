@@ -20,11 +20,11 @@ final class MemberQueries {
     private static final String TREE_LEGAL_ENTITIES = TreeQuery.legalEntities(
             "from Tree t join OrgUnitVersionEntity v on v.id = t.versionId and t.looped = false", "entityHierarchyId");
 
-    private static final String ROOT_PLACES = TreeQuery.places("""
+    private static final String ROOT_PLACES = TreeQuery.placesClause("""
             from OrgUnitVersionEntity v where v.orgUnitId = :rootId and %s and v.%s"""
             .formatted(Rows.ofUnit("v.realmId", "rootId"), TreeQuery.onDate("v")));
 
-    private static final String TREE_PLACES = TreeQuery.places(
+    private static final String TREE_PLACES = TreeQuery.placesClause(
             "from Tree t join OrgUnitVersionEntity v on v.id = t.versionId and t.looped = false");
 
     private MemberQueries() {
@@ -59,7 +59,7 @@ final class MemberQueries {
      * @param count true for the count of all pages
      * @return the text of the query in HQL
      */
-    static String text(MemberFilter filter, MemberCursor after, boolean count) {
+    static String queryText(MemberFilter filter, MemberCursor after, boolean count) {
         // Each piece is a fixed text. The values of the request go in as parameters.
         String selected = count ? "select count(a)" : "select a";
         MemberFilter.Places places = filter.places();
@@ -135,14 +135,14 @@ final class MemberQueries {
     }
 
     /**
-     * Gives a query of {@link #text} the values of its parameters.
+     * Gives a query of {@link #queryText} the values of its parameters.
      *
      * @param query the query
      * @param realmId the ID of the realm
      * @param filter which assignments to take
      * @param after the last row of the page before, or null
      */
-    static void bind(TypedQuery<?> query, String realmId, MemberFilter filter, MemberCursor after) {
+    static void bindParameters(TypedQuery<?> query, String realmId, MemberFilter filter, MemberCursor after) {
         query.setParameter("realmId", realmId)
                 .setParameter("rootId", filter.orgUnitId())
                 .setParameter("date", filter.date());

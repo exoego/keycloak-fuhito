@@ -38,19 +38,19 @@ public class RealmKindEntity implements VersionedRow {
     }
 
     @Override
-    public boolean counted() {
+    public boolean isCounted() {
         return counted;
     }
 
     @PostLoad
-    void loaded() {
-        counted |= JpaLongWrite.counted(RealmKindEntity.class, id);
+    void restoreCountedMark() {
+        counted |= JpaLongWrite.isMarkedCounted(RealmKindEntity.class, id);
     }
 
     // A write may change only the names, which are rows of their own. It counts up the version once.
     void countUp() {
         if (!counted) {
-            version = Versions.next(version);
+            version = Versions.nextAfter(version);
             counted = true;
         }
     }

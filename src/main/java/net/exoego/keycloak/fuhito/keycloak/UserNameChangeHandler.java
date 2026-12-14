@@ -38,7 +38,7 @@ final class UserNameChangeHandler {
             return;
         }
         RealmLock.shareLock(em, realmId, lockWaitSeconds);
-        RowLocks.lock(em, realmId, Map.of("people", List.of(person.get())));
+        RowLocks.lockRows(em, realmId, Map.of("people", List.of(person.get())));
         RealmModel realm = session.realms().getRealm(realmId);
         // A write of the API may have given the person names before the lock.
         if (person.equals(RealmData.personNamedByUser(em, realmId, userId))

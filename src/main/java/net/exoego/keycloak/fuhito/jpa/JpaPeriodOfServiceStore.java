@@ -52,9 +52,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             return List.of();
         }
         return em.createQuery("select m from EmploymentEntity m where m.realmId = :realmId and %s"
-                        .formatted(ManyIds.has("m.staffNumber", "staffNumbers")), EmploymentEntity.class)
+                        .formatted(ManyIds.isOneOf("m.staffNumber", "staffNumbers")), EmploymentEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("staffNumbers", ManyIds.of(staffNumbers))
+                .setParameter("staffNumbers", ManyIds.arrayOf(staffNumbers))
                 .getResultList().stream()
                 .map(JpaPeriodOfServiceStore::toDomain)
                 .toList();
@@ -65,9 +65,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("select m from EmploymentEntity m where %s".formatted(ManyIds.has("m.id", "ids")),
+        return em.createQuery("select m from EmploymentEntity m where %s".formatted(ManyIds.isOneOf("m.id", "ids")),
                         EmploymentEntity.class)
-                .setParameter("ids", ManyIds.of(ids))
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, m -> m.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -125,10 +125,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         }
         return em.createQuery("""
                         select e from PeriodOfServiceEntity e join fetch e.person where e.realmId = :realmId and %s
-                        order by e.validFrom, e.id""".formatted(ManyIds.has("e.employmentId", "ids")),
+                        order by e.validFrom, e.id""".formatted(ManyIds.isOneOf("e.employmentId", "ids")),
                         PeriodOfServiceEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(employmentIds))
+                .setParameter("ids", ManyIds.arrayOf(employmentIds))
                 .getResultList().stream()
                 .map(JpaPeriodOfServiceStore::toDomain)
                 .toList();
@@ -181,9 +181,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         }
         return em.createQuery("""
                         select e from PeriodOfServiceEntity e join fetch e.person where %s
-                        order by e.validFrom, e.id""".formatted(ManyIds.has("e.personId", "ids")),
+                        order by e.validFrom, e.id""".formatted(ManyIds.isOneOf("e.personId", "ids")),
                         PeriodOfServiceEntity.class)
-                .setParameter("ids", ManyIds.of(personIds))
+                .setParameter("ids", ManyIds.arrayOf(personIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -199,10 +199,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         }
         return em.createQuery("""
                         select e from PeriodOfServiceEntity e join fetch e.person p where p.realmId = :realmId
-                        and %s order by e.validFrom, e.id""".formatted(ManyIds.has("p.userId", "ids")),
+                        and %s order by e.validFrom, e.id""".formatted(ManyIds.isOneOf("p.userId", "ids")),
                         PeriodOfServiceEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(userIds))
+                .setParameter("ids", ManyIds.arrayOf(userIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -217,8 +217,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         }
         return em.createQuery("""
                         select e from PeriodOfServiceEntity e join fetch e.person where %s"""
-                        .formatted(ManyIds.has("e.id", "ids")), PeriodOfServiceEntity.class)
-                .setParameter("ids", ManyIds.of(ids))
+                        .formatted(ManyIds.isOneOf("e.id", "ids")), PeriodOfServiceEntity.class)
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -234,8 +234,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         }
         em.createQuery("""
                         select e.id, e.realmId, p.userId from PeriodOfServiceEntity e join e.person p
-                        where p.userId is not null and %s""".formatted(ManyIds.has("e.id", "ids")), Object[].class)
-                .setParameter("ids", ManyIds.of(ids))
+                        where p.userId is not null and %s""".formatted(ManyIds.isOneOf("e.id", "ids")), Object[].class)
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList().stream()
                 .filter(row -> realmId.equals(row[1]))
                 .forEach(row -> result.put((String) row[0], (String) row[2]));
@@ -342,9 +342,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         return em.createQuery("""
                         select t from EmploymentTermsEntity t where %s
                         order by t.periodOfServiceId,
-                        t.validFrom""".formatted(ManyIds.has("t.periodOfServiceId", "ids")),
+                        t.validFrom""".formatted(ManyIds.isOneOf("t.periodOfServiceId", "ids")),
                         EmploymentTermsEntity.class)
-                .setParameter("ids", ManyIds.of(periodOfServiceIds))
+                .setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, t -> t.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -359,9 +359,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         return em.createQuery("""
                         select t from EmploymentTermsEntity t where %s
                         and t.validFrom <= :date and (t.validTo is null or t.validTo > :date)"""
-                        .formatted(ManyIds.has("t.periodOfServiceId", "periodOfServiceIds")),
+                        .formatted(ManyIds.isOneOf("t.periodOfServiceId", "periodOfServiceIds")),
                         EmploymentTermsEntity.class)
-                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds))
+                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds))
                 .setParameter("date", date)
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, t -> t.realmId))
@@ -399,8 +399,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     @Override
     public void updateExisting(PeriodOfService periodOfService) {
-        PeriodOfServiceEntity entity = Rows.require(em, PeriodOfServiceEntity.class, periodOfService.id(), realmId,
-                found -> found.realmId);
+        PeriodOfServiceEntity entity = Rows.requireInRealm(em, PeriodOfServiceEntity.class, periodOfService.id(),
+                realmId, found -> found.realmId);
         entity.validFrom = periodOfService.period().from();
         entity.validTo = periodOfService.period().to();
         entity.endReasonId = periodOfService.endReasonId();
@@ -409,7 +409,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     @Override
     public void deleteById(String id) {
-        PeriodOfServiceEntity entity = Rows.require(em, PeriodOfServiceEntity.class, id, realmId,
+        PeriodOfServiceEntity entity = Rows.requireInRealm(em, PeriodOfServiceEntity.class, id, realmId,
                 found -> found.realmId);
         ExternalIds.deleteOf(em, realmId, "PERIOD_OF_SERVICE", id);
         em.remove(entity);
@@ -437,13 +437,13 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     public void deleteAllTerms(Collection<String> termsIds) {
         List<String> periodOfServiceIds = new ArrayList<>();
         for (String termsId : termsIds) {
-            EmploymentTermsEntity entity = Rows.require(em, EmploymentTermsEntity.class, termsId, realmId,
+            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, termsId, realmId,
                     found -> found.realmId);
             em.remove(entity);
             periodOfServiceIds.add(entity.periodOfServiceId);
         }
         em.flush();
-        periodOfServiceIds.forEach(id -> Versions.periodOfService(em, realmId, id));
+        periodOfServiceIds.forEach(id -> Versions.countUpPeriodOfService(em, realmId, id));
     }
 
     @Override
@@ -464,26 +464,26 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         entity.id = terms.id();
         entity.realmId = realmId;
         entity.periodOfServiceId = terms.periodOfServiceId();
-        copy(terms, entity);
+        copyToEntity(terms, entity);
         em.persist(entity);
-        Versions.periodOfService(em, realmId, terms.periodOfServiceId());
+        Versions.countUpPeriodOfService(em, realmId, terms.periodOfServiceId());
     }
 
     @Override
     public void updateAllTerms(List<EmploymentTerms> terms) {
         List<String> periodOfServiceIds = new ArrayList<>();
         for (EmploymentTerms changed : terms) {
-            EmploymentTermsEntity entity = Rows.require(em, EmploymentTermsEntity.class, changed.id(), realmId,
+            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, changed.id(), realmId,
                     found -> found.realmId);
-            copy(changed, entity);
+            copyToEntity(changed, entity);
             periodOfServiceIds.add(entity.periodOfServiceId);
         }
         // A split shortens this row and then inserts the next one. The database must see the shorter row first.
         em.flush();
-        periodOfServiceIds.forEach(id -> Versions.periodOfService(em, realmId, id));
+        periodOfServiceIds.forEach(id -> Versions.countUpPeriodOfService(em, realmId, id));
     }
 
-    private static void copy(EmploymentTerms terms, EmploymentTermsEntity entity) {
+    private static void copyToEntity(EmploymentTerms terms, EmploymentTermsEntity entity) {
         entity.validFrom = terms.period().from();
         entity.validTo = terms.period().to();
         entity.employmentTypeId = terms.employmentTypeId();

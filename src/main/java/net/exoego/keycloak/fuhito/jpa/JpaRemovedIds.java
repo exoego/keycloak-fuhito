@@ -46,27 +46,27 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
 
     @Override
     public boolean has(String source, String externalId) {
-        return known(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
+        return isKnown(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
     }
 
     @Override
     public boolean has(String userId) {
-        return known(secret -> RemovedIdHash.ofUser(secret, userId));
+        return isKnown(secret -> RemovedIdHash.ofUser(secret, userId));
     }
 
     @Override
     public Optional<String> forget(String source, String externalId) {
-        return forget(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
+        return forgetHash(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
     }
 
     @Override
     public Optional<String> forgetUser(String userId) {
-        return forget(secret -> RemovedIdHash.ofUser(secret, userId));
+        return forgetHash(secret -> RemovedIdHash.ofUser(secret, userId));
     }
 
     // A mask calls this before it removes the IDs that systems have for the person.
     void rememberIdsOf(String personId) {
-        remember(idsOf(personId));
+        rememberHashes(idsOf(personId));
     }
 
     // An erase calls this before it removes the person. A masked person stays the person of its user, so only an
@@ -79,7 +79,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
                 .getResultList().stream()
                 .filter(userId -> userId != null)
                 .forEach(userId -> hashes.add(secret -> RemovedIdHash.ofUser(secret, userId)));
-        remember(hashes);
+        rememberHashes(hashes);
     }
 
     private List<Function<byte[], String>> idsOf(String personId) {
@@ -94,11 +94,11 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
                 .toList();
     }
 
-    private void remember(List<Function<byte[], String>> hashes) {
+    private void rememberHashes(List<Function<byte[], String>> hashes) {
         if (hashes.isEmpty()) {
             return;
         }
-        byte[] secret = key().orElseGet(this::newKey);
+        byte[] secret = storedKey().orElseGet(this::newKey);
         for (Function<byte[], String> hash : hashes) {
             em.createQuery("""
                             insert into RemovedIdEntity (id, realmId, hash) values (:id, :realmId, :hash)
@@ -111,13 +111,13 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         forgetAnswers();
     }
 
-    private boolean known(Function<byte[], String> hashed) {
-        if (key().isEmpty()) {
+    private boolean isKnown(Function<byte[], String> hashed) {
+        if (storedKey().isEmpty()) {
             return false;
         }
         String hash = hashed.apply(key.get());
         if (all == null && (asked.isEmpty() || asked.containsKey(hash))) {
-            return asked.computeIfAbsent(hash, one -> find(one).isPresent());
+            return asked.computeIfAbsent(hash, one -> findByHash(one).isPresent());
         }
         if (all == null) {
             all = new HashSet<>(em.createQuery("select r.hash from RemovedIdEntity r where r.realmId = :realmId",
@@ -126,8 +126,8 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         return all.contains(hash);
     }
 
-    private Optional<String> forget(Function<byte[], String> hashed) {
-        Optional<String> id = key().flatMap(secret -> find(hashed.apply(secret)));
+    private Optional<String> forgetHash(Function<byte[], String> hashed) {
+        Optional<String> id = storedKey().flatMap(secret -> findByHash(hashed.apply(secret)));
         id.ifPresent(found -> em.createQuery("delete from RemovedIdEntity r where r.id = :id")
                 .setParameter("id", found)
                 .executeUpdate());
@@ -140,7 +140,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         all = null;
     }
 
-    private Optional<String> find(String hash) {
+    private Optional<String> findByHash(String hash) {
         return em.createQuery("select r.id from RemovedIdEntity r where r.realmId = :realmId and r.hash = :hash",
                         String.class)
                 .setParameter("realmId", realmId)
@@ -149,7 +149,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
                 .findFirst();
     }
 
-    private Optional<byte[]> key() {
+    private Optional<byte[]> storedKey() {
         if (key == null) {
             key = em.createQuery("select k.secret from RemovedIdKeyEntity k where k.realmId = :realmId", String.class)
                     .setParameter("realmId", realmId)
@@ -171,6 +171,6 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
                 .setParameter("secret", Base64.getEncoder().encodeToString(secret))
                 .executeUpdate();
         key = null;
-        return key().orElseThrow();
+        return storedKey().orElseThrow();
     }
 }

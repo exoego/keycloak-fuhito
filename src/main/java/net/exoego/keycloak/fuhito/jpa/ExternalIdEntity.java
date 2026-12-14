@@ -46,6 +46,6 @@ public class ExternalIdEntity {
     // Hibernate counts the version up after this, and lets the largest long wrap around.
     @PreUpdate
     void countUp() {
-        Versions.next(version);
+        Versions.nextAfter(version);
     }
 }

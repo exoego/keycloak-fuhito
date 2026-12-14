@@ -27,7 +27,7 @@ public class JpaJobRunStore implements JobRunStore {
         this.realmId = realmId;
     }
 
-    private Optional<JobRunEntity> entity(String job) {
+    private Optional<JobRunEntity> findEntity(String job) {
         return em.createQuery("select r from JobRunEntity r where r.realmId = :realmId and r.job = :job",
                         JobRunEntity.class)
                 .setParameter("realmId", realmId)
@@ -38,13 +38,13 @@ public class JpaJobRunStore implements JobRunStore {
 
     @Override
     public Optional<JobRun> lastRun(String job) {
-        return entity(job).map(r -> new JobRun(r.job, r.state, r.startedAt, r.endedAt, r.report, r.errorCode));
+        return findEntity(job).map(r -> new JobRun(r.job, r.state, r.startedAt, r.endedAt, r.report, r.errorCode));
     }
 
     @Override
     public void recordStart(String job, Instant at) {
         RowLocks.lockRealm(em, realmId, false);
-        Optional<JobRunEntity> stored = entity(job);
+        Optional<JobRunEntity> stored = findEntity(job);
         JobRunEntity run = stored.orElseGet(JobRunEntity::new);
         run.state = "RUNNING";
         run.startedAt = at;
@@ -63,7 +63,7 @@ public class JpaJobRunStore implements JobRunStore {
     @Override
     public void recordEnd(String job, Instant at, String state, String report, String errorCode) {
         RowLocks.lockRealm(em, realmId, false);
-        entity(job).ifPresent(run -> {
+        findEntity(job).ifPresent(run -> {
             run.state = state;
             run.endedAt = at;
             run.report = report;

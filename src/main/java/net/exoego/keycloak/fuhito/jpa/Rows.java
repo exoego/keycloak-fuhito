@@ -105,7 +105,8 @@ final class Rows {
 
     // The services find a row through its realm before they change it, so a miss here is a bug.
     // A write to a row of another realm must still never happen.
-    static <T> T require(EntityManager em, Class<T> type, String id, String realmId, Function<T, String> realmOf) {
+    static <T> T requireInRealm(EntityManager em, Class<T> type, String id, String realmId,
+            Function<T, String> realmOf) {
         T row = em.find(type, id);
         if (row == null || !realmOf.apply(row).equals(realmId)) {
             throw new IllegalStateException("No such " + type.getSimpleName() + " in the realm: " + id);

@@ -43,7 +43,7 @@ public class JpaAssignmentStore implements AssignmentStore {
 
     @Override
     public List<Assignment> rowsOf(String assignmentId) {
-        return AssignmentReads.of(em, em.createQuery("""
+        return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where a.assignmentId = :assignmentId
                         order by a.validFrom""", AssignmentEntity.class)
                 .setParameter("assignmentId", assignmentId)
@@ -57,11 +57,11 @@ public class JpaAssignmentStore implements AssignmentStore {
         if (assignmentIds.isEmpty()) {
             return List.of();
         }
-        return AssignmentReads.of(em, em.createQuery("""
+        return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         order by a.assignmentId, a.validFrom"""
-                        .formatted(ManyIds.has("a.assignmentId", "assignmentIds")), AssignmentEntity.class)
-                .setParameter("assignmentIds", ManyIds.of(assignmentIds))
+                        .formatted(ManyIds.isOneOf("a.assignmentId", "assignmentIds")), AssignmentEntity.class)
+                .setParameter("assignmentIds", ManyIds.arrayOf(assignmentIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
                 .toList());
@@ -74,11 +74,12 @@ public class JpaAssignmentStore implements AssignmentStore {
 
     @Override
     public List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds) {
-        return AssignmentReads.of(em, em.createQuery("""
+        return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         order by a.periodOfServiceId, a.validFrom, a.id"""
-                        .formatted(ManyIds.has("a.periodOfServiceId", "periodOfServiceIds")), AssignmentEntity.class)
-                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds))
+                        .formatted(ManyIds.isOneOf("a.periodOfServiceId", "periodOfServiceIds")),
+                        AssignmentEntity.class)
+                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
                 .toList());
@@ -87,12 +88,13 @@ public class JpaAssignmentStore implements AssignmentStore {
     @Override
     public List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds, LocalDate first,
             LocalDate last) {
-        return AssignmentReads.of(em, em.createQuery("""
+        return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         and a.validFrom <= :last and (a.validTo is null or a.validTo > :first)
                         order by a.periodOfServiceId, a.validFrom, a.id"""
-                        .formatted(ManyIds.has("a.periodOfServiceId", "periodOfServiceIds")), AssignmentEntity.class)
-                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds))
+                        .formatted(ManyIds.isOneOf("a.periodOfServiceId", "periodOfServiceIds")),
+                        AssignmentEntity.class)
+                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds))
                 .setParameter("first", first)
                 .setParameter("last", last)
                 .getResultList().stream()
@@ -119,8 +121,8 @@ public class JpaAssignmentStore implements AssignmentStore {
                         and y.validFrom = (select max(latest.validFrom) from AssignmentEntity latest
                         where latest.assignmentId = y.assignmentId)
                         order by x.assignmentId, y.assignmentId"""
-                        .formatted(ManyIds.has("x.assignmentId", "assignmentIds")), Object[].class)
-                .setParameter("assignmentIds", ManyIds.of(assignmentIds))
+                        .formatted(ManyIds.isOneOf("x.assignmentId", "assignmentIds")), Object[].class)
+                .setParameter("assignmentIds", ManyIds.arrayOf(assignmentIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[1]))
                 .toList(), 2);
@@ -139,8 +141,8 @@ public class JpaAssignmentStore implements AssignmentStore {
                         and not exists (select 1 from AssignmentEntity older where older.assignmentId = x.assignmentId
                         and older.validFrom < x.validFrom)
                         order by e.id, x.assignmentId"""
-                        .formatted(ManyIds.has("e.id", "periodOfServiceIds")), Object[].class)
-                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds))
+                        .formatted(ManyIds.isOneOf("e.id", "periodOfServiceIds")), Object[].class)
+                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> ((AssignmentEntity) row[1]).realmId))
                 .toList(), 1);
@@ -148,7 +150,7 @@ public class JpaAssignmentStore implements AssignmentStore {
 
     @Override
     public void countUp(Collection<String> assignmentIds) {
-        Versions.assignments(em, realmId, assignmentIds);
+        Versions.countUpAssignments(em, realmId, assignmentIds);
     }
 
     @Override
@@ -167,12 +169,12 @@ public class JpaAssignmentStore implements AssignmentStore {
 
     @Override
     public List<Assignment> rowsOn(Collection<String> orgUnitIds, LocalDate date) {
-        return AssignmentReads.of(em, em.createQuery("""
+        return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         and a.validFrom <= :date and (a.validTo is null or a.validTo > :date)"""
-                        .formatted(ManyIds.has("a.orgUnitId", "orgUnitIds")),
+                        .formatted(ManyIds.isOneOf("a.orgUnitId", "orgUnitIds")),
                         AssignmentEntity.class)
-                .setParameter("orgUnitIds", ManyIds.of(orgUnitIds))
+                .setParameter("orgUnitIds", ManyIds.arrayOf(orgUnitIds))
                 .setParameter("date", date)
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
@@ -181,15 +183,15 @@ public class JpaAssignmentStore implements AssignmentStore {
 
     @Override
     public List<Assignment> membersOn(MemberFilter filter, MemberCursor after, int first, int max) {
-        var query = em.createQuery(MemberQueries.text(filter, after, false), AssignmentEntity.class);
-        MemberQueries.bind(query, realmId, filter, after);
-        return AssignmentReads.of(em, query.setFirstResult(first).setMaxResults(max).getResultList());
+        var query = em.createQuery(MemberQueries.queryText(filter, after, false), AssignmentEntity.class);
+        MemberQueries.bindParameters(query, realmId, filter, after);
+        return AssignmentReads.ofRows(em, query.setFirstResult(first).setMaxResults(max).getResultList());
     }
 
     @Override
     public long countMembersOn(MemberFilter filter) {
-        var query = em.createQuery(MemberQueries.text(filter, null, true), Long.class);
-        MemberQueries.bind(query, realmId, filter, null);
+        var query = em.createQuery(MemberQueries.queryText(filter, null, true), Long.class);
+        MemberQueries.bindParameters(query, realmId, filter, null);
         return query.getSingleResult();
     }
 
@@ -240,7 +242,7 @@ public class JpaAssignmentStore implements AssignmentStore {
 
     @Override
     public List<Assignment> searchOn(AssignmentStore.Search search, String afterAssignmentId, int first, int max) {
-        return AssignmentReads.of(em, searchQuery(search, afterAssignmentId, false, AssignmentEntity.class)
+        return AssignmentReads.ofRows(em, searchQuery(search, afterAssignmentId, false, AssignmentEntity.class)
                 .setFirstResult(first).setMaxResults(max)
                 .getResultList());
     }
@@ -261,7 +263,7 @@ public class JpaAssignmentStore implements AssignmentStore {
 
     @Override
     public void insertAll(List<Assignment> rows) {
-        Set<String> stored = new HashSet<>(Versions.assignments(em, realmId,
+        Set<String> stored = new HashSet<>(Versions.countUpAssignments(em, realmId,
                 rows.stream().map(Assignment::assignmentId).collect(Collectors.toSet())).keySet());
         for (Assignment row : rows) {
             // The row of the version goes first, as the rows of the periods refer to it.
@@ -275,16 +277,18 @@ public class JpaAssignmentStore implements AssignmentStore {
             entity.periodOfServiceId = row.periodOfServiceId();
             entity.orgUnitId = row.orgUnitId();
             entity.source = row.source();
-            copy(row, entity);
+            copyToEntity(row, entity);
             em.persist(entity);
         }
     }
 
     @Override
     public void updateAll(List<Assignment> rows) {
-        Versions.assignments(em, realmId, rows.stream().map(Assignment::assignmentId).collect(Collectors.toSet()));
+        Versions.countUpAssignments(em, realmId,
+                rows.stream().map(Assignment::assignmentId).collect(Collectors.toSet()));
         for (Assignment row : rows) {
-            copy(row, Rows.require(em, AssignmentEntity.class, row.rowId(), realmId, found -> found.realmId));
+            copyToEntity(row,
+                    Rows.requireInRealm(em, AssignmentEntity.class, row.rowId(), realmId, found -> found.realmId));
         }
         // A split shortens this row and then inserts the next one. The database must see the shorter row first.
         em.flush();
@@ -294,7 +298,7 @@ public class JpaAssignmentStore implements AssignmentStore {
     public void deleteAll(Collection<String> rowIds) {
         Set<String> assignmentIds = new LinkedHashSet<>();
         for (String rowId : rowIds) {
-            AssignmentEntity entity = Rows.require(em, AssignmentEntity.class, rowId, realmId,
+            AssignmentEntity entity = Rows.requireInRealm(em, AssignmentEntity.class, rowId, realmId,
                     found -> found.realmId);
             em.remove(entity);
             assignmentIds.add(entity.assignmentId);
@@ -303,19 +307,19 @@ public class JpaAssignmentStore implements AssignmentStore {
         // The rows are found by their assignments alone, for the reason in Rows.inRealm.
         Set<String> kept = new HashSet<>(em.createQuery("""
                         select distinct a.assignmentId from AssignmentEntity a where %s"""
-                        .formatted(ManyIds.has("a.assignmentId", "ids")), String.class)
-                .setParameter("ids", ManyIds.of(assignmentIds))
+                        .formatted(ManyIds.isOneOf("a.assignmentId", "ids")), String.class)
+                .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .getResultList());
-        Versions.assignments(em, realmId, kept);
+        Versions.countUpAssignments(em, realmId, kept);
         List<String> gone = assignmentIds.stream().filter(id -> !kept.contains(id)).toList();
         ExternalIds.deleteOfGoneAssignments(em, realmId, gone);
         // A row of the version of a gone assignment would give a later assignment with its ID the old version.
         for (String id : gone) {
-            em.remove(Rows.require(em, AssignmentVersionEntity.class, id, realmId, found -> found.realmId));
+            em.remove(Rows.requireInRealm(em, AssignmentVersionEntity.class, id, realmId, found -> found.realmId));
         }
     }
 
-    private static void copy(Assignment row, AssignmentEntity entity) {
+    private static void copyToEntity(Assignment row, AssignmentEntity entity) {
         entity.validFrom = row.period().from();
         entity.validTo = row.period().to();
         entity.jobTitleId = row.jobTitleId();

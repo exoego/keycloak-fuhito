@@ -69,14 +69,15 @@ public class JpaRealmKindStore implements RealmKindStore {
         entity.version = kind.version();
         entity.counted = true;
         em.persist(entity);
-        RefKindNames.insert(em, realmId, kind.id(), kind.names());
+        RefKindNames.insertNames(em, realmId, kind.id(), kind.names());
         em.flush();
     }
 
     @Override
     public void updateExisting(RealmKind kind) {
-        RealmKindEntity entity = Rows.require(em, RealmKindEntity.class, kind.id(), realmId, found -> found.realmId);
-        RefKindNames.replace(em, realmId, kind.id(), kind.names());
+        RealmKindEntity entity = Rows.requireInRealm(em, RealmKindEntity.class, kind.id(), realmId,
+                found -> found.realmId);
+        RefKindNames.replaceNames(em, realmId, kind.id(), kind.names());
         entity.countUp();
     }
 
@@ -84,7 +85,7 @@ public class JpaRealmKindStore implements RealmKindStore {
     public void deleteById(String id) {
         RealmKindEntity entity = em.find(RealmKindEntity.class, id);
         if (entity != null && entity.realmId.equals(realmId)) {
-            RefKindNames.delete(em, realmId, id);
+            RefKindNames.deleteNames(em, realmId, id);
             ExternalIds.deleteOf(em, realmId, "REF_KIND", id);
             em.remove(entity);
             em.flush();
@@ -100,7 +101,7 @@ public class JpaRealmKindStore implements RealmKindStore {
      * @return the kinds in the same order
      */
     static List<RealmKind> withNames(EntityManager em, String realmId, List<RealmKindEntity> entities) {
-        Map<String, Localized<RefKindName>> names = RefKindNames.of(em, realmId,
+        Map<String, Localized<RefKindName>> names = RefKindNames.readByIds(em, realmId,
                 entities.stream().map(e -> e.id).toList());
         return entities.stream()
                 .map(e -> new RealmKind(e.id, e.code, names.get(e.id), e.version))

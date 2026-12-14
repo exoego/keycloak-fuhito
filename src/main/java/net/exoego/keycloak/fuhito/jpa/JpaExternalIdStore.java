@@ -91,10 +91,10 @@ public class JpaExternalIdStore implements ExternalIdStore {
         }
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and %s""".formatted(ManyIds.has("x.resourceId", "ids")), ExternalIdEntity.class)
+                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
                 .setParameter("realmId", realmId)
                 .setParameter("kind", kind.name())
-                .setParameter("ids", ManyIds.of(resourceIds))
+                .setParameter("ids", ManyIds.arrayOf(resourceIds))
                 .getResultList().stream()
                 .map(JpaExternalIdStore::toDomain)
                 .toList();
@@ -134,12 +134,12 @@ public class JpaExternalIdStore implements ExternalIdStore {
         }
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and x.source = :source and %s""".formatted(ManyIds.has("x.externalId", "values")),
+                        and x.source = :source and %s""".formatted(ManyIds.isOneOf("x.externalId", "values")),
                         ExternalIdEntity.class)
                 .setParameter("realmId", realmId)
                 .setParameter("kind", kind.name())
                 .setParameter("source", source)
-                .setParameter("values", ManyIds.of(externalIds))
+                .setParameter("values", ManyIds.arrayOf(externalIds))
                 .getResultList().stream()
                 .map(JpaExternalIdStore::toDomain)
                 .toList();
@@ -170,17 +170,17 @@ public class JpaExternalIdStore implements ExternalIdStore {
         Map<ExternalId.Kind, Set<String>> resources = new EnumMap<>(ExternalId.Kind.class);
         externalIds.forEach(row -> resources.computeIfAbsent(row.kind(), kind -> new LinkedHashSet<>())
                 .add(row.resourceId()));
-        resources.forEach((kind, ids) -> Versions.of(em, realmId, kind, ids));
+        resources.forEach((kind, ids) -> Versions.countUpResources(em, realmId, kind, ids));
     }
 
     @Override
     public void updateExisting(ExternalId externalId) {
-        ExternalIdEntity entity = Rows.require(em, ExternalIdEntity.class, externalId.id(), realmId,
+        ExternalIdEntity entity = Rows.requireInRealm(em, ExternalIdEntity.class, externalId.id(), realmId,
                 found -> found.realmId);
         entity.externalId = externalId.externalId();
         // JPA counts up the version when it writes the row. A read after the write gives the new one.
         em.flush();
-        Versions.of(em, realmId, ExternalId.Kind.valueOf(entity.kind), entity.resourceId);
+        Versions.countUpResource(em, realmId, ExternalId.Kind.valueOf(entity.kind), entity.resourceId);
     }
 
     @Override
@@ -193,10 +193,10 @@ public class JpaExternalIdStore implements ExternalIdStore {
         // An ID of one kind can also be an ID of another kind, so each row looks in the map of its own kind.
         em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind in :kinds
-                        and %s""".formatted(ManyIds.has("x.resourceId", "ids")), ExternalIdEntity.class)
+                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
                 .setParameter("realmId", realmId)
                 .setParameter("kinds", newResourceIds.keySet().stream().map(Enum::name).toList())
-                .setParameter("ids", ManyIds.of(ids))
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList()
                 .forEach(entity -> {
                     String moved = newResourceIds.get(ExternalId.Kind.valueOf(entity.kind)).get(entity.resourceId);
@@ -214,7 +214,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         if (entity != null && entity.realmId.equals(realmId)) {
             em.remove(entity);
             em.flush();
-            Versions.of(em, realmId, ExternalId.Kind.valueOf(entity.kind), entity.resourceId);
+            Versions.countUpResource(em, realmId, ExternalId.Kind.valueOf(entity.kind), entity.resourceId);
         }
     }
 

@@ -9,8 +9,8 @@ class VersionsTest {
 
     @Test
     void countsUpByOneAndFailsAtTheLargestLong() {
-        assertEquals(2, Versions.next(1));
-        assertEquals(Long.MAX_VALUE, Versions.next(Long.MAX_VALUE - 1));
-        assertThrows(ArithmeticException.class, () -> Versions.next(Long.MAX_VALUE));
+        assertEquals(2, Versions.nextAfter(1));
+        assertEquals(Long.MAX_VALUE, Versions.nextAfter(Long.MAX_VALUE - 1));
+        assertThrows(ArithmeticException.class, () -> Versions.nextAfter(Long.MAX_VALUE));
     }
 }

@@ -61,7 +61,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     // The criteria API names the entity by its class, so no query text is put together. Only pages compare
     // REALM_ID || '', here and in Rows.ofPage, so only they take the index of the export of each table, for the reason
     // in the change set 0.1.0-export-page-indexes.
-    private <E, R> List<R> rows(Class<E> entity, Class<R> result,
+    private <E, R> List<R> pageRows(Class<E> entity, Class<R> result,
             BiFunction<CriteriaBuilder, Root<E>, Selection<R>> select, String afterId, int max) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<R> query = builder.createQuery(result);
@@ -73,15 +73,15 @@ public class JpaRealmExportStore implements RealmExportStore {
         return em.createQuery(query).setMaxResults(max).getResultList();
     }
 
-    private <E, T> Page<T> page(Class<E> entity, Function<E, T> toDomain) {
-        return (afterId, max) -> rows(entity, entity, (builder, row) -> row, afterId, max).stream()
+    private <E, T> Page<T> pageOf(Class<E> entity, Function<E, T> toDomain) {
+        return (afterId, max) -> pageRows(entity, entity, (builder, row) -> row, afterId, max).stream()
                 .map(toDomain)
                 .toList();
     }
 
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     private <E, T> Page<T> pageWithUser(Class<E> entity, String person, BiFunction<E, String, T> toDomain) {
-        return (afterId, max) -> rows(entity, Object[].class,
+        return (afterId, max) -> pageRows(entity, Object[].class,
                 (builder, row) -> builder.array(row, row.join(person).get("userId")), afterId, max).stream()
                 .map(row -> toDomain.apply(entity.cast(row[0]), (String) row[1]))
                 .toList();
@@ -89,13 +89,13 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<RealmKind> refKinds() {
-        Page<RealmKindEntity> rows = page(RealmKindEntity.class, Function.identity());
+        Page<RealmKindEntity> rows = pageOf(RealmKindEntity.class, Function.identity());
         return (afterId, max) -> JpaRealmKindStore.withNames(em, realmId, rows.readPage(afterId, max));
     }
 
     @Override
     public Page<RefItem> refItems() {
-        Page<RefItemEntity> rows = page(RefItemEntity.class, Function.identity());
+        Page<RefItemEntity> rows = pageOf(RefItemEntity.class, Function.identity());
         return (afterId, max) -> JpaRefItemStore.withNames(em, realmId, rows.readPage(afterId, max), null);
     }
 
@@ -106,17 +106,17 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<AttributeDefinition> attributeDefinitions() {
-        return page(AttributeDefinitionEntity.class, JpaAttributeDefinitionStore::toDomain);
+        return pageOf(AttributeDefinitionEntity.class, JpaAttributeDefinitionStore::toDomain);
     }
 
     @Override
     public Page<Hierarchy> otherHierarchies() {
-        return page(HierarchyEntity.class, JpaHierarchyStore::toDomain);
+        return pageOf(HierarchyEntity.class, JpaHierarchyStore::toDomain);
     }
 
     @Override
     public Page<OrgUnit> orgUnits() {
-        return page(OrgUnitEntity.class, JpaOrgUnitStore::toDomain);
+        return pageOf(OrgUnitEntity.class, JpaOrgUnitStore::toDomain);
     }
 
     // The versions are found by their units alone, for the reason in Rows.inRealm.
@@ -124,9 +124,9 @@ public class JpaRealmExportStore implements RealmExportStore {
     public List<OrgUnitVersion> versionsOf(Collection<String> orgUnitIds) {
         return JpaOrgUnitStore.withNames(em, realmId, em.createQuery("""
                         select v from OrgUnitVersionEntity v where %s
-                        order by v.orgUnitId, v.validFrom""".formatted(ManyIds.has("v.orgUnitId", "ids")),
+                        order by v.orgUnitId, v.validFrom""".formatted(ManyIds.isOneOf("v.orgUnitId", "ids")),
                         OrgUnitVersionEntity.class)
-                .setParameter("ids", ManyIds.of(orgUnitIds))
+                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, v -> v.realmId))
                 .toList());
@@ -136,10 +136,10 @@ public class JpaRealmExportStore implements RealmExportStore {
     public List<OrgUnitLink> parentLinksOf(Collection<String> orgUnitIds) {
         return em.createQuery("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId and %s
-                        order by l.childId, l.hierarchyId, l.validFrom""".formatted(ManyIds.has("l.childId", "ids")),
-                        OrgUnitLinkEntity.class)
+                        order by l.childId, l.hierarchyId, l.validFrom"""
+                        .formatted(ManyIds.isOneOf("l.childId", "ids")), OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(orgUnitIds))
+                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
                 .toList();
@@ -149,10 +149,10 @@ public class JpaRealmExportStore implements RealmExportStore {
     public List<OrgUnitSuccession> successionsOf(Collection<String> orgUnitIds) {
         return em.createQuery("""
                         select s from OrgUnitSuccessionEntity s where s.realmId = :realmId and %s
-                        order by s.predecessorId, s.successorId""".formatted(ManyIds.has("s.predecessorId", "ids")),
+                        order by s.predecessorId, s.successorId""".formatted(ManyIds.isOneOf("s.predecessorId", "ids")),
                         OrgUnitSuccessionEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(orgUnitIds))
+                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
                 .getResultList().stream()
                 .map(e -> new OrgUnitSuccession(e.id, e.predecessorId, e.successorId, e.effectiveDate))
                 .toList();
@@ -160,7 +160,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<Person> allPeople() {
-        Page<PersonEntity> rows = page(PersonEntity.class, Function.identity());
+        Page<PersonEntity> rows = pageOf(PersonEntity.class, Function.identity());
         return (afterId, max) -> JpaPersonStore.withNames(em, realmId, rows.readPage(afterId, max));
     }
 
@@ -169,9 +169,9 @@ public class JpaRealmExportStore implements RealmExportStore {
         Map<String, Instant> result = new HashMap<>();
         em.createQuery("""
                         select m from UserMaskEntity m where m.realmId = :realmId and %s"""
-                        .formatted(ManyIds.has("m.personId", "ids")), UserMaskEntity.class)
+                        .formatted(ManyIds.isOneOf("m.personId", "ids")), UserMaskEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(personIds))
+                .setParameter("ids", ManyIds.arrayOf(personIds))
                 .getResultList().stream()
                 .forEach(mask -> result.put(mask.personId, mask.maskedAt));
         return result;
@@ -203,11 +203,11 @@ public class JpaRealmExportStore implements RealmExportStore {
     // The rows are found by their assignments alone, for the reason in Rows.inRealm.
     @Override
     public List<Assignment> rowsOf(Collection<String> assignmentIds) {
-        return AssignmentReads.of(em, em.createQuery("""
+        return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
-                        order by a.assignmentId, a.validFrom""".formatted(ManyIds.has("a.assignmentId", "ids")),
+                        order by a.assignmentId, a.validFrom""".formatted(ManyIds.isOneOf("a.assignmentId", "ids")),
                         AssignmentEntity.class)
-                .setParameter("ids", ManyIds.of(assignmentIds))
+                .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
                 .toList());
@@ -220,7 +220,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<UnitRole> unitRoles() {
-        return page(UnitRoleEntity.class, e -> new UnitRole(e.id, e.periodOfServiceId, null, null, e.orgUnitId,
+        return pageOf(UnitRoleEntity.class, e -> new UnitRole(e.id, e.periodOfServiceId, null, null, e.orgUnitId,
                 e.roleId, e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo), e.version));
     }
 
@@ -231,12 +231,12 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<ExternalId> externalIds() {
-        return page(ExternalIdEntity.class, JpaExternalIdStore::toDomain);
+        return pageOf(ExternalIdEntity.class, JpaExternalIdStore::toDomain);
     }
 
     @Override
     public Page<ChangeOrder> changeOrders() {
-        return page(ChangeOrderEntity.class, JpaChangeOrderStore::toDomain);
+        return pageOf(ChangeOrderEntity.class, JpaChangeOrderStore::toDomain);
     }
 
     // The last runs of the jobs are not data, and an export has none of them. A job can run in a new realm before
@@ -313,8 +313,8 @@ public class JpaRealmExportStore implements RealmExportStore {
         }
         String id = "x." + RENAMED.getOrDefault(list, Map.of()).getOrDefault(field, field);
         return !em.createQuery("select %s from %s x where %s".formatted(id, table.getSimpleName(),
-                        ManyIds.has(id, "ids")), String.class)
-                .setParameter("ids", ManyIds.of(ids))
+                        ManyIds.isOneOf(id, "ids")), String.class)
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .setMaxResults(1)
                 .getResultList().isEmpty();
     }
@@ -322,7 +322,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     @Override
     public boolean isEmpty() {
         for (Class<?> entity : RealmData.ENTITIES) {
-            if (!NOT_DATA.contains(entity) && count(entity) > 0) {
+            if (!NOT_DATA.contains(entity) && countRows(entity) > 0) {
                 return false;
             }
         }
@@ -334,7 +334,7 @@ public class JpaRealmExportStore implements RealmExportStore {
                 .getSingleResult() == 0;
     }
 
-    private <E> long count(Class<E> entity) {
+    private <E> long countRows(Class<E> entity) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<Long> query = builder.createQuery(Long.class);
         Root<E> row = query.from(entity);
