@@ -53,7 +53,7 @@ final class KeycloakEnvironment {
         POSTGRES.start();
         KEYCLOAK.start();
         // Testcontainers kills the container after the JVM exits, so the data is read before that.
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> Coverage.save(KEYCLOAK)));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> Coverage.saveCoverage(KEYCLOAK)));
     }
 
     private KeycloakEnvironment() {
@@ -61,7 +61,7 @@ final class KeycloakEnvironment {
 
     /** Makes a Keycloak with the provider jar on a database of the shared server, for a test that starts it. */
     static KeycloakContainer keycloakOn(String database) {
-        return Coverage.keycloak()
+        return Coverage.keycloakContainer()
                 .withNetwork(NETWORK)
                 .withProviderLibsFrom(List.of(new File(System.getProperty("provider.jar"))))
                 .withEnv("KC_DB", "postgres")
@@ -71,30 +71,30 @@ final class KeycloakEnvironment {
     }
 
     /** Opens a connection to the database of Keycloak, for a test that holds a lock. */
-    static Connection connection() throws SQLException {
+    static Connection openConnection() throws SQLException {
         return DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
     /** Opens a connection to another database of the same server, for a test that makes its own schema. */
-    static Connection connection(String database) throws SQLException {
+    static Connection openConnection(String database) throws SQLException {
         return DriverManager.getConnection("jdbc:postgresql://" + POSTGRES.getHost() + ":"
                 + POSTGRES.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT) + "/" + database,
                 POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
     /** Runs a statement and returns the first column of its first row, or an empty text. */
-    static String sql(String sql) throws Exception {
-        return run(POSTGRES, sql);
+    static String runSql(String sql) throws Exception {
+        return runSqlOn(POSTGRES, sql);
     }
 
     /** Runs a statement that must fail, and returns the error of the database. */
     static String sqlError(String sql) {
-        return assertThrows(SQLException.class, () -> run(POSTGRES, sql)).getMessage();
+        return assertThrows(SQLException.class, () -> runSqlOn(POSTGRES, sql)).getMessage();
     }
 
     // Starts a write, waits until the database makes it wait for the lock of the connection, and returns it.
     static <T> CompletableFuture<T> waitingFor(Connection holder, Callable<T> write) throws Exception {
-        return waitingFor(pid(holder), write);
+        return waitingFor(backendPid(holder), write);
     }
 
     // The same for a lock of another backend of the database, such as one that waits itself. The cleanup of the
@@ -102,15 +102,15 @@ final class KeycloakEnvironment {
     static <T> CompletableFuture<T> waitingFor(String pid, Callable<T> write) throws Exception {
         String waiting = "select count(*) from pg_stat_activity where " + pid + " = any(pg_blocking_pids(pid))"
                 + " and query not like '%for key share'";
-        long before = Long.parseLong(sql(waiting));
+        long before = Long.parseLong(runSql(waiting));
         CompletableFuture<T> started = inBackground(write);
-        long now = eventually(() -> Long.parseLong(sql(waiting)), count -> count != before);
+        long now = readUntil(() -> Long.parseLong(runSql(waiting)), count -> count != before);
         assertNotEquals(before, now, "the write never waited");
         return started;
     }
 
     // The value may still not pass after the minute, so the caller asserts on it.
-    static <T> T eventually(Callable<T> read, Predicate<T> passes) throws Exception {
+    static <T> T readUntil(Callable<T> read, Predicate<T> passes) throws Exception {
         long end = System.nanoTime() + Duration.ofMinutes(1).toNanos();
         T last = read.call();
         while (!passes.test(last) && System.nanoTime() < end) {
@@ -135,10 +135,10 @@ final class KeycloakEnvironment {
 
     // The backend that waits for the lock of the connection, such as a write that waitingFor started.
     static String waiterOf(Connection holder) throws Exception {
-        return sql("select pid from pg_stat_activity where " + pid(holder) + " = any(pg_blocking_pids(pid))");
+        return runSql("select pid from pg_stat_activity where " + backendPid(holder) + " = any(pg_blocking_pids(pid))");
     }
 
-    private static String pid(Connection connection) throws SQLException {
+    private static String backendPid(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("select pg_backend_pid()")) {
             row.next();
@@ -147,17 +147,17 @@ final class KeycloakEnvironment {
     }
 
     // A connection that holds a row, as a write that has not ended does.
-    static Connection holding(String table, String id) throws Exception {
-        Connection connection = connection();
+    static Connection holdingRow(String table, String id) throws Exception {
+        Connection connection = openConnection();
         connection.setAutoCommit(false);
-        update(connection, "update " + table + " set version = version where id = ?", id);
+        updateOne(connection, "update " + table + " set version = version where id = ?", id);
         return connection;
     }
 
     // A connection that holds the lock of the writes of a realm, as a write that has not ended does. A bulk write
     // holds it alone.
     static Connection holdingRealm(String realmId, boolean alone) throws Exception {
-        Connection connection = connection();
+        Connection connection = openConnection();
         connection.setAutoCommit(false);
         try (PreparedStatement statement = connection.prepareStatement(alone
                 ? "select realm_id from fuhito_realm_write where realm_id = ? for no key update"
@@ -184,7 +184,7 @@ final class KeycloakEnvironment {
 
     // The rows of the version of an assignment. The version goes with the last row of the periods.
     static long versionRows(String assignmentId) throws SQLException {
-        try (Connection connection = connection();
+        try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(
                         "select count(*) from fuhito_assignment_version where id = ?")) {
             statement.setString(1, assignmentId);
@@ -195,7 +195,7 @@ final class KeycloakEnvironment {
         }
     }
 
-    static void update(Connection connection, String sql, String id) throws Exception {
+    static void updateOne(Connection connection, String sql, String id) throws Exception {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, id);
             assertEquals(1, statement.executeUpdate());
@@ -203,7 +203,7 @@ final class KeycloakEnvironment {
     }
 
     // The rows of a query, each with a space between its cells.
-    static List<String> rows(Statement statement, String query) throws SQLException {
+    static List<String> queryRows(Statement statement, String query) throws SQLException {
         List<String> rows = new ArrayList<>();
         try (ResultSet result = statement.executeQuery(query)) {
             int columns = result.getMetaData().getColumnCount();
@@ -219,7 +219,7 @@ final class KeycloakEnvironment {
     }
 
     // JDBC, not psql in the container. A docker exec sometimes never reports that it ended.
-    static String run(PostgreSQLContainer postgres, String sql) throws SQLException {
+    static String runSqlOn(PostgreSQLContainer postgres, String sql) throws SQLException {
         try (Connection connection = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(),
                 postgres.getPassword());
                 Statement statement = connection.createStatement()) {

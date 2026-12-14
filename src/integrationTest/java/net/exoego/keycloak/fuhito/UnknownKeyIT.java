@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -58,18 +58,18 @@ class UnknownKeyIT {
              "reportingLines": [{"externalId": "L1", "assignmentExternalId": "A1", "managerPersonExternalId": "P2"}]}
             """;
 
-    private static String failure(Api api, String document) throws Exception {
-        return failure(api.post("/imports", document));
+    private static String failureOfImport(Api api, String document) throws Exception {
+        return failureOf(api.postJson("/imports", document));
     }
 
     // The status, the error, and the field of a response, or its body when it has no error of the extension.
-    private static String failure(HttpResponse<String> response) throws Exception {
-        JsonNode body = Api.json(response);
+    private static String failureOf(HttpResponse<String> response) throws Exception {
+        JsonNode body = Api.jsonBody(response);
         String field = body.path("params").path("field").asText(null);
         return response.statusCode() + " " + (field == null ? response.body() : body.get("error").asText() + " " + field);
     }
 
-    private static String rows(String list, String rows) {
+    private static String importOf(String list, String rows) {
         return "{\"effectiveDate\": \"2026-05-01\", \"" + list + "\": [" + rows + "]}";
     }
 
@@ -77,30 +77,38 @@ class UnknownKeyIT {
     void aKeyThatARowOfAListDoesNotHaveFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("unknown-key");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        String ward = Api.json(api.get("/org-units?asOf=2026-04-01&code=w")).get(0).get("id").asText();
+        okBody(api.postJson("/imports", SETUP));
+        String ward = Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01&code=w")).get(0).get("id").asText();
         String externalId = "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + ward
                 + "\", \"source\": \"payroll\", \"externalId\": \"X-1\"";
-        ok(api.post("/imports", rows("externalIds", externalId + "}")));
-        ObjectNode before = RealmExportIT.export(api);
+        okBody(api.postJson("/imports", importOf("externalIds", externalId + "}")));
+        ObjectNode before = RealmExportIT.exportRealm(api);
 
         List<String> failures = new ArrayList<>();
-        failures.add(failure(api, rows("changeOrders", "{\"externalId\": \"O1\", \"tilte\": \"5月の異動\"}")));
-        failures.add(failure(api, rows("refKinds", "{\"externalId\": \"K1\", \"primaryLangauge\": \"en\"}")));
-        failures.add(failure(api, rows("attributeDefinitions", "{\"externalId\": \"D1\", \"requried\": true}")));
-        failures.add(failure(api, rows("refItems", "{\"externalId\": \"I1\", \"displayorder\": 3}")));
-        failures.add(failure(api, rows("hierarchies", "{\"externalId\": \"R1\", \"nmae\": \"計画\"}")));
-        failures.add(failure(api, rows("orgUnits", "{\"externalId\": \"W\", \"parentExternalID\": \"W\"}")));
-        failures.add(failure(api, rows("orgUnitParents", "{\"hierarchy\": \"project\", \"orgUnitExternalId\": \"W\", "
+        failures.add(failureOfImport(api, importOf("changeOrders", "{\"externalId\": \"O1\", \"tilte\": \"5月の異動\"}")));
+        failures.add(failureOfImport(api,
+                importOf("refKinds", "{\"externalId\": \"K1\", \"primaryLangauge\": \"en\"}")));
+        failures.add(failureOfImport(api,
+                importOf("attributeDefinitions", "{\"externalId\": \"D1\", \"requried\": true}")));
+        failures.add(failureOfImport(api, importOf("refItems", "{\"externalId\": \"I1\", \"displayorder\": 3}")));
+        failures.add(failureOfImport(api, importOf("hierarchies", "{\"externalId\": \"R1\", \"nmae\": \"計画\"}")));
+        failures.add(failureOfImport(api,
+                importOf("orgUnits", "{\"externalId\": \"W\", \"parentExternalID\": \"W\"}")));
+        failures.add(failureOfImport(api, importOf("orgUnitParents",
+                "{\"hierarchy\": \"project\", \"orgUnitExternalId\": \"W\", "
                 + "\"parentExternalId\": \"H\", \"validFrom\": \"2026-05-01\"}")));
-        failures.add(failure(api, rows("people", "{\"externalId\": \"P1\", \"userName\": \"nurse\"}")));
-        failures.add(failure(api, rows("qualifications", "{\"externalId\": \"Q1\", \"validfrom\": \"2021-04-01\"}")));
-        failures.add(failure(api, rows("periodsOfService", "{\"externalId\": \"E2\"}, "
+        failures.add(failureOfImport(api, importOf("people", "{\"externalId\": \"P1\", \"userName\": \"nurse\"}")));
+        failures.add(failureOfImport(api,
+                importOf("qualifications", "{\"externalId\": \"Q1\", \"validfrom\": \"2021-04-01\"}")));
+        failures.add(failureOfImport(api, importOf("periodsOfService", "{\"externalId\": \"E2\"}, "
                 + "{\"externalId\": \"E1\", \"employerExternalID\": \"L\"}")));
-        failures.add(failure(api, rows("unitRoles", "{\"externalId\": \"U1\", \"includeDescendants\": true}")));
-        failures.add(failure(api, rows("assignments", "{\"externalId\": \"A1\", \"allocationPercentage\": 50}")));
-        failures.add(failure(api, rows("reportingLines", "{\"externalId\": \"L1\", \"managerUserName\": \"x\"}")));
-        failures.add(failure(api, rows("externalIds", externalId + ", \"resourceID\": \"" + ward + "\"}")));
+        failures.add(failureOfImport(api,
+                importOf("unitRoles", "{\"externalId\": \"U1\", \"includeDescendants\": true}")));
+        failures.add(failureOfImport(api,
+                importOf("assignments", "{\"externalId\": \"A1\", \"allocationPercentage\": 50}")));
+        failures.add(failureOfImport(api,
+                importOf("reportingLines", "{\"externalId\": \"L1\", \"managerUserName\": \"x\"}")));
+        failures.add(failureOfImport(api, importOf("externalIds", externalId + ", \"resourceID\": \"" + ward + "\"}")));
 
         assertEquals(List.of("400 invalid.unknown_key changeOrders[0].tilte",
                 "400 invalid.unknown_key refKinds[0].primaryLangauge",
@@ -116,36 +124,36 @@ class UnknownKeyIT {
                 "400 invalid.unknown_key assignments[0].allocationPercentage",
                 "400 invalid.unknown_key reportingLines[0].managerUserName",
                 "400 invalid.unknown_key externalIds[0].resourceID"), failures);
-        assertEquals(before, RealmExportIT.export(api));
+        assertEquals(before, RealmExportIT.exportRealm(api));
     }
 
     @Test
     void aKeyOfTheDocumentOrOfTheNamesThatTheyDoNotHaveFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("unknown-key-document");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        ObjectNode before = RealmExportIT.export(api);
+        okBody(api.postJson("/imports", SETUP));
+        ObjectNode before = RealmExportIT.exportRealm(api);
 
         List<String> failures = new ArrayList<>();
         // A key of another list.
-        failures.add(failure(api, rows("people", "{\"externalId\": \"P1\", \"orgUnitId\": \"W\"}")));
+        failures.add(failureOfImport(api, importOf("people", "{\"externalId\": \"P1\", \"orgUnitId\": \"W\"}")));
         // The keys that a row gives as null are no key of the row.
-        failures.add(failure(api, rows("orgUnits", "{\"externalId\": \"W\", \"nullKeys\": [\"code\"]}")));
-        failures.add(failure(api, """
+        failures.add(failureOfImport(api, importOf("orgUnits", "{\"externalId\": \"W\", \"nullKeys\": [\"code\"]}")));
+        failures.add(failureOfImport(api, """
                 {"effectiveDate": "2026-05-01",
                  "orgunits": [{"externalId": "W", "primaryLanguage": "ja", "names": {"ja": {"name": "第1病棟"}}}]}
                 """));
-        failures.add(failure(api, """
+        failures.add(failureOfImport(api, """
                 {"effectiveDate": "2026-05-01", "dryrun": true,
                  "orgUnits": [{"externalId": "W", "names": {"ja": {"name": "第1病棟"}}}]}
                 """));
-        failures.add(failure(api, rows("orgUnits", "{\"externalId\": \"H\"}, "
+        failures.add(failureOfImport(api, importOf("orgUnits", "{\"externalId\": \"H\"}, "
                 + "{\"externalId\": \"W\", \"names\": {\"ja\": {\"name\": \"第1病棟\", \"shortname\": \"1病\"}}}")));
-        failures.add(failure(api, rows("people", "{\"externalId\": \"P1\", \"names\": {\"ja\": {\"kana\": \"やまだ\"}}}")));
-        failures.add(failure(api, rows("refItems", "{\"externalId\": \"I1\", \"names\": {\"en\": {\"title\": \"A\"}}}")));
-        failures.add(failure(api, rows("refKinds", "{\"externalId\": \"K1\", \"names\": {\"en\": {\"label\": \"Site\"}}}")));
-        HttpResponse<String> japanese = api.withAcceptLanguage("ja").post("/imports",
-                rows("periodsOfService", "{\"externalId\": \"E1\", \"employerExternalID\": \"L\"}"));
+        failures.add(failureOfImport(api, importOf("people", "{\"externalId\": \"P1\", \"names\": {\"ja\": {\"kana\": \"やまだ\"}}}")));
+        failures.add(failureOfImport(api, importOf("refItems", "{\"externalId\": \"I1\", \"names\": {\"en\": {\"title\": \"A\"}}}")));
+        failures.add(failureOfImport(api, importOf("refKinds", "{\"externalId\": \"K1\", \"names\": {\"en\": {\"label\": \"Site\"}}}")));
+        HttpResponse<String> japanese = api.withAcceptLanguage("ja").postJson("/imports",
+                importOf("periodsOfService", "{\"externalId\": \"E1\", \"employerExternalID\": \"L\"}"));
 
         assertEquals(List.of("400 invalid.unknown_key people[0].orgUnitId",
                 "400 invalid.unknown_key orgUnits[0].nullKeys",
@@ -156,8 +164,8 @@ class UnknownKeyIT {
                 "400 invalid.unknown_key refItems[0].names.en.title",
                 "400 invalid.unknown_key refKinds[0].names.en.label"), failures);
         assertEquals("このリクエストの本文はキー periodsOfService[0].employerExternalID を受け付けません。キーの名前と場所を確かめてください。"
-                + "大文字と小文字は区別されます。", Api.json(japanese).get("message").asText(), japanese.body());
-        assertEquals(before, RealmExportIT.export(api));
+                + "大文字と小文字は区別されます。", Api.jsonBody(japanese).get("message").asText(), japanese.body());
+        assertEquals(before, RealmExportIT.exportRealm(api));
     }
 
     // The document is not read yet, so the error has the path in place of a list and an ID of a row.
@@ -165,15 +173,15 @@ class UnknownKeyIT {
     void aKeyThatARestoreDocumentDoesNotHaveFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("unknown-key-restore");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        ObjectNode before = RealmExportIT.export(api);
+        okBody(api.postJson("/imports", SETUP));
+        ObjectNode before = RealmExportIT.exportRealm(api);
 
         List<String> failures = new ArrayList<>();
         for (String path : List.of("", "/orgUnits/0", "/orgUnits/0/versions/0", "/orgUnits/0/versions/0/names/ja",
                 "/periodsOfService/0/terms/0")) {
             ObjectNode document = before.deepCopy();
             ((ObjectNode) document.at(path)).put("unknownKey", "x");
-            failures.add(failure(api.post("/restore?replace=true", JSON.writeValueAsString(document))));
+            failures.add(failureOf(api.postJson("/restore?replace=true", JSON.writeValueAsString(document))));
         }
 
         assertEquals(List.of("400 invalid.unknown_key unknownKey",
@@ -181,11 +189,12 @@ class UnknownKeyIT {
                 "400 invalid.unknown_key orgUnits[0].versions[0].unknownKey",
                 "400 invalid.unknown_key orgUnits[0].versions[0].names.ja.unknownKey",
                 "400 invalid.unknown_key periodsOfService[0].terms[0].unknownKey"), failures);
-        assertEquals(before, RealmExportIT.export(api));
+        assertEquals(before, RealmExportIT.exportRealm(api));
     }
 
-    private static String lookup(Api api, String resourceType, String externalId) throws Exception {
-        return Api.json(api.get("/external-ids/lookup?resourceType=" + resourceType + "&source=import&externalId="
+    private static String idOf(Api api, String resourceType, String externalId) throws Exception {
+        return Api.jsonBody(api.sendGet("/external-ids/lookup?resourceType=" + resourceType
+                + "&source=import&externalId="
                 + externalId)).get("resourceId").asText();
     }
 
@@ -193,12 +202,12 @@ class UnknownKeyIT {
     void aKeyThatTheBodyOfARestWriteDoesNotHaveFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("unknown-key-rest");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        String hospital = lookup(api, "ORG_UNIT", "H");
-        String ward = lookup(api, "ORG_UNIT", "W");
-        String person = lookup(api, "PERSON", "P1");
-        String periodOfService = lookup(api, "PERIOD_OF_SERVICE", "E1");
-        ObjectNode before = RealmExportIT.export(api);
+        okBody(api.postJson("/imports", SETUP));
+        String hospital = idOf(api, "ORG_UNIT", "H");
+        String ward = idOf(api, "ORG_UNIT", "W");
+        String person = idOf(api, "PERSON", "P1");
+        String periodOfService = idOf(api, "PERIOD_OF_SERVICE", "E1");
+        ObjectNode before = RealmExportIT.exportRealm(api);
         String unit = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"新病棟\"%s}}, \"parentId\": \""
                 + hospital + "\", \"validFrom\": \"2026-05-01\"%s}";
         String people = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"佐藤\"%s}}%s}";
@@ -213,30 +222,31 @@ class UnknownKeyIT {
                 + "\"names\": {\"ja\": {\"name\": \"乙\"}}%s}]}";
 
         List<String> failures = new ArrayList<>();
-        failures.add(failure(api.post("/org-units", unit.formatted("", ", \"parentID\": \"" + ward + "\""))));
-        failures.add(failure(api.post("/org-units", unit.formatted(", \"shortname\": \"新\"", ""))));
-        failures.add(failure(api.putWithVersion("/org-units/" + ward + "/end",
+        failures.add(failureOf(api.postJson("/org-units", unit.formatted("", ", \"parentID\": \"" + ward + "\""))));
+        failures.add(failureOf(api.postJson("/org-units", unit.formatted(", \"shortname\": \"新\"", ""))));
+        failures.add(failureOf(api.putWithVersion("/org-units/" + ward + "/end",
                 "{\"validTo\": \"2027-04-01\", \"endReason\": \"closed\"}")));
-        failures.add(failure(api.post("/people", people.formatted("", ", \"userName\": \"nurse\""))));
-        failures.add(failure(api.post("/people", people.formatted(", \"kana\": \"さとう\"", ""))));
-        failures.add(failure(api.post("/periods-of-service", periodsOfService.formatted(
+        failures.add(failureOf(api.postJson("/people", people.formatted("", ", \"userName\": \"nurse\""))));
+        failures.add(failureOf(api.postJson("/people", people.formatted(", \"kana\": \"さとう\"", ""))));
+        failures.add(failureOf(api.postJson("/periods-of-service", periodsOfService.formatted(
                 ", \"employerExternalId\": \"L\""))));
-        failures.add(failure(api.post("/periods-of-service", periodsOfService.formatted(
+        failures.add(failureOf(api.postJson("/periods-of-service", periodsOfService.formatted(
                 ", \"terms\": [{\"validFrom\": \"2026-05-01\", \"workPercentage\": 50}]"))));
-        failures.add(failure(api.post("/assignments", assignments.formatted(", \"allocationPercentage\": 50"))));
-        failures.add(failure(api.post("/assignments", assignments.formatted(
+        failures.add(failureOf(api.postJson("/assignments", assignments.formatted(", \"allocationPercentage\": 50"))));
+        failures.add(failureOf(api.postJson("/assignments", assignments.formatted(
                 ", \"periods\": [{\"validFrom\": \"2026-05-01\", \"allocationPercentage\": 50}]"))));
-        failures.add(failure(api.post("/change-orders", changeOrders.formatted(", \"tilte\": \"5月\""))));
-        failures.add(failure(api.post("/change-orders", changeOrders.formatted(
+        failures.add(failureOf(api.postJson("/change-orders", changeOrders.formatted(", \"tilte\": \"5月\""))));
+        failures.add(failureOf(api.postJson("/change-orders", changeOrders.formatted(
                 ", \"externalIds\": [{\"source\": \"hr\", \"externalID\": \"C-1\"}]"))));
-        failures.add(failure(api.postWithVersion("/reorganizations", reorganizations.formatted(", \"dryRun\": true",
+        failures.add(failureOf(api.postWithVersion("/reorganizations", reorganizations.formatted(", \"dryRun\": true",
                 "", ""))));
-        failures.add(failure(api.postWithVersion("/reorganizations", reorganizations.formatted("", "",
+        failures.add(failureOf(api.postWithVersion("/reorganizations", reorganizations.formatted("", "",
                 ", \"nmae\": \"乙\""))));
-        failures.add(failure(api.postWithVersion("/reorganizations", reorganizations.formatted("",
+        failures.add(failureOf(api.postWithVersion("/reorganizations", reorganizations.formatted("",
                 ", \"shortname\": \"甲\"", ""))));
-        HttpResponse<String> hierarchy = api.post("/hierarchies", "{\"code\": \"c\", \"name\": \"n\", \"unknown\": 1}");
-        HttpResponse<String> japanese = api.withAcceptLanguage("ja").post("/change-orders",
+        HttpResponse<String> hierarchy = api.postJson("/hierarchies",
+                "{\"code\": \"c\", \"name\": \"n\", \"unknown\": 1}");
+        HttpResponse<String> japanese = api.withAcceptLanguage("ja").postJson("/change-orders",
                 changeOrders.formatted(", \"tilte\": \"5月\""));
 
         assertEquals(List.of("400 invalid.unknown_key parentID",
@@ -258,11 +268,11 @@ class UnknownKeyIT {
                 + "this request does not take the key unknown. Check the name and the place of the key. The case of "
                 + "each letter counts.\"}", hierarchy.body());
         assertEquals("このリクエストの本文はキー tilte を受け付けません。キーの名前と場所を確かめてください。大文字と小文字は区別されます。",
-                Api.json(japanese).get("message").asText(), japanese.body());
-        assertEquals(before, RealmExportIT.export(api));
+                Api.jsonBody(japanese).get("message").asText(), japanese.body());
+        assertEquals(before, RealmExportIT.exportRealm(api));
         // Without the key, the same bodies write.
-        assertEquals(201, api.post("/org-units", unit.formatted("", "")).statusCode());
-        assertEquals(201, api.post("/change-orders", changeOrders.formatted("")).statusCode());
+        assertEquals(201, api.postJson("/org-units", unit.formatted("", "")).statusCode());
+        assertEquals(201, api.postJson("/change-orders", changeOrders.formatted("")).statusCode());
         assertEquals(200, api.postWithVersion("/reorganizations", reorganizations.formatted("", "", ""))
                 .statusCode());
     }
@@ -270,7 +280,7 @@ class UnknownKeyIT {
     // Keycloak gave this error to the extension too, before the extension answered with its own.
     @Test
     void aKeycloakEndpointAnswersAKeyThatItsBodyDoesNotHaveAsBefore() throws Exception {
-        TestRealm realm = TestRealm.create("unknown-key-keycloak");
+        TestRealm realm = TestRealm.newRealm("unknown-key-keycloak");
         String token = KEYCLOAK.getKeycloakAdminClient().tokenManager().getAccessTokenString();
 
         HttpResponse<String> response = HTTP.send(HttpRequest.newBuilder(

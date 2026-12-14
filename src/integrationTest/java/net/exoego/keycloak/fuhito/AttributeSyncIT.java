@@ -51,7 +51,7 @@ class AttributeSyncIT {
         TestRealm.legalEntity(api, "法人");
     }
 
-    private String user(String username, Map<String, String> attributes) {
+    private String createUser(String username, Map<String, String> attributes) {
         var user = new UserRepresentation();
         user.setUsername(username);
         user.setEnabled(true);
@@ -69,48 +69,48 @@ class AttributeSyncIT {
         admin.realm(realm).users().get(userId).update(user);
     }
 
-    private String unit(String name, String code, String parentId) throws Exception {
+    private String createUnit(String name, String code, String parentId) throws Exception {
         String more = (code == null ? "" : ", \"code\": \"" + code + "\"")
                 + (parentId == null ? "" : ", \"parentId\": \"" + parentId + "\"");
-        HttpResponse<String> response = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + name + "\"}}" + more + ", \"validFrom\": \"2020-04-01\"}");
+        HttpResponse<String> response = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + name + "\"}}" + more + ", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
-    private JsonNode run(String query) throws Exception {
-        HttpResponse<String> response = api.post("/attribute-sync/run" + query, "");
+    private JsonNode runSync(String query) throws Exception {
+        HttpResponse<String> response = api.postJson("/attribute-sync/run" + query, "");
         assertEquals(200, response.statusCode(), response.body());
         if (!query.contains("dryRun=true")) {
-            assertEquals("DONE", Api.json(api.get("/attribute-sync/last-run")).get("state").asText());
+            assertEquals("DONE", Api.jsonBody(api.sendGet("/attribute-sync/last-run")).get("state").asText());
         }
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
     private JsonNode assignmentsOf(String userId) throws Exception {
-        return Api.json(api.get("/users/" + userId + "/assignments"));
+        return Api.jsonBody(api.sendGet("/users/" + userId + "/assignments"));
     }
 
     @Test
     void buildsAssignmentsFromUserAttributesAndFollowsChanges() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
-        String hospital = unit("X病院", null, null);
-        String medicine = unit("内科", "naika", hospital);
-        String surgery = unit("外科", null, hospital);
-        assertEquals(201, api.post("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"director\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"部長\"}}}").statusCode());
-        String boss = user("boss", Map.of("department", "naika", "title", "部長", "employeeNumber", "E-001"));
-        String chief = user("chief", Map.of("department", "外科"));
-        String alice = user("alice", Map.of("department", "内科", "manager", boss, "employeeNumber", "E-002"));
-        user("no-department", Map.of("title", "部長"));
-        String lost = user("lost", Map.of("department", "存在しない部署"));
+        String hospital = createUnit("X病院", null, null);
+        String medicine = createUnit("内科", "naika", hospital);
+        String surgery = createUnit("外科", null, hospital);
+        assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"director\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"部長\"}}}").statusCode());
+        String boss = createUser("boss", Map.of("department", "naika", "title", "部長", "employeeNumber", "E-001"));
+        String chief = createUser("chief", Map.of("department", "外科"));
+        String alice = createUser("alice", Map.of("department", "内科", "manager", boss, "employeeNumber", "E-002"));
+        createUser("no-department", Map.of("title", "部長"));
+        String lost = createUser("lost", Map.of("department", "存在しない部署"));
 
-        JsonNode dryRun = run("?dryRun=true");
+        JsonNode dryRun = runSync("?dryRun=true");
         assertTrue(dryRun.get("dryRun").asBoolean());
         assertEquals(3, dryRun.get("assignmentsAdded").asInt());
         assertEquals(0, assignmentsOf(alice).size());
         // A dry run wrote nothing, so it is not the last run.
-        assertEquals(404, api.get("/attribute-sync/last-run").statusCode());
+        assertEquals(404, api.sendGet("/attribute-sync/last-run").statusCode());
 
-        JsonNode first = run("");
+        JsonNode first = runSync("");
 
         assertEquals(4, first.get("users").asInt());
         assertEquals(3, first.get("periodsOfServiceStarted").asInt());
@@ -131,20 +131,21 @@ class AttributeSyncIT {
         // The sync uses the date of the server. The container runs in UTC, whatever the zone of this test is.
         assertEquals(LocalDate.now(ZoneOffset.UTC).toString(), ofBoss.get("validFrom").asText());
         assertEquals(medicine, assignmentsOf(alice).get(0).get("orgUnitId").asText());
-        JsonNode managers = Api.json(api.get("/users/" + alice + "/managers"));
+        JsonNode managers = Api.jsonBody(api.sendGet("/users/" + alice + "/managers"));
         assertEquals(List.of(boss), managers.findValuesAsText("userId"));
         assertFalse(managers.get(0).get("derived").asBoolean());
         assertEquals(0, assignmentsOf(lost).size());
 
         // The writes are in the change log, like any other write.
         String aliceAssignment = assignmentsOf(alice).get(0).get("assignmentId").asText();
-        assertEquals(List.of("CREATE"), Api.json(api.get("/change-log?resourceType=FUHITO_ASSIGNMENT&resourceId=" + aliceAssignment)).findValuesAsText("operation"));
-        JsonNode lineEntries = Api.json(api.get("/change-log?resourceType=FUHITO_REPORTING_LINE"));
+        assertEquals(List.of("CREATE"), Api.jsonBody(api.sendGet("/change-log?resourceType=FUHITO_ASSIGNMENT&resourceId=" + aliceAssignment)).findValuesAsText("operation"));
+        JsonNode lineEntries = Api.jsonBody(api.sendGet("/change-log?resourceType=FUHITO_REPORTING_LINE"));
         assertEquals(List.of("CREATE"), lineEntries.findValuesAsText("operation"));
-        assertEquals(boss, Api.json(api.get("/reporting-lines/" + lineEntries.get(0).get("resourceId").asText()))
+        assertEquals(boss,
+                Api.jsonBody(api.sendGet("/reporting-lines/" + lineEntries.get(0).get("resourceId").asText()))
                 .get("managerUserId").asText());
 
-        JsonNode again = run("");
+        JsonNode again = runSync("");
         for (String count : List.of("periodsOfServiceStarted", "assignmentsAdded", "assignmentsMoved",
                 "assignmentsChanged", "assignmentsEnded", "reportingLinesChanged")) {
             assertEquals(0, again.get(count).asInt(), count);
@@ -152,44 +153,46 @@ class AttributeSyncIT {
 
         // A new title changes the assignment of the boss. The sync names no version, and counts it up.
         String bossAssignment = "/assignments/" + assignmentsOf(boss).get(0).get("assignmentId").asText();
-        long before = Api.json(api.get(bossAssignment)).get("version").asLong();
-        assertEquals(201, api.post("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"head\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"院長\"}}}").statusCode());
+        long before = Api.jsonBody(api.sendGet(bossAssignment)).get("version").asLong();
+        assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"head\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"院長\"}}}").statusCode());
         setAttributes(boss, Map.of("department", "naika", "title", "院長", "employeeNumber", "E-001"));
-        assertEquals(1, run("").get("assignmentsChanged").asInt());
-        assertEquals(before + 1, Api.json(api.get(bossAssignment)).get("version").asLong());
+        assertEquals(1, runSync("").get("assignmentsChanged").asInt());
+        assertEquals(before + 1, Api.jsonBody(api.sendGet(bossAssignment)).get("version").asLong());
 
         // The identity provider moves alice to surgery under the chief, and takes the department from the boss.
         setAttributes(alice, Map.of("department", "外科", "manager", chief));
         setAttributes(boss, Map.of("title", "部長"));
 
-        JsonNode second = run("");
+        JsonNode second = runSync("");
 
         assertEquals(1, second.get("assignmentsMoved").asInt());
         assertEquals(1, second.get("assignmentsEnded").asInt());
         assertEquals(1, second.get("reportingLinesChanged").asInt());
         assertEquals(surgery, assignmentsOf(alice).get(0).get("orgUnitId").asText());
         assertEquals(1, assignmentsOf(alice).size());
-        assertEquals(List.of(chief), Api.json(api.get("/users/" + alice + "/managers")).findValuesAsText("userId"));
+        assertEquals(List.of(chief),
+                Api.jsonBody(api.sendGet("/users/" + alice + "/managers")).findValuesAsText("userId"));
         assertEquals(0, assignmentsOf(boss).size());
     }
 
     private JsonNode historyOf(String userId) throws Exception {
-        return Api.json(api.get("/users/" + userId + "/history"));
+        return Api.jsonBody(api.sendGet("/users/" + userId + "/history"));
     }
 
     @Test
     void aUserWhoLeftGetsANewPeriodOfServiceWhenTheyComeBack() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
-        unit("内科", "naika", null);
-        String alice = user("alice", Map.of("department", "naika"));
-        String bob = user("bob", Map.of("department", "naika"));
+        createUnit("内科", "naika", null);
+        String alice = createUser("alice", Map.of("department", "naika"));
+        String bob = createUser("bob", Map.of("department", "naika"));
         // Alice left in 2025. Her period of service has the ID that the sync gave its periods of service before.
-        HttpResponse<String> earlier = api.post("/periods-of-service", "{\"userId\": \"" + alice + "\", \"validFrom\": "
+        HttpResponse<String> earlier = api.postJson("/periods-of-service",
+                "{\"userId\": \"" + alice + "\", \"validFrom\": "
                 + "\"2020-04-01\", \"validTo\": \"2025-04-01\", \"source\": \"scim\", \"externalId\": \"" + alice + "\"}");
         assertEquals(201, earlier.statusCode(), earlier.body());
         String today = LocalDate.now(ZoneOffset.UTC).toString();
 
-        assertEquals(2, run("").get("periodsOfServiceStarted").asInt());
+        assertEquals(2, runSync("").get("periodsOfServiceStarted").asInt());
 
         JsonNode ofAlice = historyOf(alice).get("periodsOfService");
         assertEquals(2, ofAlice.size());
@@ -205,7 +208,7 @@ class AttributeSyncIT {
         HttpResponse<String> unlinked = api.putWithVersion("/people/" + oldPerson, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Bob\"}}}");
         assertEquals(200, unlinked.statusCode(), unlinked.body());
 
-        JsonNode back = run("");
+        JsonNode back = runSync("");
 
         assertEquals(1, back.get("periodsOfServiceStarted").asInt());
         assertEquals(1, back.get("assignmentsAdded").asInt());
@@ -214,7 +217,7 @@ class AttributeSyncIT {
         assertEquals(1, ofBob.get("periodsOfService").size());
         assertEquals(1, assignmentsOf(bob).size());
         // The old person keeps the period of service and the assignment, and the sync leaves them alone.
-        JsonNode ofOldPerson = Api.json(api.get("/people/" + oldPerson + "/history"));
+        JsonNode ofOldPerson = Api.jsonBody(api.sendGet("/people/" + oldPerson + "/history"));
         assertEquals(1, ofOldPerson.get("periodsOfService").size());
         assertFalse(ofOldPerson.get("assignments").get(0).has("validTo"), ofOldPerson.toString());
     }
@@ -223,11 +226,11 @@ class AttributeSyncIT {
     void readsTheAttributeNamesThatTheRealmSets() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true", "fuhito.sync.attribute.department", "busho",
                 "fuhito.sync.attribute.title", "yakushoku"));
-        String section = unit("総務課", null, null);
-        assertEquals(201, api.post("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"kacho\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"課長\"}}}").statusCode());
-        String user = user("kacho", Map.of("busho", "総務課", "yakushoku", "kacho", "department", "ignored"));
+        String section = createUnit("総務課", null, null);
+        assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"kacho\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"課長\"}}}").statusCode());
+        String user = createUser("kacho", Map.of("busho", "総務課", "yakushoku", "kacho", "department", "ignored"));
 
-        JsonNode report = run("");
+        JsonNode report = runSync("");
 
         assertEquals(1, report.get("assignmentsAdded").asInt());
         assertEquals(0, report.get("unmatched").size());
@@ -241,82 +244,82 @@ class AttributeSyncIT {
         admin.realm(realm).users().userProfile().update(profile);
     }
 
-    private static UPAttribute attribute(String name, String... editors) {
+    private static UPAttribute profileAttribute(String name, String... editors) {
         return new UPAttribute(name, new UPAttributePermissions(Set.of("admin"), Set.of(editors)));
     }
 
     @Test
     void aRealmWhoseUsersCanWriteAnyAttributeGetsNothing() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true", "fuhito.sync.attribute.title", "department"));
-        unit("内科", null, null);
-        String user = user("alice", Map.of("department", "内科"));
+        createUnit("内科", null, null);
+        String user = createUser("alice", Map.of("department", "内科"));
         changeProfile(profile -> profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ENABLED));
 
-        HttpResponse<String> response = api.post("/attribute-sync/run", "");
+        HttpResponse<String> response = api.postJson("/attribute-sync/run", "");
 
         assertEquals(409, response.statusCode(), response.body());
-        assertEquals("sync.attribute_editable_by_user", Api.json(response).get("error").asText());
+        assertEquals("sync.attribute_editable_by_user", Api.jsonBody(response).get("error").asText());
         assertEquals("department, employeeNumber, manager",
-                Api.json(response).path("params").path("attributes").asText());
-        assertEquals(409, api.post("/attribute-sync/run?dryRun=true", "").statusCode());
+                Api.jsonBody(response).path("params").path("attributes").asText());
+        assertEquals(409, api.postJson("/attribute-sync/run?dryRun=true", "").statusCode());
         assertEquals(0, assignmentsOf(user).size());
     }
 
     @Test
     void anAttributeOfTheProfileFollowsItsOwnPermissions() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
-        unit("内科", null, null);
+        createUnit("内科", null, null);
         changeProfile(profile -> {
             profile.setUnmanagedAttributePolicy(UPConfig.UnmanagedAttributePolicy.ENABLED);
-            profile.addOrReplaceAttribute(attribute("department", "admin"));
-            profile.addOrReplaceAttribute(attribute("title", "admin"));
-            profile.addOrReplaceAttribute(attribute("employeeNumber", "admin"));
+            profile.addOrReplaceAttribute(profileAttribute("department", "admin"));
+            profile.addOrReplaceAttribute(profileAttribute("title", "admin"));
+            profile.addOrReplaceAttribute(profileAttribute("employeeNumber", "admin"));
             // No one edits it, as with no permissions at all.
             profile.addOrReplaceAttribute(new UPAttribute("manager"));
         });
-        String user = user("alice", Map.of("department", "内科"));
+        String user = createUser("alice", Map.of("department", "内科"));
 
-        assertEquals(1, run("").get("assignmentsAdded").asInt());
+        assertEquals(1, runSync("").get("assignmentsAdded").asInt());
         assertEquals(1, assignmentsOf(user).size());
 
-        changeProfile(profile -> profile.addOrReplaceAttribute(attribute("title", "admin", "user")));
-        HttpResponse<String> response = api.post("/attribute-sync/run", "");
+        changeProfile(profile -> profile.addOrReplaceAttribute(profileAttribute("title", "admin", "user")));
+        HttpResponse<String> response = api.postJson("/attribute-sync/run", "");
 
         assertEquals(409, response.statusCode(), response.body());
-        assertEquals("title", Api.json(response).path("params").path("attributes").asText());
+        assertEquals("title", Api.jsonBody(response).path("params").path("attributes").asText());
     }
 
     @Test
     void aRealmThatDidNotTurnItOnGetsNothing() throws Exception {
         createRealm(Map.of());
-        unit("内科", null, null);
-        String user = user("alice", Map.of("department", "内科"));
+        createUnit("内科", null, null);
+        String user = createUser("alice", Map.of("department", "内科"));
 
-        HttpResponse<String> response = api.post("/attribute-sync/run", "");
+        HttpResponse<String> response = api.postJson("/attribute-sync/run", "");
 
         assertEquals(409, response.statusCode(), response.body());
-        assertEquals("sync.disabled", Api.json(response).get("error").asText());
+        assertEquals("sync.disabled", Api.jsonBody(response).get("error").asText());
         assertEquals(0, assignmentsOf(user).size());
-        JsonNode run = Api.json(api.get("/attribute-sync/last-run"));
+        JsonNode run = Api.jsonBody(api.sendGet("/attribute-sync/last-run"));
         assertEquals("FAILED", run.get("state").asText());
         assertEquals("sync.disabled", run.get("error").asText());
-        assertEquals(401, new Api(realm, null).post("/attribute-sync/run", "").statusCode());
+        assertEquals(401, new Api(realm, null).postJson("/attribute-sync/run", "").statusCode());
     }
 
     @Test
     void anAttributeWithOnlySpacesCountsAsMissing() throws Exception {
         // A name of only spaces for an attribute means the default name.
         createRealm(Map.of("fuhito.sync.enabled", "true", "fuhito.sync.attribute.department", " "));
-        unit("内科", "naika", null);
-        String blank = user("blank", Map.of("department", " "));
-        String padded = user("padded", Map.of("department", " naika ", "title", "  "));
+        createUnit("内科", "naika", null);
+        String blank = createUser("blank", Map.of("department", " "));
+        String padded = createUser("padded", Map.of("department", " naika ", "title", "  "));
         // Keycloak itself stores no value of only spaces. Another user store can hand one over.
-        String spaces = user("spaces", Map.of("department", "naika"));
-        KeycloakEnvironment.sql("update user_attribute set value = '   ' where user_id = '" + spaces
+        String spaces = createUser("spaces", Map.of("department", "naika"));
+        KeycloakEnvironment.runSql("update user_attribute set value = '   ' where user_id = '" + spaces
                 + "' and name = 'department'");
         admin.realm(realm).clearUserCache();
 
-        JsonNode report = run("");
+        JsonNode report = runSync("");
 
         assertEquals(1, report.get("assignmentsAdded").asInt());
         assertEquals(0, assignmentsOf(blank).size());
@@ -328,34 +331,34 @@ class AttributeSyncIT {
     @Test
     void theSyncNamesItsEmployerInARealmWithSeveralLegalEntities() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true", "fuhito.sync.employer", "y-service"));
-        unit("内科", "naika", null);
-        String alice = user("alice", Map.of("department", "naika"));
+        createUnit("内科", "naika", null);
+        String alice = createUser("alice", Map.of("department", "naika"));
 
         // The code names no org unit yet.
-        HttpResponse<String> unknown = api.post("/attribute-sync/run", "");
+        HttpResponse<String> unknown = api.postJson("/attribute-sync/run", "");
         assertEquals(409, unknown.statusCode(), unknown.body());
-        assertEquals("sync.employer_unknown", Api.json(unknown).get("error").asText());
+        assertEquals("sync.employer_unknown", Api.jsonBody(unknown).get("error").asText());
 
-        HttpResponse<String> second = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社Yサービス\"}}, \"code\": \"y-service\", "
+        HttpResponse<String> second = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社Yサービス\"}}, \"code\": \"y-service\", "
                 + "\"unitType\": \"legal-entity\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, second.statusCode(), second.body());
-        String employer = Api.json(second).get("id").asText();
+        String employer = Api.jsonBody(second).get("id").asText();
 
-        assertEquals(1, run("").get("periodsOfServiceStarted").asInt());
-        assertEquals(employer, Api.json(api.get("/users/" + alice + "/history")).get("periodsOfService").get(0).get(
-                "employerId").asText());
+        assertEquals(1, runSync("").get("periodsOfServiceStarted").asInt());
+        assertEquals(employer, Api.jsonBody(api.sendGet("/users/" + alice + "/history")).get("periodsOfService")
+                .get(0).get("employerId").asText());
     }
 
     @Test
     void placesAUserInAnOrgUnitThatClosesLater() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
-        String clinic = unit("診療所", "clinic", null);
+        String clinic = createUnit("診療所", "clinic", null);
         String end = LocalDate.now(ZoneOffset.UTC).plusMonths(3).toString();
         HttpResponse<String> ended = api.putWithVersion("/org-units/" + clinic + "/end", "{\"validTo\": \"" + end + "\"}");
         assertEquals(200, ended.statusCode(), ended.body());
-        String alice = user("alice", Map.of("department", "clinic"));
+        String alice = createUser("alice", Map.of("department", "clinic"));
 
-        JsonNode report = run("");
+        JsonNode report = runSync("");
 
         assertEquals(0, report.get("failed").size(), report.toString());
         assertEquals(1, report.get("assignmentsAdded").asInt());
@@ -365,42 +368,42 @@ class AttributeSyncIT {
     }
 
     private List<String> changeLog(String resourceType) throws Exception {
-        return Api.json(api.get("/change-log?resourceType=" + resourceType)).findValuesAsText("resourceId");
+        return Api.jsonBody(api.sendGet("/change-log?resourceType=" + resourceType)).findValuesAsText("resourceId");
     }
 
     @Test
     void theSyncRemovesAnAssignmentOfTodayAlsoWhenAnotherStartsOnItsEnd() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
-        unit("内科", "naika", null);
-        String surgery = unit("外科", null, null);
-        String alice = user("alice", Map.of("department", "naika"));
-        assertEquals(1, run("").get("assignmentsAdded").asInt());
+        createUnit("内科", "naika", null);
+        String surgery = createUnit("外科", null, null);
+        String alice = createUser("alice", Map.of("department", "naika"));
+        assertEquals(1, runSync("").get("assignmentsAdded").asInt());
         String synced = assignmentsOf(alice).get(0).get("assignmentId").asText();
         // An administrator moves alice from tomorrow.
         String tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1).toString();
         HttpResponse<String> move = api.postWithVersion("/assignments/" + synced + "/move", "{\"orgUnitId\": \""
                 + surgery + "\", \"validFrom\": \"" + tomorrow + "\"}");
         assertEquals(201, move.statusCode(), move.body());
-        String next = Api.json(move).get("started").get("id").asText();
-        assertEquals(List.of(synced), Api.json(api.get("/assignments/" + next)).get("endedOnStart")
+        String next = Api.jsonBody(move).get("started").get("id").asText();
+        assertEquals(List.of(synced), Api.jsonBody(api.sendGet("/assignments/" + next)).get("endedOnStart")
                 .findValuesAsText("assignmentId"));
 
         // The department goes. The sync removes its assignment, which started today and never held.
         setAttributes(alice, Map.of("title", "部長"));
-        long version = api.version("/assignments/" + next);
-        DerivedReads reads = DerivedReads.before(api);
-        JsonNode report = run("");
+        long version = api.readVersion("/assignments/" + next);
+        DerivedReads reads = DerivedReads.beforeWrite(api);
+        JsonNode report = runSync("");
 
         assertEquals(0, report.path("failed").size(), report.toString());
-        assertEquals(404, api.get("/assignments/" + synced).statusCode());
-        assertFalse(Api.json(api.get("/assignments/" + next)).has("endedOnStart"));
+        assertEquals(404, api.sendGet("/assignments/" + synced).statusCode());
+        assertFalse(Api.jsonBody(api.sendGet("/assignments/" + next)).has("endedOnStart"));
         // Nobody wrote the next assignment, so it gets a new version and a propagated change of the removal.
         reads.assertEveryChangeIsLogged();
-        assertEquals(version + 1, api.version("/assignments/" + next));
-        JsonNode propagated = Api.json(api.get("/change-log?kind=PROPAGATED&resourceId=" + next));
+        assertEquals(version + 1, api.readVersion("/assignments/" + next));
+        JsonNode propagated = Api.jsonBody(api.sendGet("/change-log?kind=PROPAGATED&resourceId=" + next));
         assertEquals(1, propagated.size(), propagated.toString());
         long cause = propagated.get(0).get("causeSequence").asLong();
-        JsonNode write = Api.json(api.get("/change-log?max=1&after=" + (cause - 1))).get(0);
+        JsonNode write = Api.jsonBody(api.sendGet("/change-log?max=1&after=" + (cause - 1))).get(0);
         assertEquals(List.of("DELETE", "fuhito/assignments/" + synced),
                 List.of(write.get("operation").asText(), write.get("resourcePath").asText()));
     }
@@ -409,19 +412,19 @@ class AttributeSyncIT {
     void aUserThatTheSyncCannotHandleStopsNoOtherUser() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
         String employer = TestRealm.legalEntity(api, "株式会社Yサービス");
-        unit("内科", "naika", null);
-        String alice = user("alice", Map.of("department", "naika"));
-        String bob = user("bob", Map.of("department", "naika"));
-        String carol = user("carol", Map.of("department", "naika"));
+        createUnit("内科", "naika", null);
+        String alice = createUser("alice", Map.of("department", "naika"));
+        String bob = createUser("bob", Map.of("department", "naika"));
+        String carol = createUser("carol", Map.of("department", "naika"));
         // Bob has no period of service, and the realm has two legal entities. So the sync cannot tell his employer.
         for (String userId : List.of(alice, carol)) {
-            HttpResponse<String> periodOfService = api.post("/periods-of-service", "{\"userId\": \"" + userId
+            HttpResponse<String> periodOfService = api.postJson("/periods-of-service", "{\"userId\": \"" + userId
                     + "\", \"validFrom\": \"2020-04-01\", \"employerId\": \"" + employer + "\"}");
             assertEquals(201, periodOfService.statusCode(), periodOfService.body());
         }
         List<String> people = changeLog("FUHITO_PERSON");
 
-        JsonNode report = run("");
+        JsonNode report = runSync("");
 
         JsonNode failed = report.get("failed");
         assertEquals(1, failed.size(), report.toString());
@@ -435,6 +438,6 @@ class AttributeSyncIT {
         // The person that the sync made for bob went away with his transaction.
         assertEquals(people, changeLog("FUHITO_PERSON"));
         assertEquals(2, changeLog("FUHITO_ASSIGNMENT").size());
-        assertEquals(1, Api.json(api.get("/attribute-sync/last-run")).get("report").get("failed").asInt());
+        assertEquals(1, Api.jsonBody(api.sendGet("/attribute-sync/last-run")).get("report").get("failed").asInt());
     }
 }

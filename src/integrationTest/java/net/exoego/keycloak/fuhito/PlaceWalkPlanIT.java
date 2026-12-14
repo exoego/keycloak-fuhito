@@ -10,9 +10,9 @@ import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmOfUnit;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.VERSION_OF_UNIT;
+import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.analyzedPlan;
 import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.assertIndexFinds;
 import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.assertIndexOrHashFinds;
-import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.walk;
 
 // The plans of JpaPlaceStore. It walks down from a unit over a period, and then reads the members of the units that it
 // found. The checks are the ones of TreeWalkPlanIT.
@@ -20,7 +20,7 @@ class PlaceWalkPlanIT {
 
     @Test
     void theWalkDownForWhatAppliesBelowAUnitFindsEachStepByTheParentAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -28,7 +28,7 @@ class PlaceWalkPlanIT {
                 if (fresh) {
                     freshStatistics(statement);
                 }
-                String spans = walk(statement, """
+                String spans = analyzedPlan(statement, """
                         with recursive spans (unit_id, span_from, span_to, work_location_id, cost_center_id,
                             hierarchy_id, realm_id) as (
                             select v.org_unit_id, greatest(v.valid_from, date '2026-04-01'), v.valid_to,
@@ -56,7 +56,7 @@ class PlaceWalkPlanIT {
                         "\\(s(_\\d+)?\\.unit_id\\)", "\\(s(_\\d+)?\\.hierarchy_id\\)");
                 assertIndexOrHashFinds(spans, VERSION_OF_UNIT, "org_unit_id", "\\(l(_\\d+)?\\.child_id\\)");
 
-                String rows = walk(statement, """
+                String rows = analyzedPlan(statement, """
                         select a.realm_id, a.assignment_id, a.org_unit_id, a.valid_from, a.valid_to
                         from fuhito_assignment a where a.org_unit_id = any('{ex-new-unit-15,ex-new-unit-16}')
                         and a.work_location_id is null and (a.valid_to is null or a.valid_to > '2026-04-01')""");

@@ -25,7 +25,7 @@ class CsvExportPagesIT {
 
     @Test
     void anExportOfMoreThanOnePageOfEachListLoadsAgainWithNoChange() throws Exception {
-        TestRealm realm = TestRealm.create("csv-export-pages");
+        TestRealm realm = TestRealm.newRealm("csv-export-pages");
         Api api = realm.api;
         String employer = realm.legalEntity("法人");
         realm.refItem("UNIT_ROLE", "approver", "承認者");
@@ -71,7 +71,7 @@ class CsvExportPagesIT {
         Map<String, Object> document = new LinkedHashMap<>(lists);
         document.put("effectiveDate", "2026-04-01");
         document.put("source", "hr");
-        HttpResponse<String> imported = api.post("/imports", new ObjectMapper().writeValueAsString(document));
+        HttpResponse<String> imported = api.postJson("/imports", new ObjectMapper().writeValueAsString(document));
         assertEquals(200, imported.statusCode(), imported.body());
 
         Map<String, String> countsOf = new LinkedHashMap<>();
@@ -86,7 +86,7 @@ class CsvExportPagesIT {
         countsOf.put("change-orders", "changeOrders");
         List<String> undated = List.of("people", "qualifications", "external-ids", "change-orders");
         for (Map.Entry<String, String> list : countsOf.entrySet()) {
-            HttpResponse<String> exported = api.get("/imports/csv/" + list.getKey()
+            HttpResponse<String> exported = api.sendGet("/imports/csv/" + list.getKey()
                     + (undated.contains(list.getKey()) ? "" : "?asOf=2026-05-01"));
             assertEquals(200, exported.statusCode(), list.getKey() + " " + exported.body());
             // The body is written while the rows are read, so its length is not known when the response starts.
@@ -96,7 +96,7 @@ class CsvExportPagesIT {
             HttpResponse<String> again = api.postBytes("/imports/csv/" + list.getKey() + "?effectiveDate=2026-05-01",
                     "text/csv; charset=UTF-8", exported.body().getBytes(StandardCharsets.UTF_8));
             assertEquals(200, again.statusCode(), list.getKey() + " " + again.body());
-            JsonNode report = Api.json(again);
+            JsonNode report = Api.jsonBody(again);
             assertEquals(0, report.get("errors").size(), list.getKey() + " " + again.body());
             JsonNode counts = report.get("counts").get(list.getValue());
             assertEquals(0, counts.get("created").asInt() + counts.get("changed").asInt(),
@@ -105,7 +105,7 @@ class CsvExportPagesIT {
                 // The people are in the order of their IDs, so the last row is on the second page.
                 String[] last = lines.getLast().split(",", -1);
                 assertEquals(List.of("", ""), List.of(last[3], last[4]), lines.getLast());
-                JsonNode person = Api.json(api.get("/people/" + last[0]));
+                JsonNode person = Api.jsonBody(api.sendGet("/people/" + last[0]));
                 assertEquals("KEYCLOAK", person.get("nameSource").asText(), person.toString());
                 assertEquals(String.join(" ", realm.nameOfUser(person.get("userId").asText())),
                         person.get("name").asText(), person.toString());

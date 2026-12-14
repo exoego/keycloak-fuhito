@@ -7,8 +7,8 @@ import java.util.List;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
-import static net.exoego.keycloak.fuhito.ImportIT.rows;
+import static net.exoego.keycloak.fuhito.ImportIT.countRows;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -20,58 +20,59 @@ class ImportLengthsIT {
     private static final String FITS = "😀".repeat(255);
     private static final String TOO_LONG = "😀".repeat(256);
 
-    private static HttpResponse<String> csv(Api api, String list, String csv) throws Exception {
+    private static HttpResponse<String> postCsv(Api api, String list, String csv) throws Exception {
         return api.postBytes("/imports/csv/" + list + "?effectiveDate=2026-04-01", "text/csv; charset=UTF-8",
                 csv.getBytes(StandardCharsets.UTF_8));
     }
 
-    private static List<String> errors(HttpResponse<String> response) throws Exception {
+    private static List<String> rowErrors(HttpResponse<String> response) throws Exception {
         assertEquals(400, response.statusCode(), response.body());
-        return Api.json(response).get("errors").findValuesAsText("error");
+        return Api.jsonBody(response).get("errors").findValuesAsText("error");
     }
 
     @Test
     void aJsonRowFitsItsColumnByCharacters() throws Exception {
-        TestRealm realm = TestRealm.create("import-lengths");
+        TestRealm realm = TestRealm.newRealm("import-lengths");
         String document = """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "changeOrders": [{"externalId": "O-1", "title": "4月の異動", "externalReference": "%s"}],
                  "orgUnits": [{"externalId": "%s", "primaryLanguage": "ja", "names": {"ja": {"name": "X病院"}}}]}
                 """;
 
-        HttpResponse<String> response = realm.api.post("/imports", document.formatted(TOO_LONG, TOO_LONG));
+        HttpResponse<String> response = realm.api.postJson("/imports", document.formatted(TOO_LONG, TOO_LONG));
 
-        assertEquals(List.of("invalid.too_long", "external_id.bad_value"), errors(response));
-        JsonNode errors = Api.json(response).get("errors");
+        assertEquals(List.of("invalid.too_long", "external_id.bad_value"), rowErrors(response));
+        JsonNode errors = Api.jsonBody(response).get("errors");
         assertEquals(List.of("changeOrders", "orgUnits"), errors.findValuesAsText("list"));
         assertEquals("externalReference", errors.get(0).get("params").get("field").asText());
         assertEquals("255", errors.get(0).get("params").get("max").asText());
-        assertEquals("0", rows(realm, "fuhito_change_order"));
+        assertEquals("0", countRows(realm, "fuhito_change_order"));
 
-        ok(realm.api.post("/imports", document.formatted(FITS, FITS)));
-        assertEquals(FITS, Api.json(realm.api.get("/change-orders")).get(0).get("externalReference").asText());
-        String unit = Api.json(realm.api.get("/org-units?asOf=2026-04-01")).get(0).get("id").asText();
+        okBody(realm.api.postJson("/imports", document.formatted(FITS, FITS)));
+        assertEquals(FITS, Api.jsonBody(realm.api.sendGet("/change-orders")).get(0).get("externalReference").asText());
+        String unit = Api.jsonBody(realm.api.sendGet("/org-units?asOf=2026-04-01")).get(0).get("id").asText();
         assertEquals(List.of("sheet=" + FITS),
-                Api.externalIds(ok(realm.api.get("/org-units/" + unit + "?asOf=2026-04-01"))));
+                Api.externalIds(okBody(realm.api.sendGet("/org-units/" + unit + "?asOf=2026-04-01"))));
     }
 
     @Test
     void aCsvCellFitsItsColumnByCharacters() throws Exception {
-        Api api = TestRealm.create("csv-lengths").api;
-        String ward = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+        Api api = TestRealm.newRealm("csv-lengths").api;
+        String ward = Api.jsonBody(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"1病棟\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         String orders = "externalId,title,externalReference\r\nO-1,4月の異動,%s\r\n";
         String ids = "resourceType,resourceId,source,externalId\r\nORG_UNIT," + ward + ",payroll,%s\r\n";
 
-        assertEquals(List.of("invalid.too_long"), errors(csv(api, "change-orders", orders.formatted(TOO_LONG))));
-        assertEquals(List.of("external_id.bad_value"), errors(csv(api, "external-ids", ids.formatted(TOO_LONG))));
+        assertEquals(List.of("invalid.too_long"), rowErrors(postCsv(api, "change-orders", orders.formatted(TOO_LONG))));
+        assertEquals(List.of("external_id.bad_value"),
+                rowErrors(postCsv(api, "external-ids", ids.formatted(TOO_LONG))));
 
-        assertEquals(List.of(), ok(csv(api, "change-orders", orders.formatted(FITS))).get("errors")
+        assertEquals(List.of(), okBody(postCsv(api, "change-orders", orders.formatted(FITS))).get("errors")
                 .findValuesAsText("error"));
-        assertEquals(List.of(), ok(csv(api, "external-ids", ids.formatted(FITS))).get("errors")
+        assertEquals(List.of(), okBody(postCsv(api, "external-ids", ids.formatted(FITS))).get("errors")
                 .findValuesAsText("error"));
-        assertEquals(FITS, Api.json(api.get("/change-orders")).get(0).get("externalReference").asText());
+        assertEquals(FITS, Api.jsonBody(api.sendGet("/change-orders")).get(0).get("externalReference").asText());
         assertEquals(List.of("payroll=" + FITS),
-                Api.externalIds(ok(api.get("/org-units/" + ward + "?asOf=2020-04-01"))));
+                Api.externalIds(okBody(api.sendGet("/org-units/" + ward + "?asOf=2020-04-01"))));
     }
 }

@@ -24,7 +24,7 @@ class RestoreKeysIT {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     // Every list with one row, and rows that the cases add to or change. Each ID is the UUID of its name here.
-    private static final String DOCUMENT = RestoreIds.in("""
+    private static final String DOCUMENT = RestoreIds.withUuids("""
             {"format": "fuhito.export.v1",
              "refKinds": [{"id": "k-1", "code": "site", "primaryLanguage": "ja", "names": {"ja": {"name": "拠点"}}}],
              "refItems": [{"id": "role-1", "kind": "UNIT_ROLE", "code": "approver", "attributes": {},
@@ -80,20 +80,20 @@ class RestoreKeysIT {
     }
 
     /** Makes the realm that the document needs. */
-    static TestRealm target(String prefix) {
-        TestRealm target = TestRealm.create(prefix);
-        target.user("nurse");
-        target.organization("x-hospital");
+    static TestRealm targetRealm(String prefix) {
+        TestRealm target = TestRealm.newRealm(prefix);
+        target.createUser("nurse");
+        target.createOrganization("x-hospital");
         return target;
     }
 
-    static ObjectNode document() throws Exception {
+    static ObjectNode baseDocument() throws Exception {
         return (ObjectNode) JSON.readTree(DOCUMENT);
     }
 
-    static ObjectNode changed(Case change) throws Exception {
-        ObjectNode document = document();
-        change(document, change.at(), change.row());
+    static ObjectNode changedDocument(Case change) throws Exception {
+        ObjectNode document = baseDocument();
+        changeAt(document, change.at(), change.row());
         return document;
     }
 
@@ -104,9 +104,9 @@ class RestoreKeysIT {
      * @param pointer the JSON pointer of a list, which gets the row, or of a row, which gets its fields
      * @param row the row or the fields. An ID that is a name becomes the UUID of the name.
      */
-    static void change(ObjectNode document, String pointer, String row) throws Exception {
+    static void changeAt(ObjectNode document, String pointer, String row) throws Exception {
         JsonNode at = document.at(pointer);
-        JsonNode changed = RestoreIds.in(JSON.readTree(row));
+        JsonNode changed = RestoreIds.withUuids(JSON.readTree(row));
         if (at.isArray()) {
             ((ArrayNode) at).add(changed);
         } else {
@@ -117,22 +117,22 @@ class RestoreKeysIT {
     // Each case fails before anything is written. So the document restores into the realm at the end. The IDs of the
     // document are free again once the realm is gone.
     static void assertEachFails(String prefix, String code, List<Case> cases) throws Exception {
-        TestRealm target = target(prefix);
+        TestRealm target = targetRealm(prefix);
         try {
             assertAll(cases.stream().map(change -> (Executable) () -> {
-                HttpResponse<String> response = target.api.post("/restore",
-                        JSON.writeValueAsString(changed(change)));
+                HttpResponse<String> response = target.api.postJson("/restore",
+                        JSON.writeValueAsString(changedDocument(change)));
                 assertEquals(400, response.statusCode(), change + " " + response.body());
-                JsonNode error = Api.json(response);
+                JsonNode error = Api.jsonBody(response);
                 assertEquals(code, error.get("error").asText(), response.body());
-                assertEquals(JSON.valueToTree(Map.of("list", change.list(), "id", RestoreIds.uuid(change.id()),
-                        "field", change.field(), "other", RestoreIds.uuid(change.other()))), error.get("params"),
+                assertEquals(JSON.valueToTree(Map.of("list", change.list(), "id", RestoreIds.uuidOf(change.id()),
+                        "field", change.field(), "other", RestoreIds.uuidOf(change.other()))), error.get("params"),
                         response.body());
             }));
-            HttpResponse<String> restored = target.api.post("/restore", DOCUMENT);
+            HttpResponse<String> restored = target.api.postJson("/restore", DOCUMENT);
             assertEquals(200, restored.statusCode(), restored.body());
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 
@@ -149,28 +149,28 @@ class RestoreKeysIT {
 
     @Test
     void aRowThatAnotherWriteStoresFirstFailsWithTheNameOfTheRule() throws Exception {
-        TestRealm target = target("restore-race");
+        TestRealm target = targetRealm("restore-race");
         try {
             CompletableFuture<HttpResponse<String>> restore;
-            try (Connection other = KeycloakEnvironment.connection();
+            try (Connection other = KeycloakEnvironment.openConnection();
                     PreparedStatement insert = other.prepareStatement(HIERARCHY)) {
                 other.setAutoCommit(false);
-                insert.setString(1, RestoreIds.uuid("h-1"));
-                insert.setString(2, target.id());
+                insert.setString(1, RestoreIds.uuidOf("h-1"));
+                insert.setString(2, target.realmId());
                 insert.executeUpdate();
                 // The restore finds no row with the ID, and then waits for the other write to end.
-                restore = waitingFor(other, () -> target.api.post("/restore", DOCUMENT));
+                restore = waitingFor(other, () -> target.api.postJson("/restore", DOCUMENT));
                 other.commit();
             }
             HttpResponse<String> response = restore.get(1, TimeUnit.MINUTES);
 
             assertEquals(409, response.statusCode(), response.body());
-            assertEquals("restore.conflict", Api.json(response).get("error").asText());
+            assertEquals("restore.conflict", Api.jsonBody(response).get("error").asText());
             assertEquals(JSON.valueToTree(Map.of("constraint", "PK_FUHITO_HIERARCHY")),
-                    Api.json(response).get("params"));
-            assertEquals(0, Api.json(target.api.get("/export/people")).size());
+                    Api.jsonBody(response).get("params"));
+            assertEquals(0, Api.jsonBody(target.api.sendGet("/export/people")).size());
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 }

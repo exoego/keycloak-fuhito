@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,25 +47,25 @@ class ReportsAndHoldersPlanIT {
     // analyze, and the checks run at the end, so a failure shows every walk with both statistics.
     @Test
     void eachStepOfTheWalksTakesTheIndexOfItsKeyWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
-            rows(statement);
-            List<Executable> checks = new ArrayList<>(checks(statement));
+            insertRows(statement);
+            List<Executable> checks = new ArrayList<>(planChecks(statement));
             freshStatistics(statement);
             statement.execute("analyze %s".formatted(MORE_TABLES));
-            checks.addAll(checks(statement));
+            checks.addAll(planChecks(statement));
             connection.rollback();
             assertAll(checks);
         }
     }
 
-    private static List<Executable> checks(Statement statement) throws Exception {
+    private static List<Executable> planChecks(Statement statement) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String reports : List.of("""
                 select * from reports r order by r.derived, r.depth, r.org_unit_id, r.assignment_id, r.line_id
                 offset 0 rows fetch first 100 rows only""", "select count(*) from reports r")) {
-            String plan = walk(statement, reports(reports));
+            String plan = analyzedPlan(statement, reportsQuery(reports));
             checks.add(() -> assertSteps(plan, REPORTS_INDEXES));
             // The head rows of the manager, and the stored lines of the manager.
             checks.add(() -> assertIndexFinds(plan, "idx_fuhito_period_of_service_person", "person_id", MANAGER));
@@ -96,7 +96,7 @@ class ReportsAndHoldersPlanIT {
                         h.includes_descendants, h.valid_from, h.valid_to, h.version from holders h%s
                         order by h.depth, h.code, h.id offset 0 rows fetch first 100 rows only""",
                         "select count(h.id) from holders h%s")) {
-                    String plan = walk(statement, holders(role, holders.formatted(nearest)));
+                    String plan = analyzedPlan(statement, holdersQuery(role, holders.formatted(nearest)));
                     checks.add(() -> assertSteps(plan, HOLDERS_INDEXES));
                     checks.add(() -> assertIndexFinds(plan, "pk_fuhito_org_unit", "'ex-new-unit-2999'"));
                     checks.add(() -> assertIndexFinds(plan, "uk_fuhito_org_unit_link_from", "child_id",
@@ -111,7 +111,7 @@ class ReportsAndHoldersPlanIT {
 
     // The rows of OldStatistics, three unit roles, a reporting line for each assignment, and a role over each unit.
     // The manager heads the first unit, which has ten child units. One of them has its own head.
-    private static void rows(Statement statement) throws Exception {
+    private static void insertRows(Statement statement) throws Exception {
         realmsWithOldStatistics(statement, MORE_TABLES);
         moreRows(statement, "ex-old", 20);
         statement.execute("analyze %s".formatted(MORE_TABLES));
@@ -136,8 +136,8 @@ class ReportsAndHoldersPlanIT {
         }
     }
 
-    private static String walk(Statement statement, String query) throws Exception {
-        return plan(statement, "explain (analyze, costs off, timing off) " + query);
+    private static String analyzedPlan(Statement statement, String query) throws Exception {
+        return planOf(statement, "explain (analyze, costs off, timing off) " + query);
     }
 
     // No index scan finds its rows by only the realm or the hierarchy, and each index is one that the walk names.
@@ -198,7 +198,7 @@ class ReportsAndHoldersPlanIT {
             "(select m.realm_id from fuhito_person m where m.id = %s) = 'ex-new-realm'".formatted(MANAGER);
 
     // JpaReportingLineStore.leadsUnit for the row of the alias.
-    private static String leads(String row) {
+    private static String leadsClause(String row) {
         String present = "exists (select 1 from fuhito_employment_terms %2$s"
                 + " where %2$s.period_of_service_id = %1$s.period_of_service_id and %2$s.status = 'ACTIVE' and %3$s)";
         String acting = "exists (select 1 from fuhito_ref_item %2$s where %2$s.id = %1$s.kind_id"
@@ -213,7 +213,7 @@ class ReportsAndHoldersPlanIT {
     }
 
     // JpaReportingLineStore.reportsQuery for the manager, with the rows of both parts in the table reports.
-    private static String reports(String select) {
+    private static String reportsQuery(String select) {
         return """
                 with recursive down (id, depth, open, hierarchy_id, realm_id) as (
                     select a.org_unit_id, 0, 1, cast('ex-new-hierarchy' as varchar), e.realm_id
@@ -254,12 +254,12 @@ class ReportsAndHoldersPlanIT {
                     and not exists (select 1 from fuhito_reporting_line s where s.assignment_id = a.assignment_id
                         and s.kind = 'SOLID' and %10$s)
                 )
-                %11$s""".formatted(MANAGER, MANAGER_IN_REALM, onDate("a"), leads("a"), onDate("gv"), onDate("h"),
-                leads("h"), onDate("l"), onDate("v"), onDate("s"), select);
+                %11$s""".formatted(MANAGER, MANAGER_IN_REALM, onDate("a"), leadsClause("a"), onDate("gv"), onDate("h"),
+                leadsClause("h"), onDate("l"), onDate("v"), onDate("s"), select);
     }
 
     // JpaUnitRoleStore.HOLDERS from a unit four levels down.
-    private static String holders(String role, String select) {
+    private static String holdersQuery(String role, String select) {
         return """
                 with recursive above (id, depth, realm_id) as (
                     select u.id, 0, u.realm_id from fuhito_org_unit u where u.id = 'ex-new-unit-2999'

@@ -12,10 +12,10 @@ import jakarta.ws.rs.WebApplicationException;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.deadlocksSince;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holding;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRealm;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRow;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.runSql;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,7 +38,7 @@ class RealmRemovalIT {
     // A new table must be added to this test and to the cleanup. This test fails until that is done.
     @Test
     void thisTestKnowsEveryTable() throws Exception {
-        String tables = KeycloakEnvironment.sql("select string_agg(table_name, ',' order by table_name)"
+        String tables = KeycloakEnvironment.runSql("select string_agg(table_name, ',' order by table_name)"
                 + " from information_schema.columns where table_name like 'fuhito\\_%' and column_name = 'realm_id'");
 
         assertEquals(TABLES.stream().sorted().toList(), List.of(tables.split(",")));
@@ -48,20 +48,20 @@ class RealmRemovalIT {
     void removingARealmDeletesItsRowsAndNoOthers() throws Exception {
         TestRealm removed = TestRealm.withEmployer("removal", Map.of("fuhito.sync.enabled", "true"));
         TestRealm kept = TestRealm.withEmployer("removal", Map.of("fuhito.sync.enabled", "true"));
-        fill(removed);
-        fill(kept);
-        String removedId = removed.id();
-        String keptId = kept.id();
+        fillEveryTable(removed);
+        fillEveryTable(kept);
+        String removedId = removed.realmId();
+        String keptId = kept.realmId();
         for (String table : TABLES) {
-            assertEquals(rows(table, keptId), rows(table, removedId), table);
-            assertNotEquals("0", rows(table, removedId), table);
+            assertEquals(countRows(table, keptId), countRows(table, removedId), table);
+            assertNotEquals("0", countRows(table, removedId), table);
         }
 
-        removed.remove();
+        removed.removeRealm();
 
         for (String table : TABLES) {
-            assertEquals("0", rows(table, removedId), table);
-            assertNotEquals("0", rows(table, keptId), table);
+            assertEquals("0", countRows(table, removedId), table);
+            assertNotEquals("0", countRows(table, keptId), table);
         }
     }
 
@@ -70,25 +70,25 @@ class RealmRemovalIT {
         record Write(String name, Function<Api, Callable<HttpResponse<String>>> call) {
         }
         List<Write> writes = List.of(
-                new Write("write", api -> () -> api.post("/org-units", UNIT.formatted("A"))),
-                new Write("bulk write", api -> () -> api.post("/imports", """
+                new Write("write", api -> () -> api.postJson("/org-units", UNIT.formatted("A"))),
+                new Write("bulk write", api -> () -> api.postJson("/imports", """
                         {"effectiveDate": "2026-04-01", "hierarchies": [{"externalId": "p", "code": "p", "name": "P"}]}""")));
         for (Write write : writes) {
             // A realm from before the row has none, and its first write adds it.
             for (boolean withRow : List.of(true, false)) {
                 String name = write.name() + (withRow ? "" : " of a realm without its row");
-                TestRealm realm = TestRealm.create("removal-wait");
-                String realmId = realm.id();
+                TestRealm realm = TestRealm.newRealm("removal-wait");
+                String realmId = realm.realmId();
                 if (!withRow) {
-                    sql("delete from fuhito_realm_write where realm_id = '" + realmId + "'");
+                    runSql("delete from fuhito_realm_write where realm_id = '" + realmId + "'");
                 }
-                String hierarchy = sql("select id from fuhito_hierarchy where realm_id = '" + realmId + "'");
+                String hierarchy = runSql("select id from fuhito_hierarchy where realm_id = '" + realmId + "'");
                 CompletableFuture<HttpResponse<String>> removal;
                 CompletableFuture<HttpResponse<String>> late;
-                try (Connection first = holding("fuhito_hierarchy", hierarchy)) {
+                try (Connection first = holdingRow("fuhito_hierarchy", hierarchy)) {
                     // The removal deleted the row of the realm, and waits for the hierarchy.
                     removal = waitingFor(first, () -> {
-                        realm.remove();
+                        realm.removeRealm();
                         return null;
                     });
                     late = waitingFor(waiterOf(first), write.call().apply(realm.api));
@@ -98,31 +98,31 @@ class RealmRemovalIT {
                 removal.get();
                 HttpResponse<String> response = late.get();
                 for (String table : TABLES) {
-                    assertEquals("0", rows(table, realmId), name + " " + table);
+                    assertEquals("0", countRows(table, realmId), name + " " + table);
                 }
                 assertEquals(404, response.statusCode(), name + " " + response.body());
-                assertEquals("realm.not_found", Api.json(response).get("error").asText(), name);
+                assertEquals("realm.not_found", Api.jsonBody(response).get("error").asText(), name);
             }
         }
     }
 
     @Test
     void theRemovalWaitsForTheFirstWriteOfARealmWithoutItsRowAndDeletesWhatItWrote() throws Exception {
-        TestRealm realm = TestRealm.create("removal-after-write");
+        TestRealm realm = TestRealm.newRealm("removal-after-write");
         Api api = realm.api;
-        String realmId = realm.id();
-        var created = api.post("/org-units", UNIT.formatted("A"));
+        String realmId = realm.realmId();
+        var created = api.postJson("/org-units", UNIT.formatted("A"));
         assertEquals(201, created.statusCode(), created.body());
-        String unit = Api.json(created).get("id").asText();
-        sql("delete from fuhito_realm_write where realm_id = '" + realmId + "'");
+        String unit = Api.jsonBody(created).get("id").asText();
+        runSql("delete from fuhito_realm_write where realm_id = '" + realmId + "'");
 
         CompletableFuture<HttpResponse<String>> write;
         CompletableFuture<HttpResponse<String>> removal;
-        try (Connection first = holding("fuhito_org_unit", unit)) {
+        try (Connection first = holdingRow("fuhito_org_unit", unit)) {
             // The write added the row of the realm, and waits for the unit.
             write = waitingFor(first, () -> api.putWithVersion("/org-units/" + unit, UNIT.formatted("B")));
             removal = waitingFor(waiterOf(first), () -> {
-                realm.remove();
+                realm.removeRealm();
                 return null;
             });
             first.commit();
@@ -132,7 +132,7 @@ class RealmRemovalIT {
         assertEquals(200, written.statusCode(), written.body());
         removal.get();
         for (String table : TABLES) {
-            assertEquals("0", rows(table, realmId), table);
+            assertEquals("0", countRows(table, realmId), table);
         }
     }
 
@@ -142,15 +142,16 @@ class RealmRemovalIT {
     void aMaskThatEmptiesTheNameAndTheRemovalOfItsRealmWaitForEachOtherInTurn() throws Exception {
         for (boolean maskFirst : List.of(true, false)) {
             String name = maskFirst ? "the mask first" : "the removal first";
-            TestRealm realm = TestRealm.create("removal-mask");
-            String realmId = realm.id();
-            String user = realm.user("leaver", "Taro", "Sato");
-            String person = Api.json(realm.api.post("/people", "{\"userId\": \"" + user + "\"}")).get("id").asText();
+            TestRealm realm = TestRealm.newRealm("removal-mask");
+            String realmId = realm.realmId();
+            String user = realm.createUser("leaver", "Taro", "Sato");
+            String person = Api.jsonBody(realm.api.postJson("/people", "{\"userId\": \"" + user + "\"}")).get("id")
+                    .asText();
             Callable<HttpResponse<String>> mask = () -> realm.api.postWithVersion("/people/" + person
                     + "/mask?clearKeycloakName=true", "");
             Callable<Integer> removal = () -> {
                 try {
-                    realm.remove();
+                    realm.removeRealm();
                     return 204;
                 } catch (WebApplicationException e) {
                     return e.getResponse().getStatus();
@@ -160,7 +161,7 @@ class RealmRemovalIT {
             CompletableFuture<HttpResponse<String>> masked;
             CompletableFuture<Integer> removed;
             if (maskFirst) {
-                try (Connection first = holding("fuhito_person", person)) {
+                try (Connection first = holdingRow("fuhito_person", person)) {
                     // The mask holds the row of the user, and waits for the person. The removal waits for the user.
                     masked = waitingFor(first, mask);
                     removed = waitingFor(waiterOf(first), removal);
@@ -180,74 +181,78 @@ class RealmRemovalIT {
             HttpResponse<String> response = masked.get();
             if (maskFirst) {
                 assertEquals(200, response.statusCode(), name + " " + response.body());
-                assertTrue(Api.json(response).get("keycloakNameCleared").asBoolean(), name);
+                assertTrue(Api.jsonBody(response).get("keycloakNameCleared").asBoolean(), name);
             } else {
                 assertEquals(404, response.statusCode(), name + " " + response.body());
-                assertEquals("realm.not_found", Api.json(response).get("error").asText(), name);
+                assertEquals("realm.not_found", Api.jsonBody(response).get("error").asText(), name);
             }
             assertEquals(0, deadlocksSince(log), name);
             for (String table : TABLES) {
-                assertEquals("0", rows(table, realmId), name + " " + table);
+                assertEquals("0", countRows(table, realmId), name + " " + table);
             }
         }
     }
 
     // Puts at least one row into every table.
-    private static void fill(TestRealm realm) throws Exception {
+    private static void fillEveryTable(TestRealm realm) throws Exception {
         Api api = realm.api;
         realm.refItem("UNIT_TYPE", "hospital", "Hospital");
-        var parent = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"P\"}}, \"unitType\": \"hospital\", \"validFrom\": \"2026-04-01\"}");
+        var parent = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"P\"}}, \"unitType\": \"hospital\", \"validFrom\": \"2026-04-01\"}");
         assertEquals(201, parent.statusCode(), parent.body());
-        assertEquals(201, api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"C\"}}, \"parentId\": \""
-                + Api.json(parent).get("id").asText() + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
-        var old = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Old\"}}, \"validFrom\": \"2026-04-01\"}");
+        assertEquals(201, api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"C\"}}, \"parentId\": \""
+                + Api.jsonBody(parent).get("id").asText() + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
+        var old = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Old\"}}, \"validFrom\": \"2026-04-01\"}");
         assertEquals(201, old.statusCode(), old.body());
         var succession = api.postWithVersion("/reorganizations", "{\"effectiveDate\": \"2027-04-01\", \"steps\": [{\"op\": "
-                + "\"succeed\", \"id\": \"" + Api.json(old).get("id").asText() + "\", \"successorIds\": [\""
-                + Api.json(parent).get("id").asText() + "\"]}]}");
+                + "\"succeed\", \"id\": \"" + Api.jsonBody(old).get("id").asText() + "\", \"successorIds\": [\""
+                + Api.jsonBody(parent).get("id").asText() + "\"]}]}");
         assertEquals(200, succession.statusCode(), succession.body());
-        assertEquals(201, api.post("/change-orders",
+        assertEquals(201, api.postJson("/change-orders",
                 "{\"title\": \"Order\", \"effectiveDate\": \"2026-04-01\"}").statusCode());
-        assertEquals(201, api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Visitor\"}}}").statusCode());
+        assertEquals(201, api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Visitor\"}}}").statusCode());
         // The erase remembers the ID that a system has for the person.
-        var erased = api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Erased\"}}, "
+        var erased = api.postJson("/people",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Erased\"}}, "
                 + "\"source\": \"hr\", \"externalId\": \"E-1\"}");
         assertEquals(201, erased.statusCode(), erased.body());
-        assertEquals(204, api.deleteWithVersion("/people/" + Api.json(erased).get("id").asText() + "/data").statusCode());
-        String staff = realm.user("staff");
+        assertEquals(204, api.deleteWithVersion("/people/" + Api.jsonBody(erased).get("id").asText() + "/data").statusCode());
+        String staff = realm.createUser("staff");
         realm.refItem("QUALIFICATION", "license", "License");
-        assertEquals(201, api.post("/qualifications", "{\"userId\": \"" + staff
+        assertEquals(201, api.postJson("/qualifications", "{\"userId\": \"" + staff
                 + "\", \"kind\": \"license\", \"validFrom\": \"2020-04-01\"}").statusCode());
-        String former = realm.user("former");
-        assertEquals(201, api.post("/periods-of-service", "{\"userId\": \"" + former
+        String former = realm.createUser("former");
+        assertEquals(201, api.postJson("/periods-of-service", "{\"userId\": \"" + former
                 + "\", \"validFrom\": \"2020-04-01\", \"validTo\": \"2021-04-01\"}").statusCode());
-        assertEquals(200, api.post("/users/" + former + "/mask", "").statusCode());
-        var periodOfService = api.post("/periods-of-service", "{\"userId\": \"" + staff
+        assertEquals(200, api.postJson("/users/" + former + "/mask", "").statusCode());
+        var periodOfService = api.postJson("/periods-of-service", "{\"userId\": \"" + staff
                 + "\", \"validFrom\": \"2026-04-01\"}");
         assertEquals(201, periodOfService.statusCode(), periodOfService.body());
-        var assignment = api.post("/assignments", "{\"periodOfServiceId\": \"" + Api.json(periodOfService).get("id")
-                .asText() + "\", \"orgUnitId\": \"" + Api.json(parent).get("id").asText()
+        var assignment = api.postJson("/assignments",
+                "{\"periodOfServiceId\": \"" + Api.jsonBody(periodOfService).get("id")
+                .asText() + "\", \"orgUnitId\": \"" + Api.jsonBody(parent).get("id").asText()
                 + "\", \"validFrom\": \"2026-04-01\"}");
         assertEquals(201, assignment.statusCode(), assignment.body());
-        assertEquals(201, api.post("/reporting-lines", "{\"assignmentId\": \"" + Api.json(assignment).get("id").asText()
-                + "\", \"managerUserId\": \"" + realm.user("manager") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
-        assertEquals(201, api.post("/attribute-definitions",
+        assertEquals(201, api.postJson("/reporting-lines",
+                "{\"assignmentId\": \"" + Api.jsonBody(assignment).get("id").asText()
+                + "\", \"managerUserId\": \"" + realm.createUser("manager") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
+        assertEquals(201, api.postJson("/attribute-definitions",
                 "{\"target\": \"PERSON\", \"name\": \"note\", \"type\": \"STRING\"}").statusCode());
         assertEquals(200, api.putWithVersion("/external-ids", "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \""
-                + Api.json(parent).get("id").asText() + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}")
+                + Api.jsonBody(parent).get("id").asText() + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}")
                 .statusCode());
-        assertEquals(201, api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Guest\"}}}").statusCode());
-        assertEquals(201, api.post("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"Site\"}}}").statusCode());
+        assertEquals(201, api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Guest\"}}}").statusCode());
+        assertEquals(201, api.postJson("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"Site\"}}}").statusCode());
         // The sync records its run.
-        var synced = api.post("/attribute-sync/run", "");
+        var synced = api.postJson("/attribute-sync/run", "");
         assertEquals(200, synced.statusCode(), synced.body());
         realm.refItem("UNIT_ROLE", "approver", "Approver");
-        assertEquals(201, api.post("/unit-roles", "{\"periodOfServiceId\": \"" + Api.json(periodOfService).get("id")
-                .asText() + "\", \"orgUnitId\": \"" + Api.json(parent).get("id").asText()
+        assertEquals(201, api.postJson("/unit-roles",
+                "{\"periodOfServiceId\": \"" + Api.jsonBody(periodOfService).get("id")
+                .asText() + "\", \"orgUnitId\": \"" + Api.jsonBody(parent).get("id").asText()
                 + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}").statusCode());
     }
 
-    private static String rows(String table, String realmId) throws Exception {
-        return KeycloakEnvironment.sql("select count(*) from " + table + " where realm_id = '" + realmId + "'");
+    private static String countRows(String table, String realmId) throws Exception {
+        return KeycloakEnvironment.runSql("select count(*) from " + table + " where realm_id = '" + realmId + "'");
     }
 }

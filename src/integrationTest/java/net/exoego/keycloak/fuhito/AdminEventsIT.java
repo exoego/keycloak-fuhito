@@ -38,18 +38,18 @@ class AdminEventsIT {
         TestRealm.createRealm(admin, realm);
         Api api = new Api(realm.getRealm(), admin.tokenManager().getAccessTokenString());
 
-        String typeId = Api.json(api.post("/ref-items",
+        String typeId = Api.jsonBody(api.postJson("/ref-items",
                 "{\"kind\": \"UNIT_TYPE\", \"code\": \"dept\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"部\"}}}")).get("id").asText();
         api.putWithVersion("/ref-items/" + typeId, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"部門\"}}}");
-        String parentId = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"本部\"}}, \"validFrom\": \"2026-04-01\"}")).get("id").asText();
-        String unitId = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"経理部\"}}, \"validFrom\": \"2026-04-01\"}")).get("id").asText();
+        String parentId = Api.jsonBody(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"本部\"}}, \"validFrom\": \"2026-04-01\"}")).get("id").asText();
+        String unitId = Api.jsonBody(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"経理部\"}}, \"validFrom\": \"2026-04-01\"}")).get("id").asText();
         api.putWithVersion("/org-units/" + unitId, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"財務部\"}}, \"validFrom\": \"2027-04-01\"}");
         api.putWithVersion("/org-units/" + unitId + "/parent", "{\"parentId\": \"" + parentId + "\", \"validFrom\": \"2028-04-01\"}");
         api.putWithVersion("/org-units/" + unitId + "/end", "{\"validTo\": \"2029-04-01\"}");
         // Failed requests and reads record nothing.
         assertEquals(404, api.putWithVersion("/org-units/" + unitId + "/end", "{\"validTo\": \"2026-01-01\"}").statusCode());
-        assertEquals(400, api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \" \"}}, \"validFrom\": \"2026-04-01\"}").statusCode());
-        assertEquals(200, api.get("/org-units?asOf=2026-04-01").statusCode());
+        assertEquals(400, api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \" \"}}, \"validFrom\": \"2026-04-01\"}").statusCode());
+        assertEquals(200, api.sendGet("/org-units?asOf=2026-04-01").statusCode());
         assertEquals(204, api.deleteWithVersion("/ref-items/" + typeId).statusCode());
 
         List<AdminEventRepresentation> events = admin.realm(realm.getRealm()).getAdminEvents().stream()
@@ -81,9 +81,9 @@ class AdminEventsIT {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private static String created(HttpResponse<String> response) throws Exception {
+    private static String createdId(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
     private static TestRealm withEventDetails(String prefix) {
@@ -99,7 +99,8 @@ class AdminEventsIT {
     void aWriteOfAnIdOfAnotherSystemRecordsAnUpdateOfItsResourceWithEveryIdAfterIt() throws Exception {
         TestRealm realm = withEventDetails("events-external-id");
         Api api = realm.api;
-        String ward = created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+        String ward = createdId(api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"1病棟\"}}, \"validFrom\": \"2020-04-01\", \"externalId\": \"W-1\", \"source\": \"hr\"}"));
         String ids = "/external-ids?resourceType=ORG_UNIT&resourceId=" + ward;
         String put = "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + ward
@@ -107,17 +108,17 @@ class AdminEventsIT {
         List<JsonNode> afterEach = new ArrayList<>();
 
         assertEquals(200, api.putWithVersion("/external-ids", put.formatted("P-9")).statusCode());
-        afterEach.add(Api.json(api.get(ids)));
+        afterEach.add(Api.jsonBody(api.sendGet(ids)));
         assertEquals(200, api.putWithVersion("/external-ids", put.formatted("P-10")).statusCode());
-        afterEach.add(Api.json(api.get(ids)));
+        afterEach.add(Api.jsonBody(api.sendGet(ids)));
         assertEquals(204, api.deleteWithVersion(ids + "&source=payroll").statusCode());
-        afterEach.add(Api.json(api.get(ids)));
+        afterEach.add(Api.jsonBody(api.sendGet(ids)));
         assertEquals(204, api.deleteWithVersion(ids + "&source=hr").statusCode());
-        afterEach.add(Api.json(api.get(ids)));
+        afterEach.add(Api.jsonBody(api.sendGet(ids)));
 
         String path = "fuhito/org-units/" + ward;
         assertEquals(List.of("CREATE " + path, "UPDATE " + path, "UPDATE " + path, "UPDATE " + path, "UPDATE " + path),
-                Api.json(api.get("/change-log?resourceId=" + ward)).valueStream()
+                Api.jsonBody(api.sendGet("/change-log?resourceId=" + ward)).valueStream()
                         .map(entry -> entry.get("operation").asText() + " " + entry.get("resourcePath").asText())
                         .toList());
         List<AdminEventRepresentation> events = KEYCLOAK.getKeycloakAdminClient().realm(realm.name).getAdminEvents()
@@ -144,28 +145,30 @@ class AdminEventsIT {
     // name, and the ID in the path. A kind of reference data has its code in the path.
     private static String[][] resourceOfEachKind(TestRealm realm) throws Exception {
         Api api = realm.api;
-        String unit = created(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+        String unit = createdId(api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"病棟\"}}, \"validFrom\": \"2020-04-01\"}"));
-        HttpResponse<String> hired = api.post("/staff", "{\"userId\": \"" + realm.user("nurse")
+        HttpResponse<String> hired = api.postJson("/staff", "{\"userId\": \"" + realm.createUser("nurse")
                 + "\", \"orgUnitId\": \"" + unit + "\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, hired.statusCode(), hired.body());
-        JsonNode staff = Api.json(hired);
+        JsonNode staff = Api.jsonBody(hired);
         String periodOfService = staff.get("periodOfService").get("id").asText();
         String person = staff.get("periodOfService").get("personId").asText();
         String assignment = staff.get("assignment").get("id").asText();
         String license = realm.refItem("QUALIFICATION", "license", "免許");
         realm.refItem("UNIT_ROLE", "approver", "承認者");
-        String qualification = created(api.post("/qualifications", "{\"personId\": \"" + person
+        String qualification = createdId(api.postJson("/qualifications", "{\"personId\": \"" + person
                 + "\", \"kind\": \"license\", \"validFrom\": \"2020-04-01\"}"));
-        String line = created(api.post("/reporting-lines", "{\"assignmentId\": \"" + assignment
-                + "\", \"managerUserId\": \"" + realm.user("boss") + "\", \"validFrom\": \"2021-04-01\"}"));
-        String role = created(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+        String line = createdId(api.postJson("/reporting-lines", "{\"assignmentId\": \"" + assignment
+                + "\", \"managerUserId\": \"" + realm.createUser("boss") + "\", \"validFrom\": \"2021-04-01\"}"));
+        String role = createdId(api.postJson("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + unit + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
-        String order = created(api.post("/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\"}"));
-        String kind = created(api.post("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"ja\", "
+        String order = createdId(api.postJson("/change-orders",
+                "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\"}"));
+        String kind = createdId(api.postJson("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"拠点\"}}}"));
-        String hierarchy = created(api.post("/hierarchies", "{\"code\": \"project\", \"name\": \"P\"}"));
-        String definition = created(api.post("/attribute-definitions", "{\"target\": \"PERSON\", \"name\": "
+        String hierarchy = createdId(api.postJson("/hierarchies", "{\"code\": \"project\", \"name\": \"P\"}"));
+        String definition = createdId(api.postJson("/attribute-definitions", "{\"target\": \"PERSON\", \"name\": "
                 + "\"beds\", \"type\": \"NUMBER\"}"));
         return new String[][] {{"ORG_UNIT", unit, unit}, {"PERSON", person, person},
                 {"PERIOD_OF_SERVICE", periodOfService, periodOfService}, {"ASSIGNMENT", assignment, assignment},
@@ -184,12 +187,12 @@ class AdminEventsIT {
         Map<String, String> types = new HashMap<>();
         Map<String, String> paths = new HashMap<>();
         for (String[] resource : resources) {
-            JsonNode create = Api.json(api.get("/change-log?resourceId=" + resource[2])).get(0);
+            JsonNode create = Api.jsonBody(api.sendGet("/change-log?resourceId=" + resource[2])).get(0);
             assertEquals("CREATE", create.get("operation").asText(), resource[0]);
             types.put(resource[0], create.get("resourceType").asText());
             paths.put(resource[0], create.get("resourcePath").asText());
         }
-        JsonNode setup = Api.json(api.get("/change-log?max=1000"));
+        JsonNode setup = Api.jsonBody(api.sendGet("/change-log?max=1000"));
         long last = setup.get(setup.size() - 1).get("sequence").asLong();
         int eventsBefore = KEYCLOAK.getKeycloakAdminClient().realm(realm.name).getAdminEvents().size();
         // The IDs that each write leaves, by kind.
@@ -201,9 +204,9 @@ class AdminEventsIT {
             HttpResponse<String> put = api.putWithVersion("/external-ids", "{\"resourceType\": \"" + resource[0]
                     + "\", \"resourceId\": \"" + resource[1] + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}");
             assertEquals(200, put.statusCode(), put.body());
-            written.add(Api.json(api.get(ids)));
+            written.add(Api.jsonBody(api.sendGet(ids)));
             assertEquals(204, api.deleteWithVersion(ids + "&source=payroll").statusCode(), resource[0]);
-            written.add(Api.json(api.get(ids)));
+            written.add(Api.jsonBody(api.sendGet(ids)));
         }
         // A row of an import that stores an ID, and one that removes it.
         for (String externalId : List.of("\"S-1\"", "null")) {
@@ -212,11 +215,11 @@ class AdminEventsIT {
                 rows.add("{\"resourceType\": \"" + resource[0] + "\", \"resourceId\": \"" + resource[1]
                         + "\", \"externalId\": " + externalId + "}");
             }
-            HttpResponse<String> imported = api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"source\": "
+            HttpResponse<String> imported = api.postJson("/imports", "{\"effectiveDate\": \"2026-04-01\", \"source\": "
                     + "\"sheet\", \"externalIds\": [" + rows + "]}");
             assertEquals(200, imported.statusCode(), imported.body());
             for (String[] resource : resources) {
-                afterEach.get(resource[0]).add(Api.json(api.get("/external-ids?resourceType=" + resource[0]
+                afterEach.get(resource[0]).add(Api.jsonBody(api.sendGet("/external-ids?resourceType=" + resource[0]
                         + "&resourceId=" + resource[1])));
             }
         }
@@ -227,7 +230,7 @@ class AdminEventsIT {
             wanted.put("WRITE UPDATE " + types.get(resource[0]) + " " + resource[2] + " " + paths.get(resource[0]),
                     4L);
         }
-        assertEquals(wanted, Api.json(api.get("/change-log?max=1000&after=" + last)).valueStream()
+        assertEquals(wanted, Api.jsonBody(api.sendGet("/change-log?max=1000&after=" + last)).valueStream()
                 .collect(Collectors.groupingBy(entry -> entry.get("kind").asText() + " "
                         + entry.get("operation").asText() + " " + entry.get("resourceType").asText() + " "
                         + entry.get("resourceId").asText() + " " + entry.get("resourcePath").asText(),

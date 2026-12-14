@@ -25,14 +25,14 @@ class BodySizeIT {
 
     private static void assertTooLarge(HttpResponse<String> response) throws Exception {
         assertEquals(413, response.statusCode(), response.body());
-        JsonNode error = Api.json(response);
+        JsonNode error = Api.jsonBody(response);
         assertEquals("request.too_large", error.get("error").asText());
         assertEquals(Integer.toString(MAX), error.get("params").get("max").asText());
     }
 
     @Test
     void aBodyOfMoreThan10MebibytesIsRefusedBeforeItIsRead() throws Exception {
-        Api api = TestRealm.create("body-size").api;
+        Api api = TestRealm.newRealm("body-size").api;
 
         for (String path : List.of("/imports", "/reorganizations", "/periods-of-service/transfers", "/people",
                 CSV_IMPORT)) {
@@ -44,7 +44,7 @@ class BodySizeIT {
 
     @Test
     void aBodyWithNoLengthIsRefusedWhereItPassesTheLimit() throws Exception {
-        Api api = TestRealm.create("body-size-chunked").api;
+        Api api = TestRealm.newRealm("body-size-chunked").api;
         String row = "{\"externalId\": \"p\", \"names\": {\"en\": {\"name\": \"" + "x".repeat(1000)
                 + "\"}}}";
         String rows = "{\"effectiveDate\": \"2026-04-01\", \"people\": [" + (row + ",").repeat(MAX / row.length() + 1)
@@ -62,7 +62,7 @@ class BodySizeIT {
 
     @Test
     void aRestoreTakesWhatKeycloakTakes() throws Exception {
-        Api api = TestRealm.create("body-size-restore").api;
+        Api api = TestRealm.newRealm("body-size-restore").api;
         byte[] restore = ("{\"format\": \"fuhito.export.v1\"" + " ".repeat(MAX) + "}").getBytes(StandardCharsets.UTF_8);
 
         assertEquals(200, api.postBytes("/restore", JSON, restore).statusCode());
@@ -71,9 +71,9 @@ class BodySizeIT {
 
     @Test
     void aCallerWithoutTheRoleGets403ForABodyOfAnySize() throws Exception {
-        TestRealm realm = TestRealm.create("body-size-role");
+        TestRealm realm = TestRealm.newRealm("body-size-role");
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
-        Api reader = PermissionsIT.administrator(admin, realm.name, "realm-management", "reader",
+        Api reader = PermissionsIT.administratorApi(admin, realm.name, "realm-management", "reader",
                 "fuhito-view-people");
 
         assertEquals(403, reader.postBytes("/imports", JSON, notJson(MAX + 1)).statusCode());

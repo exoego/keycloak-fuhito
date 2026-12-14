@@ -81,7 +81,7 @@ class AdminApiIT {
 
     @Test
     void returnsTheVersion() throws Exception {
-        HttpResponse<String> response = get("", adminToken);
+        HttpResponse<String> response = sendGet("", adminToken);
 
         assertEquals(200, response.statusCode());
         assertTrue(response.body().matches("\\{\"version\":\"[^\"$]+\"}"), response.body());
@@ -89,7 +89,7 @@ class AdminApiIT {
 
     @Test
     void readsHierarchiesThroughTheEntityManager() throws Exception {
-        HttpResponse<String> response = get("/hierarchies", adminToken);
+        HttpResponse<String> response = sendGet("/hierarchies", adminToken);
 
         assertEquals(200, response.statusCode());
         assertTrue(response.body().matches(
@@ -99,18 +99,18 @@ class AdminApiIT {
 
     @Test
     void rejectsARequestWithoutAToken() throws Exception {
-        assertEquals(401, get("", null).statusCode());
+        assertEquals(401, sendGet("", null).statusCode());
     }
 
     @Test
     void rejectsACallerWithoutThePermission() throws Exception {
-        assertEquals(403, get("", otherAdminToken).statusCode());
-        assertEquals(403, get("/hierarchies", otherAdminToken).statusCode());
-        assertEquals(403, new Api(REALM, otherAdminToken).post("/ref-items",
+        assertEquals(403, sendGet("", otherAdminToken).statusCode());
+        assertEquals(403, sendGet("/hierarchies", otherAdminToken).statusCode());
+        assertEquals(403, new Api(REALM, otherAdminToken).postJson("/ref-items",
                 "{\"kind\": \"UNIT_TYPE\", \"code\": \"forbidden\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"x\"}}}").statusCode());
     }
 
-    private static HttpResponse<String> get(String path, String token) throws Exception {
+    private static HttpResponse<String> sendGet(String path, String token) throws Exception {
         var request = HttpRequest.newBuilder(
                 URI.create(KEYCLOAK.getAuthServerUrl() + "/admin/realms/" + REALM + "/fuhito" + path));
         if (token != null) {

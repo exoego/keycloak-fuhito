@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -61,7 +61,7 @@ class ImportRowSourceIT {
     private record Thing(String list, String file, String id, Map<String, String> keys, String externalId,
             Map.Entry<String, String> reference, boolean keepsSource) {
 
-        Map<String, String> with(String source, String... more) {
+        Map<String, String> withSource(String source, String... more) {
             Map<String, String> row = new LinkedHashMap<>(keys);
             row.put("source", source);
             for (int i = 0; i < more.length; i += 2) {
@@ -71,11 +71,11 @@ class ImportRowSourceIT {
         }
     }
 
-    private static List<Thing> stored(TestRealm realm) throws Exception {
+    private static List<Thing> storedThings(TestRealm realm) throws Exception {
         Api api = realm.api;
-        realm.user("nurse");
-        realm.user("boss");
-        ok(api.post("/imports", STORED));
+        realm.createUser("nurse");
+        realm.createUser("boss");
+        okBody(api.postJson("/imports", STORED));
         String unit = idOf(api, "ORG_UNIT", "U2");
         List<Thing> things = new ArrayList<>();
         for (List<String> each : List.of(
@@ -106,21 +106,21 @@ class ImportRowSourceIT {
     }
 
     private static String idOf(Api api, String resourceType, String externalId) throws Exception {
-        return ok(api.get("/external-ids/lookup?resourceType=" + resourceType + "&source=hr&externalId="
+        return okBody(api.sendGet("/external-ids/lookup?resourceType=" + resourceType + "&source=hr&externalId="
                 + externalId)).get("resourceId").asText();
     }
 
     // A row that gives no source takes "payroll", the source of the document.
-    private static HttpResponse<String> json(Api api, Thing thing, Map<String, String> row) throws Exception {
+    private static HttpResponse<String> postJsonRow(Api api, Thing thing, Map<String, String> row) throws Exception {
         String values = row.entrySet().stream()
                 .map(key -> "\"" + key.getKey() + "\": "
                         + (key.getValue() == null ? "null" : "\"" + key.getValue() + "\""))
                 .collect(Collectors.joining(", "));
-        return api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"source\": \"payroll\", \""
+        return api.postJson("/imports", "{\"effectiveDate\": \"2026-04-01\", \"source\": \"payroll\", \""
                 + thing.list() + "\": [{" + values + "}]}");
     }
 
-    private static HttpResponse<String> csv(Api api, Thing thing, Map<String, String> row) throws Exception {
+    private static HttpResponse<String> postCsvRow(Api api, Thing thing, Map<String, String> row) throws Exception {
         String file = String.join(",", row.keySet()) + "\r\n" + row.values().stream()
                 .map(value -> value == null ? "#CLEAR" : value)
                 .collect(Collectors.joining(",")) + "\r\n";
@@ -129,74 +129,74 @@ class ImportRowSourceIT {
     }
 
     // The status, and the code, the field, and the ID of the error of the first bad row.
-    private static String outcome(HttpResponse<String> response) throws Exception {
-        JsonNode error = Api.json(response).path("errors").path(0);
+    private static String outcomeOf(HttpResponse<String> response) throws Exception {
+        JsonNode error = Api.jsonBody(response).path("errors").path(0);
         return response.statusCode() + " " + error.path("error").asText() + " "
                 + error.path("params").path("field").asText() + " " + error.path("params").path("id").asText();
     }
 
-    private static String counts(HttpResponse<String> response, Thing thing) throws Exception {
+    private static String countsOf(HttpResponse<String> response, Thing thing) throws Exception {
         if (response.statusCode() != 200) {
             return response.statusCode() + " " + response.body();
         }
-        return Api.json(response).get("counts").get(thing.list()).toString();
+        return Api.jsonBody(response).get("counts").get(thing.list()).toString();
     }
 
     @Test
     void aJsonRowUsesItsSourceOrTakesTheOneOfTheDocument() throws Exception {
-        rowsUseTheirSource("row-source-json", ImportRowSourceIT::json);
+        rowsUseTheirSource("row-source-json", ImportRowSourceIT::postJsonRow);
     }
 
     @Test
     void aCsvRowUsesItsSourceOrTakesTheOneOfTheFile() throws Exception {
-        rowsUseTheirSource("row-source-csv", ImportRowSourceIT::csv);
+        rowsUseTheirSource("row-source-csv", ImportRowSourceIT::postCsvRow);
     }
 
     // Null takes the source of the document, as a row that leaves it out does.
     private static List<Map<String, String>> rowsThatUseTheirSource(Thing thing) {
-        List<Map<String, String>> rows = new ArrayList<>(List.of(thing.keys(), thing.with(null)));
+        List<Map<String, String>> rows = new ArrayList<>(List.of(thing.keys(), thing.withSource(null)));
         if (thing.externalId() != null) {
-            rows.add(thing.with("hr", "externalId", thing.externalId()));
+            rows.add(thing.withSource("hr", "externalId", thing.externalId()));
         }
         if (thing.reference() != null) {
-            rows.add(thing.with("hr", thing.reference().getKey(), thing.reference().getValue()));
+            rows.add(thing.withSource("hr", thing.reference().getKey(), thing.reference().getValue()));
         }
         if (thing.keepsSource()) {
-            rows.add(thing.with("hr"));
+            rows.add(thing.withSource("hr"));
         }
         return rows;
     }
 
     private interface Load {
-        HttpResponse<String> apply(Api api, Thing thing, Map<String, String> row) throws Exception;
+        HttpResponse<String> applyRow(Api api, Thing thing, Map<String, String> row) throws Exception;
     }
 
     private static void rowsUseTheirSource(String prefix, Load load) throws Exception {
         TestRealm realm = TestRealm.withEmployer(prefix);
         Api api = realm.api;
-        List<Thing> things = stored(realm);
-        JsonNode before = RealmExportIT.export(api);
+        List<Thing> things = storedThings(realm);
+        JsonNode before = RealmExportIT.exportRealm(api);
 
         // A thing that keeps no source takes none. Another one keeps "hr".
         List<String> expected = new ArrayList<>();
         List<String> got = new ArrayList<>();
         for (Thing thing : things) {
             expected.add(thing.list() + " 400 import.value_fixed source " + thing.id());
-            got.add(thing.list() + " " + outcome(load.apply(api, thing,
-                    thing.with(thing.keepsSource() ? "payroll" : "hr"))));
+            got.add(thing.list() + " " + outcomeOf(load.applyRow(api, thing,
+                    thing.withSource(thing.keepsSource() ? "payroll" : "hr"))));
         }
         assertEquals(expected, got);
-        assertEquals(before, RealmExportIT.export(api));
+        assertEquals(before, RealmExportIT.exportRealm(api));
 
         expected.clear();
         got.clear();
         for (Thing thing : things) {
             for (Map<String, String> row : rowsThatUseTheirSource(thing)) {
                 expected.add(thing.list() + " " + row + " {\"created\":0,\"changed\":0,\"unchanged\":1}");
-                got.add(thing.list() + " " + row + " " + counts(load.apply(api, thing, row), thing));
+                got.add(thing.list() + " " + row + " " + countsOf(load.applyRow(api, thing, row), thing));
             }
         }
         assertEquals(expected, got);
-        assertEquals(before, RealmExportIT.export(api));
+        assertEquals(before, RealmExportIT.exportRealm(api));
     }
 }

@@ -16,8 +16,8 @@ class RestorePeriodsIT {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     // The document of RestoreKeysIT with the lists that it does not have.
-    private static ObjectNode document() throws Exception {
-        ObjectNode document = RestoreKeysIT.document();
+    private static ObjectNode fullDocument() throws Exception {
+        ObjectNode document = RestoreKeysIT.baseDocument();
         ((ArrayNode) document.get("refItems")).add(JSON.readTree("""
                 {"id": "license", "kind": "QUALIFICATION", "code": "license", "attributes": {},
                  "versions": [{"id": "n-2", "primaryLanguage": "ja", "names": {"ja": {"name": "免許"}}}]}
@@ -30,24 +30,24 @@ class RestorePeriodsIT {
         document.set("qualifications", JSON.readTree("""
                 [{"id": "q-1", "personId": "p-1", "kindId": "license", "validFrom": "2020-04-01", "attributes": {}}]
                 """));
-        return RestoreIds.in(document);
+        return RestoreIds.withUuids(document);
     }
 
     // The unit tests have a case for each list. validTo is the first date after a period, so a period that ends on
     // its start has no date.
     @Test
     void aPeriodThatDoesNotEndAfterItStartsFailsTheRestoreAndNothingIsWritten() throws Exception {
-        TestRealm target = RestoreKeysIT.target("restore-periods");
+        TestRealm target = RestoreKeysIT.targetRealm("restore-periods");
         try {
-            ObjectNode bad = document();
+            ObjectNode bad = fullDocument();
             ((ObjectNode) bad.at("/reportingLines/0")).put("validFrom", "2020-04-01").put("validTo", "2020-04-01");
-            assertBadValue(target.api, bad, Map.of("list", "reporting-lines", "id", RestoreIds.uuid("rl-1"),
+            assertBadValue(target.api, bad, Map.of("list", "reporting-lines", "id", RestoreIds.uuidOf("rl-1"),
                     "field", "validTo"));
             // The restore wrote nothing, so the document restores into the realm.
-            HttpResponse<String> restored = target.api.post("/restore", JSON.writeValueAsString(document()));
+            HttpResponse<String> restored = target.api.postJson("/restore", JSON.writeValueAsString(fullDocument()));
             assertEquals(200, restored.statusCode(), restored.body());
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 }

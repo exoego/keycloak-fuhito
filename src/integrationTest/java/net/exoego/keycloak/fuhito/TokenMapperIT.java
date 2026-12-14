@@ -30,7 +30,7 @@ import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.runSql;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -93,11 +93,11 @@ class TokenMapperIT {
         admin.realm(realm).clients().create(client).close();
     }
 
-    private static String user(String username) {
-        return user(username, null);
+    private static String createUser(String username) {
+        return createUser(username, null);
     }
 
-    private static String user(String username, String locale) {
+    private static String createUser(String username, String locale) {
         var credential = new CredentialRepresentation();
         credential.setType(CredentialRepresentation.PASSWORD);
         credential.setValue(PASSWORD);
@@ -119,11 +119,11 @@ class TokenMapperIT {
         }
     }
 
-    private static JsonNode tokens(String username) throws Exception {
-        return tokens("app", username);
+    private static JsonNode tokensOf(String username) throws Exception {
+        return tokensOf("app", username);
     }
 
-    private static JsonNode tokens(String client, String username) throws Exception {
+    private static JsonNode tokensOf(String client, String username) throws Exception {
         String form = "grant_type=password&client_id=" + client + "&scope=openid&username=" + username + "&password="
                 + PASSWORD;
         HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
@@ -135,7 +135,7 @@ class TokenMapperIT {
         return JSON.readTree(response.body());
     }
 
-    private static JsonNode claims(String jwt) throws Exception {
+    private static JsonNode claimsOf(String jwt) throws Exception {
         return JSON.readTree(new String(Base64.getUrlDecoder().decode(jwt.split("\\.", -1)[1]), StandardCharsets.UTF_8));
     }
 
@@ -148,7 +148,7 @@ class TokenMapperIT {
         return JSON.readTree(response.body());
     }
 
-    private static ProtocolMapperRepresentation everywhere(String maxBytes) {
+    private static ProtocolMapperRepresentation mapperEverywhere(String maxBytes) {
         var mapper = new ProtocolMapperRepresentation();
         mapper.setName("org assignments everywhere");
         mapper.setProtocol("openid-connect");
@@ -162,7 +162,7 @@ class TokenMapperIT {
         return mapper;
     }
 
-    private static String client(String clientId, ProtocolMapperRepresentation... mappers) {
+    private static String createClient(String clientId, ProtocolMapperRepresentation... mappers) {
         var client = new ClientRepresentation();
         client.setClientId(clientId);
         client.setPublicClient(true);
@@ -173,39 +173,40 @@ class TokenMapperIT {
         }
     }
 
-    private static void assign(String periodOfService, String unitName) throws Exception {
-        String unit = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + unitName
+    private static void assignToNewUnit(String periodOfService, String unitName) throws Exception {
+        String unit = createAt("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + unitName
                 + "\"}}, \"validFrom\": \"2020-04-01\"}");
-        post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + unit
+        createAt("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + unit
                 + "\", \"validFrom\": \"2020-04-01\"}");
     }
 
-    private static String post(String path, String body) throws Exception {
-        HttpResponse<String> response = api.post(path, body);
+    private static String createAt(String path, String body) throws Exception {
+        HttpResponse<String> response = api.postJson(path, body);
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
     @Test
     void theTokenHasTheAssignmentsThatHoldToday() throws Exception {
-        String physician = user("physician");
-        String hospital = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"X病院\"}}, \"code\": \"x-hospital\", \"validFrom\": \"2020-04-01\"}");
-        String medicine = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"内科\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
-        String committee = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医療安全委員会\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
-        String ended = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"旧部署\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
-        assertEquals(201, api.post("/ref-items", "{\"kind\": \"OCCUPATION\", \"code\": \"physician\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医師\"}}}").statusCode());
-        assertEquals(201, api.post("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"chair\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員長\"}}}").statusCode());
-        String periodOfService = post("/periods-of-service", "{\"userId\": \"" + physician
+        String physician = createUser("physician");
+        String hospital = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"X病院\"}}, \"code\": \"x-hospital\", \"validFrom\": \"2020-04-01\"}");
+        String medicine = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"内科\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
+        String committee = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医療安全委員会\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
+        String ended = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"旧部署\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
+        assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"OCCUPATION\", \"code\": \"physician\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医師\"}}}").statusCode());
+        assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"chair\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員長\"}}}").statusCode());
+        String periodOfService = createAt("/periods-of-service", "{\"userId\": \"" + physician
                 + "\", \"validFrom\": \"2020-04-01\", \"staffNumber\": \"D-1\"}");
         String start = "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"validFrom\": \"2020-04-01\", \"orgUnitId\": \"";
-        post("/assignments", start + committee + "\", \"jobTitle\": \"chair\", \"head\": true}");
-        post("/assignments", start + medicine + "\", \"occupation\": \"physician\", \"primary\": true}");
-        post("/assignments", start + ended + "\", \"validTo\": \"2021-04-01\"}");
+        createAt("/assignments", start + committee + "\", \"jobTitle\": \"chair\", \"head\": true}");
+        createAt("/assignments", start + medicine + "\", \"occupation\": \"physician\", \"primary\": true}");
+        createAt("/assignments", start + ended + "\", \"validTo\": \"2021-04-01\"}");
 
-        JsonNode tokens = tokens("physician");
+        JsonNode tokens = tokensOf("physician");
 
-        JsonNode org = claims(tokens.get("access_token").asText()).get("org");
+        JsonNode org = claimsOf(tokens.get("access_token").asText()).get("org");
         assertEquals(2, org.size());
         JsonNode primary = org.get(0);
         assertEquals(medicine, primary.get("orgUnitId").asText());
@@ -224,32 +225,32 @@ class TokenMapperIT {
         assertEquals(committee, chair.get("orgUnitId").asText());
         assertEquals("chair", chair.get("jobTitle").asText());
         assertTrue(chair.get("head").asBoolean());
-        assertEquals(org, claims(tokens.get("id_token").asText()).get("org"));
+        assertEquals(org, claimsOf(tokens.get("id_token").asText()).get("org"));
         // A mapper that does not ask for them leaves the staff number and the status out.
-        JsonNode plain = claims(tokens.get("access_token").asText()).get("assignments");
+        JsonNode plain = claimsOf(tokens.get("access_token").asText()).get("assignments");
         assertEquals(org.findValuesAsText("assignmentId"), plain.findValuesAsText("assignmentId"));
         assertEquals(List.of(), plain.findValuesAsText("staffNumber"));
         assertEquals(List.of(), plain.findValuesAsText("status"));
         assertEquals("physician", plain.get(0).get("occupation").asText());
-        assertEquals(plain, claims(tokens.get("id_token").asText()).get("assignments"));
+        assertEquals(plain, claimsOf(tokens.get("id_token").asText()).get("assignments"));
     }
 
     @Test
     void theNamesOfTheUnitsAreInTheLanguageOfTheUser() throws Exception {
-        String hospital = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+        String hospital = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"Y病院\"}, \"en\": {\"name\": \"Y Hospital\"}}, \"validFrom\": \"2020-04-01\"}");
-        String ward = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"東病棟\"}, "
+        String ward = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"東病棟\"}, "
                 + "\"EN\": {\"name\": \"East Ward\"}}, \"parentId\": \"" + hospital
                 + "\", \"validFrom\": \"2020-04-01\"}");
         for (String[] user : new String[][] {{"english-nurse", "en"}, {"japanese-nurse", null}}) {
-            String periodOfService = post("/periods-of-service", "{\"userId\": \"" + user(user[0], user[1])
+            String periodOfService = createAt("/periods-of-service", "{\"userId\": \"" + createUser(user[0], user[1])
                     + "\", \"validFrom\": \"2020-04-01\"}");
-            post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + ward
+            createAt("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + ward
                     + "\", \"primary\": true, \"validFrom\": \"2020-04-01\"}");
         }
 
-        JsonNode english = claims(tokens("english-nurse").get("access_token").asText()).get("org").get(0);
-        JsonNode japanese = claims(tokens("japanese-nurse").get("access_token").asText()).get("org").get(0);
+        JsonNode english = claimsOf(tokensOf("english-nurse").get("access_token").asText()).get("org").get(0);
+        JsonNode japanese = claimsOf(tokensOf("japanese-nurse").get("access_token").asText()).get("org").get(0);
 
         // The tag of the user matches a key in any case.
         assertEquals("East Ward", english.get("orgUnitName").asText());
@@ -261,25 +262,25 @@ class TokenMapperIT {
 
     @Test
     void eachEntryHasTheWorkLocationAndTheCostCenterThatApply() throws Exception {
-        String commuter = user("commuter");
+        String commuter = createUser("commuter");
         for (String[] item : new String[][] {{"WORK_LOCATION", "main-site"}, {"COST_CENTER", "cc-admin"},
                 {"COST_CENTER", "cc-care"}}) {
-            post("/ref-items", "{\"kind\": \"" + item[0] + "\", \"code\": \"" + item[1] + "\", "
+            createAt("/ref-items", "{\"kind\": \"" + item[0] + "\", \"code\": \"" + item[1] + "\", "
                     + "\"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"" + item[1] + "\"}}}");
         }
-        String clinic = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Zクリニック\"}}, \"workLocation\": \"main-site\", "
+        String clinic = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Zクリニック\"}}, \"workLocation\": \"main-site\", "
                 + "\"costCenter\": \"cc-admin\", \"validFrom\": \"2020-04-01\"}");
-        String care = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"外来\"}}, \"parentId\": \"" + clinic + "\", "
+        String care = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"外来\"}}, \"parentId\": \"" + clinic + "\", "
                 + "\"costCenter\": \"cc-care\", \"validFrom\": \"2020-04-01\"}");
-        String elsewhere = post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"別の組織\"}}, \"validFrom\": \"2020-04-01\"}");
-        String periodOfService = post("/periods-of-service", "{\"userId\": \"" + commuter
+        String elsewhere = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"別の組織\"}}, \"validFrom\": \"2020-04-01\"}");
+        String periodOfService = createAt("/periods-of-service", "{\"userId\": \"" + commuter
                 + "\", \"validFrom\": \"2020-04-01\"}");
         String start = "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"validFrom\": \"2020-04-01\", \"orgUnitId\": \"";
-        String primary = post("/assignments", start + care + "\", \"primary\": true}");
-        String other = post("/assignments", start + elsewhere + "\", \"costCenter\": \"cc-admin\"}");
+        String primary = createAt("/assignments", start + care + "\", \"primary\": true}");
+        String other = createAt("/assignments", start + elsewhere + "\", \"costCenter\": \"cc-admin\"}");
 
-        JsonNode entries = claims(tokens("commuter").get("access_token").asText()).get("assignments");
+        JsonNode entries = claimsOf(tokensOf("commuter").get("access_token").asText()).get("assignments");
 
         // The work location comes from the clinic above, and the cost center from the unit itself.
         assertEquals(List.of(primary, other), entries.findValuesAsText("assignmentId"));
@@ -293,9 +294,9 @@ class TokenMapperIT {
 
     @Test
     void aUserWithNoAssignmentGetsAnEmptyList() throws Exception {
-        user("newcomer");
+        createUser("newcomer");
 
-        JsonNode org = claims(tokens("newcomer").get("access_token").asText()).get("org");
+        JsonNode org = claimsOf(tokensOf("newcomer").get("access_token").asText()).get("org");
 
         assertTrue(org.isArray());
         assertEquals(0, org.size());
@@ -303,47 +304,48 @@ class TokenMapperIT {
 
     @Test
     void aLoginGoesOnWithoutTheClaimWhenTheReadFails() throws Exception {
-        String user = user("unlucky");
-        post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}");
+        String user = createUser("unlucky");
+        createAt("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}");
 
         JsonNode tokens;
-        try (Connection holder = KeycloakEnvironment.connection()) {
+        try (Connection holder = KeycloakEnvironment.openConnection()) {
             holder.setAutoCommit(false);
             try (Statement lock = holder.createStatement()) {
                 lock.execute("lock table fuhito_assignment in access exclusive mode");
             }
-            CompletableFuture<JsonNode> login = waitingFor(holder, () -> tokens("one-read", "unlucky"));
-            assertEquals("true", sql("select pg_cancel_backend(" + waiterOf(holder) + ")"));
+            CompletableFuture<JsonNode> login = waitingFor(holder, () -> tokensOf("one-read", "unlucky"));
+            assertEquals("true", runSql("select pg_cancel_backend(" + waiterOf(holder) + ")"));
             tokens = login.get(60, TimeUnit.SECONDS);
             holder.rollback();
         }
 
         String token = tokens.get("access_token").asText();
-        assertFalse(claims(token).has("assignments"));
+        assertFalse(claimsOf(token).has("assignments"));
         assertTrue(KEYCLOAK.getLogs().contains("A token of the user with the ID " + user
                 + " has no claim assignments, because the read of the assignments failed."));
         // Keycloak takes the token only when it stored the session of the login.
         userInfo(token);
-        assertTrue(claims(tokens("one-read", "unlucky").get("access_token").asText()).has("assignments"));
+        assertTrue(claimsOf(tokensOf("one-read", "unlucky").get("access_token").asText()).has("assignments"));
     }
 
     @Test
     void aTokenHasNoClaimOverTheLimitAndTheUserInfoStillHasIt() throws Exception {
-        String user = user("limited");
-        assign(post("/periods-of-service", "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"), "上限の部署");
-        JsonNode claim = claims(tokens("one-read", "limited").get("access_token").asText()).get("assignments");
+        String user = createUser("limited");
+        assignToNewUnit(createAt("/periods-of-service",
+                "{\"userId\": \"" + user + "\", \"validFrom\": \"2020-04-01\"}"), "上限の部署");
+        JsonNode claim = claimsOf(tokensOf("one-read", "limited").get("access_token").asText()).get("assignments");
         assertEquals(1, claim.size());
         int bytes = JSON.writeValueAsBytes(claim).length;
-        client("just-fits", everywhere(String.valueOf(bytes)));
-        client("one-byte-over", everywhere(String.valueOf(bytes - 1)));
+        createClient("just-fits", mapperEverywhere(String.valueOf(bytes)));
+        createClient("one-byte-over", mapperEverywhere(String.valueOf(bytes - 1)));
 
-        JsonNode fits = tokens("just-fits", "limited");
-        JsonNode over = tokens("one-byte-over", "limited");
+        JsonNode fits = tokensOf("just-fits", "limited");
+        JsonNode over = tokensOf("one-byte-over", "limited");
 
-        assertEquals(claim, claims(fits.get("access_token").asText()).get("assignments"));
-        assertEquals(claim, claims(fits.get("id_token").asText()).get("assignments"));
-        assertFalse(claims(over.get("access_token").asText()).has("assignments"));
-        assertFalse(claims(over.get("id_token").asText()).has("assignments"));
+        assertEquals(claim, claimsOf(fits.get("access_token").asText()).get("assignments"));
+        assertEquals(claim, claimsOf(fits.get("id_token").asText()).get("assignments"));
+        assertFalse(claimsOf(over.get("access_token").asText()).has("assignments"));
+        assertFalse(claimsOf(over.get("id_token").asText()).has("assignments"));
         assertEquals(claim, userInfo(over.get("access_token").asText()).get("assignments"));
         assertTrue(KEYCLOAK.getLogs().contains("A token of the user with the ID " + user
                 + " has no claim assignments, because it would have " + bytes + " bytes and the mapper allows "
@@ -352,19 +354,19 @@ class TokenMapperIT {
 
     @Test
     void aMapperWithNoLimitOfItsOwnAllows4096Bytes() throws Exception {
-        client("default-limit", everywhere(null));
-        String periodOfService = post("/periods-of-service", "{\"userId\": \"" + user("collector")
+        createClient("default-limit", mapperEverywhere(null));
+        String periodOfService = createAt("/periods-of-service", "{\"userId\": \"" + createUser("collector")
                 + "\", \"validFrom\": \"2020-04-01\"}");
 
         int bytes = 0;
         int withClaim = 0;
         for (int i = 1; bytes <= 4096; i++) {
-            assign(periodOfService, "兼務先" + i);
-            String token = tokens("default-limit", "collector").get("access_token").asText();
+            assignToNewUnit(periodOfService, "兼務先" + i);
+            String token = tokensOf("default-limit", "collector").get("access_token").asText();
             JsonNode all = userInfo(token).get("assignments");
             assertEquals(i, all.size());
             bytes = JSON.writeValueAsBytes(all).length;
-            boolean hasClaim = claims(token).has("assignments");
+            boolean hasClaim = claimsOf(token).has("assignments");
             assertEquals(bytes <= 4096, hasClaim, bytes + " bytes");
             withClaim += hasClaim ? 1 : 0;
         }
@@ -374,24 +376,24 @@ class TokenMapperIT {
 
     @Test
     void theLimitIsAWholeNumberOfBytes() throws Exception {
-        String user = user("misconfigured");
-        var mappers = admin.realm(realm).clients().get(client("checked")).getProtocolMappers();
+        String user = createUser("misconfigured");
+        var mappers = admin.realm(realm).clients().get(createClient("checked")).getProtocolMappers();
         for (String bad : List.of("0", "-1", "4k", "1.5", " 4096", "1000000000")) {
-            try (Response response = mappers.createMapper(everywhere(bad))) {
+            try (Response response = mappers.createMapper(mapperEverywhere(bad))) {
                 assertEquals(400, response.getStatus(), bad);
                 assertEquals("The maximum size of the claim must be a whole number of bytes from 1 to 999999999.",
                         JSON.readTree(response.readEntity(String.class)).get("error_description").asText());
             }
         }
-        try (Response response = mappers.createMapper(everywhere("999999999"))) {
+        try (Response response = mappers.createMapper(mapperEverywhere("999999999"))) {
             assertEquals(201, response.getStatus());
         }
 
         // Keycloak does not ask the mapper about its settings when the client comes with it.
-        client("unchecked", everywhere("4k"));
-        String token = tokens("unchecked", "misconfigured").get("access_token").asText();
+        createClient("unchecked", mapperEverywhere("4k"));
+        String token = tokensOf("unchecked", "misconfigured").get("access_token").asText();
 
-        assertFalse(claims(token).has("assignments"));
+        assertFalse(claimsOf(token).has("assignments"));
         assertTrue(KEYCLOAK.getLogs().contains("A token of the user with the ID " + user + " has no claim assignments."
                 + " The maximum size of the claim must be a whole number of bytes from 1 to 999999999."));
     }

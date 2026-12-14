@@ -30,12 +30,12 @@ class LinkedUserChangesIT {
     // The records of the nurse by their path, with the field of the user in their read.
     private record Nurse(TestRealm realm, String person, String user, Map<String, String> records) {
 
-        Api api() {
+        Api realmApi() {
             return realm.api;
         }
     }
 
-    private static Nurse nurse() throws Exception {
+    private static Nurse newNurse() throws Exception {
         TestRealm realm = TestRealm.withEmployer("linked-user");
         var events = new RealmRepresentation();
         events.setAdminEventsEnabled(true);
@@ -43,56 +43,59 @@ class LinkedUserChangesIT {
         Api api = realm.api;
         realm.refItem("UNIT_ROLE", "safety", "安全管理者");
         realm.refItem("QUALIFICATION", "license", "看護師免許");
-        String ward = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}},"
+        String ward = createdId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}},"
                 + " \"validFrom\": \"2020-04-01\"}"));
-        String user = realm.user("nurse");
-        String person = id(api.post("/people", "{\"userId\": \"" + user + "\", \"primaryLanguage\": \"ja\", "
+        String user = realm.createUser("nurse");
+        String person = createdId(api.postJson("/people", "{\"userId\": \"" + user + "\", \"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"山田 花子\"}}}"));
-        JsonNode staff = created(api.post("/staff", "{\"personId\": \"" + person + "\", \"orgUnitId\": \"" + ward
+        JsonNode staff = createdBody(api.postJson("/staff",
+                "{\"personId\": \"" + person + "\", \"orgUnitId\": \"" + ward
                 + "\", \"validFrom\": \"2025-04-01\"}"));
         String periodOfService = staff.get("periodOfService").get("id").asText();
         Map<String, String> records = new LinkedHashMap<>();
         records.put("/periods-of-service/" + periodOfService, "userId");
         records.put("/assignments/" + staff.get("assignment").get("id").asText(), "userId");
-        records.put("/qualifications/" + id(api.post("/qualifications", "{\"personId\": \"" + person
+        records.put("/qualifications/" + createdId(api.postJson("/qualifications", "{\"personId\": \"" + person
                 + "\", \"kind\": \"license\", \"validFrom\": \"2010-05-01\"}")), "userId");
-        records.put("/unit-roles/" + id(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
+        records.put("/unit-roles/" + createdId(api.postJson("/unit-roles",
+                "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"safety\", \"validFrom\": \"2025-04-01\"}")), "userId");
-        String clerk = created(api.post("/staff", "{\"userId\": \"" + realm.user("clerk") + "\", \"orgUnitId\": \""
+        String clerk = createdBody(api.postJson("/staff",
+                "{\"userId\": \"" + realm.createUser("clerk") + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2025-04-01\"}")).get("assignment").get("id").asText();
-        records.put("/reporting-lines/" + id(api.post("/reporting-lines", "{\"assignmentId\": \"" + clerk
+        records.put("/reporting-lines/" + createdId(api.postJson("/reporting-lines", "{\"assignmentId\": \"" + clerk
                 + "\", \"managerPersonId\": \"" + person + "\", \"validFrom\": \"2025-10-01\"}")), "managerUserId");
         return new Nurse(realm, person, user, records);
     }
 
-    private static JsonNode created(HttpResponse<String> response) throws Exception {
+    private static JsonNode createdBody(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
-    private static String id(HttpResponse<String> response) throws Exception {
-        return created(response).get("id").asText();
+    private static String createdId(HttpResponse<String> response) throws Exception {
+        return createdBody(response).get("id").asText();
     }
 
-    private static JsonNode ok(HttpResponse<String> response) throws Exception {
+    private static JsonNode okBody(HttpResponse<String> response) throws Exception {
         assertEquals(200, response.statusCode(), response.body());
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
-    private static String person(String userId) {
+    private static String personBody(String userId) {
         return "{" + (userId == null ? "" : "\"userId\": \"" + userId + "\", ")
                 + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田 花子\"}}}";
     }
 
     private static long lastSequence(Api api) throws Exception {
-        JsonNode log = ok(api.get("/change-log?max=1000"));
+        JsonNode log = okBody(api.sendGet("/change-log?max=1000"));
         return log.isEmpty() ? 0 : log.get(log.size() - 1).get("sequence").asLong();
     }
 
-    private static Map<String, Long> versions(Nurse nurse) throws Exception {
+    private static Map<String, Long> versionsOf(Nurse nurse) throws Exception {
         Map<String, Long> versions = new LinkedHashMap<>();
         for (String record : nurse.records().keySet()) {
-            versions.put(record, nurse.api().version(record));
+            versions.put(record, nurse.realmApi().readVersion(record));
         }
         return versions;
     }
@@ -101,7 +104,7 @@ class LinkedUserChangesIT {
     private static List<String> usersOf(Nurse nurse) throws Exception {
         List<String> users = new ArrayList<>();
         for (Map.Entry<String, String> record : nurse.records().entrySet()) {
-            users.add(ok(nurse.api().get(record.getKey())).path(record.getValue()).asText());
+            users.add(okBody(nurse.realmApi().sendGet(record.getKey())).path(record.getValue()).asText());
         }
         return users;
     }
@@ -130,7 +133,7 @@ class LinkedUserChangesIT {
     // The entries after a number, with the entry of the write first and the propagated changes after it.
     private static void assertPropagated(Nurse nurse, long after, String changeOrderId, String path)
             throws Exception {
-        JsonNode log = ok(nurse.api().get("/change-log?after=" + after));
+        JsonNode log = okBody(nurse.realmApi().sendGet("/change-log?after=" + after));
         JsonNode write = log.get(0);
         assertEquals(List.of("WRITE", "FUHITO_PERSON", nurse.person(), path),
                 List.of(write.get("kind").asText(), write.get("resourceType").asText(),
@@ -152,24 +155,24 @@ class LinkedUserChangesIT {
 
     @Test
     void anUnlinkAndALinkGiveEachRecordOfThePersonANewVersionAndAPropagatedChange() throws Exception {
-        Nurse nurse = nurse();
-        Api api = nurse.api();
-        String order = id(api.post("/change-orders", "{\"title\": \"アカウントの付け替え\", "
+        Nurse nurse = newNurse();
+        Api api = nurse.realmApi();
+        String order = createdId(api.postJson("/change-orders", "{\"title\": \"アカウントの付け替え\", "
                 + "\"effectiveDate\": \"2026-04-01\"}"));
-        String other = nurse.realm().user("nurse-2");
+        String other = nurse.realm().createUser("nurse-2");
         List<String> eventsBefore = adminEvents(nurse);
 
         List<String> users = new ArrayList<>();
         for (String userId : Arrays.asList(null, other)) {
-            Map<String, Long> versions = versions(nurse);
+            Map<String, Long> versions = versionsOf(nurse);
             long last = lastSequence(api);
-            DerivedReads reads = DerivedReads.before(api);
+            DerivedReads reads = DerivedReads.beforeWrite(api);
 
-            ok(api.putWithVersion("/people/" + nurse.person() + "?changeOrder=" + order, person(userId)));
+            okBody(api.putWithVersion("/people/" + nurse.person() + "?changeOrder=" + order, personBody(userId)));
 
             reads.assertEveryChangeIsLogged();
             versions.replaceAll((record, version) -> version + 1);
-            assertEquals(versions, versions(nurse));
+            assertEquals(versions, versionsOf(nurse));
             assertPropagated(nurse, last, order, "fuhito/people/" + nurse.person());
             users.addAll(usersOf(nurse));
         }
@@ -181,55 +184,55 @@ class LinkedUserChangesIT {
         assertEquals(List.of("UPDATE fuhito/people/" + nurse.person(), "UPDATE fuhito/people/" + nurse.person()),
                 events);
         // The change order lists the propagated changes of its writes too.
-        assertEquals(12, api.count("/change-orders/" + order + "/changes/count"));
+        assertEquals(12, api.readCount("/change-orders/" + order + "/changes/count"));
     }
 
     @Test
     void aWriteThatKeepsTheUserChangesNoRecordOfThePerson() throws Exception {
-        Nurse nurse = nurse();
-        Api api = nurse.api();
-        Map<String, Long> versions = versions(nurse);
-        long propagated = api.count("/change-log/count?kind=PROPAGATED");
+        Nurse nurse = newNurse();
+        Api api = nurse.realmApi();
+        Map<String, Long> versions = versionsOf(nurse);
+        long propagated = api.readCount("/change-log/count?kind=PROPAGATED");
 
-        ok(api.putWithVersion("/people/" + nurse.person(), "{\"userId\": \"" + nurse.user() + "\", "
+        okBody(api.putWithVersion("/people/" + nurse.person(), "{\"userId\": \"" + nurse.user() + "\", "
                 + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"佐藤 花子\"}}}"));
 
-        assertEquals(versions, versions(nurse));
-        assertEquals(propagated, api.count("/change-log/count?kind=PROPAGATED"));
+        assertEquals(versions, versionsOf(nurse));
+        assertEquals(propagated, api.readCount("/change-log/count?kind=PROPAGATED"));
     }
 
     @Test
     void aClientThatHoldsAnOldReadOfAnAssignmentGets409AfterALinkOfTheUser() throws Exception {
-        Nurse nurse = nurse();
-        Api api = nurse.api();
+        Nurse nurse = newNurse();
+        Api api = nurse.realmApi();
         String assignment = nurse.records().keySet().stream().filter(record -> record.startsWith("/assignments/"))
                 .findFirst().orElseThrow();
-        long read = api.version(assignment);
+        long read = api.readVersion(assignment);
 
-        ok(api.putWithVersion("/people/" + nurse.person(), person(nurse.realm().user("nurse-2"))));
+        okBody(api.putWithVersion("/people/" + nurse.person(), personBody(nurse.realm().createUser("nurse-2"))));
 
-        HttpResponse<String> stale = api.put(assignment + "/details", "{\"version\": " + read
+        HttpResponse<String> stale = api.putJson(assignment + "/details", "{\"version\": " + read
                 + ", \"validFrom\": \"2025-10-01\", \"head\": true}");
         assertEquals(409, stale.statusCode(), stale.body());
-        assertEquals("version.conflict", Api.json(stale).get("error").asText());
+        assertEquals("version.conflict", Api.jsonBody(stale).get("error").asText());
     }
 
     @Test
     void anImportThatChangesTheUserOfAPersonGivesEachRecordAPropagatedChange() throws Exception {
-        Nurse nurse = nurse();
-        Api api = nurse.api();
-        String other = nurse.realm().user("nurse-2");
-        Map<String, Long> versions = versions(nurse);
+        Nurse nurse = newNurse();
+        Api api = nurse.realmApi();
+        String other = nurse.realm().createUser("nurse-2");
+        Map<String, Long> versions = versionsOf(nurse);
         long last = lastSequence(api);
-        DerivedReads reads = DerivedReads.before(api);
+        DerivedReads reads = DerivedReads.beforeWrite(api);
 
-        JsonNode report = ok(api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"people\": [{\"id\": \""
+        JsonNode report = okBody(api.postJson("/imports", "{\"effectiveDate\": \"2026-04-01\", \"people\": [{\"id\": \""
                 + nurse.person() + "\", \"userId\": \"" + other + "\"}]}"));
 
         assertEquals(1, report.get("counts").get("people").get("changed").asInt());
         reads.assertEveryChangeIsLogged();
         versions.replaceAll((record, version) -> version + 1);
-        assertEquals(versions, versions(nurse));
+        assertEquals(versions, versionsOf(nurse));
         assertPropagated(nurse, last, null, "fuhito/people/" + nurse.person());
         assertEquals(List.of(other, other, other, other, other), usersOf(nurse));
     }
@@ -238,17 +241,17 @@ class LinkedUserChangesIT {
     // user changes, so the removal adds no propagated change.
     @Test
     void theRemovalOfTheUserInKeycloakKeepsTheUserInEveryRecord() throws Exception {
-        Nurse nurse = nurse();
-        Api api = nurse.api();
+        Nurse nurse = newNurse();
+        Api api = nurse.realmApi();
         String qualification = nurse.records().keySet().stream()
                 .filter(record -> record.startsWith("/qualifications/")).findFirst().orElseThrow();
-        long version = api.version(qualification);
+        long version = api.readVersion(qualification);
 
         nurse.realm().removeUser(nurse.user());
 
         assertEquals(List.of(nurse.user(), nurse.user(), nurse.user(), nurse.user(), nurse.user()), usersOf(nurse));
-        assertEquals(0, api.count("/change-log/count?kind=PROPAGATED"));
+        assertEquals(0, api.readCount("/change-log/count?kind=PROPAGATED"));
         // Qualifications stay as they are.
-        assertEquals(version, api.version(qualification));
+        assertEquals(version, api.readVersion(qualification));
     }
 }

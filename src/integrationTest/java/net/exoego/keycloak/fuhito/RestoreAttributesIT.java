@@ -8,8 +8,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.RestoreRulesIT.assertEachBreaks;
-import static net.exoego.keycloak.fuhito.RestoreRulesIT.at;
-import static net.exoego.keycloak.fuhito.RestoreRulesIT.breaks;
+import static net.exoego.keycloak.fuhito.RestoreRulesIT.breakingRule;
+import static net.exoego.keycloak.fuhito.RestoreRulesIT.changeAt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,42 +22,44 @@ class RestoreAttributesIT {
     @Test
     void attributesThatBreakARuleOfAWriteFailTheRestoreAndNothingIsWritten() throws Exception {
         assertEachBreaks("restore-attribute-rules", List.of(
-                breaks("people", "p-1", "attributes.note", "attribute.bad_value",
-                        at("/people/0", "{\"attributes\": {\"note\": 1}}"))));
+                breakingRule("people", "p-1", "attributes.note", "attribute.bad_value",
+                        changeAt("/people/0", "{\"attributes\": {\"note\": 1}}"))));
     }
 
-    private static void ok(HttpResponse<String> response) {
+    private static void assertOk(HttpResponse<String> response) {
         assertTrue(response.statusCode() < 300, response.statusCode() + " " + response.body());
     }
 
     @Test
     void anExportOfARealmThatMeetsItsDefinitionsRestoresAsItWas() throws Exception {
-        TestRealm source = TestRealm.create("restore-attributes-export");
+        TestRealm source = TestRealm.newRealm("restore-attributes-export");
         Api api = source.api;
         source.refItem("GRADE", "g1", "一級");
-        ok(api.post("/attribute-definitions", "{\"target\": \"ORG_UNIT\", \"name\": \"beds\", "
+        assertOk(api.postJson("/attribute-definitions", "{\"target\": \"ORG_UNIT\", \"name\": \"beds\", "
                 + "\"type\": \"NUMBER\", \"required\": true}"));
-        ok(api.post("/attribute-definitions", "{\"target\": \"PERSON\", \"name\": \"grade\", \"type\": \"REF_ITEM\", "
+        assertOk(api.postJson("/attribute-definitions",
+                "{\"target\": \"PERSON\", \"name\": \"grade\", \"type\": \"REF_ITEM\", "
                 + "\"refKind\": \"GRADE\"}"));
-        ok(api.post("/attribute-definitions", "{\"target\": \"PERSON\", \"name\": \"tags\", \"type\": \"STRING\", "
+        assertOk(api.postJson("/attribute-definitions",
+                "{\"target\": \"PERSON\", \"name\": \"tags\", \"type\": \"STRING\", "
                 + "\"multiple\": true, \"required\": true}"));
-        String unit = Api.json(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+        String unit = Api.jsonBody(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"病棟\"}}, \"validFrom\": \"2020-04-01\", \"attributes\": {\"beds\": 10}}"))
                 .get("id").asText();
-        ok(api.putWithVersion("/org-units/" + unit, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+        assertOk(api.putWithVersion("/org-units/" + unit, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"病棟\"}}, \"validFrom\": \"2024-04-01\", \"attributes\": {\"beds\": 12.5}}"));
-        ok(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田\"}}, "
+        assertOk(api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田\"}}, "
                 + "\"attributes\": {\"grade\": \"g1\", \"tags\": [\"a\", \"b\"]}}"));
-        ObjectNode before = RealmExportIT.export(api);
+        ObjectNode before = RealmExportIT.exportRealm(api);
         assertEquals(2, before.at("/orgUnits/0/versions").size(), before.toString());
 
-        TestRealm target = TestRealm.create("restore-attributes-target");
-        source.remove();
+        TestRealm target = TestRealm.newRealm("restore-attributes-target");
+        source.removeRealm();
         try {
-            ok(target.api.post("/restore", JSON.writeValueAsString(before)));
-            assertEquals(before, RealmExportIT.export(target.api));
+            assertOk(target.api.postJson("/restore", JSON.writeValueAsString(before)));
+            assertEquals(before, RealmExportIT.exportRealm(target.api));
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 }

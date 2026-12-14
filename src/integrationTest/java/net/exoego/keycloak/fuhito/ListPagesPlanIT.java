@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -60,27 +60,27 @@ class ListPagesPlanIT {
     // statistics, so only the small one is checked with them.
     @Test
     void aPageReadsOnlyTheRowsOfItsRealm() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement, MORE_TABLES);
             moreRows(statement, "ex-old", 20);
             statement.execute("analyze %s".formatted(MORE_TABLES));
             moreRows(statement, "ex-new", 3000);
-            List<Executable> checks = new ArrayList<>(checks(statement, "ex-new"));
+            List<Executable> checks = new ArrayList<>(planChecks(statement, "ex-new"));
             freshStatistics(statement);
             statement.execute("analyze %s".formatted(MORE_TABLES));
-            checks.addAll(checks(statement, "ex-old"));
+            checks.addAll(planChecks(statement, "ex-old"));
             connection.rollback();
             assertAll(checks);
         }
     }
 
-    private static List<Executable> checks(Statement statement, String prefix) throws Exception {
+    private static List<Executable> planChecks(Statement statement, String prefix) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (Map.Entry<String, Set<String>> list : LISTS.entrySet()) {
             for (String after : List.of("", prefix)) {
-                String plan = plan(statement, "explain " + list.getKey().formatted(prefix, after));
+                String plan = planOf(statement, "explain " + list.getKey().formatted(prefix, after));
                 Set<String> found = new TreeSet<>();
                 Matcher index = INDEX.matcher(plan);
                 while (index.find()) {

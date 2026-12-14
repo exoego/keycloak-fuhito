@@ -25,7 +25,7 @@ final class Coverage {
     }
 
     /** Creates a Keycloak container that measures coverage, when the build asks for it. */
-    static KeycloakContainer keycloak() {
+    static KeycloakContainer keycloakContainer() {
         String image = "quay.io/keycloak/keycloak:" + System.getProperty("keycloak.version");
         if (AGENT == null) {
             return cheapPasswords(new KeycloakContainer(image));
@@ -60,7 +60,7 @@ final class Coverage {
     }
 
     /** Saves what the container measured so far. Call it before the container stops. */
-    static void save(KeycloakContainer keycloak) {
+    static void saveCoverage(KeycloakContainer keycloak) {
         if (AGENT == null || !keycloak.isRunning()) {
             return;
         }

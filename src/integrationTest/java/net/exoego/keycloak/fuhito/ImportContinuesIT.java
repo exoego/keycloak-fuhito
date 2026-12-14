@@ -7,9 +7,9 @@ import java.util.List;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.ImportIT.lookup;
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
-import static net.exoego.keycloak.fuhito.ImportIT.rows;
+import static net.exoego.keycloak.fuhito.ImportIT.countRows;
+import static net.exoego.keycloak.fuhito.ImportIT.idOf;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -36,17 +36,17 @@ class ImportContinuesIT {
             """;
 
     private static TestRealm twoCompanies(String prefix) throws Exception {
-        TestRealm realm = TestRealm.create(prefix);
-        realm.user("sato");
-        realm.user("suzuki");
-        ok(realm.api.post("/imports", TWO_COMPANIES));
+        TestRealm realm = TestRealm.newRealm(prefix);
+        realm.createUser("sato");
+        realm.createUser("suzuki");
+        okBody(realm.api.postJson("/imports", TWO_COMPANIES));
         return realm;
     }
 
-    private static List<String> errors(HttpResponse<String> response) throws Exception {
+    private static List<String> rowErrors(HttpResponse<String> response) throws Exception {
         assertEquals(400, response.statusCode(), response.body());
         List<String> errors = new ArrayList<>();
-        for (JsonNode error : Api.json(response).get("errors")) {
+        for (JsonNode error : Api.jsonBody(response).get("errors")) {
             errors.add(error.get("list").asText() + "[" + error.get("row").asInt() + "] " + error.get("error").asText()
                     + " " + error.path("params").path("id").asText());
         }
@@ -57,13 +57,13 @@ class ImportContinuesIT {
     void aRowFailsWhileThePeriodOfServiceThatItContinuesHasNotEnded() throws Exception {
         TestRealm realm = twoCompanies("import-continues-holds");
         Api api = realm.api;
-        String e1 = lookup(api, "PERIOD_OF_SERVICE", "E1");
-        String e3 = lookup(api, "PERIOD_OF_SERVICE", "E3");
-        String a1 = lookup(api, "ASSIGNMENT", "A1");
+        String e1 = idOf(api, "PERIOD_OF_SERVICE", "E1");
+        String e3 = idOf(api, "PERIOD_OF_SERVICE", "E3");
+        String a1 = idOf(api, "ASSIGNMENT", "A1");
 
         // Sato moves to company Y with no row that ends the old period of service. The old period of service of Suzuki
         // ends a month after the new one starts.
-        HttpResponse<String> unended = api.post("/imports", """
+        HttpResponse<String> unended = api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "periodsOfService": [
                    {"externalId": "E2", "username": "sato", "employerExternalId": "Y",
@@ -75,17 +75,17 @@ class ImportContinuesIT {
                 """);
 
         assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1,
-                "periodsOfService[2] period_of_service.continues_holds " + e3), errors(unended));
+                "periodsOfService[2] period_of_service.continues_holds " + e3), rowErrors(unended));
         assertEquals("The period of service \"" + e1
                 + "\" does not end by 2026-04-01, when the period of service that continues "
                 + "it starts. Its end must be on that date or before.",
-                Api.json(unended).get("errors").get(0).get("message").asText());
-        assertEquals("2", rows(realm, "fuhito_period_of_service"));
+                Api.jsonBody(unended).get("errors").get(0).get("message").asText());
+        assertEquals("2", countRows(realm, "fuhito_period_of_service"));
 
         // The row that ends the old period of service of Sato comes after the row of the new one. Suzuki starts at
         // company Y a month after the old period of service ends. The old assignments end with the old periods of
         // service.
-        JsonNode moved = ok(api.post("/imports", """
+        JsonNode moved = okBody(api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "periodsOfService": [
                    {"externalId": "E2", "username": "sato", "employerExternalId": "Y",
@@ -104,22 +104,23 @@ class ImportContinuesIT {
         assertEquals(2, moved.get("counts").get("periodsOfService").get("created").asInt(), moved.toString());
         assertEquals(2, moved.get("counts").get("periodsOfService").get("changed").asInt(), moved.toString());
         assertEquals(2, moved.get("counts").get("assignments").get("created").asInt(), moved.toString());
-        assertEquals(e3, ok(api.get("/periods-of-service/" + lookup(api, "PERIOD_OF_SERVICE", "E4"))).get(
+        assertEquals(e3, okBody(api.sendGet("/periods-of-service/" + idOf(api, "PERIOD_OF_SERVICE", "E4"))).get(
                 "continuesPeriodOfServiceId")
                 .asText());
         // The new assignment of Sato starts on the end of the old one. The one of Suzuki starts after a gap.
-        assertEquals(List.of(a1), ok(api.get("/assignments/" + lookup(api, "ASSIGNMENT", "A2"))).get("endedOnStart")
+        assertEquals(List.of(a1),
+                okBody(api.sendGet("/assignments/" + idOf(api, "ASSIGNMENT", "A2"))).get("endedOnStart")
                 .findValuesAsText("assignmentId"));
-        assertFalse(ok(api.get("/assignments/" + lookup(api, "ASSIGNMENT", "A4"))).has("endedOnStart"));
+        assertFalse(okBody(api.sendGet("/assignments/" + idOf(api, "ASSIGNMENT", "A4"))).has("endedOnStart"));
 
         // A later file cannot open the old period of service again.
-        HttpResponse<String> reopened = api.post("/imports", """
+        HttpResponse<String> reopened = api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "periodsOfService": [{"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo":
                  "2026-10-01"}]}
                 """);
-        assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1), errors(reopened));
-        assertEquals("2026-04-01", ok(api.get("/periods-of-service/" + e1)).get("validTo").asText());
+        assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1), rowErrors(reopened));
+        assertEquals("2026-04-01", okBody(api.sendGet("/periods-of-service/" + e1)).get("validTo").asText());
     }
 
     // An assignment that is not primary may hold on beside the one that a move started.
@@ -127,30 +128,30 @@ class ImportContinuesIT {
     void aFileCannotOpenAgainWhatATransferEndedButCanOpenAMovedAssignment() throws Exception {
         TestRealm realm = twoCompanies("import-continues-reopen");
         Api api = realm.api;
-        ok(api.post("/imports", """
+        okBody(api.postJson("/imports", """
                 {"effectiveDate": "2020-04-01", "source": "sheet",
                  "assignments": [{"externalId": "C3", "periodOfServiceExternalId": "E3", "orgUnitExternalId": "K"}]}
                 """));
-        String e1 = lookup(api, "PERIOD_OF_SERVICE", "E1");
-        String c3 = lookup(api, "ASSIGNMENT", "C3");
+        String e1 = idOf(api, "PERIOD_OF_SERVICE", "E1");
+        String c3 = idOf(api, "ASSIGNMENT", "C3");
         assertEquals(201, api.postWithVersion("/periods-of-service/" + e1 + "/transfer", "{\"employerId\": \""
-                + lookup(api, "ORG_UNIT", "Y") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
+                + idOf(api, "ORG_UNIT", "Y") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
         assertEquals(201, api.postWithVersion("/assignments/" + c3 + "/move", "{\"orgUnitId\": \""
-                + lookup(api, "ORG_UNIT", "M") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
+                + idOf(api, "ORG_UNIT", "M") + "\", \"validFrom\": \"2026-04-01\"}").statusCode());
 
-        HttpResponse<String> reopened = api.post("/imports", """
+        HttpResponse<String> reopened = api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "periodsOfService": [{"externalId": "E1", "username": "sato", "employerExternalId": "X", "validTo":
                  "2026-10-01"}],
                  "assignments": [{"externalId": "C3", "validTo": "2026-10-01"}]}
                 """);
 
-        assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1), errors(reopened));
-        assertEquals("2026-04-01", ok(api.get("/assignments/" + c3)).get("validTo").asText());
-        ok(api.post("/imports", """
+        assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds " + e1), rowErrors(reopened));
+        assertEquals("2026-04-01", okBody(api.sendGet("/assignments/" + c3)).get("validTo").asText());
+        okBody(api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "assignments": [{"externalId": "C3", "validTo": "2026-10-01"}]}
                 """));
-        assertEquals("2026-10-01", ok(api.get("/assignments/" + c3)).get("validTo").asText());
+        assertEquals("2026-10-01", okBody(api.sendGet("/assignments/" + c3)).get("validTo").asText());
     }
 }

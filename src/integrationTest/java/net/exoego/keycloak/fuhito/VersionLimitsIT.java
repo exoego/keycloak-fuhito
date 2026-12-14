@@ -18,17 +18,18 @@ class VersionLimitsIT {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private static JsonNode ok(HttpResponse<String> response) throws Exception {
+    private static JsonNode okBody(HttpResponse<String> response) throws Exception {
         assertTrue(response.statusCode() < 300, response.statusCode() + " " + response.body());
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
-    private static long version(HttpResponse<String> response) throws Exception {
-        return ok(response).get("version").asLong();
+    private static long versionOf(HttpResponse<String> response) throws Exception {
+        return okBody(response).get("version").asLong();
     }
 
     private static RestoreRulesIT.Case badVersion(String list, String id, String pointer, String version) {
-        return RestoreRulesIT.breaks(list, id, "version", null, RestoreRulesIT.at(pointer, "{\"version\": " + version
+        return RestoreRulesIT.breakingRule(list, id, "version", null, RestoreRulesIT.changeAt(pointer,
+                "{\"version\": " + version
                 + "}"));
     }
 
@@ -52,19 +53,19 @@ class VersionLimitsIT {
                 badVersion("external-ids", "x-1", "/externalIds/0", "0"),
                 badVersion("change-orders", "o-1", "/changeOrders/0", "0")));
 
-        TestRealm target = RestoreKeysIT.target("versions-limits");
+        TestRealm target = RestoreKeysIT.targetRealm("versions-limits");
         try {
-            ObjectNode document = RestoreKeysIT.document();
-            RestoreKeysIT.change(document, "/hierarchies/0", "{\"version\": 9007199254740991}");
-            RestoreKeysIT.change(document, "/people/0", "{\"version\": 1}");
-            ok(target.api.post("/restore", JSON.writeValueAsString(document)));
-            String hierarchy = "/hierarchies/" + RestoreIds.uuid("h-1");
-            assertEquals(List.of(9007199254740991L, 1L), List.of(version(target.api.get(hierarchy)),
-                    version(target.api.get("/people/" + RestoreIds.uuid("p-1")))));
-            assertEquals(9007199254740992L, version(target.api.put(hierarchy,
+            ObjectNode document = RestoreKeysIT.baseDocument();
+            RestoreKeysIT.changeAt(document, "/hierarchies/0", "{\"version\": 9007199254740991}");
+            RestoreKeysIT.changeAt(document, "/people/0", "{\"version\": 1}");
+            okBody(target.api.postJson("/restore", JSON.writeValueAsString(document)));
+            String hierarchy = "/hierarchies/" + RestoreIds.uuidOf("h-1");
+            assertEquals(List.of(9007199254740991L, 1L), List.of(versionOf(target.api.sendGet(hierarchy)),
+                    versionOf(target.api.sendGet("/people/" + RestoreIds.uuidOf("p-1")))));
+            assertEquals(9007199254740992L, versionOf(target.api.putJson(hierarchy,
                     "{\"code\": \"project\", \"name\": \"Race\", \"version\": 9007199254740991}")));
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 
@@ -73,32 +74,33 @@ class VersionLimitsIT {
     void aVersionAtTheLargestLongFailsToCountUpAndNothingIsWritten() throws Exception {
         TestRealm realm = TestRealm.withEmployer("versions-largest");
         Api api = realm.api;
-        String hierarchy = ok(api.post("/hierarchies", "{\"code\": \"project\", \"name\": \"P\"}")).get("id")
+        String hierarchy = okBody(api.postJson("/hierarchies", "{\"code\": \"project\", \"name\": \"P\"}")).get("id")
                 .asText();
-        String unit = ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+        String unit = okBody(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"病院\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
-        String assignment = ok(api.post("/staff", "{\"userId\": \"" + realm.user("nurse") + "\", \"orgUnitId\": \""
+        String assignment = okBody(api.postJson("/staff",
+                "{\"userId\": \"" + realm.createUser("nurse") + "\", \"orgUnitId\": \""
                 + unit + "\", \"validFrom\": \"2020-04-01\"}")).get("assignment").get("id").asText();
         String payroll = "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + unit
                 + "\", \"source\": \"payroll\", \"externalId\": \"%s\"}";
-        ok(api.putWithVersion("/external-ids", payroll.formatted("P-1")));
-        KeycloakEnvironment.sql("update fuhito_hierarchy set version = " + Long.MAX_VALUE + " where id = '"
+        okBody(api.putWithVersion("/external-ids", payroll.formatted("P-1")));
+        KeycloakEnvironment.runSql("update fuhito_hierarchy set version = " + Long.MAX_VALUE + " where id = '"
                 + hierarchy + "'");
-        KeycloakEnvironment.sql("update fuhito_assignment_version set version = " + Long.MAX_VALUE
+        KeycloakEnvironment.runSql("update fuhito_assignment_version set version = " + Long.MAX_VALUE
                 + " where id = '" + assignment + "'");
-        KeycloakEnvironment.sql("update fuhito_external_id set version = " + Long.MAX_VALUE
+        KeycloakEnvironment.runSql("update fuhito_external_id set version = " + Long.MAX_VALUE
                 + " where resource_id = '" + unit + "' and source = 'payroll'");
-        ObjectNode before = RealmExportIT.export(api);
+        ObjectNode before = RealmExportIT.exportRealm(api);
 
         List<Integer> statuses = List.of(
-                api.put("/hierarchies/" + hierarchy, "{\"code\": \"project\", \"name\": \"Q\", \"version\": "
+                api.putJson("/hierarchies/" + hierarchy, "{\"code\": \"project\", \"name\": \"Q\", \"version\": "
                         + Long.MAX_VALUE + "}").statusCode(),
                 api.putWithVersion("/assignments/" + assignment + "/details",
                         "{\"validFrom\": \"2021-04-01\", \"displayOrder\": 1}").statusCode(),
                 api.putWithVersion("/external-ids", payroll.formatted("P-2")).statusCode());
 
         assertEquals(List.of(500, 500, 500), statuses);
-        assertEquals(before, RealmExportIT.export(api));
-        assertEquals(Long.MAX_VALUE, version(api.get("/hierarchies/" + hierarchy)));
+        assertEquals(before, RealmExportIT.exportRealm(api));
+        assertEquals(Long.MAX_VALUE, versionOf(api.sendGet("/hierarchies/" + hierarchy)));
     }
 }

@@ -47,11 +47,12 @@ class TokenClaimReadersIT {
         realm = TestRealm.withEmployer("claim-readers");
         ofMaster = KEYCLOAK.getKeycloakAdminClient().realm(realm.name);
         clerk = createClerk();
-        String unit = created(realm.api.post("/org-units", "{\"primaryLanguage\": \"en\", \"names\": {\"en\": "
+        String unit = createdId(realm.api.postJson("/org-units", "{\"primaryLanguage\": \"en\", \"names\": {\"en\": "
                 + "{\"name\": \"Ward\"}}, \"validFrom\": \"2020-04-01\"}"));
-        String periodOfService = created(realm.api.post("/periods-of-service", "{\"userId\": \"" + clerk
+        String periodOfService = createdId(realm.api.postJson("/periods-of-service", "{\"userId\": \"" + clerk
                 + "\", \"validFrom\": \"2020-04-01\", \"staffNumber\": \"S-77\"}"));
-        created(realm.api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \""
+        createdId(realm.api.postJson("/assignments",
+                "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \""
                 + unit + "\", \"primary\": true, \"validFrom\": \"2020-04-01\"}"));
 
         var mapper = new ProtocolMapperRepresentation();
@@ -71,7 +72,7 @@ class TokenClaimReadersIT {
 
     @AfterAll
     static void removeRealm() {
-        realm.remove();
+        realm.removeRealm();
     }
 
     private static String createClerk() {
@@ -92,13 +93,13 @@ class TokenClaimReadersIT {
         }
     }
 
-    private static String created(HttpResponse<String> response) throws Exception {
+    private static String createdId(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
-    private static RealmResource administrator(String username, String... roles) {
-        return PermissionsIT.client(KEYCLOAK.getKeycloakAdminClient(), realm.name, MANAGEMENT, username, roles)
+    private static RealmResource realmAs(String username, String... roles) {
+        return PermissionsIT.loginWithRoles(KEYCLOAK.getKeycloakAdminClient(), realm.name, MANAGEMENT, username, roles)
                 .realm(realm.name);
     }
 
@@ -114,7 +115,7 @@ class TokenClaimReadersIT {
 
     @Test
     void aHolderOfManageClientsAddsTheScopeToAClientAndReadsTheUsersWhoLogIn() throws Exception {
-        RealmResource ofClients = administrator("clients-admin", "manage-clients");
+        RealmResource ofClients = realmAs("clients-admin", "manage-clients");
         String client = createClient(ofClients, "own-app");
 
         ofClients.clients().get(client).addDefaultClientScope(scope);
@@ -132,7 +133,7 @@ class TokenClaimReadersIT {
     void aHolderOfViewClientsAndViewUsersReadsAnyUserWithAnExampleToken() {
         String client = createClient(ofMaster, "shared-app");
         ofMaster.clients().get(client).addDefaultClientScope(scope);
-        ClientScopeEvaluateResource both = administrator("both", "view-clients", "view-users")
+        ClientScopeEvaluateResource both = realmAs("both", "view-clients", "view-users")
                 .clients().get(client).clientScopesEvaluate();
 
         Map<?, ?> entry = (Map<?, ?>) ((List<?>) both.generateExampleUserinfo("openid", clerk).get("assignments"))
@@ -140,7 +141,7 @@ class TokenClaimReadersIT {
 
         assertEquals("S-77", entry.get("staffNumber"));
         for (String role : List.of("view-clients", "view-users", "manage-clients")) {
-            ClientScopeEvaluateResource one = administrator("only-" + role, role)
+            ClientScopeEvaluateResource one = realmAs("only-" + role, role)
                     .clients().get(client).clientScopesEvaluate();
             assertThrows(ForbiddenException.class, () -> one.generateExampleUserinfo("openid", clerk), role);
         }

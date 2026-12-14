@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,21 +30,21 @@ class ExternalEmployerPlanIT {
     // failure shows every read with both statistics.
     @Test
     void theReadsByAnExternalEmployerTakeItsIndexWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
-            rows(statement);
-            List<Executable> checks = new ArrayList<>(checks(statement, "old"));
+            insertRows(statement);
+            List<Executable> checks = new ArrayList<>(planChecks(statement, "old"));
             freshStatistics(statement);
             statement.execute("analyze fuhito_ref_item");
-            checks.addAll(checks(statement, "fresh"));
+            checks.addAll(planChecks(statement, "fresh"));
             connection.rollback();
             assertAll(checks);
         }
     }
 
     // The large agency employs 240 people of the new realm, and the small one 60.
-    private static List<Executable> checks(Statement statement, String statistics) throws Exception {
+    private static List<Executable> planChecks(Statement statement, String statistics) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String agency : List.of("ex-new-agency-1", "ex-new-agency-2")) {
             String byAgency = "from fuhito_period_of_service e where e.external_employer_id = '%s' and %s"
@@ -58,9 +58,9 @@ class ExternalEmployerPlanIT {
                     "select count(e.id) " + byAgency + onDate,
                     // The count of the list with no date is also the check whether the item is in use.
                     "select count(e.id) " + byAgency)) {
-                String plan = plan(statement, "explain " + query);
+                String plan = planOf(statement, "explain " + query);
                 // The realm of the item comes by its key, or by a scan of a table of a few items.
-                Set<String> found = indexes(plan);
+                Set<String> found = indexesOf(plan);
                 found.remove("pk_fuhito_ref_item");
                 checks.add(() -> assertEquals(BY_AGENCY, found, statistics + " " + query + "\n" + plan));
             }
@@ -76,7 +76,7 @@ class ExternalEmployerPlanIT {
 
     // The rows of OldStatistics, and two external employers in each realm with people that they employ. The
     // statistics know the people of OldStatistics, and none of the people of the agencies.
-    private static void rows(Statement statement) throws Exception {
+    private static void insertRows(Statement statement) throws Exception {
         realmsWithOldStatistics(statement, "fuhito_ref_item");
         moreRows(statement, "ex-old", 20);
         statement.execute("analyze fuhito_ref_item");
@@ -104,7 +104,7 @@ class ExternalEmployerPlanIT {
         }
     }
 
-    private static Set<String> indexes(String plan) {
+    private static Set<String> indexesOf(String plan) {
         Set<String> found = new TreeSet<>();
         Matcher index = INDEX.matcher(plan);
         while (index.find()) {

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -70,17 +70,17 @@ class AssignmentRowsPlanIT {
     // analyze, and the checks run at the end, so a failure shows every read with both statistics.
     @Test
     void aLookupOfTheRowsOfAnAssignmentUsesTheirUniqueKeyWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement, "fuhito_external_id");
             externalIds(statement, "ex-old", 20);
             statement.execute("analyze fuhito_external_id");
             externalIds(statement, "ex-new", 3000);
-            List<Executable> checks = new ArrayList<>(checks(statement));
+            List<Executable> checks = new ArrayList<>(planChecks(statement));
             freshStatistics(statement);
             statement.execute("analyze fuhito_external_id");
-            checks.addAll(checks(statement));
+            checks.addAll(planChecks(statement));
             String overlap = assertThrows(SQLException.class, () -> statement.execute("""
                     insert into fuhito_assignment (id, realm_id, assignment_id, period_of_service_id, org_unit_id,
                     valid_from, is_primary, attributes) values ('ex-new-row-0', 'ex-new-realm', 'ex-new-assignment-7',
@@ -91,10 +91,10 @@ class AssignmentRowsPlanIT {
         }
     }
 
-    private static List<Executable> checks(Statement statement) throws Exception {
+    private static List<Executable> planChecks(Statement statement) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String read : READS) {
-            String plan = plan(statement, "explain " + read);
+            String plan = planOf(statement, "explain " + read);
             checks.add(() -> {
                 assertTrue(plan.contains("uk_fuhito_assignment_from"), plan);
                 assertFalse(plan.contains("ex_fuhito_assignment_period"), plan);

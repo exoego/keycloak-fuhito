@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,7 +31,7 @@ class EffectiveChangesPlanIT {
 
     @Test
     void eachPartFindsItsRowsByTheRealmAndTheDateWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement, "fuhito_ref_item", "fuhito_unit_role");
@@ -47,19 +47,19 @@ class EffectiveChangesPlanIT {
                     where realm_id = 'ex-new-realm' and id like '%7'""")) {
                 statement.execute(end);
             }
-            List<Executable> checks = new ArrayList<>(checks(statement));
+            List<Executable> checks = new ArrayList<>(planChecks(statement));
             freshStatistics(statement);
             statement.execute("analyze fuhito_unit_role");
-            checks.addAll(checks(statement));
+            checks.addAll(planChecks(statement));
             connection.rollback();
             assertAll(checks);
         }
     }
 
-    private static List<Executable> checks(Statement statement) throws Exception {
+    private static List<Executable> planChecks(Statement statement) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String[] part : PARTS) {
-            String plan = plan(statement, """
+            String plan = planOf(statement, """
                     explain select x.%2$s, x.id from fuhito_%1$s x where %3$s = 'ex-new-realm'
                     and x.%2$s >= '2027-04-01' and x.%2$s < '2027-04-02'""".formatted(part[0], part[1], part[2]));
             checks.add(() -> {

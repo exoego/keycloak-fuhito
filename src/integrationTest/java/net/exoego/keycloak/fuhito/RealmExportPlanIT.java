@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,7 +42,7 @@ class RealmExportPlanIT {
     // analyze, and the checks run at the end, so a failure shows every page with both statistics.
     @Test
     void eachPageReadsItsRowsInTheOrderOfAnIndexWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement, MORE_TABLES);
@@ -55,24 +55,24 @@ class RealmExportPlanIT {
             statement.execute("analyze %s".formatted(MORE_TABLES));
             statement.execute(hierarchy.formatted("ex-new-realm", "default"));
             moreRows(statement, "ex-new", 3000);
-            List<Executable> checks = new ArrayList<>(checks(statement, false));
+            List<Executable> checks = new ArrayList<>(planChecks(statement, false));
             freshStatistics(statement);
             statement.execute("analyze %s".formatted(MORE_TABLES));
-            checks.addAll(checks(statement, true));
+            checks.addAll(planChecks(statement, true));
             connection.rollback();
             assertAll(checks);
         }
     }
 
     // A page from the start, and a page after a row near the end of the list.
-    private static List<Executable> checks(Statement statement, boolean fresh) throws Exception {
+    private static List<Executable> planChecks(Statement statement, boolean fresh) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String[] list : LISTS) {
             String table = list[0];
             // The page of assignments reads only their IDs.
             String columns = table.equals("assignment_version") ? "x.id" : "x.*";
             for (String after : List.of("", "ex-new-" + list[1] + "-5")) {
-                String plan = plan(statement, """
+                String plan = planOf(statement, """
                         explain select %s from fuhito_%s x where (x.realm_id || '') = 'ex-new-realm'
                         and x.id > '%s' order by x.id fetch first 100 rows only""".formatted(columns, table, after));
                 // With fresh statistics, the primary key also gives the rows of the page in their order.
@@ -80,17 +80,17 @@ class RealmExportPlanIT {
                         ? Set.of(Set.of("idx_fuhito_%s_export".formatted(table)), Set.of("pk_fuhito_" + table))
                         : Set.of(Set.of("idx_fuhito_%s_export".formatted(table)));
                 checks.add(() -> {
-                    assertTrue(wanted.contains(indexes(plan)), plan);
+                    assertTrue(wanted.contains(indexesOf(plan)), plan);
                     assertFalse(plan.contains("Sort"), plan);
                 });
             }
         }
         for (String after : List.of("", "ex-new-gone-5")) {
-            String plan = plan(statement, """
+            String plan = planOf(statement, """
                     explain select e.* from fuhito_erasure e where e.realm_id = 'ex-new-realm'
                     and e.person_id > '%s' order by e.person_id fetch first 100 rows only""".formatted(after));
             checks.add(() -> {
-                assertTrue(indexes(plan).equals(Set.of("uk_fuhito_erasure_person")), plan);
+                assertTrue(indexesOf(plan).equals(Set.of("uk_fuhito_erasure_person")), plan);
                 assertFalse(plan.contains("Sort"), plan);
             });
         }
@@ -136,7 +136,7 @@ class RealmExportPlanIT {
         }
     }
 
-    private static Set<String> indexes(String plan) {
+    private static Set<String> indexesOf(String plan) {
         Set<String> found = new TreeSet<>();
         Matcher index = INDEX.matcher(plan);
         while (index.find()) {

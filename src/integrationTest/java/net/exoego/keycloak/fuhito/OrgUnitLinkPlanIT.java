@@ -11,7 +11,7 @@ import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.emptyTables;
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.assertIndexFinds;
 import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.assertIndexOrHashFinds;
@@ -94,22 +94,22 @@ class OrgUnitLinkPlanIT {
     // analyze, and the checks run at the end, so a failure shows every read with both statistics.
     @Test
     void aLookupOfTheLinksOfAUnitInAHierarchyUsesTheirUniqueKeyWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
-            List<Executable> checks = new ArrayList<>(checks(statement));
+            List<Executable> checks = new ArrayList<>(planChecks(statement));
             freshStatistics(statement);
-            checks.addAll(checks(statement));
+            checks.addAll(planChecks(statement));
             connection.rollback();
             assertAll(checks);
         }
     }
 
-    private static List<Executable> checks(Statement statement) throws Exception {
+    private static List<Executable> planChecks(Statement statement) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String explain : READS) {
-            String plan = plan(statement, explain);
+            String plan = planOf(statement, explain);
             checks.add(() -> {
                 assertTrue(plan.contains("uk_fuhito_org_unit_link_from"), plan);
                 assertFalse(plan.contains("ex_fuhito_org_unit_link_period"), plan);
@@ -121,7 +121,7 @@ class OrgUnitLinkPlanIT {
     // While the statistics were old, PostgreSQL read every link of the hierarchy for each version to find the roots.
     @Test
     void aSearchForTheRootsLooksUpTheParentOfEachUnitByTheChildWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -137,7 +137,7 @@ class OrgUnitLinkPlanIT {
     private static List<Executable> rootChecks(Statement statement, boolean fresh) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (String read : ROOTS) {
-            String plan = plan(statement, "explain " + read);
+            String plan = planOf(statement, "explain " + read);
             checks.add(() -> {
                 assertFalse(plan.lines().map(String::strip).anyMatch(line -> line.matches(BY_HIERARCHY_ALONE)), plan);
                 assertFalse(plan.contains("ex_fuhito_org_unit_link_period"), plan);
@@ -155,23 +155,23 @@ class OrgUnitLinkPlanIT {
     // as a value also took the index of the parent while the statistics were old.
     @Test
     void aReadOfTheLinksBelowAUnitFindsThemByTheParentWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             emptyTables(statement, "fuhito_org_unit, fuhito_org_unit_link");
-            links(statement, "ex-old", 20);
+            insertLinks(statement, "ex-old", 20);
             statement.execute(ANALYZE_LINKS);
-            links(statement, "ex-new", 3000);
-            String old = plan(statement, CHILD_LINKS);
+            insertLinks(statement, "ex-new", 3000);
+            String old = planOf(statement, CHILD_LINKS);
             statement.execute(ANALYZE_LINKS);
-            String fresh = plan(statement, CHILD_LINKS);
+            String fresh = planOf(statement, CHILD_LINKS);
             connection.rollback();
             assertAll(Stream.of(old, fresh).<Executable>map(plan -> () -> assertIndexFinds(plan,
                     "idx_fuhito_org_unit_link_parent", "parent_id", "'ex-new-unit-4'", "hierarchy_id")));
         }
     }
 
-    private static void links(Statement statement, String prefix, int count) throws Exception {
+    private static void insertLinks(Statement statement, String prefix, int count) throws Exception {
         for (String insert : List.of("""
                 insert into fuhito_hierarchy (id, realm_id, code, name) values
                 ('%1$s-hierarchy', '%1$s-realm', 'default', 'Default'),

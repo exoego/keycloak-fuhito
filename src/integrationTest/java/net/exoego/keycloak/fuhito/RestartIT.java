@@ -19,7 +19,7 @@ import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.RolesRepresentation;
 
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.rows;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.queryRows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -50,7 +50,7 @@ class RestartIT {
 
     @BeforeAll
     static void startKeycloakAgainOnTheDatabaseOfItsFirstStart() throws Exception {
-        KeycloakEnvironment.sql("create database " + DATABASE);
+        KeycloakEnvironment.runSql("create database " + DATABASE);
         // The database has no limit, so the one of the option holds.
         try (KeycloakContainer first = KeycloakEnvironment.keycloakOn(DATABASE).withEnv(OPTION, "2")) {
             first.start();
@@ -58,35 +58,35 @@ class RestartIT {
             letRolesContainRolesOfTheExtension(first);
             writeAnAssignmentWithTwoRows(first);
             nameTheDefaultHierarchyInOtherRows(first);
-            warningsOfTheFirstStart = warnings(first);
-            Coverage.save(first);
+            warningsOfTheFirstStart = warningsOf(first);
+            Coverage.saveCoverage(first);
         }
-        try (Connection connection = KeycloakEnvironment.connection(DATABASE);
+        try (Connection connection = KeycloakEnvironment.openConnection(DATABASE);
                 Statement statement = connection.createStatement()) {
             moveTheVersionBackToTheRowsOfTheAssignment(statement);
             moveEachDefaultHierarchyBackToTheIdOfItsRealm(statement);
         }
         // The database has a shorter limit than the default of the option, so the one of the database holds.
-        KeycloakEnvironment.sql("alter database " + DATABASE + " set statement_timeout = '2s'");
+        KeycloakEnvironment.runSql("alter database " + DATABASE + " set statement_timeout = '2s'");
         RESTARTED.start();
     }
 
     @AfterAll
     static void stopKeycloak() {
-        Coverage.save(RESTARTED);
+        Coverage.saveCoverage(RESTARTED);
         RESTARTED.stop();
     }
 
     private static void letTheOptionStopADelete(KeycloakContainer first) throws Exception {
-        Api api = apiOfNewRealm(first, enabled("limits"));
-        heldUnit = Api.json(api.post("/org-units", """
+        Api api = apiOfNewRealm(first, enabledRealm("limits"));
+        heldUnit = Api.jsonBody(api.postJson("/org-units", """
                 {"primaryLanguage": "ja", "names": {"ja": {"name": "病院"}}, "validFrom": "2020-04-01"}"""))
                 .get("id").asText();
         stoppedByTheOption = waitingDelete(api, heldUnit);
     }
 
     private static void letRolesContainRolesOfTheExtension(KeycloakContainer first) {
-        TestRealm.createRealm(first.getKeycloakAdminClient(), enabled("roles"));
+        TestRealm.createRealm(first.getKeycloakAdminClient(), enabledRealm("roles"));
         RealmResource realm = first.getKeycloakAdminClient().realm("roles");
         String management = realm.clients().findByClientId("realm-management").getFirst().getId();
         RoleRepresentation manage = realm.clients().get(management).roles().get("fuhito-manage")
@@ -116,35 +116,35 @@ class RestartIT {
         try (Response imported = realm.partialImport(partial)) {
             assertEquals(200, imported.getStatus());
         }
-        inViewPeopleBeforeTheRestart = contained(realm, management, "fuhito-view-people");
+        inViewPeopleBeforeTheRestart = compositesOf(realm, management, "fuhito-view-people");
     }
 
     private static void writeAnAssignmentWithTwoRows(KeycloakContainer first) throws Exception {
-        Api api = apiOfNewRealm(first, enabled("versions"));
+        Api api = apiOfNewRealm(first, enabledRealm("versions"));
         TestRealm.legalEntity(api, "法人");
-        String unit = Api.json(api.post("/org-units", """
+        String unit = Api.jsonBody(api.postJson("/org-units", """
                 {"primaryLanguage": "ja", "names": {"ja": {"name": "病院"}}, "validFrom": "2020-04-01"}"""))
                 .get("id").asText();
-        String person = Api.json(api.post("/people", """
+        String person = Api.jsonBody(api.postJson("/people", """
                 {"primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}""")).get("id").asText();
-        assignment = Api.json(api.post("/staff", """
+        assignment = Api.jsonBody(api.postJson("/staff", """
                 {"personId": "%s", "orgUnitId": "%s", "validFrom": "2020-04-01"}""".formatted(person, unit)))
                 .get("assignment").get("id").asText();
-        assertEquals(200, api.put("/assignments/" + assignment + "/details", """
+        assertEquals(200, api.putJson("/assignments/" + assignment + "/details", """
                 {"version": 1, "validFrom": "2024-04-01", "primary": true, "displayOrder": 3}""")
                 .statusCode());
     }
 
     private static void nameTheDefaultHierarchyInOtherRows(KeycloakContainer first) throws Exception {
-        RealmRepresentation realm = enabled("hierarchies");
+        RealmRepresentation realm = enabledRealm("hierarchies");
         // An administrator chose this ID. With it, the path of the hierarchy was the path of the count.
         realm.setId("count");
         Api api = apiOfNewRealm(first, realm);
-        String hierarchy = Api.json(api.get("/hierarchies")).get(0).get("id").asText();
-        parent = Api.json(api.post("/org-units", """
+        String hierarchy = Api.jsonBody(api.sendGet("/hierarchies")).get(0).get("id").asText();
+        parent = Api.jsonBody(api.postJson("/org-units", """
                 {"primaryLanguage": "ja", "names": {"ja": {"name": "病院"}}, "validFrom": "2020-04-01"}"""))
                 .get("id").asText();
-        child = Api.json(api.post("/org-units", """
+        child = Api.jsonBody(api.postJson("/org-units", """
                 {"primaryLanguage": "ja", "names": {"ja": {"name": "病棟"}}, "parentId": "%s",
                  "validFrom": "2020-04-01"}""".formatted(parent))).get("id").asText();
         assertEquals(200, api.putWithVersion("/hierarchies/" + hierarchy, """
@@ -161,7 +161,7 @@ class RestartIT {
         statement.execute("drop table fuhito_assignment_version");
         statement.execute("delete from databasechangelog_fuhito where id = '0.1.0-assignment-version'");
         statement.execute("update fuhito_assignment set version = 7");
-        assertEquals(List.of("7", "7"), rows(statement, "select version from fuhito_assignment"));
+        assertEquals(List.of("7", "7"), queryRows(statement, "select version from fuhito_assignment"));
     }
 
     // The rows before the change set. This database has only default hierarchies.
@@ -176,11 +176,11 @@ class RestartIT {
                     where resource_type = 'FUHITO_HIERARCHY')
                 update fuhito_org_unit_link set hierarchy_id = realm_id""");
         assertEquals(List.of("count 本務"),
-                rows(statement, "select id, name from fuhito_hierarchy where realm_id = 'count'"));
-        assertEquals(List.of("count"), rows(statement, "select distinct hierarchy_id from fuhito_org_unit_link"));
+                queryRows(statement, "select id, name from fuhito_hierarchy where realm_id = 'count'"));
+        assertEquals(List.of("count"), queryRows(statement, "select distinct hierarchy_id from fuhito_org_unit_link"));
     }
 
-    private static RealmRepresentation enabled(String name) {
+    private static RealmRepresentation enabledRealm(String name) {
         var realm = new RealmRepresentation();
         realm.setRealm(name);
         realm.setEnabled(true);
@@ -190,21 +190,21 @@ class RestartIT {
     private static Api apiOfNewRealm(KeycloakContainer keycloak, RealmRepresentation realm) {
         TestRealm.withTimeZone(realm);
         TestRealm.createRealm(keycloak.getKeycloakAdminClient(), realm);
-        return api(keycloak, realm.getRealm());
+        return apiOf(keycloak, realm.getRealm());
     }
 
-    private static Api api(KeycloakContainer keycloak, String realm) {
+    private static Api apiOf(KeycloakContainer keycloak, String realm) {
         return new Api(keycloak.getAuthServerUrl(), realm,
                 keycloak.getKeycloakAdminClient().tokenManager().getAccessTokenString());
     }
 
     // A delete that waits for a row that another connection holds, and never gets it.
     private static HttpResponse<String> waitingDelete(Api api, String unit) throws Exception {
-        try (Connection holder = KeycloakEnvironment.connection(DATABASE)) {
+        try (Connection holder = KeycloakEnvironment.openConnection(DATABASE)) {
             holder.setAutoCommit(false);
-            KeycloakEnvironment.update(holder, "update fuhito_org_unit set version = version where id = ?", unit);
+            KeycloakEnvironment.updateOne(holder, "update fuhito_org_unit set version = version where id = ?", unit);
             HttpResponse<String> response = KeycloakEnvironment
-                    .inBackground(() -> api.delete("/org-units/" + unit + "?version=1"))
+                    .inBackground(() -> api.sendDelete("/org-units/" + unit + "?version=1"))
                     .get(60, TimeUnit.SECONDS);
             holder.rollback();
             return response;
@@ -213,17 +213,17 @@ class RestartIT {
 
     private static void assertTimedOut(HttpResponse<String> response) throws Exception {
         assertEquals(503, response.statusCode(), response.body());
-        assertEquals("request.timed_out", Api.json(response).get("error").asText());
+        assertEquals("request.timed_out", Api.jsonBody(response).get("error").asText());
     }
 
-    private static List<String> warnings(KeycloakContainer keycloak) {
+    private static List<String> warningsOf(KeycloakContainer keycloak) {
         return keycloak.getLogs().lines()
                 .filter(line -> line.contains("The extension did not set that."))
                 .map(line -> line.substring(line.indexOf("the role"), line.indexOf(" The extension")))
                 .toList();
     }
 
-    private static List<String> contained(RealmResource realm, String management, String role) {
+    private static List<String> compositesOf(RealmResource realm, String management, String role) {
         return realm.clients().get(management).roles().get(role).getRoleComposites().stream()
                 .map(RoleRepresentation::getName).sorted().toList();
     }
@@ -233,10 +233,10 @@ class RestartIT {
     @Test
     void aStatementOfARequestStopsAtTheShorterOfTheTwoLimits() throws Exception {
         assertTimedOut(stoppedByTheOption);
-        Api api = api(RESTARTED, "limits");
+        Api api = apiOf(RESTARTED, "limits");
 
         assertTimedOut(waitingDelete(api, heldUnit));
-        assertEquals(204, api.delete("/org-units/" + heldUnit + "?version=1").statusCode());
+        assertEquals(204, api.sendDelete("/org-units/" + heldUnit + "?version=1").statusCode());
     }
 
     // At its start, the extension warns of each role that contains one of its roles when it did not set that itself.
@@ -246,33 +246,33 @@ class RestartIT {
         assertEquals(List.of(), warningsOfTheFirstStart);
         assertEquals(List.of("the role fuhito-view-structure contains the role fuhito-erase.",
                 "the role helper contains the role fuhito-erase.",
-                "the role helper contains the role fuhito-manage."), warnings(RESTARTED));
+                "the role helper contains the role fuhito-manage."), warningsOf(RESTARTED));
         // The start adds what the extension sets itself, and takes nothing away.
         RealmResource realm = RESTARTED.getKeycloakAdminClient().realm("roles");
         String management = realm.clients().findByClientId("realm-management").getFirst().getId();
         assertEquals(List.of(), inViewPeopleBeforeTheRestart);
-        assertEquals(List.of("fuhito-view-structure"), contained(realm, management, "fuhito-view-people"));
-        assertEquals(List.of("fuhito-erase"), contained(realm, management, "fuhito-view-structure"));
+        assertEquals(List.of("fuhito-view-structure"), compositesOf(realm, management, "fuhito-view-people"));
+        assertEquals(List.of("fuhito-erase"), compositesOf(realm, management, "fuhito-view-structure"));
     }
 
     // Keycloak runs the change set when it starts on a database whose rows of assignments have the version. The API
     // then takes the version that the rows had.
     @Test
     void theVersionOfAnAssignmentMovesFromItsRowsToARowOfItsOwn() throws Exception {
-        Api api = api(RESTARTED, "versions");
+        Api api = apiOf(RESTARTED, "versions");
         String path = "/assignments/" + assignment;
         String details = """
                 {"version": %d, "validFrom": "2025-04-01", "primary": true, "displayOrder": 4}""";
 
-        assertEquals(7, api.version(path));
-        assertEquals(409, api.put(path + "/details", details.formatted(6)).statusCode());
-        assertEquals(200, api.put(path + "/details", details.formatted(7)).statusCode());
-        assertEquals(8, api.version(path));
-        try (Connection connection = KeycloakEnvironment.connection(DATABASE);
+        assertEquals(7, api.readVersion(path));
+        assertEquals(409, api.putJson(path + "/details", details.formatted(6)).statusCode());
+        assertEquals(200, api.putJson(path + "/details", details.formatted(7)).statusCode());
+        assertEquals(8, api.readVersion(path));
+        try (Connection connection = KeycloakEnvironment.openConnection(DATABASE);
                 Statement statement = connection.createStatement()) {
             assertEquals(List.of(assignment + " 8"),
-                    rows(statement, "select id, version from fuhito_assignment_version"));
-            assertEquals(List.of("0"), rows(statement, """
+                    queryRows(statement, "select id, version from fuhito_assignment_version"));
+            assertEquals(List.of("0"), queryRows(statement, """
                     select count(*) from information_schema.columns
                     where table_name = 'fuhito_assignment' and column_name = 'version'"""));
         }
@@ -282,25 +282,26 @@ class RestartIT {
     // realms. Every row that names such a hierarchy follows it to its new ID.
     @Test
     void theDefaultHierarchyMovesFromTheIdOfItsRealmToAnIdOfItsOwn() throws Exception {
-        Api api = api(RESTARTED, "hierarchies");
+        Api api = apiOf(RESTARTED, "hierarchies");
 
-        String id = Api.json(api.get("/hierarchies")).get(0).get("id").asText();
+        String id = Api.jsonBody(api.sendGet("/hierarchies")).get(0).get("id").asText();
 
         assertEquals(id, UUID.fromString(id).toString());
-        assertEquals("本務", Api.json(api.get("/hierarchies/" + id)).get("name").asText());
-        assertEquals(parent, Api.json(api.get("/org-units/" + child)).get("parentId").asText());
-        assertEquals(id, Api.json(api.get("/external-ids/lookup?resourceType=HIERARCHY&source=hr&externalId=H-1"))
+        assertEquals("本務", Api.jsonBody(api.sendGet("/hierarchies/" + id)).get("name").asText());
+        assertEquals(parent, Api.jsonBody(api.sendGet("/org-units/" + child)).get("parentId").asText());
+        assertEquals(id,
+                Api.jsonBody(api.sendGet("/external-ids/lookup?resourceType=HIERARCHY&source=hr&externalId=H-1"))
                 .get("resourceId").asText());
         assertEquals(List.of("fuhito/hierarchies/" + id),
-                Api.json(api.get("/change-log?resourceType=FUHITO_HIERARCHY&resourceId=" + id))
+                Api.jsonBody(api.sendGet("/change-log?resourceType=FUHITO_HIERARCHY&resourceId=" + id))
                         .findValuesAsText("resourcePath").stream().distinct().toList());
-        try (Connection connection = KeycloakEnvironment.connection(DATABASE);
+        try (Connection connection = KeycloakEnvironment.openConnection(DATABASE);
                 Statement statement = connection.createStatement()) {
             // Each realm still has its one default hierarchy, also the realm of Keycloak itself.
-            assertEquals(List.of("true 0"), rows(statement, """
+            assertEquals(List.of("true 0"), queryRows(statement, """
                     select count(*) = (select count(*) from realm), count(*) filter (where id = realm_id)
                     from fuhito_hierarchy"""));
-            assertEquals(List.of("0"), rows(statement, """
+            assertEquals(List.of("0"), queryRows(statement, """
                     select count(*) from fuhito_org_unit_link l
                     where not exists (select 1 from fuhito_hierarchy h where h.id = l.hierarchy_id)"""));
         }

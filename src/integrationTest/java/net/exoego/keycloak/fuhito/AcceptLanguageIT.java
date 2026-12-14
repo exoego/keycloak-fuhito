@@ -9,7 +9,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.DuplicateLanguagesIT.assertFails;
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -26,15 +26,16 @@ class AcceptLanguageIT {
 
     @BeforeAll
     static void createRealm() throws Exception {
-        realm = TestRealm.create("accept-language");
+        realm = TestRealm.newRealm("accept-language");
         api = realm.api;
-        HttpResponse<String> created = api.post("/org-units", UNIT);
+        HttpResponse<String> created = api.postJson("/org-units", UNIT);
         assertEquals(201, created.statusCode(), created.body());
-        unit = Api.json(created).get("id").asText();
+        unit = Api.jsonBody(created).get("id").asText();
     }
 
     private static String nameIn(String acceptLanguage) throws Exception {
-        return ok(api.withAcceptLanguage(acceptLanguage).get("/org-units/" + unit + "?asOf=2026-04-01")).get("name")
+        return okBody(api.withAcceptLanguage(acceptLanguage).sendGet("/org-units/" + unit + "?asOf=2026-04-01"))
+                .get("name")
                 .asText();
     }
 
@@ -64,34 +65,34 @@ class AcceptLanguageIT {
         bad.put("en, ja ; q=2 , fr", "ja ; q=2");
         for (Map.Entry<String, String> header : bad.entrySet()) {
             Api caller = api.withAcceptLanguage(header.getKey());
-            assertBadHeader(header.getValue(), () -> caller.get("/org-units/" + unit + "?asOf=2026-04-01"));
-            assertBadHeader(header.getValue(), () -> caller.post("/org-units", UNIT));
+            assertBadHeader(header.getValue(), () -> caller.sendGet("/org-units/" + unit + "?asOf=2026-04-01"));
+            assertBadHeader(header.getValue(), () -> caller.postJson("/org-units", UNIT));
         }
 
         // The header comes before the query, the body, and the change order.
         Api caller = api.withAcceptLanguage("ja;q=2");
-        assertBadHeader("ja;q=2", () -> caller.post("/org-units?nope=1&changeOrder=no-such-order",
+        assertBadHeader("ja;q=2", () -> caller.postJson("/org-units?nope=1&changeOrder=no-such-order",
                 "{\"nope\": 1}"));
     }
 
     private static void assertBadHeader(String element, DuplicateLanguagesIT.Write write) throws Exception {
         assertFails(realm, "invalid.header", Map.of("field", "Accept-Language", "value", element), () -> {
-            HttpResponse<String> response = write.send();
+            HttpResponse<String> response = write.sendRequest();
             // A bad header cannot give the language of the message.
             assertEquals("The header Accept-Language has the part \"" + element + "\", which is not in the form of "
-                    + "RFC 9110. Fix the part, or leave it out.", Api.json(response).get("message").asText());
+                    + "RFC 9110. Fix the part, or leave it out.", Api.jsonBody(response).get("message").asText());
             return response;
         });
     }
 
     @Test
     void theCheckComesAfterTheTokenAndBeforeTheRoles() throws Exception {
-        Api usersOnly = PermissionsIT.administrator(KEYCLOAK.getKeycloakAdminClient(), realm.name,
+        Api usersOnly = PermissionsIT.administratorApi(KEYCLOAK.getKeycloakAdminClient(), realm.name,
                 "realm-management", "users-viewer", "view-users");
 
-        assertEquals(401, new Api(realm.name, null).withAcceptLanguage("ja;q=2").get("/org-units").statusCode());
-        assertEquals(403, usersOnly.get("/org-units").statusCode());
-        assertBadHeader("ja;q=2", () -> usersOnly.withAcceptLanguage("ja;q=2").get("/org-units"));
+        assertEquals(401, new Api(realm.name, null).withAcceptLanguage("ja;q=2").sendGet("/org-units").statusCode());
+        assertEquals(403, usersOnly.sendGet("/org-units").statusCode());
+        assertBadHeader("ja;q=2", () -> usersOnly.withAcceptLanguage("ja;q=2").sendGet("/org-units"));
     }
 
     @Test
@@ -107,9 +108,9 @@ class AcceptLanguageIT {
         messages.put("*, ja;q=0.5", japanese);
         messages.put("fr, ja;q=0.5", english);
         for (Map.Entry<String, String> header : messages.entrySet()) {
-            HttpResponse<String> response = api.withAcceptLanguage(header.getKey()).get("/org-units/no-such-id");
+            HttpResponse<String> response = api.withAcceptLanguage(header.getKey()).sendGet("/org-units/no-such-id");
             assertEquals(404, response.statusCode(), response.body());
-            JsonNode error = Api.json(response);
+            JsonNode error = Api.jsonBody(response);
             assertEquals("org_unit.not_found", error.get("error").asText());
             assertEquals(header.getValue(), error.get("message").asText(), header.getKey());
         }

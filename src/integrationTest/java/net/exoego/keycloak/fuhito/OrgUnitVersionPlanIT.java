@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmOfUnit;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static net.exoego.keycloak.fuhito.TreeWalkPlanIT.assertIndexFinds;
@@ -36,7 +36,7 @@ class OrgUnitVersionPlanIT {
     // that run later in the same database.
     @Test
     void aReadOfTheVersionsOfSomeUnitsUsesTheirUniqueKeyWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -55,13 +55,13 @@ class OrgUnitVersionPlanIT {
                 "explain select v.realm_id, v.org_unit_id, v.valid_from, v.valid_to " + OF_UNITS
                         + " order by v.valid_from",
                 "explain select * " + OF_UNITS + " order by v.org_unit_id, v.valid_from",
-                placed("ex-new-unit-7"),
-                placed("ex-new-unit-7,ex-new-unit-8"),
+                placedQuery("ex-new-unit-7"),
+                placedQuery("ex-new-unit-7,ex-new-unit-8"),
                 """
                 explain delete from fuhito_org_unit_version_name x where x.realm_id = 'ex-new-realm'
                 and x.version_id in (select v.id from fuhito_org_unit_version v where %s)""".formatted(OF_UNIT),
                 "explain delete from fuhito_org_unit_version v where " + OF_UNIT).<Executable>map(explain -> () -> {
-                    String plan = plan(statement, explain);
+                    String plan = planOf(statement, explain);
                     assertTrue(plan.contains("uk_fuhito_org_unit_version_from"), plan);
                     assertFalse(plan.matches(OTHER_INDEX), plan);
                 }));
@@ -79,7 +79,7 @@ class OrgUnitVersionPlanIT {
                 + " order by v.display_order, p.phonetic_name, p.name, v.org_unit_id fetch first 100 rows only";
         String count = "explain select count(v.id) " + children.formatted("");
         assertAll(Stream.of(page, count).<Executable>map(explain -> () -> {
-            String plan = plan(statement, explain);
+            String plan = planOf(statement, explain);
             assertIndexFinds(plan, "idx_fuhito_org_unit_link_parent", "parent_id", "'ex-new-unit-4'", "hierarchy_id");
             assertIndexFinds(plan, "uk_fuhito_org_unit_version_from", "org_unit_id", "\\((l\\.child_id|u\\.id)\\)");
             assertFalse(plan.matches(OTHER_INDEX), plan);
@@ -88,7 +88,7 @@ class OrgUnitVersionPlanIT {
 
     // placedOn of JpaOrgUnitStore. The writes of memberships, of unit roles and of periods of service with a legal
     // entity run it for one unit.
-    private static String placed(String ids) {
+    private static String placedQuery(String ids) {
         return """
                 explain select u.*, v.*, (select l.parent_id from fuhito_org_unit_link l
                 where l.realm_id = 'ex-new-realm' and l.hierarchy_id = 'ex-new-hierarchy'
@@ -102,7 +102,7 @@ class OrgUnitVersionPlanIT {
     // reads the unit types that mark one first.
     @Test
     void aSearchForTheLegalEntitiesFindsTheirVersionsByTheUnitTypeWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -133,7 +133,7 @@ class OrgUnitVersionPlanIT {
                 + " order by v.display_order, p.phonetic_name, p.name, v.org_unit_id fetch first 2 rows only";
         String count = "explain select count(v.id) " + search.formatted("", ON_DATE.formatted("v"));
         assertAll(Stream.of(page, count).<Executable>map(explain -> () -> {
-            String plan = plan(statement, explain);
+            String plan = planOf(statement, explain);
             assertTrue(plan.contains("idx_fuhito_org_unit_version_type"), statistics + "\n" + plan);
             assertFalse(plan.matches(OTHER_INDEX), statistics + "\n" + plan);
         }));

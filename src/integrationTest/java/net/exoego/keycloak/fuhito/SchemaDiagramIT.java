@@ -91,7 +91,7 @@ class SchemaDiagramIT {
     @Test
     void docsHoldTheDiagramOfTheTables() throws Exception {
         Path file = Path.of(System.getProperty("schema.diagram"));
-        String diagram = draw();
+        String diagram = drawDiagram();
         if (Boolean.getBoolean("schema.diagram.update")) {
             Files.writeString(file, diagram);
             return;
@@ -100,19 +100,19 @@ class SchemaDiagramIT {
                 "docs/schema.md is out of date. Run ./gradlew updateSchemaDiagram and commit the result.");
     }
 
-    private static String draw() throws SQLException {
+    private static String drawDiagram() throws SQLException {
         Map<String, List<Column>> tables = new LinkedHashMap<>();
-        for (List<String> row : rows(COLUMNS)) {
+        for (List<String> row : queryRows(COLUMNS)) {
             tables.computeIfAbsent(row.get(0), t -> new ArrayList<>())
-                    .add(new Column(row.get(1), type(row.get(2), row.get(3)), "NO".equals(row.get(4))));
+                    .add(new Column(row.get(1), mermaidType(row.get(2), row.get(3)), "NO".equals(row.get(4))));
         }
         Map<String, Key> keys = new LinkedHashMap<>();
-        for (List<String> row : rows(UNIQUE_KEYS)) {
+        for (List<String> row : queryRows(UNIQUE_KEYS)) {
             keys.computeIfAbsent(row.get(1), i -> new Key(row.get(0), "PK".equals(row.get(2)), new ArrayList<>()))
                     .columns().add(row.get(3));
         }
         Map<String, ForeignKey> foreignKeys = new LinkedHashMap<>();
-        for (List<String> row : rows(FOREIGN_KEYS)) {
+        for (List<String> row : queryRows(FOREIGN_KEYS)) {
             foreignKeys.computeIfAbsent(row.get(1), c -> new ForeignKey(row.get(0), row.get(2), new ArrayList<>()))
                     .columns().add(row.get(3));
         }
@@ -126,7 +126,7 @@ class SchemaDiagramIT {
         StringBuilder out = new StringBuilder(HEADER).append(DIAGRAM);
         tables.forEach((table, columns) -> {
             if (linked.contains(table)) {
-                entity(out, table, columns, keys.values(), foreignKeys.values());
+                appendEntity(out, table, columns, keys.values(), foreignKeys.values());
             }
         });
         for (ForeignKey key : foreignKeys.values()) {
@@ -137,12 +137,12 @@ class SchemaDiagramIT {
                     .anyMatch(k -> k.table().equals(key.table()) && k.primary() && k.columns().containsAll(key.columns()));
             boolean single = keys.values().stream()
                     .anyMatch(k -> k.table().equals(key.table()) && key.columns().containsAll(k.columns()));
-            out.append("    ").append(upper(key.target()))
+            out.append("    ").append(upperCase(key.target()))
                     .append(required ? " ||" : " |o")
                     .append(identifying ? "--" : "..")
                     .append(single ? "o| " : "o{ ")
-                    .append(upper(key.table()))
-                    .append(" : \"").append(upper(String.join(", ", key.columns()))).append("\"\n");
+                    .append(upperCase(key.table()))
+                    .append(" : \"").append(upperCase(String.join(", ", key.columns()))).append("\"\n");
         }
         out.append("```\n");
 
@@ -150,7 +150,7 @@ class SchemaDiagramIT {
             out.append(OTHERS).append(DIAGRAM);
             tables.forEach((table, columns) -> {
                 if (!linked.contains(table)) {
-                    entity(out, table, columns, keys.values(), foreignKeys.values());
+                    appendEntity(out, table, columns, keys.values(), foreignKeys.values());
                 }
             });
             out.append("```\n");
@@ -158,9 +158,9 @@ class SchemaDiagramIT {
         return out.toString();
     }
 
-    private static void entity(StringBuilder out, String table, List<Column> columns, Collection<Key> keys,
+    private static void appendEntity(StringBuilder out, String table, List<Column> columns, Collection<Key> keys,
             Collection<ForeignKey> foreignKeys) {
-        out.append("    ").append(upper(table)).append(" {\n");
+        out.append("    ").append(upperCase(table)).append(" {\n");
         for (Column column : columns) {
             List<String> marks = new ArrayList<>();
             if (keys.stream().anyMatch(k -> k.table().equals(table) && k.primary()
@@ -174,7 +174,7 @@ class SchemaDiagramIT {
                     && k.columns().equals(List.of(column.name())))) {
                 marks.add("UK");
             }
-            out.append("        ").append(column.type()).append(' ').append(upper(column.name()));
+            out.append("        ").append(column.type()).append(' ').append(upperCase(column.name()));
             if (!marks.isEmpty()) {
                 out.append(' ').append(String.join(", ", marks));
             }
@@ -184,7 +184,7 @@ class SchemaDiagramIT {
     }
 
     // A type of Mermaid takes no space and no comma, so the precision and scale of a number are left out.
-    private static String type(String dataType, String length) {
+    private static String mermaidType(String dataType, String length) {
         String name = switch (dataType) {
             case "character varying" -> "varchar";
             case "timestamp without time zone" -> "timestamp";
@@ -193,12 +193,12 @@ class SchemaDiagramIT {
         return length == null ? name : name + "(" + length + ")";
     }
 
-    private static String upper(String name) {
+    private static String upperCase(String name) {
         return name.toUpperCase(Locale.ROOT);
     }
 
-    private static List<List<String>> rows(String sql) throws SQLException {
-        try (Connection connection = KeycloakEnvironment.connection();
+    private static List<List<String>> queryRows(String sql) throws SQLException {
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement();
                 ResultSet rows = statement.executeQuery(sql)) {
             int width = rows.getMetaData().getColumnCount();

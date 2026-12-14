@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -49,17 +49,18 @@ class ValueTypeIT {
             """;
 
     // The status, the error, the field, and the type of a response, or the status and the body of another response.
-    private static String failure(HttpResponse<String> response) throws Exception {
+    private static String failureOf(HttpResponse<String> response) throws Exception {
         if (response.statusCode() < 300) {
             return String.valueOf(response.statusCode());
         }
-        JsonNode params = Api.json(response).path("params");
-        return response.statusCode() + " " + (params.has("type") ? Api.json(response).get("error").asText() + " "
+        JsonNode params = Api.jsonBody(response).path("params");
+        return response.statusCode() + " " + (params.has("type") ? Api.jsonBody(response).get("error").asText() + " "
                 + params.get("field").asText() + " " + params.get("type").asText() : response.body());
     }
 
-    private static String lookup(Api api, String resourceType, String externalId) throws Exception {
-        return Api.json(api.get("/external-ids/lookup?resourceType=" + resourceType + "&source=import&externalId="
+    private static String idOf(Api api, String resourceType, String externalId) throws Exception {
+        return Api.jsonBody(api.sendGet("/external-ids/lookup?resourceType=" + resourceType
+                + "&source=import&externalId="
                 + externalId)).get("resourceId").asText();
     }
 
@@ -67,38 +68,40 @@ class ValueTypeIT {
     void aRestWriteFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("type-rest");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        String hospital = lookup(api, "ORG_UNIT", "H");
-        String ward = lookup(api, "ORG_UNIT", "W");
-        String person = lookup(api, "PERSON", "P1");
-        String periodOfService = lookup(api, "PERIOD_OF_SERVICE", "E1");
+        okBody(api.postJson("/imports", SETUP));
+        String hospital = idOf(api, "ORG_UNIT", "H");
+        String ward = idOf(api, "ORG_UNIT", "W");
+        String person = idOf(api, "PERSON", "P1");
+        String periodOfService = idOf(api, "PERIOD_OF_SERVICE", "E1");
         String hierarchy = null;
-        for (JsonNode read : Api.json(api.get("/hierarchies"))) {
+        for (JsonNode read : Api.jsonBody(api.sendGet("/hierarchies"))) {
             hierarchy = "project".equals(read.get("code").asText()) ? read.get("id").asText() : hierarchy;
         }
-        ObjectNode before = RealmExportIT.export(api);
+        ObjectNode before = RealmExportIT.exportRealm(api);
         String refItem = "{\"kind\": \"JOB_TITLE\", \"code\": \"%s\", " + NAMES + "%s}";
 
         List<String> failures = new ArrayList<>();
-        failures.add(failure(api.post("/ref-items", refItem.formatted("a", ", \"displayOrder\": 3.7"))));
-        failures.add(failure(api.post("/ref-items", refItem.formatted("b", ", \"displayOrder\": \"3\""))));
-        failures.add(failure(api.post("/ref-items", refItem.formatted("c", ", \"active\": \"false\""))));
-        failures.add(failure(api.post("/ref-items", refItem.formatted("d", ", \"legalEntity\": 0"))));
-        failures.add(failure(api.post("/hierarchies", "{\"code\": 123, \"name\": \"n\"}")));
-        failures.add(failure(api.post("/hierarchies", "{\"code\": \"e\", \"name\": true}")));
-        failures.add(failure(api.put("/hierarchies/" + hierarchy,
+        failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("a", ", \"displayOrder\": 3.7"))));
+        failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("b", ", \"displayOrder\": \"3\""))));
+        failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("c", ", \"active\": \"false\""))));
+        failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("d", ", \"legalEntity\": 0"))));
+        failures.add(failureOf(api.postJson("/hierarchies", "{\"code\": 123, \"name\": \"n\"}")));
+        failures.add(failureOf(api.postJson("/hierarchies", "{\"code\": \"e\", \"name\": true}")));
+        failures.add(failureOf(api.putJson("/hierarchies/" + hierarchy,
                 "{\"code\": \"project\", \"name\": \"計画\", \"version\": 1.0}")));
-        failures.add(failure(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": 1}}, "
+        failures.add(failureOf(api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": 1}}, "
                 + "\"parentId\": \"" + hospital + "\", \"validFrom\": \"2026-05-01\"}")));
-        failures.add(failure(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": [], "
+        failures.add(failureOf(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": [], "
                 + "\"validFrom\": \"2026-05-01\"}")));
-        failures.add(failure(api.post("/periods-of-service", "{\"personId\": \"" + person + "\", \"validFrom\": "
+        failures.add(failureOf(api.postJson("/periods-of-service", "{\"personId\": \"" + person + "\", \"validFrom\": "
                 + "\"2026-05-01\", \"terms\": [{\"validFrom\": \"2026-05-01\", \"workPercent\": \"50\"}]}")));
-        failures.add(failure(api.post("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
+        failures.add(failureOf(api.postJson("/assignments", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + ward + "\", \"validFrom\": \"2026-05-01\", \"primary\": \"true\"}")));
-        failures.add(failure(api.post("/change-orders", "{\"title\": [\"5月\"], \"effectiveDate\": \"2026-05-01\"}")));
-        failures.add(failure(api.post("/hierarchies", "[]")));
-        HttpResponse<String> japanese = api.withAcceptLanguage("ja").post("/ref-items",
+        failures.add(failureOf(api.postJson("/change-orders",
+                "{\"title\": [\"5月\"], \"effectiveDate\": \"2026-05-01\"}")));
+        failures.add(failureOf(api.postJson("/hierarchies", "[]")));
+        HttpResponse<String> japanese = api.withAcceptLanguage("ja").postJson("/ref-items",
                 refItem.formatted("f", ", \"displayOrder\": 3.7"));
 
         assertEquals(List.of("400 invalid.type displayOrder integer",
@@ -116,22 +119,23 @@ class ValueTypeIT {
                 "400 invalid.type body object"), failures);
         assertEquals("displayOrder は integer 型の値にしてください。別の型の値は変換しません。本文の \"3\" は数値ではなく、3.0 は整数ではありません。"
                 + "クエリの数値は JSON と同じ形で、0 から 9 の数字だけで書いてください。クエリの真偽値は小文字の true か false にしてください。",
-                Api.json(japanese).get("message").asText(), japanese.body());
-        assertEquals(before, RealmExportIT.export(api));
+                Api.jsonBody(japanese).get("message").asText(), japanese.body());
+        assertEquals(before, RealmExportIT.exportRealm(api));
 
         // A value of the type of its field writes.
-        JsonNode item = Api.json(api.post("/ref-items", refItem.formatted("g",
+        JsonNode item = Api.jsonBody(api.postJson("/ref-items", refItem.formatted("g",
                 ", \"displayOrder\": 3, \"active\": false")));
         assertEquals(List.of("3", "false"), List.of(item.get("displayOrder").asText(),
                 String.valueOf(item.path("active").asBoolean(false))));
         // P1 works at the employer already, so the new period of service is of another person.
-        String other = Api.json(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+        String other = Api.jsonBody(api.postJson("/people",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"山田\"}}}")).get("id").asText();
-        assertEquals(201, api.post("/periods-of-service", "{\"personId\": \"" + other + "\", \"validFrom\": "
+        assertEquals(201, api.postJson("/periods-of-service", "{\"personId\": \"" + other + "\", \"validFrom\": "
                 + "\"2026-05-01\", \"terms\": [{\"validFrom\": \"2026-05-01\", \"workPercent\": 80.0}]}").statusCode());
     }
 
-    private static String rows(String list, String rows) {
+    private static String importOf(String list, String rows) {
         return "{\"effectiveDate\": \"2026-05-01\", \"" + list + "\": [" + rows + "]}";
     }
 
@@ -139,26 +143,27 @@ class ValueTypeIT {
     void anImportFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("type-import");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        ObjectNode before = RealmExportIT.export(api);
+        okBody(api.postJson("/imports", SETUP));
+        ObjectNode before = RealmExportIT.exportRealm(api);
 
         List<String> failures = new ArrayList<>();
-        failures.add(failure(api.post("/imports", rows("refItems", "{\"externalId\": \"I1\", \"displayOrder\": 3.7}"))));
-        failures.add(failure(api.post("/imports", rows("refItems", "{\"externalId\": \"I1\", \"active\": \"false\"}"))));
-        failures.add(failure(api.post("/imports", rows("orgUnits", "{\"externalId\": \"H\"}, "
+        failures.add(failureOf(api.postJson("/imports", importOf("refItems", "{\"externalId\": \"I1\", \"displayOrder\": 3.7}"))));
+        failures.add(failureOf(api.postJson("/imports", importOf("refItems", "{\"externalId\": \"I1\", \"active\": \"false\"}"))));
+        failures.add(failureOf(api.postJson("/imports", importOf("orgUnits", "{\"externalId\": \"H\"}, "
                 + "{\"externalId\": \"W\", \"code\": 123}"))));
-        failures.add(failure(api.post("/imports", rows("orgUnits",
+        failures.add(failureOf(api.postJson("/imports", importOf("orgUnits",
                 "{\"externalId\": \"W\", \"names\": {\"ja\": {\"name\": 1}}}"))));
-        failures.add(failure(api.post("/imports", rows("periodsOfService",
+        failures.add(failureOf(api.postJson("/imports", importOf("periodsOfService",
                 "{\"externalId\": \"E1\", \"workPercent\": \"80\"}"))));
-        failures.add(failure(api.post("/imports", rows("assignments",
+        failures.add(failureOf(api.postJson("/imports", importOf("assignments",
                 "{\"externalId\": \"A1\", \"allocationPercent\": \"50\"}"))));
-        failures.add(failure(api.post("/imports", rows("assignments", "{\"externalId\": \"A1\", \"head\": 1}"))));
-        failures.add(failure(api.post("/imports", rows("orgUnits", "\"W\""))));
-        failures.add(failure(api.post("/imports", "{\"effectiveDate\": \"2026-05-01\", \"orgUnits\": {}}")));
-        failures.add(failure(api.post("/imports", "{\"effectiveDate\": \"2026-05-01\", \"dryRun\": \"true\", "
+        failures.add(failureOf(api.postJson("/imports",
+                importOf("assignments", "{\"externalId\": \"A1\", \"head\": 1}"))));
+        failures.add(failureOf(api.postJson("/imports", importOf("orgUnits", "\"W\""))));
+        failures.add(failureOf(api.postJson("/imports", "{\"effectiveDate\": \"2026-05-01\", \"orgUnits\": {}}")));
+        failures.add(failureOf(api.postJson("/imports", "{\"effectiveDate\": \"2026-05-01\", \"dryRun\": \"true\", "
                 + "\"orgUnits\": [{\"externalId\": \"W\", \"code\": \"w2\"}]}")));
-        failures.add(failure(api.post("/imports", "{\"effectiveDate\": \"2026-05-01\", \"dryRun\": null, "
+        failures.add(failureOf(api.postJson("/imports", "{\"effectiveDate\": \"2026-05-01\", \"dryRun\": null, "
                 + "\"orgUnits\": [{\"externalId\": \"W\", \"code\": \"w2\"}]}")));
 
         assertEquals(List.of("400 invalid.type refItems[0].displayOrder integer",
@@ -172,11 +177,11 @@ class ValueTypeIT {
                 "400 invalid.type orgUnits array",
                 "400 invalid.type dryRun boolean",
                 "400 invalid.type dryRun boolean"), failures);
-        assertEquals(before, RealmExportIT.export(api));
+        assertEquals(before, RealmExportIT.exportRealm(api));
     }
 
     // A JSON pointer such as /orgUnits/0/versions/0 as a path such as orgUnits[0].versions[0].
-    private static String path(String pointer) {
+    private static String pathOfPointer(String pointer) {
         return pointer.substring(1).replaceAll("/(\\d+)", "[$1]").replace('/', '.');
     }
 
@@ -195,8 +200,8 @@ class ValueTypeIT {
     void aRestoreFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("type-restore");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        ObjectNode before = RealmExportIT.export(api);
+        okBody(api.postJson("/imports", SETUP));
+        ObjectNode before = RealmExportIT.exportRealm(api);
         List<Change> changes = List.of(new Change("/refItems/0/displayOrder", 3.7, "integer"),
                 new Change("/refItems/0/displayOrder", "3", "integer"),
                 new Change("/hierarchies/0/version", 2.5, "integer"),
@@ -214,50 +219,50 @@ class ValueTypeIT {
             int last = change.pointer().lastIndexOf('/');
             ((ObjectNode) document.at(change.pointer().substring(0, last)))
                     .set(change.pointer().substring(last + 1), JSON.valueToTree(change.value()));
-            failures.add(failure(api.post("/restore?replace=true", JSON.writeValueAsString(document))));
-            expected.add("400 invalid.type " + path(change.pointer()) + " " + change.type());
+            failures.add(failureOf(api.postJson("/restore?replace=true", JSON.writeValueAsString(document))));
+            expected.add("400 invalid.type " + pathOfPointer(change.pointer()) + " " + change.type());
         }
 
         assertEquals(expected, failures);
-        assertEquals(before, RealmExportIT.export(api));
-        assertEquals(200, api.post("/restore?replace=true", JSON.writeValueAsString(before)).statusCode());
-        assertEquals(before, RealmExportIT.export(api));
+        assertEquals(before, RealmExportIT.exportRealm(api));
+        assertEquals(200, api.postJson("/restore?replace=true", JSON.writeValueAsString(before)).statusCode());
+        assertEquals(before, RealmExportIT.exportRealm(api));
     }
 
     @Test
     void aReorganizationStepFailsAndWritesNothing() throws Exception {
         TestRealm realm = TestRealm.withEmployer("type-reorganization");
         Api api = realm.api;
-        ok(api.post("/imports", SETUP));
-        String hospital = lookup(api, "ORG_UNIT", "H");
-        String ward = lookup(api, "ORG_UNIT", "W");
-        ObjectNode before = RealmExportIT.export(api);
+        okBody(api.postJson("/imports", SETUP));
+        String hospital = idOf(api, "ORG_UNIT", "H");
+        String ward = idOf(api, "ORG_UNIT", "W");
+        ObjectNode before = RealmExportIT.exportRealm(api);
         String reorganization = "{\"effectiveDate\": %s, \"steps\": [{\"op\": \"create\", \"ref\": \"a\", " + NAMES
                 + ", \"parentId\": \"" + hospital + "\"%s}, {\"op\": \"change\", \"id\": \"" + ward + "\", "
                 + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"乙\"}}%s}]}";
         String date = "\"2027-04-01\"";
 
         List<String> failures = new ArrayList<>();
-        failures.add(failure(api.postWithVersion("/reorganizations", reorganization.formatted(date,
+        failures.add(failureOf(api.postWithVersion("/reorganizations", reorganization.formatted(date,
                 ", \"displayOrder\": 3.7", ""))));
-        failures.add(failure(api.postWithVersion("/reorganizations", reorganization.formatted(date, "",
+        failures.add(failureOf(api.postWithVersion("/reorganizations", reorganization.formatted(date, "",
                 ", \"code\": 1"))));
-        failures.add(failure(api.postWithVersion("/reorganizations", reorganization.formatted(date,
+        failures.add(failureOf(api.postWithVersion("/reorganizations", reorganization.formatted(date,
                 ", \"successorIds\": \"x\"", ""))));
-        failures.add(failure(api.postWithVersion("/reorganizations", reorganization.formatted("20270401", "", ""))));
+        failures.add(failureOf(api.postWithVersion("/reorganizations", reorganization.formatted("20270401", "", ""))));
 
         assertEquals(List.of("400 invalid.type steps[0].displayOrder integer",
                 "400 invalid.type steps[1].code string",
                 "400 invalid.type steps[0].successorIds array",
                 "400 invalid.type effectiveDate string"), failures);
-        assertEquals(before, RealmExportIT.export(api));
+        assertEquals(before, RealmExportIT.exportRealm(api));
         assertEquals(200, api.postWithVersion("/reorganizations", reorganization.formatted(date,
                 ", \"displayOrder\": 3", "")).statusCode());
     }
 
     @Test
     void aKeycloakEndpointTurnsAValueIntoTheTypeOfItsFieldAsBefore() throws Exception {
-        TestRealm realm = TestRealm.create("type-keycloak");
+        TestRealm realm = TestRealm.newRealm("type-keycloak");
         String token = KEYCLOAK.getKeycloakAdminClient().tokenManager().getAccessTokenString();
 
         HttpResponse<String> created = HTTP.send(HttpRequest.newBuilder(

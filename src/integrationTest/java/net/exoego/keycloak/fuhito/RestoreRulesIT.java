@@ -22,7 +22,7 @@ class RestoreRulesIT {
     static final String NAMES = "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"X\"}}";
 
     /**
-     * A change of a document at a JSON pointer, as {@link RestoreKeysIT#change} makes it.
+     * A change of a document at a JSON pointer, as {@link RestoreKeysIT#changeAt} makes it.
      *
      * @param at the JSON pointer
      * @param row the row or the fields
@@ -41,8 +41,8 @@ class RestoreRulesIT {
      */
     record Case(String list, String id, String field, String rule, List<Change> changes) {
 
-        Map<String, String> params() {
-            Map<String, String> params = new HashMap<>(Map.of("list", list, "id", RestoreIds.uuid(id), "field",
+        Map<String, String> errorParams() {
+            Map<String, String> params = new HashMap<>(Map.of("list", list, "id", RestoreIds.uuidOf(id), "field",
                     field));
             if (rule != null) {
                 params.put("rule", rule);
@@ -51,34 +51,34 @@ class RestoreRulesIT {
         }
     }
 
-    static Change at(String at, String row) {
+    static Change changeAt(String at, String row) {
         return new Change(at, row);
     }
 
-    static Case breaks(String list, String id, String field, String rule, Change... changes) {
+    static Case breakingRule(String list, String id, String field, String rule, Change... changes) {
         return new Case(list, id, field, rule, List.of(changes));
     }
 
     // Each case fails before anything is written. So the document restores into the realm at the end.
     static void assertEachBreaks(String prefix, List<Case> cases) throws Exception {
-        TestRealm target = RestoreKeysIT.target(prefix);
+        TestRealm target = RestoreKeysIT.targetRealm(prefix);
         try {
             assertAll(cases.stream().map(rule -> (Executable) () -> {
-                ObjectNode document = RestoreKeysIT.document();
+                ObjectNode document = RestoreKeysIT.baseDocument();
                 for (Change change : rule.changes()) {
-                    RestoreKeysIT.change(document, change.at(), change.row());
+                    RestoreKeysIT.changeAt(document, change.at(), change.row());
                 }
-                HttpResponse<String> response = target.api.post("/restore", JSON.writeValueAsString(document));
+                HttpResponse<String> response = target.api.postJson("/restore", JSON.writeValueAsString(document));
                 assertEquals(400, response.statusCode(), rule + " " + response.body());
-                JsonNode error = Api.json(response);
+                JsonNode error = Api.jsonBody(response);
                 assertEquals("restore.bad_value", error.get("error").asText(), response.body());
-                assertEquals(JSON.valueToTree(rule.params()), error.get("params"), response.body());
+                assertEquals(JSON.valueToTree(rule.errorParams()), error.get("params"), response.body());
             }));
-            HttpResponse<String> restored = target.api.post("/restore",
-                    JSON.writeValueAsString(RestoreKeysIT.document()));
+            HttpResponse<String> restored = target.api.postJson("/restore",
+                    JSON.writeValueAsString(RestoreKeysIT.baseDocument()));
             assertEquals(200, restored.statusCode(), restored.body());
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 
@@ -86,77 +86,84 @@ class RestoreRulesIT {
     @Test
     void aRowThatBreaksARuleOfAWriteFailsTheRestoreAndNothingIsWritten() throws Exception {
         assertEachBreaks("restore-rule", List.of(
-                breaks("assignments", "r-1", "validTo", "assignment.org_unit_not_valid",
-                        at("/assignments/0/periods/0", "{\"orgUnitId\": \"u-3\"}"))));
+                breakingRule("assignments", "r-1", "validTo", "assignment.org_unit_not_valid",
+                        changeAt("/assignments/0/periods/0", "{\"orgUnitId\": \"u-3\"}"))));
     }
 
-    private static void ok(HttpResponse<String> response) {
+    private static void assertOk(HttpResponse<String> response) {
         assertTrue(response.statusCode() < 300, response.statusCode() + " " + response.body());
     }
 
-    private static String id(HttpResponse<String> response) throws Exception {
-        ok(response);
-        return Api.json(response).get("id").asText();
+    private static String writtenId(HttpResponse<String> response) throws Exception {
+        assertOk(response);
+        return Api.jsonBody(response).get("id").asText();
     }
 
-    private static String unit(Api api, String name, String parentId, String unitType) throws Exception {
-        return id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + name
+    private static String createUnit(Api api, String name, String parentId, String unitType) throws Exception {
+        return writtenId(api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + name
                 + "\"}}, \"parentId\": \"" + parentId + "\", \"validFrom\": \"2020-04-01\""
                 + (unitType == null ? "" : ", \"unitType\": \"" + unitType + "\"") + "}"));
     }
 
     @Test
     void anExportWithMovesTransfersAMergerAndLateralUnitsRestoresAsItWas() throws Exception {
-        TestRealm source = TestRealm.create("restore-rules-export");
+        TestRealm source = TestRealm.newRealm("restore-rules-export");
         Api api = source.api;
         String first = source.legalEntity("第一法人");
         String second = source.legalEntity("第二法人");
-        String nurse = source.user("nurse");
-        String doctor = source.user("doctor");
+        String nurse = source.createUser("nurse");
+        String doctor = source.createUser("doctor");
         source.refItem("END_REASON", "transfer", "転籍");
         source.refItem("LEAVE_REASON", "parental", "育児休業");
         source.refItem("UNIT_ROLE", "chair", "委員長");
-        ok(api.post("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"committee\", \"lateral\": true, " + NAMES
+        assertOk(api.postJson("/ref-items",
+                "{\"kind\": \"UNIT_TYPE\", \"code\": \"committee\", \"lateral\": true, " + NAMES
                 + "}"));
-        String ward = unit(api, "病棟", first, null);
-        String clinic = unit(api, "外来", first, null);
-        String old = unit(api, "旧病棟", first, null);
-        String committee = unit(api, "委員会", first, "committee");
-        unit(api, "部会", committee, "committee");
-        ok(api.postWithVersion("/reorganizations", "{\"effectiveDate\": \"2023-04-01\", \"steps\": [{\"op\": "
+        String ward = createUnit(api, "病棟", first, null);
+        String clinic = createUnit(api, "外来", first, null);
+        String old = createUnit(api, "旧病棟", first, null);
+        String committee = createUnit(api, "委員会", first, "committee");
+        createUnit(api, "部会", committee, "committee");
+        assertOk(api.postWithVersion("/reorganizations", "{\"effectiveDate\": \"2023-04-01\", \"steps\": [{\"op\": "
                 + "\"succeed\", \"id\": \"" + old + "\", \"successorIds\": [\"" + ward + "\"]}]}"));
-        JsonNode hired = Api.json(api.post("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + ward
+        JsonNode hired = Api.jsonBody(api.postJson("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + ward
                 + "\", \"employerId\": \"" + first + "\", \"validFrom\": \"2020-04-01\", "
                 + "\"contractEndDate\": \"2030-03-31\"}"));
         String periodOfService = hired.get("periodOfService").get("id").asText();
         String assignment = hired.get("assignment").get("id").asText();
-        JsonNode boss = Api.json(api.post("/staff", "{\"userId\": \"" + doctor + "\", \"orgUnitId\": \"" + clinic
+        JsonNode boss = Api.jsonBody(api.postJson("/staff",
+                "{\"userId\": \"" + doctor + "\", \"orgUnitId\": \"" + clinic
                 + "\", \"employerId\": \"" + first + "\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.post("/reporting-lines", "{\"assignmentId\": \"" + assignment + "\", \"managerUserId\": \"" + doctor
+        assertOk(api.postJson("/reporting-lines",
+                "{\"assignmentId\": \"" + assignment + "\", \"managerUserId\": \"" + doctor
                 + "\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + boss.get("periodOfService").get("id").asText()
+        assertOk(api.postJson("/unit-roles",
+                "{\"periodOfServiceId\": \"" + boss.get("periodOfService").get("id").asText()
                 + "\", \"orgUnitId\": \"" + committee + "\", \"role\": \"chair\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.postWithVersion("/periods-of-service/" + periodOfService + "/leave", "{\"validFrom\": \"2021-04-01\", "
+        assertOk(api.postWithVersion("/periods-of-service/" + periodOfService + "/leave",
+                "{\"validFrom\": \"2021-04-01\", "
                 + "\"validTo\": \"2021-10-01\", \"reason\": \"parental\"}"));
-        ok(api.postWithVersion("/assignments/" + assignment + "/move", "{\"orgUnitId\": \"" + clinic
+        assertOk(api.postWithVersion("/assignments/" + assignment + "/move", "{\"orgUnitId\": \"" + clinic
                 + "\", \"validFrom\": \"2022-04-01\"}"));
-        ok(api.postWithVersion("/periods-of-service/" + periodOfService + "/transfer", "{\"employerId\": \"" + second
+        assertOk(api.postWithVersion("/periods-of-service/" + periodOfService + "/transfer",
+                "{\"employerId\": \"" + second
                 + "\", \"validFrom\": \"2024-04-01\", \"endReason\": \"transfer\"}"));
-        ObjectNode before = RealmExportIT.export(api);
+        ObjectNode before = RealmExportIT.exportRealm(api);
         assertTrue(before.get("periodsOfService").findValuesAsText("continuesPeriodOfServiceId").contains(
                 periodOfService), before.toString());
         // A read works out the assignments that end on the start of each one, so the export has no link.
         assertEquals(List.of(), before.get("assignments").findValuesAsText("continuesAssignmentId"));
 
-        TestRealm target = TestRealm.create("restore-rules-target");
-        target.user("nurse");
-        target.user("doctor");
-        source.remove();
+        TestRealm target = TestRealm.newRealm("restore-rules-target");
+        target.createUser("nurse");
+        target.createUser("doctor");
+        source.removeRealm();
         try {
-            ok(target.api.post("/restore", JSON.writeValueAsString(before)));
-            assertEquals(before, RealmExportIT.export(target.api));
+            assertOk(target.api.postJson("/restore", JSON.writeValueAsString(before)));
+            assertEquals(before, RealmExportIT.exportRealm(target.api));
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 }

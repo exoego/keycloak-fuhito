@@ -20,13 +20,13 @@ import org.keycloak.representations.idm.UserRepresentation;
 import org.keycloak.representations.userprofile.config.UPConfig;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.connection;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.eventually;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holding;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRealm;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRow;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.update;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.openConnection;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.readUntil;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.runSql;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.updateOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,15 +47,15 @@ class StoppedStatementsIT {
 
     private static final String DEADLOCK = "PostgreSQL stopped a statement with 40P01: deadlock detected.";
 
-    private static String id(HttpResponse<String> response) throws Exception {
+    private static String writtenId(HttpResponse<String> response) throws Exception {
         assertTrue(response.statusCode() < 300, response.statusCode() + " " + response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
     private static void assertError(int status, String code, String message, HttpResponse<String> response)
             throws Exception {
         assertEquals(status, response.statusCode(), response.body());
-        JsonNode body = Api.json(response);
+        JsonNode body = Api.jsonBody(response);
         assertEquals(code, body.get("error").asText());
         assertTrue(body.path("params").isEmpty(), response.body());
         assertEquals(message, body.get("message").asText());
@@ -65,8 +65,8 @@ class StoppedStatementsIT {
     // Stops the statement that waits for the lock of the connection, as an administrator can.
     private static String cancelWaiterOf(Connection holder) throws Exception {
         String pid = waiterOf(holder);
-        String query = sql("select query from pg_stat_activity where pid = " + pid);
-        assertEquals("true", sql("select pg_cancel_backend(" + pid + ")"));
+        String query = runSql("select query from pg_stat_activity where pid = " + pid);
+        assertEquals("true", runSql("select pg_cancel_backend(" + pid + ")"));
         return query.toLowerCase(Locale.ROOT);
     }
 
@@ -83,16 +83,16 @@ class StoppedStatementsIT {
         String before = "";
         for (int stopped = 0; stopped < times; stopped++) {
             String last = before;
-            String now = eventually(() -> sql(waiting), found -> !found.isEmpty() && !found.equals(last));
+            String now = readUntil(() -> runSql(waiting), found -> !found.isEmpty() && !found.equals(last));
             assertFalse(now.isEmpty() || now.equals(before), "nothing waited again after " + stopped + " stops");
-            assertEquals("true", sql("select pg_cancel_backend(" + now.substring(0, now.indexOf(' ')) + ")"));
+            assertEquals("true", runSql("select pg_cancel_backend(" + now.substring(0, now.indexOf(' ')) + ")"));
             before = now;
         }
     }
 
     private static void assertLastRun(String state, String error, HttpResponse<String> response) throws Exception {
         assertEquals(200, response.statusCode(), response.body());
-        JsonNode run = Api.json(response);
+        JsonNode run = Api.jsonBody(response);
         assertEquals(List.of(state, error), List.of(run.get("state").asText(), run.path("error").asText()));
     }
 
@@ -118,7 +118,7 @@ class StoppedStatementsIT {
 
     // The line of the extension about the request. The container hands the log over a little later.
     private static void assertLogged(int since, String line) throws Exception {
-        List<String> lines = eventually(
+        List<String> lines = readUntil(
                 () -> KEYCLOAK.getLogs().substring(since).lines().filter(each -> each.endsWith(line)).toList(),
                 found -> !found.isEmpty());
         assertEquals(1, lines.size(), line);
@@ -140,7 +140,7 @@ class StoppedStatementsIT {
     }
 
     private static Connection neverLooksForADeadlock() throws Exception {
-        Connection connection = connection();
+        Connection connection = openConnection();
         connection.setAutoCommit(false);
         try (Statement statement = connection.createStatement()) {
             statement.execute("set deadlock_timeout = '1min'");
@@ -150,13 +150,13 @@ class StoppedStatementsIT {
 
     @Test
     void aWriteThatPostgreSqlStopsWhileItWaitsForARowGets503() throws Exception {
-        TestRealm realm = TestRealm.create("stopped-row");
-        String unit = id(realm.api.post("/org-units", UNIT.formatted("A")));
+        TestRealm realm = TestRealm.newRealm("stopped-row");
+        String unit = writtenId(realm.api.postJson("/org-units", UNIT.formatted("A")));
         int log = logLength();
 
         HttpResponse<String> response;
         String waited;
-        try (Connection holder = holding("fuhito_org_unit", unit)) {
+        try (Connection holder = holdingRow("fuhito_org_unit", unit)) {
             CompletableFuture<HttpResponse<String>> write = waitingFor(holder,
                     () -> realm.api.putWithVersion("/org-units/" + unit, UNIT.formatted("B")));
             waited = cancelWaiterOf(holder);
@@ -169,21 +169,21 @@ class StoppedStatementsIT {
                 + "of the database.", response);
         assertLogged(log, " PUT /admin/realms/" + realm.name + "/fuhito/org-units/" + unit
                 + " failed with 503 request.timed_out. " + CANCELED);
-        JsonNode stored = Api.json(realm.api.get("/org-units/" + unit));
+        JsonNode stored = Api.jsonBody(realm.api.sendGet("/org-units/" + unit));
         assertEquals(List.of("A", "1"), List.of(stored.get("name").asText(), stored.get("version").asText()));
     }
 
     // The lock of the realm comes before the operation of the request.
     @Test
     void aWriteThatPostgreSqlStopsWhileItWaitsForTheLockOfTheRealmGets503() throws Exception {
-        TestRealm realm = TestRealm.create("stopped-realm");
+        TestRealm realm = TestRealm.newRealm("stopped-realm");
         Api japanese = realm.api.withAcceptLanguage("ja");
-        String unit = id(realm.api.post("/org-units", UNIT.formatted("A")));
+        String unit = writtenId(realm.api.postJson("/org-units", UNIT.formatted("A")));
         int log = logLength();
 
         HttpResponse<String> response;
         String waited;
-        try (Connection holder = holdingRealm(realm.id(), true)) {
+        try (Connection holder = holdingRealm(realm.realmId(), true)) {
             CompletableFuture<HttpResponse<String>> write = waitingFor(holder,
                     () -> japanese.putWithVersion("/org-units/" + unit, UNIT.formatted("B")));
             waited = cancelWaiterOf(holder);
@@ -196,24 +196,24 @@ class StoppedStatementsIT {
                 response);
         assertLogged(log, " PUT /admin/realms/" + realm.name + "/fuhito/org-units/" + unit
                 + " failed with 503 request.timed_out. " + CANCELED);
-        assertEquals("A", Api.json(realm.api.get("/org-units/" + unit)).get("name").asText());
+        assertEquals("A", Api.jsonBody(realm.api.sendGet("/org-units/" + unit)).get("name").asText());
     }
 
     // A read takes no lock of a row. It still waits for a table that another transaction locked whole.
     @Test
     void aReadThatPostgreSqlStopsGets503() throws Exception {
-        TestRealm realm = TestRealm.create("stopped-read");
-        String unit = id(realm.api.post("/org-units", UNIT.formatted("A")));
+        TestRealm realm = TestRealm.newRealm("stopped-read");
+        String unit = writtenId(realm.api.postJson("/org-units", UNIT.formatted("A")));
         int log = logLength();
 
         HttpResponse<String> response;
-        try (Connection holder = connection()) {
+        try (Connection holder = openConnection()) {
             holder.setAutoCommit(false);
             try (Statement statement = holder.createStatement()) {
                 statement.execute("lock table fuhito_org_unit in access exclusive mode");
             }
             CompletableFuture<HttpResponse<String>> read = waitingFor(holder,
-                    () -> realm.api.get("/org-units/" + unit));
+                    () -> realm.api.sendGet("/org-units/" + unit));
             cancelWaiterOf(holder);
             response = read.get(60, TimeUnit.SECONDS);
             holder.rollback();
@@ -229,17 +229,17 @@ class StoppedStatementsIT {
     // gets the error of the request.
     @Test
     void aCsvExportThatPostgreSqlStopsBeforeItsFirstByteGets503() throws Exception {
-        TestRealm realm = TestRealm.create("stopped-export");
-        id(realm.api.post("/org-units", UNIT.formatted("A")));
+        TestRealm realm = TestRealm.newRealm("stopped-export");
+        writtenId(realm.api.postJson("/org-units", UNIT.formatted("A")));
 
         HttpResponse<String> response;
-        try (Connection holder = connection()) {
+        try (Connection holder = openConnection()) {
             holder.setAutoCommit(false);
             try (Statement statement = holder.createStatement()) {
                 statement.execute("lock table fuhito_org_unit in access exclusive mode");
             }
             CompletableFuture<HttpResponse<String>> read = waitingFor(holder,
-                    () -> realm.api.get("/imports/csv/org-units"));
+                    () -> realm.api.sendGet("/imports/csv/org-units"));
             cancelWaiterOf(holder);
             response = read.get(60, TimeUnit.SECONDS);
             holder.rollback();
@@ -251,15 +251,15 @@ class StoppedStatementsIT {
 
     @Test
     void aWriteThatLosesADeadlockGets409() throws Exception {
-        TestRealm realm = TestRealm.create("stopped-deadlock");
-        String realmId = realm.id();
-        String unit = id(realm.api.post("/org-units", UNIT.formatted("A")));
+        TestRealm realm = TestRealm.newRealm("stopped-deadlock");
+        String realmId = realm.realmId();
+        String unit = writtenId(realm.api.postJson("/org-units", UNIT.formatted("A")));
         int log = logLength();
 
         HttpResponse<String> response;
-        try (Connection other = neverLooksForADeadlock(); Connection first = holding("fuhito_org_unit", unit)) {
+        try (Connection other = neverLooksForADeadlock(); Connection first = holdingRow("fuhito_org_unit", unit)) {
             // The write takes the counter of the change log after the unit.
-            update(other, "update fuhito_change_log_counter set last_sequence = last_sequence where realm_id = ?",
+            updateOne(other, "update fuhito_change_log_counter set last_sequence = last_sequence where realm_id = ?",
                     realmId);
             CompletableFuture<HttpResponse<String>> write = waitingFor(first,
                     () -> realm.api.putWithVersion("/org-units/" + unit, UNIT.formatted("B")));
@@ -275,7 +275,7 @@ class StoppedStatementsIT {
                 + "again later.", response);
         assertLogged(log, " PUT /admin/realms/" + realm.name + "/fuhito/org-units/" + unit
                 + " failed with 409 write.aborted. " + DEADLOCK);
-        JsonNode stored = Api.json(realm.api.get("/org-units/" + unit));
+        JsonNode stored = Api.jsonBody(realm.api.sendGet("/org-units/" + unit));
         assertEquals(List.of("A", "1"), List.of(stored.get("name").asText(), stored.get("version").asText()));
         assertEquals(200, realm.api.putWithVersion("/org-units/" + unit, UNIT.formatted("B")).statusCode());
     }
@@ -287,13 +287,13 @@ class StoppedStatementsIT {
         int log = logLength();
 
         HttpResponse<String> response;
-        try (Connection holder = connection()) {
+        try (Connection holder = openConnection()) {
             holder.setAutoCommit(false);
             try (Statement statement = holder.createStatement()) {
                 statement.execute("lock table fuhito_assignment in access exclusive mode");
             }
             CompletableFuture<HttpResponse<String>> sync = waitingFor(holder,
-                    () -> realm.api.post("/attribute-sync/run", ""));
+                    () -> realm.api.postJson("/attribute-sync/run", ""));
             cancelWaiterOf(holder);
             response = sync.get(60, TimeUnit.SECONDS);
             holder.rollback();
@@ -303,37 +303,38 @@ class StoppedStatementsIT {
                 + "of the database.", response);
         assertLogged(log, " POST /admin/realms/" + realm.name + "/fuhito/attribute-sync/run failed with 503 "
                 + "request.timed_out. " + CANCELED);
-        assertLastRun("FAILED", "request.timed_out", realm.api.get("/attribute-sync/last-run"));
+        assertLastRun("FAILED", "request.timed_out", realm.api.sendGet("/attribute-sync/last-run"));
     }
 
     // A piece of users that fails runs again with each user alone. So the statement of bob is stopped twice.
     @Test
     void aUserOfTheSyncWhoseStatementPostgreSqlStopsFailsWithTheCodeOfTheError() throws Exception {
         TestRealm realm = syncRealm("stopped-sync-user");
-        id(realm.api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"内科\"}}, "
+        writtenId(realm.api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"内科\"}}, "
                 + "\"code\": \"naika\", \"validFrom\": \"2020-04-01\"}"));
         String alice = syncUser(realm, "alice", Map.of("department", "naika", "title", "院長"));
         String bob = syncUser(realm, "bob", Map.of("department", "naika", "title", "院長"));
-        assertEquals(200, realm.api.post("/attribute-sync/run", "").statusCode());
-        String assignment = Api.json(realm.api.get("/users/" + bob + "/assignments")).get(0).get("assignmentId")
+        assertEquals(200, realm.api.postJson("/attribute-sync/run", "").statusCode());
+        String assignment = Api.jsonBody(realm.api.sendGet("/users/" + bob + "/assignments")).get(0).get("assignmentId")
                 .asText();
         // The next run gives the title to both assignments.
         realm.refItem("JOB_TITLE", "head", "院長");
         int log = logLength();
 
         HttpResponse<String> response;
-        try (Connection holder = connection()) {
+        try (Connection holder = openConnection()) {
             holder.setAutoCommit(false);
-            update(holder, "update fuhito_assignment_version set version = version where id = ?", assignment);
+            updateOne(holder, "update fuhito_assignment_version set version = version where id = ?", assignment);
             CompletableFuture<HttpResponse<String>> sync = waitingFor(holder,
-                    () -> realm.api.post("/attribute-sync/run", ""));
+                    () -> realm.api.postJson("/attribute-sync/run", ""));
             cancelWaitersOf(holder, 2);
             response = sync.get(60, TimeUnit.SECONDS);
             holder.rollback();
         }
 
         assertEquals(200, response.statusCode(), response.body());
-        JsonNode report = Api.json(response);
+        JsonNode report = Api.jsonBody(response);
         JsonNode failed = report.get("failed");
         assertEquals(1, failed.size(), response.body());
         assertEquals(List.of(bob, "request.timed_out"),
@@ -341,9 +342,9 @@ class StoppedStatementsIT {
         assertEquals(1, report.get("assignmentsChanged").asInt());
         assertLogged(log, " The sync from user attributes failed for the user with the ID " + bob
                 + " with request.timed_out. " + CANCELED);
-        assertEquals("head", Api.json(realm.api.get("/users/" + alice + "/assignments")).get(0).get("jobTitle")
+        assertEquals("head", Api.jsonBody(realm.api.sendGet("/users/" + alice + "/assignments")).get(0).get("jobTitle")
                 .asText());
-        JsonNode again = Api.json(realm.api.post("/attribute-sync/run", ""));
+        JsonNode again = Api.jsonBody(realm.api.postJson("/attribute-sync/run", ""));
         assertEquals(List.of(1, 0), List.of(again.get("assignmentsChanged").asInt(), again.get("failed").size()));
     }
 }

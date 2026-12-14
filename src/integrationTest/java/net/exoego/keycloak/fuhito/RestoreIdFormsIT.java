@@ -18,21 +18,21 @@ class RestoreIdFormsIT {
     // The unit tests have a case for each field and each form. The pages of a list would end at the ID a__b.
     @Test
     void anIdInAnotherFormThanTheExtensionMakesFailsTheRestoreAndNothingIsWritten() throws Exception {
-        TestRealm target = RestoreKeysIT.target("restore-id-forms");
+        TestRealm target = RestoreKeysIT.targetRealm("restore-id-forms");
         try {
-            ObjectNode bad = RestoreKeysIT.document();
+            ObjectNode bad = RestoreKeysIT.baseDocument();
             ((ObjectNode) bad.at("/hierarchies/0")).put("id", "a__b");
             assertBadValue(target.api, bad, Map.of("list", "hierarchies", "id", "a__b", "field", "id"));
 
             // The restore wrote nothing, so the document restores. The ID of another system keeps any form.
-            ObjectNode document = RestoreKeysIT.document();
+            ObjectNode document = RestoreKeysIT.baseDocument();
             ((ObjectNode) document.at("/externalIds/0")).put("externalId", "a__b");
-            HttpResponse<String> restored = target.api.post("/restore", JSON.writeValueAsString(document));
+            HttpResponse<String> restored = target.api.postJson("/restore", JSON.writeValueAsString(document));
             assertEquals(200, restored.statusCode(), restored.body());
             assertEquals(List.of("a__b"),
-                    Api.json(target.api.get("/export/external-ids")).findValuesAsText("externalId"));
+                    Api.jsonBody(target.api.sendGet("/export/external-ids")).findValuesAsText("externalId"));
         } finally {
-            target.remove();
+            target.removeRealm();
         }
     }
 }
