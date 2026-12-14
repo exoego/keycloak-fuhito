@@ -43,7 +43,7 @@ public record TransferRepresentation(
         return new TransferRequest(employerId, validFrom, staffNumber, endReason);
     }
 
-    static TransferRepresentation of(PeriodOfServiceRepresentation ended, PeriodOfServiceRepresentation started,
+    static TransferRepresentation ofParts(PeriodOfServiceRepresentation ended, PeriodOfServiceRepresentation started,
             List<AssignmentRepresentation> assignments, List<ReportingLineRepresentation> reportingLines,
             List<UnitRoleRepresentation> unitRoles) {
         return new TransferRepresentation(null, null, null, null, null, ended, started, assignments, reportingLines,

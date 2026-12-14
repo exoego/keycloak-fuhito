@@ -96,7 +96,8 @@ public record StaffRepresentation(
                 workLocation, costCenter, head, primary == null || primary, null, null, null, null, null, null);
     }
 
-    static StaffRepresentation of(PeriodOfServiceRepresentation periodOfService, AssignmentRepresentation assignment) {
+    static StaffRepresentation ofParts(PeriodOfServiceRepresentation periodOfService,
+            AssignmentRepresentation assignment) {
         return new StaffRepresentation(null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, periodOfService, assignment);
     }

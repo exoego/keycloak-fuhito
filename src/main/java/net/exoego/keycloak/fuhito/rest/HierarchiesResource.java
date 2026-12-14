@@ -65,7 +65,7 @@ public class HierarchiesResource {
     @APIResponse(responseCode = "200", description = "The hierarchies.")
     @BadRequest
     @ApiErrors
-    public List<HierarchyRepresentation> list(
+    public List<HierarchyRepresentation> listHierarchies(
             @Parameter(
                     description = "The number of entries to skip.",
                     schema = @Schema(minimum = "0", defaultValue = "0"))
@@ -75,7 +75,7 @@ public class HierarchiesResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.list(Page.of(first, max))));
+        return Calls.runOperation(context, () -> toRepresentations(service.list(Page.of(first, max))));
     }
 
     @GET
@@ -84,9 +84,9 @@ public class HierarchiesResource {
     @APIResponse(responseCode = "200", description = "The number of hierarchies on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation count() {
+    public CountRepresentation countHierarchies() {
         context.requireReadStructure();
-        return Calls.run(context, () -> new CountRepresentation(service.count()));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.count()));
     }
 
     @GET
@@ -96,11 +96,11 @@ public class HierarchiesResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public HierarchyRepresentation get(
+    public HierarchyRepresentation getHierarchy(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.get(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.get(id)));
     }
 
     @POST
@@ -118,14 +118,14 @@ public class HierarchiesResource {
     @BadRequest
     @ContentTooLarge
     @ApiErrors
-    public Response create(HierarchyRepresentation body) {
+    public Response createHierarchy(HierarchyRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var hierarchy = represent(externalIds.create(ExternalId.Kind.HIERARCHY, body.source(), body.externalId(),
-                    () -> service.create(body.code(), body.name()), Hierarchy::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id(), path(hierarchy.id()), hierarchy);
+            var hierarchy = toRepresentation(externalIds.create(ExternalId.Kind.HIERARCHY, body.source(),
+                    body.externalId(), () -> service.create(body.code(), body.name()), Hierarchy::id));
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id(), pathOf(hierarchy.id()), hierarchy);
             return Response.status(Response.Status.CREATED).entity(hierarchy).build();
         });
     }
@@ -145,21 +145,21 @@ public class HierarchiesResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public HierarchyRepresentation rename(
+    public HierarchyRepresentation renameHierarchy(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {HierarchyRepresentation.class, VersionCheckRepresentation.class})))
             HierarchyRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             Hierarchy stored = service.get(id);
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> represent(stored), HierarchyRepresentation.READ_ONLY);
-            var hierarchy = represent(externalIds.write(ExternalId.Kind.HIERARCHY, id, body.source(),
+            Writes.requireRead(body, () -> toRepresentation(stored), HierarchyRepresentation.READ_ONLY);
+            var hierarchy = toRepresentation(externalIds.write(ExternalId.Kind.HIERARCHY, id, body.source(),
                     body.externalId(), () -> service.rename(id, body.name())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id), hierarchy);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), hierarchy);
             return hierarchy;
         });
     }
@@ -176,7 +176,7 @@ public class HierarchiesResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response delete(
+    public Response deleteHierarchy(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -184,29 +184,29 @@ public class HierarchiesResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             service.delete(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, path(id), null);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String path(String id) {
+    private static String pathOf(String id) {
         return "fuhito/hierarchies/" + id;
     }
 
     // The IDs of every hierarchy of a list are read with one query.
-    private List<HierarchyRepresentation> represent(List<Hierarchy> hierarchies) {
+    private List<HierarchyRepresentation> toRepresentations(List<Hierarchy> hierarchies) {
         ExternalIdLists ids = externalIds.lists(ExternalId.Kind.HIERARCHY,
                 hierarchies.stream().map(Hierarchy::id).toList());
-        return hierarchies.stream().map(hierarchy -> HierarchyRepresentation.of(hierarchy, ids)).toList();
+        return hierarchies.stream().map(hierarchy -> HierarchyRepresentation.ofHierarchy(hierarchy, ids)).toList();
     }
 
-    private HierarchyRepresentation represent(Hierarchy hierarchy) {
-        return represent(List.of(hierarchy)).getFirst();
+    private HierarchyRepresentation toRepresentation(Hierarchy hierarchy) {
+        return toRepresentations(List.of(hierarchy)).getFirst();
     }
 
-    private long version(String id) {
+    private long currentVersion(String id) {
         return service.get(id).version();
     }
 }

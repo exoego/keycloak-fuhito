@@ -50,8 +50,8 @@ public record HierarchyRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "externalIds");
 
-    static HierarchyRepresentation of(Hierarchy hierarchy, ExternalIdLists ids) {
+    static HierarchyRepresentation ofHierarchy(Hierarchy hierarchy, ExternalIdLists ids) {
         return new HierarchyRepresentation(hierarchy.id(), hierarchy.version(), hierarchy.code(), hierarchy.name(),
-                null, null, ExternalIdPairRepresentation.of(ids.of(hierarchy.id(), null)));
+                null, null, ExternalIdPairRepresentation.ofIds(ids.of(hierarchy.id(), null)));
     }
 }

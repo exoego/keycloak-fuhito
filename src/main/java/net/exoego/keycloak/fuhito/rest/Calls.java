@@ -58,8 +58,8 @@ final class Calls {
     private Calls() {
     }
 
-    static <T> T run(RequestContext context, Supplier<T> operation) {
-        return run(context, null, operation);
+    static <T> T runOperation(RequestContext context, Supplier<T> operation) {
+        return runOperation(context, null, operation);
     }
 
     /**
@@ -74,30 +74,30 @@ final class Calls {
      * @param operation the operation
      * @return the result
      */
-    static <T> T run(RequestContext context, String ruleCode, Supplier<T> operation) {
+    static <T> T runOperation(RequestContext context, String ruleCode, Supplier<T> operation) {
         try {
             requireStorableId(context);
             T result = operation.get();
-            context.flush();
+            context.flushChanges();
             return result;
         } catch (FuhitoException e) {
-            throw failure(context, e);
+            throw failureOf(context, e);
         } catch (RuntimeException e) {
             if (anotherWriteCameFirst(e)) {
-                throw failure(context, FuhitoException.dataConflict("version.conflict", Map.of()).causedBy(e));
+                throw failureOf(context, FuhitoException.dataConflict("version.conflict", Map.of()).causedBy(e));
             }
             Optional<String> rule = ruleCode == null ? Optional.empty() : brokenRule(e);
             if (rule.isPresent()) {
-                throw failure(context, FuhitoException.dataConflict(ruleCode, Map.of("constraint", rule.get()))
+                throw failureOf(context, FuhitoException.dataConflict(ruleCode, Map.of("constraint", rule.get()))
                         .causedBy(e));
             }
-            throw StoppedStatement.of(e).map(context::failure).orElse(e);
+            throw StoppedStatement.findInCauses(e).map(context::failureWith).orElse(e);
         }
     }
 
     /**
-     * Runs a write of org units inside {@link #run(RequestContext, Supplier)}. The write checks that a code is free
-     * before it stores it. So only another write at the same moment can break the rule of the database, and that
+     * Runs a write of org units inside {@link #runOperation(RequestContext, Supplier)}. The write checks that a code is
+     * free before it stores it. So only another write at the same moment can break the rule of the database, and that
      * fails as the check does.
      *
      * @param <T> the type of the result
@@ -111,7 +111,7 @@ final class Calls {
     static <T> T codeFree(RequestContext context, String code, Supplier<T> write) {
         try {
             T result = write.get();
-            context.flush();
+            context.flushChanges();
             return result;
         } catch (RuntimeException e) {
             if (code == null || brokenRule(e).filter(CODE_RULE::equals).isEmpty()) {
@@ -122,9 +122,10 @@ final class Calls {
     }
 
     /**
-     * Runs a write that may start an employment with a staff number, inside {@link #run(RequestContext, Supplier)}.
-     * The write checks that no other person has the number at the employer before it stores it. So only another write
-     * at the same moment can break the unique index, and that fails as the check does.
+     * Runs a write that may start an employment with a staff number, inside
+     * {@link #runOperation(RequestContext, Supplier)}. The write checks that no other person has the number at the
+     * employer before it stores it. So only another write at the same moment can break the unique index, and that
+     * fails as the check does.
      *
      * @param <T> the type of the result
      * @param context the request
@@ -137,7 +138,7 @@ final class Calls {
     static <T> T staffNumberFree(RequestContext context, String staffNumber, Supplier<T> write) {
         try {
             T result = write.get();
-            context.flush();
+            context.flushChanges();
             return result;
         } catch (RuntimeException e) {
             if (staffNumber == null || brokenRule(e).filter(STAFF_NUMBER_RULES::contains).isEmpty()) {
@@ -164,7 +165,7 @@ final class Calls {
 
     /**
      * Tells whether a resource can have the ID that the path names. PostgreSQL cannot hold NUL in a text, and fails a
-     * query that has it. So a read before {@link #run(RequestContext, Supplier)} checks this first.
+     * query that has it. So a read before {@link #runOperation(RequestContext, Supplier)} checks this first.
      *
      * @param context the request
      * @return false when the ID has NUL
@@ -192,10 +193,10 @@ final class Calls {
         return false;
     }
 
-    private static RuntimeException failure(RequestContext context, FuhitoException e) {
+    private static RuntimeException failureOf(RequestContext context, FuhitoException e) {
         var body = new ErrorRepresentation(e.errorCode(), e.messageParams(),
-                Messages.errorMessage(e.errorCode(), e.messageParams(), context.locale()));
-        return context.failure(Response.status(status(e.failureReason()))
+                Messages.errorMessage(e.errorCode(), e.messageParams(), context.messageLocale()));
+        return context.failureWith(Response.status(statusOf(e.failureReason()))
                 .type(MediaType.APPLICATION_JSON_TYPE)
                 .entity(body)
                 .build());
@@ -211,7 +212,7 @@ final class Calls {
      * @throws FuhitoException when the body is missing, a text in it is empty, only spaces, or cannot be stored, or
      *         a list in it is empty
      */
-    static <B extends Record> B body(B body) {
+    static <B extends Record> B checkedBody(B body) {
         return EmptyValues.withoutEmptyValues(Checks.requiredValue("body", body));
     }
 
@@ -227,9 +228,9 @@ final class Calls {
      * @param operation the write
      * @return the response
      */
-    static <T, B extends Record & Versioned> T guarded(RequestContext context, B body, LongSupplier current,
+    static <T, B extends Record & Versioned> T runGuarded(RequestContext context, B body, LongSupplier current,
             Supplier<T> operation) {
-        return guarded(context, body, current, Map::of, operation);
+        return runGuarded(context, body, current, Map::of, operation);
     }
 
     /**
@@ -246,10 +247,10 @@ final class Calls {
      * @param operation the write
      * @return the response
      */
-    static <T, B extends Record & Versioned> T guarded(RequestContext context, B body, LongSupplier current,
+    static <T, B extends Record & Versioned> T runGuarded(RequestContext context, B body, LongSupplier current,
             Supplier<? extends Map<String, ? extends Collection<String>>> others, Supplier<T> operation) {
-        return run(context, () -> {
-            body(body);
+        return runOperation(context, () -> {
+            checkedBody(body);
             requireTarget(context, body.version(), current, others);
             return operation.get();
         });
@@ -266,13 +267,13 @@ final class Calls {
      * @param operation the write
      * @return the response
      */
-    static <T> T guarded(RequestContext context, Long version, LongSupplier current, Supplier<T> operation) {
-        return guarded(context, version, current, Map::of, operation);
+    static <T> T runGuarded(RequestContext context, Long version, LongSupplier current, Supplier<T> operation) {
+        return runGuarded(context, version, current, Map::of, operation);
     }
 
     /**
      * Runs a write with no body of one stored resource that also changes other stored resources, as
-     * {@link #guarded(RequestContext, Record, LongSupplier, Supplier, Supplier)} does for a write with a body.
+     * {@link #runGuarded(RequestContext, Record, LongSupplier, Supplier, Supplier)} does for a write with a body.
      *
      * @param <T> the type of the response
      * @param context the request
@@ -282,9 +283,9 @@ final class Calls {
      * @param operation the write
      * @return the response
      */
-    static <T> T guarded(RequestContext context, Long version, LongSupplier current,
+    static <T> T runGuarded(RequestContext context, Long version, LongSupplier current,
             Supplier<? extends Map<String, ? extends Collection<String>>> others, Supplier<T> operation) {
-        return run(context, () -> {
+        return runOperation(context, () -> {
             requireTarget(context, version, current, others);
             return operation.get();
         });
@@ -297,7 +298,7 @@ final class Calls {
         Checks.currentVersion(version, current.getAsLong());
     }
 
-    private static int status(FuhitoException.Reason reason) {
+    private static int statusOf(FuhitoException.Reason reason) {
         return switch (reason) {
             case INVALID -> Response.Status.BAD_REQUEST.getStatusCode();
             case NOT_FOUND -> Response.Status.NOT_FOUND.getStatusCode();

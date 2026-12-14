@@ -48,7 +48,7 @@ public record MoveRepresentation(
         return new MoveRequest(orgUnitId, validFrom, jobTitle, head, displayOrder, workLocation, costCenter);
     }
 
-    static MoveRepresentation of(AssignmentRepresentation ended, AssignmentRepresentation started) {
+    static MoveRepresentation ofParts(AssignmentRepresentation ended, AssignmentRepresentation started) {
         return new MoveRepresentation(null, null, null, null, null, null, null, null, ended, started);
     }
 }

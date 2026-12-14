@@ -5092,6 +5092,37 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /assignments/{id}:
+    get:
+      summary: Returns an assignment with the details of every period.
+      operationId: getAssignment
+      tags:
+      - assignments
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The assignment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       summary: "Deletes an assignment that nothing refers to, with all its history."
       description: It works only when the assignment has no reporting line. Every
@@ -5117,37 +5148,6 @@ paths:
       responses:
         "204":
           description: The resource is gone.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-    get:
-      summary: Returns an assignment with the details of every period.
-      operationId: getAssignment
-      tags:
-      - assignments
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          description: The assignment.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Assignment"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -7349,45 +7349,6 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /org-units/{id}:
-    delete:
-      summary: "Deletes an org unit that nothing refers to, with all its history."
-      description: "It works only when no unit had it as a parent, no assignment,\
-        \ period of service, role, or succession names it, and it has no link to a\
-        \ Keycloak organization. Its periods and its parents go with it. End a unit\
-        \ that existed for a while instead."
-      operationId: deleteOrgUnit
-      tags:
-      - org-units
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the org unit that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
-      - $ref: "#/components/parameters/changeOrder"
-      responses:
-        "204":
-          description: The resource is gone.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
     get:
       summary: Returns an org unit as it is on a date.
       operationId: getOrgUnit
@@ -7420,6 +7381,45 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrgUnit"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      summary: "Deletes an org unit that nothing refers to, with all its history."
+      description: "It works only when no unit had it as a parent, no assignment,\
+        \ period of service, role, or succession names it, and it has no link to a\
+        \ Keycloak organization. Its periods and its parents go with it. End a unit\
+        \ that existed for a while instead."
+      operationId: deleteOrgUnit
+      tags:
+      - org-units
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - description: The version of the org unit that the caller read.
+        required: true
+        name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - $ref: "#/components/parameters/changeOrder"
+      responses:
+        "204":
+          description: The resource is gone.
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -9483,6 +9483,37 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /periods-of-service/{id}:
+    get:
+      summary: Returns a period of service with the terms of every period.
+      operationId: getPeriodOfService
+      tags:
+      - periods-of-service
+      parameters:
+      - description: The ID of the resource.
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The period of service.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodOfService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       summary: "Deletes a period of service that nothing refers to, with all its history."
       description: "It works only when the period of service has no assignment and\
@@ -9509,37 +9540,6 @@ paths:
       responses:
         "204":
           description: The resource is gone.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-    get:
-      summary: Returns a period of service with the terms of every period.
-      operationId: getPeriodOfService
-      tags:
-      - periods-of-service
-      parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          description: The period of service.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PeriodOfService"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":

@@ -36,9 +36,9 @@ class CsvBodyTest {
             CsvBodyTest.class.getClassLoader(), new Class<?>[] {RequestContext.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "pathParts" -> List.of();
-                case "locale" -> Locale.ENGLISH;
-                case "flush" -> null;
-                case "failure" -> new Failed((Response) args[0]);
+                case "messageLocale" -> Locale.ENGLISH;
+                case "flushChanges" -> null;
+                case "failureWith" -> new Failed((Response) args[0]);
                 default -> throw new UnsupportedOperationException(method.getName());
             });
 

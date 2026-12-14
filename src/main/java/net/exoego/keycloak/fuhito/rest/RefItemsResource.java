@@ -74,7 +74,7 @@ public class RefItemsResource {
     @APIResponse(responseCode = "200", description = "The items.")
     @BadRequest
     @ApiErrors
-    public List<RefItemRepresentation> list(
+    public List<RefItemRepresentation> listRefItems(
             @Parameter(required = true, description = "A fixed kind such as `UNIT_TYPE`, or the code of a kind that the realm added.")
             @QueryParam("kind") String kind,
             @Parameter(description = "True to also return inactive items.", schema = @Schema(defaultValue = "false"))
@@ -92,8 +92,8 @@ public class RefItemsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.list(kind, includeInactive, limit.checked(asOf),
-                Page.of(first, max)).stream().map(limit::readable).toList()));
+        return Calls.runOperation(context, () -> toRepresentations(service.list(kind, includeInactive,
+                limit.checkedDate(asOf), Page.of(first, max)).stream().map(limit::withinLimit).toList()));
     }
 
     @GET
@@ -105,13 +105,13 @@ public class RefItemsResource {
     @APIResponse(responseCode = "200", description = "The number of items on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation count(
+    public CountRepresentation countRefItems(
             @Parameter(required = true, description = "A fixed kind such as `UNIT_TYPE`, or the code of a kind that the realm added.")
             @QueryParam("kind") String kind,
             @Parameter(description = "True to also count inactive items.", schema = @Schema(defaultValue = "false"))
             @QueryParam("includeInactive") boolean includeInactive) {
         context.requireReadStructure();
-        return Calls.run(context, () -> new CountRepresentation(service.count(kind, includeInactive)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.count(kind, includeInactive)));
     }
 
     @GET
@@ -121,7 +121,7 @@ public class RefItemsResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public RefItemRepresentation get(
+    public RefItemRepresentation getRefItem(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -129,7 +129,8 @@ public class RefItemsResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(limit.readable(service.get(id, limit.checked(asOf)))));
+        return Calls.runOperation(context,
+                () -> toRepresentation(limit.withinLimit(service.get(id, limit.checkedDate(asOf)))));
     }
 
     @GET
@@ -143,14 +144,14 @@ public class RefItemsResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public RefItemHistoryRepresentation history(
+    public RefItemHistoryRepresentation getRefItemHistory(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireReadStructure();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
             RefItemService.History history = service.history(id);
-            return RefItemHistoryRepresentation.of(history,
+            return RefItemHistoryRepresentation.ofHistory(history,
                     externalIds.lists(ExternalId.Kind.REF_ITEM, List.of(history.item().id())), context.nameLanguage());
         });
     }
@@ -170,16 +171,16 @@ public class RefItemsResource {
     @BadRequest
     @ContentTooLarge
     @ApiErrors
-    public Response create(RefItemRepresentation body) {
+    public Response createRefItem(RefItemRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var item = represent(externalIds.create(ExternalId.Kind.REF_ITEM, body.source(), body.externalId(),
+            var item = toRepresentation(externalIds.create(ExternalId.Kind.REF_ITEM, body.source(), body.externalId(),
                     () -> service.create(body.kind(), body.code(), body.primaryLanguage(), body.names(),
-                            body.displayOrder(), body.attributes(), body.marks(), !Boolean.FALSE.equals(body.active()),
-                            body.validFrom()), RefItem::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id(), path(item.id()), item);
+                            body.displayOrder(), body.attributes(), body.toMarks(),
+                            !Boolean.FALSE.equals(body.active()), body.validFrom()), RefItem::id));
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id(), pathOf(item.id()), item);
             return Response.status(Response.Status.CREATED).entity(item).build();
         });
     }
@@ -203,25 +204,26 @@ public class RefItemsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public RefItemRepresentation update(
+    public RefItemRepresentation updateRefItem(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {RefItemRepresentation.class, VersionCheckRepresentation.class})))
             RefItemRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> service.version(id), () -> {
+        return Calls.runGuarded(context, body, () -> service.version(id), () -> {
             RefItem stored = service.get(id);
             Checks.fixedValue("kind", stored.kind(), body.kind());
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> represent(service.get(id,
+            Writes.requireRead(body, () -> toRepresentation(service.get(id,
                     Objects.toString(Checks.optionalDate("validFrom", body.validFrom()), null))),
                     RefItemRepresentation.READ_ONLY);
-            var item = represent(externalIds.write(ExternalId.Kind.REF_ITEM, id, body.source(), body.externalId(),
+            var item = toRepresentation(externalIds.write(ExternalId.Kind.REF_ITEM, id, body.source(),
+                    body.externalId(),
                     () -> service.update(id, body.primaryLanguage(), body.names(), body.displayOrder(),
-                            body.attributes(), body.active(), body.marks(), body.validFrom())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id), item);
+                            body.attributes(), body.active(), body.toMarks(), body.validFrom())));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), item);
             return item;
         });
     }
@@ -240,7 +242,7 @@ public class RefItemsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response delete(
+    public Response deleteRefItem(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -248,25 +250,25 @@ public class RefItemsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> service.version(id), () -> {
+        return Calls.runGuarded(context, version, () -> service.version(id), () -> {
             service.delete(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, path(id), null);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String path(String id) {
+    private static String pathOf(String id) {
         return "fuhito/ref-items/" + id;
     }
 
     // The IDs of every item of a list are read with one query.
-    private List<RefItemRepresentation> represent(List<RefItem> items) {
+    private List<RefItemRepresentation> toRepresentations(List<RefItem> items) {
         ExternalIdLists ids = externalIds.lists(ExternalId.Kind.REF_ITEM, items.stream().map(RefItem::id).toList());
         String language = context.nameLanguage();
-        return items.stream().map(item -> RefItemRepresentation.of(item, ids, language)).toList();
+        return items.stream().map(item -> RefItemRepresentation.ofItem(item, ids, language)).toList();
     }
 
-    private RefItemRepresentation represent(RefItem item) {
-        return represent(List.of(item)).getFirst();
+    private RefItemRepresentation toRepresentation(RefItem item) {
+        return toRepresentations(List.of(item)).getFirst();
     }
 }

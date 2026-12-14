@@ -27,7 +27,7 @@ public record ReportingRepresentation(
         @Schema(description = "The ID of the org unit of that assignment.")
         String orgUnitId) {
 
-    static ReportingRepresentation of(Reporting reporting) {
+    static ReportingRepresentation ofReporting(Reporting reporting) {
         return new ReportingRepresentation(reporting.personId(), reporting.userId(), reporting.kind().name(), reporting.derived(),
                 reporting.lineId(), reporting.assignmentId(), reporting.orgUnitId());
     }

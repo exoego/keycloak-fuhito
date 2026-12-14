@@ -74,18 +74,19 @@ public class ReportingLinesResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public Response add(ReportingLineRepresentation body) {
+    public Response addReportingLine(ReportingLineRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.lockParent(context, "assignments", body.assignmentId());
             String manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
                     "managerUserId", body.managerUserId());
-            var line = represent(externalIds.create(ExternalId.Kind.REPORTING_LINE, body.source(), body.externalId(),
+            var line = toRepresentation(externalIds.create(ExternalId.Kind.REPORTING_LINE, body.source(),
+                    body.externalId(),
                     () -> service.add(body.assignmentId(), manager, body.kind(), body.validFrom(), body.validTo()),
                     ReportingLine::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id(), path(line.id()), line);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id(), pathOf(line.id()), line);
             return Response.status(Response.Status.CREATED).entity(line).build();
         });
     }
@@ -97,11 +98,11 @@ public class ReportingLinesResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public ReportingLineRepresentation get(
+    public ReportingLineRepresentation getReportingLine(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.run(context, () -> represent(service.get(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.get(id)));
     }
 
     @PUT
@@ -113,14 +114,14 @@ public class ReportingLinesResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public ReportingLineRepresentation end(
+    public ReportingLineRepresentation endReportingLine(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             EndRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> {
-            var line = represent(service.end(id, body.validTo()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id) + "/end", line);
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
+            var line = toRepresentation(service.end(id, body.validTo()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/end", line);
             return line;
         });
     }
@@ -135,7 +136,7 @@ public class ReportingLinesResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response delete(
+    public Response deleteReportingLine(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -143,29 +144,30 @@ public class ReportingLinesResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             service.delete(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, path(id), null);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String path(String id) {
+    private static String pathOf(String id) {
         return "fuhito/reporting-lines/" + id;
     }
 
     // The IDs of every line of a list are read with one query.
-    static List<ReportingLineRepresentation> represent(List<ReportingLine> lines, ExternalIdService externalIds) {
+    static List<ReportingLineRepresentation> toRepresentations(List<ReportingLine> lines,
+            ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.lists(ExternalId.Kind.REPORTING_LINE,
                 lines.stream().map(ReportingLine::id).toList());
-        return lines.stream().map(line -> ReportingLineRepresentation.of(line, ids)).toList();
+        return lines.stream().map(line -> ReportingLineRepresentation.ofLine(line, ids)).toList();
     }
 
-    private ReportingLineRepresentation represent(ReportingLine line) {
-        return represent(List.of(line), externalIds).getFirst();
+    private ReportingLineRepresentation toRepresentation(ReportingLine line) {
+        return toRepresentations(List.of(line), externalIds).getFirst();
     }
 
-    private long version(String id) {
+    private long currentVersion(String id) {
         return service.get(id).version();
     }
 }

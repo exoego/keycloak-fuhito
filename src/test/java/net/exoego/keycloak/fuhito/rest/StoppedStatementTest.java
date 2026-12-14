@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class StoppedStatementTest {
 
-    private static String message(Throwable error) {
-        return StoppedStatement.of(error).orElseThrow().message();
+    private static String messageOf(Throwable error) {
+        return StoppedStatement.findInCauses(error).orElseThrow().message();
     }
 
     @ParameterizedTest
@@ -24,7 +24,7 @@ class StoppedStatementTest {
         "'' | ''",
     })
     void takesTheFirstLineOfTheMessageWithoutItsSeverity(String text, String message) {
-        assertEquals(message, message(new SQLException(text, "57014")));
+        assertEquals(message, messageOf(new SQLException(text, "57014")));
     }
 
     @Test
@@ -33,7 +33,7 @@ class StoppedStatementTest {
                 + "detected  Call getNextException to see other errors in the batch.", "40P01", new int[0]);
         batch.setNextException(new SQLException("ERROR: deadlock detected\n  Hint: See server log.", "40P01"));
 
-        assertEquals("deadlock detected", message(new IllegalStateException(batch)));
+        assertEquals("deadlock detected", messageOf(new IllegalStateException(batch)));
     }
 
     // PgJDBC puts the values of a batch into its message, and PostgreSQL puts the ones of the key on the next line.
@@ -45,12 +45,13 @@ class StoppedStatementTest {
                 + "  Detail: Key (external_id)=(N-1) already exists.", "23505"));
 
         assertEquals("duplicate key value violates unique constraint \"uk\"",
-                message(new IllegalStateException(batch)));
+                messageOf(new IllegalStateException(batch)));
     }
 
     @Test
     void findsNothingWithoutAnSqlState() {
-        assertEquals(Optional.empty(), StoppedStatement.of(new IllegalStateException(new SQLException("no state"))));
-        assertEquals(Optional.empty(), StoppedStatement.of(new IllegalStateException("no database")));
+        assertEquals(Optional.empty(),
+                StoppedStatement.findInCauses(new IllegalStateException(new SQLException("no state"))));
+        assertEquals(Optional.empty(), StoppedStatement.findInCauses(new IllegalStateException("no database")));
     }
 }

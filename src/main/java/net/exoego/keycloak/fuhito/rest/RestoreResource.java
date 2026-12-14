@@ -115,7 +115,7 @@ public class RestoreResource {
     @BadRequest
     @ApiErrors
     @RestoreOnly
-    public Map<String, Integer> restore(
+    public Map<String, Integer> restoreRealm(
             RealmExport body,
             @Parameter(
                     description = "True to delete every row of the extension in the realm first, for data that was "
@@ -124,7 +124,7 @@ public class RestoreResource {
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("replace") boolean replace) {
         context.requireRestore();
-        return Calls.run(context, "restore.conflict", () -> {
+        return Calls.runOperation(context, "restore.conflict", () -> {
             Map<String, Integer> counts = service.restore(body, replace, context::requireManageOrganization);
             context.recordChange(replace ? Change.UPDATE : Change.CREATE, RESOURCE_TYPE, realmId, "fuhito/restore",
                     counts);

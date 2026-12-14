@@ -79,7 +79,7 @@ public class ExportResource {
             @Parameter(description = "The cursor from the `Link` header of the page before.")
             @QueryParam("after") String after) {
         context.requireRead();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             int size = Page.of(null, max).max();
             String afterId = after == null ? null : Cursor.decode(CURSOR, after).getFirst();
             RealmExportService.ExportPage page = service.page(list, afterId, size);

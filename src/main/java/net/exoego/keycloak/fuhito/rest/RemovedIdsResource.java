@@ -60,7 +60,7 @@ public class RemovedIdsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response allow(
+    public Response allowRemovedId(
             @Parameter(description = "The name of the system, for an ID.", schema = @Schema(maxLength = 64))
             @QueryParam("source") String source,
             @Parameter(description = "The ID in that system.", schema = @Schema(maxLength = 255))
@@ -68,7 +68,7 @@ public class RemovedIdsResource {
             @Parameter(description = "The ID of the Keycloak user, in place of `source` and `externalId`.")
             @QueryParam("userId") String userId) {
         context.requireWrite();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             String entry = service.allow(source, externalId, userId);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, entry, "fuhito/removed-ids/" + entry, null);
             return Response.noContent().build();

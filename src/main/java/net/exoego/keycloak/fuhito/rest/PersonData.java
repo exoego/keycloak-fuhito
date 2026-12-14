@@ -54,7 +54,7 @@ final class PersonData {
         return scopes.userOfPerson(personId).orElse(null);
     }
 
-    MaskRepresentation mask(Person person, boolean clearKeycloakName, String lockedUserId) {
+    MaskRepresentation maskPerson(Person person, boolean clearKeycloakName, String lockedUserId) {
         // The user was read before the locks. A restore keeps the versions of its export, so it can link the person
         // to another user since then and keep the version.
         if (clearKeycloakName && !Objects.equals(person.userId(), lockedUserId)) {
@@ -73,12 +73,12 @@ final class PersonData {
     }
 
     // The entry is an update, as the one of a mask is. A delete tells of an erase.
-    void unmask(String personId) {
+    void unmaskPerson(String personId) {
         masking.unmask(personId);
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/mask", null);
     }
 
-    void erase(String personId) {
+    void erasePerson(String personId) {
         erase.accept(personId);
         // The entry says that data was erased and by whom. It has nothing about the person but the ID.
         context.recordChange(Change.DELETE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/data", null);

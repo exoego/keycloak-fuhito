@@ -11,7 +11,7 @@ final class Numbers {
     }
 
     // The database returns 100.00 where the request said 100. Both must look the same in a response.
-    static BigDecimal plain(BigDecimal value) {
+    static BigDecimal plainDecimal(BigDecimal value) {
         if (value == null) {
             return null;
         }

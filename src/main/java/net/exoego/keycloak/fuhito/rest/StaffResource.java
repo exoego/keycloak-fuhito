@@ -76,29 +76,29 @@ public class StaffResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public Response add(StaffRepresentation body) {
+    public Response addStaff(StaffRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             // The org unit is checked first, so that a request without it does not get as far as the period of service.
             Checks.requiredValue("orgUnitId", body.orgUnitId());
             String personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
             // The new period of service is checked against the others of the person, so the write locks the person.
-            context.lock(Map.of("people", Set.of(personId)));
+            context.lockRows(Map.of("people", Set.of(personId)));
             PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
                     () -> periodsOfService.start(body.toNewPeriodOfService(personId)));
-            var periodOfService = PeriodOfServiceRepresentation.of(started, externalIds.lists(
+            var periodOfService = PeriodOfServiceRepresentation.ofView(started, externalIds.lists(
                     ExternalId.Kind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id())));
             // A person who comes back has the assignments of the old periods of service.
-            context.lock(scopes.assignmentsOfPerson(periodOfService.id()));
+            context.lockRows(scopes.assignmentsOfPerson(periodOfService.id()));
             AssignmentService.Written added = assignments.add(body.toAssignment(periodOfService.id()));
-            var assignment = AssignmentsResource.represent(List.of(added.view()), externalIds).getFirst();
+            var assignment = AssignmentsResource.toRepresentations(List.of(added.view()), externalIds).getFirst();
             context.recordChange(Change.CREATE, PeriodsOfServiceResource.RESOURCE_TYPE, periodOfService.id(),
                     "fuhito/periods-of-service/" + periodOfService.id(), periodOfService);
             context.recordChange(Change.CREATE, AssignmentsResource.RESOURCE_TYPE, assignment.id(),
                     "fuhito/assignments/" + assignment.id(), assignment, added.propagated());
             return Response.status(Response.Status.CREATED)
-                    .entity(StaffRepresentation.of(periodOfService, assignment))
+                    .entity(StaffRepresentation.ofParts(periodOfService, assignment))
                     .build();
         });
     }

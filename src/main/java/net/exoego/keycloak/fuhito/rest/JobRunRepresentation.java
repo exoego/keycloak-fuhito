@@ -36,7 +36,7 @@ public record JobRunRepresentation(
     private static final Duration ABANDONED_AFTER = Duration.ofHours(6);
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    static JobRunRepresentation of(JobRun run, Instant now) {
+    static JobRunRepresentation ofRun(JobRun run, Instant now) {
         boolean abandoned = run.state().equals("RUNNING") && run.startedAt().plus(ABANDONED_AFTER).isBefore(now);
         Map<String, Object> report = run.report() == null ? null
                 : Unchecked.runIo(() -> JSON.readValue(run.report(), new TypeReference<Map<String, Object>>() { }));

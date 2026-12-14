@@ -140,7 +140,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                         Instant.now().truncatedTo(ChronoUnit.MILLIS)),
                 new FuhitoResource.Pieces() {
                     @Override
-                    public <T> T alone(String job, boolean record, Supplier<T> run) {
+                    public <T> T runAlone(String job, boolean record, Supplier<T> run) {
                         return OneAtATime.outsideTransaction(request, () -> OneAtATime.runJob(
                                 session.getKeycloakSessionFactory(), job, realm.getId(), record, run));
                     }

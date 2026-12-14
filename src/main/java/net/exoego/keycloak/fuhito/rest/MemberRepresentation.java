@@ -110,18 +110,18 @@ public record MemberRepresentation(
             @Schema(description = "The name of the org unit on the date, in the language of the request.")
             String name) {
 
-        static PathEntry of(OrgUnitState state, String language) {
+        static PathEntry ofState(OrgUnitState state, String language) {
             return new PathEntry(state.unit().id(), state.version().names().valueIn(language).name());
         }
     }
 
     // The assignments that end on the start of every member of a list are read with one query.
-    static List<MemberRepresentation> of(List<Member> members, String language, MembershipService membership) {
+    static List<MemberRepresentation> ofMembers(List<Member> members, String language, MembershipService membership) {
         Map<String, List<Assignment>> endedOnStart = membership.endedOnStart(members);
-        return members.stream().map(member -> of(member, language, endedOnStart)).toList();
+        return members.stream().map(member -> ofMember(member, language, endedOnStart)).toList();
     }
 
-    private static MemberRepresentation of(Member member, String language,
+    private static MemberRepresentation ofMember(Member member, String language,
             Map<String, List<Assignment>> endedOnStart) {
         var row = member.assignment();
         var terms = member.terms();
@@ -130,13 +130,14 @@ public record MemberRepresentation(
                 member.periodOfService().employer().legalEntityId(), member.externalEmployer(), member.seconded(),
                 member.periodOfService().staffNumber(), row.orgUnitId(),
                 member.orgUnit().version().names().valueIn(language).name(), member.orgUnitPath() == null ? null
-                        : member.orgUnitPath().stream().map(unit -> PathEntry.of(unit, language)).toList(),
+                        : member.orgUnitPath().stream().map(unit -> PathEntry.ofState(unit, language)).toList(),
                 row.period().from().toString(), Objects.toString(row.period().to(), null),
                 member.jobTitle(), member.occupation(), member.kind(), member.places().workLocation(),
                 member.places().costCenter(), member.places().effectiveWorkLocation(),
                 member.places().effectiveCostCenter(), row.head(), row.primary(),
-                Numbers.plain(row.allocationPercent()), row.displayOrder(), row.attributes(),
-                EndedAssignmentRepresentation.of(endedOnStart.getOrDefault(row.assignmentId(), List.of())),
-                member.employmentType(), member.grade(), terms.status().name(), Numbers.plain(terms.workPercent()));
+                Numbers.plainDecimal(row.allocationPercent()), row.displayOrder(), row.attributes(),
+                EndedAssignmentRepresentation.ofLastRows(endedOnStart.getOrDefault(row.assignmentId(), List.of())),
+                member.employmentType(), member.grade(), terms.status().name(),
+                Numbers.plainDecimal(terms.workPercent()));
     }
 }

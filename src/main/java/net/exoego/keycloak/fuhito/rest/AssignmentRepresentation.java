@@ -178,18 +178,18 @@ public record AssignmentRepresentation(
         }
     }
 
-    static AssignmentRepresentation of(AssignmentView view, ExternalIdLists ids) {
+    static AssignmentRepresentation ofView(AssignmentView view, ExternalIdLists ids) {
         var first = view.rows().getFirst().row();
         return new AssignmentRepresentation(view.assignmentId(), first.version(), first.periodOfServiceId(),
-                view.userId(), first.orgUnitId(), view.period().from().toString(), text(view.period().to()), null,
-                first.source(), ExternalIdPairRepresentation.of(ids.of(view.assignmentId(), first.source())),
-                EndedAssignmentRepresentation.of(view.endedOnStart()), null, null, null, null, null, null, null, null,
-                null, null, null, view.rows().stream()
-                        .map(r -> new Details(null, r.row().period().from().toString(), text(r.row().period().to()),
+                view.userId(), first.orgUnitId(), view.period().from().toString(), textOf(view.period().to()), null,
+                first.source(), ExternalIdPairRepresentation.ofIds(ids.of(view.assignmentId(), first.source())),
+                EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
+                null, null, null, null, view.rows().stream()
+                        .map(r -> new Details(null, r.row().period().from().toString(), textOf(r.row().period().to()),
                                 r.jobTitle(), r.occupation(), r.kind(), r.places().workLocation(),
                                 r.places().costCenter(), r.places().effectiveWorkLocation(),
                                 r.places().effectiveCostCenter(), r.row().head(), r.row().primary(), null,
-                                Numbers.plain(r.row().allocationPercent()), r.row().displayOrder(),
+                                Numbers.plainDecimal(r.row().allocationPercent()), r.row().displayOrder(),
                                 r.row().attributes()))
                         .toList());
     }
@@ -200,7 +200,7 @@ public record AssignmentRepresentation(
                 externalId, source);
     }
 
-    private static String text(Object value) {
+    private static String textOf(Object value) {
         return Objects.toString(value, null);
     }
 }

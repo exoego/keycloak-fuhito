@@ -42,7 +42,7 @@ public record RoleHolderRepresentation(
         @Schema(description = "The first date after the role. It is missing for no end.", format = "date")
         String validTo) {
 
-    static RoleHolderRepresentation of(UnitRoleService.Holder holder, String language) {
+    static RoleHolderRepresentation ofHolder(UnitRoleService.Holder holder, String language) {
         var role = holder.view().role();
         String orgUnitName = holder.orgUnitNames() == null ? null : holder.orgUnitNames().valueIn(language).name();
         String roleName = holder.roleNames() == null ? null : holder.roleNames().valueIn(language).name();

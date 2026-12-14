@@ -72,12 +72,12 @@ public class ExternalIdsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<ExternalIdRepresentation> list(
+    public List<ExternalIdRepresentation> listExternalIds(
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
             @QueryParam("resourceType") String resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
             @QueryParam("resourceId") String resourceId) {
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             // A unit that starts after the last date that a limited caller may read stays unknown to it.
             if (ExternalId.Kind.ORG_UNIT.name().equals(resourceType) && resourceId != null
@@ -85,7 +85,7 @@ public class ExternalIdsResource {
                 throw FuhitoException.notFound("external_id.resource_unknown",
                         Map.of("resourceType", resourceType, "resourceId", resourceId));
             }
-            return service.list(resourceType, resourceId).stream().map(ExternalIdRepresentation::of).toList();
+            return service.list(resourceType, resourceId).stream().map(ExternalIdRepresentation::ofView).toList();
         });
     }
 
@@ -101,14 +101,14 @@ public class ExternalIdsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public ExternalIdRepresentation lookUp(
+    public ExternalIdRepresentation lookUpExternalId(
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
             @QueryParam("resourceType") String resourceType,
             @Parameter(description = "The name of the system.", required = true)
             @QueryParam("source") String source,
             @Parameter(description = "The ID in that system.", required = true)
             @QueryParam("externalId") String externalId) {
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             ExternalIdService.View found = service.find(resourceType, source, externalId);
             if (found.kind() == ExternalId.Kind.ORG_UNIT && limit.hidesUnit(found.resourceId(),
@@ -116,7 +116,7 @@ public class ExternalIdsResource {
                 throw FuhitoException.notFound("external_id.unknown",
                         Map.of("source", found.source(), "externalId", found.externalId()));
             }
-            return ExternalIdRepresentation.of(found);
+            return ExternalIdRepresentation.ofView(found);
         });
     }
 
@@ -136,10 +136,10 @@ public class ExternalIdsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public ExternalIdRepresentation put(ExternalIdRepresentation body) {
+    public ExternalIdRepresentation putExternalId(ExternalIdRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             lockOwner(body.resourceType(), body.resourceId());
             requireVersion(body.resourceType(), body.resourceId(), body.source(), body.version());
             ExternalIdService.View view = service.put(body.resourceType(), body.resourceId(), body.source(),
@@ -147,7 +147,7 @@ public class ExternalIdsResource {
             // Whether the system made the resource does not depend on the ID, so the response has the value of a read.
             Checks.fixedValue("own", view.own(), body.own());
             recordOwner(view);
-            return ExternalIdRepresentation.of(view);
+            return ExternalIdRepresentation.ofView(view);
         });
     }
 
@@ -163,7 +163,7 @@ public class ExternalIdsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response delete(
+    public Response deleteExternalId(
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
             @QueryParam("resourceType") String resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
@@ -175,7 +175,7 @@ public class ExternalIdsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             lockOwner(resourceType, resourceId);
             requireVersion(resourceType, resourceId, source, version);
             recordOwner(service.remove(resourceType, resourceId, source));
@@ -193,12 +193,12 @@ public class ExternalIdsResource {
         // The rows of a kind of reference data are locked by the code that its path names.
         List<String> ids = kind == ExternalId.Kind.REF_KIND ? refKinds.codeOf(resourceId).stream().toList()
                 : List.of(resourceId);
-        context.lock(Map.of(Write.OfExternalIds.collection(kind), ids));
+        context.lockRows(Map.of(Write.OfExternalIds.collection(kind), ids));
     }
 
     // A write of an ID is a write of its resource, so both logs name the resource.
     private void recordOwner(ExternalIdService.View written) {
-        Writes.record(context, service, Write.OfExternalIds.of(written, service, refKinds));
+        Writes.recordOne(context, service, Write.OfExternalIds.of(written, service, refKinds));
     }
 
     // A new ID needs no version. JPA checks the version of the row again when it writes it.

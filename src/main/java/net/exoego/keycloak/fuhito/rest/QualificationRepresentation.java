@@ -73,11 +73,11 @@ public record QualificationRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "externalIds");
 
-    static QualificationRepresentation of(QualificationView view, ExternalIdLists ids) {
+    static QualificationRepresentation ofView(QualificationView view, ExternalIdLists ids) {
         var q = view.qualification();
         return new QualificationRepresentation(q.id(), q.version(), q.personId(), q.userId(), view.kind(), q.number(),
                 q.period().from().toString(), Objects.toString(q.period().to(), null),
-                q.attributes(), null, q.source(), ExternalIdPairRepresentation.of(ids.of(q.id(), q.source())));
+                q.attributes(), null, q.source(), ExternalIdPairRepresentation.ofIds(ids.of(q.id(), q.source())));
     }
 
     QualificationValues toValues(String person) {

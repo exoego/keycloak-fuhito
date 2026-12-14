@@ -58,15 +58,15 @@ public class AttributeSyncResource {
     @APIResponse(responseCode = "200", description = "What the run did.")
     @BadRequest
     @ApiErrors
-    public SyncReportRepresentation run(
+    public SyncReportRepresentation runAttributeSync(
             @Parameter(
                     description = "True to report what the sync would do and write nothing.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("dryRun") boolean dryRun) {
         context.requireWrite();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             SyncReport report = services.apply(dryRun).run();
-            return SyncReportRepresentation.of(report, dryRun);
+            return SyncReportRepresentation.ofReport(report, dryRun);
         });
     }
 
@@ -81,9 +81,10 @@ public class AttributeSyncResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public JobRunRepresentation lastRun() {
+    public JobRunRepresentation getLastSyncRun() {
         context.requireRead();
-        return Calls.run(context, () -> runs.lastRun("sync").map(run -> JobRunRepresentation.of(run, Instant.now()))
-                .orElseThrow(() -> FuhitoException.notFound("job.never_ran", Map.of("job", "sync"))));
+        return Calls.runOperation(context,
+                () -> runs.lastRun("sync").map(run -> JobRunRepresentation.ofRun(run, Instant.now()))
+                        .orElseThrow(() -> FuhitoException.notFound("job.never_ran", Map.of("job", "sync"))));
     }
 }

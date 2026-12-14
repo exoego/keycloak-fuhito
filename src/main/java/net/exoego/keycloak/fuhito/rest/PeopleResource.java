@@ -75,7 +75,7 @@ public class PeopleResource {
                     schema = @Schema(type = SchemaType.ARRAY, implementation = PersonRepresentation.class)))
     @BadRequest
     @ApiErrors
-    public Response list(
+    public Response listPeople(
             @Parameter(description = "The ID of a Keycloak user, to return only the person that is linked to it.")
             @QueryParam("userId") String userId,
             @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
@@ -96,8 +96,8 @@ public class PeopleResource {
                     + "and the values of the last row of that page.")
             @QueryParam("after") String after) {
         context.requireRead();
-        return Calls.run(context, () -> Pages.of(context,
-                represent(service.list(userId, q, staffNumber, first, max, after)),
+        return Calls.runOperation(context, () -> Pages.ofEntries(context,
+                toRepresentations(service.list(userId, q, staffNumber, first, max, after)),
                 Page.of(first, max).max(), person -> Cursor.encode(Cursor.PEOPLE, person.id())));
     }
 
@@ -107,7 +107,7 @@ public class PeopleResource {
     @APIResponse(responseCode = "200", description = "The number of people on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation count(
+    public CountRepresentation countPeople(
             @Parameter(description = "The ID of a Keycloak user, to count only the person that is linked to it.")
             @QueryParam("userId") String userId,
             @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
@@ -117,7 +117,7 @@ public class PeopleResource {
             @Parameter(description = "A staff number that a period of service of the person has.")
             @QueryParam("staffNumber") String staffNumber) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(service.count(userId, q, staffNumber)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.count(userId, q, staffNumber)));
     }
 
     @POST
@@ -135,12 +135,12 @@ public class PeopleResource {
     @BadRequest
     @ContentTooLarge
     @ApiErrors
-    public Response create(PersonRepresentation body) {
+    public Response createPerson(PersonRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
-            var person = represent(service.create(body.toValues()));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, person.id(), path(person.id()), person);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
+            var person = toRepresentation(service.create(body.toValues()));
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, person.id(), pathOf(person.id()), person);
             return Response.status(Response.Status.CREATED).entity(person).build();
         });
     }
@@ -152,11 +152,11 @@ public class PeopleResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public PersonRepresentation get(
+    public PersonRepresentation getPerson(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.run(context, () -> represent(service.get(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.get(id)));
     }
 
     @PUT
@@ -176,7 +176,7 @@ public class PeopleResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public PersonRepresentation replace(
+    public PersonRepresentation replacePerson(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -184,13 +184,13 @@ public class PeopleResource {
             PersonRepresentation body) {
         context.requireWrite();
         // A change of the user writes the versions of the records of the person too.
-        return Calls.guarded(context, body, () -> version(id), () -> data.ofPerson(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
             PersonView stored = service.get(id);
             Writes.requireSource(stored.person().source(), body.source(), body.externalId());
-            Writes.requireRead(body, () -> represent(stored), PersonRepresentation.READ_ONLY);
+            Writes.requireRead(body, () -> toRepresentation(stored), PersonRepresentation.READ_ONLY);
             PersonService.Replaced replaced = service.replace(id, body.toValues());
-            var person = represent(replaced.view());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id), person, replaced.propagated());
+            var person = toRepresentation(replaced.view());
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), person, replaced.propagated());
             return person;
         });
     }
@@ -203,7 +203,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response delete(
+    public Response deletePerson(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -211,9 +211,9 @@ public class PeopleResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             service.delete(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, path(id), null);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
     }
@@ -228,7 +228,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<MemberRepresentation> assignments(
+    public List<MemberRepresentation> listPersonAssignments(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -241,7 +241,7 @@ public class PeopleResource {
             @QueryParam("includePath") boolean includePath) {
         context.requireRead();
         String language = context.nameLanguage();
-        return Calls.run(context, () -> MemberRepresentation.of(reads.membership()
+        return Calls.runOperation(context, () -> MemberRepresentation.ofMembers(reads.membership()
                 .assignmentsOfPerson(service.get(id).person().id(), asOf, includePath), language, reads.membership()));
     }
 
@@ -254,11 +254,11 @@ public class PeopleResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public UserHistoryRepresentation history(
+    public UserHistoryRepresentation getPersonHistory(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.run(context, () -> UserHistoryRepresentation.of(
+        return Calls.runOperation(context, () -> UserHistoryRepresentation.ofHistory(
                 reads.membership().historyOfPerson(service.get(id).person(), reads.periodsOfService(),
                         reads.assignments()),
                 data.maskedAt(id), reads.externalIds()));
@@ -271,7 +271,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<UnitRoleRepresentation> unitRoles(
+    public List<UnitRoleRepresentation> listPersonUnitRoles(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -287,7 +287,7 @@ public class PeopleResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.run(context, () -> UnitRolesResource.represent(reads.unitRoles()
+        return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(reads.unitRoles()
                 .ofPerson(service.get(id).person().id(), asOf, Page.of(first, max)), reads.externalIds()));
     }
 
@@ -300,7 +300,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countUnitRoles(
+    public CountRepresentation countPersonUnitRoles(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -308,7 +308,7 @@ public class PeopleResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(reads.unitRoles()
+        return Calls.runOperation(context, () -> new CountRepresentation(reads.unitRoles()
                 .countOfPerson(service.get(id).person().id(), asOf)));
     }
 
@@ -323,7 +323,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<ReportingRepresentation> managers(
+    public List<ReportingRepresentation> listPersonManagers(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -331,9 +331,9 @@ public class PeopleResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context, () -> reads.reportingLines()
+        return Calls.runOperation(context, () -> reads.reportingLines()
                 .managersOfPerson(service.get(id).person().id(), asOf).stream()
-                .map(ReportingRepresentation::of)
+                .map(ReportingRepresentation::ofReporting)
                 .toList());
     }
 
@@ -344,7 +344,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<ReportingRepresentation> reports(
+    public List<ReportingRepresentation> listPersonReports(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -360,9 +360,9 @@ public class PeopleResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.run(context, () -> reads.reportingLines()
+        return Calls.runOperation(context, () -> reads.reportingLines()
                 .reportsOfPerson(service.get(id).person().id(), asOf, Page.of(first, max)).stream()
-                .map(ReportingRepresentation::of)
+                .map(ReportingRepresentation::ofReporting)
                 .toList());
     }
 
@@ -375,7 +375,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countReports(
+    public CountRepresentation countPersonReports(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -383,7 +383,7 @@ public class PeopleResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(reads.reportingLines()
+        return Calls.runOperation(context, () -> new CountRepresentation(reads.reportingLines()
                 .countReportsOfPerson(service.get(id).person().id(), asOf)));
     }
 
@@ -396,7 +396,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<QualificationRepresentation> qualifications(
+    public List<QualificationRepresentation> listPersonQualifications(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -411,7 +411,7 @@ public class PeopleResource {
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("all") boolean all) {
         context.requireRead();
-        return Calls.run(context, () -> QualificationsResource.represent(reads.qualifications()
+        return Calls.runOperation(context, () -> QualificationsResource.toRepresentations(reads.qualifications()
                 .ofPerson(service.get(id).person().id(), asOf, all), reads.externalIds()));
     }
 
@@ -432,7 +432,7 @@ public class PeopleResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public UsersResource.MaskRepresentation mask(
+    public UsersResource.MaskRepresentation maskPerson(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -449,8 +449,8 @@ public class PeopleResource {
             VersionCheckRepresentation body) {
         String user = context.requireWriteOfUser(
                 () -> clearKeycloakName && Calls.storableId(context) ? data.userOf(id) : null);
-        return Calls.guarded(context, body, () -> version(id), () -> data.ofPerson(id),
-                () -> data.mask(service.get(id).person(), clearKeycloakName, user));
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> data.ofPerson(id),
+                () -> data.maskPerson(service.get(id).person(), clearKeycloakName, user));
     }
 
     @DELETE
@@ -466,7 +466,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response unmask(
+    public Response unmaskPerson(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -474,8 +474,8 @@ public class PeopleResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id), () -> data.ofPerson(id), () -> {
-            data.unmask(service.get(id).person().id());
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
+            data.unmaskPerson(service.get(id).person().id());
             return Response.noContent().build();
         });
     }
@@ -495,7 +495,7 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response erase(
+    public Response erasePersonData(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -503,29 +503,29 @@ public class PeopleResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireErase();
-        return Calls.guarded(context, version, () -> version(id), () -> data.ofPerson(id), () -> {
-            data.erase(service.get(id).person().id());
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
+            data.erasePerson(service.get(id).person().id());
             return Response.noContent().build();
         });
     }
 
-    private static String path(String id) {
+    private static String pathOf(String id) {
         return "fuhito/people/" + id;
     }
 
     // The IDs of every person of a page are read with one query.
-    private List<PersonRepresentation> represent(List<PersonView> views) {
+    private List<PersonRepresentation> toRepresentations(List<PersonView> views) {
         ExternalIdLists ids = reads.externalIds().lists(ExternalId.Kind.PERSON,
                 views.stream().map(view -> view.person().id()).toList());
         String language = context.nameLanguage();
-        return views.stream().map(view -> PersonRepresentation.of(view, ids, language)).toList();
+        return views.stream().map(view -> PersonRepresentation.ofView(view, ids, language)).toList();
     }
 
-    private PersonRepresentation represent(PersonView view) {
-        return represent(List.of(view)).getFirst();
+    private PersonRepresentation toRepresentation(PersonView view) {
+        return toRepresentations(List.of(view)).getFirst();
     }
 
-    private long version(String id) {
+    private long currentVersion(String id) {
         return service.get(id).person().version();
     }
 }

@@ -52,7 +52,7 @@ public record ChangeLogRepresentation(
                 + "propagated change with the cause `WRITE` has it.")
         Long causeSequence) {
 
-    static ChangeLogRepresentation of(ChangeLogEntry entry) {
+    static ChangeLogRepresentation ofEntry(ChangeLogEntry entry) {
         return new ChangeLogRepresentation(entry.id(), entry.sequence(), entry.recordedAt().toString(),
                 entry.kind().name(), entry.actorUserId(), entry.resourceType().name(), entry.resourceId(),
                 entry.operation(), entry.resourcePath(), entry.changeOrderId(),

@@ -154,16 +154,16 @@ public record PeriodOfServiceRepresentation(
      * @param ids the IDs that systems have for the period of service
      * @return the representation
      */
-    public static PeriodOfServiceRepresentation of(PeriodOfServiceView view, ExternalIdLists ids) {
+    public static PeriodOfServiceRepresentation ofView(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
         return new PeriodOfServiceRepresentation(e.id(), e.version(), e.employmentId(), e.personId(), e.userId(),
                 e.employer().legalEntityId(), view.externalEmployer(), e.period().from().toString(),
-                text(e.period().to()), e.staffNumber(), view.endReason(), null, e.source(),
-                ExternalIdPairRepresentation.of(ids.of(e.id(), e.source())), e.continuesPeriodOfServiceId(), null, null,
-                null, null, null, null, null, view.terms().stream()
-                        .map(t -> new Terms(null, t.terms().period().from().toString(), text(t.terms().period().to()),
+                textOf(e.period().to()), e.staffNumber(), view.endReason(), null, e.source(),
+                ExternalIdPairRepresentation.ofIds(ids.of(e.id(), e.source())), e.continuesPeriodOfServiceId(), null,
+                null, null, null, null, null, null, view.terms().stream()
+                        .map(t -> new Terms(null, t.terms().period().from().toString(), textOf(t.terms().period().to()),
                                 t.employmentType(), t.grade(), t.terms().status().name(), t.leaveReason(),
-                                Numbers.plain(t.terms().workPercent()), text(t.terms().contractEndDate()),
+                                Numbers.plainDecimal(t.terms().workPercent()), textOf(t.terms().contractEndDate()),
                                 t.terms().attributes()))
                         .toList());
     }
@@ -174,7 +174,7 @@ public record PeriodOfServiceRepresentation(
                 workPercent, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
     }
 
-    private static String text(Object value) {
+    private static String textOf(Object value) {
         return Objects.toString(value, null);
     }
 }

@@ -98,12 +98,12 @@ public record ChangeOrderRepresentation(
     static final List<String> READ_ONLY = List.of("id", "createdAt", "announcedAt", "announcedByUserId",
             "externalIds");
 
-    static ChangeOrderRepresentation of(ChangeOrder order, ExternalIdLists ids) {
+    static ChangeOrderRepresentation ofOrder(ChangeOrder order, ExternalIdLists ids) {
         return new ChangeOrderRepresentation(order.id(), order.version(), order.number(), order.kind(), order.title(),
                 order.note(), Objects.toString(order.orderDate(), null), order.effectiveDate().toString(),
                 order.approverUserId(), order.requesterUserId(), order.externalReference(),
                 order.createdAt().toString(), Objects.toString(order.announcedAt(), null),
-                order.announcedByUserId(), null, null, ExternalIdPairRepresentation.of(ids.of(order.id(), null)));
+                order.announcedByUserId(), null, null, ExternalIdPairRepresentation.ofIds(ids.of(order.id(), null)));
     }
 
     ChangeOrderValues toValues() {

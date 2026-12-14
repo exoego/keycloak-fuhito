@@ -126,7 +126,7 @@ final class KeycloakRequestContext implements RequestContext {
             days = -1;
         }
         if (days < 0) {
-            throw failure(errorResponse(Response.Status.CONFLICT, "structure.days_ahead_invalid",
+            throw failureWith(errorResponse(Response.Status.CONFLICT, "structure.days_ahead_invalid",
                     Map.of("value", setting)));
         }
         return OptionalInt.of(days);
@@ -135,13 +135,13 @@ final class KeycloakRequestContext implements RequestContext {
     // Every date in a response depends on what today is, so a realm must say where it is first.
     private void requireTimeSettings() {
         if (timeSettingsError != null) {
-            throw failure(errorResponse(Response.Status.CONFLICT, timeSettingsError.errorCode(),
+            throw failureWith(errorResponse(Response.Status.CONFLICT, timeSettingsError.errorCode(),
                     timeSettingsError.messageParams()));
         }
     }
 
     private Response errorResponse(Response.Status status, String code, Map<String, String> params) {
-        return errorResponse(status, code, params, locale());
+        return errorResponse(status, code, params, messageLocale());
     }
 
     static Response errorResponse(Response.Status status, String code, Map<String, String> params, Locale locale) {
@@ -209,19 +209,19 @@ final class KeycloakRequestContext implements RequestContext {
             String changeOrderId = changeOrderId();
             if (changeOrderId != null
                     && new JpaChangeOrderStore(entityManager, realm.getId()).findById(changeOrderId).isEmpty()) {
-                throw failure(errorResponse(Response.Status.BAD_REQUEST, "change_order.not_found",
+                throw failureWith(errorResponse(Response.Status.BAD_REQUEST, "change_order.not_found",
                         Map.of("id", changeOrderId)));
             }
             return null;
         });
     }
 
-    // The checks and the locks of a requirement run before Calls.run, which handles a stop in the operation.
+    // The checks and the locks of a requirement run before Calls.runOperation, which handles a stop in the operation.
     private <T> T runStoppable(Supplier<T> step) {
         try {
             return step.get();
         } catch (RuntimeException e) {
-            throw StoppedStatement.of(e).<RuntimeException>map(this::failure).orElse(e);
+            throw StoppedStatement.findInCauses(e).<RuntimeException>map(this::failureWith).orElse(e);
         }
     }
 
@@ -249,11 +249,11 @@ final class KeycloakRequestContext implements RequestContext {
         if (parts.size() > 1 && RowLocks.knowsCollection(parts.getFirst())) {
             all.computeIfAbsent(parts.getFirst(), any -> new HashSet<>()).add(parts.get(1));
         }
-        lock(all);
+        lockRows(all);
     }
 
     @Override
-    public void lock(Map<String, ? extends Collection<String>> ids) {
+    public void lockRows(Map<String, ? extends Collection<String>> ids) {
         lockRealm(false);
         RowLocks.lockRows(entityManager, realm.getId(), ids);
     }
@@ -265,14 +265,14 @@ final class KeycloakRequestContext implements RequestContext {
             try {
                 RowLocks.lockRealm(entityManager, realm.getId(), alone);
             } catch (FuhitoException e) {
-                throw failure(errorResponse(Response.Status.NOT_FOUND, e.errorCode(), e.messageParams()));
+                throw failureWith(errorResponse(Response.Status.NOT_FOUND, e.errorCode(), e.messageParams()));
             }
             realmLocked = true;
         }
     }
 
     @Override
-    public void flush() {
+    public void flushChanges() {
         // A long job ends the transaction of the request first, and writes in transactions of its own.
         if (writing && session.getTransactionManager().isActive()) {
             RowLocks.flushChanges(entityManager);
@@ -280,7 +280,7 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public Locale locale() {
+    public Locale messageLocale() {
         return localeOf(session);
     }
 
@@ -359,18 +359,18 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public RuntimeException failure(Response response) {
+    public RuntimeException failureWith(Response response) {
         return new ErrorResponseException(response);
     }
 
     // The raw path keeps a line break of the path encoded, so the entry stays on one line.
     @Override
-    public RuntimeException failure(StoppedStatement stopped) {
+    public RuntimeException failureWith(StoppedStatement stopped) {
         LOG.warnf("%s %s failed with %d %s. PostgreSQL stopped a statement with %s: %s.",
                 session.getContext().getHttpRequest().getHttpMethod(),
                 session.getContext().getUri().getRequestUri().getRawPath(), stopped.status().getStatusCode(),
                 stopped.code(), stopped.sqlState(), stopped.message());
-        return failure(errorResponse(stopped.status(), stopped.code(), Map.of()));
+        return failureWith(errorResponse(stopped.status(), stopped.code(), Map.of()));
     }
 
     @Override

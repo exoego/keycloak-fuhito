@@ -94,10 +94,10 @@ public record AttributeDefinitionRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "externalIds");
 
-    static AttributeDefinitionRepresentation of(AttributeDefinition definition, ExternalIdLists ids) {
+    static AttributeDefinitionRepresentation ofDefinition(AttributeDefinition definition, ExternalIdLists ids) {
         return new AttributeDefinitionRepresentation(definition.id(), definition.version(),
                 definition.target().name(), definition.name(), definition.type().name(), definition.refKind(),
                 definition.multiple(), definition.required(), null, null, null,
-                ExternalIdPairRepresentation.of(ids.of(definition.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.of(definition.id(), null)));
     }
 }

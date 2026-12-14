@@ -67,7 +67,7 @@ public record TransfersRepresentation(
                 Boolean.TRUE.equals(keepStaffNumbers), staffNumbers);
     }
 
-    static TransfersRepresentation of(List<Moved> periodsOfService, OrgUnitRepresentation endedEmployer) {
+    static TransfersRepresentation ofMoved(List<Moved> periodsOfService, OrgUnitRepresentation endedEmployer) {
         return new TransfersRepresentation(null, null, null, null, null, null, null, periodsOfService.size(),
                 periodsOfService, endedEmployer);
     }

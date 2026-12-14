@@ -118,11 +118,11 @@ public record RefItemRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "name", "validTo", "externalIds");
 
-    RefItemService.Marks marks() {
+    RefItemService.Marks toMarks() {
         return new RefItemService.Marks(legalEntity, actingHead, lateral, rollup);
     }
 
-    static RefItemRepresentation of(RefItem item, ExternalIdLists ids, String language) {
+    static RefItemRepresentation ofItem(RefItem item, ExternalIdLists ids, String language) {
         return new RefItemRepresentation(item.id(), item.version(), item.kind(), item.code(),
                 item.names().valueIn(language).name(), item.names().primaryLanguage(), item.names().byLanguage(),
                 item.displayOrder(), item.attributes(), item.active(),
@@ -130,6 +130,6 @@ public record RefItemRepresentation(
                 item.lateral() ? Boolean.TRUE : null, item.rollup() ? Boolean.TRUE : null,
                 Objects.toString(item.validFrom(), null),
                 Objects.toString(item.validTo(), null), null, null,
-                ExternalIdPairRepresentation.of(ids.of(item.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.of(item.id(), null)));
     }
 }
