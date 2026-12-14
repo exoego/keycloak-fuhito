@@ -108,9 +108,10 @@ public class QualificationsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             return Pages.ofEntries(context,
-                    toRepresentations(service.list(kind, asOf, Page.of(first, max), after), externalIds),
-                    Page.of(first, max).max(),
-                    qualification -> Cursor.encode(Cursor.QUALIFICATIONS, qualification.id()));
+                    toRepresentations(service.listQualifications(kind, asOf, Page.ofRequest(first, max), after),
+                            externalIds),
+                    Page.ofRequest(first, max).max(),
+                    qualification -> Cursor.encodeValues(Cursor.QUALIFICATIONS, qualification.id()));
         });
     }
 
@@ -130,7 +131,7 @@ public class QualificationsResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.count(kind, asOf)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countQualifications(kind, asOf)));
     }
 
     @POST
@@ -152,7 +153,7 @@ public class QualificationsResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            var qualification = toRepresentation(service.add(body.toValues(
+            var qualification = toRepresentation(service.addQualification(body.toValues(
                     Writes.personId(context, people, "personId", body.personId(), "userId", body.userId()))));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, qualification.id(), pathOf(qualification.id()),
                     qualification);
@@ -171,7 +172,7 @@ public class QualificationsResource {
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.get(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getQualification(id)));
     }
 
     @PUT
@@ -195,13 +196,13 @@ public class QualificationsResource {
             QualificationRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            QualificationView view = service.get(id);
+            QualificationView view = service.getQualification(id);
             Qualification stored = view.qualification();
             Checks.fixedValue("personId", stored.personId(), body.personId());
             Checks.fixedValue("userId", stored.userId(), body.userId());
             Writes.requireSource(stored.source(), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(view), QualificationRepresentation.READ_ONLY);
-            var qualification = toRepresentation(service.replace(id, body.toValues(null)));
+            var qualification = toRepresentation(service.replaceQualification(id, body.toValues(null)));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), qualification);
             return qualification;
         });
@@ -224,7 +225,7 @@ public class QualificationsResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.delete(id);
+            service.deleteQualification(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
@@ -237,7 +238,7 @@ public class QualificationsResource {
     // The IDs of every qualification of a list are read with one query.
     static List<QualificationRepresentation> toRepresentations(List<QualificationView> views,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.lists(ExternalId.Kind.QUALIFICATION,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.QUALIFICATION,
                 views.stream().map(view -> view.qualification().id()).toList());
         return views.stream().map(view -> QualificationRepresentation.ofView(view, ids)).toList();
     }
@@ -247,6 +248,6 @@ public class QualificationsResource {
     }
 
     private long currentVersion(String id) {
-        return service.get(id).qualification().version();
+        return service.getQualification(id).qualification().version();
     }
 }

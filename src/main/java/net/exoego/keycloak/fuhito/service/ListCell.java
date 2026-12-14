@@ -25,7 +25,7 @@ final class ListCell {
      * @throws FuhitoException when an item is empty, or when a backslash comes before a character other than a
      *     vertical bar or a backslash
      */
-    static List<String> read(String column, String text) {
+    static List<String> readItems(String column, String text) {
         if (text.isEmpty()) {
             return null;
         }
@@ -34,7 +34,7 @@ final class ListCell {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c == '|') {
-                items.add(item(column, text, item));
+                items.add(checkedItem(column, text, item));
                 item.setLength(0);
             } else if (c != '\\') {
                 item.append(c);
@@ -45,23 +45,23 @@ final class ListCell {
                 throw FuhitoException.invalidValue("csv.bad_escape", Map.of("field", column, "value", text));
             }
         }
-        items.add(item(column, text, item));
+        items.add(checkedItem(column, text, item));
         return List.copyOf(items);
     }
 
     /**
-     * Writes items as one cell that {@link #read} reads back.
+     * Writes items as one cell that {@link #readItems} reads back.
      *
      * @param items the items
      * @return the cell, blank for no items
      */
-    static String write(List<?> items) {
+    static String writeItems(List<?> items) {
         return items.stream()
                 .map(item -> String.valueOf(item).replace("\\", "\\\\").replace("|", "\\|"))
                 .collect(Collectors.joining("|"));
     }
 
-    private static String item(String column, String text, StringBuilder item) {
+    private static String checkedItem(String column, String text, StringBuilder item) {
         if (item.isEmpty()) {
             throw FuhitoException.invalidValue("csv.empty_item", Map.of("field", column, "value", text));
         }

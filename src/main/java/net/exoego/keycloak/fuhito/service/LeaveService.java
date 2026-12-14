@@ -39,14 +39,14 @@ public class LeaveService {
      * @throws FuhitoException when the period of service does not hold on a date, the person is on leave already,
      *         a change of terms is stored for a later date, or the reason is unknown
      */
-    public PeriodOfServiceView start(String periodOfServiceId, String validFrom, String validTo, String reason) {
+    public PeriodOfServiceView startLeave(String periodOfServiceId, String validFrom, String validTo, String reason) {
         LocalDate from = Checks.requiredDate("validFrom", validFrom);
         LocalDate to = Checks.optionalDate("validTo", validTo);
         if (to != null) {
             Checks.validPeriod(from, to);
         }
-        List<TermsView> all = periodsOfService.get(periodOfServiceId).terms();
-        TermsView current = on(all, periodOfServiceId, from);
+        List<TermsView> all = periodsOfService.getPeriodOfService(periodOfServiceId).terms();
+        TermsView current = termsOn(all, periodOfServiceId, from);
         if (current.terms().status() == EmploymentStatus.ON_LEAVE) {
             throw FuhitoException.dataConflict("period_of_service.already_on_leave",
                     Map.of("id", periodOfServiceId, "date", validFrom));
@@ -69,7 +69,7 @@ public class LeaveService {
             periodsOfService.changeTerms(periodOfServiceId, withStatus(current, validTo, current.terms().status(),
                     current.leaveReason()));
         }
-        return periodsOfService.get(periodOfServiceId);
+        return periodsOfService.getPeriodOfService(periodOfServiceId);
     }
 
     /**
@@ -81,9 +81,10 @@ public class LeaveService {
      * @return the period of service with all its terms
      * @throws FuhitoException when the period of service does not hold on the date or the person is not on leave
      */
-    public PeriodOfServiceView end(String periodOfServiceId, String validFrom) {
+    public PeriodOfServiceView endLeave(String periodOfServiceId, String validFrom) {
         LocalDate from = Checks.requiredDate("validFrom", validFrom);
-        TermsView current = on(periodsOfService.get(periodOfServiceId).terms(), periodOfServiceId, from);
+        TermsView current = termsOn(periodsOfService.getPeriodOfService(periodOfServiceId).terms(), periodOfServiceId,
+                from);
         if (current.terms().status() != EmploymentStatus.ON_LEAVE) {
             throw FuhitoException.dataConflict("period_of_service.not_on_leave", Map.of("id", periodOfServiceId, "date",
                     validFrom));
@@ -92,7 +93,7 @@ public class LeaveService {
                 null));
     }
 
-    private static TermsView on(List<TermsView> all, String periodOfServiceId, LocalDate date) {
+    private static TermsView termsOn(List<TermsView> all, String periodOfServiceId, LocalDate date) {
         return all.stream()
                 .filter(terms -> terms.terms().period().containsDate(date))
                 .findFirst()

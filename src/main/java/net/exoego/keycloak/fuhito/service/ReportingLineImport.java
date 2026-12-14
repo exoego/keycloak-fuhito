@@ -51,56 +51,56 @@ final class ReportingLineImport {
         this.match = new ImportMatch(externalIds, ExternalId.Kind.REPORTING_LINE);
     }
 
-    void run(List<ReportingLineRow> rows) {
+    void applyRows(List<ReportingLineRow> rows) {
         report.startList(REPORTING_LINES);
         // New lines go last, so that the row that ends a solid line can come before or after the row of the next one.
         Map<Integer, Line> added = new LinkedHashMap<>();
         for (int i = 0; i < rows.size(); i++) {
             try {
-                Line line = resolve(EmptyValues.checked(rows.get(i)));
+                Line line = resolveLine(EmptyValues.checkedRow(rows.get(i)));
                 if (line.stored().isEmpty()) {
                     added.put(i, line);
                 } else {
-                    report.count(REPORTING_LINES, change(line.stored().get(), line.row()));
+                    report.countRow(REPORTING_LINES, changeStored(line.stored().get(), line.row()));
                 }
             } catch (FuhitoException e) {
-                report.error(REPORTING_LINES, i, e);
+                report.addError(REPORTING_LINES, i, e);
             }
             rowDone.run();
         }
         for (Map.Entry<Integer, Line> entry : added.entrySet()) {
             try {
-                report.count(REPORTING_LINES, add(entry.getValue()));
+                report.countRow(REPORTING_LINES, addNew(entry.getValue()));
             } catch (FuhitoException e) {
-                report.error(REPORTING_LINES, entry.getKey(), e);
+                report.addError(REPORTING_LINES, entry.getKey(), e);
             }
             rowDone.run();
         }
     }
 
-    private Line resolve(ReportingLineRow row) {
+    private Line resolveLine(ReportingLineRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
-        Optional<ReportingLine> stored = match.stored(source, row.id(), row.externalId(),
-                id -> lines.find(id).isPresent()).flatMap(lines::find);
+        Optional<ReportingLine> stored = match.findStored(source, row.id(), row.externalId(),
+                id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
         String assignmentId = assignmentId(row, source, stored);
         String managerId = managerId(row, source, stored);
         Kind kind = Checks.optionalEnum("kind", Kind.class, row.kind(),
                 stored.filter(line -> !row.isNull("kind")).map(ReportingLine::kind).orElse(Kind.SOLID));
         stored.ifPresent(line -> {
-            ImportMatch.source(line.id(), null, row.source(), row.externalId(), row.assignmentExternalId(),
+            ImportMatch.checkSource(line.id(), null, row.source(), row.externalId(), row.assignmentExternalId(),
                     row.managerPersonExternalId());
-            ImportMatch.fixed(line.id(), "assignmentId", line.assignmentId(), assignmentId);
-            ImportMatch.fixed(line.id(), "managerPersonId", line.managerPersonId(), managerId);
-            ImportMatch.fixed(line.id(), "kind", line.kind(), kind);
-            ImportMatch.start(row, line.id(), line.period().from(), row.validFrom());
+            ImportMatch.checkFixed(line.id(), "assignmentId", line.assignmentId(), assignmentId);
+            ImportMatch.checkFixed(line.id(), "managerPersonId", line.managerPersonId(), managerId);
+            ImportMatch.checkFixed(line.id(), "kind", line.kind(), kind);
+            ImportMatch.checkStart(row, line.id(), line.period().from(), row.validFrom());
         });
         return new Line(row, source, assignmentId, managerId, kind, stored);
     }
 
     // With no end of its own, a line ends with its assignment. A line can only end earlier.
-    private Outcome change(ReportingLine line, ReportingLineRow row) {
+    private Outcome changeStored(ReportingLine line, ReportingLineRow row) {
         LocalDate end = line.period().to();
-        String validTo = row.or("validTo", row.validTo(), Objects.toString(end, null));
+        String validTo = row.givenOr("validTo", row.validTo(), Objects.toString(end, null));
         if (validTo == null) {
             ImportMatch.clearedEnd(line.id(), end,
                     people.assignments().rowsOf(line.assignmentId()).getLast().period().to());
@@ -109,14 +109,14 @@ final class ReportingLineImport {
         if (validTo.equals(Objects.toString(end, null))) {
             return Outcome.UNCHANGED;
         }
-        report.write(new Write.OfReportingLine(false, "/end", lines.end(line.id(), validTo)));
+        report.addWrite(new Write.OfReportingLine(false, "/end", lines.endReportingLine(line.id(), validTo)));
         return Outcome.CHANGED;
     }
 
-    private Outcome add(Line line) {
+    private Outcome addNew(Line line) {
         ReportingLineRow row = line.row();
-        report.write(new Write.OfReportingLine(true, "", match.create(line.source(), row.externalId(),
-                () -> lines.add(line.assignmentId(), line.managerId(), line.kind().name(),
+        report.addWrite(new Write.OfReportingLine(true, "", match.createWithId(line.source(), row.externalId(),
+                () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
                         row.validFrom() == null ? date.toString() : row.validFrom(), row.validTo()),
                 ReportingLine::id)));
         return Outcome.CREATED;
@@ -160,7 +160,7 @@ final class ReportingLineImport {
                     FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.managerUsername())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {
-                report.write(new Write.OfPerson(resolved.created()));
+                report.addWrite(new Write.OfPerson(resolved.created()));
             }
             return resolved.person().id();
         }

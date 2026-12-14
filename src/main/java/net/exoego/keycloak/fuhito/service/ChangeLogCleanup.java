@@ -36,12 +36,12 @@ public final class ChangeLogCleanup {
      */
     public static long removeOld(ChangeLogStore store, Supplier<String> days, Instant now) {
         boolean locked = store.lockRealmAgainstRemoval();
-        Instant before = now.minus(Duration.ofDays(days(days.get())));
+        Instant before = now.minus(Duration.ofDays(parseDays(days.get())));
         // The database takes no time that far back, and no entry is from before 1970.
         return !locked || before.isBefore(Instant.EPOCH) ? 0 : store.removePropagated(before);
     }
 
-    private static int days(String setting) {
+    private static int parseDays(String setting) {
         if (setting == null) {
             return DEFAULT_DAYS;
         }

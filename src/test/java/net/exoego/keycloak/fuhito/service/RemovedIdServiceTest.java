@@ -18,7 +18,7 @@ class RemovedIdServiceTest {
     private final List<String> asked = new ArrayList<>();
     private final RemovedIdService.Store store = new RemovedIdService.Store() {
         @Override
-        public Optional<String> forget(String source, String externalId) {
+        public Optional<String> forgetId(String source, String externalId) {
             return Optional.ofNullable(removed.remove(source + " " + externalId));
         }
 
@@ -29,15 +29,15 @@ class RemovedIdServiceTest {
     };
     private final RemovedIdService service = new RemovedIdService(store, asked::add);
 
-    private FuhitoException failure(String source, String externalId, String userId) {
-        return assertThrows(FuhitoException.class, () -> service.allow(source, externalId, userId));
+    private FuhitoException failureOf(String source, String externalId, String userId) {
+        return assertThrows(FuhitoException.class, () -> service.allowAgain(source, externalId, userId));
     }
 
     @Test
     void anIdIsAllowedAgainOnce() {
-        assertEquals("entry-1", service.allow("hr", "P-1", null));
+        assertEquals("entry-1", service.allowAgain("hr", "P-1", null));
 
-        FuhitoException gone = failure("hr", "P-1", null);
+        FuhitoException gone = failureOf("hr", "P-1", null);
         assertEquals("external_id.not_removed", gone.errorCode());
         assertEquals(FuhitoException.Reason.NOT_FOUND, gone.failureReason());
         assertEquals(Map.of("source", "hr", "externalId", "P-1"), gone.messageParams());
@@ -47,9 +47,9 @@ class RemovedIdServiceTest {
 
     @Test
     void aUserIsAllowedAgainOnceAndAsksForNoSystem() {
-        assertEquals("entry-2", service.allow(null, null, "user-1"));
+        assertEquals("entry-2", service.allowAgain(null, null, "user-1"));
 
-        FuhitoException gone = failure(null, null, "user-1");
+        FuhitoException gone = failureOf(null, null, "user-1");
         assertEquals("person.user_not_erased", gone.errorCode());
         assertEquals(FuhitoException.Reason.NOT_FOUND, gone.failureReason());
         assertEquals(Map.of("userId", "user-1"), gone.messageParams());
@@ -64,19 +64,19 @@ class RemovedIdServiceTest {
         });
 
         assertEquals("hr",
-                assertThrows(IllegalStateException.class, () -> denying.allow("hr", "P-1", null)).getMessage());
+                assertThrows(IllegalStateException.class, () -> denying.allowAgain("hr", "P-1", null)).getMessage());
         assertEquals(2, removed.size());
     }
 
     @Test
     void aBadValueAsksForNoSystemAndAllowsNothing() {
-        assertEquals("invalid.required", failure(null, "P-1", null).errorCode());
-        assertEquals("invalid.code", failure("no such system", "P-1", null).errorCode());
-        assertEquals("invalid.required", failure("hr", null, null).errorCode());
-        assertEquals("external_id.bad_value", failure("hr", " ", null).errorCode());
-        assertEquals("invalid.surrounding_space", failure("hr", " P-1 ", null).errorCode());
-        assertEquals("invalid.blank", failure(null, null, " ").errorCode());
-        assertEquals("invalid.surrounding_space", failure(null, null, " user-1").errorCode());
+        assertEquals("invalid.required", failureOf(null, "P-1", null).errorCode());
+        assertEquals("invalid.code", failureOf("no such system", "P-1", null).errorCode());
+        assertEquals("invalid.required", failureOf("hr", null, null).errorCode());
+        assertEquals("external_id.bad_value", failureOf("hr", " ", null).errorCode());
+        assertEquals("invalid.surrounding_space", failureOf("hr", " P-1 ", null).errorCode());
+        assertEquals("invalid.blank", failureOf(null, null, " ").errorCode());
+        assertEquals("invalid.surrounding_space", failureOf(null, null, " user-1").errorCode());
 
         assertEquals(List.of(), asked);
         assertEquals(2, removed.size());
@@ -84,11 +84,11 @@ class RemovedIdServiceTest {
 
     @Test
     void aRequestNamesAnIdOrAUserAndNotBoth() {
-        FuhitoException withSource = failure("hr", null, "user-1");
+        FuhitoException withSource = failureOf("hr", null, "user-1");
         assertEquals("invalid.not_together", withSource.errorCode());
         assertEquals(Map.of("field", "userId", "otherField", "source"), withSource.messageParams());
         assertEquals(Map.of("field", "userId", "otherField", "externalId"),
-                failure(null, "P-1", "user-1").messageParams());
+                failureOf(null, "P-1", "user-1").messageParams());
 
         assertEquals(List.of(), asked);
         assertEquals(2, removed.size());

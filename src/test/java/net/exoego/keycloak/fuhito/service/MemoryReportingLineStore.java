@@ -90,15 +90,15 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         List<Found> found = new ArrayList<>();
         for (ReportingLine line : findByManager(managerPersonId)) {
             if (line.period().containsDate(date)) {
-                rowOn(line.assignmentId(), date).ifPresent(row -> found.add(new Found(0, report(row, line.kind(),
+                rowOn(line.assignmentId(), date).ifPresent(row -> found.add(new Found(0, toReport(row, line.kind(),
                         false, line.id()))));
             }
         }
         OrgUnitTree tree = new OrgUnitTree(orgUnits, refItems, date, hierarchyId);
         assignments.rows.stream()
                 .filter(row -> row.period().containsDate(date) && managerPersonId.equals(personOf(row))
-                        && leads(row, date) && !tree.path(row.orgUnitId()).getLast().lateral())
-                .forEach(own -> collect(tree, own.orgUnitId(), 0, managerPersonId, date, found));
+                        && leadsUnit(row, date) && !tree.pathOf(row.orgUnitId()).getLast().lateral())
+                .forEach(own -> collectReports(tree, own.orgUnitId(), 0, managerPersonId, date, found));
         return found.stream()
                 .sorted(Comparator.comparing((Found f) -> f.report().derived())
                         .thenComparingInt(Found::depth)
@@ -112,51 +112,51 @@ final class MemoryReportingLineStore implements ReportingLineStore {
 
     // In the unit of the manager and in units below with no head, the members report to the manager.
     // In a unit below that has a head, only those who look above it do.
-    private void collect(OrgUnitTree tree, String orgUnitId, int depth, String managerPersonId, LocalDate date,
+    private void collectReports(OrgUnitTree tree, String orgUnitId, int depth, String managerPersonId, LocalDate date,
             List<Found> found) {
         List<Assignment> rows = assignments.rowsOn(List.of(orgUnitId), date).stream()
                 .filter(row -> !managerPersonId.equals(personOf(row)))
                 .toList();
-        if (depth > 0 && rows.stream().anyMatch(row -> leads(row, date))) {
+        if (depth > 0 && rows.stream().anyMatch(row -> leadsUnit(row, date))) {
             rows.stream().filter(Assignment::head).forEach(row -> addDerived(row, depth, date, found));
             return;
         }
         rows.stream().filter(row -> depth > 0 || !row.head())
                 .forEach(row -> addDerived(row, depth, date, found));
-        tree.children(orgUnitId).stream().filter(child -> !child.lateral())
-                .forEach(child -> collect(tree, child.unit().id(), depth + 1, managerPersonId, date, found));
+        tree.childrenOf(orgUnitId).stream().filter(child -> !child.lateral())
+                .forEach(child -> collectReports(tree, child.unit().id(), depth + 1, managerPersonId, date, found));
     }
 
     private void addDerived(Assignment row, int depth, LocalDate date, List<Found> found) {
         boolean solid = findByAssignment(row.assignmentId()).stream()
                 .anyMatch(line -> line.kind() == ReportingLine.Kind.SOLID && line.period().containsDate(date));
         if (!solid) {
-            found.add(new Found(depth, report(row, ReportingLine.Kind.SOLID, true, null)));
+            found.add(new Found(depth, toReport(row, ReportingLine.Kind.SOLID, true, null)));
         }
     }
 
-    private DirectReport report(Assignment row, ReportingLine.Kind kind, boolean derived, String lineId) {
+    private DirectReport toReport(Assignment row, ReportingLine.Kind kind, boolean derived, String lineId) {
         PeriodOfService periodOfService = periodsOfService.findById(row.periodOfServiceId()).orElseThrow();
         return new DirectReport(periodOfService.personId(), periodOfService.userId(), kind, derived, lineId,
                 row.assignmentId(), row.orgUnitId());
     }
 
-    private boolean present(Assignment row, LocalDate date) {
+    private boolean isPresent(Assignment row, LocalDate date) {
         return periodsOfService.termsOf(row.periodOfServiceId()).stream()
                 .anyMatch(t -> t.period().containsDate(date) && t.status() == EmploymentStatus.ACTIVE);
     }
 
-    private boolean acting(Assignment row) {
+    private boolean isActing(Assignment row) {
         return row.kindId() != null && refItems.findById(row.kindId()).map(RefItem::actingHead).orElse(false);
     }
 
     private boolean actingPresent(Assignment row, LocalDate date) {
         return assignments.rowsOn(List.of(row.orgUnitId()), date).stream()
-                .anyMatch(other -> other.head() && present(other, date) && acting(other));
+                .anyMatch(other -> other.head() && isPresent(other, date) && isActing(other));
     }
 
-    private boolean leads(Assignment row, LocalDate date) {
-        return row.head() && present(row, date) && (acting(row) || !actingPresent(row, date));
+    private boolean leadsUnit(Assignment row, LocalDate date) {
+        return row.head() && isPresent(row, date) && (isActing(row) || !actingPresent(row, date));
     }
 
     private String personOf(Assignment row) {

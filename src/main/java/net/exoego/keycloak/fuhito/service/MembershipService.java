@@ -61,7 +61,7 @@ public class MembershipService {
      */
     public MembershipService(AssignmentStore assignments, PeriodOfServiceStore periodsOfService, OrgUnitStore orgUnits,
             RefItemStore refItems, UserDirectory users, Clock clock) {
-        this(assignments, periodsOfService, orgUnits, refItems, users, Today.of(clock));
+        this(assignments, periodsOfService, orgUnits, refItems, users, Today.ofClock(clock));
     }
 
     /**
@@ -94,13 +94,13 @@ public class MembershipService {
      * @return the members on the date
      * @throws FuhitoException when the unit does not exist on the date or a filter is bad
      */
-    public List<Member> members(String orgUnitId, MemberQuery query) {
-        MemberFilter filter = filter(orgUnitId, query);
+    public List<Member> listMembers(String orgUnitId, MemberQuery query) {
+        MemberFilter filter = toFilter(orgUnitId, query);
         LocalDate date = filter.date();
         String hierarchy = filter.hierarchyId();
         Cursor.requireAlone(query.after(), query.first());
-        Page page = Page.of(query.first(), query.max());
-        MemberCursor after = cursor(query.after());
+        Page page = Page.ofRequest(query.first(), query.max());
+        MemberCursor after = parseCursor(query.after());
         requireInTree(filter, after);
         List<Assignment> rows = assignments.membersOn(filter, after, page.first(), page.max());
 
@@ -121,7 +121,7 @@ public class MembershipService {
     }
 
     /**
-     * Counts the members that {@link #members} lists on all pages together.
+     * Counts the members that {@link #listMembers} lists on all pages together.
      *
      * @param orgUnitId the ID of the org unit
      * @param query the date and the filters. The paging values do not count.
@@ -129,10 +129,10 @@ public class MembershipService {
      * @throws FuhitoException when the unit does not exist on the date or a filter is bad
      */
     public long countMembers(String orgUnitId, MemberQuery query) {
-        return assignments.countMembersOn(filter(orgUnitId, query));
+        return assignments.countMembersOn(toFilter(orgUnitId, query));
     }
 
-    private MemberFilter filter(String orgUnitId, MemberQuery query) {
+    private MemberFilter toFilter(String orgUnitId, MemberQuery query) {
         LocalDate date = query.asOf() == null ? today.ofUnit(orgUnitId)
                 : Checks.optionalDate("asOf", query.asOf());
         if (orgUnits.findUnit(orgUnitId).isEmpty()) {
@@ -202,7 +202,7 @@ public class MembershipService {
         rowsByDate.forEach((date, rows) ->
         {
             // The ways up from all the org units of the date are read together, with the names of their units.
-            Map<String, List<OrgUnitState>> paths = OrgUnitPaths.of(orgUnits, refItems,
+            Map<String, List<OrgUnitState>> paths = OrgUnitPaths.pathsOn(orgUnits, refItems,
                     orgUnits.defaultHierarchyId(), rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
             members.addAll(toMembers(rows, date, id -> paths.get(id).getLast(), includePath ? paths::get : null));
         });
@@ -228,7 +228,7 @@ public class MembershipService {
             AssignmentService assignmentService) {
         requireUser(userId);
         List<PeriodOfService> ofUser = periodsOfService.findByUser(userId);
-        return history(ofUser.isEmpty() ? null : ofUser.getFirst().personId(), userId, ofUser, employmentService,
+        return buildHistory(ofUser.isEmpty() ? null : ofUser.getFirst().personId(), userId, ofUser, employmentService,
                 assignmentService);
     }
 
@@ -242,11 +242,11 @@ public class MembershipService {
      */
     public UserHistory historyOfPerson(Person person, EmploymentService employmentService,
             AssignmentService assignmentService) {
-        return history(person.id(), person.userId(), periodsOfService.findByPerson(person.id()), employmentService,
+        return buildHistory(person.id(), person.userId(), periodsOfService.findByPerson(person.id()), employmentService,
                 assignmentService);
     }
 
-    private UserHistory history(String personId, String userId, List<PeriodOfService> ofUser,
+    private UserHistory buildHistory(String personId, String userId, List<PeriodOfService> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
         // The views are read together, so each read of them is one statement for all.
         List<String> periodOfServiceIds = ofUser.stream().map(PeriodOfService::id).toList();
@@ -286,7 +286,7 @@ public class MembershipService {
                 .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
         Map<String, String> legalEntities = orgUnits.legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
-        Function<String, String> code = RefItemLookup.codes(refItems, Stream.of(
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
                 periodsOfServiceById.values().stream().map(periodOfService -> periodOfService.employer()
                 .externalEmployerId()),
@@ -310,11 +310,11 @@ public class MembershipService {
     }
 
     // The values come from the last row of a page, in the order that the list uses.
-    private static MemberCursor cursor(String after) {
+    private static MemberCursor parseCursor(String after) {
         if (after == null) {
             return null;
         }
-        List<String> values = Cursor.decode(Cursor.MEMBERS, after);
+        List<String> values = Cursor.decodeValues(Cursor.MEMBERS, after);
         int displayOrder = (int) NumberText.wholeNumber(values.get(1), Integer.MIN_VALUE, Integer.MAX_VALUE)
                 .orElseThrow(MembershipService::badCursor);
         try {
@@ -354,9 +354,9 @@ public class MembershipService {
      * @return the members of the page
      * @throws FuhitoException when a value is bad or a code is unknown
      */
-    public List<Member> search(Search search, Page page, String after) {
-        AssignmentStore.Search filter = filter(search);
-        String afterId = after == null ? null : Cursor.decode(Cursor.ASSIGNMENTS, after).getFirst();
+    public List<Member> searchAssignments(Search search, Page page, String after) {
+        AssignmentStore.Search filter = toFilter(search);
+        String afterId = after == null ? null : Cursor.decodeValues(Cursor.ASSIGNMENTS, after).getFirst();
         List<Assignment> rows = assignments.searchOn(filter, afterId, page.first(), page.max());
         String hierarchy = orgUnits.defaultHierarchyId();
         return toMembers(rows, filter.date(), unitsOn(hierarchy, rows, filter.date())::get, null);
@@ -369,18 +369,18 @@ public class MembershipService {
      * @return the number of assignments
      * @throws FuhitoException when a value is bad or a code is unknown
      */
-    public long count(Search search) {
-        return assignments.countSearchOn(filter(search));
+    public long countAssignments(Search search) {
+        return assignments.countSearchOn(toFilter(search));
     }
 
     private Map<String, OrgUnitState> unitsOn(String hierarchy, List<Assignment> rows, LocalDate date) {
         Map<String, OrgUnitState> units = new HashMap<>();
-        OrgUnitPaths.states(orgUnits.placedOn(hierarchy, rows.stream().map(Assignment::orgUnitId).distinct().toList(),
+        OrgUnitPaths.toStates(orgUnits.placedOn(hierarchy, rows.stream().map(Assignment::orgUnitId).distinct().toList(),
                 date), refItems).forEach(state -> units.put(state.unit().id(), state));
         return units;
     }
 
-    private AssignmentStore.Search filter(Search search) {
+    private AssignmentStore.Search toFilter(Search search) {
         LocalDate date = search.asOf() == null ? today.ofRealm() : Checks.optionalDate("asOf", search.asOf());
         return new AssignmentStore.Search(search.orgUnitId(), filterId(RefKind.JOB_TITLE, search.jobTitle()),
                 filterId(RefKind.OCCUPATION, search.occupation()), filterId(RefKind.ASSIGNMENT_KIND, search.kind()),

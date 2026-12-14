@@ -182,7 +182,7 @@ public record AssignmentRepresentation(
         var first = view.rows().getFirst().row();
         return new AssignmentRepresentation(view.assignmentId(), first.version(), first.periodOfServiceId(),
                 view.userId(), first.orgUnitId(), view.period().from().toString(), textOf(view.period().to()), null,
-                first.source(), ExternalIdPairRepresentation.ofIds(ids.of(view.assignmentId(), first.source())),
+                first.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId(), first.source())),
                 EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
                 null, null, null, null, view.rows().stream()
                         .map(r -> new Details(null, r.row().period().from().toString(), textOf(r.row().period().to()),

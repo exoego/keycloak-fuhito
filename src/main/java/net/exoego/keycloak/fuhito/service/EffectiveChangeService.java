@@ -38,25 +38,25 @@ public class EffectiveChangeService {
      * @return the entries of the page, ordered by date, then kind, then ID
      * @throws FuhitoException when a date is bad or the range is empty
      */
-    public List<EffectiveChange> list(String from, String to, Page page) {
-        ValidPeriod range = range(from, to);
+    public List<EffectiveChange> listChanges(String from, String to, Page page) {
+        ValidPeriod range = checkedRange(from, to);
         return store.listPage(range.from(), range.to(), page.first(), page.max());
     }
 
     /**
-     * Counts the entries that {@link #list} lists on all pages together.
+     * Counts the entries that {@link #listChanges} lists on all pages together.
      *
      * @param from the first date of the range as {@code YYYY-MM-DD}, or null for today
      * @param to the first date after the range as {@code YYYY-MM-DD}, or null for the day after {@code from}
      * @return the number of entries
      * @throws FuhitoException when a date is bad or the range is empty
      */
-    public long count(String from, String to) {
-        ValidPeriod range = range(from, to);
+    public long countChanges(String from, String to) {
+        ValidPeriod range = checkedRange(from, to);
         return store.countMatching(range.from(), range.to());
     }
 
-    private ValidPeriod range(String from, String to) {
+    private ValidPeriod checkedRange(String from, String to) {
         LocalDate first = from == null ? LocalDate.now(clock) : Checks.requiredDate("from", from);
         LocalDate after = to == null ? first.plusDays(1) : Checks.requiredDate("to", to);
         return Checks.validPeriod(first, after);

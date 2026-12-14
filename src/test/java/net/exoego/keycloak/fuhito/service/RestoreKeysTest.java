@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RestoreKeysTest {
 
-    private static RealmExport terms(String... periods) {
+    private static RealmExport termsExport(String... periods) {
         List<RealmExport.Terms> terms = new ArrayList<>();
         for (int i = 0; i < periods.length; i += 2) {
             terms.add(new RealmExport.Terms("t-" + i, periods[i], periods[i + 1], null, null, "ACTIVE", null, null,
@@ -26,7 +26,7 @@ class RestoreKeysTest {
                         null, null, terms)), null, null, null, null, null, null, null);
     }
 
-    private static RealmExport names(String firstTo, String secondFrom) {
+    private static RealmExport namesExport(String firstTo, String secondFrom) {
         return new RealmExport(RealmExport.FORMAT, null, List.of(new RealmExport.Item("i-1", 1L, "JOB_TITLE",
                 "chief", 0, Map.of(), true, false, false, false, false, List.of(
                         new RealmExport.ItemNames("n-1", null, firstTo, "ja", Map.of()),
@@ -34,48 +34,49 @@ class RestoreKeysTest {
                 null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
-    private static RealmExport orders(String first, String second) {
+    private static RealmExport ordersExport(String first, String second) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
-                null, List.of(order("o-1", first), order("o-2", second)), null);
+                null, List.of(newOrder("o-1", first), newOrder("o-2", second)), null);
     }
 
-    private static RealmExport.Order order(String id, String number) {
+    private static RealmExport.Order newOrder(String id, String number) {
         return new RealmExport.Order(id, 1L, number, null, "X", null, null, "2024-04-01", null, null, null,
                 "2024-03-01T00:00:00Z", null, null);
     }
 
     private static void assertError(String code, RealmExport document, String list, String id, String field,
             String other) {
-        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreKeys.require(document));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreKeys.checkDocument(document));
         assertEquals(code, e.errorCode());
         assertEquals(Map.of("list", list, "id", id, "field", field, "other", other), e.messageParams());
     }
 
     @Test
     void aRowThatEndsWhenTheNextStartsDoesNotOverlapIt() {
-        assertDoesNotThrow(() -> RestoreKeys.require(terms("2020-04-01", "2021-04-01", "2021-04-01", null)));
-        assertError("restore.overlap", terms("2020-04-01", "2021-04-02", "2021-04-01", null), "employment-terms",
+        assertDoesNotThrow(() -> RestoreKeys.checkDocument(termsExport("2020-04-01", "2021-04-01", "2021-04-01",
+                null)));
+        assertError("restore.overlap", termsExport("2020-04-01", "2021-04-02", "2021-04-01", null), "employment-terms",
                 "t-2", "validFrom", "t-0");
     }
 
     @Test
     void theRowThatStartsLaterIsTheOneThatFails() {
-        assertError("restore.overlap", terms("2021-04-01", null, "2020-04-01", "2022-04-01"), "employment-terms",
+        assertError("restore.overlap", termsExport("2021-04-01", null, "2020-04-01", "2022-04-01"), "employment-terms",
                 "t-0", "validFrom", "t-2");
-        assertError("restore.overlap", terms("2020-04-01", null, "2020-04-01", null), "employment-terms", "t-2",
+        assertError("restore.overlap", termsExport("2020-04-01", null, "2020-04-01", null), "employment-terms", "t-2",
                 "validFrom", "t-0");
     }
 
     @Test
     void namesWithNoStartHoldFromTheStart() {
-        assertDoesNotThrow(() -> RestoreKeys.require(names("2021-04-01", "2021-04-01")));
-        assertError("restore.overlap", names("2021-04-01", "1900-01-01"), "ref-item-names", "n-2", "validFrom",
+        assertDoesNotThrow(() -> RestoreKeys.checkDocument(namesExport("2021-04-01", "2021-04-01")));
+        assertError("restore.overlap", namesExport("2021-04-01", "1900-01-01"), "ref-item-names", "n-2", "validFrom",
                 "n-1");
     }
 
     @Test
     void aMissingKeyIsNoKey() {
-        assertDoesNotThrow(() -> RestoreKeys.require(orders(null, null)));
-        assertError("restore.duplicate", orders("N-1", "N-1"), "change-orders", "o-2", "number", "o-1");
+        assertDoesNotThrow(() -> RestoreKeys.checkDocument(ordersExport(null, null)));
+        assertError("restore.duplicate", ordersExport("N-1", "N-1"), "change-orders", "o-2", "number", "o-1");
     }
 }

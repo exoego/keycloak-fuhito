@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.UnitNames.ja;
+import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -36,7 +36,7 @@ class ReportingLineServiceTest {
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final Set<String> users = Set.of("director", "head-nurse", "nurse-a", "nurse-b", "project-lead", "idle");
-    private final MemoryPersonStore people = MemoryPersonStore.linked(users);
+    private final MemoryPersonStore people = MemoryPersonStore.linkedTo(users);
     private final EmploymentService periodsOfService =
             new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, people, store,
             new MemoryUnitRoleStore(), new AnyEmployer());
@@ -59,33 +59,33 @@ class ReportingLineServiceTest {
         store.periodsOfService = periodOfServiceStore;
         store.orgUnits = orgUnitStore;
         store.refItems = refItems;
-        hospital = unit("Hospital", null);
-        nursing = unit("Nursing", hospital);
-        ward = unit("Ward", nursing);
-        assign(employ("director"), hospital, true);
-        assign(employ("head-nurse"), nursing, true);
-        nurseAPeriodOfService = employ("nurse-a");
-        nurseA = assign(nurseAPeriodOfService, ward, false);
-        nurseB = assign(employ("nurse-b"), ward, false);
-        employ("project-lead");
+        hospital = createUnit("Hospital", null);
+        nursing = createUnit("Nursing", hospital);
+        ward = createUnit("Ward", nursing);
+        assignToUnit(employUser("director"), hospital, true);
+        assignToUnit(employUser("head-nurse"), nursing, true);
+        nurseAPeriodOfService = employUser("nurse-a");
+        nurseA = assignToUnit(nurseAPeriodOfService, ward, false);
+        nurseB = assignToUnit(employUser("nurse-b"), ward, false);
+        employUser("project-lead");
     }
 
-    private String unit(String name, String parentId) {
-        return orgUnits.create(new NewOrgUnit(null, "ja", ja(name), null, parentId, "2026-04-01", null,
+    private String createUnit(String name, String parentId) {
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId, "2026-04-01", null,
                 null, null, null)).unit().id();
     }
 
-    private String employ(String userId) {
-        return periodsOfService.start(new NewPeriodOfService(userId, "2026-04-01", null, null, null, null, null, null,
-                null, null, null)).periodOfService().id();
+    private String employUser(String userId) {
+        return periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, "2026-04-01", null, null, null,
+                null, null, null, null, null, null)).periodOfService().id();
     }
 
-    private String assign(String periodOfServiceId, String orgUnitId, boolean head) {
-        return assignments.add(new AssignmentValues(periodOfServiceId, orgUnitId, "2026-04-01", null, null, null, null,
-                head, null, null, null, null, null, null, null)).view().assignmentId();
+    private String assignToUnit(String periodOfServiceId, String orgUnitId, boolean head) {
+        return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId, "2026-04-01", null, null,
+                null, null, head, null, null, null, null, null, null, null)).view().assignmentId();
     }
 
-    private static List<String> summary(List<Reporting> list) {
+    private static List<String> summaryOf(List<Reporting> list) {
         return list.stream()
                 .map(r -> r.userId() + " " + r.kind() + (r.derived() ? " derived" : " stored"))
                 .sorted()
@@ -93,15 +93,16 @@ class ReportingLineServiceTest {
     }
 
     private FuhitoException addFailure(String assignmentId, String manager, String kind, String from, String to) {
-        return assertThrows(FuhitoException.class, () -> service.add(assignmentId, manager, kind, from, to));
+        return assertThrows(FuhitoException.class,
+                () -> service.addReportingLine(assignmentId, manager, kind, from, to));
     }
 
     @Test
     void theHeadOfTheNearestUnitAboveIsTheManager() {
-        assertEquals(List.of("head-nurse SOLID derived"), summary(service.managersOf("nurse-a", null)));
-        assertEquals(List.of("director SOLID derived"), summary(service.managersOf("head-nurse", null)));
-        assertEquals(List.of(), summary(service.managersOf("director", null)));
-        assertEquals(List.of(), summary(service.managersOf("idle", null)));
+        assertEquals(List.of("head-nurse SOLID derived"), summaryOf(service.managersOf("nurse-a", null)));
+        assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf("head-nurse", null)));
+        assertEquals(List.of(), summaryOf(service.managersOf("director", null)));
+        assertEquals(List.of(), summaryOf(service.managersOf("idle", null)));
         Reporting derived = service.managersOf("nurse-a", null).getFirst();
         assertNull(derived.lineId());
         assertEquals(nurseA, derived.assignmentId());
@@ -111,153 +112,158 @@ class ReportingLineServiceTest {
     @Test
     void theReportsFollowTheSameRule() {
         assertEquals(List.of("nurse-a SOLID derived", "nurse-b SOLID derived"),
-                summary(service.reportsOf("head-nurse", null, Page.of(null, null))));
-        assertEquals(List.of("head-nurse SOLID derived"), summary(service.reportsOf("director", null, Page.of(null, null))));
-        assertEquals(List.of(), summary(service.reportsOf("nurse-a", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("head-nurse", null, Page.ofRequest(null, null))));
+        assertEquals(List.of("head-nurse SOLID derived"),
+                summaryOf(service.reportsOf("director", null, Page.ofRequest(null, null))));
+        assertEquals(List.of(), summaryOf(service.reportsOf("nurse-a", null, Page.ofRequest(null, null))));
         // The same lists are read by person.
         assertEquals(service.managersOf("nurse-a", null), service.managersOfPerson("nurse-a", null));
-        assertEquals(service.reportsOf("head-nurse", null, Page.of(null, null)), service.reportsOfPerson("head-nurse", null, Page.of(null, null)));
-        assertEquals(List.of(), summary(service.reportsOf("idle", null, Page.of(null, null))));
+        assertEquals(service.reportsOf("head-nurse", null, Page.ofRequest(null, null)),
+                service.reportsOfPerson("head-nurse", null, Page.ofRequest(null, null)));
+        assertEquals(List.of(), summaryOf(service.reportsOf("idle", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void aStoredSolidLineReplacesTheDerivedManagerFromItsDate() {
-        ReportingLine line = service.add(nurseA, "director", null, "2026-10-01", null);
+        ReportingLine line = service.addReportingLine(nurseA, "director", null, "2026-10-01", null);
 
         assertEquals(36, line.id().length());
         assertEquals(ReportingLine.Kind.SOLID, line.kind());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 10, 1)), line.period());
-        assertEquals(line, service.get(line.id()));
-        assertEquals(List.of("head-nurse SOLID derived"), summary(service.managersOf("nurse-a", "2026-09-30")));
-        assertEquals(List.of("director SOLID stored"), summary(service.managersOf("nurse-a", "2026-10-01")));
-        assertEquals(List.of("nurse-b SOLID derived"), summary(service.reportsOf("head-nurse", "2026-10-01", Page.of(null, null))));
+        assertEquals(line, service.getReportingLine(line.id()));
+        assertEquals(List.of("head-nurse SOLID derived"), summaryOf(service.managersOf("nurse-a", "2026-09-30")));
+        assertEquals(List.of("director SOLID stored"), summaryOf(service.managersOf("nurse-a", "2026-10-01")));
+        assertEquals(List.of("nurse-b SOLID derived"),
+                summaryOf(service.reportsOf("head-nurse", "2026-10-01", Page.ofRequest(null, null))));
         assertEquals(List.of("head-nurse SOLID derived", "nurse-a SOLID stored"),
-                summary(service.reportsOf("director", "2026-10-01", Page.of(null, null))));
+                summaryOf(service.reportsOf("director", "2026-10-01", Page.ofRequest(null, null))));
         assertEquals(line.id(), service.managersOf("nurse-a", "2026-10-01").getFirst().lineId());
     }
 
     @Test
     void aDottedLineAddsAManagerAndKeepsTheDerivedOne() {
-        service.add(nurseA, "project-lead", "DOTTED", "2026-04-01", "2027-04-01");
-        service.add(nurseA, "director", "DOTTED", "2026-04-01", null);
+        service.addReportingLine(nurseA, "project-lead", "DOTTED", "2026-04-01", "2027-04-01");
+        service.addReportingLine(nurseA, "director", "DOTTED", "2026-04-01", null);
 
         assertEquals(List.of("director DOTTED stored", "head-nurse SOLID derived", "project-lead DOTTED stored"),
-                summary(service.managersOf("nurse-a", null)));
+                summaryOf(service.managersOf("nurse-a", null)));
         assertEquals(List.of("director DOTTED stored", "head-nurse SOLID derived"),
-                summary(service.managersOf("nurse-a", "2027-04-01")));
-        assertEquals(List.of("nurse-a DOTTED stored"), summary(service.reportsOf("project-lead", null, Page.of(null, null))));
+                summaryOf(service.managersOf("nurse-a", "2027-04-01")));
+        assertEquals(List.of("nurse-a DOTTED stored"),
+                summaryOf(service.reportsOf("project-lead", null, Page.ofRequest(null, null))));
         assertEquals(List.of("nurse-a SOLID derived", "nurse-b SOLID derived"),
-                summary(service.reportsOf("head-nurse", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("head-nurse", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void aUnitWithItsOwnHeadReportsThroughThatHead() {
-        String chargePeriodOfService = employ("idle");
-        assign(chargePeriodOfService, ward, true);
+        String chargePeriodOfService = employUser("idle");
+        assignToUnit(chargePeriodOfService, ward, true);
 
-        assertEquals(List.of("idle SOLID derived"), summary(service.managersOf("nurse-a", null)));
-        assertEquals(List.of("head-nurse SOLID derived"), summary(service.managersOf("idle", null)));
-        assertEquals(List.of("idle SOLID derived"), summary(service.reportsOf("head-nurse", null, Page.of(null, null))));
+        assertEquals(List.of("idle SOLID derived"), summaryOf(service.managersOf("nurse-a", null)));
+        assertEquals(List.of("head-nurse SOLID derived"), summaryOf(service.managersOf("idle", null)));
+        assertEquals(List.of("idle SOLID derived"),
+                summaryOf(service.reportsOf("head-nurse", null, Page.ofRequest(null, null))));
         assertEquals(List.of("nurse-a SOLID derived", "nurse-b SOLID derived"),
-                summary(service.reportsOf("idle", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("idle", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void twoHeadsOfOneUnitAreNotEachOthersManagers() {
-        assign(employ("idle"), nursing, true);
+        assignToUnit(employUser("idle"), nursing, true);
 
-        assertEquals(List.of("director SOLID derived"), summary(service.managersOf("idle", null)));
+        assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf("idle", null)));
         assertEquals(List.of("head-nurse SOLID derived", "idle SOLID derived"),
-                summary(service.managersOf("nurse-a", null)));
+                summaryOf(service.managersOf("nurse-a", null)));
         assertEquals(List.of("nurse-a SOLID derived", "nurse-b SOLID derived"),
-                summary(service.reportsOf("idle", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("idle", null, Page.ofRequest(null, null))));
         assertEquals(List.of("head-nurse SOLID derived", "idle SOLID derived"),
-                summary(service.reportsOf("director", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("director", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
-        refItems.insert(new RefItem("acting", RefKind.ASSIGNMENT_KIND, "acting", ItemNames.of("Acting"), 0, Map.of(),
-                true, false, true));
+        refItems.insertItem(new RefItem("acting", RefKind.ASSIGNMENT_KIND, "acting",
+                ItemNames.localizedEnglish("Acting"), 0, Map.of(), true, false, true));
         String headNurse = periodOfServiceStore.findByPerson("head-nurse").getFirst().id();
-        String acting = assignments.add(new AssignmentValues(employ("idle"), nursing, "2026-04-01", null, null,
-                null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();
+        String acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing, "2026-04-01", null,
+                null, null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();
 
         // The acting head leads also while the head nurse is active, for example on a sick leave that is not a
         // status of the period of service.
-        assertEquals(List.of("idle SOLID derived"), summary(service.managersOf("nurse-a", null)));
-        assertEquals(List.of("director SOLID derived"), summary(service.managersOf("head-nurse", null)));
-        assertEquals(List.of(), summary(service.reportsOf("head-nurse", null, Page.of(null, null))));
+        assertEquals(List.of("idle SOLID derived"), summaryOf(service.managersOf("nurse-a", null)));
+        assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf("head-nurse", null)));
+        assertEquals(List.of(), summaryOf(service.reportsOf("head-nurse", null, Page.ofRequest(null, null))));
 
         periodsOfService.changeTerms(headNurse, new TermsChange("2026-06-01", null, null, "ON_LEAVE", null, null));
-        assertEquals(List.of("idle SOLID derived"), summary(service.managersOf("nurse-a", null)));
-        assertEquals(List.of("director SOLID derived"), summary(service.managersOf("idle", null)));
-        assertEquals(List.of("director SOLID derived"), summary(service.managersOf("head-nurse", null)));
-        assertEquals(List.of(), summary(service.reportsOf("head-nurse", null, Page.of(null, null))));
+        assertEquals(List.of("idle SOLID derived"), summaryOf(service.managersOf("nurse-a", null)));
+        assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf("idle", null)));
+        assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf("head-nurse", null)));
+        assertEquals(List.of(), summaryOf(service.reportsOf("head-nurse", null, Page.ofRequest(null, null))));
         assertEquals(List.of("nurse-a SOLID derived", "nurse-b SOLID derived"),
-                summary(service.reportsOf("idle", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("idle", null, Page.ofRequest(null, null))));
         assertEquals(List.of("head-nurse SOLID derived", "idle SOLID derived"),
-                summary(service.reportsOf("director", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("director", null, Page.ofRequest(null, null))));
 
         // With nobody there, the members go to the director.
-        assignments.end(acting, "2026-06-10");
-        assertEquals(List.of("director SOLID derived"), summary(service.managersOf("nurse-a", null)));
+        assignments.endAssignment(acting, "2026-06-10");
+        assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf("nurse-a", null)));
         assertEquals(List.of("head-nurse SOLID derived", "nurse-a SOLID derived", "nurse-b SOLID derived"),
-                summary(service.reportsOf("director", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("director", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void aLateralUnitGivesNoManager() {
-        refItems.insert(new RefItem("committee", RefKind.UNIT_TYPE, "committee", ItemNames.of("Committee"), 0, Map.of(),
-                true, false, false, true));
+        refItems.insertItem(new RefItem("committee", RefKind.UNIT_TYPE, "committee",
+                ItemNames.localizedEnglish("Committee"), 0, Map.of(), true, false, false, true));
         orgUnitStore.refItems = refItems;
-        String committee = orgUnits.create(new NewOrgUnit(null, "ja", ja("Safety"), "committee",
+        String committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Safety"), "committee",
                 hospital, "2026-04-01", null, null, null, null)).unit().id();
-        assign(employ("idle"), committee, true);
-        assign(nurseAPeriodOfService, committee, false);
+        assignToUnit(employUser("idle"), committee, true);
+        assignToUnit(nurseAPeriodOfService, committee, false);
 
-        assertEquals(List.of("head-nurse SOLID derived"), summary(service.managersOf("nurse-a", null)));
-        assertEquals(List.of(), summary(service.managersOf("idle", null)));
-        assertEquals(List.of(), summary(service.reportsOf("idle", null, Page.of(null, null))));
+        assertEquals(List.of("head-nurse SOLID derived"), summaryOf(service.managersOf("nurse-a", null)));
+        assertEquals(List.of(), summaryOf(service.managersOf("idle", null)));
+        assertEquals(List.of(), summaryOf(service.reportsOf("idle", null, Page.ofRequest(null, null))));
         assertEquals(List.of("head-nurse SOLID derived"),
-                summary(service.reportsOf("director", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("director", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void theHeadOfARollupUnitIsTheManagerOfItsMembersAndHasNoManagerAbove() {
-        refItems.insert(new RefItem("region", RefKind.UNIT_TYPE, "region", ItemNames.of("Region"), 0, Map.of(),
-                true, false, false, false, true));
+        refItems.insertItem(new RefItem("region", RefKind.UNIT_TYPE, "region", ItemNames.localizedEnglish("Region"), 0,
+                Map.of(), true, false, false, false, true));
         orgUnitStore.refItems = refItems;
         orgUnitStore.hierarchyCodes.put("region-id", "region");
-        String kanto = orgUnits.create(new NewOrgUnit(null, "ja", ja("Kanto"), "region", null, "2026-04-01", null,
-                null, null, null)).unit().id();
+        String kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"), "region", null, "2026-04-01",
+                null, null, null, null)).unit().id();
         // Managers come from the default hierarchy, so the hospital below it in another hierarchy changes nothing.
-        orgUnits.move(hospital, kanto, "2026-04-01", "region");
-        assign(employ("idle"), kanto, true);
-        assign(nurseAPeriodOfService, kanto, false);
+        orgUnits.moveOrgUnit(hospital, kanto, "2026-04-01", "region");
+        assignToUnit(employUser("idle"), kanto, true);
+        assignToUnit(nurseAPeriodOfService, kanto, false);
 
         assertEquals(List.of("head-nurse SOLID derived", "idle SOLID derived"),
-                summary(service.managersOf("nurse-a", null)));
-        assertEquals(List.of(), summary(service.managersOf("idle", null)));
-        assertEquals(List.of(), summary(service.managersOf("director", null)));
+                summaryOf(service.managersOf("nurse-a", null)));
+        assertEquals(List.of(), summaryOf(service.managersOf("idle", null)));
+        assertEquals(List.of(), summaryOf(service.managersOf("director", null)));
         assertEquals(List.of("nurse-a SOLID derived"),
-                summary(service.reportsOf("idle", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("idle", null, Page.ofRequest(null, null))));
         assertEquals(1, service.countReportsOf("idle", null));
         assertEquals(List.of("head-nurse SOLID derived"),
-                summary(service.reportsOf("director", null, Page.of(null, null))));
+                summaryOf(service.reportsOf("director", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void anAssignmentHasOneSolidLineAtATime() {
-        ReportingLine first = service.add(nurseA, "director", "SOLID", "2026-04-01", "2027-04-01");
+        ReportingLine first = service.addReportingLine(nurseA, "director", "SOLID", "2026-04-01", "2027-04-01");
 
         FuhitoException e = addFailure(nurseA, "project-lead", "SOLID", "2026-10-01", null);
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("reporting_line.solid_exists", e.errorCode());
         assertEquals(Map.of("assignmentId", nurseA, "lineId", first.id()), e.messageParams());
-        service.add(nurseA, "project-lead", "SOLID", "2027-04-01", null);
-        service.add(nurseB, "project-lead", "SOLID", "2026-10-01", null);
+        service.addReportingLine(nurseA, "project-lead", "SOLID", "2027-04-01", null);
+        service.addReportingLine(nurseB, "project-lead", "SOLID", "2026-10-01", null);
         assertEquals(3, store.lines.size());
     }
 
@@ -280,39 +286,41 @@ class ReportingLineServiceTest {
         assertEquals("user.not_found",
                 assertThrows(FuhitoException.class, () -> service.managersOf("nobody", null)).errorCode());
         assertEquals("user.not_found",
-                assertThrows(FuhitoException.class, () -> service.reportsOf("nobody", null, Page.of(null, null))).errorCode());
+                assertThrows(FuhitoException.class, () -> service.reportsOf("nobody", null, Page.ofRequest(null, null)))
+                        .errorCode());
         assertEquals("invalid.date",
                 assertThrows(FuhitoException.class, () -> service.managersOf("nurse-a", "x")).errorCode());
     }
 
     @Test
     void endsAndDeletesALine() {
-        ReportingLine line = service.add(nurseA, "director", null, "2026-10-01", null);
+        ReportingLine line = service.addReportingLine(nurseA, "director", null, "2026-10-01", null);
 
-        assertEquals(LocalDate.of(2027, 4, 1), service.end(line.id(), "2027-04-01").period().to());
-        assertEquals(LocalDate.of(2027, 1, 1), service.end(line.id(), "2027-01-01").period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), service.endReportingLine(line.id(), "2027-04-01").period().to());
+        assertEquals(LocalDate.of(2027, 1, 1), service.endReportingLine(line.id(), "2027-01-01").period().to());
         for (String date : new String[] {"2026-10-01", "2027-01-02"}) {
             assertEquals("invalid.period",
-                    assertThrows(FuhitoException.class, () -> service.end(line.id(), date)).errorCode());
+                    assertThrows(FuhitoException.class, () -> service.endReportingLine(line.id(), date)).errorCode());
         }
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.end(line.id(), null)).errorCode());
+                assertThrows(FuhitoException.class, () -> service.endReportingLine(line.id(), null)).errorCode());
 
-        service.delete(line.id());
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.get(line.id()));
+        service.deleteReportingLine(line.id());
+        FuhitoException e = assertThrows(FuhitoException.class, () -> service.getReportingLine(line.id()));
         assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
         assertEquals("reporting_line.not_found", e.errorCode());
         assertEquals("reporting_line.not_found",
-                assertThrows(FuhitoException.class, () -> service.delete(line.id())).errorCode());
+                assertThrows(FuhitoException.class, () -> service.deleteReportingLine(line.id())).errorCode());
         assertEquals("reporting_line.not_found",
-                assertThrows(FuhitoException.class, () -> service.end(line.id(), "2027-01-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.endReportingLine(line.id(), "2027-01-01"))
+                        .errorCode());
     }
 
     @Test
     void aLineInsideAFixedAssignmentEndsWithIt() {
-        assignments.end(nurseA, "2027-04-01");
+        assignments.endAssignment(nurseA, "2027-04-01");
 
-        ReportingLine line = service.add(nurseA, "director", null, "2026-10-01", null);
+        ReportingLine line = service.addReportingLine(nurseA, "director", null, "2026-10-01", null);
 
         assertEquals(LocalDate.of(2027, 4, 1), line.period().to());
         assertEquals("reporting_line.outside_assignment",
@@ -321,28 +329,28 @@ class ReportingLineServiceTest {
 
     @Test
     void endingAnAssignmentOrAPeriodOfServiceEndsItsLines() {
-        ReportingLine open = service.add(nurseA, "director", null, "2026-10-01", null);
-        ReportingLine future = service.add(nurseA, "project-lead", "DOTTED", "2028-04-01", null);
-        ReportingLine past = service.add(nurseA, "project-lead", "DOTTED", "2026-04-01", "2026-10-01");
-        ReportingLine other = service.add(nurseB, "director", null, "2026-10-01", null);
+        ReportingLine open = service.addReportingLine(nurseA, "director", null, "2026-10-01", null);
+        ReportingLine future = service.addReportingLine(nurseA, "project-lead", "DOTTED", "2028-04-01", null);
+        ReportingLine past = service.addReportingLine(nurseA, "project-lead", "DOTTED", "2026-04-01", "2026-10-01");
+        ReportingLine other = service.addReportingLine(nurseB, "director", null, "2026-10-01", null);
 
-        assignments.end(nurseA, "2028-01-01");
-        assertEquals(LocalDate.of(2028, 1, 1), service.get(open.id()).period().to());
+        assignments.endAssignment(nurseA, "2028-01-01");
+        assertEquals(LocalDate.of(2028, 1, 1), service.getReportingLine(open.id()).period().to());
         assertEquals("reporting_line.not_found",
-                assertThrows(FuhitoException.class, () -> service.get(future.id())).errorCode());
+                assertThrows(FuhitoException.class, () -> service.getReportingLine(future.id())).errorCode());
 
-        periodsOfService.end(nurseAPeriodOfService, "2027-04-01", null);
-        assertEquals(LocalDate.of(2027, 4, 1), service.get(open.id()).period().to());
-        assertEquals(LocalDate.of(2026, 10, 1), service.get(past.id()).period().to());
-        assertNull(service.get(other.id()).period().to());
-        assertEquals(List.of(), summary(service.managersOf("nurse-a", "2027-04-01")));
+        periodsOfService.endPeriodOfService(nurseAPeriodOfService, "2027-04-01", null);
+        assertEquals(LocalDate.of(2027, 4, 1), service.getReportingLine(open.id()).period().to());
+        assertEquals(LocalDate.of(2026, 10, 1), service.getReportingLine(past.id()).period().to());
+        assertNull(service.getReportingLine(other.id()).period().to());
+        assertEquals(List.of(), summaryOf(service.managersOf("nurse-a", "2027-04-01")));
     }
 
     @Test
     void aDottedLineDoesNotBlockASolidOneForTheSamePeriod() {
-        service.add(nurseA, "project-lead", "DOTTED", "2026-04-01", null);
+        service.addReportingLine(nurseA, "project-lead", "DOTTED", "2026-04-01", null);
 
-        ReportingLine solid = service.add(nurseA, "director", "SOLID", "2026-04-01", null);
+        ReportingLine solid = service.addReportingLine(nurseA, "director", "SOLID", "2026-04-01", null);
 
         assertEquals(ReportingLine.Kind.SOLID, solid.kind());
         assertEquals(2, store.lines.size());

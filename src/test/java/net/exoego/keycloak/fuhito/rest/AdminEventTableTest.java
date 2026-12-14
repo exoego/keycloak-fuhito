@@ -223,10 +223,10 @@ class AdminEventTableTest {
                     .toList());
             for (Map<String, Set<String>> each : choicesOf(type, fields)) {
                 Set<String> operations = new TreeSet<>();
-                if (returnedBy(type, "deleted", each).contains("true")) {
+                if (returnedBy(type, "isRemoval", each).contains("true")) {
                     operations.add("DELETE");
                 } else {
-                    Set<String> created = returnedBy(type, "created", each);
+                    Set<String> created = returnedBy(type, "isCreation", each);
                     if (!created.contains("false")) {
                         operations.add("CREATE");
                     }
@@ -234,7 +234,8 @@ class AdminEventTableTest {
                         operations.add("UPDATE");
                     }
                 }
-                recordSite(site, operations, returnedBy(type, "resourceType", each), returnedBy(type, "path", each));
+                recordSite(site, operations, returnedBy(type, "resourceType", each),
+                        returnedBy(type, "resourcePath", each));
             }
         }
 

@@ -111,7 +111,7 @@ public class OrgUnitsResource {
             Calls.checkedBody(body);
             Checks.fixedValue("hierarchy", Hierarchy.DEFAULT_CODE, body.hierarchy());
             var unit = Calls.codeFree(context, body.code(),
-                    () -> toRepresentation(service.create(body.toNewOrgUnit())));
+                    () -> toRepresentation(service.createOrgUnit(body.toNewOrgUnit())));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, unit.id(), pathOf(unit.id()), unit);
             return Response.status(Response.Status.CREATED).entity(unit).build();
         });
@@ -150,8 +150,8 @@ public class OrgUnitsResource {
         context.requireWrite(() -> body != null
                 && service.changesPlaces(id, body.validFrom(), body.workLocation(), body.costCenter()));
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            Writes.requireSource(service.source(id), body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(service.get(id,
+            Writes.requireSource(service.sourceOf(id), body.source(), body.externalId());
+            Writes.requireRead(body, () -> toRepresentation(service.getOrgUnit(id,
                     Checks.requiredDate("validFrom", body.validFrom()).toString(), body.hierarchy())),
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
@@ -186,7 +186,7 @@ public class OrgUnitsResource {
         context.requireWrite(() -> true);
         return Calls.runGuarded(context, body, () -> currentVersion(id),
                 () -> recordUpdate(pathOf(id) + "/parent",
-                        service.move(id, body.parentId(), body.validFrom(), hierarchy)));
+                        service.moveOrgUnit(id, body.parentId(), body.validFrom(), hierarchy)));
     }
 
     @DELETE
@@ -211,7 +211,7 @@ public class OrgUnitsResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            removals.remove(ResourceRemoval.Kind.ORG_UNIT, id);
+            removals.removeResource(ResourceRemoval.Kind.ORG_UNIT, id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
@@ -237,7 +237,7 @@ public class OrgUnitsResource {
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id),
-                () -> recordUpdate(pathOf(id) + "/end", service.end(id, body.validTo())));
+                () -> recordUpdate(pathOf(id) + "/end", service.endOrgUnit(id, body.validTo())));
     }
 
     @DELETE
@@ -336,9 +336,10 @@ public class OrgUnitsResource {
             Cursor.requireAlone(after, first);
             OrgUnitService.Search search = new OrgUnitService.Search(q, code, unitType, lateral, rollup,
                     legalEntity, roots, hierarchy, limit.checkedDate(asOf));
-            return Pages.ofEntries(context, toRepresentations(service.list(search, Page.of(first, max), after)),
-                    Page.of(first, max).max(),
-                    unit -> Cursor.encode(Cursor.ORG_UNITS, unit.id()));
+            return Pages.ofEntries(context,
+                    toRepresentations(service.listOrgUnits(search, Page.ofRequest(first, max), after)),
+                    Page.ofRequest(first, max).max(),
+                    unit -> Cursor.encodeValues(Cursor.ORG_UNITS, unit.id()));
         });
     }
 
@@ -385,8 +386,9 @@ public class OrgUnitsResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.count(new OrgUnitService.Search(q,
-                code, unitType, lateral, rollup, legalEntity, roots, hierarchy, limit.checkedDate(asOf)))));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(service.countOrgUnits(new OrgUnitService.Search(q, code, unitType,
+                        lateral, rollup, legalEntity, roots, hierarchy, limit.checkedDate(asOf)))));
     }
 
     @GET
@@ -419,8 +421,8 @@ public class OrgUnitsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.children(id, readableDate(id, asOf),
-                hierarchy, lateral, Page.of(first, max))));
+        return Calls.runOperation(context, () -> toRepresentations(service.listChildren(id, readableDate(id, asOf),
+                hierarchy, lateral, Page.ofRequest(first, max))));
     }
 
     @GET
@@ -485,8 +487,8 @@ public class OrgUnitsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.subtree(id, readableDate(id, asOf),
-                hierarchy, lateral, Page.of(first, max))));
+        return Calls.runOperation(context, () -> toRepresentations(service.listSubtree(id, readableDate(id, asOf),
+                hierarchy, lateral, Page.ofRequest(first, max))));
     }
 
     @GET
@@ -541,7 +543,7 @@ public class OrgUnitsResource {
             @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentations(service.path(id, readableDate(id, asOf), hierarchy)));
+                () -> toRepresentations(service.pathOf(id, readableDate(id, asOf), hierarchy)));
     }
 
     @PUT
@@ -567,7 +569,7 @@ public class OrgUnitsResource {
             // A link decides who is a member of the organization, as the admin API of Keycloak does.
             organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
             context.requireManageOrganization(body.organizationId());
-            var unit = organizationLinks.link(id, body.organizationId());
+            var unit = organizationLinks.linkOrganization(id, body.organizationId());
             var link = new OrganizationLinkRepresentation(unit.id(), unit.version(), unit.keycloakOrganizationId());
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/organization", link);
             return link;
@@ -594,7 +596,7 @@ public class OrgUnitsResource {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
-            var unit = organizationLinks.unlink(id);
+            var unit = organizationLinks.unlinkOrganization(id);
             var link = new OrganizationLinkRepresentation(unit.id(), unit.version(), null);
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/organization", link);
             return link;
@@ -704,10 +706,10 @@ public class OrgUnitsResource {
                     hierarchy, after, seconded, workLocation, costCenter);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
-                    MemberRepresentation.ofMembers(membership.members(id, query), language, membership),
-                    Page.of(first, max).max(),
+                    MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
+                    Page.ofRequest(first, max).max(),
                     // The values that the order of the list uses, as MembershipService reads them back.
-                    member -> Cursor.encode(Cursor.MEMBERS, member.orgUnitId(),
+                    member -> Cursor.encodeValues(Cursor.MEMBERS, member.orgUnitId(),
                             Integer.toString(member.displayOrder()), member.validFrom(), member.assignmentId()));
         });
     }
@@ -780,7 +782,7 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
-            return toHistoryRepresentation(service.history(id));
+            return toHistoryRepresentation(service.historyOf(id));
         });
     }
 
@@ -822,7 +824,7 @@ public class OrgUnitsResource {
             @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
-                unitRoles.holders(id, role, nearest, asOf, Page.of(first, max)), externalIds));
+                unitRoles.listHolders(id, role, nearest, asOf, Page.ofRequest(first, max)), externalIds));
     }
 
     @GET
@@ -874,7 +876,7 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             readableDate(id, null);
-            return OrgUnitSuccessionsRepresentation.ofSuccessions(limit.withinLimit(service.successions(id)));
+            return OrgUnitSuccessionsRepresentation.ofSuccessions(limit.withinLimit(service.successionsOf(id)));
         });
     }
 
@@ -908,7 +910,7 @@ public class OrgUnitsResource {
 
     // The IDs of every unit of a list are read with one query.
     private List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states) {
-        ExternalIdLists ids = externalIds.lists(ExternalId.Kind.ORG_UNIT,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ORG_UNIT,
                 states.stream().map(state -> state.unit().id()).toList());
         String language = context.nameLanguage();
         return states.stream().map(limit::withinLimit).map(state -> OrgUnitRepresentation.ofState(state, ids, language))
@@ -917,12 +919,12 @@ public class OrgUnitsResource {
 
     private OrgUnitRepresentation toRepresentation(OrgUnitState state) {
         return OrgUnitRepresentation.ofState(state,
-                externalIds.lists(ExternalId.Kind.ORG_UNIT, List.of(state.unit().id())), context.nameLanguage());
+                externalIds.readLists(ExternalId.Kind.ORG_UNIT, List.of(state.unit().id())), context.nameLanguage());
     }
 
     private OrgUnitHistoryRepresentation toHistoryRepresentation(OrgUnitHistory history) {
         return OrgUnitHistoryRepresentation.ofHistory(history,
-                externalIds.lists(ExternalId.Kind.ORG_UNIT, List.of(history.unit().id())), context.nameLanguage());
+                externalIds.readLists(ExternalId.Kind.ORG_UNIT, List.of(history.unit().id())), context.nameLanguage());
     }
 
     @GET
@@ -944,7 +946,7 @@ public class OrgUnitsResource {
             @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentation(limit.withinLimit(service.get(id, readableDate(id, asOf), hierarchy))));
+                () -> toRepresentation(limit.withinLimit(service.getOrgUnit(id, readableDate(id, asOf), hierarchy))));
     }
 
     private String readableDate(String id, String asOf) {
@@ -952,6 +954,6 @@ public class OrgUnitsResource {
     }
 
     private long currentVersion(String id) {
-        return service.version(id);
+        return service.versionOf(id);
     }
 }

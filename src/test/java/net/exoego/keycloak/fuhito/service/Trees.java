@@ -10,11 +10,12 @@ final class Trees {
     private Trees() {
     }
 
-    static List<OrgUnitState> all(OrgUnitService service, String asOf, String hierarchy) {
-        Page page = Page.of(null, 1000);
-        return service.list(new OrgUnitService.Search(null, null, null, null, null, null, true, hierarchy, asOf), page, null)
+    static List<OrgUnitState> allUnits(OrgUnitService service, String asOf, String hierarchy) {
+        Page page = Page.ofRequest(null, 1000);
+        return service.listOrgUnits(new OrgUnitService.Search(null, null, null, null, null, null, true, hierarchy,
+                asOf), page, null)
                 .stream()
-                .flatMap(root -> service.subtree(root.unit().id(), asOf, hierarchy, null, page).stream())
+                .flatMap(root -> service.listSubtree(root.unit().id(), asOf, hierarchy, null, page).stream())
                 .toList();
     }
 }

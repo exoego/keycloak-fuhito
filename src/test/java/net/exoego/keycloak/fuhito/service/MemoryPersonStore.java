@@ -25,9 +25,9 @@ final class MemoryPersonStore implements PersonStore {
     final List<String> countedUp = new ArrayList<>();
 
     /** A store with one person for each user. The ID of the person is the ID of the user. */
-    static MemoryPersonStore linked(Collection<String> userIds) {
+    static MemoryPersonStore linkedTo(Collection<String> userIds) {
         MemoryPersonStore store = new MemoryPersonStore();
-        userIds.forEach(id -> store.insertNew(of(id)));
+        userIds.forEach(id -> store.insertNew(personOf(id)));
         return store;
     }
 
@@ -38,14 +38,14 @@ final class MemoryPersonStore implements PersonStore {
         return store;
     }
 
-    private static Person of(String id) {
+    private static Person personOf(String id) {
         return new Person(id, id, null, Map.of(), null, 1);
     }
 
     @Override
     public Optional<Person> findById(String id) {
         if (everyIdIsAPerson) {
-            people.putIfAbsent(id, of(id));
+            people.putIfAbsent(id, personOf(id));
         }
         return Optional.ofNullable(people.get(id));
     }

@@ -171,7 +171,7 @@ final class RestoreDocument {
             }
         }
         RealmExport export = JSON.treeToValue(namesAsUuids(document), RealmExport.class);
-        return assertThrows(FuhitoException.class, () -> SERVICE.restore(export, false, organization -> {
+        return assertThrows(FuhitoException.class, () -> SERVICE.restoreRealm(export, false, organization -> {
             throw new AssertionError("The restore checked the organization " + organization);
         }), changes.toString());
     }

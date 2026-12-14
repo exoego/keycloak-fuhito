@@ -75,7 +75,7 @@ public class ReportingLineService {
      * @throws FuhitoException when a value is bad, the line is not inside the assignment, the manager is the
      *         person, or the assignment has a solid line on the same dates already
      */
-    public ReportingLine add(String assignmentId, String managerPersonId, String kind, String validFrom,
+    public ReportingLine addReportingLine(String assignmentId, String managerPersonId, String kind, String validFrom,
             String validTo) {
         Checks.requiredValue("assignmentId", assignmentId);
         Checks.requiredValue("managerPersonId", managerPersonId);
@@ -125,7 +125,7 @@ public class ReportingLineService {
      * @return the line
      * @throws FuhitoException when the realm has no such line
      */
-    public ReportingLine get(String id) {
+    public ReportingLine getReportingLine(String id) {
         return store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("reporting_line.not_found", Map.of("id", id)));
     }
@@ -136,7 +136,7 @@ public class ReportingLineService {
      * @param id the ID
      * @return the line, or empty when the realm has no such line
      */
-    public Optional<ReportingLine> find(String id) {
+    public Optional<ReportingLine> findReportingLine(String id) {
         return store.findById(id);
     }
 
@@ -170,9 +170,9 @@ public class ReportingLineService {
      * @return the changed line
      * @throws FuhitoException when the date is not inside the line
      */
-    public ReportingLine end(String id, String validTo) {
+    public ReportingLine endReportingLine(String id, String validTo) {
         LocalDate to = Checks.requiredDate("validTo", validTo);
-        ReportingLine line = get(id);
+        ReportingLine line = getReportingLine(id);
         boolean inside = to.isAfter(line.period().from())
                 && (line.period().to() == null || !to.isAfter(line.period().to()));
         if (!inside) {
@@ -180,7 +180,7 @@ public class ReportingLineService {
                     Map.of("validFrom", line.period().from().toString(), "validTo", validTo));
         }
         store.updateExisting(line.withPeriod(line.period().endingAt(to)));
-        return get(id);
+        return getReportingLine(id);
     }
 
     /**
@@ -189,8 +189,8 @@ public class ReportingLineService {
      * @param id the ID
      * @throws FuhitoException when the line does not exist
      */
-    public void delete(String id) {
-        get(id);
+    public void deleteReportingLine(String id) {
+        getReportingLine(id);
         store.deleteById(id);
     }
 
@@ -212,7 +212,7 @@ public class ReportingLineService {
     public List<Reporting> managersOf(String userId, String asOf) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
-        return personOf(userId).map(personId -> managers(personId, date)).orElse(List.of());
+        return personOf(userId).map(personId -> managersOn(personId, date)).orElse(List.of());
     }
 
     /**
@@ -224,10 +224,10 @@ public class ReportingLineService {
      * @throws FuhitoException when the date is bad
      */
     public List<Reporting> managersOfPerson(String personId, String asOf) {
-        return managers(personId, dateOrToday(asOf));
+        return managersOn(personId, dateOrToday(asOf));
     }
 
-    private List<Reporting> managers(String personId, LocalDate date) {
+    private List<Reporting> managersOn(String personId, LocalDate date) {
         Snapshot snapshot = new Snapshot(date);
         List<Reporting> result = new ArrayList<>();
         for (Assignment row : snapshot.rowsOfPerson(personId)) {
@@ -257,7 +257,7 @@ public class ReportingLineService {
     public List<Reporting> reportsOf(String userId, String asOf, Page page) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
-        return personOf(userId).map(personId -> reports(personId, date, page)).orElse(List.of());
+        return personOf(userId).map(personId -> reportsOn(personId, date, page)).orElse(List.of());
     }
 
     /**
@@ -270,7 +270,7 @@ public class ReportingLineService {
      * @throws FuhitoException when the date is bad
      */
     public List<Reporting> reportsOfPerson(String personId, String asOf, Page page) {
-        return reports(personId, dateOrToday(asOf), page);
+        return reportsOn(personId, dateOrToday(asOf), page);
     }
 
     /**
@@ -303,7 +303,7 @@ public class ReportingLineService {
         return store.countReportsOn(sources.orgUnits().defaultHierarchyId(), personId, date);
     }
 
-    private List<Reporting> reports(String personId, LocalDate date, Page page) {
+    private List<Reporting> reportsOn(String personId, LocalDate date, Page page) {
         return store.reportsOn(sources.orgUnits().defaultHierarchyId(), personId, date, page.first(), page.max())
                 .stream()
                 .map(report -> new Reporting(report.personId(), report.userId(), report.kind(), report.derived(),
@@ -368,21 +368,21 @@ public class ReportingLineService {
                     .toList();
         }
 
-        private boolean present(Assignment row) {
+        private boolean isPresent(Assignment row) {
             return sources.periodsOfService().termsOf(row.periodOfServiceId()).stream()
                     .anyMatch(terms -> terms.period().containsDate(date) && terms.status() == EmploymentStatus.ACTIVE);
         }
 
-        private boolean acting(Assignment row) {
+        private boolean isActing(Assignment row) {
             return row.kindId() != null && sources.refItems().findById(row.kindId()).map(RefItem::actingHead)
                     .orElse(false);
         }
 
         private List<Assignment> headsOf(String orgUnitId) {
             List<Assignment> present = sources.assignments().rowsOn(List.of(orgUnitId), date).stream()
-                    .filter(row -> row.head() && present(row))
+                    .filter(row -> row.head() && isPresent(row))
                     .toList();
-            List<Assignment> acting = present.stream().filter(this::acting).toList();
+            List<Assignment> acting = present.stream().filter(this::isActing).toList();
             return acting.isEmpty() ? present : acting;
         }
 
@@ -394,7 +394,7 @@ public class ReportingLineService {
 
         // The heads of the unit, or of the nearest unit above that has a head. A head looks above its own unit.
         List<Assignment> headsAbove(String orgUnitId, String personId) {
-            List<OrgUnitState> path = OrgUnitPaths.on(sources.orgUnits(), sources.refItems(),
+            List<OrgUnitState> path = OrgUnitPaths.pathOn(sources.orgUnits(), sources.refItems(),
                     sources.orgUnits().defaultHierarchyId(), orgUnitId, date);
             // A lateral unit is outside the line organization. No line unit is below a lateral unit, so the rest of
             // the path is made of line units.

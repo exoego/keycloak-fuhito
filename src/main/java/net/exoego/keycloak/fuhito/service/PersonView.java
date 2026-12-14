@@ -28,7 +28,7 @@ public record PersonView(Person person, String keycloakName) {
      * @param language the language of the reader, or null for the primary names
      * @return the names of the record, else the name of the Keycloak user, or null when neither has one
      */
-    public PersonName names(String language) {
+    public PersonName namesFor(String language) {
         if (person.names() != null) {
             return person.names().valueIn(language);
         }

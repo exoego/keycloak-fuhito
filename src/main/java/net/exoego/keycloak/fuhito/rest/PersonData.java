@@ -64,9 +64,9 @@ final class PersonData {
             context.requireManageUser(person.userId());
         }
         String id = person.id();
-        String maskedAt = masking.mask(id).toString();
+        String maskedAt = masking.maskPerson(id).toString();
         boolean cleared = clearKeycloakName && person.userId() != null && users.clearName(person.userId());
-        var mask = new MaskRepresentation(id, people.get(id).person().version(), person.userId(), maskedAt,
+        var mask = new MaskRepresentation(id, people.getPerson(id).person().version(), person.userId(), maskedAt,
                 cleared);
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/people/" + id + "/mask", mask);
         return mask;
@@ -74,7 +74,7 @@ final class PersonData {
 
     // The entry is an update, as the one of a mask is. A delete tells of an erase.
     void unmaskPerson(String personId) {
-        masking.unmask(personId);
+        masking.unmaskPerson(personId);
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/mask", null);
     }
 

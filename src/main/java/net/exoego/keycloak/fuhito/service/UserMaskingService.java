@@ -46,7 +46,7 @@ public class UserMaskingService {
      * @return the time of the first masking
      * @throws FuhitoException when the person has a period of service that is open today or starts later
      */
-    public Instant mask(String personId) {
+    public Instant maskPerson(String personId) {
         LocalDate today = LocalDate.now(clock);
         boolean active = periodsOfService.findByPerson(personId).stream()
                 .anyMatch(periodOfService -> periodOfService.period().endsAfter(today));
@@ -65,7 +65,7 @@ public class UserMaskingService {
      * @param personId the ID of the person
      * @throws FuhitoException when the data of the person is not masked
      */
-    public void unmask(String personId) {
+    public void unmaskPerson(String personId) {
         if (!masker.unmaskPerson(personId)) {
             throw FuhitoException.notFound("person.not_masked", Map.of("id", personId));
         }

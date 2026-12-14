@@ -51,9 +51,9 @@ public class ChangeOrderService {
      * @return the new order
      * @throws FuhitoException when a value is bad, a user does not exist, or the number is taken
      */
-    public ChangeOrder create(ChangeOrderValues request) {
+    public ChangeOrder createChangeOrder(ChangeOrderValues request) {
         // The database keeps microseconds, so the returned time is cut to what a later read returns.
-        ChangeOrder order = checked(UUID.randomUUID().toString(), request,
+        ChangeOrder order = checkedOrder(UUID.randomUUID().toString(), request,
                 Instant.now(clock).truncatedTo(ChronoUnit.MILLIS), null);
         store.insertNew(order);
         return order;
@@ -69,16 +69,16 @@ public class ChangeOrderService {
      *         changes the effective date, the approver, or the requester of an order that was announced or that an
      *         entry of the change log names
      */
-    public ChangeOrder update(String id, ChangeOrderValues request) {
-        ChangeOrder before = get(id);
-        ChangeOrder after = checked(id, request, before.createdAt(), before);
+    public ChangeOrder updateChangeOrder(String id, ChangeOrderValues request) {
+        ChangeOrder before = getChangeOrder(id);
+        ChangeOrder after = checkedOrder(id, request, before.createdAt(), before);
         changedFixedValue(before, after)
                 .filter(field -> before.announcedAt() != null || changeLog.existsForChangeOrder(id))
                 .ifPresent(field -> {
                     throw FuhitoException.dataConflict("change_order.value_fixed", Map.of("id", id, "field", field));
                 });
         store.updateExisting(after);
-        return get(id);
+        return getChangeOrder(id);
     }
 
     // An announcement and an entry of the change log say under which approval and for which date something was
@@ -101,7 +101,7 @@ public class ChangeOrderService {
      * @return the note
      * @throws FuhitoException when the note is empty or too long
      */
-    static String note(String note) {
+    static String checkedNote(String note) {
         return Checks.optionalText("note", note, MAX_NOTE_LENGTH);
     }
 
@@ -114,8 +114,8 @@ public class ChangeOrderService {
      * @return the changed order
      * @throws FuhitoException when the order does not exist or was announced before
      */
-    public ChangeOrder announce(String id, String byUserId) {
-        ChangeOrder before = get(id);
+    public ChangeOrder announceChangeOrder(String id, String byUserId) {
+        ChangeOrder before = getChangeOrder(id);
         if (before.announcedAt() != null) {
             throw FuhitoException.dataConflict("change_order.already_announced",
                     Map.of("id", id, "announcedAt", before.announcedAt().toString()));
@@ -124,7 +124,7 @@ public class ChangeOrderService {
                 before.orderDate(), before.effectiveDate(), before.approverUserId(), before.requesterUserId(),
                 before.externalReference(), before.createdAt(), Instant.now(clock).truncatedTo(ChronoUnit.MILLIS),
                 byUserId, before.version()));
-        return get(id);
+        return getChangeOrder(id);
     }
 
     /**
@@ -134,7 +134,7 @@ public class ChangeOrderService {
      * @return the order
      * @throws FuhitoException when the realm has no such order
      */
-    public ChangeOrder get(String id) {
+    public ChangeOrder getChangeOrder(String id) {
         return store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("change_order.not_found", Map.of("id", id)));
     }
@@ -145,7 +145,7 @@ public class ChangeOrderService {
      * @param id the ID
      * @return the order, or empty when the realm has no such order
      */
-    public Optional<ChangeOrder> find(String id) {
+    public Optional<ChangeOrder> findChangeOrder(String id) {
         return store.findById(id);
     }
 
@@ -158,21 +158,21 @@ public class ChangeOrderService {
      * @param max the largest number of orders to return, or null for 100. At most 1000 are returned.
      * @return the orders
      */
-    public List<ChangeOrder> list(String from, String to, Integer first, Integer max) {
-        Page page = Page.of(first, max);
+    public List<ChangeOrder> listChangeOrders(String from, String to, Integer first, Integer max) {
+        Page page = Page.ofRequest(first, max);
         return store.listPage(Checks.optionalDate("from", from), Checks.optionalDate("to", to), page.first(),
                 page.max());
     }
 
     /**
-     * Counts the change orders that {@link #list} lists on all pages together.
+     * Counts the change orders that {@link #listChangeOrders} lists on all pages together.
      *
      * @param from the first effective date to count, as {@code YYYY-MM-DD}, or null
      * @param to the first effective date not to count, as {@code YYYY-MM-DD}, or null
      * @return the number of orders
      * @throws FuhitoException when a date is bad
      */
-    public long count(String from, String to) {
+    public long countChangeOrders(String from, String to) {
         return store.countMatching(Checks.optionalDate("from", from), Checks.optionalDate("to", to));
     }
 
@@ -182,8 +182,8 @@ public class ChangeOrderService {
      * @param id the ID
      * @throws FuhitoException when the order does not exist or has writes
      */
-    public void delete(String id) {
-        get(id);
+    public void deleteChangeOrder(String id) {
+        getChangeOrder(id);
         if (changeLog.existsForChangeOrder(id)) {
             throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id));
         }
@@ -191,11 +191,11 @@ public class ChangeOrderService {
     }
 
     // A replace keeps the announcement. Only the operation for it sets it.
-    private ChangeOrder checked(String id, ChangeOrderValues request, Instant createdAt, ChangeOrder before) {
+    private ChangeOrder checkedOrder(String id, ChangeOrderValues request, Instant createdAt, ChangeOrder before) {
         Checks.requiredValue("body", request);
         String number = Checks.optionalCode("number", request.number());
         ChangeOrder order = new ChangeOrder(id, number, Checks.optionalCode("kind", request.kind()),
-                Checks.requiredName("title", request.title()), note(request.note()),
+                Checks.requiredName("title", request.title()), checkedNote(request.note()),
                 Checks.optionalDate("orderDate", request.orderDate()),
                 Checks.requiredDate("effectiveDate", request.effectiveDate()),
                 knownUser("approverUserId", request.approverUserId(), before == null ? null : before.approverUserId()),

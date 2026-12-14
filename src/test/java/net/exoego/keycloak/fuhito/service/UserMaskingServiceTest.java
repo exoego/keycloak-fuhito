@@ -45,44 +45,44 @@ class UserMaskingServiceTest {
     private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
             new MemoryAssignmentStore(),
             new MemoryRefItemStore(), MemoryPersonStore.anyUser(), new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
-    private UserMaskingService service() {
+    private UserMaskingService newService() {
         return new UserMaskingService(masker, periodOfServiceStore, clock, clock);
     }
 
-    private void employ(String userId, String from, String to) {
-        periodsOfService.start(new NewPeriodOfService(userId, from, to, null, null, null, null, null, null, null,
-                null));
+    private void employUser(String userId, String from, String to) {
+        periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, from, to, null, null, null, null, null,
+                null, null, null));
     }
 
     @Test
     void masksAUserWhoLeftAndKeepsTheFirstTime() {
-        employ("left", "2020-04-01", "2024-04-01");
-        employ("left", "2025-04-01", "2026-06-15");
+        employUser("left", "2020-04-01", "2024-04-01");
+        employUser("left", "2025-04-01", "2026-06-15");
 
-        Instant first = service().mask("left");
+        Instant first = newService().maskPerson("left");
 
         assertEquals(Instant.parse("2026-06-15T03:00:00.123Z"), first);
-        assertEquals(Optional.of(first), service().maskedAt("left"));
-        assertEquals(Optional.empty(), service().maskedAt("other"));
+        assertEquals(Optional.of(first), newService().maskedAt("left"));
+        assertEquals(Optional.empty(), newService().maskedAt("other"));
 
         clock = Clock.offset(clock, Duration.ofDays(30));
-        assertEquals(first, service().mask("left"));
+        assertEquals(first, newService().maskPerson("left"));
         assertEquals(List.of("left " + first, "left " + first), calls);
     }
 
     @Test
     void aUserWithNoPeriodOfServiceCanBeMasked() {
-        assertEquals(Instant.parse("2026-06-15T03:00:00.123Z"), service().mask("still-here"));
+        assertEquals(Instant.parse("2026-06-15T03:00:00.123Z"), newService().maskPerson("still-here"));
     }
 
     @Test
     void rejectsAUserWhoIsStillEmployedOrWillBe() {
-        employ("open", "2020-04-01", null);
-        employ("ends-tomorrow", "2020-04-01", "2026-06-16");
-        employ("future", "2027-04-01", null);
+        employUser("open", "2020-04-01", null);
+        employUser("ends-tomorrow", "2020-04-01", "2026-06-16");
+        employUser("future", "2027-04-01", null);
 
         for (String userId : List.of("open", "ends-tomorrow", "future")) {
-            FuhitoException e = assertThrows(FuhitoException.class, () -> service().mask(userId));
+            FuhitoException e = assertThrows(FuhitoException.class, () -> newService().maskPerson(userId));
             assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
             assertEquals("person.still_employed", e.errorCode());
             assertEquals(Map.of("id", userId), e.messageParams());
@@ -92,13 +92,13 @@ class UserMaskingServiceTest {
 
     @Test
     void aMaskIsTakenAwayOnceAndAPersonWithNoneFails() {
-        employ("left", "2020-04-01", "2024-04-01");
-        service().mask("left");
+        employUser("left", "2020-04-01", "2024-04-01");
+        newService().maskPerson("left");
 
-        service().unmask("left");
+        newService().unmaskPerson("left");
 
-        assertEquals(Optional.empty(), service().maskedAt("left"));
-        FuhitoException none = assertThrows(FuhitoException.class, () -> service().unmask("left"));
+        assertEquals(Optional.empty(), newService().maskedAt("left"));
+        FuhitoException none = assertThrows(FuhitoException.class, () -> newService().unmaskPerson("left"));
         assertEquals("person.not_masked", none.errorCode());
         assertEquals(FuhitoException.Reason.NOT_FOUND, none.failureReason());
         assertEquals(Map.of("id", "left"), none.messageParams());

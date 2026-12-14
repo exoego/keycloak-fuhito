@@ -14,11 +14,11 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.OrgUnitService.Nature;
 
-import static net.exoego.keycloak.fuhito.service.RestoreRules.all;
-import static net.exoego.keycloak.fuhito.service.RestoreRules.broken;
-import static net.exoego.keycloak.fuhito.service.RestoreRules.check;
-import static net.exoego.keycloak.fuhito.service.RestoreRules.outside;
-import static net.exoego.keycloak.fuhito.service.RestoreRules.period;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.brokenRule;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.checkRule;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.dateOutside;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.orEmpty;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.parsePeriod;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.requireNoGaps;
 
 /**
@@ -34,17 +34,17 @@ final class RestoreUnits {
     private final Map<String, Map<String, List<OrgUnitLink>>> links = new HashMap<>();
 
     RestoreUnits(RealmExport document) {
-        units = all(document.orgUnits());
-        all(document.refItems()).forEach(item -> items.put(item.id(), item));
+        units = orEmpty(document.orgUnits());
+        orEmpty(document.refItems()).forEach(item -> items.put(item.id(), item));
         for (RealmExport.Unit unit : units) {
-            List<RealmExport.Version> sorted = new ArrayList<>(all(unit.versions()));
+            List<RealmExport.Version> sorted = new ArrayList<>(orEmpty(unit.versions()));
             sorted.sort(Comparator.comparing(v -> LocalDate.parse(v.validFrom())));
             versions.put(unit.id(), sorted);
-            for (RealmExport.Parent parent : all(unit.parents())) {
+            for (RealmExport.Parent parent : orEmpty(unit.parents())) {
                 links.computeIfAbsent(parent.hierarchy(), code -> new HashMap<>())
                         .computeIfAbsent(unit.id(), id -> new ArrayList<>())
                         .add(new OrgUnitLink(parent.id(), parent.hierarchy(), unit.id(), parent.parentId(),
-                                period(parent.validFrom(), parent.validTo())));
+                                parsePeriod(parent.validFrom(), parent.validTo())));
             }
         }
     }
@@ -55,9 +55,9 @@ final class RestoreUnits {
      * @param unitId the ID of the unit
      * @return the life
      */
-    ValidPeriod life(String unitId) {
+    ValidPeriod lifeOf(String unitId) {
         List<RealmExport.Version> sorted = versions.get(unitId);
-        return period(sorted.getFirst().validFrom(), sorted.getLast().validTo());
+        return parsePeriod(sorted.getFirst().validFrom(), sorted.getLast().validTo());
     }
 
     /**
@@ -68,7 +68,7 @@ final class RestoreUnits {
      * @return the version, or empty when the unit does not exist on the date
      */
     Optional<RealmExport.Version> versionOn(String unitId, LocalDate date) {
-        return versions.get(unitId).stream().filter(v -> period(v.validFrom(), v.validTo()).containsDate(date))
+        return versions.get(unitId).stream().filter(v -> parsePeriod(v.validFrom(), v.validTo()).containsDate(date))
                 .findFirst();
     }
 
@@ -86,14 +86,14 @@ final class RestoreUnits {
      * Requires that every unit has versions with no gaps, that each parent link keeps the rules of the tree, and that
      * a unit that others follow ends on the date of the succession.
      */
-    void require() {
+    void checkUnits() {
         for (RealmExport.Unit unit : units) {
             List<RealmExport.Version> sorted = versions.get(unit.id());
             if (sorted.isEmpty()) {
-                throw broken("org-units", unit.id(), "versions", null);
+                throw brokenRule("org-units", unit.id(), "versions", null);
             }
             requireNoGaps("org-unit-versions", sorted, RealmExport.Version::id,
-                    v -> period(v.validFrom(), v.validTo()));
+                    v -> parsePeriod(v.validFrom(), v.validTo()));
         }
         units.forEach(this::requireParents);
         units.forEach(this::requireSuccessors);
@@ -101,47 +101,47 @@ final class RestoreUnits {
 
     // A link lies inside the life of its unit. The other rules come in the order of a move.
     private void requireParents(RealmExport.Unit unit) {
-        ValidPeriod life = life(unit.id());
-        for (RealmExport.Parent parent : all(unit.parents())) {
-            ValidPeriod link = period(parent.validFrom(), parent.validTo());
+        ValidPeriod life = lifeOf(unit.id());
+        for (RealmExport.Parent parent : orEmpty(unit.parents())) {
+            ValidPeriod link = parsePeriod(parent.validFrom(), parent.validTo());
             if (!life.enclosesPeriod(link)) {
-                throw broken("org-unit-parents", parent.id(), outside(link, life), null);
+                throw brokenRule("org-unit-parents", parent.id(), dateOutside(link, life), null);
             }
-            ValidPeriod parentLife = life(parent.parentId());
-            check("org-unit-parents", parent.id(), outside(link, parentLife),
+            ValidPeriod parentLife = lifeOf(parent.parentId());
+            checkRule("org-unit-parents", parent.id(), dateOutside(link, parentLife),
                     () -> OrgUnitService.requireParentCovers(parent.parentId(), Optional.of(parentLife), link));
             Map<String, List<OrgUnitLink>> ofHierarchy = links.get(parent.hierarchy());
-            check("org-unit-parents", parent.id(), "parentId", () -> OrgUnitService.requireNoCycle(
+            checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitService.requireNoCycle(
                     id -> ofHierarchy.getOrDefault(id, List.of()), unit.id(), parent.parentId(), link,
                     new HashSet<>()));
             if (Hierarchy.DEFAULT_CODE.equals(parent.hierarchy())) {
-                check("org-unit-parents", parent.id(), "parentId", () -> OrgUnitService.requireDefaultLink(
-                        unit.id(), natures(unit.id()), parent.parentId(), natures(parent.parentId()), link));
+                checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitService.requireDefaultLink(
+                        unit.id(), naturesOf(unit.id()), parent.parentId(), naturesOf(parent.parentId()), link));
             }
         }
     }
 
     // A succession ends the unit on its date, and that end never moves. The unit that follows exists on the date.
     private void requireSuccessors(RealmExport.Unit unit) {
-        ValidPeriod life = life(unit.id());
-        for (RealmExport.Succession succession : all(unit.successors())) {
+        ValidPeriod life = lifeOf(unit.id());
+        for (RealmExport.Succession succession : orEmpty(unit.successors())) {
             LocalDate date = LocalDate.parse(succession.effectiveDate());
             if (life.isOpenEnded()) {
-                throw broken("org-unit-versions", versions.get(unit.id()).getLast().id(), "validTo",
+                throw brokenRule("org-unit-versions", versions.get(unit.id()).getLast().id(), "validTo",
                         "org_unit.has_successors");
             }
             if (!life.to().equals(date)) {
-                throw broken("org-unit-successions", succession.id(), "effectiveDate", "org_unit.has_successors");
+                throw brokenRule("org-unit-successions", succession.id(), "effectiveDate", "org_unit.has_successors");
             }
-            check("org-unit-successions", succession.id(), "effectiveDate", () -> OrgUnitService.requireFollows(
-                    succession.successorId(), life(succession.successorId()), date));
+            checkRule("org-unit-successions", succession.id(), "effectiveDate", () -> OrgUnitService.requireFollows(
+                    succession.successorId(), lifeOf(succession.successorId()), date));
         }
     }
 
-    private List<Nature> natures(String unitId) {
+    private List<Nature> naturesOf(String unitId) {
         return natures.computeIfAbsent(unitId, id -> versions.get(id).stream().map(v -> {
             RealmExport.Item type = v.unitTypeId() == null ? null : items.get(v.unitTypeId());
-            return new Nature(period(v.validFrom(), v.validTo()), type != null && type.lateral(),
+            return new Nature(parsePeriod(v.validFrom(), v.validTo()), type != null && type.lateral(),
                     type != null && type.rollup());
         }).toList());
     }

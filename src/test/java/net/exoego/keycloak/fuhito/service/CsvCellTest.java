@@ -11,20 +11,20 @@ class CsvCellTest {
     @ParameterizedTest
     @ValueSource(strings = {"=1+1", "+1", "-A1", "@SUM(A1)", "\tx", "\rx", "'x", "''", "#CLEAR", "-", "-1e3", "-1."})
     void aTextThatASpreadsheetOrTheImportWouldChangeGetsTheMarkAndLoadsAgain(String text) {
-        assertEquals("'" + text, CsvCell.written(text));
-        assertEquals(text, CsvCell.read(CsvCell.written(text)));
+        assertEquals("'" + text, CsvCell.toCellText(text));
+        assertEquals(text, CsvCell.fromCellText(CsvCell.toCellText(text)));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "x", "a=b", "x'", "-5", "-80.5", "#CLEARED", "2026-04-01", " =x"})
     void anyOtherTextIsWrittenAsItIs(String text) {
-        assertEquals(text, CsvCell.written(text));
-        assertEquals(text, CsvCell.read(text));
+        assertEquals(text, CsvCell.toCellText(text));
+        assertEquals(text, CsvCell.fromCellText(text));
     }
 
     @Test
     void onlyTheFirstMarkIsTakenAway() {
-        assertEquals("'x", CsvCell.read("''x"));
-        assertEquals("", CsvCell.read("'"));
+        assertEquals("'x", CsvCell.fromCellText("''x"));
+        assertEquals("", CsvCell.fromCellText("'"));
     }
 }

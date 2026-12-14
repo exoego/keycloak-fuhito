@@ -26,26 +26,26 @@ class OrganizationLinkServiceTest {
 
     @Test
     void linksReplacesAndRemovesALink() {
-        OrgUnit linked = service.link("x", "org-x");
+        OrgUnit linked = service.linkOrganization("x", "org-x");
 
         assertEquals("org-x", linked.keycloakOrganizationId());
         assertEquals("hr", linked.source());
         assertEquals(linked, store.findUnit("x").orElseThrow());
         // The same link again is fine, and a unit can change its organization.
-        assertEquals("org-x", service.link("x", "org-x").keycloakOrganizationId());
-        assertEquals("org-y", service.link("x", "org-y").keycloakOrganizationId());
-        assertEquals("org-x", service.link("y", "org-x").keycloakOrganizationId());
+        assertEquals("org-x", service.linkOrganization("x", "org-x").keycloakOrganizationId());
+        assertEquals("org-y", service.linkOrganization("x", "org-y").keycloakOrganizationId());
+        assertEquals("org-x", service.linkOrganization("y", "org-x").keycloakOrganizationId());
 
-        assertNull(service.unlink("x").keycloakOrganizationId());
-        assertNull(service.unlink("x").keycloakOrganizationId());
-        assertEquals("org-y", service.link("y", "org-y").keycloakOrganizationId());
+        assertNull(service.unlinkOrganization("x").keycloakOrganizationId());
+        assertNull(service.unlinkOrganization("x").keycloakOrganizationId());
+        assertEquals("org-y", service.linkOrganization("y", "org-y").keycloakOrganizationId());
     }
 
     @Test
     void oneOrganizationHasOneOrgUnit() {
-        service.link("x", "org-x");
+        service.linkOrganization("x", "org-x");
 
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.link("y", "org-x"));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> service.linkOrganization("y", "org-x"));
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("organization.linked", e.errorCode());
@@ -55,15 +55,15 @@ class OrganizationLinkServiceTest {
 
     @Test
     void rejectsUnknownThings() {
-        FuhitoException organization = assertThrows(FuhitoException.class, () -> service.link("x", "nope"));
+        FuhitoException organization = assertThrows(FuhitoException.class, () -> service.linkOrganization("x", "nope"));
         assertEquals(FuhitoException.Reason.INVALID, organization.failureReason());
         assertEquals("organization.unknown", organization.errorCode());
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.link("x", null)).errorCode());
-        FuhitoException unit = assertThrows(FuhitoException.class, () -> service.link("nope", "org-x"));
+                assertThrows(FuhitoException.class, () -> service.linkOrganization("x", null)).errorCode());
+        FuhitoException unit = assertThrows(FuhitoException.class, () -> service.linkOrganization("nope", "org-x"));
         assertEquals(FuhitoException.Reason.NOT_FOUND, unit.failureReason());
         assertEquals("org_unit.not_found", unit.errorCode());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.unlink("nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.unlinkOrganization("nope")).errorCode());
     }
 }

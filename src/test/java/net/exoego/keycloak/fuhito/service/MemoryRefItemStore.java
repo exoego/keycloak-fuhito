@@ -96,7 +96,7 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     /** Stores a new item whose names hold for every date. */
-    void insert(RefItem item) {
+    void insertItem(RefItem item) {
         insertNew(item, List.of(new RefItemPeriod(item.id(), item.id(), null, null, item.names())));
     }
 

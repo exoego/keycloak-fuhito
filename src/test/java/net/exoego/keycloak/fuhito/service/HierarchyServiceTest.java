@@ -16,66 +16,73 @@ class HierarchyServiceTest {
     private final MemoryHierarchyStore store = new MemoryHierarchyStore();
     private final HierarchyService service = new HierarchyService(store);
 
-    private static FuhitoException rejected(Runnable call) {
+    private static FuhitoException rejectionOf(Runnable call) {
         return assertThrows(FuhitoException.class, call::run);
     }
 
     @Test
     void aRealmAlwaysHasTheDefaultHierarchy() {
-        List<Hierarchy> hierarchies = service.list(Page.of(null, null));
+        List<Hierarchy> hierarchies = service.listHierarchies(Page.ofRequest(null, null));
 
         assertEquals(List.of("default"), hierarchies.stream().map(Hierarchy::code).toList());
         assertTrue(hierarchies.getFirst().isDefault());
-        assertEquals(hierarchies, service.list(Page.of(null, null)));
+        assertEquals(hierarchies, service.listHierarchies(Page.ofRequest(null, null)));
     }
 
     @Test
     void createsRenamesAndDeletesAHierarchy() {
-        Hierarchy matrix = service.create("matrix", "Matrix");
+        Hierarchy matrix = service.createHierarchy("matrix", "Matrix");
 
         assertFalse(matrix.isDefault());
-        assertEquals(matrix, service.get(matrix.id()));
+        assertEquals(matrix, service.getHierarchy(matrix.id()));
         assertEquals(List.of("default", "matrix"),
-                service.list(Page.of(null, null)).stream().map(Hierarchy::code).toList());
-        assertEquals(List.of("matrix"), service.list(Page.of(1, 1)).stream().map(Hierarchy::code).toList());
+                service.listHierarchies(Page.ofRequest(null, null)).stream().map(Hierarchy::code).toList());
+        assertEquals(List.of("matrix"),
+                service.listHierarchies(Page.ofRequest(1, 1)).stream().map(Hierarchy::code).toList());
 
-        Hierarchy renamed = service.rename(matrix.id(), "Projects");
+        Hierarchy renamed = service.renameHierarchy(matrix.id(), "Projects");
         assertEquals(new Hierarchy(matrix.id(), "matrix", "Projects", 1), renamed);
-        assertEquals(renamed, service.get(matrix.id()));
+        assertEquals(renamed, service.getHierarchy(matrix.id()));
 
-        service.delete(matrix.id());
-        assertEquals("hierarchy.not_found", rejected(() -> service.get(matrix.id())).errorCode());
+        service.deleteHierarchy(matrix.id());
+        assertEquals("hierarchy.not_found", rejectionOf(() -> service.getHierarchy(matrix.id())).errorCode());
     }
 
     @Test
     void rejectsBadValuesAndATakenCode() {
-        service.create("matrix", "Matrix");
+        service.createHierarchy("matrix", "Matrix");
 
-        FuhitoException taken = rejected(() -> service.create("matrix", "Again"));
+        FuhitoException taken = rejectionOf(() -> service.createHierarchy("matrix", "Again"));
         assertEquals(FuhitoException.Reason.CONFLICT, taken.failureReason());
         assertEquals("hierarchy.code_taken", taken.errorCode());
-        assertEquals("hierarchy.code_taken", rejected(() -> service.create("default", "Mine")).errorCode());
-        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.create("no spaces", "x")).failureReason());
-        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.create("ok", " ")).failureReason());
-        String id = service.list(Page.of(1, 1)).getFirst().id();
-        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.rename(id, null)).failureReason());
-        assertEquals(FuhitoException.Reason.NOT_FOUND, rejected(() -> service.rename("nope", "x")).failureReason());
-        assertEquals("invalid.surrounding_space", rejected(() -> service.create("ok", " Projects")).errorCode());
-        assertEquals("invalid.surrounding_space", rejected(() -> service.rename(id, "Projects\n")).errorCode());
-        assertEquals("Matrix", service.get(id).name());
+        assertEquals("hierarchy.code_taken", rejectionOf(() -> service.createHierarchy("default", "Mine")).errorCode());
+        assertEquals(FuhitoException.Reason.INVALID,
+                rejectionOf(() -> service.createHierarchy("no spaces", "x")).failureReason());
+        assertEquals(FuhitoException.Reason.INVALID,
+                rejectionOf(() -> service.createHierarchy("ok", " ")).failureReason());
+        String id = service.listHierarchies(Page.ofRequest(1, 1)).getFirst().id();
+        assertEquals(FuhitoException.Reason.INVALID,
+                rejectionOf(() -> service.renameHierarchy(id, null)).failureReason());
+        assertEquals(FuhitoException.Reason.NOT_FOUND,
+                rejectionOf(() -> service.renameHierarchy("nope", "x")).failureReason());
+        assertEquals("invalid.surrounding_space",
+                rejectionOf(() -> service.createHierarchy("ok", " Projects")).errorCode());
+        assertEquals("invalid.surrounding_space",
+                rejectionOf(() -> service.renameHierarchy(id, "Projects\n")).errorCode());
+        assertEquals("Matrix", service.getHierarchy(id).name());
     }
 
     @Test
     void theDefaultHierarchyAndAHierarchyWithLinksCannotBeDeleted() {
-        String defaultId = service.list(Page.of(null, null)).getFirst().id();
-        Hierarchy matrix = service.create("matrix", "Matrix");
+        String defaultId = service.listHierarchies(Page.ofRequest(null, null)).getFirst().id();
+        Hierarchy matrix = service.createHierarchy("matrix", "Matrix");
         store.withLinks.add(matrix.id());
 
-        assertEquals("hierarchy.default", rejected(() -> service.delete(defaultId)).errorCode());
-        FuhitoException inUse = rejected(() -> service.delete(matrix.id()));
+        assertEquals("hierarchy.default", rejectionOf(() -> service.deleteHierarchy(defaultId)).errorCode());
+        FuhitoException inUse = rejectionOf(() -> service.deleteHierarchy(matrix.id()));
         assertEquals(FuhitoException.Reason.CONFLICT, inUse.failureReason());
         assertEquals("hierarchy.in_use", inUse.errorCode());
-        assertEquals("hierarchy.not_found", rejected(() -> service.delete("nope")).errorCode());
-        assertEquals(matrix, service.get(matrix.id()));
+        assertEquals("hierarchy.not_found", rejectionOf(() -> service.deleteHierarchy("nope")).errorCode());
+        assertEquals(matrix, service.getHierarchy(matrix.id()));
     }
 }

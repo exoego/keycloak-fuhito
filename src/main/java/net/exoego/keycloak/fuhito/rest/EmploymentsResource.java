@@ -82,9 +82,9 @@ public class EmploymentsResource {
             Cursor.requireAlone(after, first);
             EmploymentService.EmploymentSearch search = new EmploymentService.EmploymentSearch(staffNumber,
                     employerId, externalEmployer, personId);
-            return Pages.ofEntries(context, service.employments(search, Page.of(first, max), after).stream()
-                            .map(EmploymentRepresentation::ofView).toList(), Page.of(first, max).max(),
-                    employment -> Cursor.encode(Cursor.EMPLOYMENTS, employment.id()));
+            return Pages.ofEntries(context, service.listEmployments(search, Page.ofRequest(first, max), after).stream()
+                            .map(EmploymentRepresentation::ofView).toList(), Page.ofRequest(first, max).max(),
+                    employment -> Cursor.encodeValues(Cursor.EMPLOYMENTS, employment.id()));
         });
     }
 
@@ -99,6 +99,6 @@ public class EmploymentsResource {
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.employment(id)));
+        return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.getEmployment(id)));
     }
 }

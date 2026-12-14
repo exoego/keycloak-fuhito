@@ -12,7 +12,8 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 public interface AttributeRules {
 
     /** Rules that accept every value that is not too large. */
-    AttributeRules NONE = (target, attributes) -> AttributeSize.require(StoredAttributes.of(attributes));
+    AttributeRules NONE = (target, attributes) -> AttributeSize.requireWithinLimit(
+            StoredAttributes.asStored(attributes));
 
     /**
      * Checks the attributes of one write. Each name needs a definition, also a name with null, as
@@ -26,7 +27,7 @@ public interface AttributeRules {
      *         name has no definition, a value does not fit its definition, a value of the type {@code STRING} has
      *         spaces around it, or a required one is missing
      */
-    Map<String, Object> check(AttributeDefinition.Target target, Map<String, Object> attributes);
+    Map<String, Object> checkAttributes(AttributeDefinition.Target target, Map<String, Object> attributes);
 
     /**
      * Requires a definition for each name of the attributes of a write, also for a name with null. An import merges
@@ -56,7 +57,7 @@ public interface AttributeRules {
      *
      * @return the rules
      */
-    default AttributeRules remembering() {
+    default AttributeRules rememberingReads() {
         return this;
     }
 }

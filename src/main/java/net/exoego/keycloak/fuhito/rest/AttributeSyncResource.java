@@ -65,7 +65,7 @@ public class AttributeSyncResource {
             @QueryParam("dryRun") boolean dryRun) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
-            SyncReport report = services.apply(dryRun).run();
+            SyncReport report = services.apply(dryRun).runSync();
             return SyncReportRepresentation.ofReport(report, dryRun);
         });
     }

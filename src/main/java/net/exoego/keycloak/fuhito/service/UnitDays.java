@@ -50,7 +50,7 @@ public class UnitDays implements Today {
         if (ownTime().isEmpty()) {
             return ofRealm();
         }
-        return cache.computeIfAbsent(orgUnitId, this::resolve);
+        return cache.computeIfAbsent(orgUnitId, this::resolveDate);
     }
 
     // The lines of the units that are not known yet come with one read.
@@ -71,7 +71,7 @@ public class UnitDays implements Today {
     }
 
     @Override
-    public Set<LocalDate> everywhere() {
+    public Set<LocalDate> datesEverywhere() {
         Set<LocalDate> dates = new LinkedHashSet<>();
         dates.add(ofRealm());
         ownTime().keySet().forEach(id -> dates.add(ofUnit(id)));
@@ -86,7 +86,7 @@ public class UnitDays implements Today {
         return ownTime;
     }
 
-    private LocalDate resolve(String orgUnitId) {
+    private LocalDate resolveDate(String orgUnitId) {
         return dateOf(store.lineOn(hierarchyId(), orgUnitId, ofRealm()));
     }
 

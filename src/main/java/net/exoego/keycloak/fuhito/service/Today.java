@@ -44,7 +44,7 @@ public interface Today {
      *
      * @return the date of the realm and the dates of the org units with their own settings
      */
-    Set<LocalDate> everywhere();
+    Set<LocalDate> datesEverywhere();
 
     /**
      * Makes a rule where every org unit is on the date of one clock.
@@ -52,7 +52,7 @@ public interface Today {
      * @param clock the clock whose date is the date of the realm
      * @return the rule
      */
-    static Today of(Clock clock) {
+    static Today ofClock(Clock clock) {
         return new OneClock(clock);
     }
 
@@ -74,7 +74,7 @@ public interface Today {
         }
 
         @Override
-        public Set<LocalDate> everywhere() {
+        public Set<LocalDate> datesEverywhere() {
             return Set.of(ofRealm());
         }
     }

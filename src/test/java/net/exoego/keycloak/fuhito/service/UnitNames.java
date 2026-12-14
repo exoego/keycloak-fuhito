@@ -18,7 +18,7 @@ final class UnitNames {
      * @param name the name
      * @return the names by language tag
      */
-    static Map<String, OrgUnitName> ja(String name) {
+    static Map<String, OrgUnitName> jaNames(String name) {
         return Map.of("ja", new OrgUnitName(name, null, null));
     }
 }

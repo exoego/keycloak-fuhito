@@ -30,7 +30,7 @@ public final class ExternalIdLists {
      * @param origin the name of the system that made the resource, or null
      * @return the IDs, which are empty for a resource that was not read
      */
-    public List<ExternalId> of(String resourceId, String origin) {
+    public List<ExternalId> ofResource(String resourceId, String origin) {
         return ExternalId.originFirst(byResource.getOrDefault(resourceId, List.of()), origin);
     }
 

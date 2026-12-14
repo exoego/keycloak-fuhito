@@ -72,7 +72,7 @@ public class UserRetirement {
      * @param userId the ID of the removed user
      * @return every write, for the change log
      */
-    public List<Write> retire(String userId) {
+    public List<Write> retireUser(String userId) {
         LocalDate today = LocalDate.now(clock);
         List<Write> written = new ArrayList<>();
         List<PeriodOfService> all = periodsOfService.findByUser(userId);
@@ -89,7 +89,7 @@ public class UserRetirement {
                 .toList();
         // Every assignment of the person that starts today or later goes, so no endedOnStart that stays changes.
         List<EmploymentService.Ended> ended = employmentService.endAll(open, today);
-        List<List<Write>> cuts = CutRecords.writes(ended.stream().map(EmploymentService.Ended::cut).toList(),
+        List<List<Write>> cuts = CutRecords.toWritesOfEach(ended.stream().map(EmploymentService.Ended::cut).toList(),
                 assignmentService);
         for (int i = 0; i < ended.size(); i++) {
             written.add(new Write.OfPeriodOfService(false, "/end", ended.get(i).view()));
@@ -100,7 +100,7 @@ public class UserRetirement {
         for (ReportingLine line : managed) {
             if (!line.period().from().isBefore(today)) {
                 lines.deleteById(line.id());
-                written.add(Write.Removed.line(line.id()));
+                written.add(Write.Removed.ofLine(line.id()));
             } else if (line.period().endsAfter(today)) {
                 lines.updateExisting(line.withPeriod(line.period().endingAt(today)));
                 written.add(new Write.OfReportingLine(false, "/end", lines.findById(line.id()).orElseThrow()));
@@ -112,25 +112,25 @@ public class UserRetirement {
     private void removeNeverHeld(PeriodOfService periodOfService, List<Write> written) {
         unitRoles.findByPeriodOfService(periodOfService.id()).forEach(role -> {
             unitRoles.deleteById(role.id());
-            written.add(Write.Removed.unitRole(role.id()));
+            written.add(Write.Removed.ofUnitRole(role.id()));
         });
         Set<String> assignmentIds = new LinkedHashSet<>();
         for (Assignment row : assignments.rowsOfPeriodOfService(periodOfService.id())) {
             lines.findByAssignment(row.assignmentId()).forEach(line -> {
                 lines.deleteById(line.id());
-                written.add(Write.Removed.line(line.id()));
+                written.add(Write.Removed.ofLine(line.id()));
             });
             assignments.deleteById(row.rowId());
             assignmentIds.add(row.assignmentId());
         }
         assignmentIds.forEach(id -> {
             removeExternalIds(ExternalId.Kind.ASSIGNMENT, id);
-            written.add(Write.Removed.assignment(id));
+            written.add(Write.Removed.ofAssignment(id));
         });
         removeExternalIds(ExternalId.Kind.PERIOD_OF_SERVICE, periodOfService.id());
         periodsOfService.termsOf(periodOfService.id()).forEach(terms -> periodsOfService.deleteTerms(terms.id()));
         periodsOfService.deleteById(periodOfService.id());
-        written.add(Write.Removed.periodOfService(periodOfService.id()));
+        written.add(Write.Removed.ofPeriodOfService(periodOfService.id()));
     }
 
     // The entry of the removed resource stands for its IDs.

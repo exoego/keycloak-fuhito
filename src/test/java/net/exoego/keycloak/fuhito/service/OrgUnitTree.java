@@ -46,7 +46,7 @@ final class OrgUnitTree {
                 .collect(Collectors.toMap(RefItem::id, Function.identity()));
         Map<String, String> parents = store.linksOn(hierarchyId, date).stream()
                 .collect(Collectors.toMap(OrgUnitLink::childId, OrgUnitLink::parentId));
-        store.versionsOn(date).forEach(version -> states.put(version.orgUnitId(), OrgUnitState.of(
+        store.versionsOn(date).forEach(version -> states.put(version.orgUnitId(), OrgUnitState.ofDefaultHierarchy(
                 units.get(version.orgUnitId()), version, unitTypes.get(version.unitTypeId()),
                 parents.get(version.orgUnitId()))));
         for (OrgUnitState state : states.values()) {
@@ -60,11 +60,11 @@ final class OrgUnitTree {
         children.values().forEach(list -> list.sort(SIBLING_ORDER));
     }
 
-    boolean exists(String id) {
+    boolean unitExists(String id) {
         return states.containsKey(id);
     }
 
-    List<OrgUnitState> roots() {
+    List<OrgUnitState> rootUnits() {
         return List.copyOf(roots);
     }
 
@@ -74,39 +74,39 @@ final class OrgUnitTree {
     }
 
     /** Every unit, each parent before its children. */
-    List<OrgUnitState> all() {
+    List<OrgUnitState> allUnits() {
         List<OrgUnitState> result = new ArrayList<>();
-        roots.forEach(root -> collect(root, result));
+        roots.forEach(root -> collectSubtree(root, result));
         return result;
     }
 
-    List<OrgUnitState> children(String id) {
-        require(id);
+    List<OrgUnitState> childrenOf(String id) {
+        requireUnit(id);
         return List.copyOf(children.getOrDefault(id, List.of()));
     }
 
     /** The unit and everything below it, each parent before its children. */
-    List<OrgUnitState> subtree(String id) {
+    List<OrgUnitState> subtreeOf(String id) {
         List<OrgUnitState> result = new ArrayList<>();
-        collect(require(id), result);
+        collectSubtree(requireUnit(id), result);
         return result;
     }
 
     /** From the root down to the unit. */
-    List<OrgUnitState> path(String id) {
+    List<OrgUnitState> pathOf(String id) {
         List<OrgUnitState> result = new ArrayList<>();
-        for (OrgUnitState state = require(id); state != null; state = states.get(state.parentId())) {
+        for (OrgUnitState state = requireUnit(id); state != null; state = states.get(state.parentId())) {
             result.add(0, state);
         }
         return result;
     }
 
-    private void collect(OrgUnitState state, List<OrgUnitState> result) {
+    private void collectSubtree(OrgUnitState state, List<OrgUnitState> result) {
         result.add(state);
-        children.getOrDefault(state.unit().id(), List.of()).forEach(child -> collect(child, result));
+        children.getOrDefault(state.unit().id(), List.of()).forEach(child -> collectSubtree(child, result));
     }
 
-    private OrgUnitState require(String id) {
+    private OrgUnitState requireUnit(String id) {
         OrgUnitState state = states.get(id);
         if (state == null) {
             throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", date.toString()));

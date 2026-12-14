@@ -120,7 +120,7 @@ public class EmploymentService {
      * @param checks the checks of a write
      * @return the operations
      */
-    public EmploymentService checking(Guards checks) {
+    public EmploymentService withGuards(Guards checks) {
         return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
                 employers, attributeRules, checks);
     }
@@ -141,9 +141,9 @@ public class EmploymentService {
      *
      * @return the operations
      */
-    EmploymentService remembering() {
+    EmploymentService rememberingReads() {
         return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
-                new RememberedEmployers(employers), attributeRules.remembering(), guards);
+                new RememberedEmployers(employers), attributeRules.rememberingReads(), guards);
     }
 
     /**
@@ -157,8 +157,8 @@ public class EmploymentService {
      *         an active external employer, the request names both, or another person has the staff number at the
      *         same employer
      */
-    public PeriodOfServiceView start(NewPeriodOfService request) {
-        return start(request, null);
+    public PeriodOfServiceView startPeriodOfService(NewPeriodOfService request) {
+        return startPeriodOfService(request, null);
     }
 
     /**
@@ -168,18 +168,18 @@ public class EmploymentService {
      * @param request the values of the request
      * @param continuesPeriodOfServiceId the ID of the period of service that the new one continues, or null
      * @return the new period of service with its first terms
-     * @throws FuhitoException as {@link #start(NewPeriodOfService)} does, and when the period of service to continue
-     *         does not exist or is of another person
+     * @throws FuhitoException as {@link #startPeriodOfService(NewPeriodOfService)} does, and when the period of
+     *         service to continue does not exist or is of another person
      */
-    PeriodOfServiceView start(NewPeriodOfService request, String continuesPeriodOfServiceId) {
+    PeriodOfServiceView startPeriodOfService(NewPeriodOfService request, String continuesPeriodOfServiceId) {
         NewPeriodsOfService starts = new NewPeriodsOfService(
                 new ExternalIdWrites(externalIds, ExternalId.Kind.PERIOD_OF_SERVICE, guards));
-        PeriodOfService started = starts.start(request, continuesPeriodOfServiceId);
-        overlap(store.findByPerson(started.personId()), started).ifPresent(e -> {
+        PeriodOfService started = starts.startPeriodOfService(request, continuesPeriodOfServiceId);
+        findOverlap(store.findByPerson(started.personId()), started).ifPresent(e -> {
             throw e;
         });
-        starts.insert();
-        return get(started.id());
+        starts.insertNew();
+        return getPeriodOfService(started.id());
     }
 
     /**
@@ -217,11 +217,11 @@ public class EmploymentService {
          * @param personIds the IDs of the people
          * @param staffNumbers the staff numbers
          */
-        void read(Collection<String> personIds, Collection<String> staffNumbers) {
+        void readAhead(Collection<String> personIds, Collection<String> staffNumbers) {
             List<String> unreadPeople = personIds.stream().distinct().filter(id -> !persons.containsKey(id)).toList();
             unreadPeople.forEach(id -> persons.put(id, Optional.empty()));
             people.findAll(unreadPeople).forEach(person -> persons.put(person.id(), Optional.of(person)));
-            employments.read(staffNumbers);
+            employments.readAhead(staffNumbers);
         }
 
         /**
@@ -230,19 +230,20 @@ public class EmploymentService {
          * @param id the ID of the person
          * @return the person, or empty when the realm has none with the ID
          */
-        Optional<Person> person(String id) {
+        Optional<Person> findPerson(String id) {
             return persons.computeIfAbsent(id, people::findById);
         }
 
         /**
-         * Checks a new period of service as {@link EmploymentService#start(NewPeriodOfService, String)} does, and keeps
-         * it for {@link #insert}.
+         * Checks a new period of service as
+         * {@link EmploymentService#startPeriodOfService(NewPeriodOfService, String)} does, and keeps it for
+         * {@link #insertNew}.
          *
          * @param request the values of the request
          * @param continuesPeriodOfServiceId the ID of the period of service that the new one continues, or null
          * @return the new period of service
          */
-        PeriodOfService start(NewPeriodOfService request, String continuesPeriodOfServiceId) {
+        PeriodOfService startPeriodOfService(NewPeriodOfService request, String continuesPeriodOfServiceId) {
             Checks.requiredValue("body", request);
             String personId = Checks.requiredValue("personId", request.personId());
             LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
@@ -251,14 +252,14 @@ public class EmploymentService {
             TermsChange firstTerms = new TermsChange(request.validFrom(), request.employmentType(), request.grade(),
                     request.status(), request.leaveReason(), request.workPercent(), request.contractEndDate(),
                     request.attributes());
-            EmploymentTerms first = terms(newId(), null, period, firstTerms, null);
-            Person person = person(personId).orElseThrow(
+            EmploymentTerms first = buildTerms(newId(), null, period, firstTerms, null);
+            Person person = findPerson(personId).orElseThrow(
                     () -> FuhitoException.invalidValue("period_of_service.person_unknown",
                             Map.of("personId", personId)));
-            Employer employer = employers.of(request.employerId(), request.externalEmployer(), from);
+            Employer employer = employers.employerOf(request.employerId(), request.externalEmployer(), from);
             employers.requireCovers(employer, period);
-            Employment employment = employments.of(personId, employer, staffNumber);
-            ExternalId.Pair externalId = ids.check(null, request.source(), request.externalId());
+            Employment employment = employments.employmentOf(personId, employer, staffNumber);
+            ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
             guards.masked().requireNone(personId, "staffNumber", staffNumber);
             guards.masked().requireNone(personId, "externalId", externalId);
             requireUnmasked(personId, first);
@@ -270,7 +271,7 @@ public class EmploymentService {
                 requireSamePerson(continuesPeriodOfServiceId, previous.personId(), personId);
             }
 
-            employments.keep(employment);
+            employments.keepNew(employment);
             PeriodOfService periodOfService = new PeriodOfService(newId(), employment.id(), personId, person.userId(),
                     employer, period, staffNumber, null, Checks.optionalCode("source", request.source()),
                     continuesPeriodOfServiceId, 1);
@@ -282,7 +283,7 @@ public class EmploymentService {
 
         /**
          * Gives a new period of service that is not stored yet the reason of its end. The period of service keeps its
-         * period, as {@link EmploymentService#end} keeps it on the last date of the period.
+         * period, as {@link EmploymentService#endPeriodOfService} keeps it on the last date of the period.
          *
          * @param id the ID of the new period of service
          * @param endReason the code of the end reason
@@ -300,8 +301,8 @@ public class EmploymentService {
         /**
          * Stores the new periods of service that are not stored yet, with their terms and their IDs of other systems.
          */
-        void insert() {
-            employments.insert();
+        void insertNew() {
+            employments.insertNew();
             store.insertAll(List.copyOf(started.values()));
             terms.forEach(store::insertTerms);
             externalIds.insertAll(List.copyOf(rows));
@@ -312,11 +313,11 @@ public class EmploymentService {
         }
 
         /**
-         * Reads the new periods of service that {@link #insert} stored, with one read for all of them.
+         * Reads the new periods of service that {@link #insertNew} stored, with one read for all of them.
          *
          * @return the periods of service, by ID
          */
-        Map<String, PeriodOfServiceView> views() {
+        Map<String, PeriodOfServiceView> readViews() {
             return getAll(inserted);
         }
     }
@@ -335,7 +336,7 @@ public class EmploymentService {
     public PeriodOfServiceView changeTerms(String id, TermsChange request) {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
-        String personId = get(id).periodOfService().personId();
+        String personId = getPeriodOfService(id).periodOfService().personId();
         EmploymentTerms current = store.termsOf(id).stream()
                 .filter(t -> t.period().containsDate(from))
                 .findFirst()
@@ -343,18 +344,18 @@ public class EmploymentService {
                         Map.of("id", id, "date", from.toString())));
 
         if (current.period().from().equals(from)) {
-            EmploymentTerms corrected = terms(current.id(), id, current.period(), request, current);
+            EmploymentTerms corrected = buildTerms(current.id(), id, current.period(), request, current);
             requireUnmasked(personId, corrected);
             store.updateTerms(corrected);
         } else {
             List<ValidPeriod> parts = current.period().splitAt(from);
             // Build the new terms first, so that a bad value fails before anything is written.
-            EmploymentTerms next = terms(newId(), id, parts.get(1), request, current);
+            EmploymentTerms next = buildTerms(newId(), id, parts.get(1), request, current);
             requireUnmasked(personId, next);
             store.updateTerms(current.withPeriod(parts.getFirst()));
             store.insertTerms(next);
         }
-        return get(id);
+        return getPeriodOfService(id);
     }
 
     private void requireUnmasked(String personId, EmploymentTerms terms) {
@@ -363,7 +364,7 @@ public class EmploymentService {
     }
 
     // Terms may keep a reference item that was deactivated after they got it.
-    private EmploymentTerms terms(String termsId, String periodOfServiceId, ValidPeriod period, TermsChange values,
+    private EmploymentTerms buildTerms(String termsId, String periodOfServiceId, ValidPeriod period, TermsChange values,
             EmploymentTerms current) {
         EmploymentStatus status = Checks.optionalEnum("status", EmploymentStatus.class, values.status(),
                 EmploymentStatus.ACTIVE);
@@ -377,7 +378,7 @@ public class EmploymentService {
         requireContractEnd(contractEnd, period.from());
         return new EmploymentTerms(termsId, periodOfServiceId, period, idOf(employmentType), idOf(grade), status,
                 idOf(leaveReason), Checks.optionalPercent("workPercent", values.workPercent()), contractEnd,
-                attributeRules.check(AttributeDefinition.Target.EMPLOYMENT_TERMS, values.attributes()));
+                attributeRules.checkAttributes(AttributeDefinition.Target.EMPLOYMENT_TERMS, values.attributes()));
     }
 
     /**
@@ -423,7 +424,7 @@ public class EmploymentService {
         private final Map<String, List<Employment>> byNumber = new HashMap<>();
         private final Map<String, Employment> made = new LinkedHashMap<>();
 
-        void read(Collection<String> staffNumbers) {
+        void readAhead(Collection<String> staffNumbers) {
             List<String> unread = staffNumbers.stream().filter(Objects::nonNull).distinct()
                     .filter(number -> !byNumber.containsKey(number)).toList();
             unread.forEach(number -> byNumber.put(number, new ArrayList<>()));
@@ -431,11 +432,11 @@ public class EmploymentService {
         }
 
         // Fails when another person has the number at the employer.
-        Employment of(String personId, Employer employer, String staffNumber) {
+        Employment employmentOf(String personId, Employer employer, String staffNumber) {
             if (staffNumber == null) {
                 return new Employment(newId(), personId, employer, null);
             }
-            read(List.of(staffNumber));
+            readAhead(List.of(staffNumber));
             List<Employment> holders = byNumber.get(staffNumber);
             Optional<Employment> found = holders.stream().filter(e -> employer.equals(e.employer())).findFirst();
             requireOwnStaffNumber(staffNumber, personId, found.map(Employment::personId).stream().toList());
@@ -443,7 +444,7 @@ public class EmploymentService {
         }
 
         // A new employment is stored once a period of service that passed its checks joins it.
-        void keep(Employment employment) {
+        void keepNew(Employment employment) {
             boolean known = employment.staffNumber() != null && byNumber.get(employment.staffNumber()).stream()
                     .anyMatch(e -> e.id().equals(employment.id()));
             if (!known && made.putIfAbsent(employment.id(), employment) == null && employment.staffNumber() != null) {
@@ -451,7 +452,7 @@ public class EmploymentService {
             }
         }
 
-        void insert() {
+        void insertNew() {
             store.insertEmployments(List.copyOf(made.values()));
             made.clear();
         }
@@ -526,12 +527,12 @@ public class EmploymentService {
      *         another period of service of the person at the same employer, or the request gives a masked person a
      *         reason
      */
-    public Ended end(String id, String validTo, String endReason) {
-        return end(id, validTo, endReason, true);
+    public Ended endPeriodOfService(String id, String validTo, String endReason) {
+        return endPeriodOfService(id, validTo, endReason, true);
     }
 
     /**
-     * Sets the end of a period of service, as {@link #end(String, String, String)} does.
+     * Sets the end of a period of service, as {@link #endPeriodOfService(String, String, String)} does.
      *
      * @param id the ID of the period of service
      * @param validTo the first date on which the period of service no longer holds, as {@code YYYY-MM-DD}
@@ -539,11 +540,11 @@ public class EmploymentService {
      * @param checkOthers false when the caller checks the other periods of service of the person itself, those that
      *        continue this one and those at the same employer
      * @return the period of service with all its terms, and the records of it that the end changed
-     * @throws FuhitoException as {@link #end(String, String, String)} does
+     * @throws FuhitoException as {@link #endPeriodOfService(String, String, String)} does
      */
-    Ended end(String id, String validTo, String endReason, boolean checkOthers) {
+    Ended endPeriodOfService(String id, String validTo, String endReason, boolean checkOthers) {
         LocalDate to = Checks.requiredDate("validTo", validTo);
-        PeriodOfService periodOfService = get(id).periodOfService();
+        PeriodOfService periodOfService = getPeriodOfService(id).periodOfService();
         if (!to.isAfter(periodOfService.period().from())) {
             throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", validTo));
         }
@@ -554,12 +555,12 @@ public class EmploymentService {
             requireNoOverlap(periodOfService, to);
         }
         CutRecords cut = setEnd(List.of(periodOfService), to, any -> idOf(reason)).get(id);
-        return new Ended(get(id), cut);
+        return new Ended(getPeriodOfService(id), cut);
     }
 
     /**
-     * Ends some periods of service on one date in one write, as {@link #end(String, String, String)} does for each.
-     * Each keeps its end reason.
+     * Ends some periods of service on one date in one write, as
+     * {@link #endPeriodOfService(String, String, String)} does for each. Each keeps its end reason.
      *
      * @param ids the IDs of periods of service that start before the date and hold on it
      * @param to the date
@@ -583,7 +584,7 @@ public class EmploymentService {
      * @param periodsOfService the periods of service that others may continue
      * @return the periods of service that continue one of them
      */
-    List<PeriodOfService> continuing(Collection<PeriodOfService> periodsOfService) {
+    List<PeriodOfService> findContinuing(Collection<PeriodOfService> periodsOfService) {
         Set<String> ids = periodsOfService.stream().map(PeriodOfService::id).collect(Collectors.toSet());
         Set<String> personIds = periodsOfService.stream().map(PeriodOfService::personId).collect(Collectors.toSet());
         return store.findByPeople(personIds).stream()
@@ -600,7 +601,7 @@ public class EmploymentService {
      * @param periodOfService the period of service with its new dates
      * @return the error that names the other period of service, or empty
      */
-    static Optional<FuhitoException> overlap(Collection<PeriodOfService> periodsOfService,
+    static Optional<FuhitoException> findOverlap(Collection<PeriodOfService> periodsOfService,
             PeriodOfService periodOfService) {
         return periodsOfService.stream()
                 .filter(other -> !other.id().equals(periodOfService.id())
@@ -636,7 +637,7 @@ public class EmploymentService {
             return;
         }
         ValidPeriod period = periodOfService.period().endingAt(to);
-        for (PeriodOfService next : continuing(List.of(periodOfService))) {
+        for (PeriodOfService next : findContinuing(List.of(periodOfService))) {
             stillHolds(periodOfService.id(), period, next.period().from()).ifPresent(e -> {
                 throw e;
             });
@@ -674,10 +675,10 @@ public class EmploymentService {
      *         and on the date, its terms of the date have a contract that ends before the date, the new employer is not
      *         a legal entity, is the old one, or ends before the new period of service, or a value is bad
      */
-    public Transfer transfer(String id, TransferRequest request) {
+    public Transfer transferPeriodOfService(String id, TransferRequest request) {
         Checks.requiredValue("body", request);
         LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
-        PeriodOfService old = get(id).periodOfService();
+        PeriodOfService old = getPeriodOfService(id).periodOfService();
         // A move from an agency to direct employment is the end of one period of service and the start of another.
         if (old.employer().isExternal()) {
             throw FuhitoException.invalidValue("period_of_service.transfer_external", Map.of("id", id));
@@ -686,8 +687,8 @@ public class EmploymentService {
             throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", request.validFrom(
                     )));
         }
-        Employer employer = employers.of(Checks.requiredValue("employerId", request.employerId()), null, date);
-        return transfer(List.of(new Move(old, request.staffNumber())), employer, date, request.endReason())
+        Employer employer = employers.employerOf(Checks.requiredValue("employerId", request.employerId()), null, date);
+        return transferMoves(List.of(new Move(old, request.staffNumber())), employer, date, request.endReason())
                 .getFirst();
     }
 
@@ -708,8 +709,8 @@ public class EmploymentService {
         String fromEmployerId = Checks.requiredValue("fromEmployerId", request.fromEmployerId());
         String toEmployerId = Checks.requiredValue("toEmployerId", request.toEmployerId());
         LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
-        Employer from = employers.of(fromEmployerId, null, date);
-        Employer to = employers.of(toEmployerId, null, date);
+        Employer from = employers.employerOf(fromEmployerId, null, date);
+        Employer to = employers.employerOf(toEmployerId, null, date);
         if (from.equals(to)) {
             throw FuhitoException.invalidValue("period_of_service.same_employer", Map.of("employerId", toEmployerId));
         }
@@ -734,7 +735,7 @@ public class EmploymentService {
                         ? staffNumbers.get(periodOfService.id())
                         : request.keepStaffNumbers() ? periodOfService.staffNumber() : null))
                 .toList();
-        return transfer(moves, to, date, request.endReason());
+        return transferMoves(moves, to, date, request.endReason());
     }
 
     private record Move(PeriodOfService periodOfService, String staffNumber) {
@@ -754,13 +755,13 @@ public class EmploymentService {
     }
 
     // Every check comes before the first write.
-    private List<Transfer> transfer(List<Move> moves, Employer employer, LocalDate date, String endReason) {
+    private List<Transfer> transferMoves(List<Move> moves, Employer employer, LocalDate date, String endReason) {
         Optional<RefItem> reason = Optional.ofNullable(endReason)
                 .flatMap(code -> refItems.findByCode(RefKind.END_REASON, code));
         List<String> ids = moves.stream().map(move -> move.periodOfService().id()).toList();
-        Holding holding = holding(ids, date);
+        Holding holding = readHolding(ids, date);
         Employments employments = new Employments();
-        List<Employment> joined = check(moves, employer, date, holding, endReason, reason, employments);
+        List<Employment> joined = checkMoves(moves, employer, date, holding, endReason, reason, employments);
         String reasonId = reason.map(RefItem::id).orElse(null);
         moves.forEach(move -> {
             guards.masked().requireNone(move.periodOfService().personId(), "staffNumber", move.staffNumber());
@@ -775,9 +776,9 @@ public class EmploymentService {
         List<Copy> copies = new ArrayList<>();
         for (int i = 0; i < moves.size(); i++) {
             PeriodOfService old = moves.get(i).periodOfService();
-            copies.add(copy(old, new PeriodOfService(newId(), joined.get(i).id(), old.personId(), old.userId(),
-                    employer, from(date, old.period()), joined.get(i).staffNumber(), null, null, old.id(), 1), date,
-                    holding, newAssignmentIds));
+            copies.add(copyHolding(old, new PeriodOfService(newId(), joined.get(i).id(), old.personId(), old.userId(),
+                    employer, periodFrom(date, old.period()), joined.get(i).staffNumber(), null, null, old.id(), 1),
+                    date, holding, newAssignmentIds));
         }
 
         List<PeriodOfService> olds = moves.stream().map(Move::periodOfService).toList();
@@ -791,7 +792,7 @@ public class EmploymentService {
         externalIds.moveAll(gone);
         EndedOnStartChanges endings = new EndedOnStartChanges(assignments);
         Map<String, CutRecords> ended = writeEnd(olds, date, any -> reasonId, rows, endings);
-        employments.insert();
+        employments.insertNew();
         store.insertAll(copies.stream().map(Copy::started).toList());
         copies.forEach(copy -> copy.terms().forEach(store::insertTerms));
         List<Assignment> copiedRows = copies.stream().flatMap(copy -> copy.rows().stream()).toList();
@@ -807,9 +808,9 @@ public class EmploymentService {
 
         List<String> both = new ArrayList<>(ids);
         copies.forEach(copy -> both.add(copy.started().id()));
-        Map<String, PeriodOfServiceView> views = views(store.findAll(both)).stream()
+        Map<String, PeriodOfServiceView> views = toViews(store.findAll(both)).stream()
                 .collect(Collectors.toMap(view -> view.periodOfService().id(), Function.identity()));
-        Function<String, String> code = RefItemLookup.codes(refItems, copies.stream()
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, copies.stream()
                 .flatMap(copy -> copy.roles().stream()).map(UnitRole::roleId));
         List<Transfer> transfers = new ArrayList<>();
         for (int i = 0; i < copies.size(); i++) {
@@ -823,10 +824,10 @@ public class EmploymentService {
     }
 
     // The checks of each move come in the order of the moves, as if they were made one by one.
-    private List<Employment> check(List<Move> moves, Employer employer, LocalDate date, Holding holding,
+    private List<Employment> checkMoves(List<Move> moves, Employer employer, LocalDate date, Holding holding,
             String endReason, Optional<RefItem> reason, Employments employments) {
-        employments.read(moves.stream().map(Move::staffNumber).filter(Objects::nonNull).toList());
-        Consumer<ValidPeriod> covers = employers.covers(employer);
+        employments.readAhead(moves.stream().map(Move::staffNumber).filter(Objects::nonNull).toList());
+        Consumer<ValidPeriod> covers = employers.coverageCheck(employer);
         List<Employment> joined = new ArrayList<>();
         // The new periods of service join the others of their people, so two moves of one person count too.
         List<PeriodOfService> held = new ArrayList<>(store.findByPeople(moves.stream()
@@ -838,26 +839,27 @@ public class EmploymentService {
                         Map.of("employerId", employer.legalEntityId()));
             }
             holding.terms().getOrDefault(old.id(), List.of())
-                    .forEach(terms -> requireContractEnd(terms.contractEndDate(), from(date, terms.period()).from()));
-            covers.accept(from(date, old.period()));
+                    .forEach(terms -> requireContractEnd(terms.contractEndDate(),
+                            periodFrom(date, terms.period()).from()));
+            covers.accept(periodFrom(date, old.period()));
             PeriodOfService moved = new PeriodOfService(old.id() + "-moved", null, old.personId(), null, employer,
-                    from(date, old.period()), null, null, null, null, 1);
-            overlap(held, moved).ifPresent(e -> {
+                    periodFrom(date, old.period()), null, null, null, null, 1);
+            findOverlap(held, moved).ifPresent(e -> {
                 throw e;
             });
             held.add(moved);
-            Employment employment = employments.of(old.personId(), employer,
+            Employment employment = employments.employmentOf(old.personId(), employer,
                     Checks.optionalCode("staffNumber", move.staffNumber()));
-            employments.keep(employment);
+            employments.keepNew(employment);
             joined.add(employment);
             if (endReason != null) {
-                usable(RefKind.END_REASON, endReason, reason, old.endReasonId());
+                requireUsable(RefKind.END_REASON, endReason, reason, old.endReasonId());
             }
         }
         return joined;
     }
 
-    private Holding holding(List<String> periodOfServiceIds, LocalDate date) {
+    private Holding readHolding(List<String> periodOfServiceIds, LocalDate date) {
         Map<String, List<Assignment>> rows = assignments.rowsOfPeriodsOfService(periodOfServiceIds).stream()
                 .collect(Collectors.groupingBy(Assignment::periodOfServiceId));
         Set<String> assignmentIds = rows.values().stream()
@@ -878,10 +880,10 @@ public class EmploymentService {
                         .collect(Collectors.groupingBy(ReportingLine::assignmentId)));
     }
 
-    private Copy copy(PeriodOfService old, PeriodOfService started, LocalDate date, Holding holding,
+    private Copy copyHolding(PeriodOfService old, PeriodOfService started, LocalDate date, Holding holding,
             Map<String, String> newAssignmentIds) {
         List<EmploymentTerms> terms = holding.terms().getOrDefault(old.id(), List.of()).stream()
-                .map(t -> t.copyForPeriod(newId(), started.id(), from(date, t.period())))
+                .map(t -> t.copyForPeriod(newId(), started.id(), periodFrom(date, t.period())))
                 .toList();
         List<Assignment> all = holding.rows().getOrDefault(old.id(), List.of());
         List<Assignment> moved = all.stream().filter(row -> row.period().endsAfter(date)).toList();
@@ -896,7 +898,7 @@ public class EmploymentService {
         goneAssignments.keySet().removeAll(kept);
         // A copy of an assignment that the end removed takes the system that made it.
         List<Assignment> rows = moved.stream().map(row -> new Assignment(newId(),
-                newAssignmentIds.get(row.assignmentId()), started.id(), row.orgUnitId(), from(date, row.period()),
+                newAssignmentIds.get(row.assignmentId()), started.id(), row.orgUnitId(), periodFrom(date, row.period()),
                 row.jobTitleId(), row.occupationId(), row.kindId(), row.workLocationId(), row.costCenterId(),
                 row.head(), row.primary(), row.allocationPercent(), row.displayOrder(), row.attributes(),
                 kept.contains(row.assignmentId()) ? null : row.source(), 1)).toList();
@@ -905,22 +907,24 @@ public class EmploymentService {
                 .toList();
         List<ReportingLine> lines = oldLines.stream()
                 .map(line -> new ReportingLine(newId(), newAssignmentIds.get(line.assignmentId()),
-                        line.managerPersonId(), line.managerUserId(), line.kind(), from(date, line.period()), 1))
+                        line.managerPersonId(), line.managerUserId(), line.kind(), periodFrom(date, line.period()), 1))
                 .toList();
         List<UnitRole> oldRoles = holding.roles().getOrDefault(old.id(), List.of());
         List<UnitRole> roles = oldRoles.stream()
                 .map(role -> new UnitRole(newId(), started.id(), started.personId(), started.userId(),
-                        role.orgUnitId(), role.roleId(), role.includesDescendants(), from(date, role.period()), 1))
+                        role.orgUnitId(), role.roleId(), role.includesDescendants(), periodFrom(date, role.period()),
+                        1))
                 .toList();
         return new Copy(started, terms, rows, List.copyOf(ofPeriodOfService.values()), lines, roles, Map.of(
                 ExternalId.Kind.ASSIGNMENT, goneAssignments,
-                ExternalId.Kind.REPORTING_LINE, gone(oldLines, lines, ReportingLine::id, ReportingLine::period, date),
-                ExternalId.Kind.UNIT_ROLE, gone(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
+                ExternalId.Kind.REPORTING_LINE,
+                goneIds(oldLines, lines, ReportingLine::id, ReportingLine::period, date),
+                ExternalId.Kind.UNIT_ROLE, goneIds(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
     }
 
     // The end removes what starts on the date or later. A line and a role that hold before it stay, with their
     // external IDs.
-    private static <T> Map<String, String> gone(List<T> old, List<T> copies, Function<T, String> idOf,
+    private static <T> Map<String, String> goneIds(List<T> old, List<T> copies, Function<T, String> idOf,
             Function<T, ValidPeriod> periodOf, LocalDate date) {
         Map<String, String> gone = new HashMap<>();
         for (int i = 0; i < old.size(); i++) {
@@ -932,7 +936,7 @@ public class EmploymentService {
     }
 
     // What holds on the date starts on the date. What was stored for later keeps its own start.
-    private static ValidPeriod from(LocalDate date, ValidPeriod period) {
+    private static ValidPeriod periodFrom(LocalDate date, ValidPeriod period) {
         return new ValidPeriod(period.from().isAfter(date) ? period.from() : date, period.to());
     }
 
@@ -960,13 +964,13 @@ public class EmploymentService {
      * @throws FuhitoException as {@link #removeEnd(String)} does
      */
     PeriodOfServiceView removeEnd(String id, boolean checkOthers) {
-        PeriodOfService periodOfService = get(id).periodOfService();
+        PeriodOfService periodOfService = getPeriodOfService(id).periodOfService();
         requireEndsByNext(periodOfService, null);
         if (checkOthers) {
             requireNoOverlap(periodOfService, null);
         }
         setEnd(List.of(periodOfService), null, any -> null);
-        return get(id);
+        return getPeriodOfService(id);
     }
 
     // Only a later end or no end can make the period of service share a date with another one.
@@ -979,7 +983,7 @@ public class EmploymentService {
                 periodOfService.personId(), periodOfService.userId(), periodOfService.employer(),
                 periodOfService.period().endingAt(to), periodOfService.staffNumber(), periodOfService.endReasonId(),
                 periodOfService.source(), periodOfService.continuesPeriodOfServiceId(), periodOfService.version());
-        overlap(store.findByPerson(periodOfService.personId()), longer).ifPresent(e -> {
+        findOverlap(store.findByPerson(periodOfService.personId()), longer).ifPresent(e -> {
             throw e;
         });
     }
@@ -1049,7 +1053,7 @@ public class EmploymentService {
         for (UnitRole role : unitRoles.findByPeriodsOfService(ids)) {
             if (!role.period().from().isBefore(to)) {
                 removedRoles.add(role.id());
-                others.get(role.periodOfServiceId()).add(Write.Removed.unitRole(role.id()));
+                others.get(role.periodOfServiceId()).add(Write.Removed.ofUnitRole(role.id()));
             } else if (role.period().endsAfter(to)) {
                 endedRoles.add(role.withPeriod(role.period().endingAt(to)));
                 endedRoleIds.add(role.id());
@@ -1062,7 +1066,7 @@ public class EmploymentService {
             List<UnitRole> read = unitRoles.findByPeriodsOfService(ids).stream()
                     .filter(role -> endedRoleIds.contains(role.id()))
                     .toList();
-            Function<String, String> code = RefItemLookup.codes(refItems, read.stream().map(UnitRole::roleId));
+            Function<String, String> code = RefItemLookup.codeLookup(refItems, read.stream().map(UnitRole::roleId));
             read.forEach(role -> others.get(role.periodOfServiceId()).add(new Write.OfUnitRole(false, "/end",
                     new UnitRoleService.View(role, code.apply(role.roleId())))));
         }
@@ -1079,7 +1083,7 @@ public class EmploymentService {
                 endedRows.add(row.withPeriod(row.period().endingAt(to)));
             }
         }
-        endings.note(rows);
+        endings.noteRows(rows);
         assignments.deleteAll(removedRows);
         assignments.updateAll(endedRows);
         // An assignment that had a row on the date or later changed. With no row before the date, it is gone.
@@ -1087,7 +1091,7 @@ public class EmploymentService {
         rowsById.forEach((assignmentId, ofAssignment) -> {
             String periodOfServiceId = ofAssignment.getFirst().periodOfServiceId();
             if (ofAssignment.stream().allMatch(row -> !row.period().from().isBefore(to))) {
-                others.get(periodOfServiceId).add(Write.Removed.assignment(assignmentId));
+                others.get(periodOfServiceId).add(Write.Removed.ofAssignment(assignmentId));
             } else if (ofAssignment.stream().anyMatch(row -> row.period().endsAfter(to))) {
                 cutAssignments.computeIfAbsent(periodOfServiceId, any -> new ArrayList<>()).add(assignmentId);
             }
@@ -1125,22 +1129,22 @@ public class EmploymentService {
      * @return the period of service
      * @throws FuhitoException when the period of service does not exist
      */
-    public PeriodOfServiceView get(String id) {
+    public PeriodOfServiceView getPeriodOfService(String id) {
         PeriodOfService periodOfService = store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_found", Map.of("id", id)));
-        return views(List.of(periodOfService), Map.of(id, store.termsOf(id))).getFirst();
+        return toViews(List.of(periodOfService), Map.of(id, store.termsOf(id))).getFirst();
     }
 
     /**
-     * Returns several periods of service with all their terms over time, as {@link #get} does for each, with one read
-     * for all of them.
+     * Returns several periods of service with all their terms over time, as {@link #getPeriodOfService} does for
+     * each, with one read for all of them.
      *
      * @param ids the IDs of the periods of service
      * @return the periods of service that the realm has, by ID
      */
     Map<String, PeriodOfServiceView> getAll(Collection<String> ids) {
         Map<String, PeriodOfServiceView> found = new HashMap<>();
-        views(store.findAll(ids)).forEach(view -> found.put(view.periodOfService().id(), view));
+        toViews(store.findAll(ids)).forEach(view -> found.put(view.periodOfService().id(), view));
         return found;
     }
 
@@ -1197,20 +1201,20 @@ public class EmploymentService {
      * @return the periods of service of the page
      * @throws FuhitoException when a value is bad, or the request gives a cursor and {@code first}
      */
-    public List<PeriodOfServiceView> list(Search search, Page page, String after) {
-        String afterId = after == null ? null : Cursor.decode(Cursor.PERIODS_OF_SERVICE, after).getFirst();
-        return views(store.searchPage(search.toStore(refItems), afterId, page.first(), page.max()));
+    public List<PeriodOfServiceView> listPeriodsOfService(Search search, Page page, String after) {
+        String afterId = after == null ? null : Cursor.decodeValues(Cursor.PERIODS_OF_SERVICE, after).getFirst();
+        return toViews(store.searchPage(search.toStore(refItems), afterId, page.first(), page.max()));
     }
 
-    private List<PeriodOfServiceView> views(List<PeriodOfService> periodsOfService) {
-        return views(periodsOfService, store.termsOf(periodsOfService.stream().map(PeriodOfService::id).toList())
+    private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService) {
+        return toViews(periodsOfService, store.termsOf(periodsOfService.stream().map(PeriodOfService::id).toList())
                 .stream()
                 .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId)));
     }
 
-    private List<PeriodOfServiceView> views(List<PeriodOfService> periodsOfService, Map<String,
+    private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService, Map<String,
             List<EmploymentTerms>> terms) {
-        Function<String, String> code = RefItemLookup.codes(refItems, Stream.concat(
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 periodsOfService.stream().flatMap(e -> Stream.of(e.employer().externalEmployerId(), e.endReasonId())),
                 terms.values().stream().flatMap(List::stream)
                         .flatMap(t -> Stream.of(t.employmentTypeId(), t.gradeId(), t.leaveReasonId()))));
@@ -1230,7 +1234,7 @@ public class EmploymentService {
      * @return the number of periods of service
      * @throws FuhitoException when a value is bad
      */
-    public long count(Search search) {
+    public long countPeriodsOfService(Search search) {
         return store.countMatching(search.toStore(refItems));
     }
 
@@ -1272,7 +1276,7 @@ public class EmploymentService {
      * @return the employment
      * @throws FuhitoException when the realm has no employment with the ID
      */
-    public EmploymentView employment(String id) {
+    public EmploymentView getEmployment(String id) {
         return employmentViews(store.findEmployments(List.of(id))).stream().findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("employment.not_found", Map.of("id", id)));
     }
@@ -1285,8 +1289,8 @@ public class EmploymentService {
      * @param after the cursor of the page before, or null
      * @return the employments
      */
-    public List<EmploymentView> employments(EmploymentSearch search, Page page, String after) {
-        String afterId = after == null ? null : Cursor.decode(Cursor.EMPLOYMENTS, after).getFirst();
+    public List<EmploymentView> listEmployments(EmploymentSearch search, Page page, String after) {
+        String afterId = after == null ? null : Cursor.decodeValues(Cursor.EMPLOYMENTS, after).getFirst();
         return employmentViews(store.searchEmployments(search.toStore(refItems), afterId, page.first(), page.max()));
     }
 
@@ -1294,7 +1298,7 @@ public class EmploymentService {
         Map<String, List<PeriodOfService>> periods = store.findByEmployments(employments.stream()
                 .map(Employment::id).toList()).stream()
                 .collect(Collectors.groupingBy(PeriodOfService::employmentId));
-        Function<String, String> code = RefItemLookup.codes(refItems, employments.stream()
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, employments.stream()
                 .map(e -> e.employer().externalEmployerId()));
         return employments.stream().map(e -> {
             List<PeriodOfService> held = periods.getOrDefault(e.id(), List.of());
@@ -1304,10 +1308,10 @@ public class EmploymentService {
     }
 
     private RefItem usableItem(RefKind kind, String code, String currentId) {
-        return code == null ? null : usable(kind, code, refItems.findByCode(kind, code), currentId);
+        return code == null ? null : requireUsable(kind, code, refItems.findByCode(kind, code), currentId);
     }
 
-    private static RefItem usable(RefKind kind, String code, Optional<RefItem> found, String currentId) {
+    private static RefItem requireUsable(RefKind kind, String code, Optional<RefItem> found, String currentId) {
         return found.filter(item -> item.active() || item.id().equals(currentId))
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", kind.name(), "code", code)));

@@ -103,7 +103,8 @@ public record ChangeOrderRepresentation(
                 order.note(), Objects.toString(order.orderDate(), null), order.effectiveDate().toString(),
                 order.approverUserId(), order.requesterUserId(), order.externalReference(),
                 order.createdAt().toString(), Objects.toString(order.announcedAt(), null),
-                order.announcedByUserId(), null, null, ExternalIdPairRepresentation.ofIds(ids.of(order.id(), null)));
+                order.announcedByUserId(), null, null,
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id(), null)));
     }
 
     ChangeOrderValues toValues() {

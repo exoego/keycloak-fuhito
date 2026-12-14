@@ -37,19 +37,19 @@ final class ExternalIdImport {
         this.report = report;
     }
 
-    void run(List<ExternalIdRow> rows) {
+    void applyRows(List<ExternalIdRow> rows) {
         report.startList(EXTERNAL_IDS);
         for (int i = 0; i < rows.size(); i++) {
             try {
-                report.count(EXTERNAL_IDS, apply(EmptyValues.checked(rows.get(i))));
+                report.countRow(EXTERNAL_IDS, applyRow(EmptyValues.checkedRow(rows.get(i))));
             } catch (FuhitoException e) {
-                report.error(EXTERNAL_IDS, i, e);
+                report.addError(EXTERNAL_IDS, i, e);
             }
             rowDone.run();
         }
     }
 
-    private Outcome apply(ExternalIdRow row) {
+    private Outcome applyRow(ExternalIdRow row) {
         String kind = Checks.requiredValue("resourceType", row.resourceType());
         String resourceId = Checks.requiredValue("resourceId", row.resourceId());
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
@@ -58,25 +58,25 @@ final class ExternalIdImport {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(value, resourceId)));
         }
-        Optional<ExternalIdService.View> stored = externalIds.list(kind, resourceId).stream()
+        Optional<ExternalIdService.View> stored = externalIds.listOfResource(kind, resourceId).stream()
                 .filter(view -> view.source().equals(source))
                 .findFirst();
-        if (!row.gives("externalId", value)) {
+        if (!row.givesKey("externalId", value)) {
             return Outcome.UNCHANGED;
         }
         if (value == null) {
             if (stored.isEmpty()) {
                 return Outcome.UNCHANGED;
             }
-            ExternalIdService.View removed = externalIds.remove(kind, resourceId, source);
-            report.write(Write.OfExternalIds.of(removed, externalIds, refKinds));
+            ExternalIdService.View removed = externalIds.removeExternalId(kind, resourceId, source);
+            report.addWrite(Write.OfExternalIds.ofWritten(removed, externalIds, refKinds));
             return Outcome.CHANGED;
         }
         if (stored.isPresent() && stored.get().externalId().equals(value)) {
             return Outcome.UNCHANGED;
         }
-        ExternalIdService.Put put = externalIds.put(kind, resourceId, source, value);
-        report.write(Write.OfExternalIds.of(put.view(), externalIds, refKinds));
+        ExternalIdService.Put put = externalIds.putExternalId(kind, resourceId, source, value);
+        report.addWrite(Write.OfExternalIds.ofWritten(put.view(), externalIds, refKinds));
         return put.created() ? Outcome.CREATED : Outcome.CHANGED;
     }
 }

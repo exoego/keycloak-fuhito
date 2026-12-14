@@ -27,7 +27,7 @@ final class ImportRows {
      * @param json the row
      * @return the row
      */
-    static <R> R read(Class<R> type, String json) {
+    static <R> R readJson(Class<R> type, String json) {
         try {
             return JSON.readValue(json, type);
         } catch (JsonProcessingException e) {
@@ -44,7 +44,7 @@ final class ImportRows {
      * @return the row with null for the keys
      */
     @SuppressWarnings("unchecked")
-    static <R extends Record> R clearing(R row, String... keys) {
+    static <R extends Record> R clearingKeys(R row, String... keys) {
         RecordComponent[] components = row.getClass().getRecordComponents();
         try {
             Object[] values = new Object[components.length];

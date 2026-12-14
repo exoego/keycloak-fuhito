@@ -18,7 +18,7 @@ final class PeopleNames {
      * @param name the name
      * @return the names by language tag
      */
-    static Map<String, PersonName> japanese(String name) {
+    static Map<String, PersonName> japaneseNames(String name) {
         return Map.of("ja", new PersonName(name, null));
     }
 }

@@ -12,15 +12,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class MaskedPeopleTest {
 
-    private final MaskedPeople masked = new MaskedOnly("left").with(Kind.PERIOD_OF_SERVICE, "old", "left")
-            .with(Kind.PERIOD_OF_SERVICE, "new", "stays");
+    private final MaskedPeople masked = new MaskedOnly("left").withRecord(Kind.PERIOD_OF_SERVICE, "old", "left")
+            .withRecord(Kind.PERIOD_OF_SERVICE, "new", "stays");
 
     @Test
     void aMaskedPersonTakesNoValueAndAnotherPersonTakesAny() {
-        assertEquals("left staffNumber", MaskedOnly.refused(() -> masked.requireNone("left", "staffNumber", "N-1")));
+        assertEquals("left staffNumber",
+                MaskedOnly.refusedField(() -> masked.requireNone("left", "staffNumber", "N-1")));
         assertEquals("left attributes",
-                MaskedOnly.refused(() -> masked.requireNone("left", "attributes", Map.of("desk", "3F"))));
-        assertEquals("left names", MaskedOnly.refused(() -> masked.requireNone("left", "names", List.of("山田"))));
+                MaskedOnly.refusedField(() -> masked.requireNone("left", "attributes", Map.of("desk", "3F"))));
+        assertEquals("left names", MaskedOnly.refusedField(() -> masked.requireNone("left", "names", List.of("山田"))));
 
         masked.requireNone("left", "staffNumber", null);
         masked.requireNone("left", "attributes", Map.of());
@@ -31,9 +32,9 @@ class MaskedPeopleTest {
     @Test
     void aRecordOfAMaskedPersonTakesNoValueAndAnotherRecordTakesAny() {
         assertEquals("left externalId",
-                MaskedOnly.refused(() -> masked.requireNone(Kind.PERIOD_OF_SERVICE, "old", "externalId", "E-1")));
+                MaskedOnly.refusedField(() -> masked.requireNone(Kind.PERIOD_OF_SERVICE, "old", "externalId", "E-1")));
         assertEquals("left externalId",
-                MaskedOnly.refused(() -> masked.requireNone(Kind.PERSON, "left", "externalId", "P-1")));
+                MaskedOnly.refusedField(() -> masked.requireNone(Kind.PERSON, "left", "externalId", "P-1")));
 
         masked.requireNone(Kind.PERIOD_OF_SERVICE, "old", "externalId", null);
         masked.requireNone(Kind.PERIOD_OF_SERVICE, "new", "externalId", "E-2");
@@ -43,7 +44,7 @@ class MaskedPeopleTest {
 
     @Test
     void noneKnowsNoMaskedPerson() {
-        assertFalse(MaskedPeople.NONE.has("left"));
+        assertFalse(MaskedPeople.NONE.isMasked("left"));
         assertEquals(Optional.empty(), MaskedPeople.NONE.ownerOf(Kind.PERIOD_OF_SERVICE, "old"));
         MaskedPeople.NONE.requireNone("left", "staffNumber", "N-1");
         MaskedPeople.NONE.requireNone(Kind.PERSON, "left", "externalId", "P-1");

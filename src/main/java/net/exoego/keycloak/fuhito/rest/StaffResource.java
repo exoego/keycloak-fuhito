@@ -86,12 +86,12 @@ public class StaffResource {
             // The new period of service is checked against the others of the person, so the write locks the person.
             context.lockRows(Map.of("people", Set.of(personId)));
             PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
-                    () -> periodsOfService.start(body.toNewPeriodOfService(personId)));
-            var periodOfService = PeriodOfServiceRepresentation.ofView(started, externalIds.lists(
+                    () -> periodsOfService.startPeriodOfService(body.toNewPeriodOfService(personId)));
+            var periodOfService = PeriodOfServiceRepresentation.ofView(started, externalIds.readLists(
                     ExternalId.Kind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id())));
             // A person who comes back has the assignments of the old periods of service.
             context.lockRows(scopes.assignmentsOfPerson(periodOfService.id()));
-            AssignmentService.Written added = assignments.add(body.toAssignment(periodOfService.id()));
+            AssignmentService.Written added = assignments.addAssignment(body.toAssignment(periodOfService.id()));
             var assignment = AssignmentsResource.toRepresentations(List.of(added.view()), externalIds).getFirst();
             context.recordChange(Change.CREATE, PeriodsOfServiceResource.RESOURCE_TYPE, periodOfService.id(),
                     "fuhito/periods-of-service/" + periodOfService.id(), periodOfService);

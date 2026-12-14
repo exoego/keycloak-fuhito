@@ -92,8 +92,8 @@ public class RefItemsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.list(kind, includeInactive,
-                limit.checkedDate(asOf), Page.of(first, max)).stream().map(limit::withinLimit).toList()));
+        return Calls.runOperation(context, () -> toRepresentations(service.listItems(kind, includeInactive,
+                limit.checkedDate(asOf), Page.ofRequest(first, max)).stream().map(limit::withinLimit).toList()));
     }
 
     @GET
@@ -111,7 +111,7 @@ public class RefItemsResource {
             @Parameter(description = "True to also count inactive items.", schema = @Schema(defaultValue = "false"))
             @QueryParam("includeInactive") boolean includeInactive) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.count(kind, includeInactive)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countItems(kind, includeInactive)));
     }
 
     @GET
@@ -130,7 +130,7 @@ public class RefItemsResource {
             @QueryParam("asOf") String asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentation(limit.withinLimit(service.get(id, limit.checkedDate(asOf)))));
+                () -> toRepresentation(limit.withinLimit(service.getItem(id, limit.checkedDate(asOf)))));
     }
 
     @GET
@@ -150,9 +150,10 @@ public class RefItemsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
-            RefItemService.History history = service.history(id);
+            RefItemService.History history = service.historyOf(id);
             return RefItemHistoryRepresentation.ofHistory(history,
-                    externalIds.lists(ExternalId.Kind.REF_ITEM, List.of(history.item().id())), context.nameLanguage());
+                    externalIds.readLists(ExternalId.Kind.REF_ITEM, List.of(history.item().id())),
+                    context.nameLanguage());
         });
     }
 
@@ -176,9 +177,9 @@ public class RefItemsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var item = toRepresentation(externalIds.create(ExternalId.Kind.REF_ITEM, body.source(), body.externalId(),
-                    () -> service.create(body.kind(), body.code(), body.primaryLanguage(), body.names(),
-                            body.displayOrder(), body.attributes(), body.toMarks(),
+            var item = toRepresentation(externalIds.createWithId(ExternalId.Kind.REF_ITEM, body.source(),
+                    body.externalId(), () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
+                            body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
                             !Boolean.FALSE.equals(body.active()), body.validFrom()), RefItem::id));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id(), pathOf(item.id()), item);
             return Response.status(Response.Status.CREATED).entity(item).build();
@@ -211,17 +212,17 @@ public class RefItemsResource {
                     schema = @Schema(allOf = {RefItemRepresentation.class, VersionCheckRepresentation.class})))
             RefItemRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.version(id), () -> {
-            RefItem stored = service.get(id);
+        return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> {
+            RefItem stored = service.getItem(id);
             Checks.fixedValue("kind", stored.kind(), body.kind());
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(service.get(id,
+            Writes.requireRead(body, () -> toRepresentation(service.getItem(id,
                     Objects.toString(Checks.optionalDate("validFrom", body.validFrom()), null))),
                     RefItemRepresentation.READ_ONLY);
-            var item = toRepresentation(externalIds.write(ExternalId.Kind.REF_ITEM, id, body.source(),
+            var item = toRepresentation(externalIds.writeWithId(ExternalId.Kind.REF_ITEM, id, body.source(),
                     body.externalId(),
-                    () -> service.update(id, body.primaryLanguage(), body.names(), body.displayOrder(),
+                    () -> service.updateItem(id, body.primaryLanguage(), body.names(), body.displayOrder(),
                             body.attributes(), body.active(), body.toMarks(), body.validFrom())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), item);
             return item;
@@ -250,8 +251,8 @@ public class RefItemsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> service.version(id), () -> {
-            service.delete(id);
+        return Calls.runGuarded(context, version, () -> service.versionOf(id), () -> {
+            service.deleteItem(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
@@ -263,7 +264,7 @@ public class RefItemsResource {
 
     // The IDs of every item of a list are read with one query.
     private List<RefItemRepresentation> toRepresentations(List<RefItem> items) {
-        ExternalIdLists ids = externalIds.lists(ExternalId.Kind.REF_ITEM, items.stream().map(RefItem::id).toList());
+        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.REF_ITEM, items.stream().map(RefItem::id).toList());
         String language = context.nameLanguage();
         return items.stream().map(item -> RefItemRepresentation.ofItem(item, ids, language)).toList();
     }

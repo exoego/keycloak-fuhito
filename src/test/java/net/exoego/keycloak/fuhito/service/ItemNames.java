@@ -19,7 +19,7 @@ final class ItemNames {
      * @param name the name
      * @return the names
      */
-    static Localized<RefItemName> of(String name) {
+    static Localized<RefItemName> localizedEnglish(String name) {
         return Localized.ofLanguage("en", new RefItemName(name));
     }
 
@@ -29,7 +29,7 @@ final class ItemNames {
      * @param name the name
      * @return the names by language tag
      */
-    static Map<String, RefItemName> english(String name) {
+    static Map<String, RefItemName> englishNames(String name) {
         return Map.of("en", new RefItemName(name));
     }
 
@@ -39,7 +39,7 @@ final class ItemNames {
      * @param name the name
      * @return the names by language tag
      */
-    static Map<String, RefItemName> japanese(String name) {
+    static Map<String, RefItemName> japaneseNames(String name) {
         return Map.of("ja", new RefItemName(name));
     }
 }

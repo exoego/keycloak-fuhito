@@ -159,8 +159,8 @@ public record PeriodOfServiceRepresentation(
         return new PeriodOfServiceRepresentation(e.id(), e.version(), e.employmentId(), e.personId(), e.userId(),
                 e.employer().legalEntityId(), view.externalEmployer(), e.period().from().toString(),
                 textOf(e.period().to()), e.staffNumber(), view.endReason(), null, e.source(),
-                ExternalIdPairRepresentation.ofIds(ids.of(e.id(), e.source())), e.continuesPeriodOfServiceId(), null,
-                null, null, null, null, null, null, view.terms().stream()
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())), e.continuesPeriodOfServiceId(),
+                null, null, null, null, null, null, null, view.terms().stream()
                         .map(t -> new Terms(null, t.terms().period().from().toString(), textOf(t.terms().period().to()),
                                 t.employmentType(), t.grade(), t.terms().status().name(), t.leaveReason(),
                                 Numbers.plainDecimal(t.terms().workPercent()), textOf(t.terms().contractEndDate()),

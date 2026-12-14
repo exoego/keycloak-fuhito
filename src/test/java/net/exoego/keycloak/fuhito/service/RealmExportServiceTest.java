@@ -36,14 +36,14 @@ class RealmExportServiceTest {
 
         for (String list : RealmExport.LISTS) {
             int before = read.size();
-            assertEquals(List.of(), service.page(list, null, 10).rows(), list);
+            assertEquals(List.of(), service.readPage(list, null, 10).rows(), list);
             assertEquals(before + 1, read.size(), list);
         }
         assertEquals(Arrays.stream(RealmExportStore.class.getMethods())
                 .filter(method -> method.getReturnType() == RealmExportStore.Page.class)
                 .map(Method::getName)
                 .collect(Collectors.toSet()), read);
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.page("erasure", null, 10));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> service.readPage("erasure", null, 10));
         assertEquals("export.list_unknown", e.errorCode());
     }
 }

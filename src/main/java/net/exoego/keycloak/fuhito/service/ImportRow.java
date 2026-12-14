@@ -14,7 +14,7 @@ interface ImportRow {
      *
      * @return the keys with null
      */
-    Set<String> nulls();
+    Set<String> nullKeys();
 
     /**
      * Tells whether the row gives a key, with a value or with null.
@@ -23,8 +23,8 @@ interface ImportRow {
      * @param value the value of the row, or null
      * @return false when the row leaves the key out
      */
-    default boolean gives(String key, Object value) {
-        return value != null || nulls().contains(key);
+    default boolean givesKey(String key, Object value) {
+        return value != null || nullKeys().contains(key);
     }
 
     /**
@@ -34,7 +34,7 @@ interface ImportRow {
      * @return true for null, false for a value and for a key that the row leaves out
      */
     default boolean isNull(String key) {
-        return nulls().contains(key);
+        return nullKeys().contains(key);
     }
 
     /**
@@ -46,7 +46,7 @@ interface ImportRow {
      * @param stored the stored value, or null
      * @return the stored value when the row leaves the key out, or else the value of the row
      */
-    default <T> T or(String key, T value, T stored) {
-        return gives(key, value) ? value : stored;
+    default <T> T givenOr(String key, T value, T stored) {
+        return givesKey(key, value) ? value : stored;
     }
 }

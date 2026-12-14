@@ -35,7 +35,7 @@ class InParallelTest {
             });
         }
 
-        InParallel.run(tasks, 2);
+        InParallel.runAll(tasks, 2);
 
         assertEquals(Set.of("a", "b"), done);
     }
@@ -54,9 +54,9 @@ class InParallelTest {
                 },
                 () -> done.add("after"));
 
-        assertSame(first, assertThrows(IllegalArgumentException.class, () -> InParallel.run(tasks, 2)));
+        assertSame(first, assertThrows(IllegalArgumentException.class, () -> InParallel.runAll(tasks, 2)));
         assertEquals(Set.of("before", "after"), done);
-        InParallel.run(List.of(), 2);
+        InParallel.runAll(List.of(), 2);
     }
 
     @Test
@@ -66,7 +66,7 @@ class InParallelTest {
         });
 
         assertInstanceOf(AssertionError.class,
-                assertThrows(IllegalStateException.class, () -> InParallel.run(tasks, 1)).getCause());
+                assertThrows(IllegalStateException.class, () -> InParallel.runAll(tasks, 1)).getCause());
     }
 
     // The task waits, so the wait for it is still going when the interrupt comes. A task that already ended gives
@@ -83,7 +83,7 @@ class InParallelTest {
         };
         Thread.currentThread().interrupt();
         try {
-            assertThrows(IllegalStateException.class, () -> InParallel.run(List.of(waiting), 1));
+            assertThrows(IllegalStateException.class, () -> InParallel.runAll(List.of(waiting), 1));
             assertTrue(Thread.currentThread().isInterrupted());
         } finally {
             Thread.interrupted();

@@ -21,7 +21,7 @@ public final class InParallel {
      * @param threads the largest number of tasks that run at the same time
      * @throws RuntimeException the failure of the first task in the list that failed
      */
-    public static void run(List<Runnable> tasks, int threads) {
+    public static void runAll(List<Runnable> tasks, int threads) {
         if (tasks.isEmpty()) {
             return;
         }

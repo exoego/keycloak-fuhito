@@ -41,16 +41,16 @@ final class PeopleImport {
         this.report = report;
     }
 
-    void people(List<PersonRow> rows) {
-        new PersonImport(this).run(rows);
+    void applyPeople(List<PersonRow> rows) {
+        new PersonImport(this).applyRows(rows);
     }
 
-    void periodsOfService(List<PeriodOfServiceRow> rows) {
-        new PeriodOfServiceImport(this).run(rows);
+    void applyPeriodsOfService(List<PeriodOfServiceRow> rows) {
+        new PeriodOfServiceImport(this).applyRows(rows);
     }
 
-    void assignments(List<AssignmentRow> rows) {
-        new AssignmentImport(this).run(rows);
+    void applyAssignments(List<AssignmentRow> rows) {
+        new AssignmentImport(this).applyRows(rows);
     }
 
     String sourceOf(String source) {
@@ -58,7 +58,7 @@ final class PeopleImport {
     }
 
     // The records that a row names by ID and by an ID of another system.
-    Set<String> named(ListIds ids, String id, ExternalId.Kind kind, String source, String externalId) {
+    Set<String> namedRecords(ListIds ids, String id, ExternalId.Kind kind, String source, String externalId) {
         Set<String> named = new HashSet<>();
         if (id != null) {
             named.add(id);

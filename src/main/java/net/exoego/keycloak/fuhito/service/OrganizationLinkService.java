@@ -38,9 +38,9 @@ public class OrganizationLinkService {
      * @throws FuhitoException when the unit or the organization does not exist, or another unit has the
      *         organization
      */
-    public OrgUnit link(String orgUnitId, String organizationId) {
+    public OrgUnit linkOrganization(String orgUnitId, String organizationId) {
         Checks.requiredValue("organizationId", organizationId);
-        OrgUnit unit = require(orgUnitId);
+        OrgUnit unit = requireUnit(orgUnitId);
         if (!organizations.organizationExists(organizationId)) {
             throw FuhitoException.invalidValue("organization.unknown", Map.of("organizationId", organizationId));
         }
@@ -50,7 +50,7 @@ public class OrganizationLinkService {
                     throw FuhitoException.dataConflict("organization.linked",
                             Map.of("organizationId", organizationId, "orgUnitId", other.id()));
                 });
-        return store(unit, organizationId);
+        return storeLink(unit, organizationId);
     }
 
     /**
@@ -60,8 +60,8 @@ public class OrganizationLinkService {
      * @return the org unit with no link
      * @throws FuhitoException when the unit does not exist
      */
-    public OrgUnit unlink(String orgUnitId) {
-        return store(require(orgUnitId), null);
+    public OrgUnit unlinkOrganization(String orgUnitId) {
+        return storeLink(requireUnit(orgUnitId), null);
     }
 
     /**
@@ -72,17 +72,17 @@ public class OrganizationLinkService {
      * @throws FuhitoException when the unit does not exist
      */
     public Optional<String> organizationOf(String orgUnitId) {
-        return Optional.ofNullable(require(orgUnitId).keycloakOrganizationId());
+        return Optional.ofNullable(requireUnit(orgUnitId).keycloakOrganizationId());
     }
 
-    private OrgUnit require(String orgUnitId) {
+    private OrgUnit requireUnit(String orgUnitId) {
         return orgUnits.findUnit(orgUnitId)
                 .orElseThrow(() -> FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId)));
     }
 
-    private OrgUnit store(OrgUnit unit, String organizationId) {
+    private OrgUnit storeLink(OrgUnit unit, String organizationId) {
         orgUnits.updateUnit(new OrgUnit(unit.id(), unit.source(), organizationId, unit.timeZone(), unit.dayStart(),
                 unit.version()));
-        return require(unit.id());
+        return requireUnit(unit.id());
     }
 }

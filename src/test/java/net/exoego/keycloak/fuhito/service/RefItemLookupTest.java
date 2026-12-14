@@ -17,13 +17,15 @@ class RefItemLookupTest {
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
 
     RefItemLookupTest() {
-        refItems.insert(new RefItem("tokyo", RefKind.WORK_LOCATION, "TYO", ItemNames.of("Tokyo"), 0, Map.of(), true));
-        refItems.insert(new RefItem("sales", RefKind.COST_CENTER, "C100", ItemNames.of("Sales"), 0, Map.of(), true));
+        refItems.insertItem(new RefItem("tokyo", RefKind.WORK_LOCATION, "TYO", ItemNames.localizedEnglish("Tokyo"), 0,
+                Map.of(), true));
+        refItems.insertItem(new RefItem("sales", RefKind.COST_CENTER, "C100", ItemNames.localizedEnglish("Sales"), 0,
+                Map.of(), true));
     }
 
     @Test
     void givesTheCodesOfTheItemsThatItRead() {
-        Function<String, String> code = RefItemLookup.codes(refItems, Stream.of("tokyo", null, "sales", "tokyo"));
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.of("tokyo", null, "sales", "tokyo"));
 
         assertEquals("TYO", code.apply("tokyo"));
         assertEquals("C100", code.apply("sales"));
@@ -32,7 +34,7 @@ class RefItemLookupTest {
 
     @Test
     void givesTheItemsThatItRead() {
-        Function<String, RefItem> item = RefItemLookup.items(refItems, Stream.of("tokyo", null, "gone"));
+        Function<String, RefItem> item = RefItemLookup.itemLookup(refItems, Stream.of("tokyo", null, "gone"));
 
         assertEquals("TYO", item.apply("tokyo").code());
         assertNull(item.apply("gone"));
@@ -43,7 +45,7 @@ class RefItemLookupTest {
     // A list that forgets an ID of its rows fails, and does not show the row without the code.
     @Test
     void failsForAnItemThatItDidNotRead() {
-        Function<String, String> code = RefItemLookup.codes(refItems, Stream.of("tokyo"));
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.of("tokyo"));
 
         assertThrows(IllegalArgumentException.class, () -> code.apply("sales"));
     }

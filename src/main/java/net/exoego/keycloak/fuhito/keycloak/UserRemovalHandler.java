@@ -56,16 +56,16 @@ final class UserRemovalHandler {
                 new LegalEntityEmployers(new JpaOrgUnitStore(em, realmId), new JpaRefItemStore(em, realmId)));
         Clock clock = RealmTime.clockOrUtc(realm);
         var assignmentService = new AssignmentService(assignments, externalIds, periodsOfService,
-                new JpaOrgUnitStore(em, realmId), new JpaRefItemStore(em, realmId), lines, Today.of(clock),
+                new JpaOrgUnitStore(em, realmId), new JpaRefItemStore(em, realmId), lines, Today.ofClock(clock),
                 AttributeRules.NONE);
         var changeLog = new JpaChangeLogStore(em, realmId);
         for (Write write : new UserRetirement(periodsOfService, employmentService, assignments, assignmentService,
                 lines, new JpaPersonStore(em, realmId), new JpaUnitRoleStore(em, realmId), externalIds, clock)
-                .retire(userId)) {
+                .retireUser(userId)) {
             // No administrator did this write. The removal of the user did.
             changeLog.appendEntry(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), null, write.resourceType(), write.resourceId(),
-                    write.deleted() ? "DELETE" : "UPDATE", write.path(), null));
+                    write.isRemoval() ? "DELETE" : "UPDATE", write.resourcePath(), null));
         }
         // A person with no names reads the name of the user, which goes with the user.
         RealmData.personNamedByUser(em, realmId, userId).filter(person -> !UserNames.fullName(realm, user).isEmpty())

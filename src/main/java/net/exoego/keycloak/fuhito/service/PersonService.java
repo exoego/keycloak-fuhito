@@ -99,7 +99,7 @@ public class PersonService {
      * @param checks the checks of a write
      * @return the operations
      */
-    public PersonService checking(Guards checks) {
+    public PersonService withGuards(Guards checks) {
         return new PersonService(store, externalIdStore, users, inUse, attributeRules, checks);
     }
 
@@ -118,8 +118,8 @@ public class PersonService {
      *
      * @return the operations
      */
-    PersonService remembering() {
-        return new PersonService(store, externalIdStore, users, inUse, attributeRules.remembering(), guards);
+    PersonService rememberingReads() {
+        return new PersonService(store, externalIdStore, users, inUse, attributeRules.rememberingReads(), guards);
     }
 
     /**
@@ -133,7 +133,7 @@ public class PersonService {
     public Resolved forUser(String userId) {
         Checks.requiredValue("userId", userId);
         return store.findByUser(userId).map(linked -> new Resolved(linked, null)).orElseGet(() -> {
-            PersonView created = create(new PersonValues(userId, null, null, null, null, null));
+            PersonView created = createPerson(new PersonValues(userId, null, null, null, null, null));
             return new Resolved(created.person(), created);
         });
     }
@@ -154,7 +154,7 @@ public class PersonService {
      * @param id the ID of the person
      * @return the person, or empty when the realm has none with the ID
      */
-    public Optional<Person> find(String id) {
+    public Optional<Person> findPerson(String id) {
         return store.findById(id);
     }
 
@@ -177,10 +177,10 @@ public class PersonService {
      * @return the new person
      * @throws FuhitoException when a value is bad, the user or the ID is taken, or the person of the user was erased
      */
-    public PersonView create(PersonValues request) {
+    public PersonView createPerson(PersonValues request) {
         NewPeople people = new NewPeople(externalIds);
-        PersonView created = people.create(request);
-        people.insert();
+        PersonView created = people.createPerson(request);
+        people.insertNew();
         return created;
     }
 
@@ -235,7 +235,7 @@ public class PersonService {
          *
          * @param userIds the IDs of the users, null ones included
          */
-        void forget(String... userIds) {
+        void forgetUsers(String... userIds) {
             for (String userId : userIds) {
                 if (userId != null) {
                     byUser.remove(userId);
@@ -244,28 +244,28 @@ public class PersonService {
         }
 
         /**
-         * Checks a new person as {@link PersonService#create} does, and keeps it for {@link #insert}.
+         * Checks a new person as {@link PersonService#createPerson} does, and keeps it for {@link #insertNew}.
          *
          * @param request the values of the request
          * @return the new person
          */
-        PersonView create(PersonValues request) {
+        PersonView createPerson(PersonValues request) {
             Checks.requiredValue("body", request);
-            ExternalId.Pair externalId = ids.check(null, request.source(), request.externalId());
-            Person person = checked(UUID.randomUUID().toString(), request,
+            ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
+            Person person = checkedPerson(UUID.randomUUID().toString(), request,
                     Checks.optionalCode("source", request.source()), 1, this::ofUser);
             people.add(person);
             if (person.userId() != null) {
                 byUser.put(person.userId(), Optional.of(person));
             }
             ids.forNew(person.id(), externalId).ifPresent(rows::add);
-            return view(person);
+            return toView(person);
         }
 
         /**
          * Stores the new people that are not stored yet.
          */
-        void insert() {
+        void insertNew() {
             people.forEach(store::insertNew);
             externalIdStore.insertAll(List.copyOf(rows));
             people.clear();
@@ -284,18 +284,18 @@ public class PersonService {
      * @throws FuhitoException when the person does not exist, a value is bad, or the external ID belongs to another
      *         person
      */
-    public Replaced replace(String id, PersonValues request) {
+    public Replaced replacePerson(String id, PersonValues request) {
         Checks.requiredValue("body", request);
-        Person current = get(id).person();
-        ExternalId.Pair externalId = externalIds.check(id, request.source(), request.externalId());
-        Person replaced = checked(id, request, current.source(), current.version(), store::findByUser);
+        Person current = getPerson(id).person();
+        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
+        Person replaced = checkedPerson(id, request, current.source(), current.version(), store::findByUser);
         guards.masked().requireNone(id, "names", replaced.names());
         guards.masked().requireNone(id, "attributes", replaced.attributes());
         store.updateExisting(replaced);
-        externalIds.store(id, externalId);
+        externalIds.storePair(id, externalId);
         List<PropagatedChange> propagated = Objects.equals(current.userId(), replaced.userId()) ? List.of()
                 : store.countUpReadsOfUser(id);
-        return new Replaced(get(id), propagated);
+        return new Replaced(getPerson(id), propagated);
     }
 
     /**
@@ -305,8 +305,8 @@ public class PersonService {
      * @return the person
      * @throws FuhitoException when the realm has no such person
      */
-    public PersonView get(String id) {
-        return store.findById(id).map(this::view)
+    public PersonView getPerson(String id) {
+        return store.findById(id).map(this::toView)
                 .orElseThrow(() -> FuhitoException.notFound("person.not_found", Map.of("id", id)));
     }
 
@@ -316,8 +316,8 @@ public class PersonService {
      * @param id the ID
      * @throws FuhitoException when the person does not exist or something still names the person
      */
-    public void delete(String id) {
-        get(id);
+    public void deletePerson(String id) {
+        getPerson(id);
         if (inUse.test(id)) {
             throw FuhitoException.dataConflict("person.in_use", Map.of("id", id));
         }
@@ -332,8 +332,8 @@ public class PersonService {
      * @param max the largest number of people to return, or null for 100. At most 1000 are returned.
      * @return the people
      */
-    public List<PersonView> list(String userId, Integer first, Integer max) {
-        return list(userId, first, max, null);
+    public List<PersonView> listPeople(String userId, Integer first, Integer max) {
+        return listPeople(userId, first, max, null);
     }
 
     /**
@@ -346,8 +346,8 @@ public class PersonService {
      * @return the people
      * @throws FuhitoException when the cursor is bad, or the request has a cursor and a number to skip
      */
-    public List<PersonView> list(String userId, Integer first, Integer max, String after) {
-        return list(userId, null, null, first, max, after);
+    public List<PersonView> listPeople(String userId, Integer first, Integer max, String after) {
+        return listPeople(userId, null, null, first, max, after);
     }
 
     /**
@@ -373,13 +373,13 @@ public class PersonService {
      * @return the people
      * @throws FuhitoException when the cursor is bad, or the request has a cursor and a number to skip
      */
-    public List<PersonView> list(String userId, String text, String staffNumber, Integer first, Integer max,
+    public List<PersonView> listPeople(String userId, String text, String staffNumber, Integer first, Integer max,
             String after) {
         Cursor.requireAlone(after, first);
-        Page page = Page.of(first, max);
-        String afterId = after == null ? null : Cursor.decode(Cursor.PEOPLE, after).getFirst();
-        String search = stripped(text);
-        String number = stripped(staffNumber);
+        Page page = Page.ofRequest(first, max);
+        String afterId = after == null ? null : Cursor.decodeValues(Cursor.PEOPLE, after).getFirst();
+        String search = stripToNull(text);
+        String number = stripToNull(staffNumber);
         List<Person> people = userId == null && search == null && number == null
                 ? store.listPage(afterId, page.first(), page.max())
                 : store.searchPage(userId, search, number, afterId, page.first(), page.max());
@@ -392,7 +392,7 @@ public class PersonService {
     }
 
     /**
-     * Counts the people that {@link #list(String, String, String, Integer, Integer, String)} finds on all pages
+     * Counts the people that {@link #listPeople(String, String, String, Integer, Integer, String)} finds on all pages
      * together.
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
@@ -400,15 +400,15 @@ public class PersonService {
      * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
-    public long count(String userId, String text, String staffNumber) {
-        return store.countMatching(userId, stripped(text), stripped(staffNumber));
+    public long countPeople(String userId, String text, String staffNumber) {
+        return store.countMatching(userId, stripToNull(text), stripToNull(staffNumber));
     }
 
-    private static String stripped(String value) {
+    private static String stripToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
-    private Person checked(String id, PersonValues request, String source, long version,
+    private Person checkedPerson(String id, PersonValues request, String source, long version,
             Function<String, Optional<Person>> ofUser) {
         Localized<PersonName> names = PersonName.checkedNames(request.primaryLanguage(), request.names());
         String userId = request.userId();
@@ -428,10 +428,11 @@ public class PersonService {
             }
         }
         return new Person(id, userId, names,
-                attributeRules.check(AttributeDefinition.Target.PERSON, request.attributes()), source, version);
+                attributeRules.checkAttributes(AttributeDefinition.Target.PERSON, request.attributes()), source,
+                version);
     }
 
-    private PersonView view(Person person) {
+    private PersonView toView(Person person) {
         if (person.names() != null || person.userId() == null) {
             return new PersonView(person, null);
         }

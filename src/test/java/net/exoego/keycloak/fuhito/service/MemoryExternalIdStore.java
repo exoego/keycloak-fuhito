@@ -26,7 +26,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     /** The number of reads of the resources that many IDs of a system name. */
     int manyFinds;
 
-    void resource(ExternalId.Kind kind, String id, String source) {
+    void addResource(ExternalId.Kind kind, String id, String source) {
         origins.computeIfAbsent(kind, k -> new HashMap<>()).put(id, new ExternalId.Origin(source));
     }
 
@@ -36,7 +36,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     /** Reads the records of a kind from a store of records, by the ID of the record. */
-    void records(ExternalId.Kind kind, Function<String, Optional<ExternalId.Origin>> originOf) {
+    void setRecords(ExternalId.Kind kind, Function<String, Optional<ExternalId.Origin>> originOf) {
         records.put(kind, originOf);
     }
 

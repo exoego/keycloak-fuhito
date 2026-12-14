@@ -50,8 +50,8 @@ final class MemoryAssignmentStore implements AssignmentStore {
                 .filter(row -> filter.status() == null
                         || periodsOfService.termsOn(List.of(row.periodOfServiceId()), filter.date()).stream()
                                 .anyMatch(terms -> terms.status() == filter.status()))
-                .filter(row -> filter.seconded() == null || filter.seconded().wanted() == seconded(row, filter))
-                .filter(row -> filter.places() == null || placed(row, filter))
+                .filter(row -> filter.seconded() == null || filter.seconded().wanted() == isSeconded(row, filter))
+                .filter(row -> filter.places() == null || isPlaced(row, filter))
                 .sorted(order)
                 .filter(row -> after == null || order.compare(row, new Assignment(null, after.assignmentId(), null,
                         after.orgUnitId(), ValidPeriod.startingAt(after.validFrom()), null, null, null, null, null,
@@ -61,12 +61,12 @@ final class MemoryAssignmentStore implements AssignmentStore {
                 .toList();
     }
 
-    private boolean seconded(Assignment row, MemberFilter filter) {
+    private boolean isSeconded(Assignment row, MemberFilter filter) {
         return periodsOfService.findAll(List.of(row.periodOfServiceId())).getFirst().secondedTo(
                 orgUnits.legalEntitiesOn(List.of(row.orgUnitId()), filter.date()).get(row.orgUnitId()));
     }
 
-    private boolean placed(Assignment row, MemberFilter filter) {
+    private boolean isPlaced(Assignment row, MemberFilter filter) {
         UnitDefaults unit = orgUnits.defaultsOn(List.of(row.orgUnitId()), filter.date())
                 .getOrDefault(row.orgUnitId(), UnitDefaults.NONE);
         String workLocationId = row.workLocationId() == null ? unit.workLocationId() : row.workLocationId();

@@ -32,17 +32,17 @@ public class HierarchyService {
      * @param page the part of the list to return
      * @return the hierarchies of the page
      */
-    public List<Hierarchy> list(Page page) {
+    public List<Hierarchy> listHierarchies(Page page) {
         store.defaultId();
         return store.listPage(page.first(), page.max());
     }
 
     /**
-     * Counts the hierarchies that {@link #list} lists on all pages together.
+     * Counts the hierarchies that {@link #listHierarchies} lists on all pages together.
      *
      * @return the number of hierarchies
      */
-    public long count() {
+    public long countHierarchies() {
         store.defaultId();
         return store.countAll();
     }
@@ -54,7 +54,7 @@ public class HierarchyService {
      * @return the hierarchy
      * @throws FuhitoException when the realm has no such hierarchy
      */
-    public Hierarchy get(String id) {
+    public Hierarchy getHierarchy(String id) {
         return store.findById(id).orElseThrow(() -> FuhitoException.notFound("hierarchy.not_found", Map.of("id", id)));
     }
 
@@ -75,7 +75,7 @@ public class HierarchyService {
      * @param code the code
      * @return the hierarchy, or empty when the realm has none with the code
      */
-    public Optional<Hierarchy> find(String code) {
+    public Optional<Hierarchy> findByCode(String code) {
         store.defaultId();
         return store.findByCode(code);
     }
@@ -88,7 +88,7 @@ public class HierarchyService {
      * @return the new hierarchy
      * @throws FuhitoException when a value is bad or the code is taken
      */
-    public Hierarchy create(String code, String name) {
+    public Hierarchy createHierarchy(String code, String name) {
         Checks.requiredCode("code", code);
         // The default hierarchy exists from here on, so its code is taken too.
         store.defaultId();
@@ -108,10 +108,10 @@ public class HierarchyService {
      * @return the changed hierarchy
      * @throws FuhitoException when the hierarchy does not exist or the name is bad
      */
-    public Hierarchy rename(String id, String name) {
-        Hierarchy current = get(id);
+    public Hierarchy renameHierarchy(String id, String name) {
+        Hierarchy current = getHierarchy(id);
         store.updateExisting(new Hierarchy(id, current.code(), Checks.requiredName("name", name), current.version()));
-        return get(id);
+        return getHierarchy(id);
     }
 
     /**
@@ -120,8 +120,8 @@ public class HierarchyService {
      * @param id the ID
      * @throws FuhitoException when the hierarchy does not exist, is the default one, or has parent links
      */
-    public void delete(String id) {
-        Hierarchy hierarchy = get(id);
+    public void deleteHierarchy(String id) {
+        Hierarchy hierarchy = getHierarchy(id);
         if (hierarchy.isDefault()) {
             throw FuhitoException.dataConflict("hierarchy.default", Map.of("id", id));
         }

@@ -8,7 +8,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 
-import static net.exoego.keycloak.fuhito.service.RestoreRules.all;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.orEmpty;
 
 /**
  * Checks the free attributes of the rows of an export with every rule of a write. A change or a delete of a definition
@@ -40,45 +40,46 @@ final class RestoreAttributes {
      *         {@code attribute.required}. A name with null and a definition names the attribute in the field and has
      *         no rule.
      */
-    static void require(RealmExport document) {
+    static void checkDocument(RealmExport document) {
         Map<String, Set<String>> codes = new HashMap<>();
-        all(document.refItems()).forEach(i -> codes.computeIfAbsent(i.kind(), kind -> new HashSet<>()).add(i.code()));
-        AttributeRules rules = AttributeDefinitionService.of(all(document.attributeDefinitions()).stream()
-                .map(RealmExportService::definition).toList(),
+        orEmpty(document.refItems())
+                .forEach(i -> codes.computeIfAbsent(i.kind(), kind -> new HashSet<>()).add(i.code()));
+        AttributeRules rules = AttributeDefinitionService.ofDefinitions(
+                orEmpty(document.attributeDefinitions()).stream().map(RealmExportService::toDefinition).toList(),
                 (kind, code) -> codes.getOrDefault(kind, Set.of()).contains(code));
-        all(document.refItems()).forEach(i -> row(rules, AttributeDefinition.Target.REF_ITEM, "ref-items", i.id(),
-                i.attributes()));
-        for (RealmExport.Unit unit : all(document.orgUnits())) {
-            all(unit.versions()).forEach(v -> row(rules, AttributeDefinition.Target.ORG_UNIT, "org-unit-versions",
-                    v.id(), v.attributes()));
+        orEmpty(document.refItems()).forEach(i -> checkRow(rules, AttributeDefinition.Target.REF_ITEM, "ref-items",
+                i.id(), i.attributes()));
+        for (RealmExport.Unit unit : orEmpty(document.orgUnits())) {
+            orEmpty(unit.versions()).forEach(v -> checkRow(rules, AttributeDefinition.Target.ORG_UNIT,
+                    "org-unit-versions", v.id(), v.attributes()));
         }
-        all(document.people()).forEach(p -> row(rules, AttributeDefinition.Target.PERSON, "people", p.id(),
+        orEmpty(document.people()).forEach(p -> checkRow(rules, AttributeDefinition.Target.PERSON, "people", p.id(),
                 p.attributes()));
-        for (RealmExport.PeriodOfServiceRow periodOfService : all(document.periodsOfService())) {
-            all(periodOfService.terms()).forEach(t -> row(rules, AttributeDefinition.Target.EMPLOYMENT_TERMS,
+        for (RealmExport.PeriodOfServiceRow periodOfService : orEmpty(document.periodsOfService())) {
+            orEmpty(periodOfService.terms()).forEach(t -> checkRow(rules, AttributeDefinition.Target.EMPLOYMENT_TERMS,
                     "employment-terms", t.id(), t.attributes()));
         }
-        for (RealmExport.AssignmentRows assignment : all(document.assignments())) {
-            all(assignment.periods()).forEach(r -> row(rules, AttributeDefinition.Target.ASSIGNMENT, "assignments",
-                    r.rowId(), r.attributes()));
+        for (RealmExport.AssignmentRows assignment : orEmpty(document.assignments())) {
+            orEmpty(assignment.periods()).forEach(r -> checkRow(rules, AttributeDefinition.Target.ASSIGNMENT,
+                    "assignments", r.rowId(), r.attributes()));
         }
-        all(document.qualifications()).forEach(q -> row(rules, AttributeDefinition.Target.QUALIFICATION,
+        orEmpty(document.qualifications()).forEach(q -> checkRow(rules, AttributeDefinition.Target.QUALIFICATION,
                 "qualifications", q.id(), q.attributes()));
     }
 
     // Only the error of the size names no attribute.
-    private static void row(AttributeRules rules, AttributeDefinition.Target target, String list, String id,
+    private static void checkRow(AttributeRules rules, AttributeDefinition.Target target, String list, String id,
             Map<String, Object> attributes) {
         Map<String, Object> stored;
         try {
-            stored = rules.check(target, attributes);
+            stored = rules.checkAttributes(target, attributes);
         } catch (FuhitoException e) {
             String name = e.messageParams().get("name");
             String field = e.messageParams().getOrDefault("field", name == null ? "attributes" : "attributes." + name);
-            throw RestoreRules.broken(list, id, field, e.errorCode()).causedBy(e);
+            throw RestoreRules.brokenRule(list, id, field, e.errorCode()).causedBy(e);
         }
         attributes.keySet().stream().filter(name -> !stored.containsKey(name)).findFirst().ifPresent(name -> {
-            throw RestoreRules.broken(list, id, "attributes." + name, null);
+            throw RestoreRules.brokenRule(list, id, "attributes." + name, null);
         });
     }
 }

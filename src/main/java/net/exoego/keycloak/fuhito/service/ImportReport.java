@@ -67,14 +67,14 @@ public final class ImportReport {
          *
          * @return true for a new resource, false for a change
          */
-        boolean created();
+        boolean isCreation();
 
         /**
          * Tells whether the write removed the resource.
          *
          * @return true for a removal
          */
-        default boolean deleted() {
+        default boolean isRemoval() {
             return false;
         }
 
@@ -97,24 +97,24 @@ public final class ImportReport {
          *
          * @return the path below the realm
          */
-        String path();
+        String resourcePath();
 
         /**
          * Returns the other resources whose read the write changed. Their versions are counted up already.
          *
          * @return the resources, or none
          */
-        default List<PropagatedChange> propagated() {
+        default List<PropagatedChange> propagatedChanges() {
             return List.of();
         }
 
         /**
          * A write of a reference item.
          *
-         * @param created true for a new item, false for a change
+         * @param isCreation true for a new item, false for a change
          * @param state the item after the write
          */
-        record OfRefItem(boolean created, RefItem state) implements Write {
+        record OfRefItem(boolean isCreation, RefItem state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -127,7 +127,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/ref-items/" + resourceId();
             }
         }
@@ -135,10 +135,10 @@ public final class ImportReport {
         /**
          * A write of a kind of reference data.
          *
-         * @param created true for a new kind, false for a change
+         * @param isCreation true for a new kind, false for a change
          * @param state the kind after the write
          */
-        record OfRefKind(boolean created, RealmKindService.View state) implements Write {
+        record OfRefKind(boolean isCreation, RealmKindService.View state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -151,7 +151,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/ref-kinds/" + resourceId();
             }
         }
@@ -159,10 +159,10 @@ public final class ImportReport {
         /**
          * A write of the definition of a free attribute.
          *
-         * @param created true for a new definition, false for a change
+         * @param isCreation true for a new definition, false for a change
          * @param state the definition after the write
          */
-        record OfAttributeDefinition(boolean created, AttributeDefinition state) implements Write {
+        record OfAttributeDefinition(boolean isCreation, AttributeDefinition state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -175,7 +175,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/attribute-definitions/" + resourceId();
             }
         }
@@ -189,7 +189,7 @@ public final class ImportReport {
         record OfAttributeValue(AttributeDefinition.Target target, String resourceId) implements Write {
 
             @Override
-            public boolean created() {
+            public boolean isCreation() {
                 return false;
             }
 
@@ -206,7 +206,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return switch (target) {
                     case ORG_UNIT -> "fuhito/org-units/";
                     case PERSON -> "fuhito/people/";
@@ -221,10 +221,10 @@ public final class ImportReport {
         /**
          * A write of a hierarchy.
          *
-         * @param created true for a new hierarchy, false for a change
+         * @param isCreation true for a new hierarchy, false for a change
          * @param state the hierarchy after the write
          */
-        record OfHierarchy(boolean created, Hierarchy state) implements Write {
+        record OfHierarchy(boolean isCreation, Hierarchy state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -237,7 +237,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/hierarchies/" + resourceId();
             }
         }
@@ -245,11 +245,12 @@ public final class ImportReport {
         /**
          * A write of a person.
          *
-         * @param created true for a new person, false for a change
+         * @param isCreation true for a new person, false for a change
          * @param state the person after the write
-         * @param propagated the records of the person whose read the write changed
+         * @param propagatedChanges the records of the person whose read the write changed
          */
-        record OfPerson(boolean created, PersonView state, List<PropagatedChange> propagated) implements Write {
+        record OfPerson(boolean isCreation, PersonView state,
+                List<PropagatedChange> propagatedChanges) implements Write {
 
             /**
              * Makes the write of a person that was created for a Keycloak user that a row named.
@@ -271,7 +272,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/people/" + resourceId();
             }
         }
@@ -279,23 +280,23 @@ public final class ImportReport {
         /**
          * A write of an org unit.
          *
-         * @param created true for a new unit, false for a change
+         * @param isCreation true for a new unit, false for a change
          * @param suffix the end of the path after the ID, for example {@code /parent}, or an empty text
          * @param state the unit after the write
-         * @param propagated the units below and the assignments whose read the write changed
+         * @param propagatedChanges the units below and the assignments whose read the write changed
          */
-        record OfOrgUnit(boolean created, String suffix, OrgUnitState state, List<PropagatedChange> propagated)
-                implements Write {
+        record OfOrgUnit(boolean isCreation, String suffix, OrgUnitState state,
+                List<PropagatedChange> propagatedChanges) implements Write {
 
             /**
              * Makes the write of an org unit that changed no read of another resource.
              *
-             * @param created true for a new unit, false for a change
+             * @param isCreation true for a new unit, false for a change
              * @param suffix the end of the path after the ID, for example {@code /parent}, or an empty text
              * @param state the unit after the write
              */
-            public OfOrgUnit(boolean created, String suffix, OrgUnitState state) {
-                this(created, suffix, state, List.of());
+            public OfOrgUnit(boolean isCreation, String suffix, OrgUnitState state) {
+                this(isCreation, suffix, state, List.of());
             }
 
             /**
@@ -319,7 +320,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/org-units/" + resourceId() + suffix;
             }
         }
@@ -334,7 +335,7 @@ public final class ImportReport {
         record OfOrganizationLink(String orgUnitId, String organizationId, long version) implements Write {
 
             @Override
-            public boolean created() {
+            public boolean isCreation() {
                 return false;
             }
 
@@ -349,7 +350,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/org-units/" + orgUnitId + "/organization";
             }
         }
@@ -365,7 +366,7 @@ public final class ImportReport {
         record OfTimeSettings(String orgUnitId, String timeZone, String dayStart, long version) implements Write {
 
             @Override
-            public boolean created() {
+            public boolean isCreation() {
                 return false;
             }
 
@@ -380,7 +381,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/org-units/" + orgUnitId + "/time-settings";
             }
         }
@@ -394,7 +395,7 @@ public final class ImportReport {
         record OfSuccession(String orgUnitId, OrgUnitSuccessions state) implements Write {
 
             @Override
-            public boolean created() {
+            public boolean isCreation() {
                 return false;
             }
 
@@ -409,7 +410,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/org-units/" + orgUnitId + "/succession";
             }
         }
@@ -417,23 +418,23 @@ public final class ImportReport {
         /**
          * A write of a period of service.
          *
-         * @param created true for a new period of service, false for a change
+         * @param isCreation true for a new period of service, false for a change
          * @param suffix the end of the path after the ID, for example {@code /terms}, or an empty text
          * @param state the period of service after the write
-         * @param propagated the assignments of the person whose read an end changed
+         * @param propagatedChanges the assignments of the person whose read an end changed
          */
-        record OfPeriodOfService(boolean created, String suffix, PeriodOfServiceView state,
-                List<PropagatedChange> propagated) implements Write {
+        record OfPeriodOfService(boolean isCreation, String suffix, PeriodOfServiceView state,
+                List<PropagatedChange> propagatedChanges) implements Write {
 
             /**
              * Makes the write of a period of service that changed no read of another resource.
              *
-             * @param created true for a new period of service, false for a change
+             * @param isCreation true for a new period of service, false for a change
              * @param suffix the end of the path after the ID, for example {@code /terms}, or an empty text
              * @param state the period of service after the write
              */
-            public OfPeriodOfService(boolean created, String suffix, PeriodOfServiceView state) {
-                this(created, suffix, state, List.of());
+            public OfPeriodOfService(boolean isCreation, String suffix, PeriodOfServiceView state) {
+                this(isCreation, suffix, state, List.of());
             }
 
             @Override
@@ -447,7 +448,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/periods-of-service/" + resourceId() + suffix;
             }
         }
@@ -455,23 +456,23 @@ public final class ImportReport {
         /**
          * A write of an assignment.
          *
-         * @param created true for a new assignment, false for a change
+         * @param isCreation true for a new assignment, false for a change
          * @param suffix the end of the path after the ID, for example {@code /end}, or an empty text
          * @param state the assignment after the write
-         * @param propagated the other assignments of the person whose read the write changed
+         * @param propagatedChanges the other assignments of the person whose read the write changed
          */
-        record OfAssignment(boolean created, String suffix, AssignmentView state, List<PropagatedChange> propagated)
-                implements Write {
+        record OfAssignment(boolean isCreation, String suffix, AssignmentView state,
+                List<PropagatedChange> propagatedChanges) implements Write {
 
             /**
              * Makes the write of an assignment that changed no read of another resource.
              *
-             * @param created true for a new assignment, false for a change
+             * @param isCreation true for a new assignment, false for a change
              * @param suffix the end of the path after the ID, for example {@code /end}, or an empty text
              * @param state the assignment after the write
              */
-            public OfAssignment(boolean created, String suffix, AssignmentView state) {
-                this(created, suffix, state, List.of());
+            public OfAssignment(boolean isCreation, String suffix, AssignmentView state) {
+                this(isCreation, suffix, state, List.of());
             }
 
             @Override
@@ -485,7 +486,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/assignments/" + resourceId() + suffix;
             }
         }
@@ -493,11 +494,11 @@ public final class ImportReport {
         /**
          * A write of a reporting line.
          *
-         * @param created true for a new line, false for a change
+         * @param isCreation true for a new line, false for a change
          * @param suffix the end of the path after the ID, for example {@code /end}, or an empty text
          * @param state the line after the write
          */
-        record OfReportingLine(boolean created, String suffix, ReportingLine state) implements Write {
+        record OfReportingLine(boolean isCreation, String suffix, ReportingLine state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -510,7 +511,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/reporting-lines/" + resourceId() + suffix;
             }
         }
@@ -518,11 +519,11 @@ public final class ImportReport {
         /**
          * A write of a role over an org unit.
          *
-         * @param created true for a new role, false for a change
+         * @param isCreation true for a new role, false for a change
          * @param suffix the end of the path after the ID, for example {@code /end}, or an empty text
          * @param state the role after the write
          */
-        record OfUnitRole(boolean created, String suffix, UnitRoleService.View state) implements Write {
+        record OfUnitRole(boolean isCreation, String suffix, UnitRoleService.View state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -535,7 +536,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/unit-roles/" + resourceId() + suffix;
             }
         }
@@ -543,10 +544,10 @@ public final class ImportReport {
         /**
          * A write of a qualification.
          *
-         * @param created true for a new qualification, false for a change
+         * @param isCreation true for a new qualification, false for a change
          * @param state the qualification after the write
          */
-        record OfQualification(boolean created, QualificationView state) implements Write {
+        record OfQualification(boolean isCreation, QualificationView state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -559,7 +560,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/qualifications/" + resourceId();
             }
         }
@@ -584,9 +585,10 @@ public final class ImportReport {
              * @param refKinds the operations on the kinds of reference data of the realm
              * @return the write
              */
-            public static OfExternalIds of(ExternalIdService.View written, ExternalIdService externalIds,
+            public static OfExternalIds ofWritten(ExternalIdService.View written, ExternalIdService externalIds,
                     RealmKindService refKinds) {
-                List<ExternalIdService.View> state = externalIds.list(written.kind().name(), written.resourceId());
+                List<ExternalIdService.View> state = externalIds.listOfResource(written.kind().name(),
+                        written.resourceId());
                 // The path of a kind of reference data names its code.
                 String id = written.kind() == ExternalId.Kind.REF_KIND
                         ? refKinds.codeOf(written.resourceId()).orElseThrow() : written.resourceId();
@@ -599,7 +601,7 @@ public final class ImportReport {
              * @param kind the kind of the resource
              * @return the part, for example {@code org-units}
              */
-            public static String collection(ExternalId.Kind kind) {
+            public static String collectionOf(ExternalId.Kind kind) {
                 return switch (kind) {
                     case ORG_UNIT -> "org-units";
                     case PERSON -> "people";
@@ -617,7 +619,7 @@ public final class ImportReport {
             }
 
             @Override
-            public boolean created() {
+            public boolean isCreation() {
                 return false;
             }
 
@@ -640,18 +642,18 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
-                return "fuhito/" + collection(kind) + "/" + resourceId;
+            public String resourcePath() {
+                return "fuhito/" + collectionOf(kind) + "/" + resourceId;
             }
         }
 
         /**
          * A write of a change order.
          *
-         * @param created true for a new order, false for a change
+         * @param isCreation true for a new order, false for a change
          * @param state the order after the write
          */
-        record OfChangeOrder(boolean created, ChangeOrder state) implements Write {
+        record OfChangeOrder(boolean isCreation, ChangeOrder state) implements Write {
 
             @Override
             public ResourceType resourceType() {
@@ -664,7 +666,7 @@ public final class ImportReport {
             }
 
             @Override
-            public String path() {
+            public String resourcePath() {
                 return "fuhito/change-orders/" + resourceId();
             }
         }
@@ -674,11 +676,11 @@ public final class ImportReport {
          *
          * @param resourceType the type of the removed resource, as the event log names it
          * @param resourceId the ID of the removed resource
-         * @param path the path that the same removal has in its own endpoint
-         * @param propagated the other resources whose read the removal changed
+         * @param resourcePath the path that the same removal has in its own endpoint
+         * @param propagatedChanges the other resources whose read the removal changed
          */
-        record Removed(ResourceType resourceType, String resourceId, String path, List<PropagatedChange> propagated)
-                implements Write {
+        record Removed(ResourceType resourceType, String resourceId, String resourcePath,
+                List<PropagatedChange> propagatedChanges) implements Write {
 
             /**
              * Makes the removal of a resource that changed no read of another resource.
@@ -692,32 +694,32 @@ public final class ImportReport {
             }
 
             @Override
-            public boolean created() {
+            public boolean isCreation() {
                 return false;
             }
 
             @Override
-            public boolean deleted() {
+            public boolean isRemoval() {
                 return true;
             }
 
-            static Removed line(String id) {
+            static Removed ofLine(String id) {
                 return new Removed(ResourceType.FUHITO_REPORTING_LINE, id, "fuhito/reporting-lines/" + id);
             }
 
-            static Removed assignment(String id) {
-                return assignment(id, List.of());
+            static Removed ofAssignment(String id) {
+                return ofAssignment(id, List.of());
             }
 
-            static Removed assignment(String id, List<PropagatedChange> propagated) {
+            static Removed ofAssignment(String id, List<PropagatedChange> propagated) {
                 return new Removed(ResourceType.FUHITO_ASSIGNMENT, id, "fuhito/assignments/" + id, propagated);
             }
 
-            static Removed periodOfService(String id) {
+            static Removed ofPeriodOfService(String id) {
                 return new Removed(ResourceType.FUHITO_PERIOD_OF_SERVICE, id, "fuhito/periods-of-service/" + id);
             }
 
-            static Removed unitRole(String id) {
+            static Removed ofUnitRole(String id) {
                 return new Removed(ResourceType.FUHITO_UNIT_ROLE, id, "fuhito/unit-roles/" + id);
             }
         }
@@ -730,7 +732,7 @@ public final class ImportReport {
     ImportReport() {
     }
 
-    void count(String list, Outcome outcome) {
+    void countRow(String list, Outcome outcome) {
         startList(list).merge(outcome, 1, Integer::sum);
     }
 
@@ -738,11 +740,11 @@ public final class ImportReport {
         return counts.computeIfAbsent(list, name -> new EnumMap<>(Outcome.class));
     }
 
-    void error(String list, int row, FuhitoException error) {
+    void addError(String list, int row, FuhitoException error) {
         errors.add(new RowError(list, row, error));
     }
 
-    void write(Write write) {
+    void addWrite(Write write) {
         writes.add(write);
     }
 
@@ -751,7 +753,7 @@ public final class ImportReport {
      *
      * @return the counts by list name
      */
-    public Map<String, Counts> counts() {
+    public Map<String, Counts> countsByList() {
         Map<String, Counts> result = new LinkedHashMap<>();
         counts.forEach((list, c) -> result.put(list, new Counts(c.getOrDefault(Outcome.CREATED, 0),
                 c.getOrDefault(Outcome.CHANGED, 0), c.getOrDefault(Outcome.UNCHANGED, 0))));
@@ -763,7 +765,7 @@ public final class ImportReport {
      *
      * @return the errors
      */
-    public List<RowError> errors() {
+    public List<RowError> rowErrors() {
         return List.copyOf(errors);
     }
 
@@ -772,7 +774,7 @@ public final class ImportReport {
      *
      * @return the writes
      */
-    public List<Write> writes() {
+    public List<Write> allWrites() {
         return List.copyOf(writes);
     }
 }

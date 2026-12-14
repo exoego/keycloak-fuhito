@@ -99,7 +99,7 @@ public class ReorganizationService {
      *         in two ways, or names no version or an old one. Its values hold the position of the step, counted
      *         from 0, under the key "step".
      */
-    public List<Result> apply(String effectiveDate, List<ReorganizationStep> steps,
+    public List<Result> applySteps(String effectiveDate, List<ReorganizationStep> steps,
             Consumer<Collection<String>> lock) {
         Checks.requiredDate("effectiveDate", Checks.optionalText("effectiveDate", effectiveDate));
         Checks.optionalList("steps", Checks.requiredValue("steps", steps));
@@ -118,16 +118,16 @@ public class ReorganizationService {
         lock.accept(stored.values().stream().map(ReorganizationStep::id).distinct().toList());
         // Every version is checked before the first step counts one up.
         stored.forEach((i, step) -> atStep(i, () -> {
-            Checks.currentVersion(step.version(), orgUnits.version(step.id()));
+            Checks.currentVersion(step.version(), orgUnits.versionOf(step.id()));
             return step;
         }));
         // Each step has an entry of its own write, so a step gives the units of the other steps no propagated change.
-        OrgUnitService units = orgUnits.writing(stored.values().stream().map(ReorganizationStep::id).toList());
+        OrgUnitService units = orgUnits.alsoWriting(stored.values().stream().map(ReorganizationStep::id).toList());
         Map<String, String> created = new HashMap<>();
         List<Result> results = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
             ReorganizationStep step = steps.get(i);
-            results.add(atStep(i, () -> apply(units, effectiveDate, step, created)));
+            results.add(atStep(i, () -> applyStep(units, effectiveDate, step, created)));
         }
         return results;
     }
@@ -167,52 +167,52 @@ public class ReorganizationService {
         }
     }
 
-    private static Result apply(OrgUnitService orgUnits, String date, ReorganizationStep step,
+    private static Result applyStep(OrgUnitService orgUnits, String date, ReorganizationStep step,
             Map<String, String> created) {
         Checks.requiredValue("step", step);
         String op = Checks.requiredValue("op", step.op());
         return switch (op) {
             case "create" -> {
-                OrgUnitState unit = orgUnits.create(new NewOrgUnit(step.code(), step.primaryLanguage(),
+                OrgUnitState unit = orgUnits.createOrgUnit(new NewOrgUnit(step.code(), step.primaryLanguage(),
                         step.names(), step.unitType(), step.workLocation(), step.costCenter(),
-                        resolve("parent", step.parentId(), step.parentRef(), created), date, step.displayOrder(),
+                        resolveId("parent", step.parentId(), step.parentRef(), created), date, step.displayOrder(),
                         step.attributes(), null, null));
                 if (step.ref() != null && created.put(step.ref(), unit.unit().id()) != null) {
                     throw FuhitoException.invalidValue("reorganization.ref_taken", Map.of("ref", step.ref()));
                 }
                 yield new Result(op, unit);
             }
-            case "change" -> new Result(op, orgUnits.changeDetails(target(step, created), new OrgUnitChange(date,
+            case "change" -> new Result(op, orgUnits.changeDetails(targetOf(step, created), new OrgUnitChange(date,
                     step.code(), step.primaryLanguage(), step.names(), step.unitType(), step.workLocation(),
                     step.costCenter(), step.displayOrder(), step.attributes())));
-            case "move" -> new Result(op, orgUnits.move(target(step, created),
-                    resolve("parent", step.parentId(), step.parentRef(), created), date));
-            case "end" -> new Result(op, orgUnits.end(target(step, created), date));
+            case "move" -> new Result(op, orgUnits.moveOrgUnit(targetOf(step, created),
+                    resolveId("parent", step.parentId(), step.parentRef(), created), date));
+            case "end" -> new Result(op, orgUnits.endOrgUnit(targetOf(step, created), date));
             case "succeed" -> {
-                String id = target(step, created);
+                String id = targetOf(step, created);
                 List<String> successors = new ArrayList<>();
                 if (step.successorIds() != null) {
                     successors.addAll(step.successorIds());
                 }
                 if (step.successorRefs() != null) {
-                    step.successorRefs().forEach(ref -> successors.add(resolve("successor", null, ref, created)));
+                    step.successorRefs().forEach(ref -> successors.add(resolveId("successor", null, ref, created)));
                 }
-                OrgUnitState ended = orgUnits.succeed(id, date, successors);
-                yield new Result(op, ended, orgUnits.successions(id), List.of());
+                OrgUnitState ended = orgUnits.succeedOrgUnit(id, date, successors);
+                yield new Result(op, ended, orgUnits.successionsOf(id), List.of());
             }
             default -> throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "op", "value", op));
         };
     }
 
-    private static String target(ReorganizationStep step, Map<String, String> created) {
-        String id = resolve("unit", step.id(), step.unitRef(), created);
+    private static String targetOf(ReorganizationStep step, Map<String, String> created) {
+        String id = resolveId("unit", step.id(), step.unitRef(), created);
         if (id == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "id"));
         }
         return id;
     }
 
-    private static String resolve(String what, String id, String ref, Map<String, String> created) {
+    private static String resolveId(String what, String id, String ref, Map<String, String> created) {
         if (ref == null) {
             return id;
         }

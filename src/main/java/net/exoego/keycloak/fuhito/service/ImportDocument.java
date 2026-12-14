@@ -141,7 +141,7 @@ public record ImportDocument(
             @Schema(description = "A reference in another system, such as a workflow.", maxLength = 255)
             String externalReference,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public ChangeOrderRow(String id, String source, String externalId, String number, String kind, String title,
                 String note, String orderDate, String effectiveDate, String approverUserId, String approverUsername,
@@ -174,7 +174,7 @@ public record ImportDocument(
                     + "it out keeps the stored one.")
             String externalId,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public ExternalIdRow(String resourceType, String resourceId, String source, String externalId) {
             this(resourceType, resourceId, source, externalId, Set.of());
@@ -221,7 +221,7 @@ public record ImportDocument(
             @Schema(description = "Free values that the realm defines.")
             Map<String, Object> attributes,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public QualificationRow(String id, String source, String externalId, String personExternalId, String personId,
                 String username, String kind, String number, String validFrom, String validTo,
@@ -273,7 +273,7 @@ public record ImportDocument(
                     + "period of service.", format = "date")
             String validTo,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public UnitRoleRow(String id, String source, String externalId, String periodOfServiceExternalId,
                 String periodOfServiceId, String orgUnitExternalId, String orgUnitId, String role,
@@ -327,7 +327,7 @@ public record ImportDocument(
                     + "assignment.", format = "date")
             String validTo,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public ReportingLineRow(String id, String source, String externalId, String assignmentExternalId,
                 String assignmentId, String managerPersonExternalId, String managerPersonId, String managerUsername,
@@ -364,7 +364,7 @@ public record ImportDocument(
             @Schema(description = "The ID of the parent.")
             String parentId,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public OrgUnitParentRow(String hierarchy, String source, String orgUnitExternalId, String orgUnitId,
                 String parentExternalId, String parentId) {
@@ -397,7 +397,7 @@ public record ImportDocument(
             @Schema(maxLength = 255)
             String name,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public HierarchyRow(String id, String source, String externalId, String code, String name) {
             this(id, source, externalId, code, name, Set.of());
@@ -454,7 +454,7 @@ public record ImportDocument(
                     + "its items between `|`.")
             Object fillValue,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public AttributeDefinitionRow(String id, String source, String externalId, String target, String name,
                 String type, String refKind, Boolean multiple, Boolean required) {
@@ -472,18 +472,18 @@ public record ImportDocument(
      * @param rows the rows of the list
      * @return the document
      */
-    static ImportDocument of(String effectiveDate, boolean dryRun, String source, String list, List<?> rows) {
+    static ImportDocument ofList(String effectiveDate, boolean dryRun, String source, String list, List<?> rows) {
         Map<String, List<?>> lists = Map.of(list, rows);
-        return new ImportDocument(effectiveDate, dryRun, source, rows(lists, "refItems"), rows(lists, "orgUnits"),
-                rows(lists, "periodsOfService"), rows(lists, "assignments"), rows(lists, "people"),
-                rows(lists, "refKinds"), rows(lists, "attributeDefinitions"), rows(lists, "hierarchies"),
-                rows(lists, "orgUnitParents"), rows(lists, "reportingLines"), rows(lists, "unitRoles"),
-                rows(lists, "qualifications"), rows(lists, "externalIds"), rows(lists, "changeOrders"));
+        return new ImportDocument(effectiveDate, dryRun, source, rowsOf(lists, "refItems"), rowsOf(lists, "orgUnits"),
+                rowsOf(lists, "periodsOfService"), rowsOf(lists, "assignments"), rowsOf(lists, "people"),
+                rowsOf(lists, "refKinds"), rowsOf(lists, "attributeDefinitions"), rowsOf(lists, "hierarchies"),
+                rowsOf(lists, "orgUnitParents"), rowsOf(lists, "reportingLines"), rowsOf(lists, "unitRoles"),
+                rowsOf(lists, "qualifications"), rowsOf(lists, "externalIds"), rowsOf(lists, "changeOrders"));
     }
 
     // The name of the list tells the type of its rows.
     @SuppressWarnings("unchecked")
-    private static <R> List<R> rows(Map<String, List<?>> lists, String list) {
+    private static <R> List<R> rowsOf(Map<String, List<?>> lists, String list) {
         return (List<R>) lists.get(list);
     }
 
@@ -518,7 +518,7 @@ public record ImportDocument(
                     + "with `invalid.duplicate_language`.")
             Map<String, RefKindName> names,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public RefKindRow(String id, String source, String externalId, String code, String primaryLanguage,
                 Map<String, RefKindName> names) {
@@ -562,7 +562,7 @@ public record ImportDocument(
                     + "has it in every row. A new person has none.")
             String id,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public PersonRow(String source, String externalId, String username, String userId, String primaryLanguage,
                 Map<String, PersonName> names, Map<String, Object> attributes, String id) {
@@ -663,7 +663,7 @@ public record ImportDocument(
                     + "value must " + "name that one.")
             String externalEmployer,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public PeriodOfServiceRow(String source, String externalId, String username, String userId, String staffNumber,
                 String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
@@ -806,7 +806,7 @@ public record ImportDocument(
             @Schema(description = "The code of the cost center. With none, the one of the org unit applies.")
             String costCenter,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public AssignmentRow(String source, String externalId, String periodOfServiceExternalId,
                 String orgUnitExternalId,
@@ -916,7 +916,7 @@ public record ImportDocument(
                     format = "date")
             String validFrom,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public RefItemRow(String id, String source, String externalId, String kind, String code, String primaryLanguage,
                 Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Boolean active,
@@ -1026,7 +1026,7 @@ public record ImportDocument(
                             + "gives a parent in another hierarchy. A CSV file has no such column.")
             String hierarchy,
             @Schema(hidden = true)
-            Set<String> nulls) implements ImportRow {
+            Set<String> nullKeys) implements ImportRow {
 
         public OrgUnitRow(String source, String externalId, String code, String primaryLanguage,
                 Map<String, OrgUnitName> names, String unitType, String parentExternalId, String parentId,

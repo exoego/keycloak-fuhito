@@ -80,12 +80,12 @@ public class ExportResource {
             @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
-            int size = Page.of(null, max).max();
-            String afterId = after == null ? null : Cursor.decode(CURSOR, after).getFirst();
-            RealmExportService.ExportPage page = service.page(list, afterId, size);
+            int size = Page.ofRequest(null, max).max();
+            String afterId = after == null ? null : Cursor.decodeValues(CURSOR, after).getFirst();
+            RealmExportService.ExportPage page = service.readPage(list, afterId, size);
             Response.ResponseBuilder response = Response.ok(page.rows());
             if (size > 0 && page.rows().size() == size) {
-                response.header("Link", "<" + context.nextPage(Cursor.encode(CURSOR, page.lastId()))
+                response.header("Link", "<" + context.nextPage(Cursor.encodeValues(CURSOR, page.lastId()))
                         + ">; rel=\"next\"");
             }
             return response.build();

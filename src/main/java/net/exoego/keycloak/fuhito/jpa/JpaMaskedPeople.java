@@ -70,7 +70,7 @@ public class JpaMaskedPeople implements MaskedPeople {
     }
 
     @Override
-    public boolean has(String personId) {
+    public boolean isMasked(String personId) {
         if (everyPerson != null) {
             return everyPerson.contains(personId);
         }
@@ -91,7 +91,7 @@ public class JpaMaskedPeople implements MaskedPeople {
     @Override
     public Optional<String> ownerOf(ExternalId.Kind kind, String resourceId) {
         if (kind == ExternalId.Kind.PERSON) {
-            return Optional.of(resourceId).filter(this::has);
+            return Optional.of(resourceId).filter(this::isMasked);
         }
         if (!OWNERS.containsKey(kind)) {
             return Optional.empty();
@@ -99,7 +99,7 @@ public class JpaMaskedPeople implements MaskedPeople {
         if (asked.add(kind)) {
             return rowsOfRecords(kind, 0, "= :id", "id", resourceId).stream()
                     .map(row -> (String) row[2])
-                    .filter(this::has)
+                    .filter(this::isMasked)
                     .findFirst();
         }
         return Optional.ofNullable(records.computeIfAbsent(kind, this::ofMasked).get(resourceId));

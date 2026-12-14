@@ -69,6 +69,6 @@ public record ReportingLineRepresentation(
                 line.managerUserId(),
                 line.kind().name(), line.period().from().toString(),
                 Objects.toString(line.period().to(), null), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.of(line.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id(), null)));
     }
 }

@@ -34,19 +34,19 @@ public record CutRecords(List<String> assignmentIds, List<Write> others, List<Pr
      * @param assignments reads the assignments that end on the date
      * @return the writes. An assignment that ends on the date has the path of its end.
      */
-    public List<Write> writes(AssignmentService assignments) {
-        return writes(List.of(this), assignments).getFirst();
+    public List<Write> toWrites(AssignmentService assignments) {
+        return toWritesOfEach(List.of(this), assignments).getFirst();
     }
 
     /**
-     * Returns the writes of the records of several ends, as {@link #writes(AssignmentService)} does for each. The
+     * Returns the writes of the records of several ends, as {@link #toWrites(AssignmentService)} does for each. The
      * assignments of all of them are read together.
      *
      * @param cuts the records of each end
      * @param assignments reads the assignments that end on the date
      * @return the writes of each end, in the order of the ends
      */
-    public static List<List<Write>> writes(List<CutRecords> cuts, AssignmentService assignments) {
+    public static List<List<Write>> toWritesOfEach(List<CutRecords> cuts, AssignmentService assignments) {
         List<String> ids = cuts.stream().flatMap(cut -> cut.assignmentIds().stream()).toList();
         Iterator<AssignmentView> views = ids.isEmpty() ? List.<AssignmentView>of().iterator()
                 : assignments.getAll(ids).iterator();
@@ -76,7 +76,8 @@ public record CutRecords(List<String> assignmentIds, List<Write> others, List<Pr
         for (ReportingLine line : lines.findByAssignments(assignmentIds)) {
             if (!line.period().from().isBefore(to)) {
                 removed.add(line.id());
-                writes.computeIfAbsent(line.assignmentId(), any -> new ArrayList<>()).add(Write.Removed.line(line.id()));
+                writes.computeIfAbsent(line.assignmentId(), any -> new ArrayList<>())
+                        .add(Write.Removed.ofLine(line.id()));
             } else if (line.period().endsAfter(to)) {
                 ended.put(line.id(), line.withPeriod(line.period().endingAt(to)));
             }

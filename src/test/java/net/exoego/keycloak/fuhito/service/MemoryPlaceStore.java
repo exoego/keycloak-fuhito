@@ -32,7 +32,7 @@ final class MemoryPlaceStore implements PlaceStore {
     public List<PlaceSpan> placesBelow(String orgUnitId, ValidPeriod period) {
         List<PlaceSpan> spans = new ArrayList<>();
         Deque<PlaceSpan> next = new ArrayDeque<>();
-        versions(orgUnitId).forEach(v -> v.period().sharedPeriod(period).ifPresent(dates -> next.add(
+        versionsOf(orgUnitId).forEach(v -> v.period().sharedPeriod(period).ifPresent(dates -> next.add(
                 new PlaceSpan(orgUnitId, dates, v.workLocationId(), v.costCenterId()))));
         while (!next.isEmpty()) {
             PlaceSpan span = next.pop();
@@ -40,7 +40,7 @@ final class MemoryPlaceStore implements PlaceStore {
             units.links.stream()
                     .filter(l -> l.hierarchyId().equals(units.defaultHierarchyId())
                             && l.parentId().equals(span.orgUnitId()))
-                    .forEach(l -> l.period().sharedPeriod(span.period()).ifPresent(linked -> versions(l.childId())
+                    .forEach(l -> l.period().sharedPeriod(span.period()).ifPresent(linked -> versionsOf(l.childId())
                             .forEach(v -> v.period().sharedPeriod(linked).ifPresent(dates -> next.add(new PlaceSpan(
                                     l.childId(), dates,
                                     v.workLocationId() == null ? span.workLocationId() : v.workLocationId(),
@@ -49,7 +49,7 @@ final class MemoryPlaceStore implements PlaceStore {
         return spans;
     }
 
-    private List<OrgUnitVersion> versions(String orgUnitId) {
+    private List<OrgUnitVersion> versionsOf(String orgUnitId) {
         return units.versions.stream().filter(v -> v.orgUnitId().equals(orgUnitId)).toList();
     }
 

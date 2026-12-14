@@ -36,7 +36,7 @@ class ChangeLogCleanupTest {
         }
     };
 
-    private Supplier<String> setting(String days) {
+    private Supplier<String> settingOf(String days) {
         return () -> {
             steps.add("read");
             return days;
@@ -45,9 +45,9 @@ class ChangeLogCleanupTest {
 
     @Test
     void removesThePropagatedChangesOlderThanTheDaysOfTheRealm() {
-        assertEquals(7, ChangeLogCleanup.removeOld(store, setting(null), NOW));
-        ChangeLogCleanup.removeOld(store, setting("30"), NOW);
-        ChangeLogCleanup.removeOld(store, setting("0"), NOW);
+        assertEquals(7, ChangeLogCleanup.removeOld(store, settingOf(null), NOW));
+        ChangeLogCleanup.removeOld(store, settingOf("30"), NOW);
+        ChangeLogCleanup.removeOld(store, settingOf("0"), NOW);
 
         assertEquals(List.of(NOW.minus(Duration.ofDays(90)), NOW.minus(Duration.ofDays(30)), NOW), removals);
     }
@@ -55,14 +55,14 @@ class ChangeLogCleanupTest {
     // The realm cannot be removed and made again while it is locked.
     @Test
     void readsTheSettingWhileTheRealmIsLocked() {
-        ChangeLogCleanup.removeOld(store, setting("30"), NOW);
+        ChangeLogCleanup.removeOld(store, settingOf("30"), NOW);
 
         assertEquals(List.of("lock", "read", "remove"), steps);
     }
 
     @Test
     void removesNothingWhenNoEntryCanBeThatOld() {
-        assertEquals(0, ChangeLogCleanup.removeOld(store, setting(Integer.toString(Integer.MAX_VALUE)), NOW));
+        assertEquals(0, ChangeLogCleanup.removeOld(store, settingOf(Integer.toString(Integer.MAX_VALUE)), NOW));
         assertEquals(List.of(), removals);
     }
 
@@ -70,7 +70,7 @@ class ChangeLogCleanupTest {
     void rejectsDaysThatAreNoWholeNumberOfZeroOrMore() {
         for (String days : List.of("-1", "abc", "", "1.5", "2147483648")) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> ChangeLogCleanup.removeOld(store,
-                    setting(days), NOW), days);
+                    settingOf(days), NOW), days);
             assertEquals(List.of("change_log.keep_days_invalid", Map.of("value", days)),
                     List.of(e.errorCode(), e.messageParams()));
         }
@@ -81,9 +81,9 @@ class ChangeLogCleanupTest {
     void aRealmWithNothingToLockLosesNothingButItsBadSettingIsStillRejected() {
         locked = false;
 
-        assertEquals(0, ChangeLogCleanup.removeOld(store, setting("0"), NOW));
+        assertEquals(0, ChangeLogCleanup.removeOld(store, settingOf("0"), NOW));
         FuhitoException e = assertThrows(FuhitoException.class,
-                () -> ChangeLogCleanup.removeOld(store, setting("-1"), NOW));
+                () -> ChangeLogCleanup.removeOld(store, settingOf("-1"), NOW));
         assertEquals("change_log.keep_days_invalid", e.errorCode());
         assertEquals(List.of(), removals);
     }

@@ -23,7 +23,7 @@ public class RemovedIdService {
          * @param externalId the ID in that system
          * @return the ID of the entry that is gone, or empty when the list had none for the ID
          */
-        Optional<String> forget(String source, String externalId);
+        Optional<String> forgetId(String source, String externalId);
 
         /**
          * Takes a Keycloak user out of the list.
@@ -58,7 +58,7 @@ public class RemovedIdService {
      * @throws FuhitoException when a value is bad, the request names both, the caller may not write for the system,
      *         or the list has no such entry
      */
-    public String allow(String source, String externalId, String userId) {
+    public String allowAgain(String source, String externalId, String userId) {
         if (userId == null) {
             return allowId(source, externalId);
         }
@@ -73,9 +73,9 @@ public class RemovedIdService {
 
     private String allowId(String source, String externalId) {
         String system = Checks.requiredCode("source", source);
-        String value = ExternalIdService.value(Checks.requiredValue("externalId", externalId));
-        sources.require(system);
-        return store.forget(system, value).orElseThrow(() -> FuhitoException.notFound("external_id.not_removed",
+        String value = ExternalIdService.checkedValue(Checks.requiredValue("externalId", externalId));
+        sources.requireAllowed(system);
+        return store.forgetId(system, value).orElseThrow(() -> FuhitoException.notFound("external_id.not_removed",
                 Map.of("source", system, "externalId", value)));
     }
 }

@@ -33,7 +33,7 @@ public final class EndedOnStartChanges {
     // The last row of an assignment, as the lists of the other assignments see it.
     private record Ending(String periodOfServiceId, LocalDate to, boolean primary) {
 
-        static Ending of(List<Assignment> rows) {
+        static Ending ofRows(List<Assignment> rows) {
             Assignment last = rows.stream().max(Comparator.comparing(row -> row.period().from())).orElseThrow();
             return new Ending(last.periodOfServiceId(), last.period().to(), last.primary());
         }
@@ -58,8 +58,8 @@ public final class EndedOnStartChanges {
      *
      * @param rows the rows, with every row of each assignment
      */
-    void note(Collection<Assignment> rows) {
-        byAssignment(rows).forEach((id, of) -> before.putIfAbsent(id, Optional.of(Ending.of(of))));
+    void noteRows(Collection<Assignment> rows) {
+        byAssignment(rows).forEach((id, of) -> before.putIfAbsent(id, Optional.of(Ending.ofRows(of))));
     }
 
     /**
@@ -71,7 +71,7 @@ public final class EndedOnStartChanges {
         byAssignment(rows).forEach((id, of) -> {
             created.add(id);
             // An assignment with no end ends on the start of no other.
-            if (Ending.of(of).to() != null) {
+            if (Ending.ofRows(of).to() != null) {
                 before.putIfAbsent(id, Optional.empty());
             }
         });
@@ -83,12 +83,12 @@ public final class EndedOnStartChanges {
      *
      * @return the propagated changes
      */
-    public List<PropagatedChange> changed() {
+    public List<PropagatedChange> changedOthers() {
         return changedBy().values().stream().flatMap(List::stream).toList();
     }
 
     /**
-     * Finds the changes as {@link #changed()} does, by their cause.
+     * Finds the changes as {@link #changedOthers()} does, by their cause.
      *
      * @return the propagated changes by the ID of the noted assignment whose change caused them. An assignment that
      *         several of them changed is named once, under the first.
@@ -98,7 +98,7 @@ public final class EndedOnStartChanges {
             return Map.of();
         }
         Map<String, Ending> after = new HashMap<>();
-        byAssignment(store.rowsOf(before.keySet())).forEach((id, rows) -> after.put(id, Ending.of(rows)));
+        byAssignment(store.rowsOf(before.keySet())).forEach((id, rows) -> after.put(id, Ending.ofRows(rows)));
         Map<String, Optional<Ending>> changed = new LinkedHashMap<>();
         before.forEach((id, was) -> {
             if (!was.equals(Optional.ofNullable(after.get(id)))) {

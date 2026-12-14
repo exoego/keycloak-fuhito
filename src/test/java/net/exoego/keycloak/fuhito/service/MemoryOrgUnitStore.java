@@ -78,7 +78,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
         manyReads++;
         Map<String, List<OrgUnitVersion>> found = new HashMap<>();
         orgUnitIds.stream().distinct().forEach(id -> {
-            List<OrgUnitVersion> of = stored(id);
+            List<OrgUnitVersion> of = storedVersions(id);
             if (!of.isEmpty()) {
                 found.put(id, of);
             }
@@ -125,13 +125,15 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
             int max) {
         OrgUnitTree tree = new OrgUnitTree(this, refItems, date, hierarchyId);
         // As in the database, a unit that does not exist on the date has no tree.
-        return tree.exists(rootId) ? placed(of(lateral, tree.subtree(rootId)), first, max) : List.of();
+        return tree.unitExists(rootId) ? toPlaced(filterLateral(lateral, tree.subtreeOf(rootId)), first, max)
+                : List.of();
     }
 
     @Override
     public List<PlacedOrgUnit> childrenOn(String hierarchyId, String parentId, Boolean lateral, LocalDate date,
             int first, int max) {
-        return placed(of(lateral, new OrgUnitTree(this, refItems, date, hierarchyId).children(parentId)), first, max);
+        return toPlaced(filterLateral(lateral, new OrgUnitTree(this, refItems, date, hierarchyId).childrenOf(parentId)),
+                first, max);
     }
 
     @Override
@@ -144,13 +146,13 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
         return childrenOn(hierarchyId, parentId, lateral, date, 0, Integer.MAX_VALUE).size();
     }
 
-    private static List<OrgUnitState> of(Boolean lateral, List<OrgUnitState> states) {
+    private static List<OrgUnitState> filterLateral(Boolean lateral, List<OrgUnitState> states) {
         return states.stream().filter(state -> lateral == null || state.lateral() == lateral).toList();
     }
 
     @Override
     public List<PlacedOrgUnit> placedOn(String hierarchyId, Collection<String> ids, LocalDate date) {
-        return placed(new OrgUnitTree(this, new MemoryRefItemStore(), date, hierarchyId).all().stream()
+        return toPlaced(new OrgUnitTree(this, new MemoryRefItemStore(), date, hierarchyId).allUnits().stream()
                 .filter(state -> ids.contains(state.unit().id())).toList(), 0, Integer.MAX_VALUE);
     }
 
@@ -164,23 +166,23 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     @Override
     public List<PlacedOrgUnit> searchOn(String hierarchyId, Search search, LocalDate date, OrgUnitVersion after,
             int first, int max) {
-        return placed(found(hierarchyId, search, date).stream()
+        return toPlaced(findMatching(hierarchyId, search, date).stream()
                 .filter(state -> after == null || ORDER.compare(state.version(), after) > 0)
                 .toList(), first, max);
     }
 
     @Override
     public long countSearchOn(String hierarchyId, Search search, LocalDate date) {
-        return found(hierarchyId, search, date).size();
+        return findMatching(hierarchyId, search, date).size();
     }
 
-    private List<OrgUnitState> found(String hierarchyId, Search search, LocalDate date) {
+    private List<OrgUnitState> findMatching(String hierarchyId, Search search, LocalDate date) {
         String text = search.text() == null ? null : search.text().toLowerCase(Locale.ROOT);
         OrgUnitTree tree = new OrgUnitTree(this, refItems, date, hierarchyId);
-        List<OrgUnitState> units = search.roots() == null ? tree.all()
+        List<OrgUnitState> units = search.roots() == null ? tree.allUnits()
                 : search.roots() == Roots.LINKED ? tree.linkedRoots()
-                : tree.roots().stream().filter(state -> !state.rollup()).toList();
-        return of(search.lateral(), units).stream()
+                : tree.rootUnits().stream().filter(state -> !state.rollup()).toList();
+        return filterLateral(search.lateral(), units).stream()
                 .filter(state -> search.rollup() == null || state.rollup() == search.rollup())
                 .filter(state -> text == null || state.version().names().byLanguage().values().stream()
                         .flatMap(names -> java.util.stream.Stream.of(names.name(), names.shortName(),
@@ -230,8 +232,8 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     public Map<String, Set<String>> ancestorsOn(String hierarchyId, Collection<String> ids, LocalDate date) {
         OrgUnitTree tree = new OrgUnitTree(this, new MemoryRefItemStore(), date, hierarchyId);
         Map<String, Set<String>> result = new LinkedHashMap<>();
-        ids.stream().filter(tree::exists).forEach(id -> result.put(id,
-                tree.path(id).stream().map(state -> state.unit().id()).collect(Collectors.toSet())));
+        ids.stream().filter(tree::unitExists).forEach(id -> result.put(id,
+                tree.pathOf(id).stream().map(state -> state.unit().id()).collect(Collectors.toSet())));
         return result;
     }
 
@@ -239,7 +241,8 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     public Map<String, List<PlacedOrgUnit>> pathsOn(String hierarchyId, Collection<String> ids, LocalDate date) {
         OrgUnitTree tree = new OrgUnitTree(this, new MemoryRefItemStore(), date, hierarchyId);
         Map<String, List<PlacedOrgUnit>> paths = new HashMap<>();
-        ids.stream().filter(tree::exists).forEach(id -> paths.put(id, placed(tree.path(id), 0, Integer.MAX_VALUE)));
+        ids.stream().filter(tree::unitExists)
+                .forEach(id -> paths.put(id, toPlaced(tree.pathOf(id), 0, Integer.MAX_VALUE)));
         return paths;
     }
 
@@ -253,8 +256,8 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
         for (String id : ids) {
             String workLocationId = null;
             String costCenterId = null;
-            for (String unitId : line(defaultHierarchyId(), id, date)) {
-                Optional<OrgUnitVersion> version = stored(unitId).stream()
+            for (String unitId : lineOf(defaultHierarchyId(), id, date)) {
+                Optional<OrgUnitVersion> version = storedVersions(unitId).stream()
                         .filter(v -> v.period().containsDate(date))
                         .findFirst();
                 if (version.isEmpty()) {
@@ -274,7 +277,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     public Map<String, String> legalEntitiesOn(Collection<String> ids, LocalDate date) {
         OrgUnitTree tree = new OrgUnitTree(this, refItems, date);
         Map<String, String> result = new HashMap<>();
-        ids.stream().filter(tree::exists).forEach(id -> tree.path(id).reversed().stream()
+        ids.stream().filter(tree::unitExists).forEach(id -> tree.pathOf(id).reversed().stream()
                 .filter(OrgUnitState::legalEntity)
                 .findFirst()
                 .ifPresent(entity -> result.put(id, entity.unit().id())));
@@ -292,7 +295,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     @Override
     public List<String> lineOn(String hierarchyId, String id, LocalDate date) {
         lineReads++;
-        return line(hierarchyId, id, date);
+        return lineOf(hierarchyId, id, date);
     }
 
     /** How often the units above some units were read together. */
@@ -303,7 +306,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
         linesReads++;
         Map<String, List<String>> lines = new HashMap<>();
         ids.forEach(id -> {
-            List<String> line = line(hierarchyId, id, date);
+            List<String> line = lineOf(hierarchyId, id, date);
             if (!line.isEmpty()) {
                 lines.put(id, line);
             }
@@ -311,7 +314,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
         return lines;
     }
 
-    private List<String> line(String hierarchyId, String id, LocalDate date) {
+    private List<String> lineOf(String hierarchyId, String id, LocalDate date) {
         List<String> line = new ArrayList<>();
         for (String next = units.containsKey(id) ? id : null; next != null && !line.contains(next);) {
             line.add(next);
@@ -326,7 +329,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
         return line;
     }
 
-    private static List<PlacedOrgUnit> placed(List<OrgUnitState> states, int first, int max) {
+    private static List<PlacedOrgUnit> toPlaced(List<OrgUnitState> states, int first, int max) {
         return states.stream().skip(first).limit(max)
                 .map(state -> new PlacedOrgUnit(state.unit(), state.version(), state.parentId()))
                 .toList();
@@ -362,10 +365,10 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     @Override
     public List<OrgUnitVersion> versionsOf(String orgUnitId) {
         oneReads++;
-        return stored(orgUnitId);
+        return storedVersions(orgUnitId);
     }
 
-    private List<OrgUnitVersion> stored(String orgUnitId) {
+    private List<OrgUnitVersion> storedVersions(String orgUnitId) {
         return versions.stream()
                 .filter(v -> v.orgUnitId().equals(orgUnitId))
                 .sorted(Comparator.comparing(v -> v.period().from()))

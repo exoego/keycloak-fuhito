@@ -66,7 +66,7 @@ public class EffectiveChangesResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.runOperation(context, () -> service.list(from, to, Page.of(first, max)).stream()
+        return Calls.runOperation(context, () -> service.listChanges(from, to, Page.ofRequest(first, max)).stream()
                 .map(EffectiveChangeRepresentation::ofChange)
                 .toList());
     }
@@ -89,6 +89,6 @@ public class EffectiveChangesResource {
                     schema = @Schema(format = "date"))
             @QueryParam("to") String to) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.count(from, to)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countChanges(from, to)));
     }
 }

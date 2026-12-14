@@ -26,9 +26,9 @@ final class RefItemLookup {
      * @return the lookup, which gives null for a null ID
      * @throws IllegalArgumentException from the lookup, for an ID that it did not read
      */
-    static Function<String, String> codes(RefItemStore refItems, Stream<String> ids) {
+    static Function<String, String> codeLookup(RefItemStore refItems, Stream<String> ids) {
         Set<String> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
-        return of(read, refItems.codesOf(read));
+        return lookupOf(read, refItems.codesOf(read));
     }
 
     /**
@@ -39,12 +39,12 @@ final class RefItemLookup {
      * @return the lookup, which gives null for a null ID
      * @throws IllegalArgumentException from the lookup, for an ID that it did not read
      */
-    static Function<String, RefItem> items(RefItemStore refItems, Stream<String> ids) {
+    static Function<String, RefItem> itemLookup(RefItemStore refItems, Stream<String> ids) {
         Set<String> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
-        return of(read, refItems.findAll(read).stream().collect(Collectors.toMap(RefItem::id, item -> item)));
+        return lookupOf(read, refItems.findAll(read).stream().collect(Collectors.toMap(RefItem::id, item -> item)));
     }
 
-    private static <T> Function<String, T> of(Set<String> read, Map<String, T> found) {
+    private static <T> Function<String, T> lookupOf(Set<String> read, Map<String, T> found) {
         return id -> {
             if (id == null) {
                 return null;

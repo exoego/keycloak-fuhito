@@ -164,6 +164,7 @@ include = [
     "src/*/java/net/exoego/keycloak/fuhito/jpa/**",
     "src/*/java/net/exoego/keycloak/fuhito/keycloak/**",
     "src/*/java/net/exoego/keycloak/fuhito/rest/**",
+    "src/*/java/net/exoego/keycloak/fuhito/service/**",
     "src/*/java/net/exoego/keycloak/fuhito/store/**",
 ]
 query = '''

@@ -27,22 +27,22 @@ public final class EmptyValues {
      * @return the row
      * @throws FuhitoException when the row is missing, a value is empty, a text cannot be stored, or a key is bad
      */
-    static <R extends Record> R checked(R row) {
+    static <R extends Record> R checkedRow(R row) {
         withoutEmptyValues(Checks.requiredValue("row", row));
-        RowKeys.require(row);
+        RowKeys.checkKeys(row);
         return row;
     }
 
     /**
-     * Tells whether a row of an import passes {@link #checked(Record)}. An import reads stored data only for such
+     * Tells whether a row of an import passes {@link #checkedRow(Record)}. An import reads stored data only for such
      * rows, so that a text that the database cannot take never reaches it, and a bad key fails with its own error.
      *
      * @param row the row, or null
      * @return true when the row passes
      */
-    static boolean passes(Record row) {
+    static boolean rowPasses(Record row) {
         try {
-            checked(row);
+            checkedRow(row);
             return true;
         } catch (FuhitoException e) {
             return false;
@@ -59,7 +59,7 @@ public final class EmptyValues {
      * @throws FuhitoException when a text is empty, only spaces, or cannot be stored, or a list is empty
      */
     public static <R extends Record> R withoutEmptyValues(R values) {
-        return withoutEmptyValues(values, component -> !component.getName().equals("nulls"));
+        return withoutEmptyValues(values, component -> !component.getName().equals("nullKeys"));
     }
 
     /**
