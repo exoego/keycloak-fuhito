@@ -1,44 +1,19 @@
 package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.RestoreMissingValuesIT.assertBadValue;
-import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RestorePeriodsIT {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-
-    /**
-     * A row with a period.
-     *
-     * @param at the JSON pointer of the row
-     * @param list the list of the error
-     * @param id the name of the ID of the row
-     */
-    private record Row(String at, String list, String id) {
-    }
-
-    private static final List<Row> ROWS = List.of(
-            new Row("/refItems/0/versions/0", "ref-item-names", "n-1"),
-            new Row("/orgUnits/0/versions/0", "org-unit-versions", "v-1"),
-            new Row("/orgUnits/1/parents/0", "org-unit-parents", "l-1"),
-            new Row("/periodsOfService/0", "periods-of-service", "e-1"),
-            new Row("/periodsOfService/0/terms/0", "employment-terms", "t-1"),
-            new Row("/assignments/0/periods/0", "assignments", "r-1"),
-            new Row("/reportingLines/0", "reporting-lines", "rl-1"),
-            new Row("/unitRoles/0", "unit-roles", "ur-1"),
-            new Row("/qualifications/0", "qualifications", "q-1"));
 
     // The document of RestoreKeysIT with the lists that it does not have.
     private static ObjectNode document() throws Exception {
@@ -58,19 +33,17 @@ class RestorePeriodsIT {
         return RestoreIds.in(document);
     }
 
+    // The unit tests have a case for each list. validTo is the first date after a period, so a period that ends on
+    // its start has no date.
     @Test
     void aPeriodThatDoesNotEndAfterItStartsFailsTheRestoreAndNothingIsWritten() throws Exception {
         TestRealm target = RestoreKeysIT.target("restore-periods");
         try {
-            // validTo is the first date after a period, so a period that ends on its start has no date.
-            assertAll(Stream.of("2019-04-01", "2020-04-01").flatMap(validTo -> ROWS.stream()
-                    .map(row -> (Executable) () -> {
-                        ObjectNode document = document();
-                        ((ObjectNode) document.at(row.at())).put("validFrom", "2020-04-01").put("validTo", validTo);
-                        assertBadValue(target.api, document, Map.of("list", row.list(), "id",
-                                RestoreIds.uuid(row.id()), "field", "validTo"));
-                    })));
-            // Each case wrote nothing, so the document restores into the realm.
+            ObjectNode bad = document();
+            ((ObjectNode) bad.at("/reportingLines/0")).put("validFrom", "2020-04-01").put("validTo", "2020-04-01");
+            assertBadValue(target.api, bad, Map.of("list", "reporting-lines", "id", RestoreIds.uuid("rl-1"),
+                    "field", "validTo"));
+            // The restore wrote nothing, so the document restores into the realm.
             HttpResponse<String> restored = target.api.post("/restore", JSON.writeValueAsString(document()));
             assertEquals(200, restored.statusCode(), restored.body());
         } finally {
