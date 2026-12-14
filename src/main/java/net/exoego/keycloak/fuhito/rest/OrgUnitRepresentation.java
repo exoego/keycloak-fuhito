@@ -192,7 +192,7 @@ public record OrgUnitRepresentation(
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
                 state.parentId(), period.from().toString(),
                 Objects.toString(period.to(), null), version.displayOrder(), version.attributes(), null,
-                unit.source(), ExternalIdPairRepresentation.ofIds(ids.of(unit.id(), unit.source())),
+                unit.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
                 unit.keycloakOrganizationId(), unit.timeZone(), unit.dayStart());
     }
 

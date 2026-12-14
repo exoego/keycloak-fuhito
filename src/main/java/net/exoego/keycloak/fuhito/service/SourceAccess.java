@@ -21,5 +21,5 @@ public interface SourceAccess {
      * @param source the name of the system
      * @throws RuntimeException when the caller may not
      */
-    void require(String source);
+    void requireAllowed(String source);
 }

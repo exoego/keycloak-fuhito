@@ -125,7 +125,7 @@ public class RestoreResource {
             @QueryParam("replace") boolean replace) {
         context.requireRestore();
         return Calls.runOperation(context, "restore.conflict", () -> {
-            Map<String, Integer> counts = service.restore(body, replace, context::requireManageOrganization);
+            Map<String, Integer> counts = service.restoreRealm(body, replace, context::requireManageOrganization);
             context.recordChange(replace ? Change.UPDATE : Change.CREATE, RESOURCE_TYPE, realmId, "fuhito/restore",
                     counts);
             return counts;

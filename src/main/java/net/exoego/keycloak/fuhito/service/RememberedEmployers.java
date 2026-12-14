@@ -23,7 +23,7 @@ final class RememberedEmployers implements Employers {
 
     private record Answer(Employer employer, FuhitoException error) {
 
-        static Answer of(Supplier<Employer> ask) {
+        static Answer ofQuestion(Supplier<Employer> ask) {
             try {
                 return new Answer(ask.get(), null);
             } catch (FuhitoException e) {
@@ -31,7 +31,7 @@ final class RememberedEmployers implements Employers {
             }
         }
 
-        Employer get() {
+        Employer getOrThrow() {
             if (error != null) {
                 throw error;
             }
@@ -48,16 +48,17 @@ final class RememberedEmployers implements Employers {
     }
 
     @Override
-    public Employer of(String requestedId, String externalEmployer, LocalDate firstDate) {
+    public Employer employerOf(String requestedId, String externalEmployer, LocalDate firstDate) {
         return employerOf.computeIfAbsent(new Question(requestedId, externalEmployer, firstDate),
-                question -> Answer.of(() -> employers.of(requestedId, externalEmployer, firstDate))).get();
+                question -> Answer.ofQuestion(() -> employers.employerOf(requestedId, externalEmployer, firstDate)))
+                        .getOrThrow();
     }
 
     @Override
     public void requireCovers(Employer employer, ValidPeriod period) {
-        covers.computeIfAbsent(new Cover(employer, period), cover -> Answer.of(() -> {
+        covers.computeIfAbsent(new Cover(employer, period), cover -> Answer.ofQuestion(() -> {
             employers.requireCovers(employer, period);
             return employer;
-        })).get();
+        })).getOrThrow();
     }
 }

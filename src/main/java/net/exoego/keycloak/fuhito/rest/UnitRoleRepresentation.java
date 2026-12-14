@@ -66,6 +66,6 @@ public record UnitRoleRepresentation(
         return new UnitRoleRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
                 role.userId(), role.orgUnitId(), view.code(), role.includesDescendants(),
                 role.period().from().toString(), Objects.toString(role.period().to(), null), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.of(role.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id(), null)));
     }
 }

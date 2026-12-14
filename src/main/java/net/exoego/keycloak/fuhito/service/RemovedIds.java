@@ -22,7 +22,7 @@ public interface RemovedIds {
      * @param externalId the ID in that system
      * @return true when the ID was removed and is not allowed again
      */
-    boolean has(String source, String externalId);
+    boolean isRemoved(String source, String externalId);
 
     /**
      * Fails when a mask or an erase removed the ID from a person.
@@ -32,7 +32,7 @@ public interface RemovedIds {
      * @throws FuhitoException when the ID was removed and is not allowed again
      */
     default void requireNone(String source, String externalId) {
-        if (has(source, externalId)) {
+        if (isRemoved(source, externalId)) {
             throw FuhitoException.dataConflict("external_id.removed",
                     Map.of("source", source, "externalId", externalId));
         }

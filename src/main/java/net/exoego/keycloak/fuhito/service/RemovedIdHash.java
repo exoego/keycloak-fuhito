@@ -30,7 +30,7 @@ public final class RemovedIdHash {
      */
     public static String ofPerson(byte[] key, String source, String externalId) {
         // No name of a system has a line break, so two pairs never give the same text.
-        return of(key, "person\n" + source + "\n" + externalId);
+        return hashOf(key, "person\n" + source + "\n" + externalId);
     }
 
     /**
@@ -41,10 +41,10 @@ public final class RemovedIdHash {
      * @return the hash as 64 hex digits
      */
     public static String ofUser(byte[] key, String userId) {
-        return of(key, "user\n" + userId);
+        return hashOf(key, "user\n" + userId);
     }
 
-    private static String of(byte[] key, String text) {
+    private static String hashOf(byte[] key, String text) {
         try {
             Mac mac = Mac.getInstance(ALGORITHM);
             mac.init(new SecretKeySpec(key, ALGORITHM));

@@ -30,14 +30,14 @@ final class ListIds {
     }
 
     /**
-     * Adds an ID that a row names, for the next {@link #read}.
+     * Adds an ID that a row names, for the next {@link #readWanted}.
      *
      * @param kind the kind of resource
      * @param source the name of the system
      * @param externalId the ID in that system, or null for none
      * @return this
      */
-    ListIds want(ExternalId.Kind kind, String source, String externalId) {
+    ListIds wantId(ExternalId.Kind kind, String source, String externalId) {
         if (source != null && externalId != null) {
             wanted.computeIfAbsent(kind, k -> new HashMap<>())
                     .computeIfAbsent(source, s -> new LinkedHashSet<>())
@@ -49,7 +49,7 @@ final class ListIds {
     /**
      * Reads the wanted IDs.
      */
-    void read() {
+    void readWanted() {
         wanted.forEach((kind, bySource) -> bySource.forEach((source, values) -> {
             Map<String, String> found = externalIds.resourcesOf(kind, source, values);
             values.forEach(value -> known.put(new Name(kind, source, value),
@@ -105,7 +105,7 @@ final class ListIds {
      * @param idOf gives the ID of the new resource
      * @return the new resource
      */
-    <T> T create(ExternalId.Kind kind, String source, String externalId, Supplier<T> create,
+    <T> T createWithId(ExternalId.Kind kind, String source, String externalId, Supplier<T> create,
             Function<T, String> idOf) {
         Name name = new Name(kind, source, externalId);
         T created;

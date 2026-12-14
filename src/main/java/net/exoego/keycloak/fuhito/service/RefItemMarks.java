@@ -22,11 +22,11 @@ final class RefItemMarks {
      * @param marks the marks
      * @throws FuhitoException when the kind cannot have a mark, or a unit type has two marks
      */
-    static void require(String kind, String code, RefItemService.Marks marks) {
-        boolean legalEntity = mark(kind, RefKind.UNIT_TYPE, marks.legalEntity(), "ref_item.legal_entity_kind");
-        mark(kind, RefKind.ASSIGNMENT_KIND, marks.actingHead(), "ref_item.acting_head_kind");
-        boolean lateral = mark(kind, RefKind.UNIT_TYPE, marks.lateral(), "ref_item.lateral_kind");
-        boolean rollup = mark(kind, RefKind.UNIT_TYPE, marks.rollup(), "ref_item.rollup_kind");
+    static void requireAllowed(String kind, String code, RefItemService.Marks marks) {
+        boolean legalEntity = checkedMark(kind, RefKind.UNIT_TYPE, marks.legalEntity(), "ref_item.legal_entity_kind");
+        checkedMark(kind, RefKind.ASSIGNMENT_KIND, marks.actingHead(), "ref_item.acting_head_kind");
+        boolean lateral = checkedMark(kind, RefKind.UNIT_TYPE, marks.lateral(), "ref_item.lateral_kind");
+        boolean rollup = checkedMark(kind, RefKind.UNIT_TYPE, marks.rollup(), "ref_item.rollup_kind");
         if (legalEntity && lateral) {
             throw FuhitoException.invalidValue("ref_item.lateral_legal_entity", Map.of("code", code));
         }
@@ -39,7 +39,7 @@ final class RefItemMarks {
         }
     }
 
-    private static boolean mark(String kind, RefKind allowed, Boolean value, String error) {
+    private static boolean checkedMark(String kind, RefKind allowed, Boolean value, String error) {
         boolean marked = Boolean.TRUE.equals(value);
         if (marked && !kind.equals(allowed.name())) {
             throw FuhitoException.invalidValue(error, Map.of("kind", kind));

@@ -89,7 +89,7 @@ public class ChangeLogResource {
             @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> service.list(after, resourceType, resourceId, kind, first, max).stream()
+                () -> service.listEntries(after, resourceType, resourceId, kind, first, max).stream()
                         .map(ChangeLogRepresentation::ofEntry)
                         .toList());
     }
@@ -121,6 +121,6 @@ public class ChangeLogResource {
             @QueryParam("kind") String kind) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.count(resourceType, resourceId, kind)));
+                () -> new CountRepresentation(service.countEntries(resourceType, resourceId, kind)));
     }
 }

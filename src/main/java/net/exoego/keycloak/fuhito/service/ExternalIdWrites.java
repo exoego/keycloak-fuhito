@@ -68,19 +68,19 @@ final class ExternalIdWrites {
      * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, the
      *         resource is a record of a masked person, or a mask or an erase removed the ID
      */
-    ExternalId.Pair check(String resourceId, String source, String externalId) {
+    ExternalId.Pair checkPair(String resourceId, String source, String externalId) {
         String system = Checks.optionalCode("source", source);
-        String value = ExternalIdService.value(externalId);
+        String value = ExternalIdService.checkedValue(externalId);
         if (value == null) {
             if (resourceId == null && system != null) {
-                guards.sources().require(system);
+                guards.sources().requireAllowed(system);
             }
             return null;
         }
         Checks.requiredValue("source", system);
         Optional<String> taken = lookup.resourceOf(system, value);
         if (resourceId == null || !taken.equals(Optional.of(resourceId))) {
-            guards.sources().require(system);
+            guards.sources().requireAllowed(system);
             if (resourceId != null) {
                 guards.masked().requireNone(kind, resourceId, "externalId", value);
             }
@@ -122,7 +122,7 @@ final class ExternalIdWrites {
      * @param pair the checked ID, or null for none
      * @return the stored row, or null when there is none to store
      */
-    Stored store(String resourceId, ExternalId.Pair pair) {
+    Stored storePair(String resourceId, ExternalId.Pair pair) {
         if (pair == null) {
             return null;
         }

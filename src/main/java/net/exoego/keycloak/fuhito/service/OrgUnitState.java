@@ -32,7 +32,8 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, String unitType
      * @param parentId the ID of the parent on the date, or null for a root
      * @return the state
      */
-    public static OrgUnitState of(OrgUnit unit, OrgUnitVersion version, RefItem unitType, String parentId) {
+    public static OrgUnitState ofDefaultHierarchy(OrgUnit unit, OrgUnitVersion version, RefItem unitType,
+            String parentId) {
         return new OrgUnitState(unit, version, unitType == null ? null : unitType.code(), Hierarchy.DEFAULT_CODE,
                 parentId, unitType != null && unitType.legalEntity(), unitType != null && unitType.lateral(),
                 unitType != null && unitType.rollup(), LocationAndCost.NONE);

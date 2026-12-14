@@ -40,7 +40,7 @@ final class QualificationImport {
             Runnable rowDone) {
         this.rowDone = rowDone;
         this.qualifications = qualifications;
-        this.rules = qualifications.attributeRules().remembering();
+        this.rules = qualifications.attributeRules().rememberingReads();
         this.people = people;
         this.externalIds = externalIds;
         this.effectiveDate = Checks.requiredDate("effectiveDate", effectiveDate).toString();
@@ -48,19 +48,19 @@ final class QualificationImport {
         this.report = report;
     }
 
-    void run(List<QualificationRow> rows) {
+    void applyRows(List<QualificationRow> rows) {
         report.startList(QUALIFICATIONS);
         for (int i = 0; i < rows.size(); i++) {
             try {
-                report.count(QUALIFICATIONS, apply(EmptyValues.checked(rows.get(i))));
+                report.countRow(QUALIFICATIONS, applyRow(EmptyValues.checkedRow(rows.get(i))));
             } catch (FuhitoException e) {
-                report.error(QUALIFICATIONS, i, e);
+                report.addError(QUALIFICATIONS, i, e);
             }
             rowDone.run();
         }
     }
 
-    private Outcome apply(QualificationRow row) {
+    private Outcome applyRow(QualificationRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.externalId() == null && row.id() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
@@ -69,12 +69,13 @@ final class QualificationImport {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.externalId(), row.id())));
         }
-        Optional<QualificationView> stored = stored(row, source);
+        Optional<QualificationView> stored = findStored(row, source);
         String personId = personId(row, source, stored);
         if (stored.isEmpty()) {
-            report.write(new Write.OfQualification(true, qualifications.add(new QualificationValues(personId,
-                    row.kind(), row.number(), row.validFrom() == null ? effectiveDate : row.validFrom(),
-                    row.validTo(), Merged.attributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
+            report.addWrite(new Write.OfQualification(true,
+                    qualifications.addQualification(new QualificationValues(personId, row.kind(), row.number(),
+                            row.validFrom() == null ? effectiveDate : row.validFrom(),
+                    row.validTo(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
                     row.externalId(), source))));
             return Outcome.CREATED;
         }
@@ -86,10 +87,11 @@ final class QualificationImport {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validFrom"));
         }
         QualificationValues values = new QualificationValues(personId,
-                row.or("kind", row.kind(), stored.get().kind()), row.or("number", row.number(), before.number()),
-                row.or("validFrom", row.validFrom(), before.period().from().toString()),
-                row.or("validTo", row.validTo(), Objects.toString(before.period().to(), null)),
-                Merged.attributes(row, row.attributes(), before.attributes(), rules, Target.QUALIFICATION),
+                row.givenOr("kind", row.kind(), stored.get().kind()),
+                row.givenOr("number", row.number(), before.number()),
+                row.givenOr("validFrom", row.validFrom(), before.period().from().toString()),
+                row.givenOr("validTo", row.validTo(), Objects.toString(before.period().to(), null)),
+                Merged.mergeAttributes(row, row.attributes(), before.attributes(), rules, Target.QUALIFICATION),
                 row.externalId(), source);
         boolean same = Objects.equals(stored.get().kind(), values.kind())
                 && Objects.equals(before.number(), Checks.optionalName("number", values.number()))
@@ -99,19 +101,19 @@ final class QualificationImport {
         if (same) {
             return Outcome.UNCHANGED;
         }
-        report.write(new Write.OfQualification(false, qualifications.replace(before.id(), values)));
+        report.addWrite(new Write.OfQualification(false, qualifications.replaceQualification(before.id(), values)));
         return Outcome.CHANGED;
     }
 
     // A row with an ID changes that qualification. An external ID beside it must be one of it.
-    private Optional<QualificationView> stored(QualificationRow row, String source) {
+    private Optional<QualificationView> findStored(QualificationRow row, String source) {
         if (row.id() == null) {
             return externalIds.resourceForWrite(ExternalId.Kind.QUALIFICATION, source, row.externalId())
-                    .flatMap(qualifications::find);
+                    .flatMap(qualifications::findQualification);
         }
-        QualificationView view = qualifications.find(row.id())
+        QualificationView view = qualifications.findQualification(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
-        ImportMatch.source(row.id(), view.qualification().source(), row.source(), row.externalId(),
+        ImportMatch.checkSource(row.id(), view.qualification().source(), row.source(), row.externalId(),
                 row.personExternalId());
         if (row.externalId() != null && !externalIds.resourceOf(ExternalId.Kind.QUALIFICATION, source,
                 row.externalId()).equals(Optional.of(row.id()))) {
@@ -127,7 +129,7 @@ final class QualificationImport {
             throw FuhitoException.invalidValue("import.person_ways", Map.of());
         }
         if (row.personId() != null) {
-            if (people.personService().find(row.personId()).isEmpty()) {
+            if (people.personService().findPerson(row.personId()).isEmpty()) {
                 throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.personId()));
             }
             return row.personId();
@@ -142,7 +144,7 @@ final class QualificationImport {
                     FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.username())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {
-                report.write(new Write.OfPerson(resolved.created()));
+                report.addWrite(new Write.OfPerson(resolved.created()));
             }
             return resolved.person().id();
         }

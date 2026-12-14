@@ -26,7 +26,7 @@ public record Page(int first, int max) {
      * @return the page
      * @throws IllegalArgumentException when a number is outside its limits
      */
-    public static Page of(Integer first, Integer max) {
+    public static Page ofRequest(Integer first, Integer max) {
         return new Page(first == null ? 0 : first, max == null ? DEFAULT_MAX : max);
     }
 

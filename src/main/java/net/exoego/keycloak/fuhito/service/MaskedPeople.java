@@ -18,7 +18,7 @@ public interface MaskedPeople {
      */
     MaskedPeople NONE = new MaskedPeople() {
         @Override
-        public boolean has(String personId) {
+        public boolean isMasked(String personId) {
             return false;
         }
 
@@ -34,7 +34,7 @@ public interface MaskedPeople {
      * @param personId the ID of the person
      * @return whether it is masked
      */
-    boolean has(String personId);
+    boolean isMasked(String personId);
 
     /**
      * Finds the masked person that a record belongs to. A period of service, an assignment, a qualification, and a role
@@ -56,8 +56,8 @@ public interface MaskedPeople {
      * @throws FuhitoException when the write gives a value and the data of the person is masked
      */
     default void requireNone(String personId, String field, Object value) {
-        if (!none(value) && has(personId)) {
-            throw refused(personId, field);
+        if (!hasNoValue(value) && isMasked(personId)) {
+            throw refusedError(personId, field);
         }
     }
 
@@ -72,19 +72,19 @@ public interface MaskedPeople {
      * @throws FuhitoException when the write gives a value and the record belongs to a masked person
      */
     default void requireNone(ExternalId.Kind kind, String resourceId, String field, Object value) {
-        if (!none(value)) {
+        if (!hasNoValue(value)) {
             ownerOf(kind, resourceId).ifPresent(personId -> {
-                throw refused(personId, field);
+                throw refusedError(personId, field);
             });
         }
     }
 
-    private static boolean none(Object value) {
+    private static boolean hasNoValue(Object value) {
         return value == null || (value instanceof Map<?, ?> map && map.isEmpty())
                 || (value instanceof Collection<?> collection && collection.isEmpty());
     }
 
-    private static FuhitoException refused(String personId, String field) {
+    private static FuhitoException refusedError(String personId, String field) {
         return FuhitoException.dataConflict("person.masked", Map.of("id", personId, "field", field));
     }
 }

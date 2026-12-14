@@ -22,7 +22,7 @@ class RememberedEmployersTest {
     private final List<String> asked = new ArrayList<>();
     private final RememberedEmployers employers = new RememberedEmployers(new Employers() {
         @Override
-        public Employer of(String requestedId, String externalEmployer, LocalDate firstDate) {
+        public Employer employerOf(String requestedId, String externalEmployer, LocalDate firstDate) {
             asked.add("of " + requestedId + " " + externalEmployer + " " + firstDate);
             if ("bad".equals(requestedId) || "bad".equals(externalEmployer)) {
                 throw FuhitoException.invalidValue("period_of_service.employer_unknown", Map.of("employerId", "bad"));
@@ -48,16 +48,16 @@ class RememberedEmployersTest {
         ValidPeriod year = new ValidPeriod(DAY, DAY.plusYears(1));
 
         for (int i = 0; i < 3; i++) {
-            assertEquals(Employer.legalEntity("only"), employers.of(null, null, DAY));
-            assertEquals(E, employers.of("E", null, DAY));
-            assertEquals(Employer.externalEmployer("item-agency"), employers.of(null, "agency", DAY));
+            assertEquals(Employer.legalEntity("only"), employers.employerOf(null, null, DAY));
+            assertEquals(E, employers.employerOf("E", null, DAY));
+            assertEquals(Employer.externalEmployer("item-agency"), employers.employerOf(null, "agency", DAY));
             employers.requireCovers(E, year);
         }
-        assertEquals(Employer.legalEntity("only"), employers.of(null, null, DAY.plusDays(1)));
-        FuhitoException unknown = assertThrows(FuhitoException.class, () -> employers.of("bad", null, DAY));
-        assertSame(unknown, assertThrows(FuhitoException.class, () -> employers.of("bad", null, DAY)));
-        FuhitoException unknownCode = assertThrows(FuhitoException.class, () -> employers.of(null, "bad", DAY));
-        assertSame(unknownCode, assertThrows(FuhitoException.class, () -> employers.of(null, "bad", DAY)));
+        assertEquals(Employer.legalEntity("only"), employers.employerOf(null, null, DAY.plusDays(1)));
+        FuhitoException unknown = assertThrows(FuhitoException.class, () -> employers.employerOf("bad", null, DAY));
+        assertSame(unknown, assertThrows(FuhitoException.class, () -> employers.employerOf("bad", null, DAY)));
+        FuhitoException unknownCode = assertThrows(FuhitoException.class, () -> employers.employerOf(null, "bad", DAY));
+        assertSame(unknownCode, assertThrows(FuhitoException.class, () -> employers.employerOf(null, "bad", DAY)));
         FuhitoException ends = assertThrows(FuhitoException.class, () -> employers.requireCovers(E, open));
         assertSame(ends, assertThrows(FuhitoException.class, () -> employers.requireCovers(E, open)));
 

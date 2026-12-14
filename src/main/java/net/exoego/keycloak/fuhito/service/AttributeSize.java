@@ -19,7 +19,7 @@ final class AttributeSize {
     private AttributeSize() {
     }
 
-    static Map<String, Object> require(Map<String, Object> attributes) {
+    static Map<String, Object> requireWithinLimit(Map<String, Object> attributes) {
         int size = Unchecked.runIo(() -> JSON.writeValueAsBytes(attributes)).length;
         if (size > MAX_BYTES) {
             throw FuhitoException.invalidValue("attribute.too_large",

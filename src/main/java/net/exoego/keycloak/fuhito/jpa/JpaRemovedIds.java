@@ -45,17 +45,17 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
     }
 
     @Override
-    public boolean has(String source, String externalId) {
+    public boolean isRemoved(String source, String externalId) {
         return isKnown(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
     }
 
     @Override
-    public boolean has(String userId) {
+    public boolean isErased(String userId) {
         return isKnown(secret -> RemovedIdHash.ofUser(secret, userId));
     }
 
     @Override
-    public Optional<String> forget(String source, String externalId) {
+    public Optional<String> forgetId(String source, String externalId) {
         return forgetHash(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
     }
 

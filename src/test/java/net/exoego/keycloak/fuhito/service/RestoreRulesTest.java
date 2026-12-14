@@ -13,27 +13,27 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RestoreRulesTest {
 
-    private static RealmExport.Unit unit(String id, RealmExport.Parent... parents) {
+    private static RealmExport.Unit newUnit(String id, RealmExport.Parent... parents) {
         return new RealmExport.Unit(id, 1L, null, null, null, List.of(new RealmExport.Version("v-" + id,
                 "2020-04-01", null, null, "ja", Map.of(), null, null, null, 0, Map.of())), List.of(parents),
                 List.of(), null);
     }
 
-    private static RealmExport.Parent parent(String id, String parentId, String from, String to) {
+    private static RealmExport.Parent newParent(String id, String parentId, String from, String to) {
         return new RealmExport.Parent(id, "default", parentId, from, to);
     }
 
-    private static RealmExport units(RealmExport.Unit... units) {
+    private static RealmExport unitsExport(RealmExport.Unit... units) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, List.of(units), null, null, null, null,
                 null, null, null, null, null);
     }
 
     @Test
     void aCycleAboveALinkFailsAtALinkOfTheCycle() {
-        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreRules.require(units(
-                unit("a", parent("l-a", "b", "2020-04-01", null)),
-                unit("b", parent("l-b", "c", "2020-04-01", null)),
-                unit("c", parent("l-c", "b", "2020-04-01", null)))));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreRules.checkDocument(unitsExport(
+                newUnit("a", newParent("l-a", "b", "2020-04-01", null)),
+                newUnit("b", newParent("l-b", "c", "2020-04-01", null)),
+                newUnit("c", newParent("l-c", "b", "2020-04-01", null)))));
 
         assertEquals("restore.bad_value", e.errorCode());
         assertEquals(Map.of("list", "org-unit-parents", "id", "l-b", "field", "parentId", "rule", "org_unit.cycle"),
@@ -42,9 +42,9 @@ class RestoreRulesTest {
 
     @Test
     void twoLinksWithNoSharedDateMakeNoCycle() {
-        assertDoesNotThrow(() -> RestoreRules.require(units(
-                unit("a", parent("l-a", "b", "2020-04-01", "2021-04-01")),
-                unit("b", parent("l-b", "a", "2021-04-01", null)))));
+        assertDoesNotThrow(() -> RestoreRules.checkDocument(unitsExport(
+                newUnit("a", newParent("l-a", "b", "2020-04-01", "2021-04-01")),
+                newUnit("b", newParent("l-b", "a", "2021-04-01", null)))));
     }
 
     private static RealmExport.PeriodOfServiceRow periodOfService(String id, String personId, String employerId,
@@ -57,17 +57,17 @@ class RestoreRulesTest {
                         "ACTIVE", null, null, null, Map.of())));
     }
 
-    private static RealmExport.AssignmentRows assignment(String id) {
+    private static RealmExport.AssignmentRows newAssignment(String id) {
         return new RealmExport.AssignmentRows(id, 1L, List.of(new RealmExport.Period("r-" + id, "e-1", "u-1",
                 "2020-04-01", null, null, null, null, null, null, false, false, null, 0, Map.of(), null)));
     }
 
-    private static RealmExport.Line line(String id, String assignmentId, String kind) {
+    private static RealmExport.Line newLine(String id, String assignmentId, String kind) {
         return new RealmExport.Line(id, 1L, assignmentId, "p-2", kind, "2020-04-01", null);
     }
 
     // u-1 is a legal entity.
-    private static RealmExport document(List<RealmExport.PeriodOfServiceRow> periodsOfService,
+    private static RealmExport documentWith(List<RealmExport.PeriodOfServiceRow> periodsOfService,
             List<RealmExport.AssignmentRows> assignments, List<RealmExport.Line> lines) {
         RealmExport.Unit employer = new RealmExport.Unit("u-1", 1L, null, null, null, List.of(new RealmExport.Version(
                 "v-1", "2020-04-01", null, null, "ja", Map.of(), "corp", null, null, 0, Map.of())), List.of(),
@@ -80,11 +80,12 @@ class RestoreRulesTest {
 
     @Test
     void twoEmployersMayGiveOneStaffNumberToTwoPeople() {
-        assertDoesNotThrow(() -> RestoreRules.require(document(List.of(periodOfService("e-1", "p-1", "u-1", null),
-                periodOfService("e-2", "p-2", null, "agency")), null, null)));
+        assertDoesNotThrow(() -> RestoreRules.checkDocument(documentWith(List.of(periodOfService("e-1", "p-1", "u-1",
+                null), periodOfService("e-2", "p-2", null, "agency")), null, null)));
     }
 
-    private static RealmExport.PeriodOfServiceRow dated(String id, String from, String to, String continues) {
+    private static RealmExport.PeriodOfServiceRow datedPeriodOfService(String id, String from, String to,
+            String continues) {
         return new RealmExport.PeriodOfServiceRow(id, 1L, "m-" + id, "p-1", "u-1", null, from, to, null, null, null,
                 continues, List.of(new RealmExport.Terms("t-" + id, from, to, null, null, "ACTIVE", null, null, null,
                 Map.of())));
@@ -92,21 +93,23 @@ class RestoreRulesTest {
 
     @Test
     void aPersonHasOnePeriodOfServiceAtOneEmployerOnADate() {
-        RealmExport.PeriodOfServiceRow first = dated("e-1", "2020-04-01", "2022-04-01", null);
+        RealmExport.PeriodOfServiceRow first = datedPeriodOfService("e-1", "2020-04-01", "2022-04-01", null);
 
-        assertDoesNotThrow(() -> RestoreRules.require(document(List.of(first, dated("e-2", "2022-04-01", null,
-                null)), null, null)));
-        FuhitoException overlap = assertThrows(FuhitoException.class, () -> RestoreRules.require(document(List.of(
-                first, dated("e-2", "2021-04-01", null, null)), null, null)));
+        assertDoesNotThrow(() -> RestoreRules.checkDocument(documentWith(List.of(first, datedPeriodOfService("e-2",
+                "2022-04-01", null, null)), null, null)));
+        FuhitoException overlap = assertThrows(FuhitoException.class,
+                () -> RestoreRules.checkDocument(documentWith(List.of(first,
+                        datedPeriodOfService("e-2", "2021-04-01", null, null)), null, null)));
         assertEquals(Map.of("list", "periods-of-service", "id", "e-1", "field", "validFrom", "rule",
                 "period_of_service.overlap"), overlap.messageParams());
         // A period of service that continues another one has its own rule.
-        FuhitoException continued = assertThrows(FuhitoException.class, () -> RestoreRules.require(document(List.of(
-                first, dated("e-2", "2021-04-01", null, "e-1")), null, null)));
+        FuhitoException continued = assertThrows(FuhitoException.class,
+                () -> RestoreRules.checkDocument(documentWith(List.of(first,
+                        datedPeriodOfService("e-2", "2021-04-01", null, "e-1")), null, null)));
         assertEquals("period_of_service.continues_holds", continued.messageParams().get("rule"));
     }
 
-    private static RealmExport orders(String announcedAt, String announcedBy) {
+    private static RealmExport ordersExport(String announcedAt, String announcedBy) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
                 null, List.of(new RealmExport.Order("o-1", 1L, null, null, "April", null, null, "2024-04-01", null,
                         null, null, "2024-03-01T00:00:00Z", announcedAt, announcedBy)), null);
@@ -115,18 +118,20 @@ class RestoreRulesTest {
     // An export gives no username for a user of another realm.
     @Test
     void aChangeOrderNamesWhoAnnouncedItOnlyWithTheTime() {
-        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreRules.require(orders(null, "nurse")));
+        FuhitoException e = assertThrows(FuhitoException.class,
+                () -> RestoreRules.checkDocument(ordersExport(null, "nurse")));
 
         assertEquals("restore.bad_value", e.errorCode());
         assertEquals(Map.of("list", "change-orders", "id", "o-1", "field", "announcedAt"), e.messageParams());
-        assertDoesNotThrow(() -> RestoreRules.require(orders("2024-03-02T00:00:00Z", "nurse")));
-        assertDoesNotThrow(() -> RestoreRules.require(orders("2024-03-02T00:00:00Z", null)));
+        assertDoesNotThrow(() -> RestoreRules.checkDocument(ordersExport("2024-03-02T00:00:00Z", "nurse")));
+        assertDoesNotThrow(() -> RestoreRules.checkDocument(ordersExport("2024-03-02T00:00:00Z", null)));
     }
 
     @Test
     void aSolidLineMayShareDatesWithADottedLineOrALineOfAnotherAssignment() {
-        assertDoesNotThrow(() -> RestoreRules.require(document(List.of(periodOfService("e-1", "p-1", "u-1", null)),
-                List.of(assignment("a-1"), assignment("a-2")),
-                List.of(line("rl-1", "a-1", "SOLID"), line("rl-2", "a-1", "DOTTED"), line("rl-3", "a-2", "SOLID")))));
+        assertDoesNotThrow(() -> RestoreRules.checkDocument(documentWith(List.of(periodOfService("e-1", "p-1", "u-1",
+                null)), List.of(newAssignment("a-1"), newAssignment("a-2")),
+                List.of(newLine("rl-1", "a-1", "SOLID"), newLine("rl-2", "a-1", "DOTTED"),
+                        newLine("rl-3", "a-2", "SOLID")))));
     }
 }

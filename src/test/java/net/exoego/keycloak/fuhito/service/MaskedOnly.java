@@ -21,18 +21,18 @@ final class MaskedOnly implements MaskedPeople {
         this.people = Set.of(people);
     }
 
-    MaskedOnly with(ExternalId.Kind kind, String resourceId, String personId) {
+    MaskedOnly withRecord(ExternalId.Kind kind, String resourceId, String personId) {
         records.put(kind + " " + resourceId, personId);
         return this;
     }
 
     /** The checks of a caller that may write for every system. */
-    Guards guards() {
+    Guards toGuards() {
         return new Guards(SourceAccess.ANY, this, RemovedIds.NONE, ErasedUsers.NONE);
     }
 
     @Override
-    public boolean has(String personId) {
+    public boolean isMasked(String personId) {
         return people.contains(personId);
     }
 
@@ -43,7 +43,7 @@ final class MaskedOnly implements MaskedPeople {
     }
 
     /** The person and the field of a write that a mask refuses. */
-    static String refused(Runnable write) {
+    static String refusedField(Runnable write) {
         FuhitoException refused = assertThrows(FuhitoException.class, write::run);
         assertEquals("person.masked", refused.errorCode());
         assertEquals(FuhitoException.Reason.CONFLICT, refused.failureReason());

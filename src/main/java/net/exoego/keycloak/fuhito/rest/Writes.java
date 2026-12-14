@@ -39,7 +39,8 @@ final class Writes {
             String userField, String userId) {
         if (personId != null) {
             if (userId != null) {
-                people.find(personId).ifPresent(person -> Checks.bothAgree(field, person.userId(), userField, userId));
+                people.findPerson(personId)
+                        .ifPresent(person -> Checks.bothAgree(field, person.userId(), userField, userId));
             }
             return personId;
         }
@@ -156,7 +157,7 @@ final class Writes {
         }
         Map<ExternalId.Kind, ExternalIdLists> ids = new EnumMap<>(ExternalId.Kind.class);
         for (ExternalId.Kind kind : ExternalId.Kind.values()) {
-            ids.put(kind, externalIds.lists(kind, writes.stream()
+            ids.put(kind, externalIds.readLists(kind, writes.stream()
                     .map(write -> recordOf(write, kind))
                     .filter(Objects::nonNull)
                     .distinct()
@@ -227,8 +228,8 @@ final class Writes {
                     ids.apply(ExternalId.Kind.CHANGE_ORDER));
             case Write.Removed removed -> null;
         };
-        Change change = write.deleted() ? Change.DELETE : write.created() ? Change.CREATE : Change.UPDATE;
-        return new ChangeRecord(change, write.resourceType(), write.resourceId(), write.path(), representation,
-                write.propagated());
+        Change change = write.isRemoval() ? Change.DELETE : write.isCreation() ? Change.CREATE : Change.UPDATE;
+        return new ChangeRecord(change, write.resourceType(), write.resourceId(), write.resourcePath(), representation,
+                write.propagatedChanges());
     }
 }

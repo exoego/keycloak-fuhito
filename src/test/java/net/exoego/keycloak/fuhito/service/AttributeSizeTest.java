@@ -20,17 +20,18 @@ class AttributeSizeTest {
     void attributesMayHave64KbAsJson() {
         AttributeDefinitionService defined = new AttributeDefinitionService(new MemoryAttributeDefinitionStore(),
                 new MemoryAttributeValueStore(), new MemoryRefItemStore());
-        defined.create("PERSON", "x", "STRING", null, null, null, null);
+        defined.createDefinition("PERSON", "x", "STRING", null, null, null, null);
         for (AttributeRules rules : new AttributeRules[] {AttributeRules.NONE, defined}) {
-            assertEquals(ofBytes(65_536), rules.check(Target.PERSON, ofBytes(65_536)));
-            FuhitoException e = assertThrows(FuhitoException.class, () -> rules.check(Target.PERSON,
+            assertEquals(ofBytes(65_536), rules.checkAttributes(Target.PERSON, ofBytes(65_536)));
+            FuhitoException e = assertThrows(FuhitoException.class, () -> rules.checkAttributes(Target.PERSON,
                     ofBytes(65_537)));
             assertEquals("attribute.too_large", e.errorCode());
             assertEquals(Map.of("size", "65537", "max", "65536"), e.messageParams());
         }
         // The limit counts bytes. A Japanese letter has three.
         assertEquals("attribute.too_large", assertThrows(FuhitoException.class,
-                () -> AttributeRules.NONE.check(Target.ORG_UNIT, Map.of("x", "あ".repeat(21_843)))).errorCode());
-        assertEquals(1, AttributeRules.NONE.check(Target.ORG_UNIT, Map.of("x", "あ".repeat(21_842))).size());
+                () -> AttributeRules.NONE.checkAttributes(Target.ORG_UNIT, Map.of("x", "あ".repeat(21_843))))
+                        .errorCode());
+        assertEquals(1, AttributeRules.NONE.checkAttributes(Target.ORG_UNIT, Map.of("x", "あ".repeat(21_842))).size());
     }
 }

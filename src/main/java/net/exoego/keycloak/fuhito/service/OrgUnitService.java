@@ -72,7 +72,7 @@ public class OrgUnitService {
      */
     public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
             RefItemStore refItems, Clock clock) {
-        this(store, externalIds, assignments, refItems, Today.of(clock));
+        this(store, externalIds, assignments, refItems, Today.ofClock(clock));
     }
 
     /**
@@ -119,7 +119,7 @@ public class OrgUnitService {
      */
     public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
             RefItemStore refItems, Today today, AttributeRules attributeRules, PlaceStore places) {
-        this(store, externalIds, assignments, refItems, today, attributeRules, Items.of(refItems),
+        this(store, externalIds, assignments, refItems, today, attributeRules, Items.ofStore(refItems),
                 new DerivedPlaces(store, places, today, Set.of()), SourceAccess.ANY);
     }
 
@@ -131,7 +131,7 @@ public class OrgUnitService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.sources = sources;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ORG_UNIT, Guards.NONE.with(sources));
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ORG_UNIT, Guards.NONE.withCaller(sources));
         this.assignments = assignments;
         this.refItems = refItems;
         this.items = items;
@@ -142,11 +142,11 @@ public class OrgUnitService {
     private record Items(Function<String, Optional<RefItem>> byId,
             BiFunction<RefKind, String, Optional<RefItem>> byCode) {
 
-        static Items of(RefItemStore store) {
+        static Items ofStore(RefItemStore store) {
             return new Items(store::findById, store::findByCode);
         }
 
-        Items remembering() {
+        Items rememberingReads() {
             Map<String, Optional<RefItem>> ids = new HashMap<>();
             Map<List<String>, Optional<RefItem>> codes = new HashMap<>();
             return new Items(id -> ids.computeIfAbsent(id, byId),
@@ -160,7 +160,7 @@ public class OrgUnitService {
      * @param caller tells whether the caller may write for a system
      * @return the operations
      */
-    public OrgUnitService checking(SourceAccess caller) {
+    public OrgUnitService withSourceAccess(SourceAccess caller) {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items, places,
                 caller);
     }
@@ -180,9 +180,9 @@ public class OrgUnitService {
      *
      * @return the operations
      */
-    OrgUnitService remembering() {
-        return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules.remembering(),
-                items.remembering(), places, sources);
+    OrgUnitService rememberingReads() {
+        return new OrgUnitService(store, externalIdStore, assignments, refItems, today,
+                attributeRules.rememberingReads(), items.rememberingReads(), places, sources);
     }
 
     /**
@@ -192,9 +192,9 @@ public class OrgUnitService {
      * @param unitIds the IDs of the units
      * @return the operations
      */
-    OrgUnitService writing(Collection<String> unitIds) {
+    OrgUnitService alsoWriting(Collection<String> unitIds) {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items,
-                places.writing(unitIds), sources);
+                places.alsoWriting(unitIds), sources);
     }
 
     /**
@@ -216,11 +216,11 @@ public class OrgUnitService {
      * @throws FuhitoException when a value is bad, the code or the external ID is taken, or the parent is not
      *         valid
      */
-    public OrgUnitState create(NewOrgUnit request) {
+    public OrgUnitState createOrgUnit(NewOrgUnit request) {
         NewOrgUnits units = new NewOrgUnits(externalIds);
-        String id = units.create(request).unit().id();
-        units.insert();
-        return units.state(id);
+        String id = units.createOrgUnit(request).unit().id();
+        units.insertNew();
+        return units.firstState(id);
     }
 
     /**
@@ -231,7 +231,7 @@ public class OrgUnitService {
      */
     NewOrgUnits newOrgUnits(ExternalIdWrites.Lookup ids) {
         return new NewOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ORG_UNIT, ids,
-                Guards.NONE.with(sources)));
+                Guards.NONE.withCaller(sources)));
     }
 
     /**
@@ -262,7 +262,7 @@ public class OrgUnitService {
          * @param unitIds the IDs of the units
          * @param codes the codes
          */
-        void read(Collection<String> unitIds, Collection<String> codes) {
+        void readAhead(Collection<String> unitIds, Collection<String> codes) {
             List<String> unread = unitIds.stream().distinct().filter(id -> !units.containsKey(id)).toList();
             if (!unread.isEmpty()) {
                 unread.forEach(id -> units.put(id, Optional.empty()));
@@ -283,7 +283,7 @@ public class OrgUnitService {
          * @param id the ID of the unit
          * @return the unit, or empty when the realm has no such unit
          */
-        Optional<OrgUnit> unit(String id) {
+        Optional<OrgUnit> findUnit(String id) {
             return units.computeIfAbsent(id, store::findUnit);
         }
 
@@ -293,21 +293,21 @@ public class OrgUnitService {
          * @param unitId the ID of the unit
          * @return the versions, oldest first, or none when the realm has no such unit
          */
-        List<OrgUnitVersion> versions(String unitId) {
+        List<OrgUnitVersion> versionsOf(String unitId) {
             return versions.computeIfAbsent(unitId, store::versionsOf);
         }
 
         /**
-         * Returns a stored unit as it is on a date on which it exists, as {@link OrgUnitService#get} does. Its work
-         * location and its cost center are those of its own version, with none that apply from above.
+         * Returns a stored unit as it is on a date on which it exists, as {@link OrgUnitService#getOrgUnit} does. Its
+         * work location and its cost center are those of its own version, with none that apply from above.
          *
          * @param id the ID of the unit
          * @param date the date
          * @return the unit on the date
          */
         OrgUnitState stateOn(String id, LocalDate date) {
-            OrgUnit unit = unit(id).orElseThrow();
-            OrgUnitVersion version = versions(id).stream()
+            OrgUnit unit = findUnit(id).orElseThrow();
+            OrgUnitVersion version = versionsOf(id).stream()
                     .filter(v -> v.period().containsDate(date))
                     .findFirst()
                     .orElseThrow();
@@ -320,7 +320,7 @@ public class OrgUnitService {
                     .orElse(null);
             Function<String, String> code = itemId -> itemId == null ? null
                     : items.byId().apply(itemId).map(RefItem::code).orElse(null);
-            return OrgUnitState.of(unit, version, unitType, parentId).withPlaces(new LocationAndCost(
+            return OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId).withPlaces(new LocationAndCost(
                     code.apply(version.workLocationId()), code.apply(version.costCenterId()), null, null));
         }
 
@@ -345,8 +345,8 @@ public class OrgUnitService {
          * @param write the write
          * @return the result of the write
          */
-        <T> T write(String id, Supplier<T> write) {
-            insert();
+        <T> T runWrite(String id, Supplier<T> write) {
+            insertNew();
             try {
                 return write.get();
             } finally {
@@ -358,17 +358,17 @@ public class OrgUnitService {
         }
 
         /**
-         * Checks a new unit as {@link OrgUnitService#create} does, and keeps it for {@link #insert}.
+         * Checks a new unit as {@link OrgUnitService#createOrgUnit} does, and keeps it for {@link #insertNew}.
          *
          * @param request the values of the request
          * @return the new unit on its first date, without the work location and the cost center that apply to it
          */
-        OrgUnitState create(NewOrgUnit request) {
+        OrgUnitState createOrgUnit(NewOrgUnit request) {
             Checks.requiredValue("body", request);
             LocalDate validFrom = Checks.requiredDate("validFrom", request.validFrom());
             ValidPeriod period = ValidPeriod.startingAt(validFrom);
             RefItem unitType = request.unitType() == null ? null : activeUnitType(request.unitType());
-            ExternalId.Pair externalId = ids.check(null, request.source(), request.externalId());
+            ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
             OrgUnit unit = new OrgUnit(newId(), Checks.optionalCode("source", request.source()), null);
             String code = Checks.optionalCode("code", request.code());
             if (code != null) {
@@ -376,13 +376,13 @@ public class OrgUnitService {
             }
             String parentId = request.parentId();
             if (parentId != null) {
-                List<OrgUnitVersion> parent = versions(parentId);
+                List<OrgUnitVersion> parent = versionsOf(parentId);
                 requireParentCovers(parentId, lifeOf(parent), period);
-                requireDefaultLink(unit.id(), List.of(Nature.of(period, unitType)), parentId, natures(parent),
+                requireDefaultLink(unit.id(), List.of(Nature.ofUnitType(period, unitType)), parentId, naturesOf(parent),
                         period);
             }
 
-            OrgUnitVersion version = version(newId(), unit.id(), period, new OrgUnitChange(request.validFrom(),
+            OrgUnitVersion version = buildVersion(newId(), unit.id(), period, new OrgUnitChange(request.validFrom(),
                     request.code(), request.primaryLanguage(), request.names(), request.unitType(),
                     request.workLocation(), request.costCenter(), request.displayOrder(), request.attributes()),
                     unitType, null);
@@ -396,7 +396,7 @@ public class OrgUnitService {
             parents.put(unit.id(), link);
             links.addAll(link);
             ids.forNew(unit.id(), externalId).ifPresent(rows::add);
-            OrgUnitState state = OrgUnitState.of(unit, version, unitType, parentId);
+            OrgUnitState state = OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId);
             made.add(state);
             return state;
         }
@@ -409,7 +409,7 @@ public class OrgUnitService {
          * Stores the new units that are not stored yet, with their versions, their parents, and their IDs of other
          * systems. Then reads the work location and the cost center that apply to each one on its first date.
          */
-        void insert() {
+        void insertNew() {
             store.insertUnits(made.stream().map(OrgUnitState::unit).toList());
             made.forEach(state -> store.insertVersion(state.version()));
             links.forEach(store::insertLink);
@@ -417,7 +417,7 @@ public class OrgUnitService {
             Map<LocalDate, List<OrgUnitState>> byDate = new LinkedHashMap<>();
             made.forEach(state -> byDate.computeIfAbsent(state.version().period().from(), date -> new ArrayList<>())
                     .add(state));
-            byDate.forEach((date, onDate) -> UnitPlaces.on(onDate, store, refItems, date)
+            byDate.forEach((date, onDate) -> UnitPlaces.withPlacesOn(onDate, store, refItems, date)
                     .forEach(state -> states.put(state.unit().id(), state)));
             made.clear();
             links.clear();
@@ -425,12 +425,12 @@ public class OrgUnitService {
         }
 
         /**
-         * Returns a new unit that {@link #insert} stored, as it was on its first date.
+         * Returns a new unit that {@link #insertNew} stored, as it was on its first date.
          *
          * @param id the ID of the unit
          * @return the unit
          */
-        OrgUnitState state(String id) {
+        OrgUnitState firstState(String id) {
             return states.get(id);
         }
     }
@@ -450,9 +450,9 @@ public class OrgUnitService {
     public Written changeDetails(String id, OrgUnitChange request, String hierarchy, String source,
             String externalId) {
         String hierarchyId = hierarchyId(hierarchy);
-        ExternalId.Pair pair = externalIds.check(id, source, externalId);
+        ExternalId.Pair pair = externalIds.checkPair(id, source, externalId);
         Written written = changeDetails(id, request, hierarchyId, hierarchy);
-        externalIds.store(id, pair);
+        externalIds.storePair(id, pair);
         return written;
     }
 
@@ -485,7 +485,7 @@ public class OrgUnitService {
     public boolean changesPlaces(String id, String validFrom, String workLocation, String costCenter) {
         try {
             OrgUnitVersion current = versionOn(id, Checks.requiredDate("validFrom", validFrom));
-            Function<String, String> code = RefItemLookup.codes(refItems,
+            Function<String, String> code = RefItemLookup.codeLookup(refItems,
                     Stream.of(current.workLocationId(), current.costCenterId()));
             return !Objects.equals(code.apply(current.workLocationId()), workLocation)
                     || !Objects.equals(code.apply(current.costCenterId()), costCenter);
@@ -513,18 +513,18 @@ public class OrgUnitService {
         ValidPeriod changed = current.period().from().equals(from) ? current.period()
                 : current.period().splitAt(from).get(1);
         requireFreeCode(Checks.optionalCode("code", request.code()), id, changed);
-        List<Nature> nature = List.of(Nature.of(changed, unitType));
+        List<Nature> nature = List.of(Nature.ofUnitType(changed, unitType));
         String hierarchyId = store.defaultHierarchyId();
         for (OrgUnitLink link : store.parentLinks(hierarchyId, id)) {
-            requireDefaultLink(id, nature, link.parentId(), natures(link.parentId()), link.period());
+            requireDefaultLink(id, nature, link.parentId(), naturesOf(link.parentId()), link.period());
         }
         for (OrgUnitLink link : store.childLinks(hierarchyId, id)) {
-            requireDefaultLink(link.childId(), natures(link.childId()), id, nature, link.period());
+            requireDefaultLink(link.childId(), naturesOf(link.childId()), id, nature, link.period());
         }
 
         boolean corrects = current.period().from().equals(from);
         // Build the new version first, so that a bad value fails before anything is written.
-        OrgUnitVersion next = version(corrects ? current.id() : newId(), id, changed, request, unitType, current);
+        OrgUnitVersion next = buildVersion(corrects ? current.id() : newId(), id, changed, request, unitType, current);
         DerivedPlaces.Watch watch = Objects.equals(next.workLocationId(), current.workLocationId())
                 && Objects.equals(next.costCenterId(), current.costCenterId()) ? null
                 : places.watchDetails(id, changed);
@@ -534,7 +534,7 @@ public class OrgUnitService {
             store.updateVersion(current.withPeriod(current.period().splitAt(from).getFirst()));
             store.insertVersion(next);
         }
-        return new Written(state(id, from, parentHierarchyId, hierarchy),
+        return new Written(stateInHierarchy(id, from, parentHierarchyId, hierarchy),
                 watch == null ? List.of() : watch.afterWrite());
     }
 
@@ -547,8 +547,8 @@ public class OrgUnitService {
      * @return the unit as it is on that date
      * @throws FuhitoException when the unit or the parent is not valid, or the move would make a cycle
      */
-    public Written move(String id, String parentId, String validFrom) {
-        return move(id, parentId, validFrom, null);
+    public Written moveOrgUnit(String id, String parentId, String validFrom) {
+        return moveOrgUnit(id, parentId, validFrom, null);
     }
 
     /**
@@ -564,7 +564,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit, the parent, or the hierarchy is not valid, or the move would make a
      *         cycle
      */
-    public Written move(String id, String parentId, String validFrom, String hierarchy) {
+    public Written moveOrgUnit(String id, String parentId, String validFrom, String hierarchy) {
         LocalDate from = Checks.requiredDate("validFrom", validFrom);
         requireUnit(id);
         versionOn(id, from);
@@ -585,7 +585,7 @@ public class OrgUnitService {
             requireParentCovers(parentId, period);
             requireNoCycle(unitId -> store.parentLinks(hierarchyId, unitId), id, parentId, period, new HashSet<>());
             if (inDefault) {
-                requireDefaultLink(id, natures(id), parentId, natures(parentId), period);
+                requireDefaultLink(id, naturesOf(id), parentId, naturesOf(parentId), period);
             }
         }
         DerivedPlaces.Watch watch = inDefault ? places.watchMove(id, period) : null;
@@ -604,7 +604,8 @@ public class OrgUnitService {
                 store.insertLink(new OrgUnitLink(newId(), hierarchyId, id, parentId, period));
             }
         }
-        return new Written(state(id, from, hierarchyId, hierarchy), watch == null ? List.of() : watch.afterWrite());
+        return new Written(stateInHierarchy(id, from, hierarchyId, hierarchy),
+                watch == null ? List.of() : watch.afterWrite());
     }
 
     /**
@@ -618,7 +619,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit has changes, children, assignments, or roles on or after the date, does
      *         not exist before the date, has units that follow it, or a parent does not exist on the new dates
      */
-    public OrgUnitState end(String id, String validTo) {
+    public OrgUnitState endOrgUnit(String id, String validTo) {
         LocalDate to = Checks.requiredDate("validTo", validTo);
         requireUnit(id);
         List<OrgUnitVersion> versions = store.versionsOf(id);
@@ -628,15 +629,15 @@ public class OrgUnitService {
             throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", to.toString()));
         }
         if (to.equals(current)) {
-            return get(id, to.minusDays(1).toString());
+            return getOrgUnit(id, to.minusDays(1).toString());
         }
         requireLaterThanPredecessors(id, new ValidPeriod(versions.getFirst().period().from(), to));
         if (current != null) {
             requireNoSuccessors(id);
         }
         if (current != null && to.isAfter(current)) {
-            lengthen(id, last, to);
-            return get(id, to.minusDays(1).toString());
+            lengthenParentLinks(id, last, to);
+            return getOrgUnit(id, to.minusDays(1).toString());
         }
         List<OrgUnitLink> parentLinks = store.parentLinks(id);
         // A parent link that ends later means the unit becomes a root on that date. That is a later change too.
@@ -676,7 +677,7 @@ public class OrgUnitService {
                 .filter(l -> l.period().isOpenEnded() || l.period().to().equals(current))
                 .forEach(l -> store.updateLink(new OrgUnitLink(l.id(), l.hierarchyId(), l.childId(), l.parentId(),
                         l.period().endingAt(to))));
-        return get(id, to.minusDays(1).toString());
+        return getOrgUnit(id, to.minusDays(1).toString());
     }
 
     /**
@@ -692,13 +693,13 @@ public class OrgUnitService {
         OrgUnitVersion last = store.versionsOf(id).getLast();
         if (last.period().to() != null) {
             requireNoSuccessors(id);
-            lengthen(id, last, null);
+            lengthenParentLinks(id, last, null);
         }
-        return get(id, last.period().from().toString());
+        return getOrgUnit(id, last.period().from().toString());
     }
 
     // The parents that ended with the unit go on with it, so each must exist on the new dates.
-    private void lengthen(String id, OrgUnitVersion last, LocalDate to) {
+    private void lengthenParentLinks(String id, OrgUnitVersion last, LocalDate to) {
         LocalDate current = last.period().to();
         List<OrgUnitLink> ending = store.parentLinks(id).stream()
                 .filter(l -> current.equals(l.period().to()))
@@ -708,8 +709,8 @@ public class OrgUnitService {
         for (OrgUnitLink link : ending) {
             requireParentCovers(link.parentId(), added);
             if (link.hierarchyId().equals(store.defaultHierarchyId())) {
-                requireDefaultLink(id, natures(List.of(last.withPeriod(added))), link.parentId(),
-                        natures(link.parentId()), added);
+                requireDefaultLink(id, naturesOf(List.of(last.withPeriod(added))), link.parentId(),
+                        naturesOf(link.parentId()), added);
             }
         }
         store.updateVersion(last.withPeriod(last.period().endingAt(to)));
@@ -756,7 +757,7 @@ public class OrgUnitService {
      * @throws FuhitoException when no unit follows, a unit that follows is the unit itself or does not exist on the
      *         date, or the unit cannot end
      */
-    public OrgUnitState succeed(String id, String validTo, List<String> successorIds) {
+    public OrgUnitState succeedOrgUnit(String id, String validTo, List<String> successorIds) {
         LocalDate to = Checks.requiredDate("validTo", validTo);
         if (successorIds == null || successorIds.isEmpty()) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "successorIds"));
@@ -768,14 +769,14 @@ public class OrgUnitService {
             if (successorId.equals(id)) {
                 throw FuhitoException.invalidValue("org_unit.successor_self", Map.of("id", id));
             }
-            get(successorId, validTo);
+            getOrgUnit(successorId, validTo);
         }
         OrgUnitVersion last = store.versionsOf(id).getLast();
         if (last.period().to() != null) {
             throw FuhitoException.dataConflict("org_unit.already_ended",
                     Map.of("id", id, "validTo", last.period().to().toString()));
         }
-        OrgUnitState ended = end(id, validTo);
+        OrgUnitState ended = endOrgUnit(id, validTo);
         successors.forEach(successorId -> store.insertSuccession(
                 new OrgUnitSuccession(newId(), id, successorId, to)));
         return ended;
@@ -798,7 +799,7 @@ public class OrgUnitService {
      * @return the links before and after the unit, oldest first, and by the ID of the other unit for one date
      * @throws FuhitoException when the unit does not exist
      */
-    public OrgUnitSuccessions successions(String id) {
+    public OrgUnitSuccessions successionsOf(String id) {
         requireUnit(id);
         List<OrgUnitSuccession> all = store.successionsOf(id);
         return new OrgUnitSuccessions(all.stream().filter(link -> link.successorId().equals(id)).toList(),
@@ -866,8 +867,8 @@ public class OrgUnitService {
      * @return the unit on the date
      * @throws FuhitoException when the unit does not exist, or does not exist on the date
      */
-    public OrgUnitState get(String id, String asOf) {
-        return get(id, asOf, null);
+    public OrgUnitState getOrgUnit(String id, String asOf) {
+        return getOrgUnit(id, asOf, null);
     }
 
     /**
@@ -879,11 +880,11 @@ public class OrgUnitService {
      * @return the unit on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public OrgUnitState get(String id, String asOf, String hierarchy) {
-        return state(id, dateOrToday(asOf, id), hierarchyId(hierarchy), hierarchy);
+    public OrgUnitState getOrgUnit(String id, String asOf, String hierarchy) {
+        return stateInHierarchy(id, dateOrToday(asOf, id), hierarchyId(hierarchy), hierarchy);
     }
 
-    private OrgUnitState state(String id, LocalDate date, String hierarchyId, String hierarchy) {
+    private OrgUnitState stateInHierarchy(String id, LocalDate date, String hierarchyId, String hierarchy) {
         OrgUnit unit = requireUnit(id);
         OrgUnitVersion version = versionOn(id, date);
         RefItem unitType = version.unitTypeId() == null ? null
@@ -893,7 +894,7 @@ public class OrgUnitService {
                 .map(OrgUnitLink::parentId)
                 .findFirst()
                 .orElse(null);
-        return UnitPlaces.on(List.of(OrgUnitState.of(unit, version, unitType, parentId)
+        return UnitPlaces.withPlacesOn(List.of(OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId)
                 .withHierarchy(codeOf(hierarchy))), store, refItems, date).getFirst();
     }
 
@@ -908,14 +909,14 @@ public class OrgUnitService {
      * @return the children of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> children(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listChildren(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
-        return states(store.childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(), page.max()), date,
+        return toStates(store.childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(), page.max()), date,
                 hierarchy);
     }
 
     /**
-     * Counts the direct children of an org unit on a date that {@link #children} lists on all pages together.
+     * Counts the direct children of an org unit on a date that {@link #listChildren} lists on all pages together.
      *
      * @param id the ID
      * @param asOf the date as {@code YYYY-MM-DD}, or null for today
@@ -941,16 +942,16 @@ public class OrgUnitService {
      * @return the units of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> subtree(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listSubtree(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
-        List<OrgUnitState> units = states(store.treeOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
+        List<OrgUnitState> units = toStates(store.treeOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
                 page.max()), date, hierarchy);
         // A rollup unit is not in the default hierarchy. It can only be the unit of the read there, with no child.
         return isDefault(hierarchy) ? units.stream().filter(unit -> !unit.rollup()).toList() : units;
     }
 
     /**
-     * Counts the units that {@link #subtree} lists on all pages together.
+     * Counts the units that {@link #listSubtree} lists on all pages together.
      *
      * @param id the ID
      * @param asOf the date as {@code YYYY-MM-DD}, or null for today
@@ -988,7 +989,7 @@ public class OrgUnitService {
          * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
          * @return the search
          */
-        public static Search all(String asOf) {
+        public static Search allOn(String asOf) {
             return new Search(null, null, null, null, null, null, false, null, asOf);
         }
     }
@@ -1006,12 +1007,12 @@ public class OrgUnitService {
      * @throws FuhitoException when a value is bad, the unit type or the hierarchy is unknown, or the unit of the
      *         cursor does not exist on the date
      */
-    public List<OrgUnitState> list(Search search, Page page, String after) {
+    public List<OrgUnitState> listOrgUnits(Search search, Page page, String after) {
         LocalDate date = dateOrToday(search.asOf(), null);
         String hierarchyId = hierarchyId(search.hierarchy());
         OrgUnitStore.Search filter = storeSearch(search, hierarchyId);
         OrgUnitVersion last = after == null ? null : versionAfter(after, date);
-        return states(store.searchOn(hierarchyId, filter, date, last, page.first(), page.max()), date,
+        return toStates(store.searchOn(hierarchyId, filter, date, last, page.first(), page.max()), date,
                 search.hierarchy());
     }
 
@@ -1033,7 +1034,7 @@ public class OrgUnitService {
      * @return the number of units
      * @throws FuhitoException when a value is bad, or the unit type or the hierarchy is unknown
      */
-    public long count(Search search) {
+    public long countOrgUnits(Search search) {
         String hierarchyId = hierarchyId(search.hierarchy());
         return store.countSearchOn(hierarchyId, storeSearch(search, hierarchyId), dateOrToday(search.asOf(), null));
     }
@@ -1054,7 +1055,7 @@ public class OrgUnitService {
 
     // The cursor has only the ID. The details of the unit on the date give the other values of the order.
     private OrgUnitVersion versionAfter(String after, LocalDate date) {
-        String id = Cursor.decode(Cursor.ORG_UNITS, after).getFirst();
+        String id = Cursor.decodeValues(Cursor.ORG_UNITS, after).getFirst();
         return store.versionsOf(id).stream()
                 .filter(version -> version.period().containsDate(date))
                 .findFirst()
@@ -1083,8 +1084,8 @@ public class OrgUnitService {
                 && items.byId().apply(version.unitTypeId()).map(RefItem::rollup).orElse(false);
     }
 
-    private List<OrgUnitState> states(List<PlacedOrgUnit> placed, LocalDate date, String hierarchy) {
-        return UnitPlaces.on(OrgUnitPaths.states(placed, refItems).stream()
+    private List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, LocalDate date, String hierarchy) {
+        return UnitPlaces.withPlacesOn(OrgUnitPaths.toStates(placed, refItems).stream()
                 .map(state -> state.withHierarchy(codeOf(hierarchy)))
                 .toList(), store, refItems, date);
     }
@@ -1097,8 +1098,8 @@ public class OrgUnitService {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit does not exist, or does not exist on the date
      */
-    public List<OrgUnitState> path(String id, String asOf) {
-        return path(id, asOf, null);
+    public List<OrgUnitState> pathOf(String id, String asOf) {
+        return pathOf(id, asOf, null);
     }
 
     /**
@@ -1111,16 +1112,16 @@ public class OrgUnitService {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> path(String id, String asOf, String hierarchy) {
+    public List<OrgUnitState> pathOf(String id, String asOf, String hierarchy) {
         requireUnit(id);
         LocalDate date = dateOrToday(asOf, id);
-        List<OrgUnitState> path = OrgUnitPaths.on(store, refItems, hierarchyId(hierarchy), id, date);
+        List<OrgUnitState> path = OrgUnitPaths.pathOn(store, refItems, hierarchyId(hierarchy), id, date);
         // A rollup unit is not in the default hierarchy.
         if (path.getLast().rollup() && isDefault(hierarchy)) {
             return List.of();
         }
-        return UnitPlaces.on(path.stream().map(state -> state.withHierarchy(codeOf(hierarchy))).toList(), store,
-                refItems, date);
+        return UnitPlaces.withPlacesOn(path.stream().map(state -> state.withHierarchy(codeOf(hierarchy))).toList(),
+                store, refItems, date);
     }
 
     /**
@@ -1130,12 +1131,13 @@ public class OrgUnitService {
      * @return the details of every period and the parent of every period
      * @throws FuhitoException when the unit does not exist
      */
-    public OrgUnitHistory history(String id) {
+    public OrgUnitHistory historyOf(String id) {
         OrgUnit unit = requireUnit(id);
         Map<String, RefItem> unitTypes = new HashMap<>();
         refItems.listByKind(RefKind.UNIT_TYPE, true).forEach(item -> unitTypes.put(item.id(), item));
-        List<OrgUnitState> versions = UnitPlaces.own(store.versionsOf(id).stream()
-                .map(version -> OrgUnitState.of(unit, version, unitTypes.get(version.unitTypeId()), null)
+        List<OrgUnitState> versions = UnitPlaces.withOwnPlaces(store.versionsOf(id).stream()
+                .map(version -> OrgUnitState.ofDefaultHierarchy(unit, version, unitTypes.get(version.unitTypeId()),
+                        null)
                         .withHierarchy(null))
                 .toList(), refItems);
         store.defaultHierarchyId();
@@ -1149,7 +1151,7 @@ public class OrgUnitService {
      * @return the number that each write of the unit counts up
      * @throws FuhitoException when the unit does not exist
      */
-    public long version(String id) {
+    public long versionOf(String id) {
         return requireUnit(id).version();
     }
 
@@ -1160,7 +1162,7 @@ public class OrgUnitService {
      * @return the name of the system, or null when no system made the unit
      * @throws FuhitoException when the realm has no such unit
      */
-    public String source(String id) {
+    public String sourceOf(String id) {
         return requireUnit(id).source();
     }
 
@@ -1195,8 +1197,8 @@ public class OrgUnitService {
                 .filter(link -> link.period().sharedPeriod(replaced).isPresent())
                 .map(OrgUnitLink::parentId)
                 .collect(Collectors.toUnmodifiableSet());
-        Collection<UnitDefaults> applyingOnDates = UnitPlaces.applying(store, id, replaced).values();
-        Function<String, String> code = RefItemLookup.codes(refItems, applyingOnDates.stream()
+        Collection<UnitDefaults> applyingOnDates = UnitPlaces.applyingTo(store, id, replaced).values();
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, applyingOnDates.stream()
                 .flatMap(applying -> Stream.of(applying.workLocationId(), applying.costCenterId())));
         Set<String> workLocations = new HashSet<>();
         Set<String> costCenters = new HashSet<>();
@@ -1257,7 +1259,7 @@ public class OrgUnitService {
     }
 
     // A version may keep a work location or a cost center that was deactivated after the unit got it.
-    private OrgUnitVersion version(String versionId, String unitId, ValidPeriod period, OrgUnitChange details,
+    private OrgUnitVersion buildVersion(String versionId, String unitId, ValidPeriod period, OrgUnitChange details,
             RefItem unitType, OrgUnitVersion current) {
         return new OrgUnitVersion(versionId, unitId, period,
                 Checks.optionalCode("code", details.code()),
@@ -1267,7 +1269,7 @@ public class OrgUnitService {
                 idOf(RefKind.WORK_LOCATION, details.workLocation(), current == null ? null : current.workLocationId()),
                 idOf(RefKind.COST_CENTER, details.costCenter(), current == null ? null : current.costCenterId()),
                 details.displayOrder() == null ? 0 : details.displayOrder(),
-                attributeRules.check(AttributeDefinition.Target.ORG_UNIT, details.attributes()));
+                attributeRules.checkAttributes(AttributeDefinition.Target.ORG_UNIT, details.attributes()));
     }
 
     private String idOf(RefKind kind, String code, String currentId) {
@@ -1319,18 +1321,18 @@ public class OrgUnitService {
      */
     record Nature(ValidPeriod period, boolean lateral, boolean rollup) {
 
-        static Nature of(ValidPeriod period, RefItem unitType) {
+        static Nature ofUnitType(ValidPeriod period, RefItem unitType) {
             return new Nature(period, unitType != null && unitType.lateral(), unitType != null && unitType.rollup());
         }
     }
 
-    private List<Nature> natures(String unitId) {
-        return natures(store.versionsOf(unitId));
+    private List<Nature> naturesOf(String unitId) {
+        return naturesOf(store.versionsOf(unitId));
     }
 
-    private List<Nature> natures(List<OrgUnitVersion> versions) {
+    private List<Nature> naturesOf(List<OrgUnitVersion> versions) {
         return versions.stream()
-                .map(v -> Nature.of(v.period(), v.unitTypeId() == null ? null
+                .map(v -> Nature.ofUnitType(v.period(), v.unitTypeId() == null ? null
                         : items.byId().apply(v.unitTypeId()).orElse(null)))
                 .toList();
     }

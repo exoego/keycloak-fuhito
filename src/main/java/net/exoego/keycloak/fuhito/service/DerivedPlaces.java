@@ -54,7 +54,7 @@ final class DerivedPlaces {
      * @param unitIds the IDs of the units
      * @return the reads
      */
-    DerivedPlaces writing(Collection<String> unitIds) {
+    DerivedPlaces alsoWriting(Collection<String> unitIds) {
         Set<String> all = new HashSet<>(written);
         all.addAll(unitIds);
         return new DerivedPlaces(units, places, today, all);
@@ -70,7 +70,8 @@ final class DerivedPlaces {
      * @return what applied before the write
      */
     Watch watchDetails(String unitId, ValidPeriod period) {
-        Supplier<NavigableMap<LocalDate, UnitDefaults>> above = once(() -> UnitPlaces.above(units, unitId, period));
+        Supplier<NavigableMap<LocalDate, UnitDefaults>> above = readOnce(() -> UnitPlaces.fromAbove(units, unitId,
+                period));
         return new Watch(unitId, period, new PlaceChanges.Applying(places.placesBelow(unitId, period), above),
                 () -> new PlaceChanges.Applying(places.placesBelow(unitId, period), above));
     }
@@ -86,13 +87,13 @@ final class DerivedPlaces {
     Watch watchMove(String unitId, ValidPeriod period) {
         List<PlaceSpan> spans = places.placesBelow(unitId, period);
         boolean takes = spans.stream().anyMatch(span -> span.workLocationId() == null || span.costCenterId() == null);
-        NavigableMap<LocalDate, UnitDefaults> before = takes ? UnitPlaces.above(units, unitId, period)
+        NavigableMap<LocalDate, UnitDefaults> before = takes ? UnitPlaces.fromAbove(units, unitId, period)
                 : new TreeMap<>();
         return new Watch(unitId, period, new PlaceChanges.Applying(spans, () -> before),
-                () -> new PlaceChanges.Applying(spans, once(() -> UnitPlaces.above(units, unitId, period))));
+                () -> new PlaceChanges.Applying(spans, readOnce(() -> UnitPlaces.fromAbove(units, unitId, period))));
     }
 
-    private static <T> Supplier<T> once(Supplier<T> read) {
+    private static <T> Supplier<T> readOnce(Supplier<T> read) {
         List<T> value = new ArrayList<>(1);
         return () -> {
             if (value.isEmpty()) {
@@ -127,7 +128,7 @@ final class DerivedPlaces {
          * @return the units and the assignments whose read changed, units first
          */
         List<PropagatedChange> afterWrite() {
-            Map<String, PlaceChanges.Changed> changed = PlaceChanges.compare(before, after.get());
+            Map<String, PlaceChanges.Changed> changed = PlaceChanges.changedUnits(before, after.get());
             List<PropagatedChange> propagated = new ArrayList<>();
             changed.forEach((id, change) -> {
                 if (!id.equals(unitId) && !written.contains(id)) {
@@ -138,8 +139,8 @@ final class DerivedPlaces {
             });
             places.countUpUnits(propagated.stream().map(PropagatedChange::resourceId).toList());
             Map<String, DerivedValue> readers = new TreeMap<>();
-            readers(changed, true).forEach(id -> readers.put(id, DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION));
-            readers(changed, false).forEach(id -> readers.putIfAbsent(id,
+            readersOf(changed, true).forEach(id -> readers.put(id, DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION));
+            readersOf(changed, false).forEach(id -> readers.putIfAbsent(id,
                     DerivedValue.ASSIGNMENT_EFFECTIVE_COST_CENTER));
             places.countUpAssignments(readers.keySet());
             readers.forEach((id, value) -> propagated.add(new PropagatedChange(value, id)));
@@ -147,17 +148,17 @@ final class DerivedPlaces {
         }
 
         // The assignments with a period that reads one of the values on a date on which it changed.
-        private Set<String> readers(Map<String, PlaceChanges.Changed> changed, boolean workLocation) {
+        private Set<String> readersOf(Map<String, PlaceChanges.Changed> changed, boolean workLocation) {
             Map<String, List<ValidPeriod>> dates = changed.entrySet().stream()
-                    .filter(unit -> !unit.getValue().of(workLocation).isEmpty())
-                    .collect(Collectors.toMap(Map.Entry::getKey, unit -> unit.getValue().of(workLocation)));
+                    .filter(unit -> !unit.getValue().datesOf(workLocation).isEmpty())
+                    .collect(Collectors.toMap(Map.Entry::getKey, unit -> unit.getValue().datesOf(workLocation)));
             if (dates.isEmpty()) {
                 return Set.of();
             }
-            Set<LocalDate> todays = today.everywhere();
+            Set<LocalDate> todays = today.datesEverywhere();
             Set<String> ids = new HashSet<>();
             for (PlaceStore.PlaceRow row : places.rowsTakingPlace(dates.keySet(), workLocation, period)) {
-                if (reads(dates.get(row.orgUnitId()), row, todays)) {
+                if (readsChanged(dates.get(row.orgUnitId()), row, todays)) {
                     ids.add(row.assignmentId());
                 }
             }
@@ -166,12 +167,12 @@ final class DerivedPlaces {
 
         // A read takes today of the org unit. That date is looked up only when the dates that are today somewhere in
         // the realm do not give one answer.
-        private boolean reads(List<ValidPeriod> dates, PlaceStore.PlaceRow row, Set<LocalDate> todays) {
+        private boolean readsChanged(List<ValidPeriod> dates, PlaceStore.PlaceRow row, Set<LocalDate> todays) {
             Set<Boolean> answers = todays.stream()
-                    .map(date -> PlaceChanges.reads(dates, row.period(), date))
+                    .map(date -> PlaceChanges.readsChanged(dates, row.period(), date))
                     .collect(Collectors.toSet());
             return answers.size() == 1 ? answers.iterator().next()
-                    : PlaceChanges.reads(dates, row.period(), today.ofUnit(row.orgUnitId()));
+                    : PlaceChanges.readsChanged(dates, row.period(), today.ofUnit(row.orgUnitId()));
         }
     }
 }

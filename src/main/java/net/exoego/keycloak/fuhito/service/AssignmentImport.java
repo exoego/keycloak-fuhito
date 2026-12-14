@@ -46,13 +46,13 @@ final class AssignmentImport {
     AssignmentImport(PeopleImport document) {
         this.document = document;
         this.ids = new ListIds(document.externalIds);
-        this.service = document.people.assignmentService().remembering();
+        this.service = document.people.assignmentService().rememberingReads();
         this.rules = service.attributeRules();
         this.added = service.newAssignments(
                 (source, value) -> ids.resourceOf(ExternalId.Kind.ASSIGNMENT, source, value));
     }
 
-    void run(List<AssignmentRow> rows) {
+    void applyRows(List<AssignmentRow> rows) {
         // A row that ends or gives up the primary flag is applied before a row that takes the flag.
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
@@ -61,40 +61,41 @@ final class AssignmentImport {
         order.sort(Comparator.comparing(i -> rows.get(i) != null && rows.get(i).validTo() == null
                 && Boolean.TRUE.equals(rows.get(i).primary())));
         document.report.startList(ASSIGNMENTS);
-        read(rows);
+        readAhead(rows);
         Set<String> seen = new HashSet<>();
         Map<Integer, Outcome> outcomes = new HashMap<>();
         for (int i : order) {
             try {
-                AssignmentRow row = EmptyValues.checked(rows.get(i));
+                AssignmentRow row = EmptyValues.checkedRow(rows.get(i));
                 document.requireFirst(seen, row.source(), row.externalId(), row.id());
-                outcomes.put(i, apply(row));
+                outcomes.put(i, applyRow(row));
             } catch (FuhitoException e) {
-                document.report.error(ASSIGNMENTS, i, e);
+                document.report.addError(ASSIGNMENTS, i, e);
             }
             document.rowDone.run();
         }
-        added.insert();
-        outcomes.values().forEach(outcome -> document.report.count(ASSIGNMENTS, outcome));
-        views.putAll(added.views());
+        added.insertNew();
+        outcomes.values().forEach(outcome -> document.report.countRow(ASSIGNMENTS, outcome));
+        views.putAll(added.readViews());
         propagated.putAll(added.changedBy());
-        writes.forEach(write -> document.report.write(write.get()));
+        writes.forEach(write -> document.report.addWrite(write.get()));
         document.rowDone.run();
     }
 
     // The stored assignments that the rows name. The periods of service with the rows of their assignments, and the org
     // units, of the new ones.
-    private void read(List<AssignmentRow> rows) {
-        List<AssignmentRow> given = rows.stream().filter(EmptyValues::passes).toList();
+    private void readAhead(List<AssignmentRow> rows) {
+        List<AssignmentRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
         for (AssignmentRow row : given) {
             String source = document.sourceOf(row.source());
-            ids.want(ExternalId.Kind.ASSIGNMENT, source, row.externalId())
-                    .want(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.periodOfServiceExternalId())
-                    .want(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId());
+            ids.wantId(ExternalId.Kind.ASSIGNMENT, source, row.externalId())
+                    .wantId(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.periodOfServiceExternalId())
+                    .wantId(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId());
         }
-        ids.read();
+        ids.readWanted();
         List<Set<String>> named = given.stream()
-                .map(row -> document.named(ids, row.id(), ExternalId.Kind.ASSIGNMENT, row.source(), row.externalId()))
+                .map(row -> document.namedRecords(ids, row.id(), ExternalId.Kind.ASSIGNMENT, row.source(),
+                        row.externalId()))
                 .toList();
         Set<String> assignmentIds = new HashSet<>();
         named.forEach(assignmentIds::addAll);
@@ -108,26 +109,26 @@ final class AssignmentImport {
                 periodOfServiceIds.add(row.periodOfServiceId());
             }
             if (named.get(i).stream().noneMatch(found::containsKey)) {
-                periodOfServiceIds.addAll(document.named(ids, null, ExternalId.Kind.PERIOD_OF_SERVICE, row.source(),
-                        row.periodOfServiceExternalId()));
-                orgUnitIds.addAll(document.named(ids, row.orgUnitId(), ExternalId.Kind.ORG_UNIT, row.source(),
+                periodOfServiceIds.addAll(document.namedRecords(ids, null, ExternalId.Kind.PERIOD_OF_SERVICE,
+                        row.source(), row.periodOfServiceExternalId()));
+                orgUnitIds.addAll(document.namedRecords(ids, row.orgUnitId(), ExternalId.Kind.ORG_UNIT, row.source(),
                         row.orgUnitExternalId()));
             }
         }
-        added.read(periodOfServiceIds, orgUnitIds);
+        added.readAhead(periodOfServiceIds, orgUnitIds);
     }
 
-    private Optional<AssignmentView> find(String id) {
+    private Optional<AssignmentView> findAssignment(String id) {
         return stored.computeIfAbsent(id, key -> Optional.ofNullable(service.findAll(List.of(key)).get(key)));
     }
 
-    private Outcome apply(AssignmentRow row) {
+    private Outcome applyRow(AssignmentRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
         Optional<String> storedId = row.id() == null
                 ? ids.resourceForWrite(ExternalId.Kind.ASSIGNMENT, source, row.externalId())
                 : Optional.of(byId(row, source));
-        Optional<Assignment> firstRow = storedId.map(id -> find(id).orElseThrow().rows().getFirst().row());
+        Optional<Assignment> firstRow = storedId.map(id -> findAssignment(id).orElseThrow().rows().getFirst().row());
         String periodOfServiceId = periodOfServiceId(row, source, firstRow);
         String orgUnitId = orgUnitId(row, source, firstRow);
         if (storedId.isEmpty()) {
@@ -135,20 +136,21 @@ final class AssignmentImport {
                     row.validFrom() == null ? document.effectiveDate : row.validFrom(), row.validTo(), row.jobTitle(),
                     row.occupation(), row.kind(), row.workLocation(), row.costCenter(), row.head(), row.primary(),
                     false, row.allocationPercent(), row.displayOrder(),
-                    Merged.attributes(row, row.attributes(), null, rules, Target.ASSIGNMENT), row.externalId(), source);
-            String id = ids.create(ExternalId.Kind.ASSIGNMENT, source, row.externalId(),
-                    () -> added.add(values), Function.identity());
+                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ASSIGNMENT), row.externalId(),
+                    source);
+            String id = ids.createWithId(ExternalId.Kind.ASSIGNMENT, source, row.externalId(),
+                    () -> added.addAssignment(values), Function.identity());
             writes.add(() -> new Write.OfAssignment(true, "", views.get(id),
                     propagated.getOrDefault(id, List.of())));
             return Outcome.CREATED;
         }
         String id = storedId.get();
-        AssignmentView before = find(id).orElseThrow();
+        AssignmentView before = findAssignment(id).orElseThrow();
         Assignment first = before.rows().getFirst().row();
         if (!first.periodOfServiceId().equals(periodOfServiceId) || !first.orgUnitId().equals(orgUnitId)) {
             throw FuhitoException.dataConflict("import.assignment_mismatch", Map.of("externalId", name));
         }
-        ImportMatch.start(row, id, before.period().from(), row.validFrom());
+        ImportMatch.checkStart(row, id, before.period().from(), row.validFrom());
         boolean changed = false;
         LocalDate date = Checks.requiredDate("effectiveDate", document.effectiveDate);
         boolean endsBefore = !before.period().endsAfter(date);
@@ -160,59 +162,59 @@ final class AssignmentImport {
                     .findFirst()
                     .orElseThrow(() -> FuhitoException.notFound("assignment.not_valid_on",
                             Map.of("id", id, "date", document.effectiveDate)));
-            AssignmentValues wanted = details(row, current);
+            AssignmentValues wanted = mergeDetails(row, current);
             if (!sameDetails(wanted, current)) {
                 if (later) {
                     throw FuhitoException.notFound("assignment.not_valid_on",
                             Map.of("id", id, "date", document.effectiveDate));
                 }
-                written("/details", first, () -> service.changeDetails(id, wanted));
+                recordWrite("/details", first, () -> service.changeDetails(id, wanted));
                 changed = true;
             }
         }
         String storedEnd = Objects.toString(before.period().to(), null);
-        String validTo = row.or("validTo", row.validTo(), storedEnd);
+        String validTo = row.givenOr("validTo", row.validTo(), storedEnd);
         // With no end of its own, an assignment ends with its period of service.
         if (validTo == null && !Objects.equals(storedEnd, Objects.toString(document.people.periodsOfService()
                 .findById(first.periodOfServiceId()).orElseThrow().period().to(), null))) {
-            written("/end", first, () -> service.removeEnd(id));
+            recordWrite("/end", first, () -> service.removeEnd(id));
             changed = true;
         } else if (validTo != null && !validTo.equals(storedEnd)) {
-            written("/end", first, () -> service.end(id, validTo));
+            recordWrite("/end", first, () -> service.endAssignment(id, validTo));
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;
     }
 
-    private AssignmentValues details(AssignmentRow row, AssignmentView.Row current) {
+    private AssignmentValues mergeDetails(AssignmentRow row, AssignmentView.Row current) {
         Assignment stored = current.row();
         return new AssignmentValues(null, null, document.effectiveDate, null,
-                row.or("jobTitle", row.jobTitle(), current.jobTitle()),
-                row.or("occupation", row.occupation(), current.occupation()),
-                row.or("kind", row.kind(), current.kind()),
-                row.or("workLocation", row.workLocation(), current.places().workLocation()),
-                row.or("costCenter", row.costCenter(), current.places().costCenter()),
-                row.or("head", row.head(), stored.head()), row.or("primary", row.primary(), stored.primary()), false,
-                row.or("allocationPercent", row.allocationPercent(), stored.allocationPercent()),
-                row.or("displayOrder", row.displayOrder(), stored.displayOrder()),
-                Merged.attributes(row, row.attributes(), stored.attributes(), rules, Target.ASSIGNMENT), null,
+                row.givenOr("jobTitle", row.jobTitle(), current.jobTitle()),
+                row.givenOr("occupation", row.occupation(), current.occupation()),
+                row.givenOr("kind", row.kind(), current.kind()),
+                row.givenOr("workLocation", row.workLocation(), current.places().workLocation()),
+                row.givenOr("costCenter", row.costCenter(), current.places().costCenter()),
+                row.givenOr("head", row.head(), stored.head()), row.givenOr("primary", row.primary(), stored.primary()),
+                false, row.givenOr("allocationPercent", row.allocationPercent(), stored.allocationPercent()),
+                row.givenOr("displayOrder", row.displayOrder(), stored.displayOrder()),
+                Merged.mergeAttributes(row, row.attributes(), stored.attributes(), rules, Target.ASSIGNMENT), null,
                 null);
     }
 
-    private void written(String suffix, Assignment first, Supplier<AssignmentService.Written> write) {
-        added.insert();
+    private void recordWrite(String suffix, Assignment first, Supplier<AssignmentService.Written> write) {
+        added.insertNew();
         AssignmentService.Written after = write.get();
         stored.remove(first.assignmentId());
-        added.forget(first.periodOfServiceId());
+        added.forgetStoredRows(first.periodOfServiceId());
         writes.add(() -> new Write.OfAssignment(false, suffix, after.view(), after.propagated()));
         after.others().forEach(other -> writes.add(() -> other));
     }
 
     // A row with an ID changes that assignment. An external ID beside it must be one of that assignment.
     private String byId(AssignmentRow row, String source) {
-        AssignmentView view = find(row.id())
+        AssignmentView view = findAssignment(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
-        ImportMatch.source(row.id(), view.rows().getFirst().row().source(), row.source(), row.externalId(),
+        ImportMatch.checkSource(row.id(), view.rows().getFirst().row().source(), row.source(), row.externalId(),
                 row.periodOfServiceExternalId(), row.orgUnitExternalId());
         PeopleImport.requireNames(ids, ExternalId.Kind.ASSIGNMENT, row.id(), source, row.externalId());
         return row.id();
@@ -231,7 +233,8 @@ final class AssignmentImport {
             }
             return row.periodOfServiceId();
         }
-        if (!row.gives("periodOfServiceExternalId", row.periodOfServiceExternalId()) && !row.isNull("periodOfServiceId")
+        if (!row.givesKey("periodOfServiceExternalId", row.periodOfServiceExternalId())
+                && !row.isNull("periodOfServiceId")
                 && stored.isPresent()) {
             return stored.get().periodOfServiceId();
         }
@@ -253,7 +256,7 @@ final class AssignmentImport {
             }
             return row.orgUnitId();
         }
-        if (!row.gives("orgUnitExternalId", row.orgUnitExternalId()) && !row.isNull("orgUnitId")
+        if (!row.givesKey("orgUnitExternalId", row.orgUnitExternalId()) && !row.isNull("orgUnitId")
                 && stored.isPresent()) {
             return stored.get().orgUnitId();
         }

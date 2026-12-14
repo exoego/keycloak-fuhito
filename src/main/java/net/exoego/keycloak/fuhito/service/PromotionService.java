@@ -56,7 +56,7 @@ public class PromotionService {
      *         head flag for it, the period of service or the assignment does not hold on the date, the assignment is of
      *         another period of service, or a code is unknown
      */
-    public Promotion promote(String periodOfServiceId, PromotionRequest request) {
+    public Promotion promotePeriodOfService(String periodOfServiceId, PromotionRequest request) {
         Checks.requiredValue("body", request);
         LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
         boolean changesAssignment = request.jobTitle() != null || request.head() != null;
@@ -67,7 +67,7 @@ public class PromotionService {
         if (request.grade() == null && !changesAssignment) {
             throw FuhitoException.invalidValue("period_of_service.promotion_empty", Map.of());
         }
-        TermsView current = periodsOfService.get(periodOfServiceId).terms().stream()
+        TermsView current = periodsOfService.getPeriodOfService(periodOfServiceId).terms().stream()
                 .filter(terms -> terms.terms().period().containsDate(date))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
@@ -83,7 +83,7 @@ public class PromotionService {
         }
         AssignmentView assignment = null;
         if (assignmentId != null) {
-            AssignmentView.Row details = assignments.get(assignmentId).rows().stream()
+            AssignmentView.Row details = assignments.getAssignment(assignmentId).rows().stream()
                     .filter(row -> row.row().period().containsDate(date))
                     .findFirst()
                     .orElseThrow();
@@ -95,7 +95,7 @@ public class PromotionService {
                     row.primary(), false, row.allocationPercent(), row.displayOrder(), row.attributes(), null,
                     null)).view();
         }
-        return new Promotion(periodsOfService.get(periodOfServiceId), assignment);
+        return new Promotion(periodsOfService.getPeriodOfService(periodOfServiceId), assignment);
     }
 
     private String assignmentOf(String periodOfServiceId, PromotionRequest request, LocalDate date) {

@@ -81,7 +81,7 @@ public final class Cursor {
      * @param values the values that the order of the list uses, in that order
      * @return the cursor
      */
-    public static String encode(Format format, String... values) {
+    public static String encodeValues(Format format, String... values) {
         return format.name() + SEPARATOR + String.join(SEPARATOR, values);
     }
 
@@ -93,7 +93,7 @@ public final class Cursor {
      * @return the values
      * @throws FuhitoException when the cursor is not of this format
      */
-    public static List<String> decode(Format format, String cursor) {
+    public static List<String> decodeValues(Format format, String cursor) {
         List<String> parts = Arrays.asList(cursor.split(SEPARATOR, -1));
         if (parts.size() != format.size() + 1 || !parts.getFirst().equals(format.name())) {
             throw FuhitoException.invalidValue("invalid.cursor", Map.of("field", "after", "format", format.name()));

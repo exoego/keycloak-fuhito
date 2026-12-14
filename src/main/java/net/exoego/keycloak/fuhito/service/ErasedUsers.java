@@ -21,7 +21,7 @@ public interface ErasedUsers {
      * @param userId the ID of the Keycloak user
      * @return true when the person was erased and the user is not allowed again
      */
-    boolean has(String userId);
+    boolean isErased(String userId);
 
     /**
      * Fails when an erase removed the person of the user.
@@ -30,7 +30,7 @@ public interface ErasedUsers {
      * @throws FuhitoException when the person was erased and the user is not allowed again
      */
     default void requireNone(String userId) {
-        if (has(userId)) {
+        if (isErased(userId)) {
             throw FuhitoException.dataConflict("person.user_erased", Map.of("userId", userId));
         }
     }

@@ -82,7 +82,7 @@ public class AttributeDefinitionsResource {
                         "QUALIFICATION", "REF_ITEM"}))
             @QueryParam("target") String target) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.list(target)));
+        return Calls.runOperation(context, () -> toRepresentations(service.listDefinitions(target)));
     }
 
     @GET
@@ -96,7 +96,7 @@ public class AttributeDefinitionsResource {
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentation(service.get(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getDefinition(id)));
     }
 
     @POST
@@ -121,9 +121,11 @@ public class AttributeDefinitionsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            Written written = externalIds.create(ExternalId.Kind.ATTRIBUTE_DEFINITION, body.source(),
-                    body.externalId(), () -> service.create(body.target(), body.name(), body.type(), body.refKind(),
-                            body.multiple(), body.required(), body.fillValue()), each -> each.definition().id());
+            Written written = externalIds.createWithId(ExternalId.Kind.ATTRIBUTE_DEFINITION, body.source(),
+                    body.externalId(),
+                    () -> service.createDefinition(body.target(), body.name(), body.type(), body.refKind(),
+                            body.multiple(), body.required(), body.fillValue()),
+                    each -> each.definition().id());
             List<Write> writes = new ArrayList<>(List.of(new Write.OfAttributeDefinition(true, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);
@@ -158,13 +160,13 @@ public class AttributeDefinitionsResource {
             AttributeDefinitionRepresentation body) {
         requireWrite(body != null && Boolean.TRUE.equals(body.required()));
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            AttributeDefinition stored = service.get(id);
+            AttributeDefinition stored = service.getDefinition(id);
             Checks.fixedValue("target", stored.target().name(), body.target());
             Checks.fixedValue("name", stored.name(), body.name());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), AttributeDefinitionRepresentation.READ_ONLY);
-            Written written = externalIds.write(ExternalId.Kind.ATTRIBUTE_DEFINITION, id, body.source(),
-                    body.externalId(), () -> service.replace(id, body.type(), body.refKind(), body.multiple(),
+            Written written = externalIds.writeWithId(ExternalId.Kind.ATTRIBUTE_DEFINITION, id, body.source(),
+                    body.externalId(), () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(),
                             body.required(), body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new Write.OfAttributeDefinition(false, written.definition())));
             writes.addAll(written.values());
@@ -202,7 +204,7 @@ public class AttributeDefinitionsResource {
         // Without the lock alone, a write that runs at the same time could store a value of the name.
         context.requireBulkWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            List<Write> writes = new ArrayList<>(service.delete(id, clearValues));
+            List<Write> writes = new ArrayList<>(service.deleteDefinition(id, clearValues));
             writes.add(new Write.Removed(RESOURCE_TYPE, id, pathOf(id)));
             Writes.recordAll(context, externalIds, writes);
             return Response.noContent().build();
@@ -225,7 +227,7 @@ public class AttributeDefinitionsResource {
 
     // The IDs of every definition of a list are read with one query.
     private List<AttributeDefinitionRepresentation> toRepresentations(List<AttributeDefinition> definitions) {
-        ExternalIdLists ids = externalIds.lists(ExternalId.Kind.ATTRIBUTE_DEFINITION,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ATTRIBUTE_DEFINITION,
                 definitions.stream().map(AttributeDefinition::id).toList());
         return definitions.stream()
                 .map(definition -> AttributeDefinitionRepresentation.ofDefinition(definition, ids)).toList();
@@ -236,6 +238,6 @@ public class AttributeDefinitionsResource {
     }
 
     private long currentVersion(String id) {
-        return service.get(id).version();
+        return service.getDefinition(id).version();
     }
 }

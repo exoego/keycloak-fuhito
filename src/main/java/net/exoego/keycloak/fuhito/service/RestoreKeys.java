@@ -45,36 +45,37 @@ final class RestoreKeys {
      * @param document the export
      * @return the IDs of each list
      */
-    static List<Ids> ids(RealmExport document) {
-        List<RealmExport.Unit> units = all(document.orgUnits());
-        List<RealmExport.AssignmentRows> assignments = all(document.assignments());
+    static List<Ids> idsOfLists(RealmExport document) {
+        List<RealmExport.Unit> units = orEmpty(document.orgUnits());
+        List<RealmExport.AssignmentRows> assignments = orEmpty(document.assignments());
         return List.of(
-                ids("ref-kinds", "id", document.refKinds(), RealmExport.Kind::id),
-                ids("ref-items", "id", document.refItems(), RealmExport.Item::id),
-                ids("ref-item-names", "id", flat(document.refItems(), RealmExport.Item::versions),
+                idsOf("ref-kinds", "id", document.refKinds(), RealmExport.Kind::id),
+                idsOf("ref-items", "id", document.refItems(), RealmExport.Item::id),
+                idsOf("ref-item-names", "id", flatRows(document.refItems(), RealmExport.Item::versions),
                         RealmExport.ItemNames::id),
-                ids("attribute-definitions", "id", document.attributeDefinitions(), RealmExport.Definition::id),
-                ids("hierarchies", "id", document.hierarchies(), RealmExport.HierarchyRow::id),
-                ids("org-units", "id", units, RealmExport.Unit::id),
-                ids("org-unit-versions", "id", flat(units, RealmExport.Unit::versions), RealmExport.Version::id),
-                ids("org-unit-parents", "id", flat(units, RealmExport.Unit::parents), RealmExport.Parent::id),
-                ids("org-unit-successions", "id", flat(units, RealmExport.Unit::successors),
+                idsOf("attribute-definitions", "id", document.attributeDefinitions(), RealmExport.Definition::id),
+                idsOf("hierarchies", "id", document.hierarchies(), RealmExport.HierarchyRow::id),
+                idsOf("org-units", "id", units, RealmExport.Unit::id),
+                idsOf("org-unit-versions", "id", flatRows(units, RealmExport.Unit::versions), RealmExport.Version::id),
+                idsOf("org-unit-parents", "id", flatRows(units, RealmExport.Unit::parents), RealmExport.Parent::id),
+                idsOf("org-unit-successions", "id", flatRows(units, RealmExport.Unit::successors),
                         RealmExport.Succession::id),
-                ids("people", "id", document.people(), RealmExport.PersonRow::id),
-                ids("periods-of-service", "id", document.periodsOfService(), RealmExport.PeriodOfServiceRow::id),
+                idsOf("people", "id", document.people(), RealmExport.PersonRow::id),
+                idsOf("periods-of-service", "id", document.periodsOfService(), RealmExport.PeriodOfServiceRow::id),
                 // Several periods of service share an employment, so its ID counts once.
-                new Ids("periods-of-service", "employmentId", all(document.periodsOfService()).stream()
+                new Ids("periods-of-service", "employmentId", orEmpty(document.periodsOfService()).stream()
                         .map(RealmExport.PeriodOfServiceRow::employmentId).distinct().toList()),
-                ids("employment-terms", "id", flat(document.periodsOfService(), RealmExport.PeriodOfServiceRow::terms),
+                idsOf("employment-terms", "id",
+                        flatRows(document.periodsOfService(), RealmExport.PeriodOfServiceRow::terms),
                         RealmExport.Terms::id),
-                ids("assignments", "assignmentId", assignments, RealmExport.AssignmentRows::assignmentId),
-                ids("assignments", "rowId", flat(assignments, RealmExport.AssignmentRows::periods),
+                idsOf("assignments", "assignmentId", assignments, RealmExport.AssignmentRows::assignmentId),
+                idsOf("assignments", "rowId", flatRows(assignments, RealmExport.AssignmentRows::periods),
                         RealmExport.Period::rowId),
-                ids("reporting-lines", "id", document.reportingLines(), RealmExport.Line::id),
-                ids("unit-roles", "id", document.unitRoles(), RealmExport.Role::id),
-                ids("qualifications", "id", document.qualifications(), RealmExport.QualificationRow::id),
-                ids("external-ids", "id", document.externalIds(), RealmExport.ExternalIdRow::id),
-                ids("change-orders", "id", document.changeOrders(), RealmExport.Order::id));
+                idsOf("reporting-lines", "id", document.reportingLines(), RealmExport.Line::id),
+                idsOf("unit-roles", "id", document.unitRoles(), RealmExport.Role::id),
+                idsOf("qualifications", "id", document.qualifications(), RealmExport.QualificationRow::id),
+                idsOf("external-ids", "id", document.externalIds(), RealmExport.ExternalIdRow::id),
+                idsOf("change-orders", "id", document.changeOrders(), RealmExport.Order::id));
     }
 
     /**
@@ -86,53 +87,55 @@ final class RestoreKeys {
      * @throws FuhitoException when two rows have the same ID or key, or overlap. The error names the list, the ID of
      *         the row, the field, and the other row.
      */
-    static void require(RealmExport document) {
-        for (Ids ids : ids(document)) {
-            unique(ids.list(), ids.field(), ids.ids(), Function.identity(), Function.identity());
+    static void checkDocument(RealmExport document) {
+        for (Ids ids : idsOfLists(document)) {
+            checkUnique(ids.list(), ids.field(), ids.ids(), Function.identity(), Function.identity());
         }
-        unique("erasures", "personId", all(document.erasures()), RealmExport.Erasure::personId,
+        checkUnique("erasures", "personId", orEmpty(document.erasures()), RealmExport.Erasure::personId,
                 RealmExport.Erasure::personId);
-        unique("ref-kinds", "code", all(document.refKinds()), RealmExport.Kind::id, RealmExport.Kind::code);
-        unique("ref-items", "code", all(document.refItems()), RealmExport.Item::id, i -> List.of(i.kind(), i.code()));
-        unique("attribute-definitions", "name", all(document.attributeDefinitions()), RealmExport.Definition::id,
-                d -> List.of(d.target(), d.name()));
-        unique("hierarchies", "code", all(document.hierarchies()), RealmExport.HierarchyRow::id,
+        checkUnique("ref-kinds", "code", orEmpty(document.refKinds()), RealmExport.Kind::id, RealmExport.Kind::code);
+        checkUnique("ref-items", "code", orEmpty(document.refItems()), RealmExport.Item::id,
+                i -> List.of(i.kind(), i.code()));
+        checkUnique("attribute-definitions", "name", orEmpty(document.attributeDefinitions()),
+                RealmExport.Definition::id, d -> List.of(d.target(), d.name()));
+        checkUnique("hierarchies", "code", orEmpty(document.hierarchies()), RealmExport.HierarchyRow::id,
                 RealmExport.HierarchyRow::code);
-        unique("org-unit-successions", "successorId", children(document.orgUnits(), RealmExport.Unit::id,
+        checkUnique("org-unit-successions", "successorId", childrenOf(document.orgUnits(), RealmExport.Unit::id,
                 RealmExport.Unit::successors), c -> c.row().id(), c -> List.of(c.parentId(), c.row().successorId()));
-        unique("change-orders", "number", all(document.changeOrders()), RealmExport.Order::id,
+        checkUnique("change-orders", "number", orEmpty(document.changeOrders()), RealmExport.Order::id,
                 RealmExport.Order::number);
-        List<RealmExport.ExternalIdRow> externalIds = all(document.externalIds());
-        unique("external-ids", "externalId", externalIds, RealmExport.ExternalIdRow::id,
+        List<RealmExport.ExternalIdRow> externalIds = orEmpty(document.externalIds());
+        checkUnique("external-ids", "externalId", externalIds, RealmExport.ExternalIdRow::id,
                 x -> List.of(x.resourceType(), x.source(), x.externalId()));
-        unique("external-ids", "source", externalIds, RealmExport.ExternalIdRow::id,
+        checkUnique("external-ids", "source", externalIds, RealmExport.ExternalIdRow::id,
                 x -> List.of(x.resourceType(), x.resourceId(), x.source()));
         requireApart(document);
     }
 
     private static void requireApart(RealmExport document) {
-        apart("ref-item-names", "validFrom", children(document.refItems(), RealmExport.Item::id,
+        checkApart("ref-item-names", "validFrom", childrenOf(document.refItems(), RealmExport.Item::id,
                 RealmExport.Item::versions).stream()
-                .map(c -> dated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
-        List<Child<RealmExport.Version>> versions = children(document.orgUnits(), RealmExport.Unit::id,
+                .map(c -> toDated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
+        List<Child<RealmExport.Version>> versions = childrenOf(document.orgUnits(), RealmExport.Unit::id,
                 RealmExport.Unit::versions);
-        apart("org-unit-versions", "validFrom", versions.stream()
-                .map(c -> dated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
-        apart("org-unit-versions", "code", versions.stream()
-                .map(c -> dated(c.row().id(), c.row().code(), c.row().validFrom(), c.row().validTo())));
-        apart("org-unit-parents", "hierarchy", children(document.orgUnits(), RealmExport.Unit::id,
-                RealmExport.Unit::parents).stream().map(c -> dated(c.row().id(),
+        checkApart("org-unit-versions", "validFrom", versions.stream()
+                .map(c -> toDated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
+        checkApart("org-unit-versions", "code", versions.stream()
+                .map(c -> toDated(c.row().id(), c.row().code(), c.row().validFrom(), c.row().validTo())));
+        checkApart("org-unit-parents", "hierarchy", childrenOf(document.orgUnits(), RealmExport.Unit::id,
+                RealmExport.Unit::parents).stream().map(c -> toDated(c.row().id(),
                 List.of(c.parentId(), c.row().hierarchy()), c.row().validFrom(), c.row().validTo())));
-        apart("employment-terms", "validFrom", children(document.periodsOfService(), RealmExport.PeriodOfServiceRow::id,
-                RealmExport.PeriodOfServiceRow::terms).stream()
-                .map(c -> dated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
-        List<Child<RealmExport.Period>> rows = children(document.assignments(),
+        checkApart("employment-terms", "validFrom", childrenOf(document.periodsOfService(),
+                RealmExport.PeriodOfServiceRow::id, RealmExport.PeriodOfServiceRow::terms).stream()
+                .map(c -> toDated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
+        List<Child<RealmExport.Period>> rows = childrenOf(document.assignments(),
                 RealmExport.AssignmentRows::assignmentId, RealmExport.AssignmentRows::periods);
-        apart("assignments", "validFrom", rows.stream()
-                .map(c -> dated(c.row().rowId(), c.parentId(), c.row().validFrom(), c.row().validTo())));
-        apart("assignments", "primary", rows.stream().filter(c -> c.row().primary())
-                .map(c -> dated(c.row().rowId(), c.row().periodOfServiceId(), c.row().validFrom(), c.row().validTo())));
-        apart("unit-roles", "roleId", all(document.unitRoles()).stream().map(r -> dated(r.id(),
+        checkApart("assignments", "validFrom", rows.stream()
+                .map(c -> toDated(c.row().rowId(), c.parentId(), c.row().validFrom(), c.row().validTo())));
+        checkApart("assignments", "primary", rows.stream().filter(c -> c.row().primary())
+                .map(c -> toDated(c.row().rowId(), c.row().periodOfServiceId(), c.row().validFrom(),
+                        c.row().validTo())));
+        checkApart("unit-roles", "roleId", orEmpty(document.unitRoles()).stream().map(r -> toDated(r.id(),
                 List.of(r.periodOfServiceId(), r.orgUnitId(), r.roleId()), r.validFrom(), r.validTo())));
     }
 
@@ -145,26 +148,26 @@ final class RestoreKeys {
      * @param other the ID of the other row
      * @return the error
      */
-    static FuhitoException duplicate(String list, String id, String field, String other) {
+    static FuhitoException duplicateError(String list, String id, String field, String other) {
         return FuhitoException.invalidValue("restore.duplicate", Map.of("list", list, "id", id, "field", field,
                 "other", other));
     }
 
     // A null is no key, as in the database.
-    private static <T> void unique(String list, String field, List<T> rows, Function<T, String> id,
+    private static <T> void checkUnique(String list, String field, List<T> rows, Function<T, String> id,
             Function<T, ?> key) {
         Map<Object, String> first = new HashMap<>();
         for (T row : rows) {
             Object value = key.apply(row);
             String other = value == null ? null : first.putIfAbsent(value, id.apply(row));
             if (other != null) {
-                throw duplicate(list, id.apply(row), field, other);
+                throw duplicateError(list, id.apply(row), field, other);
             }
         }
     }
 
     // Two rows of a group must not share a date. Sorted by their starts, each row must end before the next starts.
-    private static void apart(String list, String field, Stream<Dated> rows) {
+    private static void checkApart(String list, String field, Stream<Dated> rows) {
         Map<Object, List<Dated>> groups = new LinkedHashMap<>();
         rows.filter(row -> row.group() != null)
                 .forEach(row -> groups.computeIfAbsent(row.group(), group -> new ArrayList<>()).add(row));
@@ -180,27 +183,27 @@ final class RestoreKeys {
     }
 
     // Names with no start hold from the start.
-    private static Dated dated(String id, Object group, String from, String to) {
+    private static Dated toDated(String id, Object group, String from, String to) {
         return new Dated(id, group, new ValidPeriod(from == null ? LocalDate.MIN : LocalDate.parse(from),
                 to == null ? null : LocalDate.parse(to)));
     }
 
-    private static <T> Ids ids(String list, String field, List<T> rows, Function<T, String> id) {
-        return new Ids(list, field, all(rows).stream().map(id).toList());
+    private static <T> Ids idsOf(String list, String field, List<T> rows, Function<T, String> id) {
+        return new Ids(list, field, orEmpty(rows).stream().map(id).toList());
     }
 
-    private static <P, T> List<T> flat(List<P> parents, Function<P, List<T>> rows) {
-        return all(parents).stream().flatMap(p -> all(rows.apply(p)).stream()).toList();
+    private static <P, T> List<T> flatRows(List<P> parents, Function<P, List<T>> rows) {
+        return orEmpty(parents).stream().flatMap(p -> orEmpty(rows.apply(p)).stream()).toList();
     }
 
-    private static <P, T> List<Child<T>> children(List<P> parents, Function<P, String> id,
+    private static <P, T> List<Child<T>> childrenOf(List<P> parents, Function<P, String> id,
             Function<P, List<T>> rows) {
-        return all(parents).stream()
-                .flatMap(p -> all(rows.apply(p)).stream().map(row -> new Child<>(id.apply(p), row)))
+        return orEmpty(parents).stream()
+                .flatMap(p -> orEmpty(rows.apply(p)).stream().map(row -> new Child<>(id.apply(p), row)))
                 .toList();
     }
 
-    private static <T> List<T> all(List<T> rows) {
+    private static <T> List<T> orEmpty(List<T> rows) {
         return rows == null ? List.of() : rows;
     }
 }

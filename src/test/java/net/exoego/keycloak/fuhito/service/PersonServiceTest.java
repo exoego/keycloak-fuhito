@@ -20,7 +20,7 @@ import net.exoego.keycloak.fuhito.service.PersonView.NameSource;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.PeopleNames.japanese;
+import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -50,26 +50,26 @@ class PersonServiceTest {
     private final PersonService service = new PersonService(store, externalIds, USERS,
             id -> !periodsOfService.findByPerson(id).isEmpty());
 
-    private static PersonValues named(String name) {
-        return linked(null, name);
+    private static PersonValues namedPerson(String name) {
+        return linkedPerson(null, name);
     }
 
-    private static PersonValues linked(String userId, String name) {
+    private static PersonValues linkedPerson(String userId, String name) {
         return name == null ? new PersonValues(userId, null, null, null, null, null)
-                : new PersonValues(userId, "ja", japanese(name), null, null, null);
+                : new PersonValues(userId, "ja", japaneseNames(name), null, null, null);
     }
 
     private static PersonValues withIds(String name, String externalId, String source) {
-        return new PersonValues(null, "ja", japanese(name), null, externalId, source);
+        return new PersonValues(null, "ja", japaneseNames(name), null, externalId, source);
     }
 
-    private FuhitoException failure(Runnable call) {
+    private FuhitoException failureOf(Runnable call) {
         return assertThrows(FuhitoException.class, call::run);
     }
 
     @Test
     void createsAPersonWithNoUserAndEveryValue() {
-        PersonView view = service.create(new PersonValues(null, "JA", Map.of("JA",
+        PersonView view = service.createPerson(new PersonValues(null, "JA", Map.of("JA",
                 new PersonName("山田 太郎", "やまだ たろう"), "en", new PersonName("Taro Yamada", null)),
                 Map.of("派遣元", "A社"), "P-1", "hr"));
 
@@ -81,47 +81,48 @@ class PersonServiceTest {
         assertEquals(Map.of("派遣元", "A社"), person.attributes());
         assertEquals(Optional.of(person.id()), externalIds.idOf(ExternalId.Kind.PERSON, "hr", "P-1"));
         assertEquals("hr", person.source());
-        assertEquals(new PersonName("山田 太郎", "やまだ たろう"), view.names(null));
-        assertEquals(new PersonName("Taro Yamada", null), view.names("en-US"));
+        assertEquals(new PersonName("山田 太郎", "やまだ たろう"), view.namesFor(null));
+        assertEquals(new PersonName("Taro Yamada", null), view.namesFor("en-US"));
         assertEquals(NameSource.RECORD, view.nameSource());
-        assertEquals(view, service.get(person.id()));
+        assertEquals(view, service.getPerson(person.id()));
     }
 
     @Test
     void aPersonWithNoNameOfItsOwnShowsTheNameOfKeycloak() {
-        PersonView view = service.create(linked("taro", null));
+        PersonView view = service.createPerson(linkedPerson("taro", null));
 
         assertNull(view.person().names());
-        assertEquals(new PersonName("Taro Yamada", null), view.names("ja"));
+        assertEquals(new PersonName("Taro Yamada", null), view.namesFor("ja"));
         assertEquals(NameSource.KEYCLOAK, view.nameSource());
         assertEquals(Map.of(), view.person().attributes());
         // A request with no languages has no names either.
-        assertNull(service.create(new PersonValues("hanako", null, Map.of(), null, null, null)).person().names());
+        assertNull(service.createPerson(new PersonValues("hanako", null, Map.of(), null, null, null)).person().names());
     }
 
     @Test
     void theNameOfTheRecordWinsOverTheNameOfKeycloak() {
-        PersonView view = service.create(linked("taro", "山田 太郎"));
+        PersonView view = service.createPerson(linkedPerson("taro", "山田 太郎"));
 
-        assertEquals("山田 太郎", view.names("en").name());
+        assertEquals("山田 太郎", view.namesFor("en").name());
         assertEquals(NameSource.RECORD, view.nameSource());
     }
 
     @Test
     void aLinkedPersonCanHaveNoNameAtAll() {
-        PersonView view = service.create(linked("nameless", null));
+        PersonView view = service.createPerson(linkedPerson("nameless", null));
 
-        assertNull(view.names(null));
+        assertNull(view.namesFor(null));
         assertNull(view.nameSource());
     }
 
     @Test
     void replacesTheNamesAndTheLinkAndAddsTheIdOfAnotherSystem() {
-        String id = service.create(new PersonValues(null, "ja", japanese("山田 太郎"), Map.of("a", 1), "P-1", "hr"))
+        String id = service.createPerson(new PersonValues(null, "ja", japaneseNames("山田 太郎"), Map.of("a", 1), "P-1",
+                "hr"))
                 .person().id();
 
         // The person gets an account later.
-        PersonView changed = service.replace(id, new PersonValues("taro", "en",
+        PersonView changed = service.replacePerson(id, new PersonValues("taro", "en",
                 Map.of("en", new PersonName("Taro", "やまだ")), null, "E-9", "payroll")).view();
 
         assertEquals("taro", changed.person().userId());
@@ -133,72 +134,75 @@ class PersonServiceTest {
         assertEquals("hr", changed.person().source());
 
         // With no names of its own, the person shows the name of Keycloak again.
-        PersonView nameless = service.replace(id, linked("taro", null)).view();
+        PersonView nameless = service.replacePerson(id, linkedPerson("taro", null)).view();
         assertNull(nameless.person().names());
         assertEquals(NameSource.KEYCLOAK, nameless.nameSource());
 
         // Keeping the same link is no conflict. Leaving it out removes it.
-        assertEquals("taro", service.replace(id, linked("taro", "山田")).view().person().userId());
-        assertNull(service.replace(id, named("山田")).view().person().userId());
+        assertEquals("taro", service.replacePerson(id, linkedPerson("taro", "山田")).view().person().userId());
+        assertNull(service.replacePerson(id, namedPerson("山田")).view().person().userId());
     }
 
     @Test
     void aLinkAnUnlinkAndAnotherUserCountUpTheRecordsOfThePersonAndKeepingTheUserDoesNot() {
-        String id = service.create(named("山田 太郎")).person().id();
+        String id = service.createPerson(namedPerson("山田 太郎")).person().id();
         List<PropagatedChange> records = List.of(new PropagatedChange(DerivedValue.PERIOD_OF_SERVICE_USER_ID, "e1"),
                 new PropagatedChange(DerivedValue.REPORTING_LINE_MANAGER_USER_ID, "l1"));
         store.readsOfUser.put(id, records);
 
-        assertEquals(records, service.replace(id, linked("taro", "山田 太郎")).propagated());
-        assertEquals(List.of(), service.replace(id, linked("taro", "山田")).propagated());
-        assertEquals(records, service.replace(id, linked("hanako", "山田")).propagated());
-        assertEquals(records, service.replace(id, named("山田")).propagated());
-        assertEquals(List.of(), service.replace(id, named("山田 花子")).propagated());
+        assertEquals(records, service.replacePerson(id, linkedPerson("taro", "山田 太郎")).propagated());
+        assertEquals(List.of(), service.replacePerson(id, linkedPerson("taro", "山田")).propagated());
+        assertEquals(records, service.replacePerson(id, linkedPerson("hanako", "山田")).propagated());
+        assertEquals(records, service.replacePerson(id, namedPerson("山田")).propagated());
+        assertEquals(List.of(), service.replacePerson(id, namedPerson("山田 花子")).propagated());
 
         assertEquals(List.of(id, id, id), store.countedUp);
     }
 
     @Test
     void listsEveryoneInPagesOrOnlyThePersonOfAUser() {
-        String a = service.create(named("A")).person().id();
-        String b = service.create(linked("hanako", null)).person().id();
-        String c = service.create(named("C")).person().id();
+        String a = service.createPerson(namedPerson("A")).person().id();
+        String b = service.createPerson(linkedPerson("hanako", null)).person().id();
+        String c = service.createPerson(namedPerson("C")).person().id();
         List<String> sorted = List.of(a, b, c).stream().sorted().toList();
 
-        assertEquals(sorted, service.list(null, null, null).stream().map(v -> v.person().id()).toList());
+        assertEquals(sorted, service.listPeople(null, null, null).stream().map(v -> v.person().id()).toList());
         assertEquals(sorted.subList(1, 2),
-                service.list(null, 1, 1).stream().map(v -> v.person().id()).toList());
-        assertEquals(sorted, service.list(null, 0, 100).stream().map(v -> v.person().id()).toList());
-        assertTrue(service.list(null, 0, 0).isEmpty());
-        assertEquals(List.of(b), service.list("hanako", null, null).stream().map(v -> v.person().id()).toList());
-        assertTrue(service.list("taro", null, null).isEmpty());
-        assertEquals(1, service.count("hanako", null, null));
+                service.listPeople(null, 1, 1).stream().map(v -> v.person().id()).toList());
+        assertEquals(sorted, service.listPeople(null, 0, 100).stream().map(v -> v.person().id()).toList());
+        assertTrue(service.listPeople(null, 0, 0).isEmpty());
+        assertEquals(List.of(b), service.listPeople("hanako", null, null).stream().map(v -> v.person().id()).toList());
+        assertTrue(service.listPeople("taro", null, null).isEmpty());
+        assertEquals(1, service.countPeople("hanako", null, null));
         // The user is one more filter, and the paging values work with it.
-        assertTrue(service.list("hanako", "A", null, null, null, null).isEmpty());
-        assertEquals(0, service.count("hanako", "A", null));
-        assertTrue(service.list("hanako", 1, null).isEmpty());
-        assertTrue(service.list("hanako", null, 0).isEmpty());
-        assertEquals("invalid.cursor", failure(() -> service.list("hanako", null, null, "!")).errorCode());
+        assertTrue(service.listPeople("hanako", "A", null, null, null, null).isEmpty());
+        assertEquals(0, service.countPeople("hanako", "A", null));
+        assertTrue(service.listPeople("hanako", 1, null).isEmpty());
+        assertTrue(service.listPeople("hanako", null, 0).isEmpty());
+        assertEquals("invalid.cursor", failureOf(() -> service.listPeople("hanako", null, null, "!")).errorCode());
 
         // A cursor goes on after the person that it names.
-        assertEquals(sorted.subList(1, 3), service.list(null, null, null, Cursor.encode(Cursor.PEOPLE, sorted.get(0))).stream()
+        assertEquals(sorted.subList(1, 3),
+                service.listPeople(null, null, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0))).stream()
                 .map(v -> v.person().id()).toList());
-        assertEquals(sorted.subList(2, 3), service.list(null, null, 1, Cursor.encode(Cursor.PEOPLE, sorted.get(1))).stream()
+        assertEquals(sorted.subList(2, 3),
+                service.listPeople(null, null, 1, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(1))).stream()
                 .map(v -> v.person().id()).toList());
-        assertTrue(service.list(null, null, null, Cursor.encode(Cursor.PEOPLE, sorted.get(2))).isEmpty());
-        assertEquals("invalid.cursor", failure(() -> service.list(null, null, null, "!")).errorCode());
+        assertTrue(service.listPeople(null, null, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(2))).isEmpty());
+        assertEquals("invalid.cursor", failureOf(() -> service.listPeople(null, null, null, "!")).errorCode());
         assertEquals("invalid.cursor_with_first",
-                failure(() -> service.list(null, 1, null, Cursor.encode(Cursor.PEOPLE, sorted.get(0)))).errorCode());
+                failureOf(() -> service.listPeople(null, 1, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0))))
+                        .errorCode());
     }
 
     @Test
     void deletesAPerson() {
-        String id = service.create(named("A")).person().id();
+        String id = service.createPerson(namedPerson("A")).person().id();
 
-        service.delete(id);
+        service.deletePerson(id);
 
-        assertEquals("person.not_found", failure(() -> service.get(id)).errorCode());
-        assertEquals("person.not_found", failure(() -> service.delete(id)).errorCode());
+        assertEquals("person.not_found", failureOf(() -> service.getPerson(id)).errorCode());
+        assertEquals("person.not_found", failureOf(() -> service.deletePerson(id)).errorCode());
     }
 
     @Test
@@ -208,11 +212,11 @@ class PersonServiceTest {
 
         assertEquals("taro", first.person().userId());
         assertEquals(first.person(), first.created().person());
-        assertEquals("Taro Yamada", first.created().names(null).name());
+        assertEquals("Taro Yamada", first.created().namesFor(null).name());
         assertEquals(first.person(), second.person());
         assertNull(second.created());
-        assertEquals("person.user_unknown", failure(() -> service.forUser("nobody")).errorCode());
-        assertEquals("invalid.required", failure(() -> service.forUser(null)).errorCode());
+        assertEquals("person.user_unknown", failureOf(() -> service.forUser("nobody")).errorCode());
+        assertEquals("invalid.required", failureOf(() -> service.forUser(null)).errorCode());
     }
 
     @Test
@@ -221,120 +225,125 @@ class PersonServiceTest {
         periodsOfService.insertNew(new PeriodOfService("e1", "e1", id, "taro", Employer.legalEntity("employer"),
                 ValidPeriod.startingAt(LocalDate.parse("2020-04-01")), null, null, null, null, 1));
 
-        assertEquals("person.in_use", failure(() -> service.delete(id)).errorCode());
+        assertEquals("person.in_use", failureOf(() -> service.deletePerson(id)).errorCode());
     }
 
     @Test
     void rejectsBadValues() {
-        service.create(new PersonValues("taro", null, null, null, "P-1", "hr"));
-        String other = service.create(named("Other")).person().id();
+        service.createPerson(new PersonValues("taro", null, null, null, "P-1", "hr"));
+        String other = service.createPerson(namedPerson("Other")).person().id();
 
-        assertEquals("invalid.required", failure(() -> service.create(null)).errorCode());
-        assertEquals("invalid.required", failure(() -> service.replace(other, null)).errorCode());
-        assertEquals("person.name_required", failure(() -> service.create(named(null))).errorCode());
-        assertEquals("person.name_required", failure(() -> service.replace(other, named(null))).errorCode());
-        assertEquals("invalid.name", failure(() -> service.create(named("  "))).errorCode());
-        assertEquals("person.user_unknown", failure(() -> service.create(linked("nobody", "X"))).errorCode());
-        FuhitoException taken = failure(() -> service.create(linked("taro", "X")));
+        assertEquals("invalid.required", failureOf(() -> service.createPerson(null)).errorCode());
+        assertEquals("invalid.required", failureOf(() -> service.replacePerson(other, null)).errorCode());
+        assertEquals("person.name_required", failureOf(() -> service.createPerson(namedPerson(null))).errorCode());
+        assertEquals("person.name_required",
+                failureOf(() -> service.replacePerson(other, namedPerson(null))).errorCode());
+        assertEquals("invalid.name", failureOf(() -> service.createPerson(namedPerson("  "))).errorCode());
+        assertEquals("person.user_unknown",
+                failureOf(() -> service.createPerson(linkedPerson("nobody", "X"))).errorCode());
+        FuhitoException taken = failureOf(() -> service.createPerson(linkedPerson("taro", "X")));
         assertEquals("person.user_taken", taken.errorCode());
         assertEquals("taro", taken.messageParams().get("userId"));
-        assertEquals("person.user_taken", failure(() -> service.replace(other, linked("taro", "X"))).errorCode());
-        assertEquals("external_id.taken", failure(() -> service.create(withIds("X", "P-1", "hr"))).errorCode());
-        assertEquals("invalid.code", failure(() -> service.create(withIds("X", "P-2", "bad source"))).errorCode());
-        assertEquals("invalid.language_tag", failure(() -> service.create(new PersonValues(null, "ja",
+        assertEquals("person.user_taken",
+                failureOf(() -> service.replacePerson(other, linkedPerson("taro", "X"))).errorCode());
+        assertEquals("external_id.taken", failureOf(() -> service.createPerson(withIds("X", "P-1", "hr"))).errorCode());
+        assertEquals("invalid.code",
+                failureOf(() -> service.createPerson(withIds("X", "P-2", "bad source"))).errorCode());
+        assertEquals("invalid.language_tag", failureOf(() -> service.createPerson(new PersonValues(null, "ja",
                 Map.of("ja", new PersonName("X", null), "not a tag", new PersonName("X", null)), null, null,
                 null))).errorCode());
-        assertEquals("invalid.required", failure(() -> service.create(new PersonValues(null, null,
-                japanese("X"), null, null, null))).errorCode());
-        assertEquals("invalid.primary_language", failure(() -> service.create(new PersonValues("hanako", "en",
+        assertEquals("invalid.required", failureOf(() -> service.createPerson(new PersonValues(null, null,
+                japaneseNames("X"), null, null, null))).errorCode());
+        assertEquals("invalid.primary_language", failureOf(() -> service.createPerson(new PersonValues("hanako", "en",
                 Map.of(), null, null, null))).errorCode());
-        assertEquals("invalid.name", failure(() -> service.create(new PersonValues(null, "ja",
+        assertEquals("invalid.name", failureOf(() -> service.createPerson(new PersonValues(null, "ja",
                 Map.of("ja", new PersonName("X", "x".repeat(256))), null, null, null))).errorCode());
-        assertEquals("person.not_found", failure(() -> service.replace("nope", named("X"))).errorCode());
+        assertEquals("person.not_found", failureOf(() -> service.replacePerson("nope", namedPerson("X"))).errorCode());
     }
 
     @Test
     void theSameExternalIdIsFineForAnotherSourceAndNeedsASource() {
-        service.create(withIds("A", "P-1", "hr"));
+        service.createPerson(withIds("A", "P-1", "hr"));
 
-        assertEquals("payroll", service.create(withIds("B", "P-1", "payroll")).person().source());
-        assertEquals("invalid.required", failure(() -> service.create(withIds("C", "P-1", null))).errorCode());
-        String withSourceOnly = service.create(withIds("D", null, "hr")).person().id();
+        assertEquals("payroll", service.createPerson(withIds("B", "P-1", "payroll")).person().source());
+        assertEquals("invalid.required", failureOf(() -> service.createPerson(withIds("C", "P-1", null))).errorCode());
+        String withSourceOnly = service.createPerson(withIds("D", null, "hr")).person().id();
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERSON, withSourceOnly));
     }
 
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        PersonService checking = service.checking(Guards.NONE.with(asked::add));
+        PersonService checking = service.withGuards(Guards.NONE.withCaller(asked::add));
 
-        String id = checking.create(withIds("山田 太郎", "P-1", "hr")).person().id();
-        checking.create(withIds("佐藤 花子", null, "sheet"));
-        checking.create(named("鈴木 一郎"));
+        String id = checking.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
+        checking.createPerson(withIds("佐藤 花子", null, "sheet"));
+        checking.createPerson(namedPerson("鈴木 一郎"));
         // The stored system and the stored ID use no system.
-        checking.replace(id, withIds("山田 次郎", "P-1", "hr"));
-        checking.replace(id, withIds("山田 三郎", null, "hr"));
-        checking.replace(id, withIds("山田 四郎", "X-9", "payroll"));
-        checking.remembering().create(withIds("高橋 五郎", "P-2", "budget"));
-        checking.remembering().newPeople((source, value) -> Optional.empty())
-                .create(withIds("田中 六郎", "P-3", "ledger"));
+        checking.replacePerson(id, withIds("山田 次郎", "P-1", "hr"));
+        checking.replacePerson(id, withIds("山田 三郎", null, "hr"));
+        checking.replacePerson(id, withIds("山田 四郎", "X-9", "payroll"));
+        checking.rememberingReads().createPerson(withIds("高橋 五郎", "P-2", "budget"));
+        checking.rememberingReads().newPeople((source, value) -> Optional.empty())
+                .createPerson(withIds("田中 六郎", "P-3", "ledger"));
 
         assertEquals(List.of("hr", "sheet", "payroll", "budget", "ledger"), asked);
     }
 
     @Test
     void aWriteForASystemThatTheCallerMayNotWriteForStoresNothing() {
-        PersonService denying = service.checking(Guards.NONE.with(source -> {
+        PersonService denying = service.withGuards(Guards.NONE.withCaller(source -> {
             throw new IllegalStateException(source);
         }));
-        String id = service.create(withIds("山田 太郎", "P-1", "hr")).person().id();
+        String id = service.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
 
         assertEquals("hr", assertThrows(IllegalStateException.class,
-                () -> denying.create(withIds("佐藤 花子", "P-2", "hr"))).getMessage());
+                () -> denying.createPerson(withIds("佐藤 花子", "P-2", "hr"))).getMessage());
         assertEquals("payroll", assertThrows(IllegalStateException.class,
-                () -> denying.replace(id, withIds("山田 次郎", "X-9", "payroll"))).getMessage());
+                () -> denying.replacePerson(id, withIds("山田 次郎", "X-9", "payroll"))).getMessage());
 
         assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.Kind.PERSON, "hr", "P-2"));
         assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.Kind.PERSON, "payroll", "X-9"));
-        assertEquals("山田 太郎", service.get(id).person().names().byLanguage().get("ja").name());
+        assertEquals("山田 太郎", service.getPerson(id).person().names().byLanguage().get("ja").name());
     }
 
     @Test
     void aMaskedPersonTakesNoNameNoAttributeAndNoId() {
-        String id = service.create(linked("taro", null)).person().id();
-        PersonService guarding = service.checking(new MaskedOnly(id).guards());
+        String id = service.createPerson(linkedPerson("taro", null)).person().id();
+        PersonService guarding = service.withGuards(new MaskedOnly(id).toGuards());
 
-        assertEquals(id + " names", MaskedOnly.refused(() -> guarding.replace(id, linked("taro", "山田 太郎"))));
-        assertEquals(id + " attributes", MaskedOnly.refused(() -> guarding.replace(id,
+        assertEquals(id + " names",
+                MaskedOnly.refusedField(() -> guarding.replacePerson(id, linkedPerson("taro", "山田 太郎"))));
+        assertEquals(id + " attributes", MaskedOnly.refusedField(() -> guarding.replacePerson(id,
                 new PersonValues("taro", null, null, Map.of("desk", "3F"), null, null))));
-        assertEquals(id + " externalId", MaskedOnly.refused(() -> guarding.replace(id,
+        assertEquals(id + " externalId", MaskedOnly.refusedField(() -> guarding.replacePerson(id,
                 new PersonValues("taro", null, null, null, "P-1", "hr"))));
-        assertEquals(id + " names", MaskedOnly.refused(
-                () -> guarding.remembering().replace(id, linked("taro", "山田 太郎"))));
+        assertEquals(id + " names", MaskedOnly.refusedField(
+                () -> guarding.rememberingReads().replacePerson(id, linkedPerson("taro", "山田 太郎"))));
 
         // A write that gives none of them passes, and so does a write of another person.
-        guarding.replace(id, linked("taro", null));
-        String other = guarding.create(named("佐藤 花子")).person().id();
-        guarding.replace(other, withIds("佐藤 はな", "P-2", "hr"));
+        guarding.replacePerson(id, linkedPerson("taro", null));
+        String other = guarding.createPerson(namedPerson("佐藤 花子")).person().id();
+        guarding.replacePerson(other, withIds("佐藤 はな", "P-2", "hr"));
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERSON, id));
     }
 
     @Test
     void noPersonIsMadeForOrLinkedToAUserWhosePersonWasErased() {
-        String other = service.create(named("山田 太郎")).person().id();
-        String ofHanako = service.create(linked("hanako", "佐藤 花子")).person().id();
+        String other = service.createPerson(namedPerson("山田 太郎")).person().id();
+        String ofHanako = service.createPerson(linkedPerson("hanako", "佐藤 花子")).person().id();
         // Every user that is asked for was erased.
         List<String> asked = new ArrayList<>();
-        PersonService guarding = service.checking(new Guards(SourceAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE,
+        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE,
                 asked::add));
 
         for (Runnable write : List.<Runnable>of(
-                () -> guarding.create(linked("taro", "X")),
+                () -> guarding.createPerson(linkedPerson("taro", "X")),
                 () -> guarding.forUser("taro"),
-                () -> guarding.replace(other, linked("taro", "山田 太郎")),
-                () -> guarding.remembering().newPeople((source, value) -> Optional.empty())
-                        .create(linked("taro", null)))) {
-            FuhitoException refused = failure(write);
+                () -> guarding.replacePerson(other, linkedPerson("taro", "山田 太郎")),
+                () -> guarding.rememberingReads().newPeople((source, value) -> Optional.empty())
+                        .createPerson(linkedPerson("taro", null)))) {
+            FuhitoException refused = failureOf(write);
             assertEquals("person.user_erased", refused.errorCode());
             assertEquals(FuhitoException.Reason.CONFLICT, refused.failureReason());
             assertEquals(Map.of("userId", "taro"), refused.messageParams());
@@ -343,27 +352,28 @@ class PersonServiceTest {
         assertEquals(Optional.empty(), store.findByUser("taro"));
 
         // A user that has a person is not asked for. A user that does not exist is unknown first.
-        guarding.replace(ofHanako, linked("hanako", "佐藤 はな"));
+        guarding.replacePerson(ofHanako, linkedPerson("hanako", "佐藤 はな"));
         assertEquals(ofHanako, guarding.forUser("hanako").person().id());
-        assertEquals("person.user_taken", failure(() -> guarding.replace(other, linked("hanako", "X"))).errorCode());
-        assertEquals("person.user_unknown", failure(() -> guarding.forUser("nobody")).errorCode());
+        assertEquals("person.user_taken",
+                failureOf(() -> guarding.replacePerson(other, linkedPerson("hanako", "X"))).errorCode());
+        assertEquals("person.user_unknown", failureOf(() -> guarding.forUser("nobody")).errorCode());
         assertEquals(List.of("taro", "taro", "taro", "taro"), asked);
     }
 
     @Test
     void noPersonTakesAnIdThatAMaskOrAnEraseRemoved() {
-        String id = service.create(withIds("山田 太郎", "P-2", "hr")).person().id();
+        String id = service.createPerson(withIds("山田 太郎", "P-2", "hr")).person().id();
         List<String> asked = new ArrayList<>();
-        PersonService guarding = service.checking(new Guards(SourceAccess.ANY, MaskedPeople.NONE,
+        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, MaskedPeople.NONE,
                 (source, externalId) -> asked.add(source + " " + externalId) && externalId.equals("P-1"),
                 ErasedUsers.NONE));
 
         for (Runnable write : List.<Runnable>of(
-                () -> guarding.create(withIds("佐藤 花子", "P-1", "hr")),
-                () -> guarding.replace(id, withIds("山田 太郎", "P-1", "payroll")),
-                () -> guarding.remembering().newPeople((source, value) -> Optional.empty())
-                        .create(withIds("鈴木 一郎", "P-1", "sheet")))) {
-            FuhitoException refused = failure(write);
+                () -> guarding.createPerson(withIds("佐藤 花子", "P-1", "hr")),
+                () -> guarding.replacePerson(id, withIds("山田 太郎", "P-1", "payroll")),
+                () -> guarding.rememberingReads().newPeople((source, value) -> Optional.empty())
+                        .createPerson(withIds("鈴木 一郎", "P-1", "sheet")))) {
+            FuhitoException refused = failureOf(write);
             assertEquals("external_id.removed", refused.errorCode());
             assertEquals(FuhitoException.Reason.CONFLICT, refused.failureReason());
             assertEquals("P-1", refused.messageParams().get("externalId"));
@@ -371,8 +381,8 @@ class PersonServiceTest {
         assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1"), asked);
 
         // The ID that the person has is not asked for, and another ID passes.
-        guarding.replace(id, withIds("山田 次郎", "P-2", "hr"));
-        guarding.create(withIds("高橋 五郎", "P-3", "hr"));
+        guarding.replacePerson(id, withIds("山田 次郎", "P-2", "hr"));
+        guarding.createPerson(withIds("高橋 五郎", "P-3", "hr"));
         assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1", "hr P-3"), asked);
         assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.Kind.PERSON, "hr", "P-1"));
     }

@@ -39,13 +39,13 @@ final class UnitPlaces {
      * @param date the date
      * @return the units with their values, in the same order
      */
-    static List<OrgUnitState> on(List<OrgUnitState> states, OrgUnitStore store, RefItemStore refItems,
+    static List<OrgUnitState> withPlacesOn(List<OrgUnitState> states, OrgUnitStore store, RefItemStore refItems,
             LocalDate date) {
         if (states.isEmpty()) {
             return states;
         }
         Map<String, UnitDefaults> applying = store.defaultsOn(states.stream().map(s -> s.unit().id()).toList(), date);
-        Function<String, String> code = RefItemLookup.codes(refItems, Stream.concat(
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 states.stream().flatMap(state -> Stream.of(state.version().workLocationId(),
                         state.version().costCenterId())),
                 applying.values().stream().flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -67,7 +67,7 @@ final class UnitPlaces {
      * @param period the dates
      * @return the values by the date from which they apply, until the next date
      */
-    static NavigableMap<LocalDate, UnitDefaults> applying(OrgUnitStore store, String id, ValidPeriod period) {
+    static NavigableMap<LocalDate, UnitDefaults> applyingTo(OrgUnitStore store, String id, ValidPeriod period) {
         String hierarchyId = store.defaultHierarchyId();
         Set<LocalDate> changes = new HashSet<>(List.of(period.from()));
         Deque<Map.Entry<String, ValidPeriod>> line = new ArrayDeque<>(List.of(Map.entry(id, period)));
@@ -102,14 +102,14 @@ final class UnitPlaces {
      * @param period the dates
      * @return the values by the date from which they apply, until the next date
      */
-    static NavigableMap<LocalDate, UnitDefaults> above(OrgUnitStore store, String id, ValidPeriod period) {
+    static NavigableMap<LocalDate, UnitDefaults> fromAbove(OrgUnitStore store, String id, ValidPeriod period) {
         NavigableMap<LocalDate, UnitDefaults> above = new TreeMap<>(Map.of(period.from(), UnitDefaults.NONE));
         for (OrgUnitLink link : store.parentLinks(store.defaultHierarchyId(), id)) {
             link.period().sharedPeriod(period).ifPresent(shared -> {
                 if (shared.to() != null) {
                     above.putIfAbsent(shared.to(), UnitDefaults.NONE);
                 }
-                above.putAll(applying(store, link.parentId(), shared));
+                above.putAll(applyingTo(store, link.parentId(), shared));
             });
         }
         return above;
@@ -132,7 +132,7 @@ final class UnitPlaces {
                 day -> new HashSet<>()).add(row.orgUnitId()));
         Map<LocalDate, Map<String, UnitDefaults>> defaults = new HashMap<>();
         unitsByDay.forEach((day, ids) -> defaults.put(day, store.defaultsOn(ids, day)));
-        Function<String, String> code = RefItemLookup.codes(refItems, Stream.concat(
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 rows.stream().flatMap(row -> Stream.of(row.workLocationId(), row.costCenterId())),
                 defaults.values().stream().flatMap(units -> units.values().stream())
                         .flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -165,8 +165,8 @@ final class UnitPlaces {
      * @param refItems the storage of reference items of the realm
      * @return the units with their own values, in the same order
      */
-    static List<OrgUnitState> own(List<OrgUnitState> states, RefItemStore refItems) {
-        Function<String, String> code = RefItemLookup.codes(refItems, states.stream()
+    static List<OrgUnitState> withOwnPlaces(List<OrgUnitState> states, RefItemStore refItems) {
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, states.stream()
                 .flatMap(state -> Stream.of(state.version().workLocationId(), state.version().costCenterId())));
         return states.stream().map(state -> state.withPlaces(new LocationAndCost(
                 code.apply(state.version().workLocationId()), code.apply(state.version().costCenterId()), null,

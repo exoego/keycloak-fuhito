@@ -42,19 +42,19 @@ final class ParentImport {
         this.report = report;
     }
 
-    void run(List<OrgUnitParentRow> rows) {
+    void applyRows(List<OrgUnitParentRow> rows) {
         report.startList(ORG_UNIT_PARENTS);
         for (int i = 0; i < rows.size(); i++) {
             try {
-                report.count(ORG_UNIT_PARENTS, apply(EmptyValues.checked(rows.get(i))));
+                report.countRow(ORG_UNIT_PARENTS, applyRow(EmptyValues.checkedRow(rows.get(i))));
             } catch (FuhitoException e) {
-                report.error(ORG_UNIT_PARENTS, i, e);
+                report.addError(ORG_UNIT_PARENTS, i, e);
             }
             rowDone.run();
         }
     }
 
-    private Outcome apply(OrgUnitParentRow row) {
+    private Outcome applyRow(OrgUnitParentRow row) {
         String hierarchy = Checks.requiredCode("hierarchy", row.hierarchy());
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
@@ -64,25 +64,26 @@ final class ParentImport {
         if (row.orgUnitExternalId() == null && row.orgUnitId() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "orgUnitExternalId"));
         }
-        String unitId = row.orgUnitId() != null ? known(row.orgUnitId(), "import.id_unknown", "id")
+        String unitId = row.orgUnitId() != null ? requireKnown(row.orgUnitId(), "import.id_unknown", "id")
                 : externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
                         .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
         // A parent keeps no source.
-        ImportMatch.source(unitId, null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
+        ImportMatch.checkSource(unitId, null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
         if (!seen.add(hierarchy + "\u0000" + unitId)) {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.orgUnitExternalId(), unitId)));
         }
-        OrgUnitState before = orgUnitService.get(unitId, effectiveDate, hierarchy);
+        OrgUnitState before = orgUnitService.getOrgUnit(unitId, effectiveDate, hierarchy);
         // A row that leaves out the parent keeps the stored one.
-        boolean keeps = !row.gives("parentExternalId", row.parentExternalId())
-                && !row.gives("parentId", row.parentId());
+        boolean keeps = !row.givesKey("parentExternalId", row.parentExternalId())
+                && !row.givesKey("parentId", row.parentId());
         String parentId = keeps ? before.parentId() : parentId(row, source);
         if (Objects.equals(before.parentId(), parentId)) {
             return Outcome.UNCHANGED;
         }
-        report.write(new Write.OfOrgUnit("/parent", orgUnitService.move(unitId, parentId, effectiveDate, hierarchy)));
+        report.addWrite(new Write.OfOrgUnit("/parent",
+                orgUnitService.moveOrgUnit(unitId, parentId, effectiveDate, hierarchy)));
         return Outcome.CHANGED;
     }
 
@@ -93,7 +94,7 @@ final class ParentImport {
                     Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
         }
         if (row.parentId() != null) {
-            return known(row.parentId(), "import.parent_id_unknown", "parentId");
+            return requireKnown(row.parentId(), "import.parent_id_unknown", "parentId");
         }
         if (row.parentExternalId() == null) {
             return null;
@@ -103,7 +104,7 @@ final class ParentImport {
                         Map.of("parentExternalId", row.parentExternalId())));
     }
 
-    private String known(String id, String error, String field) {
+    private String requireKnown(String id, String error, String field) {
         if (orgUnits.findUnit(id).isEmpty()) {
             throw FuhitoException.invalidValue(error, Map.of(field, id));
         }

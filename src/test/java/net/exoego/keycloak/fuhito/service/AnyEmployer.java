@@ -26,9 +26,9 @@ final class AnyEmployer implements Employers {
     }
 
     @Override
-    public Employer of(String requestedId, String externalEmployer, LocalDate firstDate) {
+    public Employer employerOf(String requestedId, String externalEmployer, LocalDate firstDate) {
         if (externalEmployer != null) {
-            return externals.of(requestedId, externalEmployer, firstDate);
+            return externals.employerOf(requestedId, externalEmployer, firstDate);
         }
         return Employer.legalEntity(requestedId == null ? DEFAULT : requestedId);
     }

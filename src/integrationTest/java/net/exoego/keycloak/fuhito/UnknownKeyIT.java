@@ -130,7 +130,7 @@ class UnknownKeyIT {
         // A key of another list.
         failures.add(failure(api, rows("people", "{\"externalId\": \"P1\", \"orgUnitId\": \"W\"}")));
         // The keys that a row gives as null are no key of the row.
-        failures.add(failure(api, rows("orgUnits", "{\"externalId\": \"W\", \"nulls\": [\"code\"]}")));
+        failures.add(failure(api, rows("orgUnits", "{\"externalId\": \"W\", \"nullKeys\": [\"code\"]}")));
         failures.add(failure(api, """
                 {"effectiveDate": "2026-05-01",
                  "orgunits": [{"externalId": "W", "primaryLanguage": "ja", "names": {"ja": {"name": "第1病棟"}}}]}
@@ -148,7 +148,7 @@ class UnknownKeyIT {
                 rows("periodsOfService", "{\"externalId\": \"E1\", \"employerExternalID\": \"L\"}"));
 
         assertEquals(List.of("400 invalid.unknown_key people[0].orgUnitId",
-                "400 invalid.unknown_key orgUnits[0].nulls",
+                "400 invalid.unknown_key orgUnits[0].nullKeys",
                 "400 invalid.unknown_key orgunits",
                 "400 invalid.unknown_key dryrun",
                 "400 invalid.unknown_key orgUnits[1].names.ja.shortname",

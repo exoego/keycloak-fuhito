@@ -11,9 +11,9 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 
-import static net.exoego.keycloak.fuhito.service.RestoreRules.all;
-import static net.exoego.keycloak.fuhito.service.RestoreRules.broken;
-import static net.exoego.keycloak.fuhito.service.RestoreRules.check;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.brokenRule;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.checkRule;
+import static net.exoego.keycloak.fuhito.service.RestoreRules.orEmpty;
 
 /**
  * Checks the kinds of reference data in an export. A kind of the export is not a fixed kind in any case. An item has
@@ -42,7 +42,7 @@ final class RestoreKinds {
     private final Map<String, String> kinds = new HashMap<>();
 
     private RestoreKinds(RealmExport document) {
-        all(document.refItems()).forEach(item -> kinds.put(item.id(), item.kind()));
+        orEmpty(document.refItems()).forEach(item -> kinds.put(item.id(), item.kind()));
     }
 
     /**
@@ -57,64 +57,67 @@ final class RestoreKinds {
      *         names an item of another kind. The error is {@code restore.bad_value} and names the list, the ID of the
      *         row, the field, and the error of the write in {@code rule}.
      */
-    static void require(RealmExport document) {
+    static void checkDocument(RealmExport document) {
         Set<String> codes = new HashSet<>();
-        for (RealmExport.Kind kind : all(document.refKinds())) {
-            check("ref-kinds", kind.id(), "code", () -> RealmKindService.requireNotFixed(kind.code()));
+        for (RealmExport.Kind kind : orEmpty(document.refKinds())) {
+            checkRule("ref-kinds", kind.id(), "code", () -> RealmKindService.requireNotFixed(kind.code()));
             codes.add(kind.code());
         }
         Predicate<String> known = code -> codes.contains(code)
                 || Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(code));
-        for (RealmExport.Item item : all(document.refItems())) {
-            check("ref-items", item.id(), "kind", () -> RefItemService.knownKind(item.kind(), known));
+        for (RealmExport.Item item : orEmpty(document.refItems())) {
+            checkRule("ref-items", item.id(), "kind", () -> RefItemService.knownKind(item.kind(), known));
             try {
-                RefItemMarks.require(item.kind(), item.code(), new RefItemService.Marks(item.legalEntity(),
+                RefItemMarks.requireAllowed(item.kind(), item.code(), new RefItemService.Marks(item.legalEntity(),
                         item.actingHead(), item.lateral(), item.rollup()));
             } catch (FuhitoException e) {
-                throw broken("ref-items", item.id(), MARKS.get(e.errorCode()), e.errorCode()).causedBy(e);
+                throw brokenRule("ref-items", item.id(), MARKS.get(e.errorCode()), e.errorCode()).causedBy(e);
             }
         }
-        for (RealmExport.Definition definition : all(document.attributeDefinitions())) {
-            check("attribute-definitions", definition.id(), "refKind", () -> AttributeDefinitionService
+        for (RealmExport.Definition definition : orEmpty(document.attributeDefinitions())) {
+            checkRule("attribute-definitions", definition.id(), "refKind", () -> AttributeDefinitionService
                     .requireRefKind(AttributeDefinition.Type.valueOf(definition.type()), definition.refKind(), known));
         }
         new RestoreKinds(document).requireItems(document);
     }
 
     private void requireItems(RealmExport document) {
-        for (RealmExport.Unit unit : all(document.orgUnits())) {
-            for (RealmExport.Version v : all(unit.versions())) {
-                item("org-unit-versions", v.id(), "unitTypeId", v.unitTypeId(), RefKind.UNIT_TYPE);
-                item("org-unit-versions", v.id(), "workLocationId", v.workLocationId(), RefKind.WORK_LOCATION);
-                item("org-unit-versions", v.id(), "costCenterId", v.costCenterId(), RefKind.COST_CENTER);
+        for (RealmExport.Unit unit : orEmpty(document.orgUnits())) {
+            for (RealmExport.Version v : orEmpty(unit.versions())) {
+                checkItem("org-unit-versions", v.id(), "unitTypeId", v.unitTypeId(), RefKind.UNIT_TYPE);
+                checkItem("org-unit-versions", v.id(), "workLocationId", v.workLocationId(), RefKind.WORK_LOCATION);
+                checkItem("org-unit-versions", v.id(), "costCenterId", v.costCenterId(), RefKind.COST_CENTER);
             }
         }
-        for (RealmExport.PeriodOfServiceRow e : all(document.periodsOfService())) {
-            item("periods-of-service", e.id(), "externalEmployerId", e.externalEmployerId(), RefKind.EXTERNAL_EMPLOYER);
-            item("periods-of-service", e.id(), "endReasonId", e.endReasonId(), RefKind.END_REASON);
-            for (RealmExport.Terms t : all(e.terms())) {
-                item("employment-terms", t.id(), "employmentTypeId", t.employmentTypeId(), RefKind.EMPLOYMENT_TYPE);
-                item("employment-terms", t.id(), "gradeId", t.gradeId(), RefKind.GRADE);
-                item("employment-terms", t.id(), "leaveReasonId", t.leaveReasonId(), RefKind.LEAVE_REASON);
+        for (RealmExport.PeriodOfServiceRow e : orEmpty(document.periodsOfService())) {
+            checkItem("periods-of-service", e.id(), "externalEmployerId", e.externalEmployerId(),
+                    RefKind.EXTERNAL_EMPLOYER);
+            checkItem("periods-of-service", e.id(), "endReasonId", e.endReasonId(), RefKind.END_REASON);
+            for (RealmExport.Terms t : orEmpty(e.terms())) {
+                checkItem("employment-terms", t.id(), "employmentTypeId", t.employmentTypeId(),
+                        RefKind.EMPLOYMENT_TYPE);
+                checkItem("employment-terms", t.id(), "gradeId", t.gradeId(), RefKind.GRADE);
+                checkItem("employment-terms", t.id(), "leaveReasonId", t.leaveReasonId(), RefKind.LEAVE_REASON);
             }
         }
-        for (RealmExport.AssignmentRows assignment : all(document.assignments())) {
-            for (RealmExport.Period r : all(assignment.periods())) {
-                item("assignments", r.rowId(), "jobTitleId", r.jobTitleId(), RefKind.JOB_TITLE);
-                item("assignments", r.rowId(), "occupationId", r.occupationId(), RefKind.OCCUPATION);
-                item("assignments", r.rowId(), "kindId", r.kindId(), RefKind.ASSIGNMENT_KIND);
-                item("assignments", r.rowId(), "workLocationId", r.workLocationId(), RefKind.WORK_LOCATION);
-                item("assignments", r.rowId(), "costCenterId", r.costCenterId(), RefKind.COST_CENTER);
+        for (RealmExport.AssignmentRows assignment : orEmpty(document.assignments())) {
+            for (RealmExport.Period r : orEmpty(assignment.periods())) {
+                checkItem("assignments", r.rowId(), "jobTitleId", r.jobTitleId(), RefKind.JOB_TITLE);
+                checkItem("assignments", r.rowId(), "occupationId", r.occupationId(), RefKind.OCCUPATION);
+                checkItem("assignments", r.rowId(), "kindId", r.kindId(), RefKind.ASSIGNMENT_KIND);
+                checkItem("assignments", r.rowId(), "workLocationId", r.workLocationId(), RefKind.WORK_LOCATION);
+                checkItem("assignments", r.rowId(), "costCenterId", r.costCenterId(), RefKind.COST_CENTER);
             }
         }
-        all(document.unitRoles()).forEach(r -> item("unit-roles", r.id(), "roleId", r.roleId(), RefKind.UNIT_ROLE));
-        all(document.qualifications())
-                .forEach(q -> item("qualifications", q.id(), "kindId", q.kindId(), RefKind.QUALIFICATION));
+        orEmpty(document.unitRoles())
+                .forEach(r -> checkItem("unit-roles", r.id(), "roleId", r.roleId(), RefKind.UNIT_ROLE));
+        orEmpty(document.qualifications())
+                .forEach(q -> checkItem("qualifications", q.id(), "kindId", q.kindId(), RefKind.QUALIFICATION));
     }
 
-    private void item(String list, String id, String field, String itemId, RefKind kind) {
+    private void checkItem(String list, String id, String field, String itemId, RefKind kind) {
         if (itemId != null && !kind.name().equals(kinds.get(itemId))) {
-            throw broken(list, id, field, RULES.getOrDefault(kind, "ref_item.unknown"));
+            throw brokenRule(list, id, field, RULES.getOrDefault(kind, "ref_item.unknown"));
         }
     }
 }

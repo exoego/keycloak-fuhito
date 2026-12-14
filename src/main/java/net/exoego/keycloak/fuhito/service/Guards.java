@@ -22,7 +22,7 @@ public record Guards(SourceAccess sources, MaskedPeople masked, RemovedIds remov
      * @param caller tells whether the caller may write for a system
      * @return the checks
      */
-    public Guards with(SourceAccess caller) {
+    public Guards withCaller(SourceAccess caller) {
         return new Guards(caller, masked, removed, erased);
     }
 }

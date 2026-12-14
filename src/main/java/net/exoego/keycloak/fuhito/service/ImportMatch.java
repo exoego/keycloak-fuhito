@@ -41,8 +41,8 @@ final class ImportMatch {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same thing
      */
-    Optional<String> stored(String source, String id, String externalId, Predicate<String> exists) {
-        return stored(source, id, externalId, "", exists);
+    Optional<String> findStored(String source, String id, String externalId, Predicate<String> exists) {
+        return findStored(source, id, externalId, "", exists);
     }
 
     /**
@@ -58,7 +58,7 @@ final class ImportMatch {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same part of the same thing
      */
-    Optional<String> stored(String source, String id, String externalId, String part, Predicate<String> exists) {
+    Optional<String> findStored(String source, String id, String externalId, String part, Predicate<String> exists) {
         if (id == null && externalId == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
@@ -90,8 +90,8 @@ final class ImportMatch {
      * @return the new thing
      * @throws FuhitoException when a value is bad
      */
-    <T> T create(String source, String externalId, Supplier<T> create, Function<T, String> idOf) {
-        return externalIds.create(kind, source, externalId, create, idOf);
+    <T> T createWithId(String source, String externalId, Supplier<T> create, Function<T, String> idOf) {
+        return externalIds.createWithId(kind, source, externalId, create, idOf);
     }
 
     /**
@@ -105,7 +105,7 @@ final class ImportMatch {
      * @return the stored value
      * @throws FuhitoException when the row gives another value
      */
-    static <T> T fixed(String id, String field, T stored, T given) {
+    static <T> T checkFixed(String id, String field, T stored, T given) {
         if (given != null && !given.equals(stored)) {
             throw FuhitoException.dataConflict("import.value_fixed", Map.of("id", id, "field", field));
         }
@@ -122,9 +122,9 @@ final class ImportMatch {
      * @param externalIds the external IDs that the row gives, of the thing and of the things that it names
      * @throws FuhitoException when the row gives another source and no external ID
      */
-    static void source(String id, String stored, String given, Object... externalIds) {
+    static void checkSource(String id, String stored, String given, Object... externalIds) {
         if (Arrays.stream(externalIds).allMatch(Objects::isNull)) {
-            fixed(id, "source", stored, given);
+            checkFixed(id, "source", stored, given);
         }
     }
 
@@ -140,11 +140,11 @@ final class ImportMatch {
      * @return the stored value
      * @throws FuhitoException when the row gives null or another value
      */
-    static <T> T fixed(ImportRow row, String id, String field, T stored, T given) {
-        if (row.gives(field, given)) {
+    static <T> T checkFixed(ImportRow row, String id, String field, T stored, T given) {
+        if (row.givesKey(field, given)) {
             Checks.requiredValue(field, given);
         }
-        return fixed(id, field, stored, given);
+        return checkFixed(id, field, stored, given);
     }
 
     /**
@@ -171,7 +171,7 @@ final class ImportMatch {
      * @param given the {@code validFrom} of the row, or null
      * @throws FuhitoException when the row gives null, a bad date, or another date
      */
-    static void start(ImportRow row, String id, LocalDate stored, String given) {
-        fixed(row, id, "validFrom", stored, Checks.optionalDate("validFrom", given));
+    static void checkStart(ImportRow row, String id, LocalDate stored, String given) {
+        checkFixed(row, id, "validFrom", stored, Checks.optionalDate("validFrom", given));
     }
 }

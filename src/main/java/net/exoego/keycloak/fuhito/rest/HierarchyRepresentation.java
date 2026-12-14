@@ -52,6 +52,6 @@ public record HierarchyRepresentation(
 
     static HierarchyRepresentation ofHierarchy(Hierarchy hierarchy, ExternalIdLists ids) {
         return new HierarchyRepresentation(hierarchy.id(), hierarchy.version(), hierarchy.code(), hierarchy.name(),
-                null, null, ExternalIdPairRepresentation.ofIds(ids.of(hierarchy.id(), null)));
+                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(hierarchy.id(), null)));
     }
 }

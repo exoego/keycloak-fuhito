@@ -56,7 +56,7 @@ public class ExternalIdService {
      * @param sources tells whether the caller may write for a system
      */
     public ExternalIdService(ExternalIdStore store, SourceAccess sources) {
-        this(store, Guards.NONE.with(sources));
+        this(store, Guards.NONE.withCaller(sources));
     }
 
     /**
@@ -80,14 +80,14 @@ public class ExternalIdService {
      * @return the stored ID, and whether it is new
      * @throws FuhitoException when a value is bad, the resource does not exist, or the ID names another resource
      */
-    public Put put(String kind, String resourceId, String source, String externalId) {
-        ExternalId.Kind of = kind(kind);
+    public Put putExternalId(String kind, String resourceId, String source, String externalId) {
+        ExternalId.Kind of = parseKind(kind);
         ExternalId.Origin origin = originOf(of, Checks.requiredValue("resourceId", resourceId));
         ExternalIdWrites writes = new ExternalIdWrites(store, of, guards);
-        ExternalId.Pair pair = writes.check(resourceId, Checks.requiredCode("source", source),
+        ExternalId.Pair pair = writes.checkPair(resourceId, Checks.requiredCode("source", source),
                 Checks.requiredValue("externalId", externalId));
-        ExternalIdWrites.Stored stored = writes.store(resourceId, pair);
-        return new Put(view(stored.row(), origin), stored.created());
+        ExternalIdWrites.Stored stored = writes.storePair(resourceId, pair);
+        return new Put(toView(stored.row(), origin), stored.created());
     }
 
     /**
@@ -103,13 +103,13 @@ public class ExternalIdService {
      * @return the new resource
      * @throws FuhitoException when a value is bad, the ID has no system, or the ID names another resource
      */
-    public <T> T create(ExternalId.Kind kind, String source, String externalId, Supplier<T> create,
+    public <T> T createWithId(ExternalId.Kind kind, String source, String externalId, Supplier<T> create,
             Function<T, String> idOf) {
         ExternalIdWrites writes = new ExternalIdWrites(store, kind, guards);
-        ExternalId.Pair pair = writes.check(null, source, externalId);
+        ExternalId.Pair pair = writes.checkPair(null, source, externalId);
         T created = create.get();
         guards.masked().requireNone(kind, idOf.apply(created), "externalId", pair);
-        writes.store(idOf.apply(created), pair);
+        writes.storePair(idOf.apply(created), pair);
         return created;
     }
 
@@ -126,11 +126,12 @@ public class ExternalIdService {
      * @return the written resource
      * @throws FuhitoException when a value is bad, the ID has no system, or the ID names another resource
      */
-    public <T> T write(ExternalId.Kind kind, String resourceId, String source, String externalId, Supplier<T> write) {
+    public <T> T writeWithId(ExternalId.Kind kind, String resourceId, String source, String externalId,
+            Supplier<T> write) {
         ExternalIdWrites writes = new ExternalIdWrites(store, kind, guards);
-        ExternalId.Pair pair = writes.check(resourceId, source, externalId);
+        ExternalId.Pair pair = writes.checkPair(resourceId, source, externalId);
         T written = write.get();
-        writes.store(resourceId, pair);
+        writes.storePair(resourceId, pair);
         return written;
     }
 
@@ -142,7 +143,7 @@ public class ExternalIdService {
      * @throws FuhitoException when the ID is blank or too long, or has a form that
      *         {@link TextChecks#externalId(String, String)} refuses
      */
-    static String value(String externalId) {
+    static String checkedValue(String externalId) {
         if (externalId != null && (externalId.isBlank() || !Checks.fitsColumn(externalId, MAX_EXTERNAL_ID_LENGTH))) {
             throw FuhitoException.invalidValue("external_id.bad_value", Map.of("externalId", externalId));
         }
@@ -158,14 +159,14 @@ public class ExternalIdService {
      * @return the removed ID
      * @throws FuhitoException when the resource has no ID of that system
      */
-    public View remove(String kind, String resourceId, String source) {
-        ExternalId.Kind of = kind(kind);
+    public View removeExternalId(String kind, String resourceId, String source) {
+        ExternalId.Kind of = parseKind(kind);
         ExternalId row = store.ofResource(of, Checks.requiredValue("resourceId", resourceId)).stream()
                 .filter(each -> each.source().equals(source))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("external_id.not_found",
                         Map.of("source", String.valueOf(source), "resourceId", resourceId)));
-        guards.sources().require(row.source());
+        guards.sources().requireAllowed(row.source());
         store.deleteById(row.id());
         return new View(of, resourceId, row.source(), row.externalId(), false, row.id(), row.version());
     }
@@ -178,11 +179,11 @@ public class ExternalIdService {
      * @return the IDs
      * @throws FuhitoException when the resource does not exist
      */
-    public List<View> list(String kind, String resourceId) {
-        ExternalId.Kind of = kind(kind);
+    public List<View> listOfResource(String kind, String resourceId) {
+        ExternalId.Kind of = parseKind(kind);
         ExternalId.Origin origin = originOf(of, Checks.requiredValue("resourceId", resourceId));
         return ExternalId.originFirst(store.ofResource(of, resourceId), origin.source()).stream()
-                .map(row -> view(row, origin))
+                .map(row -> toView(row, origin))
                 .toList();
     }
 
@@ -195,13 +196,13 @@ public class ExternalIdService {
      * @return the ID with its resource
      * @throws FuhitoException when no resource has the ID
      */
-    public View find(String kind, String source, String externalId) {
-        ExternalId.Kind of = kind(kind);
+    public View lookUpExternalId(String kind, String source, String externalId) {
+        ExternalId.Kind of = parseKind(kind);
         String system = Checks.requiredValue("source", source);
         String value = Checks.requiredValue("externalId", externalId);
         ExternalId row = store.findByExternalId(of, system, value).orElseThrow(() -> FuhitoException.notFound(
                 "external_id.unknown", Map.of("source", system, "externalId", value)));
-        return view(row, store.originOf(of, row.resourceId()).orElseThrow());
+        return toView(row, store.originOf(of, row.resourceId()).orElseThrow());
     }
 
     /**
@@ -226,7 +227,7 @@ public class ExternalIdService {
      * @return the ID of the resource, or empty when none has the ID
      */
     Optional<String> resourceForWrite(ExternalId.Kind kind, String source, String externalId) {
-        guards.sources().require(source);
+        guards.sources().requireAllowed(source);
         return resourceOf(kind, source, externalId);
     }
 
@@ -236,7 +237,7 @@ public class ExternalIdService {
      * @param source the name of the system
      */
     void requireSource(String source) {
-        guards.sources().require(source);
+        guards.sources().requireAllowed(source);
     }
 
     /**
@@ -275,7 +276,7 @@ public class ExternalIdService {
      * @param resourceIds the IDs of the resources
      * @return the IDs of each resource
      */
-    public ExternalIdLists lists(ExternalId.Kind kind, Collection<String> resourceIds) {
+    public ExternalIdLists readLists(ExternalId.Kind kind, Collection<String> resourceIds) {
         return new ExternalIdLists(store.ofResources(kind, resourceIds));
     }
 
@@ -286,7 +287,7 @@ public class ExternalIdService {
      * @param max the largest number of rows
      * @return the IDs
      */
-    public List<View> list(String afterId, int max) {
+    public List<View> listPage(String afterId, int max) {
         return store.listPage(afterId, max).stream()
                 .map(row -> new View(row.kind(), row.resourceId(), row.source(), row.externalId(), false, row.id(),
                         row.version()))
@@ -301,7 +302,7 @@ public class ExternalIdService {
      * @throws FuhitoException when the kind is unknown
      */
     public static boolean isStructure(String kind) {
-        return switch (kind(kind)) {
+        return switch (parseKind(kind)) {
             case ORG_UNIT, REF_ITEM, REF_KIND, HIERARCHY, ATTRIBUTE_DEFINITION -> true;
             case PERSON, PERIOD_OF_SERVICE, ASSIGNMENT, QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER -> false;
         };
@@ -312,12 +313,12 @@ public class ExternalIdService {
                 "external_id.resource_unknown", Map.of("resourceType", kind.name(), "resourceId", resourceId)));
     }
 
-    private static ExternalId.Kind kind(String kind) {
+    private static ExternalId.Kind parseKind(String kind) {
         return Checks.optionalEnum("resourceType", ExternalId.Kind.class, Checks.requiredValue("resourceType", kind),
                 null);
     }
 
-    private static View view(ExternalId row, ExternalId.Origin origin) {
+    private static View toView(ExternalId row, ExternalId.Origin origin) {
         return new View(row.kind(), row.resourceId(), row.source(), row.externalId(),
                 Objects.equals(row.source(), origin.source()), row.id(), row.version());
     }

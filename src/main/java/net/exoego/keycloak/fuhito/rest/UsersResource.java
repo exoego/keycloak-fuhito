@@ -247,7 +247,8 @@ public class UsersResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.runOperation(context, () -> reportingLines.reportsOf(userId, asOf, Page.of(first, max)).stream()
+        return Calls.runOperation(context,
+                () -> reportingLines.reportsOf(userId, asOf, Page.ofRequest(first, max)).stream()
                 .map(ReportingRepresentation::ofReporting)
                 .toList());
     }
@@ -373,7 +374,7 @@ public class UsersResource {
             requireKnown(userId);
             return people.ofUser(userId)
                     .map(person -> UnitRolesResource.toRepresentations(
-                            unitRoles.ofPerson(person.id(), asOf, Page.of(first, max)), externalIds))
+                            unitRoles.ofPerson(person.id(), asOf, Page.ofRequest(first, max)), externalIds))
                     .orElse(List.of());
         });
     }

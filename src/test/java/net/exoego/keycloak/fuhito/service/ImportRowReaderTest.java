@@ -23,7 +23,7 @@ class ImportRowReaderTest {
 
     @Test
     void tellsAKeyThatARowLeavesOutFromAKeyWithNull() {
-        OrgUnitRow row = ImportRows.read(OrgUnitRow.class, """
+        OrgUnitRow row = ImportRows.readJson(OrgUnitRow.class, """
                 {"externalId": "W", "code": null, "unitType": "ward", "displayOrder": 2,
                  "names": {"ja": {"name": "病棟", "shortName": null}, "en": null},
                  "attributes": {"beds": 10, "floor": null}, "successorIds": ["A", "B"]}
@@ -39,12 +39,12 @@ class ImportRowReaderTest {
         assertEquals(10, row.attributes().get("beds"));
         assertTrue(row.attributes().containsKey("floor"));
         assertEquals(List.of("A", "B"), row.successorIds());
-        assertEquals(Set.of("code", "names.ja.shortName", "names.en", "attributes.floor"), row.nulls());
-        assertTrue(row.gives("code", row.code()));
-        assertFalse(row.gives("timeZone", row.timeZone()));
+        assertEquals(Set.of("code", "names.ja.shortName", "names.en", "attributes.floor"), row.nullKeys());
+        assertTrue(row.givesKey("code", row.code()));
+        assertFalse(row.givesKey("timeZone", row.timeZone()));
         assertTrue(row.isNull("code"));
-        assertEquals("kept", row.or("timeZone", row.timeZone(), "kept"));
-        assertNull(row.or("code", row.code(), "kept"));
+        assertEquals("kept", row.givenOr("timeZone", row.timeZone(), "kept"));
+        assertNull(row.givenOr("code", row.code(), "kept"));
     }
 
     // The steps of the path of the error, such as orgUnits, [1], and names.
@@ -58,8 +58,8 @@ class ImportRowReaderTest {
 
     @Test
     void aKeyNamedLikeTheKeysWithNullFails() {
-        assertEquals(List.of("nulls"), unknownKey(OrgUnitRow.class, """
-                {"externalId": "W", "nulls": ["code"], "parentId": null}
+        assertEquals(List.of("nullKeys"), unknownKey(OrgUnitRow.class, """
+                {"externalId": "W", "nullKeys": ["code"], "parentId": null}
                 """));
     }
 
@@ -71,7 +71,7 @@ class ImportRowReaderTest {
 
         assertEquals("parentExternalID", error.getPropertyName());
         assertTrue(error.getKnownPropertyIds().contains("parentExternalId"), error.getMessage());
-        assertFalse(error.getKnownPropertyIds().contains("nulls"), error.getMessage());
+        assertFalse(error.getKnownPropertyIds().contains("nullKeys"), error.getMessage());
         assertEquals(List.of("orgUnitId"), unknownKey(PersonRow.class, """
                 {"externalId": "P", "orgUnitId": "W"}
                 """));
@@ -108,9 +108,9 @@ class ImportRowReaderTest {
                  "people": [{"externalId": "P", "names": {"ja": {"name": "山田", "phoneticName": null}}}]}
                 """, ImportDocument.class);
 
-        assertEquals(Set.of("timeZone"), document.orgUnits().getFirst().nulls());
+        assertEquals(Set.of("timeZone"), document.orgUnits().getFirst().nullKeys());
         assertNull(document.orgUnits().get(1));
-        assertEquals(Set.of("names.ja.phoneticName"), document.people().getFirst().nulls());
+        assertEquals(Set.of("names.ja.phoneticName"), document.people().getFirst().nullKeys());
     }
 
     @Test

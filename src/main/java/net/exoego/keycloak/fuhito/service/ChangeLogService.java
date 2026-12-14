@@ -42,11 +42,11 @@ public class ChangeLogService {
      * @throws FuhitoException when the change log has no such type or kind, when no entry has the number
      *         {@code after}, or when a propagated change after it is removed
      */
-    public List<ChangeLogEntry> list(Long after, String resourceType, String resourceId, String kind,
+    public List<ChangeLogEntry> listEntries(Long after, String resourceType, String resourceId, String kind,
             Integer first, Integer max) {
-        Page page = Page.of(first, max);
-        ResourceType type = type(resourceType);
-        ChangeLogEntry.Kind of = kind(kind);
+        Page page = Page.ofRequest(first, max);
+        ResourceType type = parseType(resourceType);
+        ChangeLogEntry.Kind of = parseKind(kind);
         List<ChangeLogEntry> entries = store.listPage(after == null ? 0 : after, type, resourceId, of, page.first(),
                 page.max());
         if (after != null && after > 0) {
@@ -78,15 +78,15 @@ public class ChangeLogService {
      * @return the number of entries
      * @throws FuhitoException when the change log has no such type or kind
      */
-    public long count(String resourceType, String resourceId, String kind) {
-        return store.countMatching(type(resourceType), resourceId, kind(kind));
+    public long countEntries(String resourceType, String resourceId, String kind) {
+        return store.countMatching(parseType(resourceType), resourceId, parseKind(kind));
     }
 
-    private static ResourceType type(String resourceType) {
+    private static ResourceType parseType(String resourceType) {
         return Checks.optionalEnum("resourceType", ResourceType.class, resourceType, null);
     }
 
-    private static ChangeLogEntry.Kind kind(String kind) {
+    private static ChangeLogEntry.Kind parseKind(String kind) {
         return Checks.optionalEnum("kind", ChangeLogEntry.Kind.class, kind, null);
     }
 
@@ -101,7 +101,7 @@ public class ChangeLogService {
      */
     public List<ChangeLogEntry> ofChangeOrder(String changeOrderId, Integer first, Integer max) {
         requireChangeOrder(changeOrderId);
-        Page page = Page.of(first, max);
+        Page page = Page.ofRequest(first, max);
         return store.listByChangeOrder(changeOrderId, page.first(), page.max());
     }
 

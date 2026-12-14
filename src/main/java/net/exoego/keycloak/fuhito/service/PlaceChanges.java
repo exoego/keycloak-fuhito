@@ -50,7 +50,7 @@ final class PlaceChanges {
          * @param ofWorkLocation true for the work location, false for the cost center
          * @return the dates, oldest first
          */
-        List<ValidPeriod> of(boolean ofWorkLocation) {
+        List<ValidPeriod> datesOf(boolean ofWorkLocation) {
             return ofWorkLocation ? workLocation : costCenter;
         }
     }
@@ -62,7 +62,7 @@ final class PlaceChanges {
      * @param after what applies after the write
      * @return the dates of the changes of each unit with a change, by the ID of the unit in order
      */
-    static Map<String, Changed> compare(Applying before, Applying after) {
+    static Map<String, Changed> changedUnits(Applying before, Applying after) {
         Map<String, List<PlaceSpan>> was = byUnit(before.spans());
         Map<String, List<PlaceSpan>> now = byUnit(after.spans());
         TreeSet<String> units = new TreeSet<>(was.keySet());
@@ -82,10 +82,10 @@ final class PlaceChanges {
                 }
                 LocalDate next = dates.higher(date);
                 if (a == null || b == null || !Objects.equals(a.workLocationId(), b.workLocationId())) {
-                    add(workLocation, date, next);
+                    addPeriod(workLocation, date, next);
                 }
                 if (a == null || b == null || !Objects.equals(a.costCenterId(), b.costCenterId())) {
-                    add(costCenter, date, next);
+                    addPeriod(costCenter, date, next);
                 }
             }
             if (!workLocation.isEmpty() || !costCenter.isEmpty()) {
@@ -104,7 +104,7 @@ final class PlaceChanges {
      * @param today today for the org unit
      * @return true when the date of the read is one of the changed dates
      */
-    static boolean reads(List<ValidPeriod> changed, ValidPeriod row, LocalDate today) {
+    static boolean readsChanged(List<ValidPeriod> changed, ValidPeriod row, LocalDate today) {
         LocalDate date = row.nearestDate(today);
         return changed.stream().anyMatch(period -> period.containsDate(date));
     }
@@ -151,7 +151,7 @@ final class PlaceChanges {
         return null;
     }
 
-    private static void add(List<ValidPeriod> periods, LocalDate from, LocalDate to) {
+    private static void addPeriod(List<ValidPeriod> periods, LocalDate from, LocalDate to) {
         if (!periods.isEmpty() && from.equals(periods.getLast().to())) {
             periods.set(periods.size() - 1, periods.getLast().endingAt(to));
         } else {

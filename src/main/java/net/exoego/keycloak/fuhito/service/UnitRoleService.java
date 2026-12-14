@@ -101,7 +101,7 @@ public class UnitRoleService {
      * @throws FuhitoException when a value is bad, the role is not inside the period of service or the life of the org
      *         unit, or the period of service holds the same role over the unit on the same dates already
      */
-    public View add(String periodOfServiceId, String orgUnitId, String role, Boolean includesDescendants,
+    public View addUnitRole(String periodOfServiceId, String orgUnitId, String role, Boolean includesDescendants,
             String validFrom, String validTo) {
         Checks.requiredValue("periodOfServiceId", periodOfServiceId);
         Checks.requiredValue("orgUnitId", orgUnitId);
@@ -174,8 +174,8 @@ public class UnitRoleService {
      * @return the role
      * @throws FuhitoException when the realm has no such role
      */
-    public View get(String id) {
-        return find(id).orElseThrow(() -> FuhitoException.notFound("unit_role.not_found", Map.of("id", id)));
+    public View getUnitRole(String id) {
+        return findUnitRole(id).orElseThrow(() -> FuhitoException.notFound("unit_role.not_found", Map.of("id", id)));
     }
 
     /**
@@ -184,8 +184,8 @@ public class UnitRoleService {
      * @param id the ID
      * @return the role, or empty when the realm has no such role
      */
-    public Optional<View> find(String id) {
-        return store.findById(id).map(role -> views(List.of(role)).getFirst());
+    public Optional<View> findUnitRole(String id) {
+        return store.findById(id).map(role -> toViews(List.of(role)).getFirst());
     }
 
     /**
@@ -195,7 +195,7 @@ public class UnitRoleService {
      * @return the roles
      */
     public List<View> ofPeriodOfService(String periodOfServiceId) {
-        return views(store.findByPeriodOfService(periodOfServiceId));
+        return toViews(store.findByPeriodOfService(periodOfServiceId));
     }
 
     /**
@@ -207,7 +207,7 @@ public class UnitRoleService {
      * @return the roles
      */
     public List<View> listOn(LocalDate date, String afterId, int max) {
-        return views(store.searchOn(new UnitRoleStore.Search(null, null, date), afterId, 0, max));
+        return toViews(store.searchOn(new UnitRoleStore.Search(null, null, date), afterId, 0, max));
     }
 
     /**
@@ -219,9 +219,9 @@ public class UnitRoleService {
      * @return the roles of the page
      * @throws FuhitoException when a value is bad, the role is unknown, or the cursor is not of this list
      */
-    public List<Holder> list(Search search, Page page, String after) {
-        UnitRoleStore.Search filter = filter(search);
-        String afterId = after == null ? null : Cursor.decode(Cursor.UNIT_ROLES, after).getFirst();
+    public List<Holder> listUnitRoles(Search search, Page page, String after) {
+        UnitRoleStore.Search filter = toFilter(search);
+        String afterId = after == null ? null : Cursor.decodeValues(Cursor.UNIT_ROLES, after).getFirst();
         List<UnitRole> roles = store.searchOn(filter, afterId, page.first(), page.max());
         Map<String, RefItem> items = new HashMap<>();
         sources.refItems().listByKind(RefKind.UNIT_ROLE, true, filter.date())
@@ -244,11 +244,11 @@ public class UnitRoleService {
      * @return the number of roles
      * @throws FuhitoException when a value is bad or the role is unknown
      */
-    public long count(Search search) {
-        return store.countSearchOn(filter(search));
+    public long countUnitRoles(Search search) {
+        return store.countSearchOn(toFilter(search));
     }
 
-    private UnitRoleStore.Search filter(Search search) {
+    private UnitRoleStore.Search toFilter(Search search) {
         return new UnitRoleStore.Search(roleId(search.role()), search.orgUnitId(), dateOfRealm(search.asOf()));
     }
 
@@ -272,16 +272,16 @@ public class UnitRoleService {
      * @return the changed role
      * @throws FuhitoException when the role does not exist or the date is not inside it
      */
-    public View end(String id, String validTo) {
+    public View endUnitRole(String id, String validTo) {
         LocalDate to = Checks.requiredDate("validTo", validTo);
-        UnitRole role = get(id).role();
+        UnitRole role = getUnitRole(id).role();
         if (!to.isAfter(role.period().from()) || (role.period().to() != null && to.isAfter(role.period().to()))) {
             throw FuhitoException.dataConflict("unit_role.end_outside",
                     Map.of("validFrom", role.period().from().toString(), "validTo", validTo));
         }
         UnitRole changed = role.withPeriod(role.period().endingAt(to));
         store.updateExisting(changed);
-        return get(id);
+        return getUnitRole(id);
     }
 
     /**
@@ -290,8 +290,8 @@ public class UnitRoleService {
      * @param id the ID
      * @throws FuhitoException when the role does not exist
      */
-    public void delete(String id) {
-        get(id);
+    public void deleteUnitRole(String id) {
+        getUnitRole(id);
         store.deleteById(id);
     }
 
@@ -307,14 +307,14 @@ public class UnitRoleService {
      * @return the roles of the page
      * @throws FuhitoException when the org unit does not exist, the role is unknown, or the date is bad
      */
-    public List<View> holders(String orgUnitId, String role, boolean nearest, String asOf, Page page) {
+    public List<View> listHolders(String orgUnitId, String role, boolean nearest, String asOf, Page page) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
-        return views(store.holdersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
+        return toViews(store.holdersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
                 read.date(), page.first(), page.max()));
     }
 
     /**
-     * Counts the roles that {@link #holders} lists on all pages together.
+     * Counts the roles that {@link #listHolders} lists on all pages together.
      *
      * @param orgUnitId the ID of the org unit
      * @param role the code of the role to keep, or null for every role
@@ -350,7 +350,7 @@ public class UnitRoleService {
      * @throws FuhitoException when the date is bad
      */
     public List<View> ofPerson(String personId, String asOf, Page page) {
-        return views(store.ofPersonOn(personId, dateOfRealm(asOf), page.first(), page.max()));
+        return toViews(store.ofPersonOn(personId, dateOfRealm(asOf), page.first(), page.max()));
     }
 
     /**
@@ -365,8 +365,9 @@ public class UnitRoleService {
         return store.countOfPersonOn(personId, dateOfRealm(asOf));
     }
 
-    private List<View> views(List<UnitRole> roles) {
-        Function<String, String> code = RefItemLookup.codes(sources.refItems(), roles.stream().map(UnitRole::roleId));
+    private List<View> toViews(List<UnitRole> roles) {
+        Function<String, String> code = RefItemLookup.codeLookup(sources.refItems(),
+                roles.stream().map(UnitRole::roleId));
         return roles.stream().map(role -> new View(role, code.apply(role.roleId()))).toList();
     }
 }

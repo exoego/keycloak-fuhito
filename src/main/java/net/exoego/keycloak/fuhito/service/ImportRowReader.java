@@ -80,7 +80,7 @@ public final class ImportRowReader extends StdDeserializer<Object> implements Co
             JsonNode value = row.get(component.getName());
             if (value != null) {
                 addNulls(component.getName(), value, nulls);
-                values[i] = value.isNull() ? null : read(value, component, ctxt);
+                values[i] = value.isNull() ? null : readComponent(value, component, ctxt);
             }
         }
         values[last] = Set.copyOf(nulls);
@@ -98,7 +98,8 @@ public final class ImportRowReader extends StdDeserializer<Object> implements Co
 
     // A value read from the tree has no key of the row in the path of its error. A number too large for an int or a
     // long fails with no path at all.
-    private Object read(JsonNode value, RecordComponent component, DeserializationContext ctxt) throws IOException {
+    private Object readComponent(JsonNode value, RecordComponent component,
+            DeserializationContext ctxt) throws IOException {
         try {
             return ctxt.readTreeAsValue(value, ctxt.getTypeFactory().constructType(component.getGenericType()));
         } catch (JsonProcessingException e) {

@@ -36,7 +36,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     @Override
     public List<UnitRole> holdersOn(String hierarchyId, String orgUnitId, String roleId, boolean nearest,
             LocalDate date, int first, int max) {
-        List<OrgUnitState> path = new OrgUnitTree(orgUnits, refItems, date, hierarchyId).path(orgUnitId);
+        List<OrgUnitState> path = new OrgUnitTree(orgUnits, refItems, date, hierarchyId).pathOf(orgUnitId);
         List<UnitRole> found = new ArrayList<>();
         for (int depth = 0; depth < path.size(); depth++) {
             String unitId = path.get(path.size() - 1 - depth).unit().id();
@@ -74,7 +74,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
 
     @Override
     public List<UnitRole> searchOn(Search search, String afterId, int first, int max) {
-        return found(search)
+        return findMatching(search)
                 .filter(r -> afterId == null || r.id().compareTo(afterId) > 0)
                 .sorted(Comparator.comparing(UnitRole::id))
                 .skip(first)
@@ -84,10 +84,10 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
 
     @Override
     public long countSearchOn(Search search) {
-        return found(search).count();
+        return findMatching(search).count();
     }
 
-    private Stream<UnitRole> found(Search search) {
+    private Stream<UnitRole> findMatching(Search search) {
         return roles.stream().filter(r -> r.period().containsDate(search.date())
                 && (search.roleId() == null || search.roleId().equals(r.roleId()))
                 && (search.orgUnitId() == null || search.orgUnitId().equals(r.orgUnitId())));

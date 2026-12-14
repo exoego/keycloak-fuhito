@@ -116,7 +116,7 @@ public class AttributeSyncService {
          * @return the result of the run
          * @throws FuhitoException when another run is going on
          */
-        default <T> T alone(Supplier<T> run) {
+        default <T> T runAlone(Supplier<T> run) {
             return run.get();
         }
 
@@ -128,7 +128,7 @@ public class AttributeSyncService {
          * @param error the error of the user, which has no code of its own
          * @return the code, or empty when the database stopped no statement
          */
-        default Optional<String> stopped(String userId, RuntimeException error) {
+        default Optional<String> codeOfStopped(String userId, RuntimeException error) {
             return Optional.empty();
         }
     }
@@ -146,7 +146,7 @@ public class AttributeSyncService {
         private final List<Unmatched> unmatched = new ArrayList<>();
         private final List<Failed> failed = new ArrayList<>();
 
-        void add(Tally piece) {
+        void addPiece(Tally piece) {
             periodsOfServiceStarted += piece.periodsOfServiceStarted;
             assignmentsAdded += piece.assignmentsAdded;
             assignmentsMoved += piece.assignmentsMoved;
@@ -209,7 +209,7 @@ public class AttributeSyncService {
         };
     }
 
-    private <T> T piece(Supplier<T> body) {
+    private <T> T runPiece(Supplier<T> body) {
         return work.inNewTransaction(parts -> inPiece(parts, body));
     }
 
@@ -233,12 +233,12 @@ public class AttributeSyncService {
      * @throws FuhitoException when the realm did not turn the sync on, another run is going on, or Keycloak removed
      *         the realm during the run
      */
-    public SyncReport run() {
-        return work.alone(this::runAlone);
+    public SyncReport runSync() {
+        return work.runAlone(this::runAlone);
     }
 
     private SyncReport runAlone() {
-        Plan plan = readPiece(this::plan);
+        Plan plan = readPiece(this::makePlan);
         eachUser(plan.users(), Values::userId, some -> {
             readAhead(some, plan.owned());
             for (Values user : some) {
@@ -246,7 +246,7 @@ public class AttributeSyncService {
                 if (orgUnitId.isPresent()) {
                     try {
                         // Every change for this user takes effect on the date of the matched org unit.
-                        sync(user, orgUnitId.get(), plan.matcher().jobTitle(user), plan.owned().get(user.userId()),
+                        syncUser(user, orgUnitId.get(), plan.matcher().jobTitle(user), plan.owned().get(user.userId()),
                                 today.ofUnit(orgUnitId.get()));
                     } catch (FuhitoException e) {
                         if (!USER_ERASED.equals(e.errorCode())) {
@@ -265,7 +265,7 @@ public class AttributeSyncService {
                 .filter(entry -> !withDepartment.contains(entry.getKey()))
                 .toList();
         eachUser(left, Map.Entry::getKey, some -> some.forEach(entry -> {
-            retire(entry.getValue(), today.ofUnit(entry.getValue().orgUnitId()));
+            retireAssignment(entry.getValue(), today.ofUnit(entry.getValue().orgUnitId()));
             tally.assignmentsEnded++;
         }));
         return new SyncReport(plan.users().size(), total.periodsOfServiceStarted, total.assignmentsAdded,
@@ -278,7 +278,7 @@ public class AttributeSyncService {
     private <E> void eachUser(List<E> all, Function<E, String> userOf, Consumer<List<E>> body) {
         for (List<E> some : inPieces(all)) {
             try {
-                total.add(tallied(some, body));
+                total.addPiece(tallyPiece(some, body));
             } catch (RuntimeException pieceFailed) {
                 if (pieceFailed instanceof FuhitoException known && REALM_GONE.equals(known.errorCode())) {
                     throw known;
@@ -291,27 +291,27 @@ public class AttributeSyncService {
     private <E> void retryUserByUser(List<E> some, Function<E, String> userOf, Consumer<List<E>> body) {
         for (E one : some) {
             try {
-                total.add(tallied(List.of(one), body));
+                total.addPiece(tallyPiece(List.of(one), body));
             } catch (RuntimeException e) {
-                total.failed.add(failure(userOf.apply(one), e));
+                total.failed.add(failureOf(userOf.apply(one), e));
             }
         }
     }
 
     // The tally of a piece comes back only when its transaction succeeded.
-    private <E> Tally tallied(List<E> some, Consumer<List<E>> body) {
-        return piece(() -> {
+    private <E> Tally tallyPiece(List<E> some, Consumer<List<E>> body) {
+        return runPiece(() -> {
             tally = new Tally();
             body.accept(some);
             return tally;
         });
     }
 
-    private Failed failure(String userId, RuntimeException e) {
+    private Failed failureOf(String userId, RuntimeException e) {
         if (e instanceof FuhitoException known) {
             return new Failed(userId, known.errorCode());
         }
-        Optional<String> stopped = work.stopped(userId, e);
+        Optional<String> stopped = work.codeOfStopped(userId, e);
         if (stopped.isPresent()) {
             return new Failed(userId, stopped.get());
         }
@@ -319,7 +319,7 @@ public class AttributeSyncService {
         return new Failed(userId, "internal");
     }
 
-    private Plan plan() {
+    private Plan makePlan() {
         Settings settings = from.attributes().syncSettings();
         if (!settings.enabled()) {
             throw FuhitoException.dataConflict("sync.disabled", Map.of());
@@ -367,7 +367,7 @@ public class AttributeSyncService {
     // org unit. So one that the sync wrote from the date of another unit is found again.
     private Map<String, Assignment> ownedByUser() {
         Map<String, Assignment> byAssignment = new LinkedHashMap<>();
-        for (LocalDate date : today.everywhere()) {
+        for (LocalDate date : today.datesEverywhere()) {
             for (Assignment row : from.assignments().rowsBySourceOn(SOURCE, date)) {
                 LocalDate unitDate = today.ofUnit(row.orgUnitId());
                 if (!row.period().endsAfter(unitDate)) {
@@ -391,12 +391,12 @@ public class AttributeSyncService {
         return result;
     }
 
-    private void sync(Values user, String orgUnitId, RefItem title, Assignment current, LocalDate unitDate) {
+    private void syncUser(Values user, String orgUnitId, RefItem title, Assignment current, LocalDate unitDate) {
         PeriodOfService periodOfService = periodOfServiceOf(user, unitDate);
         String periodOfServiceId = periodOfService.id();
         // A period of service that started on the date of another org unit can start after the date of this one.
         // Nothing can be assigned before the period of service starts.
-        LocalDate today = later(unitDate, periodOfService.period().from());
+        LocalDate today = laterOf(unitDate, periodOfService.period().from());
         // The unit may have closed by then.
         if (today.isAfter(unitDate) && !lifeOf(orgUnitId).containsDate(today)) {
             unknownDepartment(user);
@@ -404,18 +404,18 @@ public class AttributeSyncService {
         }
         String assignmentId;
         if (current == null) {
-            assignmentId = add(periodOfService, orgUnitId, titleCode(user, title, null), today);
+            assignmentId = addAssignment(periodOfService, orgUnitId, titleCode(user, title, null), today);
             tally.assignmentsAdded++;
         } else if (!current.orgUnitId().equals(orgUnitId) || !current.periodOfServiceId().equals(periodOfServiceId)) {
-            retire(current, today);
-            assignmentId = add(periodOfService, orgUnitId, titleCode(user, title, null), today);
+            retireAssignment(current, today);
+            assignmentId = addAssignment(periodOfService, orgUnitId, titleCode(user, title, null), today);
             tally.assignmentsMoved++;
         } else {
             assignmentId = current.assignmentId();
-            today = later(today, current.period().from());
+            today = laterOf(today, current.period().from());
             String jobTitle = titleCode(user, title, current.jobTitleId());
             if (!Objects.equals(jobTitle, codeOf(current.jobTitleId()))) {
-                written(from.assignmentService().changeDetails(assignmentId, new AssignmentValues(null, null,
+                recordWrite(from.assignmentService().changeDetails(assignmentId, new AssignmentValues(null, null,
                         today.toString(), null, jobTitle, codeOf(current.occupationId()), codeOf(current.kindId()),
                         codeOf(current.workLocationId()), codeOf(current.costCenterId()), current.head(),
                         current.primary(), false, current.allocationPercent(), current.displayOrder(),
@@ -442,7 +442,7 @@ public class AttributeSyncService {
         tally.unmatched.add(new Unmatched(user.userId(), "department", user.department(), "unknown"));
     }
 
-    private static LocalDate later(LocalDate a, LocalDate b) {
+    private static LocalDate laterOf(LocalDate a, LocalDate b) {
         return a.isBefore(b) ? b : a;
     }
 
@@ -453,7 +453,7 @@ public class AttributeSyncService {
                 .findFirst()
                 // One that holds today for another org unit is the same period of service, a few hours early.
                 .or(() -> all.stream()
-                        .filter(periodOfService -> this.today.everywhere().stream()
+                        .filter(periodOfService -> this.today.datesEverywhere().stream()
                                 .anyMatch(periodOfService.period()::containsDate))
                         .findFirst());
         if (active.isPresent()) {
@@ -462,10 +462,10 @@ public class AttributeSyncService {
         String personId = personOf(user.userId());
         PeriodOfServiceView started;
         try {
-            started = start(personId, user.employeeNumber(), today);
+            started = startPeriodOfService(personId, user.employeeNumber(), today);
         } catch (FuhitoException e) {
             // A staff number with a bad form, or one that another user has, must not stop the user.
-            started = start(personId, null, today);
+            started = startPeriodOfService(personId, null, today);
         }
         tally.periodsOfServiceStarted++;
         record.accept(new Write.OfPeriodOfService(true, "", started));
@@ -483,21 +483,21 @@ public class AttributeSyncService {
 
     // The sync finds a period of service by its user, so it needs no external ID. An ID would block a user who comes
     // back, because the old period of service keeps it.
-    private PeriodOfServiceView start(String personId, String staffNumber, LocalDate today) {
-        return from.employmentService().start(new NewPeriodOfService(personId, today.toString(), null, staffNumber,
-                null, null, null, null, null, null, null, SOURCE, employerId));
+    private PeriodOfServiceView startPeriodOfService(String personId, String staffNumber, LocalDate today) {
+        return from.employmentService().startPeriodOfService(new NewPeriodOfService(personId, today.toString(), null,
+                staffNumber, null, null, null, null, null, null, null, SOURCE, employerId));
     }
 
     // The assignment of the sync is the primary one, unless the user has a primary assignment from elsewhere.
     // It ends with its org unit, because the unit must exist on every date of the assignment.
-    private String add(PeriodOfService periodOfService, String orgUnitId, String jobTitle, LocalDate today) {
+    private String addAssignment(PeriodOfService periodOfService, String orgUnitId, String jobTitle, LocalDate today) {
         boolean hasPrimary = from.assignments().rowsOfPeriodOfService(periodOfService.id()).stream()
                 .anyMatch(row -> row.primary() && row.period().overlapsPeriod(ValidPeriod.startingAt(today)));
         LocalDate end = firstEnd(lifeOf(orgUnitId).to(), periodOfService.period().to());
-        AssignmentService.Written added = from.assignmentService().add(new AssignmentValues(periodOfService.id(),
-                orgUnitId, today.toString(), Objects.toString(end, null), jobTitle, null, null, null, !hasPrimary,
-                false, null, null, null, null, SOURCE));
-        written(added, true, "");
+        AssignmentService.Written added = from.assignmentService().addAssignment(new AssignmentValues(
+                periodOfService.id(), orgUnitId, today.toString(), Objects.toString(end, null), jobTitle, null, null,
+                null, !hasPrimary, false, null, null, null, null, SOURCE));
+        recordWrite(added, true, "");
         return added.view().assignmentId();
     }
 
@@ -515,26 +515,26 @@ public class AttributeSyncService {
     }
 
     // An assignment that started today never held, so it is removed. Any other ends today.
-    private void retire(Assignment row, LocalDate today) {
+    private void retireAssignment(Assignment row, LocalDate today) {
         List<Assignment> rows = from.assignments().rowsOf(row.assignmentId());
         if (!rows.getFirst().period().from().isBefore(today)) {
             from.lines().findByAssignment(row.assignmentId()).forEach(line -> {
                 from.lines().deleteById(line.id());
-                record.accept(Write.Removed.line(line.id()));
+                record.accept(Write.Removed.ofLine(line.id()));
             });
-            EndedOnStartChanges endings = from.assignmentService().watch(row.assignmentId());
+            EndedOnStartChanges endings = from.assignmentService().watchAssignment(row.assignmentId());
             rows.forEach(each -> from.assignments().deleteById(each.rowId()));
-            record.accept(Write.Removed.assignment(row.assignmentId(), endings.changed()));
+            record.accept(Write.Removed.ofAssignment(row.assignmentId(), endings.changedOthers()));
             return;
         }
-        AssignmentService.Written ended = from.assignmentService().end(row.assignmentId(), today.toString());
-        written(ended, false, "/end");
+        AssignmentService.Written ended = from.assignmentService().endAssignment(row.assignmentId(), today.toString());
+        recordWrite(ended, false, "/end");
         ended.others().forEach(record);
     }
 
     private void syncManager(Values user, String assignmentId, LocalDate today) {
         String wanted = user.managerUserId();
-        if (wanted != null && (wanted.equals(user.userId()) || !exists(wanted))) {
+        if (wanted != null && (wanted.equals(user.userId()) || !userExists(wanted))) {
             tally.unmatched.add(new Unmatched(user.userId(), "manager", wanted, "unknown"));
             wanted = null;
         }
@@ -549,25 +549,27 @@ public class AttributeSyncService {
         if (current.isPresent()) {
             String id = current.get().id();
             if (current.get().period().from().equals(today)) {
-                from.lineService().delete(id);
-                record.accept(Write.Removed.line(id));
+                from.lineService().deleteReportingLine(id);
+                record.accept(Write.Removed.ofLine(id));
             } else {
-                record.accept(new Write.OfReportingLine(false, "/end", from.lineService().end(id, today.toString())));
+                record.accept(new Write.OfReportingLine(false, "/end",
+                        from.lineService().endReportingLine(id, today.toString())));
             }
         }
         if (wanted != null) {
             record.accept(new Write.OfReportingLine(true, "",
-                    from.lineService().add(assignmentId, managerPersonId, "SOLID", today.toString(), null)));
+                    from.lineService()
+                            .addReportingLine(assignmentId, managerPersonId, "SOLID", today.toString(), null)));
         }
         tally.reportingLinesChanged++;
     }
 
     // A user of a user storage provider is not in the tables of Keycloak, so the API looks for one that is missing.
-    private boolean exists(String userId) {
+    private boolean userExists(String userId) {
         return usersFound.contains(userId) || from.users().userExists(userId);
     }
 
-    private void written(AssignmentService.Written written, boolean created, String suffix) {
+    private void recordWrite(AssignmentService.Written written, boolean created, String suffix) {
         record.accept(new Write.OfAssignment(created, suffix, written.view(), written.propagated()));
     }
 

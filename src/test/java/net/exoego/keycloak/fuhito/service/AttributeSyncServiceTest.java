@@ -34,7 +34,7 @@ import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.UnitNames.ja;
+import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -87,21 +87,23 @@ class AttributeSyncServiceTest {
     @BeforeEach
     void createUnitsAndTitles() {
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        String hospital = orgUnits.create(unit("hospital", "Hospital", null)).unit().id();
-        medicine = orgUnits.create(unit("med", "Internal Medicine", hospital)).unit().id();
-        surgery = orgUnits.create(unit(null, "Surgery", hospital)).unit().id();
-        orgUnits.create(unit(null, "Office", hospital));
-        orgUnits.create(unit(null, "Office", medicine));
-        refItems.insert(new RefItem("t1", RefKind.JOB_TITLE, "director", ItemNames.of("Director"), 0, Map.of(), true));
-        refItems.insert(new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.of("Staff"), 0, Map.of(), true));
+        String hospital = orgUnits.createOrgUnit(newUnit("hospital", "Hospital", null)).unit().id();
+        medicine = orgUnits.createOrgUnit(newUnit("med", "Internal Medicine", hospital)).unit().id();
+        surgery = orgUnits.createOrgUnit(newUnit(null, "Surgery", hospital)).unit().id();
+        orgUnits.createOrgUnit(newUnit(null, "Office", hospital));
+        orgUnits.createOrgUnit(newUnit(null, "Office", medicine));
+        refItems.insertItem(new RefItem("t1", RefKind.JOB_TITLE, "director", ItemNames.localizedEnglish("Director"), 0,
+                Map.of(), true));
+        refItems.insertItem(new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"), 0,
+                Map.of(), true));
     }
 
-    private static NewOrgUnit unit(String code, String name, String parentId) {
-        return new NewOrgUnit(code, "ja", ja(name), null, parentId, "2020-04-01", null, null, null,
+    private static NewOrgUnit newUnit(String code, String name, String parentId) {
+        return new NewOrgUnit(code, "ja", jaNames(name), null, parentId, "2020-04-01", null, null, null,
                 null);
     }
 
-    private void set(String userId, String department, String title, String manager, String employeeNumber) {
+    private void setAttributes(String userId, String department, String title, String manager, String employeeNumber) {
         attributes.put(userId, new UserAttributeSource.Values(userId, department, title, manager, employeeNumber));
     }
 
@@ -110,60 +112,61 @@ class AttributeSyncServiceTest {
     private MaskedPeople masked = MaskedPeople.NONE;
     private ErasedUsers erased = ErasedUsers.NONE;
 
-    private Guards guards() {
+    private Guards newGuards() {
         return new Guards(SourceAccess.ANY, masked, RemovedIds.NONE, erased);
     }
 
     private EmploymentService periodsOfService() {
         return new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, people, lineStore,
-                new MemoryUnitRoleStore(), new AnyEmployer()).checking(guards());
+                new MemoryUnitRoleStore(), new AnyEmployer()).withGuards(newGuards());
     }
 
-    private AssignmentService assignments() {
+    private AssignmentService assignmentService() {
         return new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
                 lineStore);
     }
 
     private BusinessDay.Rule rule;
 
-    private SyncReport run() {
-        return new AttributeSyncService(sources(), today()).run();
+    private SyncReport runSync() {
+        return new AttributeSyncService(newSources(), todayRule()).runSync();
     }
 
-    private Today today() {
-        return rule == null ? Today.of(clock) : new UnitDays(orgUnitStore, rule, clock);
+    private Today todayRule() {
+        return rule == null ? Today.ofClock(clock) : new UnitDays(orgUnitStore, rule, clock);
     }
 
-    private boolean known(String userId) {
+    private boolean isKnown(String userId) {
         return attributes.containsKey(userId) || federated.contains(userId);
     }
 
-    private AttributeSyncService.Sources sources() {
+    private AttributeSyncService.Sources newSources() {
         ReportingLineService lineService = new ReportingLineService(lineStore, new ReportingLineService.Sources(
-                assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::known, people), clock);
-        return new AttributeSyncService.Sources(source, this::known,
-                orgUnitStore, refItems, periodOfServiceStore, periodsOfService(), assignmentStore, assignments(),
+                assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::isKnown, people), clock);
+        return new AttributeSyncService.Sources(source, this::isKnown,
+                orgUnitStore, refItems, periodOfServiceStore, periodsOfService(), assignmentStore, assignmentService(),
                 lineStore,
-                lineService, new PersonService(people, externalIds, this::known, id -> false).checking(guards()));
+                lineService,
+                new PersonService(people, externalIds, this::isKnown, id -> false).withGuards(newGuards()));
     }
 
     @Test
     void aRunWorksInPiecesOfUsersAndEachPieceRecordsItsOwnWrites() {
         for (int i = 0; i < 250; i++) {
-            set("user-" + i, "med", null, null, null);
+            setAttributes("user-" + i, "med", null, null, null);
         }
         List<Integer> writesOfPieces = new ArrayList<>();
         AttributeSyncService.Work work = new AttributeSyncService.Work() {
             @Override
             public <T> T inNewTransaction(Function<AttributeSyncService.Parts, T> piece) {
                 List<ImportReport.Write> writes = new ArrayList<>();
-                T result = piece.apply(new AttributeSyncService.Parts(sources(), today(), writes::add));
+                T result = piece.apply(new AttributeSyncService.Parts(newSources(), todayRule(), writes::add));
                 writesOfPieces.add(writes.size());
                 return result;
             }
         };
 
-        SyncReport report = new AttributeSyncService(work).run();
+        SyncReport report = new AttributeSyncService(work).runSync();
 
         assertEquals(250, report.assignmentsAdded());
         assertEquals(List.of(), report.writes());
@@ -174,7 +177,7 @@ class AttributeSyncServiceTest {
         attributes.clear();
         writesOfPieces.clear();
         nextDay();
-        assertEquals(250, new AttributeSyncService(work).run().assignmentsEnded());
+        assertEquals(250, new AttributeSyncService(work).runSync().assignmentsEnded());
         assertEquals(List.of(0, 100, 100, 50), writesOfPieces);
     }
 
@@ -191,7 +194,7 @@ class AttributeSyncServiceTest {
         private Optional<String> stopped = Optional.empty();
 
         @Override
-        public Optional<String> stopped(String userId, RuntimeException error) {
+        public Optional<String> codeOfStopped(String userId, RuntimeException error) {
             return stopped;
         }
 
@@ -205,7 +208,7 @@ class AttributeSyncServiceTest {
             List<Assignment> rows = List.copyOf(assignmentStore.rows);
             List<ReportingLine> lines = List.copyOf(lineStore.lines);
             try {
-                return piece.apply(new AttributeSyncService.Parts(sources(), today(), write -> {
+                return piece.apply(new AttributeSyncService.Parts(newSources(), todayRule(), write -> {
                     if (rejected.test(write)) {
                         throw new IllegalStateException("The database rejected the write.");
                     }
@@ -224,23 +227,23 @@ class AttributeSyncServiceTest {
 
     @Test
     void aUserThatFailsStopsNoOtherUserOfThePiece() {
-        set("alice", "med", null, null, null);
-        set("bob", "med", null, null, null);
-        set("carol", "med", null, null, null);
-        run();
+        setAttributes("alice", "med", null, null, null);
+        setAttributes("bob", "med", null, null, null);
+        setAttributes("carol", "med", null, null, null);
+        runSync();
         String ofBob = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("bob").getFirst().id())
                 .getFirst().assignmentId();
         // Someone plans a new title for bob from July. The sync cannot end the assignment before that change.
-        assignments().changeDetails(ofBob, new AssignmentValues(null, null, "2026-07-01", null, "director", null,
+        assignmentService().changeDetails(ofBob, new AssignmentValues(null, null, "2026-07-01", null, "director", null,
                 null, null, true, false, null, null, null, null, null));
         List<String> bobBefore = assignmentsOf("bob");
         nextDay();
-        set("alice", "Surgery", null, null, null);
-        set("bob", "Surgery", null, null, null);
-        set("carol", "Surgery", null, null, null);
+        setAttributes("alice", "Surgery", null, null, null);
+        setAttributes("bob", "Surgery", null, null, null);
+        setAttributes("carol", "Surgery", null, null, null);
         Transactions work = new Transactions();
 
-        SyncReport report = new AttributeSyncService(work).run();
+        SyncReport report = new AttributeSyncService(work).runSync();
 
         assertEquals(List.of(new Failed("bob", "assignment.later_changes_exist")), report.failed());
         assertEquals(2, report.assignmentsMoved());
@@ -256,12 +259,12 @@ class AttributeSyncServiceTest {
     @Test
     void aUserWhosePersonWasErasedIsReportedAndThePieceGoesOn() {
         erased = "bob"::equals;
-        set("alice", "med", null, null, null);
-        set("bob", "med", null, null, null);
-        set("carol", "med", null, null, null);
+        setAttributes("alice", "med", null, null, null);
+        setAttributes("bob", "med", null, null, null);
+        setAttributes("carol", "med", null, null, null);
         Transactions work = new Transactions();
 
-        SyncReport report = new AttributeSyncService(work).run();
+        SyncReport report = new AttributeSyncService(work).runSync();
 
         assertEquals(List.of(new Failed("bob", "person.user_erased")), report.failed());
         assertEquals(2, report.assignmentsAdded());
@@ -272,7 +275,7 @@ class AttributeSyncServiceTest {
 
         // The user is allowed again.
         erased = ErasedUsers.NONE;
-        SyncReport again = new AttributeSyncService(work).run();
+        SyncReport again = new AttributeSyncService(work).runSync();
 
         assertEquals(List.of(), again.failed());
         assertEquals(1, again.assignmentsAdded());
@@ -280,12 +283,12 @@ class AttributeSyncServiceTest {
 
     @Test
     void aRealmThatIsGoneEndsTheRunAndNoUserRunsAgainOnItsOwn() {
-        set("alice", "med", null, null, null);
-        set("bob", "med", null, null, null);
+        setAttributes("alice", "med", null, null, null);
+        setAttributes("bob", "med", null, null, null);
         Transactions work = new Transactions();
         work.realmGoneAfter = 1;
 
-        FuhitoException e = assertThrows(FuhitoException.class, () -> new AttributeSyncService(work).run());
+        FuhitoException e = assertThrows(FuhitoException.class, () -> new AttributeSyncService(work).runSync());
 
         assertEquals("realm.not_found", e.errorCode());
         // The plan, and the piece that found the realm gone.
@@ -294,17 +297,17 @@ class AttributeSyncServiceTest {
 
     @Test
     void anErrorOfTheDatabaseUndoesTheUserAndTheNextRunTriesThemAgain() {
-        set("alice", "med", null, null, null);
-        set("bob", "med", null, null, null);
-        set("carol", "med", null, null, null);
-        run();
+        setAttributes("alice", "med", null, null, null);
+        setAttributes("bob", "med", null, null, null);
+        setAttributes("carol", "med", null, null, null);
+        runSync();
         nextDay();
         attributes.clear();
         Transactions work = new Transactions();
         work.rejected = write -> write instanceof ImportReport.Write.OfAssignment ended
                 && "bob".equals(ended.state().userId());
 
-        SyncReport report = new AttributeSyncService(work).run();
+        SyncReport report = new AttributeSyncService(work).runSync();
 
         assertEquals(List.of(new Failed("bob", "internal")), report.failed());
         assertEquals(2, report.assignmentsEnded());
@@ -312,7 +315,7 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("Internal Medicine 2026-06-15 null - primary"), assignmentsOf("bob"));
 
         work.rejected = write -> false;
-        SyncReport again = new AttributeSyncService(work).run();
+        SyncReport again = new AttributeSyncService(work).runSync();
 
         assertEquals(List.of(), again.failed());
         assertEquals(1, again.assignmentsEnded());
@@ -321,9 +324,9 @@ class AttributeSyncServiceTest {
 
     @Test
     void aUserWhoseStatementTheDatabaseStoppedGetsTheCodeOfTheWork() {
-        set("alice", "med", null, null, null);
-        set("bob", "med", null, null, null);
-        run();
+        setAttributes("alice", "med", null, null, null);
+        setAttributes("bob", "med", null, null, null);
+        runSync();
         nextDay();
         attributes.clear();
         Transactions work = new Transactions();
@@ -331,7 +334,7 @@ class AttributeSyncServiceTest {
                 && "bob".equals(ended.state().userId());
         work.stopped = Optional.of("write.aborted");
 
-        SyncReport report = new AttributeSyncService(work).run();
+        SyncReport report = new AttributeSyncService(work).runSync();
 
         assertEquals(List.of(new Failed("bob", "write.aborted")), report.failed());
         assertEquals(1, report.assignmentsEnded());
@@ -364,10 +367,10 @@ class AttributeSyncServiceTest {
 
     @Test
     void buildsAPeriodOfServiceAnAssignmentAndAReportingLine() {
-        set("boss", "med", "Director", null, "E-001");
-        set("alice", "Internal Medicine", "staff", "boss", "E-002");
+        setAttributes("boss", "med", "Director", null, "E-001");
+        setAttributes("alice", "Internal Medicine", "staff", "boss", "E-002");
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(2, report.users());
         assertEquals(2, report.periodsOfServiceStarted());
@@ -388,9 +391,9 @@ class AttributeSyncServiceTest {
 
     @Test
     void aPersonWithNoUserKeepsTheirAssignmentAndStopsNoOne() {
-        set("boss", "med", "director", null, null);
-        set("alice", "med", null, "boss", null);
-        run();
+        setAttributes("boss", "med", "director", null, null);
+        setAttributes("alice", "med", null, "boss", null);
+        runSync();
         var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
         // The person of alice lost the link to the Keycloak user.
         periodOfServiceStore.periodsOfService.put(periodOfService.id(), new PeriodOfService(periodOfService.id(),
@@ -398,7 +401,7 @@ class AttributeSyncServiceTest {
                 periodOfService.period(), periodOfService.staffNumber(), periodOfService.endReasonId(),
                 periodOfService.source(), periodOfService.continuesPeriodOfServiceId(), 1));
 
-        SyncReport again = run();
+        SyncReport again = runSync();
 
         assertEquals(2, again.users());
         assertEquals(1, assignmentStore.rowsOfPeriodOfService(periodOfService.id()).size());
@@ -406,15 +409,15 @@ class AttributeSyncServiceTest {
 
     @Test
     void aUserWhosePeriodOfServiceEndedGetsANewOneWhenTheyComeBack() {
-        set("alice", "med", null, null, "E-002");
-        run();
+        setAttributes("alice", "med", null, null, "E-002");
+        runSync();
         PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
         // Alice leaves on June 16 and comes back on June 17.
         nextDay();
-        periodsOfService().end(first.id(), "2026-06-16", null);
+        periodsOfService().endPeriodOfService(first.id(), "2026-06-16", null);
         nextDay();
 
-        SyncReport back = run();
+        SyncReport back = runSync();
 
         assertEquals(1, back.periodsOfServiceStarted());
         assertEquals(1, back.assignmentsAdded());
@@ -432,8 +435,8 @@ class AttributeSyncServiceTest {
 
     @Test
     void aUserWhosePersonLostTheLinkGetsANewPersonWhenTheyComeBack() {
-        set("alice", "med", null, null, null);
-        run();
+        setAttributes("alice", "med", null, null, null);
+        runSync();
         PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
         // The person of alice loses the link to the Keycloak user.
         Person person = people.findById(first.personId()).orElseThrow();
@@ -443,7 +446,7 @@ class AttributeSyncServiceTest {
                 first.source(), first.continuesPeriodOfServiceId(), 1));
         nextDay();
 
-        SyncReport back = run();
+        SyncReport back = runSync();
 
         assertEquals(1, back.periodsOfServiceStarted());
         PeriodOfService second = periodOfServiceStore.findByUser("alice").getFirst();
@@ -456,26 +459,26 @@ class AttributeSyncServiceTest {
 
     @Test
     void aSecondRunWithNoChangeDoesNothing() {
-        set("boss", "med", "director", null, null);
-        set("alice", "med", null, "boss", null);
-        run();
+        setAttributes("boss", "med", "director", null, null);
+        setAttributes("alice", "med", null, "boss", null);
+        runSync();
 
-        SyncReport again = run();
+        SyncReport again = runSync();
 
         assertEquals(new SyncReport(2, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), again);
     }
 
     @Test
     void followsANewDepartmentANewTitleAndANewManagerOnALaterDay() {
-        set("boss", "med", null, null, null);
-        set("chief", "Surgery", null, null, null);
-        set("alice", "med", "staff", "boss", null);
-        run();
+        setAttributes("boss", "med", null, null, null);
+        setAttributes("chief", "Surgery", null, null, null);
+        setAttributes("alice", "med", "staff", "boss", null);
+        runSync();
         nextDay();
-        set("alice", "Surgery", "staff", "chief", null);
-        set("boss", "med", "director", null, null);
+        setAttributes("alice", "Surgery", "staff", "chief", null);
+        setAttributes("boss", "med", "director", null, null);
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(1, report.assignmentsMoved());
         assertEquals(1, report.assignmentsChanged());
@@ -491,19 +494,21 @@ class AttributeSyncServiceTest {
 
     @Test
     void aNewTitleKeepsTheWorkLocationAndTheCostCenterOfTheAssignment() {
-        refItems.insert(new RefItem("home", RefKind.WORK_LOCATION, "home", ItemNames.of("Home"), 0, Map.of(), true));
-        refItems.insert(new RefItem("cc", RefKind.COST_CENTER, "cc", ItemNames.of("CC"), 0, Map.of(), true));
-        set("boss", "med", null, null, null);
-        run();
+        refItems.insertItem(new RefItem("home", RefKind.WORK_LOCATION, "home", ItemNames.localizedEnglish("Home"), 0,
+                Map.of(), true));
+        refItems.insertItem(new RefItem("cc", RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("CC"), 0, Map.of(),
+                true));
+        setAttributes("boss", "med", null, null, null);
+        runSync();
         Assignment row = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("boss").getFirst().id())
                 .getFirst();
-        assignments().changeDetails(row.assignmentId(), new AssignmentValues(null, null,
+        assignmentService().changeDetails(row.assignmentId(), new AssignmentValues(null, null,
                 row.period().from().toString(), null, null, null, null, "home", "cc", row.head(), row.primary(), false,
                 null, null, null, null, null));
         nextDay();
-        set("boss", "med", "director", null, null);
+        setAttributes("boss", "med", "director", null, null);
 
-        run();
+        runSync();
 
         Assignment last = assignmentStore.rowsOf(row.assignmentId()).getLast();
         assertEquals("t1", last.jobTitleId());
@@ -513,41 +518,41 @@ class AttributeSyncServiceTest {
 
     @Test
     void aChangeOnTheSameDayLeavesNoTrace() {
-        set("boss", "med", null, null, null);
-        set("chief", "Surgery", null, null, null);
-        set("alice", "med", null, "boss", null);
-        run();
-        set("alice", "Surgery", null, "chief", null);
+        setAttributes("boss", "med", null, null, null);
+        setAttributes("chief", "Surgery", null, null, null);
+        setAttributes("alice", "med", null, "boss", null);
+        runSync();
+        setAttributes("alice", "Surgery", null, "chief", null);
 
-        SyncReport moved = run();
+        SyncReport moved = runSync();
 
         assertEquals(List.of("Surgery 2026-06-15 null - primary"), assignmentsOf("alice"));
         assertEquals(List.of("chief 2026-06-15 null"), managersOf("alice"));
         // Every write is in the change log, the removals too.
         assertEquals(List.of("DELETE FUHITO_REPORTING_LINE", "DELETE FUHITO_ASSIGNMENT", "CREATE FUHITO_ASSIGNMENT",
                 "CREATE FUHITO_REPORTING_LINE"), moved.writes().stream()
-                .map(w -> (w.deleted() ? "DELETE" : w.created() ? "CREATE" : "UPDATE") + " " + w.resourceType())
+                .map(w -> (w.isRemoval() ? "DELETE" : w.isCreation() ? "CREATE" : "UPDATE") + " " + w.resourceType())
                 .toList());
 
-        set("alice", "Surgery", null, "boss", null);
-        run();
+        setAttributes("alice", "Surgery", null, "boss", null);
+        runSync();
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
-        set("alice", "Surgery", null, null, null);
-        assertEquals(1, run().reportingLinesChanged());
+        setAttributes("alice", "Surgery", null, null, null);
+        assertEquals(1, runSync().reportingLinesChanged());
         assertEquals(List.of(), managersOf("alice"));
     }
 
     @Test
     void aRemovedDepartmentEndsTheAssignmentAndARemovedManagerEndsTheLine() {
-        set("boss", "med", null, null, null);
-        set("alice", "med", null, "boss", null);
-        set("bob", "med", null, "boss", null);
-        run();
+        setAttributes("boss", "med", null, null, null);
+        setAttributes("alice", "med", null, "boss", null);
+        setAttributes("bob", "med", null, "boss", null);
+        runSync();
         nextDay();
-        set("alice", null, null, "boss", null);
-        set("bob", "med", null, null, null);
+        setAttributes("alice", null, null, "boss", null);
+        setAttributes("bob", "med", null, null, null);
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(1, report.assignmentsEnded());
         assertEquals(1, report.reportingLinesChanged());
@@ -558,7 +563,8 @@ class AttributeSyncServiceTest {
         // The line of alice that the end of her assignment ended gets a write too.
         assertEquals(List.of("FUHITO_ASSIGNMENT /end", "FUHITO_REPORTING_LINE /end", "FUHITO_REPORTING_LINE /end"),
                 report.writes().stream()
-                        .map(write -> write.resourceType() + " " + write.path().substring(write.path().lastIndexOf('/')))
+                        .map(write -> write.resourceType() + " "
+                                + write.resourcePath().substring(write.resourcePath().lastIndexOf('/')))
                         .sorted()
                         .toList());
     }
@@ -566,11 +572,11 @@ class AttributeSyncServiceTest {
     @Test
     void asksForTheManagersOfAPieceAtOnceAndFindsOneThatOnlyTheApiKnows() {
         federated.add("ldap-boss");
-        set("boss", "med", null, null, null);
-        set("alice", "med", null, "boss", null);
-        set("bob", "med", null, "ldap-boss", null);
+        setAttributes("boss", "med", null, null, null);
+        setAttributes("alice", "med", null, "boss", null);
+        setAttributes("bob", "med", null, "ldap-boss", null);
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(List.of(), report.unmatched());
         assertEquals(2, report.reportingLinesChanged());
@@ -581,12 +587,12 @@ class AttributeSyncServiceTest {
 
     @Test
     void reportsWhatMatchesNothingAndSkipsOnlyThatPart() {
-        set("alice", "Radiology", null, null, null);
-        set("bob", "Office", null, null, null);
-        set("carol", "med", "Wizard", "nobody", null);
-        set("dave", "med", null, "dave", null);
+        setAttributes("alice", "Radiology", null, null, null);
+        setAttributes("bob", "Office", null, null, null);
+        setAttributes("carol", "med", "Wizard", "nobody", null);
+        setAttributes("dave", "med", null, "dave", null);
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(List.of(
                 new Unmatched("alice", "department", "Radiology", "unknown"),
@@ -604,21 +610,21 @@ class AttributeSyncServiceTest {
     @Test
     void anOrgUnitThatClosesLaterEndsTheAssignmentOnTheSameDate() {
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        String clinic = orgUnits.create(unit("clinic", "Clinic", null)).unit().id();
-        orgUnits.end(clinic, "2026-07-01");
-        set("alice", "clinic", null, "bob", null);
-        set("bob", "med", null, null, null);
-        set("carol", "clinic", null, null, null);
-        set("dave", "clinic", null, null, null);
-        periodsOfService().start(new NewPeriodOfService("carol", "2020-04-01", "2026-06-20", null, null, null, null,
-                null, null, null, null));
-        periodsOfService().start(new NewPeriodOfService("dave", "2020-04-01", "2027-04-01", null, null, null, null,
-                null, null, null, null));
-        run();
+        String clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
+        orgUnits.endOrgUnit(clinic, "2026-07-01");
+        setAttributes("alice", "clinic", null, "bob", null);
+        setAttributes("bob", "med", null, null, null);
+        setAttributes("carol", "clinic", null, null, null);
+        setAttributes("dave", "clinic", null, null, null);
+        periodsOfService().startPeriodOfService(new NewPeriodOfService("carol", "2020-04-01", "2026-06-20", null, null,
+                null, null, null, null, null, null));
+        periodsOfService().startPeriodOfService(new NewPeriodOfService("dave", "2020-04-01", "2027-04-01", null, null,
+                null, null, null, null, null, null));
+        runSync();
         nextDay();
-        set("bob", "clinic", null, null, null);
+        setAttributes("bob", "clinic", null, null, null);
 
-        SyncReport moved = run();
+        SyncReport moved = runSync();
 
         assertEquals(List.of(), moved.failed());
         assertEquals(1, moved.assignmentsMoved());
@@ -632,7 +638,7 @@ class AttributeSyncServiceTest {
 
         // The unit closed, and the department still names it. That name matches nothing now.
         clock = Clock.offset(clock, Duration.ofDays(15));
-        SyncReport closed = run();
+        SyncReport closed = runSync();
 
         assertEquals(new SyncReport(4, 0, 0, 0, 0, 0, 0, Stream.of("alice", "bob", "carol", "dave")
                 .map(user -> new Unmatched(user, "department", "clinic", "unknown"))
@@ -641,7 +647,7 @@ class AttributeSyncServiceTest {
 
         // The unit goes on after all. The assignments keep their end, and the run adds new ones.
         orgUnits.removeEnd(clinic);
-        SyncReport reopened = run();
+        SyncReport reopened = runSync();
 
         assertEquals(4, reopened.assignmentsAdded());
         assertEquals(List.of("Clinic 2026-06-15 2026-07-01 - primary", "Clinic 2026-07-01 null - primary"),
@@ -650,13 +656,13 @@ class AttributeSyncServiceTest {
 
     @Test
     void usesAPeriodOfServiceThatExistsAndLeavesOtherAssignmentsAlone() {
-        set("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, "OLD-1",
-                null, null, null, null, null, null, null)).periodOfService().id();
-        assignments().add(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null, null, null,
-                true, null, null, null, null, null, null));
+        setAttributes("alice", "med", null, null, null);
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01",
+                null, "OLD-1", null, null, null, null, null, null, null)).periodOfService().id();
+        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null,
+                null, null, true, null, null, null, null, null, null));
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(0, report.periodsOfServiceStarted());
         assertEquals(1, report.assignmentsAdded());
@@ -665,8 +671,8 @@ class AttributeSyncServiceTest {
                 assignmentsOf("alice"));
 
         nextDay();
-        set("alice", null, null, null, null);
-        run();
+        setAttributes("alice", null, null, null, null);
+        runSync();
         assertEquals(List.of("Surgery 2020-04-01 null - primary", "Internal Medicine 2026-06-15 2026-06-16 -"),
                 assignmentsOf("alice"));
     }
@@ -674,9 +680,9 @@ class AttributeSyncServiceTest {
     @Test
     void aMaskedUserStartsWithNoStaffNumberAndStaysMasked() {
         masked = new MaskedOnly(people.findById("alice").orElseThrow().id());
-        set("alice", "med", null, null, "E-1");
+        setAttributes("alice", "med", null, null, "E-1");
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(List.of(), report.failed());
         assertEquals(1, report.periodsOfServiceStarted());
@@ -685,11 +691,11 @@ class AttributeSyncServiceTest {
 
     @Test
     void aStaffNumberThatCannotBeUsedDoesNotStopTheUser() {
-        set("alice", "med", null, null, "E-1");
-        set("bob", "med", null, null, "E-1");
-        set("carol", "med", null, null, "not a code");
+        setAttributes("alice", "med", null, null, "E-1");
+        setAttributes("bob", "med", null, null, "E-1");
+        setAttributes("carol", "med", null, null, "not a code");
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(3, report.periodsOfServiceStarted());
         assertEquals("E-1", periodOfServiceStore.findByUser("alice").getFirst().staffNumber());
@@ -700,9 +706,9 @@ class AttributeSyncServiceTest {
     @Test
     void doesNothingWhenAUserCanChangeAnAttribute() {
         editable = List.of("department", "title");
-        set("alice", "med", null, null, null);
+        setAttributes("alice", "med", null, null, null);
 
-        FuhitoException e = assertThrows(FuhitoException.class, this::run);
+        FuhitoException e = assertThrows(FuhitoException.class, this::runSync);
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("sync.attribute_editable_by_user", e.errorCode());
@@ -713,9 +719,9 @@ class AttributeSyncServiceTest {
     @Test
     void doesNothingUnlessTheRealmTurnedItOn() {
         enabled = false;
-        set("alice", "med", null, null, null);
+        setAttributes("alice", "med", null, null, null);
 
-        FuhitoException e = assertThrows(FuhitoException.class, this::run);
+        FuhitoException e = assertThrows(FuhitoException.class, this::runSync);
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("sync.disabled", e.errorCode());
@@ -732,29 +738,29 @@ class AttributeSyncServiceTest {
     @Test
     void aChangeTakesEffectOnTheDateOfTheMatchedOrgUnit() {
         putSurgeryOnTheNextDate();
-        set("boss", "med", null, null, null);
-        set("alice", "Surgery", "staff", "boss", null);
+        setAttributes("boss", "med", null, null, null);
+        setAttributes("alice", "Surgery", "staff", "boss", null);
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(2, report.assignmentsAdded());
         assertEquals(List.of("Internal Medicine 2026-06-14 null - primary"), assignmentsOf("boss"));
         assertEquals(List.of("Surgery 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
         assertEquals(LocalDate.of(2026, 6, 15), periodOfServiceStore.findByUser("alice").getFirst().period().from());
-        assertEquals(new SyncReport(2, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), run());
+        assertEquals(new SyncReport(2, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());
     }
 
     @Test
     void aUnitThatDoesNotExistOnItsOwnDateMatchesNothing() {
         putSurgeryOnTheNextDate();
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        orgUnits.end(surgery, "2026-06-15");
-        set("alice", "Surgery", null, null, null);
-        set("carol", "med", null, null, null);
+        orgUnits.endOrgUnit(surgery, "2026-06-15");
+        setAttributes("alice", "Surgery", null, null, null);
+        setAttributes("carol", "med", null, null, null);
 
         // Surgery still exists on the date of the realm, but not on its own date.
-        SyncReport closed = run();
+        SyncReport closed = runSync();
 
         assertEquals(List.of(), closed.failed());
         assertEquals(List.of(new Unmatched("alice", "department", "Surgery", "unknown")), closed.unmatched());
@@ -763,13 +769,13 @@ class AttributeSyncServiceTest {
 
         // 1:00 on June 15 in New York. The lab opens that day in Los Angeles, where it is still June 14.
         clock = Clock.offset(clock, Duration.ofHours(2));
-        String lab = orgUnits.create(new NewOrgUnit("lab", "ja", ja("Lab"), null, null, "2026-06-15",
+        String lab = orgUnits.createOrgUnit(new NewOrgUnit("lab", "ja", jaNames("Lab"), null, null, "2026-06-15",
                 null, null, null, null)).unit().id();
         orgUnits.setTime(lab, "America/Los_Angeles", null);
         attributes.remove("alice");
-        set("bob", "lab", null, null, null);
+        setAttributes("bob", "lab", null, null, null);
 
-        SyncReport opened = run();
+        SyncReport opened = runSync();
 
         assertEquals(List.of(), opened.failed());
         assertEquals(List.of(new Unmatched("bob", "department", "lab", "unknown")), opened.unmatched());
@@ -779,14 +785,14 @@ class AttributeSyncServiceTest {
     @Test
     void aMoveBetweenUnitsOnDifferentDatesKeepsOnePeriodOfServiceAndOneAssignment() {
         putSurgeryOnTheNextDate();
-        set("alice", "Surgery", null, null, null);
-        set("bob", "med", null, null, null);
-        run();
+        setAttributes("alice", "Surgery", null, null, null);
+        setAttributes("bob", "med", null, null, null);
+        runSync();
 
         // Alice goes to a unit where it is still the day before her period of service starts.
-        set("alice", "med", "staff", null, null);
-        set("bob", "Surgery", null, null, null);
-        SyncReport moved = run();
+        setAttributes("alice", "med", "staff", null, null);
+        setAttributes("bob", "Surgery", null, null, null);
+        SyncReport moved = runSync();
 
         assertEquals(2, moved.assignmentsMoved());
         assertEquals(0, moved.periodsOfServiceStarted());
@@ -794,15 +800,15 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("Internal Medicine 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("Internal Medicine 2026-06-14 2026-06-15 - primary", "Surgery 2026-06-15 null - primary"),
                 assignmentsOf("bob"));
-        assertEquals(new SyncReport(2, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), run());
+        assertEquals(new SyncReport(2, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());
 
-        set("alice", "med", "director", null, null);
-        assertEquals(1, run().assignmentsChanged());
+        setAttributes("alice", "med", "director", null, null);
+        assertEquals(1, runSync().assignmentsChanged());
         assertEquals(List.of("Internal Medicine 2026-06-15 null director primary"), assignmentsOf("alice"));
 
         attributes.remove("alice");
         attributes.remove("bob");
-        assertEquals(2, run().assignmentsEnded());
+        assertEquals(2, runSync().assignmentsEnded());
         assertEquals(List.of(), assignmentsOf("alice"));
         assertEquals(List.of("Internal Medicine 2026-06-14 2026-06-15 - primary"), assignmentsOf("bob"));
     }
@@ -811,14 +817,14 @@ class AttributeSyncServiceTest {
     void aMoveToAUnitThatClosesBeforeThePeriodOfServiceStartsMatchesNothing() {
         putSurgeryOnTheNextDate();
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        String clinic = orgUnits.create(unit("clinic", "Clinic", null)).unit().id();
-        orgUnits.end(clinic, "2026-06-15");
-        set("alice", "Surgery", null, null, null);
-        run();
+        String clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
+        orgUnits.endOrgUnit(clinic, "2026-06-15");
+        setAttributes("alice", "Surgery", null, null, null);
+        runSync();
 
         // The clinic is on June 14, its last day. Alice's period of service starts on June 15.
-        set("alice", "clinic", null, null, null);
-        SyncReport moved = run();
+        setAttributes("alice", "clinic", null, null, null);
+        SyncReport moved = runSync();
 
         assertEquals(List.of(), moved.failed());
         assertEquals(List.of(new Unmatched("alice", "department", "clinic", "unknown")), moved.unmatched());
@@ -827,27 +833,28 @@ class AttributeSyncServiceTest {
 
     @Test
     void aTitleWithANameThatTwoJobTitlesShareMatchesTheFirst() {
-        refItems.insert(new RefItem("t3", RefKind.JOB_TITLE, "staff-2", ItemNames.of("Staff"), 0, Map.of(), true));
-        set("alice", "med", "Staff", null, null);
+        refItems.insertItem(new RefItem("t3", RefKind.JOB_TITLE, "staff-2", ItemNames.localizedEnglish("Staff"), 0,
+                Map.of(), true));
+        setAttributes("alice", "med", "Staff", null, null);
 
-        run();
+        runSync();
 
         assertEquals(List.of("Internal Medicine 2026-06-15 null staff primary"), assignmentsOf("alice"));
     }
 
     @Test
     void aDeactivatedTitleStaysOnTheAssignmentsThatHaveItAndGoesToNoNewOne() {
-        set("alice", "med", "staff", null, null);
-        set("bob", "med", "Staff", null, null);
-        set("carol", "med", "staff", null, null);
-        run();
+        setAttributes("alice", "med", "staff", null, null);
+        setAttributes("bob", "med", "Staff", null, null);
+        setAttributes("carol", "med", "staff", null, null);
+        runSync();
         refItems.updateExisting(
-                new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.of("Staff"), 0, Map.of(), false));
+                new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"), 0, Map.of(), false));
         nextDay();
-        set("carol", "Surgery", "staff", null, null);
-        set("dave", "med", "Staff", null, null);
+        setAttributes("carol", "Surgery", "staff", null, null);
+        setAttributes("dave", "med", "Staff", null, null);
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(0, report.assignmentsChanged());
         assertEquals(List.of(new Unmatched("carol", "title", "staff", "unknown"),
@@ -860,8 +867,8 @@ class AttributeSyncServiceTest {
 
         // A user who drops the title loses it, as with an active one.
         nextDay();
-        set("alice", "med", null, null, null);
-        assertEquals(1, run().assignmentsChanged());
+        setAttributes("alice", "med", null, null, null);
+        assertEquals(1, runSync().assignmentsChanged());
         assertEquals(List.of("Internal Medicine 2026-06-15 2026-06-17 staff primary",
                 "Internal Medicine 2026-06-17 null - primary"), assignmentsOf("alice"));
     }
@@ -870,59 +877,59 @@ class AttributeSyncServiceTest {
     void anAssignmentThatEndedForItsUnitIsNotFoundAgainFromTheDateOfTheRealm() {
         putSurgeryOnTheNextDate();
         clock = Clock.offset(clock, Duration.ofDays(-2));
-        set("alice", "Surgery", "staff", null, null);
-        run();
+        setAttributes("alice", "Surgery", "staff", null, null);
+        runSync();
         nextDay();
         nextDay();
 
         // Surgery is on June 15, so the assignment ends there. The realm is still on June 14.
         attributes.remove("alice");
-        assertEquals(1, run().assignmentsEnded());
+        assertEquals(1, runSync().assignmentsEnded());
         assertEquals(List.of("Surgery 2026-06-13 2026-06-15 staff primary"), assignmentsOf("alice"));
-        assertEquals(new SyncReport(0, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), run());
+        assertEquals(new SyncReport(0, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());
     }
 
     @Test
     void anAssignmentWithANewTitleFromTodayIsReadOnTheDateOfItsUnit() {
         putSurgeryOnTheNextDate();
         clock = Clock.offset(clock, Duration.ofDays(-2));
-        set("alice", "Surgery", "staff", null, null);
-        run();
+        setAttributes("alice", "Surgery", "staff", null, null);
+        runSync();
         nextDay();
         nextDay();
 
         // The old title still holds on the date of the realm. The new one holds on the date of Surgery.
-        set("alice", "Surgery", "director", null, null);
-        assertEquals(1, run().assignmentsChanged());
+        setAttributes("alice", "Surgery", "director", null, null);
+        assertEquals(1, runSync().assignmentsChanged());
         assertEquals(List.of("Surgery 2026-06-13 2026-06-15 staff primary",
                 "Surgery 2026-06-15 null director primary"), assignmentsOf("alice"));
-        assertEquals(new SyncReport(1, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), run());
+        assertEquals(new SyncReport(1, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());
     }
 
     @Test
     void aChangeThatIsPlannedForLaterIsNotTakenForTheStateOfToday() {
         putSurgeryOnTheNextDate();
-        set("boss", "med", "staff", null, null);
-        run();
+        setAttributes("boss", "med", "staff", null, null);
+        runSync();
         String assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 14)).getFirst()
                 .assignmentId();
         // Someone plans a new title from the next day. That day already started for Surgery, not for this unit.
-        assignments().changeDetails(assignment, new AssignmentValues(null, null, "2026-06-15", null, "director",
+        assignmentService().changeDetails(assignment, new AssignmentValues(null, null, "2026-06-15", null, "director",
                 null, null, null, true, false, null, null, null, null, null));
 
-        assertEquals(new SyncReport(1, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), run());
+        assertEquals(new SyncReport(1, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());
     }
 
     @Test
     void theAssignmentFollowsTheUserToAnotherPeriodOfService() {
-        set("alice", "med", null, null, null);
-        run();
+        setAttributes("alice", "med", null, null, null);
+        runSync();
         nextDay();
         // An older period of service that was entered later. It is the first one of the user now.
-        periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, "OLD-1", null, null, null, null,
-                null, null, null));
+        periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01", null, "OLD-1", null, null,
+                null, null, null, null, null));
 
-        SyncReport report = run();
+        SyncReport report = runSync();
 
         assertEquals(1, report.assignmentsMoved());
         assertEquals(0, report.periodsOfServiceStarted());
@@ -932,13 +939,13 @@ class AttributeSyncServiceTest {
 
     @Test
     void aPrimaryAssignmentThatEndedDoesNotKeepTheFlag() {
-        set("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, null,
-                null, null, null, null, null, null, null)).periodOfService().id();
-        assignments().add(new AssignmentValues(periodOfService, surgery, "2020-04-01", "2026-01-01", null, null, null,
-                null, true, null, null, null, null, null, null));
+        setAttributes("alice", "med", null, null, null);
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01",
+                null, null, null, null, null, null, null, null, null)).periodOfService().id();
+        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, "2020-04-01", "2026-01-01",
+                null, null, null, null, true, null, null, null, null, null, null));
 
-        run();
+        runSync();
 
         assertEquals(List.of("Surgery 2020-04-01 2026-01-01 - primary",
                 "Internal Medicine 2026-06-15 null - primary"), assignmentsOf("alice"));
@@ -946,9 +953,9 @@ class AttributeSyncServiceTest {
 
     @Test
     void aDottedLineAndAnEndedLineAreLeftAlone() {
-        set("boss", "med", null, null, null);
-        set("alice", "med", null, "boss", null);
-        run();
+        setAttributes("boss", "med", null, null, null);
+        setAttributes("alice", "med", null, "boss", null);
+        runSync();
         String assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 15)).stream()
                 .filter(row -> unitName(row).equals("Internal Medicine"))
                 .map(Assignment::assignmentId)
@@ -957,24 +964,24 @@ class AttributeSyncServiceTest {
         lineStore.insertNew(new ReportingLine("dotted", assignment, "boss", "boss", ReportingLine.Kind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2026, 6, 15)), 1));
         nextDay();
-        set("alice", "med", null, null, null);
-        assertEquals(1, run().reportingLinesChanged());
+        setAttributes("alice", "med", null, null, null);
+        assertEquals(1, runSync().reportingLinesChanged());
         nextDay();
 
         // The solid line ended the day before, and the dotted one is not from the sync.
-        assertEquals(0, run().reportingLinesChanged());
+        assertEquals(0, runSync().reportingLinesChanged());
         assertEquals(List.of("boss 2026-06-15 2026-06-16", "boss 2026-06-15 null"), managersOf("alice"));
     }
 
     @Test
     void anAssignmentByHandThatIsNotPrimaryLeavesTheFlagToTheSync() {
-        set("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().start(new NewPeriodOfService("alice", "2020-04-01", null, null,
-                null, null, null, null, null, null, null)).periodOfService().id();
-        assignments().add(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null, null, null,
-                false, null, null, null, null, null, null));
+        setAttributes("alice", "med", null, null, null);
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01",
+                null, null, null, null, null, null, null, null, null)).periodOfService().id();
+        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null,
+                null, null, false, null, null, null, null, null, null));
 
-        run();
+        runSync();
 
         assertEquals(List.of("Surgery 2020-04-01 null -", "Internal Medicine 2026-06-15 null - primary"),
                 assignmentsOf("alice"));

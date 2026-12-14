@@ -45,7 +45,7 @@ public record RefItemHistoryRepresentation(
             String language) {
         var item = history.item();
         return new RefItemHistoryRepresentation(item.id(), item.version(), item.kind(), item.code(),
-                ExternalIdPairRepresentation.ofIds(ids.of(item.id(), null)),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)),
                 history.names().stream()
                         .map(period -> new Names(Objects.toString(period.validFrom(), null),
                                 Objects.toString(period.validTo(), null), period.names().valueIn(language).name(),

@@ -113,7 +113,8 @@ public class ImportsResource {
             @QueryParam("header") String header) {
         context.requireRead();
         // The request is checked here, so a bad one gets its error. The rows are read while the body is written.
-        return Calls.runOperation(context, () -> Response.ok(new CsvBody(context, csvExport.rows(list, asOf, header)))
+        return Calls.runOperation(context,
+                () -> Response.ok(new CsvBody(context, csvExport.rowsOfList(list, asOf, header)))
                 .type("text/csv; charset=UTF-8")
                 .header("Content-Disposition", "attachment; filename=\"" + list + ".csv\"")
                 .build());
@@ -180,8 +181,8 @@ public class ImportsResource {
                 throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "list", "value", list));
             }
             // The framework reads text as UTF-8 whatever the request says, so the bytes are decoded here.
-            String csv = CsvImportService.decode(Checks.requiredValue("body", file), charsetOf(contentType));
-            var result = csvService.apply(name, csv, effectiveDate, dryRun, source);
+            String csv = CsvImportService.decodeFile(Checks.requiredValue("body", file), charsetOf(contentType));
+            var result = csvService.applyCsv(name, csv, effectiveDate, dryRun, source);
             return finishImport(result.report(),
                     ImportReportRepresentation.ofCsvResult(result, dryRun, context.messageLocale()), dryRun);
         });
@@ -241,7 +242,7 @@ public class ImportsResource {
         context.requireBulkWrite();
         return Calls.runOperation(context, () -> {
             Checks.requiredValue("body", body);
-            ImportReport report = service.apply(body);
+            ImportReport report = service.applyDocument(body);
             return finishImport(report,
                     ImportReportRepresentation.ofReport(report, body.dryRun(), context.messageLocale()),
                     body.dryRun());
@@ -262,7 +263,7 @@ public class ImportsResource {
             // The failure rolls back everything that the checks wrote. The response is still a success.
             throw context.failureWith(jsonResponse(Response.Status.OK, representation));
         }
-        Writes.recordAll(context, externalIds, report.writes());
+        Writes.recordAll(context, externalIds, report.allWrites());
         return representation;
     }
 

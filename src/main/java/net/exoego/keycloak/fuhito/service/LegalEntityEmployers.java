@@ -40,7 +40,7 @@ public class LegalEntityEmployers implements Employers {
     }
 
     @Override
-    public Employer of(String requestedId, String externalEmployer, LocalDate firstDate) {
+    public Employer employerOf(String requestedId, String externalEmployer, LocalDate firstDate) {
         if (externalEmployer == null) {
             return Employer.legalEntity(legalEntity(requestedId, firstDate));
         }
@@ -106,11 +106,11 @@ public class LegalEntityEmployers implements Employers {
 
     @Override
     public void requireCovers(Employer employer, ValidPeriod period) {
-        covers(employer).accept(period);
+        coverageCheck(employer).accept(period);
     }
 
     @Override
-    public Consumer<ValidPeriod> covers(Employer employer) {
+    public Consumer<ValidPeriod> coverageCheck(Employer employer) {
         if (employer.isExternal()) {
             return period -> {
             };

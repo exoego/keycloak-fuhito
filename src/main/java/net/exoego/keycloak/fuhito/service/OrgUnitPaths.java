@@ -33,9 +33,9 @@ final class OrgUnitPaths {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit does not exist on the date
      */
-    static List<OrgUnitState> on(OrgUnitStore store, RefItemStore refItems, String hierarchyId, String id,
+    static List<OrgUnitState> pathOn(OrgUnitStore store, RefItemStore refItems, String hierarchyId, String id,
             LocalDate date) {
-        return of(store, refItems, hierarchyId, List.of(id), date).get(id);
+        return pathsOn(store, refItems, hierarchyId, List.of(id), date).get(id);
     }
 
     /**
@@ -50,7 +50,7 @@ final class OrgUnitPaths {
      * @return the path of each unit, with the root first and the unit last
      * @throws FuhitoException when a unit does not exist on the date
      */
-    static Map<String, List<OrgUnitState>> of(OrgUnitStore store, RefItemStore refItems, String hierarchyId,
+    static Map<String, List<OrgUnitState>> pathsOn(OrgUnitStore store, RefItemStore refItems, String hierarchyId,
             Collection<String> ids, LocalDate date) {
         Map<String, List<PlacedOrgUnit>> paths = store.pathsOn(hierarchyId, ids, date);
         for (String id : ids) {
@@ -60,7 +60,7 @@ final class OrgUnitPaths {
         }
         Function<String, RefItem> unitType = unitTypes(paths.values().stream().flatMap(List::stream), refItems);
         Map<String, List<OrgUnitState>> result = new HashMap<>();
-        ids.forEach(id -> result.put(id, states(paths.get(id), unitType)));
+        ids.forEach(id -> result.put(id, toStates(paths.get(id), unitType)));
         return result;
     }
 
@@ -71,18 +71,18 @@ final class OrgUnitPaths {
      * @param refItems the storage of reference items of the realm
      * @return the units as states, in the same order
      */
-    static List<OrgUnitState> states(List<PlacedOrgUnit> placed, RefItemStore refItems) {
-        return states(placed, unitTypes(placed.stream(), refItems));
+    static List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, RefItemStore refItems) {
+        return toStates(placed, unitTypes(placed.stream(), refItems));
     }
 
-    private static List<OrgUnitState> states(List<PlacedOrgUnit> placed, Function<String, RefItem> unitType) {
+    private static List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, Function<String, RefItem> unitType) {
         return placed.stream()
-                .map(row -> OrgUnitState.of(row.unit(), row.version(), unitType.apply(row.version().unitTypeId()),
-                        row.parentId()))
+                .map(row -> OrgUnitState.ofDefaultHierarchy(row.unit(), row.version(),
+                        unitType.apply(row.version().unitTypeId()), row.parentId()))
                 .toList();
     }
 
     private static Function<String, RefItem> unitTypes(Stream<PlacedOrgUnit> placed, RefItemStore refItems) {
-        return RefItemLookup.items(refItems, placed.map(row -> row.version().unitTypeId()));
+        return RefItemLookup.itemLookup(refItems, placed.map(row -> row.version().unitTypeId()));
     }
 }

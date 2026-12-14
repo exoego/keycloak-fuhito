@@ -20,12 +20,12 @@ final class CsvCell {
 
     /**
      * Puts the mark before a text that would start a formula. So does a text that starts with the mark, and a text
-     * that equals {@code #CLEAR}, which {@link #read} would otherwise change or take as an order.
+     * that equals {@code #CLEAR}, which {@link #fromCellText} would otherwise change or take as an order.
      *
      * @param text the stored text
      * @return the cell
      */
-    static String written(String text) {
+    static String toCellText(String text) {
         boolean marked = text.startsWith(MARK) || text.equals(CsvImportService.CLEAR)
                 || (!text.isEmpty() && STARTS_A_FORMULA.indexOf(text.charAt(0)) >= 0
                         && !NEGATIVE_NUMBER.matcher(text).matches());
@@ -33,12 +33,12 @@ final class CsvCell {
     }
 
     /**
-     * Takes the mark away, so a file that {@link #written} made loads the stored text again.
+     * Takes the mark away, so a file that {@link #toCellText} made loads the stored text again.
      *
      * @param cell the cell
      * @return the text
      */
-    static String read(String cell) {
+    static String fromCellText(String cell) {
         return cell.startsWith(MARK) ? cell.substring(1) : cell;
     }
 }

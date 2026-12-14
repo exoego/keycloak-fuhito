@@ -130,6 +130,6 @@ public record RefItemRepresentation(
                 item.lateral() ? Boolean.TRUE : null, item.rollup() ? Boolean.TRUE : null,
                 Objects.toString(item.validFrom(), null),
                 Objects.toString(item.validTo(), null), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.of(item.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)));
     }
 }

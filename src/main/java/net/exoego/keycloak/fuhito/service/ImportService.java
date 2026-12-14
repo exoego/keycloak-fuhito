@@ -110,11 +110,11 @@ public class ImportService {
         this.setup = setup;
     }
 
-    Setup setup() {
+    Setup setupServices() {
         return setup;
     }
 
-    Records records() {
+    Records recordServices() {
         return records;
     }
 
@@ -125,7 +125,7 @@ public class ImportService {
      * @return what each list did and which rows failed
      * @throws FuhitoException when the document itself is bad, for example with no effective date
      */
-    public ImportReport apply(ImportDocument document) {
+    public ImportReport applyDocument(ImportDocument document) {
         Checks.requiredValue("body", document);
         return longWrite.runWrite(() -> applyLists(document));
     }
@@ -138,57 +138,57 @@ public class ImportService {
         ImportReport report = new ImportReport();
         if (document.changeOrders() != null) {
             new ChangeOrderImport(records.changeOrders(), people.users(), records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).run(document.changeOrders());
+                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.changeOrders());
         }
         SetupImport setupImport = new SetupImport(setup, refItemService, refItems, records.externalIds(),
                 effectiveDate, defaultSource, report, rowDone);
         if (document.refKinds() != null) {
-            setupImport.refKinds(document.refKinds());
+            setupImport.applyRefKinds(document.refKinds());
         }
         if (document.attributeDefinitions() != null) {
-            setupImport.attributeDefinitions(document.attributeDefinitions());
+            setupImport.applyAttributeDefinitions(document.attributeDefinitions());
         }
         if (document.refItems() != null) {
-            setupImport.refItems(document.refItems());
+            setupImport.applyRefItems(document.refItems());
         }
         if (document.hierarchies() != null) {
-            setupImport.hierarchies(document.hierarchies());
+            setupImport.applyHierarchies(document.hierarchies());
         }
         if (document.orgUnits() != null) {
             new OrgUnitImport(orgUnitService, records.externalIds(), organizations,
-                    document.effectiveDate(), defaultSource, document.orgUnits(), report, rowDone).run();
+                    document.effectiveDate(), defaultSource, document.orgUnits(), report, rowDone).applyRows();
         }
         if (document.orgUnitParents() != null) {
             new ParentImport(orgUnitService, orgUnits, records.externalIds(), document.effectiveDate(),
-                    defaultSource, report, rowDone).run(document.orgUnitParents());
+                    defaultSource, report, rowDone).applyRows(document.orgUnitParents());
         }
         PeopleImport peopleImport =
                 new PeopleImport(people, records.externalIds(), orgUnits, document.effectiveDate(), defaultSource,
                         report, rowDone);
         if (document.people() != null) {
-            peopleImport.people(document.people());
+            peopleImport.applyPeople(document.people());
         }
         if (document.qualifications() != null) {
             new QualificationImport(records.qualifications(), people, records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).run(document.qualifications());
+                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.qualifications());
         }
         if (document.periodsOfService() != null) {
-            peopleImport.periodsOfService(document.periodsOfService());
+            peopleImport.applyPeriodsOfService(document.periodsOfService());
         }
         if (document.assignments() != null) {
-            peopleImport.assignments(document.assignments());
+            peopleImport.applyAssignments(document.assignments());
         }
         if (document.unitRoles() != null) {
             new UnitRoleImport(records.unitRoles(), people.periodsOfService(), records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).run(document.unitRoles());
+                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.unitRoles());
         }
         if (document.reportingLines() != null) {
             new ReportingLineImport(records.reportingLines(), people, records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).run(document.reportingLines());
+                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.reportingLines());
         }
         if (document.externalIds() != null) {
             new ExternalIdImport(records.externalIds(), setup.kinds(), defaultSource, report, rowDone)
-                    .run(document.externalIds());
+                    .applyRows(document.externalIds());
         }
         return report;
     }

@@ -24,38 +24,38 @@ final class MemoryAttributeValueStore implements AttributeValueStore {
     final List<Row> rows = new ArrayList<>();
     final Map<String, Long> versions = new HashMap<>();
 
-    Row add(Target target, String resourceId, Map<String, Object> attributes) {
+    Row addRow(Target target, String resourceId, Map<String, Object> attributes) {
         Row row = new Row(target, resourceId, new LinkedHashMap<>(attributes));
         rows.add(row);
         versions.putIfAbsent(resourceId, 1L);
         return row;
     }
 
-    private Stream<Row> of(Target target, Predicate<Row> picked) {
+    private Stream<Row> rowsOf(Target target, Predicate<Row> picked) {
         return rows.stream().filter(row -> row.target() == target).filter(picked);
     }
 
-    private static Predicate<Row> missing(String name) {
+    private static Predicate<Row> withoutValue(String name) {
         return row -> row.attributes().get(name) == null;
     }
 
-    private static Predicate<Row> present(String name) {
+    private static Predicate<Row> withValue(String name) {
         return row -> row.attributes().get(name) != null;
     }
 
     @Override
     public long countMissing(Target target, String name) {
-        return of(target, missing(name)).count();
+        return rowsOf(target, withoutValue(name)).count();
     }
 
     @Override
     public long countPresent(Target target, String name) {
-        return of(target, present(name)).count();
+        return rowsOf(target, withValue(name)).count();
     }
 
     @Override
     public long largestAfterFill(Target target, String name, Object value) {
-        return of(target, missing(name)).mapToLong(row -> {
+        return rowsOf(target, withoutValue(name)).mapToLong(row -> {
             Map<String, Object> filled = new LinkedHashMap<>(row.attributes());
             filled.put(name, value);
             try {
@@ -68,14 +68,14 @@ final class MemoryAttributeValueStore implements AttributeValueStore {
 
     @Override
     public List<String> fillMissing(Target target, String name, Object value) {
-        List<Row> picked = of(target, missing(name)).toList();
+        List<Row> picked = rowsOf(target, withoutValue(name)).toList();
         picked.forEach(row -> row.attributes().put(name, value));
         return countUp(picked);
     }
 
     @Override
     public List<String> clearValues(Target target, String name) {
-        List<Row> picked = of(target, present(name)).toList();
+        List<Row> picked = rowsOf(target, withValue(name)).toList();
         picked.forEach(row -> row.attributes().remove(name));
         return countUp(picked);
     }

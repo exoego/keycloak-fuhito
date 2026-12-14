@@ -59,174 +59,175 @@ final class SetupImport {
         this.report = report;
     }
 
-    void refKinds(List<RefKindRow> rows) {
+    void applyRefKinds(List<RefKindRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.REF_KIND);
-        each(REF_KINDS, rows, row -> refKind(row, match));
+        applyEach(REF_KINDS, rows, row -> applyRefKind(row, match));
     }
 
-    void attributeDefinitions(List<AttributeDefinitionRow> rows) {
+    void applyAttributeDefinitions(List<AttributeDefinitionRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.ATTRIBUTE_DEFINITION);
-        each(ATTRIBUTE_DEFINITIONS, rows, row -> attributeDefinition(row, match));
+        applyEach(ATTRIBUTE_DEFINITIONS, rows, row -> applyAttributeDefinition(row, match));
     }
 
-    void refItems(List<RefItemRow> rows) {
+    void applyRefItems(List<RefItemRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.REF_ITEM);
-        AttributeRules rules = refItemService.attributeRules().remembering();
-        each(REF_ITEMS, rows, row -> refItem(row, match, rules));
+        AttributeRules rules = refItemService.attributeRules().rememberingReads();
+        applyEach(REF_ITEMS, rows, row -> applyRefItem(row, match, rules));
     }
 
-    void hierarchies(List<HierarchyRow> rows) {
+    void applyHierarchies(List<HierarchyRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.HIERARCHY);
-        each(HIERARCHIES, rows, row -> hierarchy(row, match));
+        applyEach(HIERARCHIES, rows, row -> applyHierarchy(row, match));
     }
 
-    private <R extends Record> void each(String list, List<R> rows, Function<R, Outcome> apply) {
+    private <R extends Record> void applyEach(String list, List<R> rows, Function<R, Outcome> apply) {
         report.startList(list);
         for (int i = 0; i < rows.size(); i++) {
             try {
-                report.count(list, apply.apply(EmptyValues.checked(rows.get(i))));
+                report.countRow(list, apply.apply(EmptyValues.checkedRow(rows.get(i))));
             } catch (FuhitoException e) {
-                report.error(list, i, e);
+                report.addError(list, i, e);
             }
             rowDone.run();
         }
     }
 
-    private String source(String source) {
+    private String checkedSource(String source) {
         return Checks.requiredCode("source", source == null ? defaultSource : source);
     }
 
-    private Outcome refKind(RefKindRow row, ImportMatch match) {
+    private Outcome applyRefKind(RefKindRow row, ImportMatch match) {
         RealmKindService kinds = setup.kinds();
-        String source = source(row.source());
-        Optional<String> stored = match.stored(source, row.id(), row.externalId(),
+        String source = checkedSource(row.source());
+        Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> kinds.codeOf(id).isPresent());
         if (stored.isEmpty()) {
-            Map<String, RefKindName> names = Merged.names(row, row.names(), null, Merged.KIND_NAMES);
-            report.write(new Write.OfRefKind(true, match.create(source, row.externalId(),
-                    () -> kinds.create(row.code(), row.primaryLanguage(), names), RealmKindService.View::id)));
+            Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
+            report.addWrite(new Write.OfRefKind(true, match.createWithId(source, row.externalId(),
+                    () -> kinds.createKind(row.code(), row.primaryLanguage(), names), RealmKindService.View::id)));
             return Outcome.CREATED;
         }
         String id = stored.get();
-        ImportMatch.source(id, null, row.source(), row.externalId());
-        String code = ImportMatch.fixed(row, id, "code", kinds.codeOf(id).orElseThrow(), row.code());
-        Localized<RefKindName> before = kinds.get(code).names();
-        String primaryLanguage = row.or("primaryLanguage", row.primaryLanguage(), before.primaryLanguage());
-        Map<String, RefKindName> names = Merged.names(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
+        ImportMatch.checkSource(id, null, row.source(), row.externalId());
+        String code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(id).orElseThrow(), row.code());
+        Localized<RefKindName> before = kinds.getKind(code).names();
+        String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(), before.primaryLanguage());
+        Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
         if (RefKindName.checkedNames(primaryLanguage, names).equals(before)) {
             return Outcome.UNCHANGED;
         }
-        report.write(new Write.OfRefKind(false, kinds.rename(code, primaryLanguage, names)));
+        report.addWrite(new Write.OfRefKind(false, kinds.renameKind(code, primaryLanguage, names)));
         return Outcome.CHANGED;
     }
 
-    private Outcome attributeDefinition(AttributeDefinitionRow row, ImportMatch match) {
+    private Outcome applyAttributeDefinition(AttributeDefinitionRow row, ImportMatch match) {
         AttributeDefinitionService definitions = setup.definitions();
-        String source = source(row.source());
-        Optional<String> stored = match.stored(source, row.id(), row.externalId(),
-                id -> definitions.find(id).isPresent());
+        String source = checkedSource(row.source());
+        Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
+                id -> definitions.findDefinition(id).isPresent());
         if (stored.isEmpty()) {
-            AttributeDefinitionService.Written written = match.create(source, row.externalId(),
-                    () -> definitions.create(row.target(), row.name(), row.type(), row.refKind(), row.multiple(),
-                            row.required(), row.fillValue()), each -> each.definition().id());
-            report.write(new Write.OfAttributeDefinition(true, written.definition()));
-            written.values().forEach(report::write);
+            AttributeDefinitionService.Written written = match.createWithId(source, row.externalId(),
+                    () -> definitions.createDefinition(row.target(), row.name(), row.type(), row.refKind(),
+                            row.multiple(), row.required(), row.fillValue()), each -> each.definition().id());
+            report.addWrite(new Write.OfAttributeDefinition(true, written.definition()));
+            written.values().forEach(report::addWrite);
             return Outcome.CREATED;
         }
-        AttributeDefinition before = definitions.get(stored.get());
-        ImportMatch.source(before.id(), null, row.source(), row.externalId());
-        ImportMatch.fixed(row, before.id(), "target", before.target().name(), row.target());
-        ImportMatch.fixed(row, before.id(), "name", before.name(), row.name());
-        ImportMatch.fixed(row, before.id(), "type", before.type().name(), row.type());
+        AttributeDefinition before = definitions.getDefinition(stored.get());
+        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
+        ImportMatch.checkFixed(row, before.id(), "target", before.target().name(), row.target());
+        ImportMatch.checkFixed(row, before.id(), "name", before.name(), row.name());
+        ImportMatch.checkFixed(row, before.id(), "type", before.type().name(), row.type());
         // A definition with no kind or with no list has null, so a row that clears one of these may give the stored
         // value.
-        fixed(before.id(), "refKind", before.refKind(), row.or("refKind", row.refKind(), before.refKind()));
-        fixed(before.id(), "multiple", before.multiple(),
-                Boolean.TRUE.equals(row.or("multiple", row.multiple(), before.multiple())));
-        boolean required = Boolean.TRUE.equals(row.or("required", row.required(), before.required()));
+        checkFixed(before.id(), "refKind", before.refKind(), row.givenOr("refKind", row.refKind(), before.refKind()));
+        checkFixed(before.id(), "multiple", before.multiple(),
+                Boolean.TRUE.equals(row.givenOr("multiple", row.multiple(), before.multiple())));
+        boolean required = Boolean.TRUE.equals(row.givenOr("required", row.required(), before.required()));
         if (before.required() == required) {
             definitions.fillValue(before, row.fillValue());
             return Outcome.UNCHANGED;
         }
-        AttributeDefinitionService.Written written = definitions.replace(before.id(), null, null, null, required,
-                row.fillValue());
-        report.write(new Write.OfAttributeDefinition(false, written.definition()));
-        written.values().forEach(report::write);
+        AttributeDefinitionService.Written written = definitions.replaceDefinition(before.id(), null, null, null,
+                required, row.fillValue());
+        report.addWrite(new Write.OfAttributeDefinition(false, written.definition()));
+        written.values().forEach(report::addWrite);
         return Outcome.CHANGED;
     }
 
-    private static void fixed(String id, String field, Object stored, Object given) {
+    private static void checkFixed(String id, String field, Object stored, Object given) {
         if (!Objects.equals(stored, given)) {
             throw FuhitoException.dataConflict("import.value_fixed", Map.of("id", id, "field", field));
         }
     }
 
-    private Outcome hierarchy(HierarchyRow row, ImportMatch match) {
+    private Outcome applyHierarchy(HierarchyRow row, ImportMatch match) {
         HierarchyService hierarchies = setup.hierarchies();
-        String source = source(row.source());
-        Optional<String> stored = match.stored(source, row.id(), row.externalId(),
+        String source = checkedSource(row.source());
+        Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> hierarchies.findById(id).isPresent());
         if (stored.isEmpty()) {
-            report.write(new Write.OfHierarchy(true, match.create(source, row.externalId(),
-                    () -> hierarchies.create(row.code(), row.name()), Hierarchy::id)));
+            report.addWrite(new Write.OfHierarchy(true, match.createWithId(source, row.externalId(),
+                    () -> hierarchies.createHierarchy(row.code(), row.name()), Hierarchy::id)));
             return Outcome.CREATED;
         }
-        Hierarchy before = hierarchies.get(stored.get());
-        ImportMatch.source(before.id(), null, row.source(), row.externalId());
-        ImportMatch.fixed(row, before.id(), "code", before.code(), row.code());
-        String name = row.or("name", row.name(), before.name());
+        Hierarchy before = hierarchies.getHierarchy(stored.get());
+        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
+        ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
+        String name = row.givenOr("name", row.name(), before.name());
         if (Checks.requiredName("name", name).equals(before.name())) {
             return Outcome.UNCHANGED;
         }
-        report.write(new Write.OfHierarchy(false, hierarchies.rename(before.id(), name)));
+        report.addWrite(new Write.OfHierarchy(false, hierarchies.renameHierarchy(before.id(), name)));
         return Outcome.CHANGED;
     }
 
     // A row compares with the names of its date, so the same row on the same date changes nothing. Rows of one item
     // with other dates give the names of each date. A mark that the row clears is off.
-    private Outcome refItem(RefItemRow row, ImportMatch match, AttributeRules rules) {
-        String source = source(row.source());
+    private Outcome applyRefItem(RefItemRow row, ImportMatch match, AttributeRules rules) {
+        String source = checkedSource(row.source());
         LocalDate validFrom = Checks.optionalDate("validFrom", row.validFrom());
         LocalDate date = validFrom == null ? effectiveDate : validFrom;
-        Optional<String> stored = match.stored(source, row.id(), row.externalId(), date.toString(),
+        Optional<String> stored = match.findStored(source, row.id(), row.externalId(), date.toString(),
                 id -> refItems.findById(id).isPresent());
         if (stored.isEmpty()) {
             RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
                     row.rollup());
-            Map<String, RefItemName> names = Merged.names(row, row.names(), null, Merged.ITEM_NAMES);
-            RefItem item = match.create(source, row.externalId(), () -> refItemService.create(
+            Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
+            RefItem item = match.createWithId(source, row.externalId(), () -> refItemService.createItem(
                     Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
-                    row.displayOrder(), Merged.attributes(row, row.attributes(), null, rules, Target.REF_ITEM), marks,
-                    !Boolean.FALSE.equals(row.active()), row.validFrom()), RefItem::id);
-            report.write(new Write.OfRefItem(true, item));
+                    row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM),
+                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), RefItem::id);
+            report.addWrite(new Write.OfRefItem(true, item));
             return Outcome.CREATED;
         }
         RefItem before = refItems.findById(stored.get(), date).orElseThrow();
-        ImportMatch.source(before.id(), null, row.source(), row.externalId());
-        ImportMatch.fixed(row, before.id(), "kind", before.kind(), row.kind());
-        ImportMatch.fixed(row, before.id(), "code", before.code(), row.code());
-        String primaryLanguage = row.or("primaryLanguage", row.primaryLanguage(), before.names().primaryLanguage());
-        Map<String, RefItemName> names = Merged.names(row, row.names(), before.names().byLanguage(),
+        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
+        ImportMatch.checkFixed(row, before.id(), "kind", before.kind(), row.kind());
+        ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
+        String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(),
+                before.names().primaryLanguage());
+        Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), before.names().byLanguage(),
                 Merged.ITEM_NAMES);
-        Integer displayOrder = row.or("displayOrder", row.displayOrder(), before.displayOrder());
-        Map<String, Object> attributes = Merged.attributes(row, row.attributes(), before.attributes(), rules,
+        Integer displayOrder = row.givenOr("displayOrder", row.displayOrder(), before.displayOrder());
+        Map<String, Object> attributes = Merged.mergeAttributes(row, row.attributes(), before.attributes(), rules,
                 Target.REF_ITEM);
-        Boolean active = row.or("active", row.active(), before.active());
+        Boolean active = row.givenOr("active", row.active(), before.active());
         RefItem wanted = new RefItem(before.id(), before.kind(), before.code(),
                 RefItemName.checkedNames(primaryLanguage, names), displayOrder == null ? 0 : displayOrder, attributes,
                 active == null || active,
-                Boolean.TRUE.equals(row.or("legalEntity", row.legalEntity(), before.legalEntity())),
-                Boolean.TRUE.equals(row.or("actingHead", row.actingHead(), before.actingHead())),
-                Boolean.TRUE.equals(row.or("lateral", row.lateral(), before.lateral())),
-                Boolean.TRUE.equals(row.or("rollup", row.rollup(), before.rollup())), before.version(),
+                Boolean.TRUE.equals(row.givenOr("legalEntity", row.legalEntity(), before.legalEntity())),
+                Boolean.TRUE.equals(row.givenOr("actingHead", row.actingHead(), before.actingHead())),
+                Boolean.TRUE.equals(row.givenOr("lateral", row.lateral(), before.lateral())),
+                Boolean.TRUE.equals(row.givenOr("rollup", row.rollup(), before.rollup())), before.version(),
                 before.validFrom(), before.validTo());
         if (wanted.equals(before)) {
             return Outcome.UNCHANGED;
         }
-        RefItem item = refItemService.update(before.id(), primaryLanguage, names, displayOrder, attributes, active,
+        RefItem item = refItemService.updateItem(before.id(), primaryLanguage, names, displayOrder, attributes, active,
                 new RefItemService.Marks(wanted.legalEntity(), wanted.actingHead(), wanted.lateral(),
                         wanted.rollup()), date.toString());
-        report.write(new Write.OfRefItem(false, item));
+        report.addWrite(new Write.OfRefItem(false, item));
         return Outcome.CHANGED;
     }
 }

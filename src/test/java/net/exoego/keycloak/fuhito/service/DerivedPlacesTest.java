@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.UnitNames.ja;
+import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,7 +30,7 @@ class DerivedPlacesTest {
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final MemoryPlaceStore places = new MemoryPlaceStore(store, assignments);
     private final OrgUnitService service = new OrgUnitService(store, new MemoryExternalIdStore(), assignments,
-            refItems, Today.of(CLOCK), AttributeRules.NONE, places);
+            refItems, Today.ofClock(CLOCK), AttributeRules.NONE, places);
 
     // A hospital in Tokyo with a ward and a clinic in Osaka. A nurse is in the ward, and a doctor in the clinic.
     private final String hospital;
@@ -39,37 +39,37 @@ class DerivedPlacesTest {
 
     DerivedPlacesTest() {
         for (String code : List.of("tokyo", "osaka", "kyoto")) {
-            refItems.insert(new RefItem("WORK_LOCATION-" + code, RefKind.WORK_LOCATION, code, ItemNames.of(code), 0,
-                    Map.of(), true));
+            refItems.insertItem(new RefItem("WORK_LOCATION-" + code, RefKind.WORK_LOCATION, code,
+                    ItemNames.localizedEnglish(code), 0, Map.of(), true));
         }
-        hospital = unit("Hospital", null, "tokyo");
-        ward = unit("Ward", hospital, null);
-        clinic = unit("Clinic", hospital, "osaka");
-        assign("nurse", ward, null);
-        assign("remote", ward, "WORK_LOCATION-kyoto");
-        assign("doctor", clinic, null);
+        hospital = createUnit("Hospital", null, "tokyo");
+        ward = createUnit("Ward", hospital, null);
+        clinic = createUnit("Clinic", hospital, "osaka");
+        assignToUnit("nurse", ward, null);
+        assignToUnit("remote", ward, "WORK_LOCATION-kyoto");
+        assignToUnit("doctor", clinic, null);
     }
 
-    private String unit(String name, String parentId, String workLocation) {
-        return service.create(new NewOrgUnit(null, "ja", ja(name), null, workLocation, null, parentId, "2026-04-01",
-                null, null, null, null)).unit().id();
+    private String createUnit(String name, String parentId, String workLocation) {
+        return service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, workLocation, null, parentId,
+                "2026-04-01", null, null, null, null)).unit().id();
     }
 
-    private void assign(String id, String orgUnitId, String workLocationId) {
+    private void assignToUnit(String id, String orgUnitId, String workLocationId) {
         assignments.rows.add(new Assignment(id + "-row", id, id + "-employment", orgUnitId,
                 ValidPeriod.startingAt(LocalDate.parse("2026-04-01")), null, null, null, workLocationId, null, false,
                 true, null, 0, Map.of(), null, 1));
     }
 
-    private static OrgUnitChange details(String name, String workLocation, String validFrom) {
-        return new OrgUnitChange(validFrom, null, "ja", ja(name), null, workLocation, null, null, null);
+    private static OrgUnitChange detailsWith(String name, String workLocation, String validFrom) {
+        return new OrgUnitChange(validFrom, null, "ja", jaNames(name), null, workLocation, null, null, null);
     }
 
     @Test
     void aNewWorkLocationCountsUpTheUnitsBelowAndTheAssignmentsThatTakeIt() {
         long version = store.units.get(ward).version();
 
-        List<PropagatedChange> propagated = service.changeDetails(hospital, details("Hospital", "kyoto",
+        List<PropagatedChange> propagated = service.changeDetails(hospital, detailsWith("Hospital", "kyoto",
                 "2026-05-01")).propagated();
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ORG_UNIT_EFFECTIVE_WORK_LOCATION, ward),
@@ -81,15 +81,15 @@ class DerivedPlacesTest {
 
     @Test
     void aUnitWithBothValuesOfItsOwnReadsNothingAboveIt() {
-        refItems.insert(new RefItem("COST_CENTER-cc", RefKind.COST_CENTER, "cc", ItemNames.of("cc"), 0, Map.of(),
-                true));
-        String full = service.create(new NewOrgUnit(null, "ja", ja("Full"), null, "tokyo", "cc", hospital,
+        refItems.insertItem(new RefItem("COST_CENTER-cc", RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("cc"),
+                0, Map.of(), true));
+        String full = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Full"), null, "tokyo", "cc", hospital,
                 "2026-04-01", null, null, null, null)).unit().id();
-        assign("full", full, null);
+        assignToUnit("full", full, null);
         int reads = store.defaultsReads;
 
         List<PropagatedChange> propagated = service.changeDetails(full, new OrgUnitChange("2026-05-01", null, "ja",
-                ja("Full"), null, "osaka", "cc", null, null)).propagated();
+                jaNames("Full"), null, "osaka", "cc", null, null)).propagated();
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "full")),
                 propagated);
@@ -100,18 +100,18 @@ class DerivedPlacesTest {
     @Test
     void aChangeThatKeepsTheWorkLocationAndTheCostCenterReadsNothingBelow() {
         store.hierarchyCodes.put("project-id", "project");
-        assertEquals(List.of(), service.changeDetails(hospital, details("General hospital", "tokyo", "2026-05-01"))
+        assertEquals(List.of(), service.changeDetails(hospital, detailsWith("General hospital", "tokyo", "2026-05-01"))
                 .propagated());
-        assertEquals(List.of(), service.move(clinic, null, "2026-05-01", "project").propagated());
+        assertEquals(List.of(), service.moveOrgUnit(clinic, null, "2026-05-01", "project").propagated());
         assertEquals(List.of(), places.countedUnits);
     }
 
     @Test
     void aMoveChangesTheMovedUnitAndTheReadsBelowIt() {
-        String annex = unit("Annex", clinic, null);
-        assign("clerk", annex, null);
+        String annex = createUnit("Annex", clinic, null);
+        assignToUnit("clerk", annex, null);
 
-        List<PropagatedChange> propagated = service.move(annex, ward, "2026-05-01").propagated();
+        List<PropagatedChange> propagated = service.moveOrgUnit(annex, ward, "2026-05-01").propagated();
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "clerk")),
                 propagated);
@@ -119,8 +119,8 @@ class DerivedPlacesTest {
 
     @Test
     void aWriteGivesTheUnitsThatTheRequestWritesItselfNoPropagatedChange() {
-        List<PropagatedChange> propagated = service.writing(Set.of(ward))
-                .changeDetails(hospital, details("Hospital", "kyoto", "2026-04-01")).propagated();
+        List<PropagatedChange> propagated = service.alsoWriting(Set.of(ward))
+                .changeDetails(hospital, detailsWith("Hospital", "kyoto", "2026-04-01")).propagated();
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "nurse")),
                 propagated);
@@ -128,9 +128,9 @@ class DerivedPlacesTest {
 
     @Test
     void aReorganizationGivesTheStepThatChangedAReadItsPropagatedChange() {
-        List<ReorganizationService.Result> results = new ReorganizationService(service).apply("2026-05-01",
-                List.of(new ReorganizationStep("change", null, hospital, null, service.version(hospital), null, null,
-                        null, "ja", ja("Hospital"), null, "kyoto", null, null, null, null, null)), ids -> { });
+        List<ReorganizationService.Result> results = new ReorganizationService(service).applySteps("2026-05-01",
+                List.of(new ReorganizationStep("change", null, hospital, null, service.versionOf(hospital), null, null,
+                        null, "ja", jaNames("Hospital"), null, "kyoto", null, null, null, null, null)), ids -> { });
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ORG_UNIT_EFFECTIVE_WORK_LOCATION, ward),
                 new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "nurse")),
@@ -166,14 +166,14 @@ class DerivedPlacesTest {
             }
 
             @Override
-            public Set<LocalDate> everywhere() {
+            public Set<LocalDate> datesEverywhere() {
                 return Set.of(july, july.minusDays(1));
             }
         };
         OrgUnitService zoned = new OrgUnitService(store, new MemoryExternalIdStore(), assignments, refItems, twoDays,
                 AttributeRules.NONE, places);
 
-        List<PropagatedChange> propagated = zoned.changeDetails(hospital, details("Hospital", "kyoto",
+        List<PropagatedChange> propagated = zoned.changeDetails(hospital, detailsWith("Hospital", "kyoto",
                 "2026-07-01")).propagated();
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ORG_UNIT_EFFECTIVE_WORK_LOCATION, ward)), propagated);

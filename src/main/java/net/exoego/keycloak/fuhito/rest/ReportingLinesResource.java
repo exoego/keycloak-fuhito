@@ -82,9 +82,10 @@ public class ReportingLinesResource {
             Writes.lockParent(context, "assignments", body.assignmentId());
             String manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
                     "managerUserId", body.managerUserId());
-            var line = toRepresentation(externalIds.create(ExternalId.Kind.REPORTING_LINE, body.source(),
+            var line = toRepresentation(externalIds.createWithId(ExternalId.Kind.REPORTING_LINE, body.source(),
                     body.externalId(),
-                    () -> service.add(body.assignmentId(), manager, body.kind(), body.validFrom(), body.validTo()),
+                    () -> service.addReportingLine(body.assignmentId(), manager, body.kind(), body.validFrom(),
+                            body.validTo()),
                     ReportingLine::id));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id(), pathOf(line.id()), line);
             return Response.status(Response.Status.CREATED).entity(line).build();
@@ -102,7 +103,7 @@ public class ReportingLinesResource {
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.get(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getReportingLine(id)));
     }
 
     @PUT
@@ -120,7 +121,7 @@ public class ReportingLinesResource {
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var line = toRepresentation(service.end(id, body.validTo()));
+            var line = toRepresentation(service.endReportingLine(id, body.validTo()));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/end", line);
             return line;
         });
@@ -145,7 +146,7 @@ public class ReportingLinesResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.delete(id);
+            service.deleteReportingLine(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
@@ -158,7 +159,7 @@ public class ReportingLinesResource {
     // The IDs of every line of a list are read with one query.
     static List<ReportingLineRepresentation> toRepresentations(List<ReportingLine> lines,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.lists(ExternalId.Kind.REPORTING_LINE,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.REPORTING_LINE,
                 lines.stream().map(ReportingLine::id).toList());
         return lines.stream().map(line -> ReportingLineRepresentation.ofLine(line, ids)).toList();
     }
@@ -168,6 +169,6 @@ public class ReportingLinesResource {
     }
 
     private long currentVersion(String id) {
-        return service.get(id).version();
+        return service.getReportingLine(id).version();
     }
 }

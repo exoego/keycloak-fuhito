@@ -39,37 +39,40 @@ class EffectiveChangeServiceTest {
 
     @Test
     void asksForTodayOfTheRealmWhenTheRequestNamesNoDate() {
-        assertEquals(List.of(found), service.list(null, null, Page.of(null, null)));
+        assertEquals(List.of(found), service.listChanges(null, null, Page.ofRequest(null, null)));
 
         assertEquals(List.of("2026-04-01 2026-04-02 0 100"), asked);
     }
 
     @Test
     void asksForTheRangeAndThePageOfTheRequest() {
-        service.list("2026-04-01", "2026-05-01", Page.of(20, 10));
-        service.list("2026-06-30", null, Page.of(null, null));
+        service.listChanges("2026-04-01", "2026-05-01", Page.ofRequest(20, 10));
+        service.listChanges("2026-06-30", null, Page.ofRequest(null, null));
 
         assertEquals(List.of("2026-04-01 2026-05-01 20 10", "2026-06-30 2026-07-01 0 100"), asked);
     }
 
     @Test
     void countsTheSameRangeAsTheList() {
-        assertEquals(1, service.count(null, null));
-        assertEquals(1, service.count("2026-04-01", "2026-05-01"));
+        assertEquals(1, service.countChanges(null, null));
+        assertEquals(1, service.countChanges("2026-04-01", "2026-05-01"));
 
         assertEquals(List.of("2026-04-01 2026-04-02", "2026-04-01 2026-05-01"), asked);
         assertEquals("invalid.period",
-                assertThrows(FuhitoException.class, () -> service.count("2026-04-01", "2026-04-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.countChanges("2026-04-01", "2026-04-01"))
+                        .errorCode());
     }
 
     @Test
     void rejectsABadDateAndAnEmptyRange() {
         assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.list("x", null, Page.of(null, null))).errorCode());
+                assertThrows(FuhitoException.class, () -> service.listChanges("x", null, Page.ofRequest(null, null)))
+                        .errorCode());
         assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.list(null, "x", Page.of(null, null))).errorCode());
+                assertThrows(FuhitoException.class, () -> service.listChanges(null, "x", Page.ofRequest(null, null)))
+                        .errorCode());
         assertEquals("invalid.period", assertThrows(FuhitoException.class,
-                () -> service.list("2026-04-01", "2026-04-01", Page.of(null, null))).errorCode());
+                () -> service.listChanges("2026-04-01", "2026-04-01", Page.ofRequest(null, null))).errorCode());
         assertEquals(List.of(), asked);
     }
 }

@@ -69,7 +69,7 @@ public class RemovedIdsResource {
             @QueryParam("userId") String userId) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
-            String entry = service.allow(source, externalId, userId);
+            String entry = service.allowAgain(source, externalId, userId);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, entry, "fuhito/removed-ids/" + entry, null);
             return Response.noContent().build();
         });

@@ -89,7 +89,7 @@ public class QualificationService {
      * @param checks the checks of a write
      * @return the operations
      */
-    public QualificationService checking(Guards checks) {
+    public QualificationService withGuards(Guards checks) {
         return new QualificationService(store, externalIdStore, refItems, people, users, clock, attributeRules,
                 checks);
     }
@@ -111,18 +111,18 @@ public class QualificationService {
      * @throws FuhitoException when a value is bad, the person does not exist, or the external ID belongs to another
      *         qualification
      */
-    public QualificationView add(QualificationValues request) {
+    public QualificationView addQualification(QualificationValues request) {
         Checks.requiredValue("body", request);
         String personId = Checks.requiredValue("personId", request.personId());
         Person person = people.findById(personId).orElseThrow(
                 () -> FuhitoException.invalidValue("qualification.person_unknown", Map.of("personId", personId)));
-        ExternalId.Pair externalId = externalIds.check(null, request.source(), request.externalId());
-        Qualification qualification = checked(UUID.randomUUID().toString(), person, request, null,
+        ExternalId.Pair externalId = externalIds.checkPair(null, request.source(), request.externalId());
+        Qualification qualification = checkedQualification(UUID.randomUUID().toString(), person, request, null,
                 Checks.optionalCode("source", request.source()), 1);
         guards.masked().requireNone(personId, "externalId", externalId);
         store.insertNew(qualification);
-        externalIds.store(qualification.id(), externalId);
-        return view(qualification);
+        externalIds.storePair(qualification.id(), externalId);
+        return toView(qualification);
     }
 
     /**
@@ -136,15 +136,15 @@ public class QualificationService {
      * @throws FuhitoException when the qualification does not exist, a value is bad, or the external ID belongs to
      *         another qualification
      */
-    public QualificationView replace(String id, QualificationValues request) {
+    public QualificationView replaceQualification(String id, QualificationValues request) {
         Checks.requiredValue("body", request);
-        Qualification current = get(id).qualification();
-        ExternalId.Pair externalId = externalIds.check(id, request.source(), request.externalId());
-        store.updateExisting(checked(id,
+        Qualification current = getQualification(id).qualification();
+        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
+        store.updateExisting(checkedQualification(id,
                 new Person(current.personId(), current.userId(), null, Map.of(), null, 0),
                 request, current.kindId(), current.source(), current.version()));
-        externalIds.store(id, externalId);
-        return get(id);
+        externalIds.storePair(id, externalId);
+        return getQualification(id);
     }
 
     /**
@@ -154,8 +154,8 @@ public class QualificationService {
      * @return the qualification
      * @throws FuhitoException when the realm has no such qualification
      */
-    public QualificationView get(String id) {
-        return store.findById(id).map(this::view)
+    public QualificationView getQualification(String id) {
+        return store.findById(id).map(this::toView)
                 .orElseThrow(() -> FuhitoException.notFound("qualification.not_found", Map.of("id", id)));
     }
 
@@ -165,8 +165,8 @@ public class QualificationService {
      * @param id the ID
      * @return the qualification, or empty when the realm has no such qualification
      */
-    public Optional<QualificationView> find(String id) {
-        return store.findById(id).map(this::view);
+    public Optional<QualificationView> findQualification(String id) {
+        return store.findById(id).map(this::toView);
     }
 
     /**
@@ -175,8 +175,8 @@ public class QualificationService {
      * @param id the ID
      * @throws FuhitoException when the qualification does not exist
      */
-    public void delete(String id) {
-        get(id);
+    public void deleteQualification(String id) {
+        getQualification(id);
         store.deleteById(id);
     }
 
@@ -195,7 +195,7 @@ public class QualificationService {
         if (!users.isKnown(userId)) {
             throw FuhitoException.notFound("user.not_found", Map.of("userId", userId));
         }
-        return views(store.findByUser(userId).stream()
+        return toViews(store.findByUser(userId).stream()
                 .filter(qualification -> all || qualification.period().containsDate(date))
                 .toList());
     }
@@ -211,7 +211,7 @@ public class QualificationService {
      */
     public List<QualificationView> ofPerson(String personId, String asOf, boolean all) {
         LocalDate date = dateOrToday(asOf, all);
-        return views(store.findByPerson(personId).stream()
+        return toViews(store.findByPerson(personId).stream()
                 .filter(qualification -> all || qualification.period().containsDate(date))
                 .toList());
     }
@@ -225,8 +225,8 @@ public class QualificationService {
         return date == null ? LocalDate.now(clock) : date;
     }
 
-    private Qualification checked(String id, Person person, QualificationValues request, String currentKindId,
-            String source, long version) {
+    private Qualification checkedQualification(String id, Person person, QualificationValues request,
+            String currentKindId, String source, long version) {
         String kind = Checks.requiredValue("kind", request.kind());
         // A qualification may keep a kind that was deactivated after it got it.
         String kindId = refItems.findByCode(RefKind.QUALIFICATION, kind)
@@ -238,7 +238,7 @@ public class QualificationService {
                 Checks.optionalDate("validTo", request.validTo()));
         Qualification qualification = new Qualification(id, person.id(), person.userId(), kindId,
                 Checks.optionalName("number", request.number()), period,
-                attributeRules.check(AttributeDefinition.Target.QUALIFICATION, request.attributes()), source,
+                attributeRules.checkAttributes(AttributeDefinition.Target.QUALIFICATION, request.attributes()), source,
                 version);
         guards.masked().requireNone(person.id(), "number", qualification.number());
         guards.masked().requireNone(person.id(), "attributes", qualification.attributes());
@@ -255,9 +255,9 @@ public class QualificationService {
      * @return the qualifications of the page
      * @throws FuhitoException when a value is bad or the kind is unknown
      */
-    public List<QualificationView> list(String kind, String asOf, Page page, String after) {
-        String afterId = after == null ? null : Cursor.decode(Cursor.QUALIFICATIONS, after).getFirst();
-        return views(store.searchPage(search(kind, asOf), afterId, page.first(), page.max()));
+    public List<QualificationView> listQualifications(String kind, String asOf, Page page, String after) {
+        String afterId = after == null ? null : Cursor.decodeValues(Cursor.QUALIFICATIONS, after).getFirst();
+        return toViews(store.searchPage(toSearch(kind, asOf), afterId, page.first(), page.max()));
     }
 
     /**
@@ -268,11 +268,11 @@ public class QualificationService {
      * @return the number of qualifications
      * @throws FuhitoException when a value is bad or the kind is unknown
      */
-    public long count(String kind, String asOf) {
-        return store.countMatching(search(kind, asOf));
+    public long countQualifications(String kind, String asOf) {
+        return store.countMatching(toSearch(kind, asOf));
     }
 
-    private QualificationStore.Search search(String kind, String asOf) {
+    private QualificationStore.Search toSearch(String kind, String asOf) {
         String kindId = kind == null ? null : refItems.findByCode(RefKind.QUALIFICATION, kind)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
@@ -280,11 +280,11 @@ public class QualificationService {
         return new QualificationStore.Search(kindId, Checks.optionalDate("asOf", asOf));
     }
 
-    private QualificationView view(Qualification qualification) {
-        return views(List.of(qualification)).getFirst();
+    private QualificationView toView(Qualification qualification) {
+        return toViews(List.of(qualification)).getFirst();
     }
 
-    private List<QualificationView> views(List<Qualification> qualifications) {
+    private List<QualificationView> toViews(List<Qualification> qualifications) {
         Map<String, String> codes = refItems.codesOf(qualifications.stream()
                 .map(Qualification::kindId)
                 .collect(Collectors.toSet()));

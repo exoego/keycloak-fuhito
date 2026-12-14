@@ -426,7 +426,7 @@ public class FuhitoResource {
                 new JpaExternalIdStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
                 new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
-                newToday(), attributeRules()).checking(checks);
+                newToday(), attributeRules()).withGuards(checks);
     }
 
     private EmploymentService employmentService() {
@@ -439,7 +439,7 @@ public class FuhitoResource {
                 new JpaPersonStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
                 new JpaUnitRoleStore(entityManager, realmId),
                 new LegalEntityEmployers(new JpaOrgUnitStore(entityManager, realmId),
-                        new JpaRefItemStore(entityManager, realmId)), attributeRules()).checking(checks);
+                        new JpaRefItemStore(entityManager, realmId)), attributeRules()).withGuards(checks);
     }
 
     /**
@@ -527,12 +527,12 @@ public class FuhitoResource {
             }
 
             @Override
-            public <T> T alone(Supplier<T> run) {
+            public <T> T runAlone(Supplier<T> run) {
                 return pieces.runAlone("sync", !dryRun, run);
             }
 
             @Override
-            public Optional<String> stopped(String userId, RuntimeException error) {
+            public Optional<String> codeOfStopped(String userId, RuntimeException error) {
                 return StoppedStatement.findInCauses(error).map(stopped -> {
                     LOG.warnf("The sync from user attributes failed for the user with the ID %s with %s. PostgreSQL "
                             + "stopped a statement with %s: %s.", userId, stopped.code(), stopped.sqlState(),
@@ -546,7 +546,7 @@ public class FuhitoResource {
     // The sync writes for its own system, whoever calls it.
     private AttributeSyncService.Parts syncParts() {
         ExternalIdService externalIds = externalIdService();
-        Guards ofSync = guards.with(SourceAccess.ANY);
+        Guards ofSync = guards.withCaller(SourceAccess.ANY);
         return new AttributeSyncService.Parts(new AttributeSyncService.Sources(
                 userAttributes, users, new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
@@ -577,8 +577,8 @@ public class FuhitoResource {
         var definitions = new JpaAttributeDefinitionStore(entityManager, realmId);
         return new ImportsResource(context, importService, new CsvImportService(importService, refItemStore,
                 orgUnitService(), people, definitions::listByTarget),
-                new CsvExportService(refItemService(), () -> realmKinds().list(), orgUnitService(), personService(),
-                        employmentService(), assignmentService(), newToday(),
+                new CsvExportService(refItemService(), () -> realmKinds().listKinds(), orgUnitService(),
+                        personService(), employmentService(), assignmentService(), newToday(),
                         new HierarchyService(new JpaHierarchyStore(entityManager, realmId)), organizations,
                         reportingLineService(), unitRoleService(), qualificationService(), externalIdService(),
                         changeOrderService(), definitions::listByTarget, new JpaLongRead(entityManager)),
@@ -589,7 +589,7 @@ public class FuhitoResource {
         return new OrgUnitService(new JpaOrgUnitStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), newToday(), attributeRules(),
-                new JpaPlaceStore(entityManager, realmId)).checking(sources);
+                new JpaPlaceStore(entityManager, realmId)).withSourceAccess(sources);
     }
 
     // A new one for each service, so that none of them sees the tree as another one loaded it.
@@ -638,7 +638,7 @@ public class FuhitoResource {
                 personId -> !new JpaPeriodOfServiceStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaQualificationStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaReportingLineStore(entityManager, realmId).findByManager(personId).isEmpty(),
-                attributeRules()).checking(checks);
+                attributeRules()).withGuards(checks);
     }
 
     /**
@@ -654,7 +654,7 @@ public class FuhitoResource {
     private QualificationService qualificationService() {
         return new QualificationService(new JpaQualificationStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId), new JpaPersonStore(entityManager, realmId), users,
-                clock, attributeRules()).checking(guards);
+                clock, attributeRules()).withGuards(guards);
     }
 
     private MembershipService membershipService() {

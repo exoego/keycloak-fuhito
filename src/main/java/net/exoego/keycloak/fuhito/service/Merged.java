@@ -34,7 +34,7 @@ final class Merged {
          * @param stored the stored value, or null
          * @return the stored value when the row leaves the field out, or else the value of the row
          */
-        String of(String field, String given, String stored);
+        String pickValue(String field, String given, String stored);
     }
 
     /**
@@ -53,23 +53,23 @@ final class Merged {
          * @param field picks one field
          * @return the merged names
          */
-        N merge(N given, N stored, Field field);
+        N mergeOneLanguage(N given, N stored, Field field);
     }
 
     static final Names<OrgUnitName> UNIT_NAMES = (given, stored, field) -> new OrgUnitName(
-            field.of("name", given.name(), stored == null ? null : stored.name()),
-            field.of("shortName", given.shortName(), stored == null ? null : stored.shortName()),
-            field.of("phoneticName", given.phoneticName(), stored == null ? null : stored.phoneticName()));
+            field.pickValue("name", given.name(), stored == null ? null : stored.name()),
+            field.pickValue("shortName", given.shortName(), stored == null ? null : stored.shortName()),
+            field.pickValue("phoneticName", given.phoneticName(), stored == null ? null : stored.phoneticName()));
 
     static final Names<RefItemName> ITEM_NAMES = (given, stored, field) -> new RefItemName(
-            field.of("name", given.name(), stored == null ? null : stored.name()));
+            field.pickValue("name", given.name(), stored == null ? null : stored.name()));
 
     static final Names<RefKindName> KIND_NAMES = (given, stored, field) -> new RefKindName(
-            field.of("name", given.name(), stored == null ? null : stored.name()));
+            field.pickValue("name", given.name(), stored == null ? null : stored.name()));
 
     static final Names<PersonName> PERSON_NAMES = (given, stored, field) -> new PersonName(
-            field.of("name", given.name(), stored == null ? null : stored.name()),
-            field.of("phoneticName", given.phoneticName(), stored == null ? null : stored.phoneticName()));
+            field.pickValue("name", given.name(), stored == null ? null : stored.name()),
+            field.pickValue("phoneticName", given.phoneticName(), stored == null ? null : stored.phoneticName()));
 
     /**
      * Merges the attributes of a row with the stored ones. Each name of the row needs a definition, also a name with
@@ -83,11 +83,11 @@ final class Merged {
      * @return the attributes after the row, or null for a new thing with none
      * @throws FuhitoException when a name of the row has no definition
      */
-    static Map<String, Object> attributes(ImportRow row, Map<String, Object> given, Map<String, Object> stored,
+    static Map<String, Object> mergeAttributes(ImportRow row, Map<String, Object> given, Map<String, Object> stored,
             AttributeRules rules, AttributeDefinition.Target target) {
         rules.requireDefined(target, given);
         if (given == null) {
-            return stored == null || !row.nulls().contains("attributes") ? stored : Map.of();
+            return stored == null || !row.nullKeys().contains("attributes") ? stored : Map.of();
         }
         Map<String, Object> merged = stored == null ? new LinkedHashMap<>() : new LinkedHashMap<>(stored);
         given.forEach((name, value) -> {
@@ -112,9 +112,9 @@ final class Merged {
      * @return the names after the row, or null when there are none
      * @throws FuhitoException when a tag of the row is bad, or two tags of the row differ only in case
      */
-    static <N> Map<String, N> names(ImportRow row, Map<String, N> given, Map<String, N> stored, Names<N> names) {
+    static <N> Map<String, N> mergeNames(ImportRow row, Map<String, N> given, Map<String, N> stored, Names<N> names) {
         if (given == null) {
-            return row.nulls().contains("names") ? null : stored;
+            return row.nullKeys().contains("names") ? null : stored;
         }
         Localized.checkLanguages(given);
         Map<String, N> merged = stored == null ? new LinkedHashMap<>() : new LinkedHashMap<>(stored);
@@ -126,8 +126,8 @@ final class Merged {
                     .orElse(null);
             if (value != null) {
                 String path = "names." + language + ".";
-                merged.put(language, names.merge(value, kept, (field, mine, before) ->
-                        mine != null || row.nulls().contains(path + field) ? mine : before));
+                merged.put(language, names.mergeOneLanguage(value, kept, (field, mine, before) ->
+                        mine != null || row.nullKeys().contains(path + field) ? mine : before));
             }
         });
         return merged;

@@ -25,14 +25,14 @@ final class RowKeys {
      * @throws FuhitoException when {@code source} is no code, the {@code externalId} of the row is bad, or an ID of
      *         a system that the row names has a form that a write never stores. The error names the field.
      */
-    static void require(Record row) {
+    static void checkKeys(Record row) {
         for (RecordComponent component : row.getClass().getRecordComponents()) {
             String field = component.getName();
             Object value = EmptyValues.valueOf(component, row);
             if (field.equals("source")) {
                 Checks.optionalCode(field, (String) value);
             } else if (field.equals("externalId")) {
-                ExternalIdService.value((String) value);
+                ExternalIdService.checkedValue((String) value);
             } else if (field.endsWith("ExternalId")) {
                 TextChecks.externalId(field, (String) value);
             } else if (field.endsWith("ExternalIds") && value != null) {

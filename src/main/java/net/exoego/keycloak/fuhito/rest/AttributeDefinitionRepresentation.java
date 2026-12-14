@@ -98,6 +98,6 @@ public record AttributeDefinitionRepresentation(
         return new AttributeDefinitionRepresentation(definition.id(), definition.version(),
                 definition.target().name(), definition.name(), definition.type().name(), definition.refKind(),
                 definition.multiple(), definition.required(), null, null, null,
-                ExternalIdPairRepresentation.ofIds(ids.of(definition.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(definition.id(), null)));
     }
 }

@@ -47,7 +47,7 @@ final class ClientSources implements SourceAccess {
 
     // An import asks for each row, so the attribute is read once.
     @Override
-    public void require(String source) {
+    public void requireAllowed(String source) {
         ClientModel client = auth.adminAuth().getClient();
         if (sources == null) {
             String name = (client.getRealm().getId().equals(realm.getId()) ? ATTRIBUTE : MASTER_ATTRIBUTE)

@@ -65,7 +65,7 @@ public class RefItemService {
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
      */
     public RefItemService(RefItemStore store, AttributeRules attributeRules, Predicate<String> knownKinds) {
-        this(store, attributeRules, knownKinds, Today.of(Clock.systemUTC()));
+        this(store, attributeRules, knownKinds, Today.ofClock(Clock.systemUTC()));
     }
 
     /**
@@ -101,8 +101,8 @@ public class RefItemService {
      * @param page the part of the list to return
      * @return the items of the page, ordered by display order and then by code
      */
-    public List<RefItem> list(RefKind kind, boolean includeInactive, Page page) {
-        return list(Checks.requiredValue("kind", kind).name(), includeInactive, null, page);
+    public List<RefItem> listItems(RefKind kind, boolean includeInactive, Page page) {
+        return listItems(Checks.requiredValue("kind", kind).name(), includeInactive, null, page);
     }
 
     /**
@@ -115,13 +115,13 @@ public class RefItemService {
      * @return the items of the page, ordered by display order and then by code
      * @throws FuhitoException when the kind is unknown or the date is bad
      */
-    public List<RefItem> list(String kind, boolean includeInactive, String asOf, Page page) {
+    public List<RefItem> listItems(String kind, boolean includeInactive, String asOf, Page page) {
         return store.listPage(knownKind(kind, knownKinds), includeInactive, dateOrToday(asOf), page.first(),
                 page.max());
     }
 
     /**
-     * Counts the items that {@link #list(String, boolean, String, Page)} lists on all pages together. Every item
+     * Counts the items that {@link #listItems(String, boolean, String, Page)} lists on all pages together. Every item
      * has names on every date, so the count is the same for every date.
      *
      * @param kind the code of the kind
@@ -129,7 +129,7 @@ public class RefItemService {
      * @return the number of items
      * @throws FuhitoException when the kind is unknown
      */
-    public long count(String kind, boolean includeInactive) {
+    public long countItems(String kind, boolean includeInactive) {
         return store.countByKind(knownKind(kind, knownKinds), includeInactive);
     }
 
@@ -160,8 +160,8 @@ public class RefItemService {
      * @return the item
      * @throws FuhitoException when the realm has no such item
      */
-    public RefItem get(String id) {
-        return get(id, null);
+    public RefItem getItem(String id) {
+        return getItem(id, null);
     }
 
     /**
@@ -172,7 +172,7 @@ public class RefItemService {
      * @return the item
      * @throws FuhitoException when the date is bad or the realm has no such item
      */
-    public RefItem get(String id, String asOf) {
+    public RefItem getItem(String id, String asOf) {
         LocalDate date = dateOrToday(asOf);
         return store.findById(id, date).orElseThrow(() -> notFound(id));
     }
@@ -184,8 +184,8 @@ public class RefItemService {
      * @return the number that each write of the item counts up
      * @throws FuhitoException when the realm has no such item
      */
-    public long version(String id) {
-        return stored(id).version();
+    public long versionOf(String id) {
+        return requireStored(id).version();
     }
 
     /**
@@ -195,11 +195,11 @@ public class RefItemService {
      * @return the item and its names, oldest first
      * @throws FuhitoException when the realm has no such item
      */
-    public History history(String id) {
-        return new History(get(id), store.namesOf(id));
+    public History historyOf(String id) {
+        return new History(getItem(id), store.namesOf(id));
     }
 
-    private RefItem stored(String id) {
+    private RefItem requireStored(String id) {
         return store.findById(id).orElseThrow(() -> notFound(id));
     }
 
@@ -232,7 +232,7 @@ public class RefItemService {
             this(legalEntity, actingHead, lateral, null);
         }
 
-        static Marks of(RefItem item) {
+        static Marks ofItem(RefItem item) {
             return new Marks(item.legalEntity(), item.actingHead(), item.lateral(), item.rollup());
         }
     }
@@ -249,9 +249,9 @@ public class RefItemService {
      * @return the new item
      * @throws FuhitoException when a value is bad or the code is taken
      */
-    public RefItem create(RefKind kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKind kind, String code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes) {
-        return create(kind, code, primaryLanguage, names, displayOrder, attributes, Marks.NONE);
+        return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, Marks.NONE);
     }
 
     /**
@@ -267,10 +267,10 @@ public class RefItemService {
      * @return the new item
      * @throws FuhitoException when a value is bad, the code is taken, or the kind cannot have a mark
      */
-    public RefItem create(RefKind kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKind kind, String code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks) {
-        return create(Checks.requiredValue("kind", kind).name(), code, primaryLanguage, names, displayOrder, attributes,
-                marks);
+        return createItem(Checks.requiredValue("kind", kind).name(), code, primaryLanguage, names, displayOrder,
+                attributes, marks);
     }
 
     /**
@@ -287,9 +287,9 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem create(String kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(String kind, String code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks) {
-        return create(kind, code, primaryLanguage, names, displayOrder, attributes, marks, true, null);
+        return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, marks, true, null);
     }
 
     /**
@@ -310,7 +310,7 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem create(String kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(String kind, String code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks, boolean active, String validFrom) {
         knownKind(kind, knownKinds);
         Checks.requiredCode("code", code);
@@ -318,7 +318,8 @@ public class RefItemService {
         if (store.findByCode(kind, code).isPresent()) {
             throw FuhitoException.dataConflict("ref_item.code_taken", Map.of("kind", kind, "code", code));
         }
-        RefItem item = item(newId(), kind, code, primaryLanguage, names, displayOrder, attributes, active, marks, 1);
+        RefItem item = buildItem(newId(), kind, code, primaryLanguage, names, displayOrder, attributes, active, marks,
+                1);
         RefItemPeriod first = new RefItemPeriod(newId(), item.id(), from, null, item.names());
         store.insertNew(item, List.of(first));
         return item.withNames(first);
@@ -337,9 +338,10 @@ public class RefItemService {
      * @return the changed item
      * @throws FuhitoException when the item does not exist or a value is bad
      */
-    public RefItem update(String id, String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
+    public RefItem updateItem(String id, String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
             Map<String, Object> attributes, Boolean active) {
-        return update(id, primaryLanguage, names, displayOrder, attributes, active, Marks.of(stored(id)), null);
+        return updateItem(id, primaryLanguage, names, displayOrder, attributes, active, Marks.ofItem(requireStored(id)),
+                null);
     }
 
     /**
@@ -359,15 +361,15 @@ public class RefItemService {
      * @throws FuhitoException when the item does not exist, a value is bad, the kind cannot have a mark, or a mark
      *         that cannot change is in use
      */
-    public RefItem update(String id, String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
+    public RefItem updateItem(String id, String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
             Map<String, Object> attributes, Boolean active, Marks marks, String validFrom) {
         LocalDate from = Checks.optionalDate("validFrom", validFrom);
-        RefItem current = stored(id);
+        RefItem current = requireStored(id);
         if (current.legalEntity() && !Boolean.TRUE.equals(marks.legalEntity()) && store.isTypeOfAnEmployer(id)) {
             throw FuhitoException.dataConflict("ref_item.legal_entity_in_use",
                     Map.of("id", id, "code", current.code()));
         }
-        RefItem changed = item(current.id(), current.kind(), current.code(), primaryLanguage, names, displayOrder,
+        RefItem changed = buildItem(current.id(), current.kind(), current.code(), primaryLanguage, names, displayOrder,
                 attributes, active == null || active, marks, current.version());
         // Only org units refer to a unit type, so an item in use is the type of an org unit.
         if (changed.lateral() != current.lateral() && store.isInUse(id)) {
@@ -378,12 +380,12 @@ public class RefItemService {
         }
         store.updateExisting(changed);
         LocalDate date = from == null ? today.ofRealm() : from;
-        rename(id, from, date, changed.names());
+        renameFrom(id, from, date, changed.names());
         return store.findById(id, date).orElseThrow();
     }
 
     // Names that are the same as the ones of the date change nothing, so they split no period.
-    private void rename(String id, LocalDate from, LocalDate date, Localized<RefItemName> names) {
+    private void renameFrom(String id, LocalDate from, LocalDate date, Localized<RefItemName> names) {
         RefItemPeriod held = RefItemPeriod.shownOn(store.namesOf(id), date);
         if (held.names().equals(names)) {
             return;
@@ -405,8 +407,8 @@ public class RefItemService {
      * @param id the ID
      * @throws FuhitoException when the item does not exist or is in use
      */
-    public void delete(String id) {
-        RefItem item = stored(id);
+    public void deleteItem(String id) {
+        RefItem item = requireStored(id);
         if (store.isInUse(id)) {
             throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id));
         }
@@ -420,12 +422,13 @@ public class RefItemService {
         store.deleteById(id);
     }
 
-    private RefItem item(String id, String kind, String code, String primaryLanguage,
+    private RefItem buildItem(String id, String kind, String code, String primaryLanguage,
             Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
             Marks marks, long version) {
-        RefItemMarks.require(kind, code, marks);
+        RefItemMarks.requireAllowed(kind, code, marks);
         return new RefItem(id, kind, code, RefItemName.checkedNames(primaryLanguage, names),
-                displayOrder == null ? 0 : displayOrder, attributeRules.check(AttributeDefinition.Target.REF_ITEM, attributes),
+                displayOrder == null ? 0 : displayOrder,
+                attributeRules.checkAttributes(AttributeDefinition.Target.REF_ITEM, attributes),
                 active, Boolean.TRUE.equals(marks.legalEntity()), Boolean.TRUE.equals(marks.actingHead()),
                 Boolean.TRUE.equals(marks.lateral()), Boolean.TRUE.equals(marks.rollup()), version, null, null);
     }

@@ -86,7 +86,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @return the definitions, by kind of resource and name
      * @throws FuhitoException when the kind of resource is unknown
      */
-    public List<AttributeDefinition> list(String target) {
+    public List<AttributeDefinition> listDefinitions(String target) {
         return store.listByTarget(Checks.optionalEnum("target", AttributeDefinition.Target.class, target, null));
     }
 
@@ -97,7 +97,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @return the definition
      * @throws FuhitoException when the realm has no such definition
      */
-    public AttributeDefinition get(String id) {
+    public AttributeDefinition getDefinition(String id) {
         return store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("attribute.not_found", Map.of("id", id)));
     }
@@ -108,7 +108,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param id the ID
      * @return the definition, or empty when the realm has no such definition
      */
-    public Optional<AttributeDefinition> find(String id) {
+    public Optional<AttributeDefinition> findDefinition(String id) {
         return store.findById(id);
     }
 
@@ -127,21 +127,21 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when a value is bad, the kind of resource has the name already, or a row needs the
      *         value to fill and the write gives none
      */
-    public Written create(String target, String name, String type, String refKind, Boolean multiple,
+    public Written createDefinition(String target, String name, String type, String refKind, Boolean multiple,
             Boolean required, Object fillValue) {
         AttributeDefinition.Target of = Checks.optionalEnum("target", AttributeDefinition.Target.class,
                 Checks.requiredValue("target", target), null);
-        String checkedName = name(name);
+        String checkedName = checkedName(name);
         if (store.listByTarget(of).stream().anyMatch(other -> other.name().equals(checkedName))) {
             throw FuhitoException.dataConflict("attribute.name_taken",
                     Map.of("target", of.name(), "name", checkedName));
         }
-        AttributeDefinition definition = definition(UUID.randomUUID().toString(), of, checkedName, type, refKind,
+        AttributeDefinition definition = buildDefinition(UUID.randomUUID().toString(), of, checkedName, type, refKind,
                 multiple, required, 1);
         Object fill = fillValue(definition, fillValue);
         boolean filling = definition.required() && requireFill(definition, fill);
         store.insertNew(definition);
-        return new Written(definition, filling ? fill(definition, fill) : List.of());
+        return new Written(definition, filling ? fillMissing(definition, fill) : List.of());
     }
 
     /**
@@ -159,9 +159,9 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when the definition does not exist, the write gives another value of a field that
      *         never changes, the value to fill is bad, or a row needs it and the write gives none
      */
-    public Written replace(String id, String type, String refKind, Boolean multiple, Boolean required,
+    public Written replaceDefinition(String id, String type, String refKind, Boolean multiple, Boolean required,
             Object fillValue) {
-        AttributeDefinition current = get(id);
+        AttributeDefinition current = getDefinition(id);
         Checks.fixedValue("type", current.type().name(), type);
         Checks.fixedValue("refKind", current.refKind(), refKind);
         Checks.fixedValue("multiple", current.multiple(), multiple);
@@ -170,7 +170,7 @@ public class AttributeDefinitionService implements AttributeRules {
         Object fill = fillValue(changed, fillValue);
         boolean filling = changed.required() && !current.required() && requireFill(changed, fill);
         store.updateExisting(changed);
-        return new Written(get(id), filling ? fill(changed, fill) : List.of());
+        return new Written(getDefinition(id), filling ? fillMissing(changed, fill) : List.of());
     }
 
     /**
@@ -183,15 +183,15 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when the definition does not exist, or a row has a value of the name and the delete
      *         does not remove it
      */
-    public List<Write.OfAttributeValue> delete(String id, boolean clearValues) {
-        AttributeDefinition definition = get(id);
+    public List<Write.OfAttributeValue> deleteDefinition(String id, boolean clearValues) {
+        AttributeDefinition definition = getDefinition(id);
         long used = values.countPresent(definition.target(), definition.name());
         if (used > 0 && !clearValues) {
             throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id, "target",
                     definition.target().name(), "name", definition.name(), "count", Long.toString(used)));
         }
         List<Write.OfAttributeValue> cleared = used == 0 ? List.of()
-                : writes(definition, values.clearValues(definition.target(), definition.name()));
+                : toWrites(definition, values.clearValues(definition.target(), definition.name()));
         store.deleteById(id);
         return cleared;
     }
@@ -219,7 +219,7 @@ public class AttributeDefinitionService implements AttributeRules {
                     Map.of("name", definition.name(), "type", typeOf(definition)));
         }
         requireUnpadded("fillValue", definition, fillValue);
-        AttributeSize.require(Map.of(definition.name(), fillValue));
+        AttributeSize.requireWithinLimit(Map.of(definition.name(), fillValue));
         return fillValue;
     }
 
@@ -242,15 +242,15 @@ public class AttributeDefinitionService implements AttributeRules {
         return true;
     }
 
-    private List<Write.OfAttributeValue> fill(AttributeDefinition definition, Object fillValue) {
-        return writes(definition, values.fillMissing(definition.target(), definition.name(), fillValue));
+    private List<Write.OfAttributeValue> fillMissing(AttributeDefinition definition, Object fillValue) {
+        return toWrites(definition, values.fillMissing(definition.target(), definition.name(), fillValue));
     }
 
-    private static List<Write.OfAttributeValue> writes(AttributeDefinition definition, List<String> resourceIds) {
+    private static List<Write.OfAttributeValue> toWrites(AttributeDefinition definition, List<String> resourceIds) {
         return resourceIds.stream().map(id -> new Write.OfAttributeValue(definition.target(), id)).toList();
     }
 
-    private AttributeDefinition definition(String id, AttributeDefinition.Target target, String name,
+    private AttributeDefinition buildDefinition(String id, AttributeDefinition.Target target, String name,
             String type, String refKind, Boolean multiple, Boolean required, long version) {
         AttributeDefinition.Type of = Checks.optionalEnum("type", AttributeDefinition.Type.class,
                 Checks.requiredValue("type", type), null);
@@ -277,8 +277,8 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     @Override
-    public Map<String, Object> check(AttributeDefinition.Target target, Map<String, Object> attributes) {
-        return check(target, attributes, store.listByTarget(target), this::hasItem);
+    public Map<String, Object> checkAttributes(AttributeDefinition.Target target, Map<String, Object> attributes) {
+        return checkAttributes(target, attributes, store.listByTarget(target), this::hasItem);
     }
 
     @Override
@@ -297,7 +297,7 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     @Override
-    public AttributeRules remembering() {
+    public AttributeRules rememberingReads() {
         Map<AttributeDefinition.Target, List<AttributeDefinition>> read =
                 new EnumMap<>(AttributeDefinition.Target.class);
         return new Rules(target -> read.computeIfAbsent(target, store::listByTarget), this::hasItem);
@@ -311,7 +311,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param items tells whether an item has a kind and a code
      * @return the rules
      */
-    static AttributeRules of(List<AttributeDefinition> definitions, BiPredicate<String, String> items) {
+    static AttributeRules ofDefinitions(List<AttributeDefinition> definitions, BiPredicate<String, String> items) {
         Map<AttributeDefinition.Target, List<AttributeDefinition>> byTarget =
                 new EnumMap<>(AttributeDefinition.Target.class);
         definitions.forEach(d -> byTarget.computeIfAbsent(d.target(), target -> new ArrayList<>()).add(d));
@@ -323,8 +323,8 @@ public class AttributeDefinitionService implements AttributeRules {
             BiPredicate<String, String> items) implements AttributeRules {
 
         @Override
-        public Map<String, Object> check(AttributeDefinition.Target target, Map<String, Object> attributes) {
-            return AttributeDefinitionService.check(target, attributes, definitions.apply(target), items);
+        public Map<String, Object> checkAttributes(AttributeDefinition.Target target, Map<String, Object> attributes) {
+            return AttributeDefinitionService.checkAttributes(target, attributes, definitions.apply(target), items);
         }
 
         @Override
@@ -347,13 +347,13 @@ public class AttributeDefinitionService implements AttributeRules {
         });
     }
 
-    private static Map<String, Object> check(AttributeDefinition.Target target, Map<String, Object> attributes,
-            List<AttributeDefinition> definitions, BiPredicate<String, String> items) {
-        Map<String, Object> given = AttributeSize.require(attributes == null ? Map.of() : attributes);
+    private static Map<String, Object> checkAttributes(AttributeDefinition.Target target,
+            Map<String, Object> attributes, List<AttributeDefinition> definitions, BiPredicate<String, String> items) {
+        Map<String, Object> given = AttributeSize.requireWithinLimit(attributes == null ? Map.of() : attributes);
         // A CSV cell cannot hold an empty text or an empty list, so a stored value must not be one either.
         EmptyValues.rejectEmptyValues("attributes", given);
         requireDefined(target, given, definitions);
-        Map<String, Object> values = StoredAttributes.of(given);
+        Map<String, Object> values = StoredAttributes.asStored(given);
         Map<String, AttributeDefinition> byName = new HashMap<>();
         definitions.forEach(definition -> byName.put(definition.name(), definition));
         values.forEach((name, value) -> {
@@ -382,7 +382,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when the name is missing, blank, too long, has spaces around it, or has a hidden
      *         character
      */
-    static String name(String name) {
+    static String checkedName(String name) {
         Checks.requiredValue("name", name);
         if (name.isBlank() || !name.strip().equals(name) || !Checks.fitsColumn(name, MAX_NAME_LENGTH)) {
             throw FuhitoException.invalidValue("attribute.bad_name", Map.of("name", name));
@@ -399,9 +399,9 @@ public class AttributeDefinitionService implements AttributeRules {
 
     private static boolean fitsAll(AttributeDefinition definition, Object value, BiPredicate<String, String> items) {
         if (!definition.multiple()) {
-            return fits(definition, value, items);
+            return fitsType(definition, value, items);
         }
-        return value instanceof List<?> list && list.stream().allMatch(element -> fits(definition, element, items));
+        return value instanceof List<?> list && list.stream().allMatch(element -> fitsType(definition, element, items));
     }
 
     private static String typeOf(AttributeDefinition definition) {
@@ -409,7 +409,7 @@ public class AttributeDefinitionService implements AttributeRules {
         return definition.refKind() == null ? type : type + " " + definition.refKind();
     }
 
-    private static boolean fits(AttributeDefinition definition, Object value, BiPredicate<String, String> items) {
+    private static boolean fitsType(AttributeDefinition definition, Object value, BiPredicate<String, String> items) {
         return switch (definition.type()) {
             case STRING -> value instanceof String;
             // A client that reads a number as a double, such as JavaScript or a spreadsheet, must read the same one.

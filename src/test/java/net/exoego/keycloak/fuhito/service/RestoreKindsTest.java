@@ -17,14 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class RestoreKindsTest {
 
     // Each fixed kind has an item whose ID is the name of the kind.
-    private static List<RealmExport.Item> items(String... realmKinds) {
+    private static List<RealmExport.Item> itemsOf(String... realmKinds) {
         return Stream.concat(Arrays.stream(RefKind.values()).map(RefKind::name), Arrays.stream(realmKinds))
                 .map(kind -> new RealmExport.Item(kind, 1L, kind, kind.toLowerCase(Locale.ROOT), 0, Map.of(), true,
                         false, false, false, false, List.of()))
                 .toList();
     }
 
-    private static RealmExport document(List<RealmExport.Item> items, List<RealmExport.Definition> definitions,
+    private static RealmExport documentWith(List<RealmExport.Item> items, List<RealmExport.Definition> definitions,
             String gradeId) {
         RealmExport.Unit unit = new RealmExport.Unit("u-1", 1L, null, null, null, List.of(new RealmExport.Version(
                 "v-1", "2020-04-01", null, null, "ja", Map.of(), "UNIT_TYPE", "WORK_LOCATION", "COST_CENTER", 0,
@@ -46,21 +46,22 @@ class RestoreKindsTest {
                         Map.of(), null)), null, null, null);
     }
 
-    private static RealmExport.Definition definition(String type, String refKind) {
+    private static RealmExport.Definition newDefinition(String type, String refKind) {
         return new RealmExport.Definition("d-1", 1L, "PERSON", "place", type, refKind, false, false);
     }
 
     private static void assertBroken(RealmExport document, String list, String id, String field, String rule) {
-        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreKinds.require(document));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreKinds.checkDocument(document));
         assertEquals("restore.bad_value", e.errorCode());
         assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.messageParams());
     }
 
     @Test
     void eachFieldNamesAnItemOfItsKind() {
-        assertDoesNotThrow(() -> RestoreKinds.require(document(items("site"), List.of(definition("REF_ITEM", "site"),
-                new RealmExport.Definition("d-2", 1L, "PERSON", "note", "STRING", null, false, false)), "GRADE")));
-        assertBroken(document(items(), List.of(), "UNIT_ROLE"), "employment-terms", "t-1", "gradeId",
+        assertDoesNotThrow(() -> RestoreKinds.checkDocument(documentWith(itemsOf("site"),
+                List.of(newDefinition("REF_ITEM", "site"), new RealmExport.Definition("d-2", 1L, "PERSON", "note",
+                        "STRING", null, false, false)), "GRADE")));
+        assertBroken(documentWith(itemsOf(), List.of(), "UNIT_ROLE"), "employment-terms", "t-1", "gradeId",
                 "ref_item.unknown");
     }
 
@@ -75,12 +76,12 @@ class RestoreKindsTest {
 
     @Test
     void anItemOrADefinitionHasAKindOfTheExport() {
-        assertBroken(document(items("SITE"), List.of(), null), "ref-items", "SITE", "kind", "invalid.kind");
-        assertBroken(document(items(), List.of(definition("REF_ITEM", "building")), null), "attribute-definitions",
-                "d-1", "refKind", "invalid.choice");
-        assertBroken(document(items(), List.of(definition("REF_ITEM", null)), null), "attribute-definitions", "d-1",
-                "refKind", "attribute.ref_kind");
-        assertBroken(document(items(), List.of(definition("DATE", "GRADE")), null), "attribute-definitions", "d-1",
-                "refKind", "attribute.ref_kind");
+        assertBroken(documentWith(itemsOf("SITE"), List.of(), null), "ref-items", "SITE", "kind", "invalid.kind");
+        assertBroken(documentWith(itemsOf(), List.of(newDefinition("REF_ITEM", "building")), null),
+                "attribute-definitions", "d-1", "refKind", "invalid.choice");
+        assertBroken(documentWith(itemsOf(), List.of(newDefinition("REF_ITEM", null)), null), "attribute-definitions",
+                "d-1", "refKind", "attribute.ref_kind");
+        assertBroken(documentWith(itemsOf(), List.of(newDefinition("DATE", "GRADE")), null), "attribute-definitions",
+                "d-1", "refKind", "attribute.ref_kind");
     }
 }
