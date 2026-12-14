@@ -24,14 +24,14 @@ public interface HierarchyStore {
      * @param max the largest number of hierarchies to return
      * @return the hierarchies of the page
      */
-    List<Hierarchy> list(int first, int max);
+    List<Hierarchy> listPage(int first, int max);
 
     /**
      * Counts the hierarchies.
      *
      * @return the number of hierarchies
      */
-    long count();
+    long countAll();
 
     /**
      * Finds a hierarchy by its ID.
@@ -39,7 +39,7 @@ public interface HierarchyStore {
      * @param id the ID
      * @return the hierarchy, or empty when the realm has none with this ID
      */
-    Optional<Hierarchy> find(String id);
+    Optional<Hierarchy> findById(String id);
 
     /**
      * Finds a hierarchy by its code.
@@ -54,21 +54,21 @@ public interface HierarchyStore {
      *
      * @param hierarchy the hierarchy
      */
-    void insert(Hierarchy hierarchy);
+    void insertNew(Hierarchy hierarchy);
 
     /**
      * Stores the new name of an existing hierarchy.
      *
      * @param hierarchy the hierarchy
      */
-    void update(Hierarchy hierarchy);
+    void updateExisting(Hierarchy hierarchy);
 
     /**
      * Deletes a hierarchy.
      *
      * @param id the ID
      */
-    void delete(String id);
+    void deleteById(String id);
 
     /**
      * Tells whether any parent link belongs to a hierarchy, on any date.

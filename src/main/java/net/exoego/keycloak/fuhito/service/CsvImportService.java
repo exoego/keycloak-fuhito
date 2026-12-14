@@ -499,7 +499,7 @@ public class CsvImportService {
         String primaryLanguage = cells.primaryLanguage(() -> {
             LocalDate date = validFrom == null ? effectiveDate : Checks.requiredDate("validFrom", validFrom);
             return storedId(ExternalId.Kind.REF_ITEM, cells, defaultSource)
-                    .flatMap(id -> refItems.find(id, date))
+                    .flatMap(id -> refItems.findById(id, date))
                     .map(item -> item.names().primaryLanguage());
         });
         return new RefItemRow(cells.text("id"), cells.text("source"), cells.text("externalId"), cells.text("kind"),

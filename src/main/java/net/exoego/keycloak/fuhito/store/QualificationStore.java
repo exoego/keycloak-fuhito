@@ -17,7 +17,7 @@ public interface QualificationStore {
      * @param id the ID
      * @return the qualification, or empty when the realm has no such qualification
      */
-    Optional<Qualification> find(String id);
+    Optional<Qualification> findById(String id);
 
     /**
      * Lists the qualifications of a user, oldest first.
@@ -40,21 +40,21 @@ public interface QualificationStore {
      *
      * @param qualification the qualification
      */
-    void insert(Qualification qualification);
+    void insertNew(Qualification qualification);
 
     /**
      * Stores the new state of an existing qualification.
      *
      * @param qualification the qualification
      */
-    void update(Qualification qualification);
+    void updateExisting(Qualification qualification);
 
     /**
      * Removes a qualification with the IDs that systems have for it.
      *
      * @param id the ID
      */
-    void delete(String id);
+    void deleteById(String id);
 
     /**
      * What a list of qualifications keeps. A value that is null keeps everything.
@@ -74,7 +74,7 @@ public interface QualificationStore {
      * @param max the largest number of qualifications to return
      * @return the qualifications of the page
      */
-    List<Qualification> search(Search search, String afterId, int first, int max);
+    List<Qualification> searchPage(Search search, String afterId, int first, int max);
 
     /**
      * Counts the qualifications that match a search.
@@ -82,5 +82,5 @@ public interface QualificationStore {
      * @param search what to keep
      * @return the number of qualifications
      */
-    long count(Search search);
+    long countMatching(Search search);
 }

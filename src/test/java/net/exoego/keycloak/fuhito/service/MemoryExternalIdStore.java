@@ -32,7 +32,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
 
     /** The resource that an ID of a system names, as an import finds it. */
     Optional<String> idOf(ExternalId.Kind kind, String source, String externalId) {
-        return find(kind, source, externalId).map(ExternalId::resourceId);
+        return findByExternalId(kind, source, externalId).map(ExternalId::resourceId);
     }
 
     /** Reads the records of a kind from a store of records, by the ID of the record. */
@@ -59,7 +59,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalId> find(ExternalId.Kind kind, String source, String externalId) {
+    public Optional<ExternalId> findByExternalId(ExternalId.Kind kind, String source, String externalId) {
         singleFinds++;
         return rows.stream()
                 .filter(r -> r.kind() == kind && r.source().equals(source) && r.externalId().equals(externalId))
@@ -75,7 +75,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalId> list(String afterId, int max) {
+    public List<ExternalId> listPage(String afterId, int max) {
         return rows.stream()
                 .filter(row -> afterId == null || row.id().compareTo(afterId) > 0)
                 .sorted(Comparator.comparing(ExternalId::id))
@@ -84,12 +84,12 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void insert(ExternalId externalId) {
+    public void insertNew(ExternalId externalId) {
         rows.add(externalId);
     }
 
     @Override
-    public void update(ExternalId externalId) {
+    public void updateExisting(ExternalId externalId) {
         rows.replaceAll(r -> r.id().equals(externalId.id()) ? externalId : r);
     }
 
@@ -103,7 +103,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         rows.removeIf(r -> r.id().equals(id));
     }
 }

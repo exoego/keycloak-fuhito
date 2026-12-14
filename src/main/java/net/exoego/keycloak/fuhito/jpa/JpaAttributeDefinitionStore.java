@@ -27,7 +27,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public List<AttributeDefinition> list(AttributeDefinition.Target target) {
+    public List<AttributeDefinition> listByTarget(AttributeDefinition.Target target) {
         return em.createQuery("""
                         select d from AttributeDefinitionEntity d where d.realmId = :realmId
                         and (d.target = :target or :all = true) order by d.target, d.name""",
@@ -41,13 +41,13 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public Optional<AttributeDefinition> find(String id) {
+    public Optional<AttributeDefinition> findById(String id) {
         AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id);
         return entity != null && entity.realmId.equals(realmId) ? Optional.of(toDomain(entity)) : Optional.empty();
     }
 
     @Override
-    public void insert(AttributeDefinition definition) {
+    public void insertNew(AttributeDefinition definition) {
         AttributeDefinitionEntity entity = new AttributeDefinitionEntity();
         entity.id = definition.id();
         entity.realmId = realmId;
@@ -61,7 +61,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public void update(AttributeDefinition definition) {
+    public void updateExisting(AttributeDefinition definition) {
         AttributeDefinitionEntity entity = Rows.require(em, AttributeDefinitionEntity.class, definition.id(),
                 realmId, found -> found.realmId);
         copy(definition, entity);
@@ -70,7 +70,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id);
         if (entity != null && entity.realmId.equals(realmId)) {
             ExternalIds.deleteOf(em, realmId, "ATTRIBUTE_DEFINITION", id);

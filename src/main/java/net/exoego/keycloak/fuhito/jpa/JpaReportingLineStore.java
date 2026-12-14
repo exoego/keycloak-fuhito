@@ -139,7 +139,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public Optional<ReportingLine> find(String id) {
+    public Optional<ReportingLine> findById(String id) {
         return findEntity(id).map(JpaReportingLineStore::toDomain);
     }
 
@@ -201,7 +201,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public void insert(ReportingLine line) {
+    public void insertNew(ReportingLine line) {
         ReportingLineEntity entity = new ReportingLineEntity();
         entity.id = line.id();
         entity.realmId = realmId;

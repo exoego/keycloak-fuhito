@@ -41,7 +41,7 @@ public class OrganizationLinkService {
     public OrgUnit link(String orgUnitId, String organizationId) {
         Checks.requiredValue("organizationId", organizationId);
         OrgUnit unit = require(orgUnitId);
-        if (!organizations.exists(organizationId)) {
+        if (!organizations.organizationExists(organizationId)) {
             throw FuhitoException.invalidValue("organization.unknown", Map.of("organizationId", organizationId));
         }
         orgUnits.findUnitByOrganizationId(organizationId)

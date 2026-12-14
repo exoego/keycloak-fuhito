@@ -19,24 +19,24 @@ final class MemoryHierarchyStore implements HierarchyStore {
     @Override
     public String defaultId() {
         return findByCode(Hierarchy.DEFAULT_CODE).map(Hierarchy::id).orElseGet(() -> {
-            insert(new Hierarchy("default-hierarchy", Hierarchy.DEFAULT_CODE, "Default", 1));
+            insertNew(new Hierarchy("default-hierarchy", Hierarchy.DEFAULT_CODE, "Default", 1));
             return "default-hierarchy";
         });
     }
 
     @Override
-    public List<Hierarchy> list(int first, int max) {
+    public List<Hierarchy> listPage(int first, int max) {
         return hierarchies.values().stream().sorted(Comparator.comparing(Hierarchy::code)).skip(first).limit(max)
                 .toList();
     }
 
     @Override
-    public long count() {
+    public long countAll() {
         return hierarchies.size();
     }
 
     @Override
-    public Optional<Hierarchy> find(String id) {
+    public Optional<Hierarchy> findById(String id) {
         return Optional.ofNullable(hierarchies.get(id));
     }
 
@@ -46,17 +46,17 @@ final class MemoryHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public void insert(Hierarchy hierarchy) {
+    public void insertNew(Hierarchy hierarchy) {
         hierarchies.put(hierarchy.id(), hierarchy);
     }
 
     @Override
-    public void update(Hierarchy hierarchy) {
+    public void updateExisting(Hierarchy hierarchy) {
         hierarchies.put(hierarchy.id(), hierarchy);
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         hierarchies.remove(id);
     }
 

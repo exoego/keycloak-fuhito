@@ -20,7 +20,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     final List<ReportingLine> lines = new ArrayList<>();
 
     @Override
-    public Optional<ReportingLine> find(String id) {
+    public Optional<ReportingLine> findById(String id) {
         return lines.stream().filter(l -> l.id().equals(id)).findFirst();
     }
 
@@ -53,7 +53,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public void insert(ReportingLine line) {
+    public void insertNew(ReportingLine line) {
         lines.add(line);
     }
 
@@ -136,18 +136,18 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     private DirectReport report(Assignment row, ReportingLine.Kind kind, boolean derived, String lineId) {
-        PeriodOfService periodOfService = periodsOfService.find(row.periodOfServiceId()).orElseThrow();
+        PeriodOfService periodOfService = periodsOfService.findById(row.periodOfServiceId()).orElseThrow();
         return new DirectReport(periodOfService.personId(), periodOfService.userId(), kind, derived, lineId,
                 row.assignmentId(), row.orgUnitId());
     }
 
     private boolean present(Assignment row, LocalDate date) {
-        return periodsOfService.terms(row.periodOfServiceId()).stream()
+        return periodsOfService.termsOf(row.periodOfServiceId()).stream()
                 .anyMatch(t -> t.period().containsDate(date) && t.status() == EmploymentStatus.ACTIVE);
     }
 
     private boolean acting(Assignment row) {
-        return row.kindId() != null && refItems.find(row.kindId()).map(RefItem::actingHead).orElse(false);
+        return row.kindId() != null && refItems.findById(row.kindId()).map(RefItem::actingHead).orElse(false);
     }
 
     private boolean actingPresent(Assignment row, LocalDate date) {
@@ -160,10 +160,10 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     private String personOf(Assignment row) {
-        return periodsOfService.find(row.periodOfServiceId()).map(PeriodOfService::personId).orElse(null);
+        return periodsOfService.findById(row.periodOfServiceId()).map(PeriodOfService::personId).orElse(null);
     }
 
     private Optional<Assignment> rowOn(String assignmentId, LocalDate date) {
-        return assignments.rows(assignmentId).stream().filter(row -> row.period().containsDate(date)).findFirst();
+        return assignments.rowsOf(assignmentId).stream().filter(row -> row.period().containsDate(date)).findFirst();
     }
 }

@@ -102,12 +102,12 @@ public class JpaAttributeValues implements AttributeValueStore {
     }
 
     @Override
-    public List<String> fill(Target target, String name, Object value) {
+    public List<String> fillMissing(Target target, String name, Object value) {
         return write(target, name, MISSING, FILLED, Map.of("value", JsonConverters.text(value)));
     }
 
     @Override
-    public List<String> clear(Target target, String name) {
+    public List<String> clearValues(Target target, String name) {
         return write(target, name, PRESENT, CLEARED, Map.of());
     }
 

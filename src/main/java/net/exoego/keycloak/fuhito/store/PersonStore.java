@@ -18,7 +18,7 @@ public interface PersonStore {
      * @param id the ID
      * @return the person, or empty when the realm has no such person
      */
-    Optional<Person> find(String id);
+    Optional<Person> findById(String id);
 
     /**
      * Finds the person that is linked to a Keycloak user.
@@ -35,7 +35,7 @@ public interface PersonStore {
      * @return the people that exist in the realm, in no order
      */
     default List<Person> findAll(Collection<String> ids) {
-        return ids.stream().distinct().map(this::find).flatMap(Optional::stream).toList();
+        return ids.stream().distinct().map(this::findById).flatMap(Optional::stream).toList();
     }
 
     /**
@@ -56,7 +56,7 @@ public interface PersonStore {
      * @param max the largest number of people to return
      * @return the people
      */
-    List<Person> list(String afterId, int first, int max);
+    List<Person> listPage(String afterId, int first, int max);
 
     /**
      * Finds people of the realm, ordered by ID.
@@ -70,10 +70,10 @@ public interface PersonStore {
      * @param max the largest number of people to return
      * @return the people
      */
-    List<Person> search(String userId, String text, String staffNumber, String afterId, int first, int max);
+    List<Person> searchPage(String userId, String text, String staffNumber, String afterId, int first, int max);
 
     /**
-     * Counts the people that {@link #search} finds on all pages together.
+     * Counts the people that {@link #searchPage} finds on all pages together.
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
      * @param text a text that the name or the phonetic name of any language, or the first or the last name of
@@ -81,28 +81,28 @@ public interface PersonStore {
      * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
-    long count(String userId, String text, String staffNumber);
+    long countMatching(String userId, String text, String staffNumber);
 
     /**
      * Stores a new person.
      *
      * @param person the person
      */
-    void insert(Person person);
+    void insertNew(Person person);
 
     /**
      * Stores the new state of an existing person.
      *
      * @param person the person
      */
-    void update(Person person);
+    void updateExisting(Person person);
 
     /**
      * Removes a person with the IDs that systems have for it.
      *
      * @param id the ID
      */
-    void delete(String id);
+    void deleteById(String id);
 
     /**
      * Counts up the version of each record whose read gives the Keycloak user of a person. These are the periods of

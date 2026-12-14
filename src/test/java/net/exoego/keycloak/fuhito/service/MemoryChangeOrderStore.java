@@ -15,7 +15,7 @@ final class MemoryChangeOrderStore implements ChangeOrderStore {
     final Map<String, ChangeOrder> orders = new LinkedHashMap<>();
 
     @Override
-    public Optional<ChangeOrder> find(String id) {
+    public Optional<ChangeOrder> findById(String id) {
         return Optional.ofNullable(orders.get(id));
     }
 
@@ -25,7 +25,7 @@ final class MemoryChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public List<ChangeOrder> list(LocalDate from, LocalDate to, int first, int max) {
+    public List<ChangeOrder> listPage(LocalDate from, LocalDate to, int first, int max) {
         return orders.values().stream()
                 .filter(o -> (from == null || !o.effectiveDate().isBefore(from))
                         && (to == null || o.effectiveDate().isBefore(to)))
@@ -36,22 +36,22 @@ final class MemoryChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public long count(LocalDate from, LocalDate to) {
-        return list(from, to, 0, Integer.MAX_VALUE).size();
+    public long countMatching(LocalDate from, LocalDate to) {
+        return listPage(from, to, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public void insert(ChangeOrder order) {
+    public void insertNew(ChangeOrder order) {
         orders.put(order.id(), order);
     }
 
     @Override
-    public void update(ChangeOrder order) {
+    public void updateExisting(ChangeOrder order) {
         orders.put(order.id(), order);
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         orders.remove(id);
     }
 }

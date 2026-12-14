@@ -21,7 +21,7 @@ final class KeycloakOrganizations implements OrganizationDirectory {
     }
 
     @Override
-    public boolean exists(String organizationId) {
+    public boolean organizationExists(String organizationId) {
         return enabledProvider().flatMap(provider -> findOrganization(provider, organizationId)).isPresent();
     }
 

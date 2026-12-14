@@ -77,7 +77,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rows(String assignmentId) {
+    public List<Assignment> rowsOf(String assignmentId) {
         return rows.stream()
                 .filter(r -> r.assignmentId().equals(assignmentId))
                 .sorted(Comparator.comparing(r -> r.period().from()))
@@ -104,7 +104,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     public Map<String, List<Assignment>> endedOnStart(Collection<String> assignmentIds) {
         Map<String, List<Assignment>> found = new HashMap<>();
         for (String id : assignmentIds) {
-            List<Assignment> own = rows(id);
+            List<Assignment> own = rowsOf(id);
             if (own.isEmpty()) {
                 continue;
             }
@@ -112,7 +112,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
             List<Assignment> ended = rows.stream()
                     .map(Assignment::assignmentId)
                     .distinct()
-                    .map(other -> rows(other).getLast())
+                    .map(other -> rowsOf(other).getLast())
                     .filter(last -> personOf(last).equals(personOf(first))
                             && first.period().from().equals(last.period().to()) && last.primary() == first.primary())
                     .sorted(Comparator.comparing(Assignment::assignmentId))
@@ -131,7 +131,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
                 .map(Assignment::assignmentId)
                 .distinct()
                 .sorted()
-                .map(id -> rows(id).getFirst())
+                .map(id -> rowsOf(id).getFirst())
                 .toList();
         for (String periodOfServiceId : periodOfServiceIds) {
             String person = personOf(periodOfServiceId);
@@ -159,7 +159,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
 
     private String personOf(String periodOfServiceId) {
         return periodsOfService == null ? periodOfServiceId
-                : periodsOfService.find(periodOfServiceId).map(PeriodOfService::personId).orElse(periodOfServiceId);
+                : periodsOfService.findById(periodOfServiceId).map(PeriodOfService::personId).orElse(periodOfServiceId);
     }
 
     @Override

@@ -103,7 +103,7 @@ final class ReportingLineImport {
         String validTo = row.or("validTo", row.validTo(), Objects.toString(end, null));
         if (validTo == null) {
             ImportMatch.clearedEnd(line.id(), end,
-                    people.assignments().rows(line.assignmentId()).getLast().period().to());
+                    people.assignments().rowsOf(line.assignmentId()).getLast().period().to());
             return Outcome.UNCHANGED;
         }
         if (validTo.equals(Objects.toString(end, null))) {

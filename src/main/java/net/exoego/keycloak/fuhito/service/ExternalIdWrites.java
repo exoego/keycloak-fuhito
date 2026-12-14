@@ -36,8 +36,8 @@ final class ExternalIdWrites {
     private final Guards guards;
 
     ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Guards guards) {
-        this(store, kind, (source, externalId) -> store.find(kind, source, externalId).map(ExternalId::resourceId),
-                guards);
+        this(store, kind, (source, externalId) -> store.findByExternalId(kind, source, externalId)
+                .map(ExternalId::resourceId), guards);
     }
 
     /**
@@ -132,11 +132,11 @@ final class ExternalIdWrites {
         ExternalId row = new ExternalId(current.map(ExternalId::id).orElseGet(() -> UUID.randomUUID().toString()),
                 kind, resourceId, pair.source(), pair.externalId(), current.map(ExternalId::version).orElse(1L));
         if (current.isEmpty()) {
-            store.insert(row);
+            store.insertNew(row);
             return new Stored(row, true);
         }
         if (!current.get().equals(row)) {
-            store.update(row);
+            store.updateExisting(row);
             return new Stored(store.ofResource(kind, resourceId).stream()
                     .filter(stored -> stored.id().equals(row.id()))
                     .findFirst()

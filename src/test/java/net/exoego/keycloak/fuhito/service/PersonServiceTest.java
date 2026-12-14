@@ -35,7 +35,7 @@ class PersonServiceTest {
 
     private static final UserDirectory USERS = new UserDirectory() {
         @Override
-        public boolean exists(String userId) {
+        public boolean userExists(String userId) {
             return KEYCLOAK_NAMES.containsKey(userId);
         }
 
@@ -218,7 +218,7 @@ class PersonServiceTest {
     @Test
     void aPersonWithAPeriodOfServiceCannotBeDeleted() {
         String id = service.forUser("taro").person().id();
-        periodsOfService.insert(new PeriodOfService("e1", "e1", id, "taro", Employer.legalEntity("employer"),
+        periodsOfService.insertNew(new PeriodOfService("e1", "e1", id, "taro", Employer.legalEntity("employer"),
                 ValidPeriod.startingAt(LocalDate.parse("2020-04-01")), null, null, null, null, 1));
 
         assertEquals("person.in_use", failure(() -> service.delete(id)).errorCode());
@@ -294,8 +294,8 @@ class PersonServiceTest {
         assertEquals("payroll", assertThrows(IllegalStateException.class,
                 () -> denying.replace(id, withIds("山田 次郎", "X-9", "payroll"))).getMessage());
 
-        assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "hr", "P-2"));
-        assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "payroll", "X-9"));
+        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.Kind.PERSON, "hr", "P-2"));
+        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.Kind.PERSON, "payroll", "X-9"));
         assertEquals("山田 太郎", service.get(id).person().names().byLanguage().get("ja").name());
     }
 
@@ -374,6 +374,6 @@ class PersonServiceTest {
         guarding.replace(id, withIds("山田 次郎", "P-2", "hr"));
         guarding.create(withIds("高橋 五郎", "P-3", "hr"));
         assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1", "hr P-3"), asked);
-        assertEquals(Optional.empty(), externalIds.find(ExternalId.Kind.PERSON, "hr", "P-1"));
+        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.Kind.PERSON, "hr", "P-1"));
     }
 }

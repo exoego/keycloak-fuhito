@@ -45,7 +45,7 @@ public interface RealmExportStore {
          * @param max the largest number of rows
          * @return the rows
          */
-        List<T> read(String afterId, int max);
+        List<T> readPage(String afterId, int max);
     }
 
     /**
@@ -73,7 +73,7 @@ public interface RealmExportStore {
      * @return the number of characters by the name of the field in the export. A field with no column, or with a
      *         column that takes any length, is not in it.
      */
-    Map<String, Integer> lengths(String list);
+    Map<String, Integer> fieldLengths(String list);
 
     /**
      * Pages through the reference items.
@@ -102,7 +102,7 @@ public interface RealmExportStore {
      *
      * @return the pages
      */
-    Page<Hierarchy> hierarchies();
+    Page<Hierarchy> otherHierarchies();
 
     /**
      * Pages through the org units.
@@ -140,7 +140,7 @@ public interface RealmExportStore {
      *
      * @return the pages
      */
-    Page<Person> people();
+    Page<Person> allPeople();
 
     /**
      * Returns the times of the masks of some people.
@@ -199,7 +199,7 @@ public interface RealmExportStore {
      *
      * @return the pages
      */
-    Page<Qualification> qualifications();
+    Page<Qualification> allQualifications();
 
     /**
      * Pages through the IDs that other systems have for resources.
@@ -240,7 +240,7 @@ public interface RealmExportStore {
      *
      * @return the pages, ordered by the ID of the person
      */
-    Page<Erasure> erasures();
+    Page<Erasure> recordedErasures();
 
     /**
      * Keeps the record of an erase, unless the realm has one for the person already.

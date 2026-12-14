@@ -77,7 +77,7 @@ public class LegalEntityEmployers implements Employers {
                 .findFirst();
         String unitTypeId = unit.map(placed -> placed.version().unitTypeId()).orElse(null);
         requireLegalEntity(requestedId, firstDate, unit.isPresent(),
-                unitTypeId != null && refItems.find(unitTypeId).map(RefItem::legalEntity).orElse(false),
+                unitTypeId != null && refItems.findById(unitTypeId).map(RefItem::legalEntity).orElse(false),
                 () -> unit.orElseThrow().version().names().primaryValue().name());
         return requestedId;
     }
@@ -116,7 +116,7 @@ public class LegalEntityEmployers implements Employers {
             };
         }
         String employerId = employer.legalEntityId();
-        LocalDate end = orgUnits.versions(employerId).getLast().period().to();
+        LocalDate end = orgUnits.versionsOf(employerId).getLast().period().to();
         return period -> requireEndsBy(employerId, end, period);
     }
 

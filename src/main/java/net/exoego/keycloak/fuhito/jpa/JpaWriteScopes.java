@@ -82,7 +82,7 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Map<String, Set<String>> employer(String employerId) {
+    public Map<String, Set<String>> periodsOfEmployer(String employerId) {
         return periodsOfService(OF_EMPLOYER, employerId);
     }
 

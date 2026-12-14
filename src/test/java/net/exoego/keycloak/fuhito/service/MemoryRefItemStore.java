@@ -21,46 +21,46 @@ final class MemoryRefItemStore implements RefItemStore {
     final Set<String> inUse = new HashSet<>();
 
     @Override
-    public List<RefItem> list(String kind, boolean includeInactive) {
+    public List<RefItem> listByKind(String kind, boolean includeInactive) {
         return items.values().stream()
                 .filter(i -> i.kind().equals(kind) && (includeInactive || i.active()))
                 .sorted(Comparator.comparingInt(RefItem::displayOrder).thenComparing(RefItem::code))
-                .map(i -> i.withNames(names(i.id()).getLast()))
+                .map(i -> i.withNames(namesOf(i.id()).getLast()))
                 .toList();
     }
 
     @Override
-    public List<RefItem> list(String kind, boolean includeInactive, LocalDate date, int first, int max) {
-        return list(kind, includeInactive).stream()
+    public List<RefItem> listPage(String kind, boolean includeInactive, LocalDate date, int first, int max) {
+        return listByKind(kind, includeInactive).stream()
                 .skip(first)
                 .limit(max)
-                .map(i -> i.withNames(RefItemPeriod.shownOn(names(i.id()), date)))
+                .map(i -> i.withNames(RefItemPeriod.shownOn(namesOf(i.id()), date)))
                 .toList();
     }
 
     @Override
-    public long count(String kind, boolean includeInactive) {
-        return list(kind, includeInactive).size();
+    public long countByKind(String kind, boolean includeInactive) {
+        return listByKind(kind, includeInactive).size();
     }
 
     @Override
-    public Optional<RefItem> find(String id) {
-        return Optional.ofNullable(items.get(id)).map(i -> i.withNames(names(id).getLast()));
+    public Optional<RefItem> findById(String id) {
+        return Optional.ofNullable(items.get(id)).map(i -> i.withNames(namesOf(id).getLast()));
     }
 
     @Override
-    public Optional<RefItem> find(String id, LocalDate date) {
-        return Optional.ofNullable(items.get(id)).map(i -> i.withNames(RefItemPeriod.shownOn(names(id), date)));
+    public Optional<RefItem> findById(String id, LocalDate date) {
+        return Optional.ofNullable(items.get(id)).map(i -> i.withNames(RefItemPeriod.shownOn(namesOf(id), date)));
     }
 
     @Override
     public Optional<RefItem> findByCode(String kind, String code) {
-        return byCode(kind, code).flatMap(i -> find(i.id()));
+        return byCode(kind, code).flatMap(i -> findById(i.id()));
     }
 
     @Override
     public Optional<RefItem> findByCode(String kind, String code, LocalDate date) {
-        return byCode(kind, code).flatMap(i -> find(i.id(), date));
+        return byCode(kind, code).flatMap(i -> findById(i.id(), date));
     }
 
     private Optional<RefItem> byCode(String kind, String code) {
@@ -68,7 +68,7 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public List<RefItemPeriod> names(String id) {
+    public List<RefItemPeriod> namesOf(String id) {
         return names.getOrDefault(id, List.of()).stream()
                 .sorted(Comparator.comparing(RefItemPeriod::validFrom, Comparator.nullsFirst(Comparator.naturalOrder())))
                 .toList();
@@ -97,17 +97,17 @@ final class MemoryRefItemStore implements RefItemStore {
 
     /** Stores a new item whose names hold for every date. */
     void insert(RefItem item) {
-        insert(item, List.of(new RefItemPeriod(item.id(), item.id(), null, null, item.names())));
+        insertNew(item, List.of(new RefItemPeriod(item.id(), item.id(), null, null, item.names())));
     }
 
     @Override
-    public void insert(RefItem item, List<RefItemPeriod> periods) {
+    public void insertNew(RefItem item, List<RefItemPeriod> periods) {
         items.put(item.id(), item);
         names.put(item.id(), new ArrayList<>(periods));
     }
 
     @Override
-    public void update(RefItem item) {
+    public void updateExisting(RefItem item) {
         items.put(item.id(), item);
     }
 
@@ -123,7 +123,7 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         items.remove(id);
         names.remove(id);
     }

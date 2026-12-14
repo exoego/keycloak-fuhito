@@ -87,7 +87,7 @@ final class RestoreDocument {
             RestoreDocument.class.getClassLoader(), new Class<?>[] {RealmExportStore.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "isEmpty" -> true;
-                case "lengths" -> Map.of();
+                case "fieldLengths" -> Map.of();
                 default -> throw new AssertionError("The restore called " + method.getName());
             });
 

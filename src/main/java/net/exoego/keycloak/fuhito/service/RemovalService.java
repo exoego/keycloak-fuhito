@@ -31,14 +31,14 @@ public class RemovalService {
      * @throws FuhitoException when the resource does not exist, or other data refers to it
      */
     public void remove(ResourceRemoval.Kind kind, String id) {
-        if (!removal.exists(kind, id)) {
+        if (!removal.resourceExists(kind, id)) {
             throw FuhitoException.notFound(prefix(kind) + ".not_found", Map.of("id", id));
         }
-        List<String> dependents = removal.dependents(kind, id);
+        List<String> dependents = removal.dependentsOf(kind, id);
         if (!dependents.isEmpty()) {
             throw inUse(kind, id, dependents);
         }
-        removal.remove(kind, id);
+        removal.removeResource(kind, id);
     }
 
     /**
@@ -46,7 +46,7 @@ public class RemovalService {
      *
      * @param kind the kind of resource
      * @param id the ID
-     * @param dependents the names of what refers to it, as {@link ResourceRemoval#dependents} gives them
+     * @param dependents the names of what refers to it, as {@link ResourceRemoval#dependentsOf} gives them
      * @return the error
      */
     static FuhitoException inUse(ResourceRemoval.Kind kind, String id, List<String> dependents) {

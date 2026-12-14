@@ -121,7 +121,7 @@ final class PeriodOfServiceImport {
     }
 
     private Optional<PeriodOfServiceView> find(String id) {
-        return stored.computeIfAbsent(id, key -> document.people.periodsOfService().find(key).map(e -> service.get(
+        return stored.computeIfAbsent(id, key -> document.people.periodsOfService().findById(key).map(e -> service.get(
                 key)));
     }
 

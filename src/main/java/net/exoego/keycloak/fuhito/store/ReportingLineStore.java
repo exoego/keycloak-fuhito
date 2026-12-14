@@ -19,7 +19,7 @@ public interface ReportingLineStore {
      * @param id the ID
      * @return the line, or empty when the realm has no such line
      */
-    Optional<ReportingLine> find(String id);
+    Optional<ReportingLine> findById(String id);
 
     /**
      * Lists the reporting lines of an assignment, oldest first.
@@ -50,7 +50,7 @@ public interface ReportingLineStore {
      *
      * @param line the line
      */
-    void insert(ReportingLine line);
+    void insertNew(ReportingLine line);
 
     /**
      * Lists a page of the lines that hold on a date, ordered by ID.
@@ -67,7 +67,7 @@ public interface ReportingLineStore {
      *
      * @param line the line
      */
-    default void update(ReportingLine line) {
+    default void updateExisting(ReportingLine line) {
         updateAll(List.of(line));
     }
 
@@ -83,7 +83,7 @@ public interface ReportingLineStore {
      *
      * @param id the ID
      */
-    default void delete(String id) {
+    default void deleteById(String id) {
         deleteAll(List.of(id));
     }
 

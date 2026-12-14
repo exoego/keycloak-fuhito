@@ -176,8 +176,8 @@ public class FuhitoResource {
         // A removed user who still has a person is known to the reads.
         this.users = new UserDirectory() {
             @Override
-            public boolean exists(String userId) {
-                return users.exists(userId);
+            public boolean userExists(String userId) {
+                return users.userExists(userId);
             }
 
             @Override
@@ -186,8 +186,8 @@ public class FuhitoResource {
             }
 
             @Override
-            public Optional<String> username(String userId) {
-                return users.username(userId);
+            public Optional<String> usernameOf(String userId) {
+                return users.usernameOf(userId);
             }
 
             @Override
@@ -196,8 +196,8 @@ public class FuhitoResource {
             }
 
             @Override
-            public Map<String, String> usernames(Collection<String> userIds) {
-                return users.usernames(userIds);
+            public Map<String, String> usernamesOf(Collection<String> userIds) {
+                return users.usernamesOf(userIds);
             }
 
             @Override
@@ -212,7 +212,7 @@ public class FuhitoResource {
 
             @Override
             public boolean isKnown(String userId) {
-                return users.exists(userId)
+                return users.userExists(userId)
                         || new JpaPersonStore(entityManager, realmId).findByUser(userId).isPresent();
             }
         };
@@ -576,12 +576,13 @@ public class FuhitoResource {
                         externalIdService(), changeOrderService()), new JpaLongWrite(entityManager));
         var definitions = new JpaAttributeDefinitionStore(entityManager, realmId);
         return new ImportsResource(context, importService, new CsvImportService(importService, refItemStore,
-                orgUnitService(), people, definitions::list),
+                orgUnitService(), people, definitions::listByTarget),
                 new CsvExportService(refItemService(), () -> realmKinds().list(), orgUnitService(), personService(),
                         employmentService(), assignmentService(), today(),
                         new HierarchyService(new JpaHierarchyStore(entityManager, realmId)), organizations,
                         reportingLineService(), unitRoleService(), qualificationService(), externalIdService(),
-                        changeOrderService(), definitions::list, new JpaLongRead(entityManager)), externalIdService());
+                        changeOrderService(), definitions::listByTarget, new JpaLongRead(entityManager)),
+                externalIdService());
     }
 
     private OrgUnitService orgUnitService() {

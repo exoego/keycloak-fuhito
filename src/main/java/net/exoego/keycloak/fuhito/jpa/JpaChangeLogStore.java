@@ -140,7 +140,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public List<ChangeLogEntry> list(long after, ResourceType resourceType, String resourceId,
+    public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
             ChangeLogEntry.Kind kind, int first, int max) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<ChangeLogEntity> query = builder.createQuery(ChangeLogEntity.class);
@@ -155,7 +155,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public long count(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
+    public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<Long> query = builder.createQuery(Long.class);
         Root<ChangeLogEntity> entry = query.from(ChangeLogEntity.class);
@@ -182,7 +182,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public Bounds bounds() {
+    public Bounds sequenceBounds() {
         return em.createQuery("""
                         select c.lastSequence, c.expiredSequence from ChangeLogCounterEntity c
                         where c.realmId = :realmId""", Object[].class)

@@ -29,7 +29,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public Optional<ChangeOrder> find(String id) {
+    public Optional<ChangeOrder> findById(String id) {
         return findEntity(id).map(JpaChangeOrderStore::toDomain);
     }
 
@@ -45,7 +45,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public List<ChangeOrder> list(LocalDate from, LocalDate to, int first, int max) {
+    public List<ChangeOrder> listPage(LocalDate from, LocalDate to, int first, int max) {
         return inRange("select o", " order by o.effectiveDate desc, o.createdAt desc, o.id", from, to,
                         ChangeOrderEntity.class)
                 .setFirstResult(first)
@@ -56,7 +56,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public long count(LocalDate from, LocalDate to) {
+    public long countMatching(LocalDate from, LocalDate to) {
         return inRange("select count(o)", "", from, to, Long.class).getSingleResult();
     }
 
@@ -73,7 +73,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public void insert(ChangeOrder order) {
+    public void insertNew(ChangeOrder order) {
         ChangeOrderEntity entity = new ChangeOrderEntity();
         entity.id = order.id();
         entity.realmId = realmId;
@@ -88,14 +88,14 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public void update(ChangeOrder order) {
+    public void updateExisting(ChangeOrder order) {
         ChangeOrderEntity entity = findEntity(order.id()).orElseThrow();
         copy(order, entity);
         entity.countUp();
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         findEntity(id).ifPresent(entity -> {
             ExternalIds.deleteOf(em, realmId, "CHANGE_ORDER", id);
             em.remove(entity);

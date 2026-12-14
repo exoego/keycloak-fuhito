@@ -31,13 +31,13 @@ class UserMaskingServiceTest {
         }
 
         @Override
-        public void mask(String userId, Instant now) {
+        public void maskPerson(String userId, Instant now) {
             calls.add(userId + " " + now);
             marks.putIfAbsent(userId, now);
         }
 
         @Override
-        public boolean unmask(String userId) {
+        public boolean unmaskPerson(String userId) {
             return marks.remove(userId) != null;
         }
     };

@@ -25,7 +25,7 @@ class MemoryChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public List<ChangeLogEntry> list(long after, ResourceType resourceType, String resourceId,
+    public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
             ChangeLogEntry.Kind kind, int first, int max) {
         return entries.stream()
                 .filter(e -> e.sequence() > after)
@@ -36,12 +36,12 @@ class MemoryChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public long count(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
-        return list(0, resourceType, resourceId, kind, 0, Integer.MAX_VALUE).size();
+    public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
+        return listPage(0, resourceType, resourceId, kind, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public Bounds bounds() {
+    public Bounds sequenceBounds() {
         return new Bounds(lastSequence, expiredSequence);
     }
 

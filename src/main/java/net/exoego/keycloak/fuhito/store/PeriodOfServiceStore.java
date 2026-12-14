@@ -22,7 +22,7 @@ public interface PeriodOfServiceStore {
      * @param id the ID
      * @return the period of service, or empty when the realm has no such period of service
      */
-    Optional<PeriodOfService> find(String id);
+    Optional<PeriodOfService> findById(String id);
 
     /**
      * Lists the employments that have one of several staff numbers, at any employer.
@@ -158,7 +158,7 @@ public interface PeriodOfServiceStore {
      *
      * @param periodOfService the period of service
      */
-    default void insert(PeriodOfService periodOfService) {
+    default void insertNew(PeriodOfService periodOfService) {
         insertAll(List.of(periodOfService));
     }
 
@@ -175,7 +175,7 @@ public interface PeriodOfServiceStore {
      * @param periodOfServiceId the ID of the period of service
      * @return the terms
      */
-    List<EmploymentTerms> terms(String periodOfServiceId);
+    List<EmploymentTerms> termsOf(String periodOfServiceId);
 
     /**
      * Stores new terms.
@@ -202,11 +202,11 @@ public interface PeriodOfServiceStore {
 
     /**
      * Stores the new state of an existing period of service.
-     * The link to the period of service that it continues never changes, so only {@link #insert} writes it.
+     * The link to the period of service that it continues never changes, so only {@link #insertNew} writes it.
      *
      * @param periodOfService the period of service
      */
-    void update(PeriodOfService periodOfService);
+    void updateExisting(PeriodOfService periodOfService);
 
     /**
      * Removes a period of service with the IDs that systems have for it. Its terms and assignments must be removed
@@ -214,7 +214,7 @@ public interface PeriodOfServiceStore {
      *
      * @param id the ID
      */
-    void delete(String id);
+    void deleteById(String id);
 
     /**
      * Removes terms.
@@ -276,7 +276,7 @@ public interface PeriodOfServiceStore {
      * @param max the largest number of periods of service to return
      * @return the periods of service of the page
      */
-    List<PeriodOfService> search(Search search, String afterId, int first, int max);
+    List<PeriodOfService> searchPage(Search search, String afterId, int first, int max);
 
     /**
      * Counts the periods of service that match a search.
@@ -284,7 +284,7 @@ public interface PeriodOfServiceStore {
      * @param search what to keep
      * @return the number of periods of service
      */
-    long count(Search search);
+    long countMatching(Search search);
 
     /**
      * Lists every period of the terms of several periods of service, by period of service and then oldest first.

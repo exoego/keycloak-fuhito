@@ -55,7 +55,7 @@ public interface UserAttributeSource {
      *
      * @return the settings
      */
-    Settings settings();
+    Settings syncSettings();
 
     /**
      * Lists the attributes of the settings that a user may change on their own.

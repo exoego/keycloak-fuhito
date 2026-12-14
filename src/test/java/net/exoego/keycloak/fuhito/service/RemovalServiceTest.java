@@ -17,17 +17,17 @@ class RemovalServiceTest {
     private final List<String> removed = new ArrayList<>();
     private final RemovalService service = new RemovalService(new ResourceRemoval() {
         @Override
-        public boolean exists(Kind kind, String id) {
+        public boolean resourceExists(Kind kind, String id) {
             return !id.equals("nope");
         }
 
         @Override
-        public List<String> dependents(Kind kind, String id) {
+        public List<String> dependentsOf(Kind kind, String id) {
             return id.equals("used") ? List.of("assignments", "children") : List.of();
         }
 
         @Override
-        public void remove(Kind kind, String id) {
+        public void removeResource(Kind kind, String id) {
             removed.add(kind + " " + id);
         }
     });

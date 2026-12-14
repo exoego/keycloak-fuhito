@@ -40,8 +40,9 @@ final class OrgUnitTree {
 
     OrgUnitTree(OrgUnitStore store, RefItemStore refItems, LocalDate date, String hierarchyId) {
         this.date = date;
-        Map<String, OrgUnit> units = store.units().stream().collect(Collectors.toMap(OrgUnit::id, Function.identity()));
-        Map<String, RefItem> unitTypes = refItems.list(RefKind.UNIT_TYPE, true).stream()
+        Map<String, OrgUnit> units = store.allUnits().stream()
+                .collect(Collectors.toMap(OrgUnit::id, Function.identity()));
+        Map<String, RefItem> unitTypes = refItems.listByKind(RefKind.UNIT_TYPE, true).stream()
                 .collect(Collectors.toMap(RefItem::id, Function.identity()));
         Map<String, String> parents = store.linksOn(hierarchyId, date).stream()
                 .collect(Collectors.toMap(OrgUnitLink::childId, OrgUnitLink::parentId));

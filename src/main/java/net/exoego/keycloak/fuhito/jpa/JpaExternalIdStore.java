@@ -101,7 +101,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalId> list(String afterId, int max) {
+    public List<ExternalId> listPage(String afterId, int max) {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.id > :after
                         order by x.id""", ExternalIdEntity.class)
@@ -114,7 +114,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalId> find(ExternalId.Kind kind, String source, String externalId) {
+    public Optional<ExternalId> findByExternalId(ExternalId.Kind kind, String source, String externalId) {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.source = :source and x.externalId = :externalId""", ExternalIdEntity.class)
@@ -146,7 +146,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void insert(ExternalId externalId) {
+    public void insertNew(ExternalId externalId) {
         insertAll(List.of(externalId));
     }
 
@@ -174,7 +174,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void update(ExternalId externalId) {
+    public void updateExisting(ExternalId externalId) {
         ExternalIdEntity entity = Rows.require(em, ExternalIdEntity.class, externalId.id(), realmId,
                 found -> found.realmId);
         entity.externalId = externalId.externalId();
@@ -209,7 +209,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         ExternalIdEntity entity = em.find(ExternalIdEntity.class, id);
         if (entity != null && entity.realmId.equals(realmId)) {
             em.remove(entity);

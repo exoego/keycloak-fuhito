@@ -75,7 +75,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public Optional<UnitRole> find(String id) {
+    public Optional<UnitRole> findById(String id) {
         return list(em.createQuery(WITH_PERSON.formatted("r.id = :id"), Object[].class).setParameter("id", id))
                 .stream().findFirst();
     }

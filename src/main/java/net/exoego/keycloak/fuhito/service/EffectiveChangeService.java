@@ -40,7 +40,7 @@ public class EffectiveChangeService {
      */
     public List<EffectiveChange> list(String from, String to, Page page) {
         ValidPeriod range = range(from, to);
-        return store.list(range.from(), range.to(), page.first(), page.max());
+        return store.listPage(range.from(), range.to(), page.first(), page.max());
     }
 
     /**
@@ -53,7 +53,7 @@ public class EffectiveChangeService {
      */
     public long count(String from, String to) {
         ValidPeriod range = range(from, to);
-        return store.count(range.from(), range.to());
+        return store.countMatching(range.from(), range.to());
     }
 
     private ValidPeriod range(String from, String to) {

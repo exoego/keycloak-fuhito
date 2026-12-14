@@ -327,7 +327,7 @@ class EmploymentServiceTest {
         PeriodOfServiceView atAgency = service.start(atAgency("alice", "2026-04-01", "S-1", "staffing"));
         PeriodOfServiceView atClosed = service.start(atAgency("bob", "2026-04-01", null, "closed"));
         PeriodOfServiceView direct = service.start(minimal("bob", "2026-04-01"));
-        refItems.update(new RefItem(closed.id(), RefKind.EXTERNAL_EMPLOYER, "closed", ItemNames.of("closed"), 0,
+        refItems.updateExisting(new RefItem(closed.id(), RefKind.EXTERNAL_EMPLOYER, "closed", ItemNames.of("closed"), 0,
                 Map.of(), false));
 
         assertEquals(Employer.externalEmployer(staffing.id()), atAgency.periodOfService().employer());
@@ -400,7 +400,7 @@ class EmploymentServiceTest {
         assertEquals(List.of(), service.transferAll(new TransferAllRequest(staffing.id(), "company-x", "2027-04-01",
                 null, true, null)));
         assertNull(service.get(id).periodOfService().period().to());
-        assertNull(assignments.rows("ward").getFirst().period().to());
+        assertNull(assignments.rowsOf("ward").getFirst().period().to());
 
         // The agency has no end, so the period of service can end on any date.
         assertEquals(LocalDate.of(2027, 4, 1), service.end(id, "2027-04-01", null).view().periodOfService().period().to(
@@ -506,7 +506,7 @@ class EmploymentServiceTest {
     @Test
     void aChangeOnTheFirstDateOfTermsCorrectsThem() {
         String id = service.start(minimal("alice", "2026-04-01")).periodOfService().id();
-        String termsId = store.terms(id).getFirst().id();
+        String termsId = store.termsOf(id).getFirst().id();
 
         PeriodOfServiceView view = service.changeTerms(id, status("2026-04-01", "ON_LEAVE"));
 
@@ -564,8 +564,8 @@ class EmploymentServiceTest {
         item(RefKind.GRADE, "retired-grade", false);
         String id = service.start(new NewPeriodOfService("alice", "2026-04-01", null, null, "old-type", null, null,
                 null, null, null, null)).periodOfService().id();
-        refItems.update(new RefItem(old.id(), RefKind.EMPLOYMENT_TYPE, "old-type", ItemNames.of("old"), 0, Map.of(),
-                false));
+        refItems.updateExisting(
+                new RefItem(old.id(), RefKind.EMPLOYMENT_TYPE, "old-type", ItemNames.of("old"), 0, Map.of(), false));
 
         PeriodOfServiceView view = service.changeTerms(id, new TermsChange("2026-10-01", "old-type", null, "ON_LEAVE",
                 null, null));
@@ -603,9 +603,9 @@ class EmploymentServiceTest {
         assignment("ward-row", "ward", old, "2020-04-01", null);
         assignment("past-row", "past", old, "2020-04-01", "2025-04-01");
         assignment("future-row", "future", old, "2028-04-01", null);
-        lines.insert(new ReportingLine("solid", "ward", "bob", "bob", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("solid", "ward", "bob", "bob", ReportingLine.Kind.SOLID,
                 new ValidPeriod(LocalDate.of(2020, 4, 1), LocalDate.of(2029, 4, 1)), 1));
-        lines.insert(new ReportingLine("old-line", "ward", "bob", "bob", ReportingLine.Kind.DOTTED,
+        lines.insertNew(new ReportingLine("old-line", "ward", "bob", "bob", ReportingLine.Kind.DOTTED,
                 new ValidPeriod(LocalDate.of(2020, 4, 1), LocalDate.of(2021, 4, 1)), 1));
 
         EmploymentService.Transfer transfer = service.transfer(old,
@@ -628,22 +628,22 @@ class EmploymentServiceTest {
         assertEquals(List.of("2027-04-01 2029-04-01 ACTIVE", "2029-04-01 2030-04-01 ON_LEAVE"),
                 statuses(transfer.started()));
         assertEquals("full-time", transfer.started().terms().getFirst().employmentType());
-        EmploymentTerms terms = store.terms(started.id()).getFirst();
+        EmploymentTerms terms = store.termsOf(started.id()).getFirst();
         assertEquals(new BigDecimal("80"), terms.workPercent());
         assertEquals(LocalDate.of(2030, 3, 31), terms.contractEndDate());
         assertEquals(Map.of("desk", "3F"), terms.attributes());
 
         // The assignment of the date and the one for 2028 move over. The one that ended in 2025 stays.
         assertEquals(2, transfer.assignmentIds().size());
-        Assignment moved = assignments.rows(transfer.assignmentIds().get(0)).getFirst();
+        Assignment moved = assignments.rowsOf(transfer.assignmentIds().get(0)).getFirst();
         assertEquals(started.id(), moved.periodOfServiceId());
         assertEquals("unit", moved.orgUnitId());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), moved.period());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2028, 4, 1)),
-                assignments.rows(transfer.assignmentIds().get(1)).getFirst().period());
-        assertEquals(LocalDate.of(2027, 4, 1), assignments.rows("ward").getFirst().period().to());
-        assertEquals(List.of(), assignments.rows("future"));
-        assertEquals(1, assignments.rows("past").size());
+                assignments.rowsOf(transfer.assignmentIds().get(1)).getFirst().period());
+        assertEquals(LocalDate.of(2027, 4, 1), assignments.rowsOf("ward").getFirst().period().to());
+        assertEquals(List.of(), assignments.rowsOf("future"));
+        assertEquals(1, assignments.rowsOf("past").size());
 
         // The line of the date moves over with its own end. The line that ended in 2021 stays.
         assertEquals(1, transfer.reportingLines().size());
@@ -652,7 +652,7 @@ class EmploymentServiceTest {
         assertEquals("bob", line.managerPersonId());
         assertEquals(ReportingLine.Kind.SOLID, line.kind());
         assertEquals(new ValidPeriod(LocalDate.of(2027, 4, 1), LocalDate.of(2029, 4, 1)), line.period());
-        assertEquals(LocalDate.of(2027, 4, 1), lines.find("solid").orElseThrow().period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), lines.findById("solid").orElseThrow().period().to());
     }
 
     @Test
@@ -782,15 +782,15 @@ class EmploymentServiceTest {
                 null, null, null, null, "company-y")).periodOfService().id();
         assignment("first-row", "first", old, "2020-04-01", "2027-07-01");
         // The move to the ward is planned for July, and the transfer comes in April.
-        assignments.insert(new Assignment("moved-row", "moved", old, "ward", ValidPeriod.startingAt(
+        assignments.insertNew(new Assignment("moved-row", "moved", old, "ward", ValidPeriod.startingAt(
                 LocalDate.of(2027, 7, 1)), null, null, null, "home", "cc", false, false, null, 0, Map.of(), "hr", 1));
-        externalIds.insert(new ExternalId("x-moved", ExternalId.Kind.ASSIGNMENT, "moved", "hr", "M-1", 1));
+        externalIds.insertNew(new ExternalId("x-moved", ExternalId.Kind.ASSIGNMENT, "moved", "hr", "M-1", 1));
 
         EmploymentService.Transfer transfer = service.transfer(old, new TransferRequest("company-z", "2027-04-01",
                 null, null));
 
         String first = transfer.assignmentIds().get(0);
-        Assignment moved = assignments.rows(transfer.assignmentIds().get(1)).getFirst();
+        Assignment moved = assignments.rowsOf(transfer.assignmentIds().get(1)).getFirst();
         // Each copy starts on the end of the one before it, in the old period of service or in the new one.
         assignments.periodsOfService = store;
         Map<String, List<String>> ended = new HashMap<>();
@@ -798,7 +798,7 @@ class EmploymentServiceTest {
                 rows.stream().map(Assignment::assignmentId).toList()));
         assertEquals(Map.of(first, List.of("first"), moved.assignmentId(), List.of(first)), ended);
         // The old assignment of July is gone, so its copy takes its IDs of other systems.
-        assertEquals(List.of(), assignments.rows("moved"));
+        assertEquals(List.of(), assignments.rowsOf("moved"));
         assertEquals(Optional.of(moved.assignmentId()), externalIds.idOf(ExternalId.Kind.ASSIGNMENT, "hr", "M-1"));
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.ASSIGNMENT, "moved"));
         // A transfer keeps the work location and the cost center.
@@ -813,18 +813,18 @@ class EmploymentServiceTest {
         String old = service.start(new NewPeriodOfService("alice", "2020-04-01", null, null, null, null, null, null,
                 null, null, null, null, "company-y")).periodOfService().id();
         assignment("ward-row", "ward", old, "2020-04-01", null);
-        lines.insert(new ReportingLine("held", "ward", "bob", "bob", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("held", "ward", "bob", "bob", ReportingLine.Kind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
-        lines.insert(new ReportingLine("planned", "ward", "bob", "bob", ReportingLine.Kind.DOTTED,
+        lines.insertNew(new ReportingLine("planned", "ward", "bob", "bob", ReportingLine.Kind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        roles.insert(new UnitRole("holds", old, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("holds", old, "alice", "alice", "unit", "approver", false,
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
-        roles.insert(new UnitRole("starts", old, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("starts", old, "alice", "alice", "unit", "approver", false,
                 ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        externalIds.insert(new ExternalId("x-held", ExternalId.Kind.REPORTING_LINE, "held", "hr", "L-1", 1));
-        externalIds.insert(new ExternalId("x-planned", ExternalId.Kind.REPORTING_LINE, "planned", "hr", "L-2", 1));
-        externalIds.insert(new ExternalId("x-holds", ExternalId.Kind.UNIT_ROLE, "holds", "hr", "R-1", 1));
-        externalIds.insert(new ExternalId("x-starts", ExternalId.Kind.UNIT_ROLE, "starts", "hr", "R-2", 1));
+        externalIds.insertNew(new ExternalId("x-held", ExternalId.Kind.REPORTING_LINE, "held", "hr", "L-1", 1));
+        externalIds.insertNew(new ExternalId("x-planned", ExternalId.Kind.REPORTING_LINE, "planned", "hr", "L-2", 1));
+        externalIds.insertNew(new ExternalId("x-holds", ExternalId.Kind.UNIT_ROLE, "holds", "hr", "R-1", 1));
+        externalIds.insertNew(new ExternalId("x-starts", ExternalId.Kind.UNIT_ROLE, "starts", "hr", "R-2", 1));
 
         EmploymentService.Transfer transfer = service.transfer(old, new TransferRequest("company-z", "2027-04-01",
                 null, null));
@@ -837,12 +837,12 @@ class EmploymentServiceTest {
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.REPORTING_LINE, lineCopies.get(0)));
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.UNIT_ROLE, roleCopies.get(0)));
         // The end removes the ones that start on the date or later, so their copies take their IDs.
-        assertTrue(lines.find("planned").isEmpty());
-        assertTrue(roles.find("starts").isEmpty());
+        assertTrue(lines.findById("planned").isEmpty());
+        assertTrue(roles.findById("starts").isEmpty());
         assertEquals(new ExternalId("x-planned", ExternalId.Kind.REPORTING_LINE, lineCopies.get(1), "hr", "L-2", 2),
-                externalIds.find(ExternalId.Kind.REPORTING_LINE, "hr", "L-2").orElseThrow());
+                externalIds.findByExternalId(ExternalId.Kind.REPORTING_LINE, "hr", "L-2").orElseThrow());
         assertEquals(new ExternalId("x-starts", ExternalId.Kind.UNIT_ROLE, roleCopies.get(1), "hr", "R-2", 2),
-                externalIds.find(ExternalId.Kind.UNIT_ROLE, "hr", "R-2").orElseThrow());
+                externalIds.findByExternalId(ExternalId.Kind.UNIT_ROLE, "hr", "R-2").orElseThrow());
         // Each old record that the end changed gets a write of its own.
         assertEquals(List.of("ward"), transfer.cut().assignmentIds());
         assertEquals(List.of("DELETE fuhito/unit-roles/starts", "UPDATE fuhito/unit-roles/holds/end",
@@ -861,19 +861,19 @@ class EmploymentServiceTest {
         assignment("open-row", "open", id, "2026-04-01", null);
         assignment("later-row", "later", id, "2028-04-01", null);
         assignment("ended-row", "ended", id, "2026-04-01", "2026-10-01");
-        lines.insert(new ReportingLine("held", "open", "bob", "bob", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("held", "open", "bob", "bob", ReportingLine.Kind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        lines.insert(new ReportingLine("planned", "open", "bob", "bob", ReportingLine.Kind.DOTTED,
+        lines.insertNew(new ReportingLine("planned", "open", "bob", "bob", ReportingLine.Kind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        lines.insert(new ReportingLine("of-later", "later", "bob", "bob", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("of-later", "later", "bob", "bob", ReportingLine.Kind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2028, 4, 1)), 1));
-        lines.insert(new ReportingLine("past", "ended", "bob", "bob", ReportingLine.Kind.SOLID,
+        lines.insertNew(new ReportingLine("past", "ended", "bob", "bob", ReportingLine.Kind.SOLID,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
-        roles.insert(new UnitRole("holds", id, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("holds", id, "alice", "alice", "unit", "approver", false,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        roles.insert(new UnitRole("starts", id, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("starts", id, "alice", "alice", "unit", "approver", false,
                 ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        roles.insert(new UnitRole("held", id, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("held", id, "alice", "alice", "unit", "approver", false,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         CutRecords cut = service.end(id, "2027-04-01", null).cut();
@@ -891,7 +891,7 @@ class EmploymentServiceTest {
         Assignment row = new Assignment(rowId, assignmentId, periodOfServiceId, "unit", new ValidPeriod(
                 LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null, null, null, false,
                 false, null, 0, Map.of(), null, 1);
-        assignments.insert(row);
+        assignments.insertNew(row);
         return row;
     }
 
@@ -997,8 +997,8 @@ class EmploymentServiceTest {
         RefItem reason = item(RefKind.END_REASON, "old-reason", true);
         String id = service.start(minimal("alice", "2026-04-01")).periodOfService().id();
         service.end(id, "2027-04-01", "old-reason");
-        refItems.update(new RefItem(reason.id(), RefKind.END_REASON, "old-reason", ItemNames.of("old"), 0, Map.of(),
-                false));
+        refItems.updateExisting(
+                new RefItem(reason.id(), RefKind.END_REASON, "old-reason", ItemNames.of("old"), 0, Map.of(), false));
 
         assertEquals("old-reason", service.end(id, "2027-03-01", "old-reason").view().endReason());
         assertNull(service.end(id, "2027-02-01", null).view().endReason());
@@ -1038,7 +1038,7 @@ class EmploymentServiceTest {
         RefItem type = item(RefKind.EMPLOYMENT_TYPE, "temporary", true);
         String id = service.start(new NewPeriodOfService("alice", "2026-04-01", null, null, "temporary", null, null,
                 null, null, null, null)).periodOfService().id();
-        refItems.delete(type.id());
+        refItems.deleteById(type.id());
 
         assertNull(service.get(id).terms().getFirst().employmentType());
     }
@@ -1063,8 +1063,8 @@ class EmploymentServiceTest {
                 "2027-04-01", null);
 
         assertEquals(List.of("early", "next"), propagated(service.end(first, "2027-04-01", null).cut()));
-        assertEquals(List.of(2L, 2L, 1L), List.of(assignments.rows("early").getFirst().version(),
-                assignments.rows("next").getFirst().version(), assignments.rows("other").getFirst().version()));
+        assertEquals(List.of(2L, 2L, 1L), List.of(assignments.rowsOf("early").getFirst().version(),
+                assignments.rowsOf("next").getFirst().version(), assignments.rowsOf("other").getFirst().version()));
     }
 
     // The copy of the transfer ends on the start of the assignment of the later period of service, as the old one did.
@@ -1109,7 +1109,7 @@ class EmploymentServiceTest {
         String old = service.start(new NewPeriodOfService("alice", "2020-04-01", null, null, null, null, null, null,
                 null, null, null, "HR-1", "hr", "company-y")).periodOfService().id();
         assignment("ward-row", "ward", old, "2020-04-01", null);
-        externalIds.insert(new ExternalId("row-a", ExternalId.Kind.ASSIGNMENT, "ward", "hr", "A-1", 1));
+        externalIds.insertNew(new ExternalId("row-a", ExternalId.Kind.ASSIGNMENT, "ward", "hr", "A-1", 1));
 
         EmploymentService.Transfer transfer = service.checking(Guards.NONE.with(asked::add)).transfer(old,
                 new TransferRequest("company-x", "2027-04-01", null, null));

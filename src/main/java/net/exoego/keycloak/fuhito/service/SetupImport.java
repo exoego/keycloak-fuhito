@@ -189,7 +189,7 @@ final class SetupImport {
         LocalDate validFrom = Checks.optionalDate("validFrom", row.validFrom());
         LocalDate date = validFrom == null ? effectiveDate : validFrom;
         Optional<String> stored = match.stored(source, row.id(), row.externalId(), date.toString(),
-                id -> refItems.find(id).isPresent());
+                id -> refItems.findById(id).isPresent());
         if (stored.isEmpty()) {
             RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
                     row.rollup());
@@ -201,7 +201,7 @@ final class SetupImport {
             report.write(new Write.OfRefItem(true, item));
             return Outcome.CREATED;
         }
-        RefItem before = refItems.find(stored.get(), date).orElseThrow();
+        RefItem before = refItems.findById(stored.get(), date).orElseThrow();
         ImportMatch.source(before.id(), null, row.source(), row.externalId());
         ImportMatch.fixed(row, before.id(), "kind", before.kind(), row.kind());
         ImportMatch.fixed(row, before.id(), "code", before.code(), row.code());

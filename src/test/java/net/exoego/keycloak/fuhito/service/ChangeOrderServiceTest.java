@@ -34,18 +34,18 @@ class ChangeOrderServiceTest {
         }
 
         @Override
-        public List<ChangeLogEntry> list(long after, ResourceType resourceType, String resourceId,
+        public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
                 ChangeLogEntry.Kind kind, int first, int max) {
             return List.of();
         }
 
         @Override
-        public long count(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
+        public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
             return 0;
         }
 
         @Override
-        public Bounds bounds() {
+        public Bounds sequenceBounds() {
             return new Bounds(0, 0);
         }
 

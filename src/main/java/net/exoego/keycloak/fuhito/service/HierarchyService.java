@@ -34,7 +34,7 @@ public class HierarchyService {
      */
     public List<Hierarchy> list(Page page) {
         store.defaultId();
-        return store.list(page.first(), page.max());
+        return store.listPage(page.first(), page.max());
     }
 
     /**
@@ -44,7 +44,7 @@ public class HierarchyService {
      */
     public long count() {
         store.defaultId();
-        return store.count();
+        return store.countAll();
     }
 
     /**
@@ -55,7 +55,7 @@ public class HierarchyService {
      * @throws FuhitoException when the realm has no such hierarchy
      */
     public Hierarchy get(String id) {
-        return store.find(id).orElseThrow(() -> FuhitoException.notFound("hierarchy.not_found", Map.of("id", id)));
+        return store.findById(id).orElseThrow(() -> FuhitoException.notFound("hierarchy.not_found", Map.of("id", id)));
     }
 
     /**
@@ -66,7 +66,7 @@ public class HierarchyService {
      */
     public Optional<Hierarchy> findById(String id) {
         store.defaultId();
-        return store.find(id);
+        return store.findById(id);
     }
 
     /**
@@ -96,7 +96,7 @@ public class HierarchyService {
             throw FuhitoException.dataConflict("hierarchy.code_taken", Map.of("code", code));
         }
         Hierarchy hierarchy = new Hierarchy(UUID.randomUUID().toString(), code, Checks.requiredName("name", name), 1);
-        store.insert(hierarchy);
+        store.insertNew(hierarchy);
         return hierarchy;
     }
 
@@ -110,7 +110,7 @@ public class HierarchyService {
      */
     public Hierarchy rename(String id, String name) {
         Hierarchy current = get(id);
-        store.update(new Hierarchy(id, current.code(), Checks.requiredName("name", name), current.version()));
+        store.updateExisting(new Hierarchy(id, current.code(), Checks.requiredName("name", name), current.version()));
         return get(id);
     }
 
@@ -128,6 +128,6 @@ public class HierarchyService {
         if (store.hasLinks(id)) {
             throw FuhitoException.dataConflict("hierarchy.in_use", Map.of("id", id));
         }
-        store.delete(id);
+        store.deleteById(id);
     }
 }

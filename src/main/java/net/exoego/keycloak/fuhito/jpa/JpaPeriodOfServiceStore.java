@@ -40,7 +40,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public Optional<PeriodOfService> find(String id) {
+    public Optional<PeriodOfService> findById(String id) {
         PeriodOfServiceEntity entity = em.find(PeriodOfServiceEntity.class, id);
         // The realm filter keeps one realm from reaching the rows of another by ID.
         return entity != null && entity.realmId.equals(realmId) ? Optional.of(toDomain(entity)) : Optional.empty();
@@ -322,7 +322,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
-    public List<PeriodOfService> search(PeriodOfServiceStore.Search search, String afterId, int first, int max) {
+    public List<PeriodOfService> searchPage(PeriodOfServiceStore.Search search, String afterId, int first, int max) {
         return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
                 .map(row -> toDomain((PeriodOfServiceEntity) row[0], (String) row[1]))
@@ -330,7 +330,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public long count(PeriodOfServiceStore.Search search) {
+    public long countMatching(PeriodOfServiceStore.Search search) {
         return searchQuery(search, null, true, Long.class).getSingleResult();
     }
 
@@ -398,7 +398,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void update(PeriodOfService periodOfService) {
+    public void updateExisting(PeriodOfService periodOfService) {
         PeriodOfServiceEntity entity = Rows.require(em, PeriodOfServiceEntity.class, periodOfService.id(), realmId,
                 found -> found.realmId);
         entity.validFrom = periodOfService.period().from();
@@ -408,7 +408,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void delete(String id) {
+    public void deleteById(String id) {
         PeriodOfServiceEntity entity = Rows.require(em, PeriodOfServiceEntity.class, id, realmId,
                 found -> found.realmId);
         ExternalIds.deleteOf(em, realmId, "PERIOD_OF_SERVICE", id);
@@ -447,7 +447,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> terms(String periodOfServiceId) {
+    public List<EmploymentTerms> termsOf(String periodOfServiceId) {
         return em.createQuery("""
                         select t from EmploymentTermsEntity t where t.periodOfServiceId = :periodOfServiceId
                         order by t.validFrom""", EmploymentTermsEntity.class)

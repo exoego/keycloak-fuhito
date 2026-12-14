@@ -55,7 +55,7 @@ public class ChangeOrderService {
         // The database keeps microseconds, so the returned time is cut to what a later read returns.
         ChangeOrder order = checked(UUID.randomUUID().toString(), request,
                 Instant.now(clock).truncatedTo(ChronoUnit.MILLIS), null);
-        store.insert(order);
+        store.insertNew(order);
         return order;
     }
 
@@ -77,7 +77,7 @@ public class ChangeOrderService {
                 .ifPresent(field -> {
                     throw FuhitoException.dataConflict("change_order.value_fixed", Map.of("id", id, "field", field));
                 });
-        store.update(after);
+        store.updateExisting(after);
         return get(id);
     }
 
@@ -120,7 +120,7 @@ public class ChangeOrderService {
             throw FuhitoException.dataConflict("change_order.already_announced",
                     Map.of("id", id, "announcedAt", before.announcedAt().toString()));
         }
-        store.update(new ChangeOrder(id, before.number(), before.kind(), before.title(), before.note(),
+        store.updateExisting(new ChangeOrder(id, before.number(), before.kind(), before.title(), before.note(),
                 before.orderDate(), before.effectiveDate(), before.approverUserId(), before.requesterUserId(),
                 before.externalReference(), before.createdAt(), Instant.now(clock).truncatedTo(ChronoUnit.MILLIS),
                 byUserId, before.version()));
@@ -135,7 +135,7 @@ public class ChangeOrderService {
      * @throws FuhitoException when the realm has no such order
      */
     public ChangeOrder get(String id) {
-        return store.find(id)
+        return store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("change_order.not_found", Map.of("id", id)));
     }
 
@@ -146,7 +146,7 @@ public class ChangeOrderService {
      * @return the order, or empty when the realm has no such order
      */
     public Optional<ChangeOrder> find(String id) {
-        return store.find(id);
+        return store.findById(id);
     }
 
     /**
@@ -160,7 +160,7 @@ public class ChangeOrderService {
      */
     public List<ChangeOrder> list(String from, String to, Integer first, Integer max) {
         Page page = Page.of(first, max);
-        return store.list(Checks.optionalDate("from", from), Checks.optionalDate("to", to), page.first(),
+        return store.listPage(Checks.optionalDate("from", from), Checks.optionalDate("to", to), page.first(),
                 page.max());
     }
 
@@ -173,7 +173,7 @@ public class ChangeOrderService {
      * @throws FuhitoException when a date is bad
      */
     public long count(String from, String to) {
-        return store.count(Checks.optionalDate("from", from), Checks.optionalDate("to", to));
+        return store.countMatching(Checks.optionalDate("from", from), Checks.optionalDate("to", to));
     }
 
     /**
@@ -187,7 +187,7 @@ public class ChangeOrderService {
         if (changeLog.existsForChangeOrder(id)) {
             throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id));
         }
-        store.delete(id);
+        store.deleteById(id);
     }
 
     // A replace keeps the announcement. Only the operation for it sets it.
@@ -214,7 +214,7 @@ public class ChangeOrderService {
     // A user that the order has already is not looked up again. Keycloak may have removed the user since, and the
     // order keeps its ID.
     private String knownUser(String field, String userId, String stored) {
-        if (userId != null && !userId.equals(stored) && !users.exists(userId)) {
+        if (userId != null && !userId.equals(stored) && !users.userExists(userId)) {
             throw FuhitoException.invalidValue("change_order.user_unknown", Map.of("field", field, "userId", userId));
         }
         return userId;

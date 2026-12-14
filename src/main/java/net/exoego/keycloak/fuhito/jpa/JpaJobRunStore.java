@@ -37,12 +37,12 @@ public class JpaJobRunStore implements JobRunStore {
     }
 
     @Override
-    public Optional<JobRun> last(String job) {
+    public Optional<JobRun> lastRun(String job) {
         return entity(job).map(r -> new JobRun(r.job, r.state, r.startedAt, r.endedAt, r.report, r.errorCode));
     }
 
     @Override
-    public void started(String job, Instant at) {
+    public void recordStart(String job, Instant at) {
         RowLocks.lockRealm(em, realmId, false);
         Optional<JobRunEntity> stored = entity(job);
         JobRunEntity run = stored.orElseGet(JobRunEntity::new);
@@ -61,7 +61,7 @@ public class JpaJobRunStore implements JobRunStore {
     }
 
     @Override
-    public void ended(String job, Instant at, String state, String report, String errorCode) {
+    public void recordEnd(String job, Instant at, String state, String report, String errorCode) {
         RowLocks.lockRealm(em, realmId, false);
         entity(job).ifPresent(run -> {
             run.state = state;

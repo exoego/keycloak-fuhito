@@ -26,7 +26,7 @@ public interface RefItemStore {
      * @param includeInactive true to also return inactive items
      * @return the items
      */
-    List<RefItem> list(String kind, boolean includeInactive);
+    List<RefItem> listByKind(String kind, boolean includeInactive);
 
     /**
      * Lists every item of a fixed kind, ordered by display order and then by code.
@@ -35,8 +35,8 @@ public interface RefItemStore {
      * @param includeInactive true to also return inactive items
      * @return the items
      */
-    default List<RefItem> list(RefKind kind, boolean includeInactive) {
-        return list(kind.name(), includeInactive);
+    default List<RefItem> listByKind(RefKind kind, boolean includeInactive) {
+        return listByKind(kind.name(), includeInactive);
     }
 
     /**
@@ -47,8 +47,8 @@ public interface RefItemStore {
      * @param date the date of the names
      * @return the items
      */
-    default List<RefItem> list(RefKind kind, boolean includeInactive, LocalDate date) {
-        return list(kind.name(), includeInactive, date, 0, Integer.MAX_VALUE);
+    default List<RefItem> listByKind(RefKind kind, boolean includeInactive, LocalDate date) {
+        return listPage(kind.name(), includeInactive, date, 0, Integer.MAX_VALUE);
     }
 
     /**
@@ -61,17 +61,17 @@ public interface RefItemStore {
      * @param max the largest number of items to return
      * @return the items of the page
      */
-    List<RefItem> list(String kind, boolean includeInactive, LocalDate date, int first, int max);
+    List<RefItem> listPage(String kind, boolean includeInactive, LocalDate date, int first, int max);
 
     /**
-     * Counts the items that {@link #list(String, boolean, LocalDate, int, int)} lists on all pages together. Every
+     * Counts the items that {@link #listPage(String, boolean, LocalDate, int, int)} lists on all pages together. Every
      * item has names on every date, so the count has no date.
      *
      * @param kind the code of a fixed kind or of a kind of the realm
      * @param includeInactive true to also count inactive items
      * @return the number of items
      */
-    long count(String kind, boolean includeInactive);
+    long countByKind(String kind, boolean includeInactive);
 
     /**
      * Finds an item by ID.
@@ -79,7 +79,7 @@ public interface RefItemStore {
      * @param id the ID
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> find(String id);
+    Optional<RefItem> findById(String id);
 
     /**
      * Finds the items with the given IDs, with one read.
@@ -88,7 +88,7 @@ public interface RefItemStore {
      * @return the items. An item that the realm does not have is left out.
      */
     default List<RefItem> findAll(Collection<String> ids) {
-        return ids.stream().map(this::find).flatMap(Optional::stream).toList();
+        return ids.stream().map(this::findById).flatMap(Optional::stream).toList();
     }
 
     /**
@@ -99,7 +99,7 @@ public interface RefItemStore {
      */
     default Map<String, String> codesOf(Collection<String> ids) {
         Map<String, String> codes = new HashMap<>();
-        ids.forEach(id -> find(id).ifPresent(item -> codes.put(id, item.code())));
+        ids.forEach(id -> findById(id).ifPresent(item -> codes.put(id, item.code())));
         return codes;
     }
 
@@ -110,7 +110,7 @@ public interface RefItemStore {
      * @param date the date of the names
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> find(String id, LocalDate date);
+    Optional<RefItem> findById(String id, LocalDate date);
 
     /**
      * Finds an item by kind and code.
@@ -148,7 +148,7 @@ public interface RefItemStore {
      * @param id the ID of the item
      * @return the names, oldest first, or an empty list when the realm has no such item
      */
-    List<RefItemPeriod> names(String id);
+    List<RefItemPeriod> namesOf(String id);
 
     /**
      * Tells whether a period of service names an org unit that had this unit type on the first date of the period of
@@ -184,14 +184,14 @@ public interface RefItemStore {
      * @param item the item
      * @param names the names, oldest first
      */
-    void insert(RefItem item, List<RefItemPeriod> names);
+    void insertNew(RefItem item, List<RefItemPeriod> names);
 
     /**
      * Stores the values of an existing item that have no dates, and counts up its version. The names stay.
      *
      * @param item the item
      */
-    void update(RefItem item);
+    void updateExisting(RefItem item);
 
     /**
      * Stores the names of a new period of an item, and counts up the version of the item.
@@ -212,5 +212,5 @@ public interface RefItemStore {
      *
      * @param id the ID
      */
-    void delete(String id);
+    void deleteById(String id);
 }

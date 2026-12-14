@@ -61,7 +61,7 @@ class AttributeSyncServiceTest {
         }
 
         @Override
-        public Settings settings() {
+        public Settings syncSettings() {
             return new Settings(enabled, "department", "title", "manager", "employeeNumber");
         }
 
@@ -341,13 +341,13 @@ class AttributeSyncServiceTest {
         List<String> result = new ArrayList<>();
         periodOfServiceStore.findByUser(userId).forEach(e -> assignmentStore.rowsOfPeriodOfService(e.id()).forEach(
                 row -> result.add(unitName(row) + " " + row.period().from() + " " + row.period().to() + " "
-                        + (row.jobTitleId() == null ? "-" : refItems.find(row.jobTitleId()).orElseThrow().code())
+                        + (row.jobTitleId() == null ? "-" : refItems.findById(row.jobTitleId()).orElseThrow().code())
                         + (row.primary() ? " primary" : ""))));
         return result;
     }
 
     private String unitName(Assignment row) {
-        return orgUnitStore.versions(row.orgUnitId()).getFirst().names().primaryValue().name();
+        return orgUnitStore.versionsOf(row.orgUnitId()).getFirst().names().primaryValue().name();
     }
 
     private List<String> managersOf(String userId) {
@@ -436,8 +436,8 @@ class AttributeSyncServiceTest {
         run();
         PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
         // The person of alice loses the link to the Keycloak user.
-        Person person = people.find(first.personId()).orElseThrow();
-        people.update(new Person(person.id(), null, person.names(), person.attributes(), person.source(), 1));
+        Person person = people.findById(first.personId()).orElseThrow();
+        people.updateExisting(new Person(person.id(), null, person.names(), person.attributes(), person.source(), 1));
         periodOfServiceStore.periodsOfService.put(first.id(), new PeriodOfService(first.id(), first.id(),
                 first.personId(), null, first.employer(), first.period(), first.staffNumber(), first.endReasonId(),
                 first.source(), first.continuesPeriodOfServiceId(), 1));
@@ -505,7 +505,7 @@ class AttributeSyncServiceTest {
 
         run();
 
-        Assignment last = assignmentStore.rows(row.assignmentId()).getLast();
+        Assignment last = assignmentStore.rowsOf(row.assignmentId()).getLast();
         assertEquals("t1", last.jobTitleId());
         assertEquals("home", last.workLocationId());
         assertEquals("cc", last.costCenterId());
@@ -673,7 +673,7 @@ class AttributeSyncServiceTest {
 
     @Test
     void aMaskedUserStartsWithNoStaffNumberAndStaysMasked() {
-        masked = new MaskedOnly(people.find("alice").orElseThrow().id());
+        masked = new MaskedOnly(people.findById("alice").orElseThrow().id());
         set("alice", "med", null, null, "E-1");
 
         SyncReport report = run();
@@ -841,7 +841,8 @@ class AttributeSyncServiceTest {
         set("bob", "med", "Staff", null, null);
         set("carol", "med", "staff", null, null);
         run();
-        refItems.update(new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.of("Staff"), 0, Map.of(), false));
+        refItems.updateExisting(
+                new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.of("Staff"), 0, Map.of(), false));
         nextDay();
         set("carol", "Surgery", "staff", null, null);
         set("dave", "med", "Staff", null, null);
@@ -953,7 +954,7 @@ class AttributeSyncServiceTest {
                 .map(Assignment::assignmentId)
                 .filter(id -> !lineStore.findByAssignment(id).isEmpty())
                 .findFirst().orElseThrow();
-        lineStore.insert(new ReportingLine("dotted", assignment, "boss", "boss", ReportingLine.Kind.DOTTED,
+        lineStore.insertNew(new ReportingLine("dotted", assignment, "boss", "boss", ReportingLine.Kind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2026, 6, 15)), 1));
         nextDay();
         set("alice", "med", null, null, null);

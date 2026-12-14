@@ -54,7 +54,7 @@ public class UserMaskingService {
             throw FuhitoException.dataConflict("person.still_employed", Map.of("id", personId));
         }
         Instant first = masker.maskedAt(personId).orElse(Instant.now(timestamps).truncatedTo(ChronoUnit.MILLIS));
-        masker.mask(personId, first);
+        masker.maskPerson(personId, first);
         return first;
     }
 
@@ -66,7 +66,7 @@ public class UserMaskingService {
      * @throws FuhitoException when the data of the person is not masked
      */
     public void unmask(String personId) {
-        if (!masker.unmask(personId)) {
+        if (!masker.unmaskPerson(personId)) {
             throw FuhitoException.notFound("person.not_masked", Map.of("id", personId));
         }
     }

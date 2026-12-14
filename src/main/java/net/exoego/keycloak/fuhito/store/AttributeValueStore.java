@@ -29,7 +29,7 @@ public interface AttributeValueStore {
     long countPresent(AttributeDefinition.Target target, String name);
 
     /**
-     * Gives the size of the largest attributes that {@link #fill} would leave in a row.
+     * Gives the size of the largest attributes that {@link #fillMissing} would leave in a row.
      *
      * @param target the kind of resource
      * @param name the name of the attribute
@@ -47,7 +47,7 @@ public interface AttributeValueStore {
      * @param value the value
      * @return the IDs of the resources whose rows changed, in order
      */
-    List<String> fill(AttributeDefinition.Target target, String name, Object value);
+    List<String> fillMissing(AttributeDefinition.Target target, String name, Object value);
 
     /**
      * Removes a name from every row with a value of it. The version of the resource of each such row counts up once
@@ -57,5 +57,5 @@ public interface AttributeValueStore {
      * @param name the name of the attribute
      * @return the IDs of the resources whose rows changed, in order
      */
-    List<String> clear(AttributeDefinition.Target target, String name);
+    List<String> clearValues(AttributeDefinition.Target target, String name);
 }

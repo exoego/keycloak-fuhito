@@ -89,7 +89,7 @@ public interface OrgUnitStore {
      *
      * @return the units
      */
-    List<OrgUnit> units();
+    List<OrgUnit> allUnits();
 
     /**
      * Lists the versions of all org units that are valid on a date.
@@ -404,7 +404,7 @@ public interface OrgUnitStore {
      * @param orgUnitId the ID of the unit
      * @return the versions
      */
-    List<OrgUnitVersion> versions(String orgUnitId);
+    List<OrgUnitVersion> versionsOf(String orgUnitId);
 
     /**
      * Lists all versions of some org units, oldest first for each unit.
@@ -506,5 +506,5 @@ public interface OrgUnitStore {
      * @param orgUnitId the ID of the org unit
      * @return the links where the unit is the predecessor or the successor
      */
-    List<OrgUnitSuccession> successions(String orgUnitId);
+    List<OrgUnitSuccession> successionsOf(String orgUnitId);
 }

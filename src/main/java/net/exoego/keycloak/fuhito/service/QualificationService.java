@@ -114,13 +114,13 @@ public class QualificationService {
     public QualificationView add(QualificationValues request) {
         Checks.requiredValue("body", request);
         String personId = Checks.requiredValue("personId", request.personId());
-        Person person = people.find(personId).orElseThrow(
+        Person person = people.findById(personId).orElseThrow(
                 () -> FuhitoException.invalidValue("qualification.person_unknown", Map.of("personId", personId)));
         ExternalId.Pair externalId = externalIds.check(null, request.source(), request.externalId());
         Qualification qualification = checked(UUID.randomUUID().toString(), person, request, null,
                 Checks.optionalCode("source", request.source()), 1);
         guards.masked().requireNone(personId, "externalId", externalId);
-        store.insert(qualification);
+        store.insertNew(qualification);
         externalIds.store(qualification.id(), externalId);
         return view(qualification);
     }
@@ -140,7 +140,7 @@ public class QualificationService {
         Checks.requiredValue("body", request);
         Qualification current = get(id).qualification();
         ExternalId.Pair externalId = externalIds.check(id, request.source(), request.externalId());
-        store.update(checked(id,
+        store.updateExisting(checked(id,
                 new Person(current.personId(), current.userId(), null, Map.of(), null, 0),
                 request, current.kindId(), current.source(), current.version()));
         externalIds.store(id, externalId);
@@ -155,7 +155,7 @@ public class QualificationService {
      * @throws FuhitoException when the realm has no such qualification
      */
     public QualificationView get(String id) {
-        return store.find(id).map(this::view)
+        return store.findById(id).map(this::view)
                 .orElseThrow(() -> FuhitoException.notFound("qualification.not_found", Map.of("id", id)));
     }
 
@@ -166,7 +166,7 @@ public class QualificationService {
      * @return the qualification, or empty when the realm has no such qualification
      */
     public Optional<QualificationView> find(String id) {
-        return store.find(id).map(this::view);
+        return store.findById(id).map(this::view);
     }
 
     /**
@@ -177,7 +177,7 @@ public class QualificationService {
      */
     public void delete(String id) {
         get(id);
-        store.delete(id);
+        store.deleteById(id);
     }
 
     /**
@@ -257,7 +257,7 @@ public class QualificationService {
      */
     public List<QualificationView> list(String kind, String asOf, Page page, String after) {
         String afterId = after == null ? null : Cursor.decode(Cursor.QUALIFICATIONS, after).getFirst();
-        return views(store.search(search(kind, asOf), afterId, page.first(), page.max()));
+        return views(store.searchPage(search(kind, asOf), afterId, page.first(), page.max()));
     }
 
     /**
@@ -269,7 +269,7 @@ public class QualificationService {
      * @throws FuhitoException when a value is bad or the kind is unknown
      */
     public long count(String kind, String asOf) {
-        return store.count(search(kind, asOf));
+        return store.countMatching(search(kind, asOf));
     }
 
     private QualificationStore.Search search(String kind, String asOf) {

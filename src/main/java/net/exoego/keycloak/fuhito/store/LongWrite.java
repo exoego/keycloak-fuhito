@@ -14,7 +14,7 @@ public interface LongWrite {
      */
     LongWrite NONE = new LongWrite() {
         @Override
-        public <T> T run(Supplier<T> work) {
+        public <T> T runWrite(Supplier<T> work) {
             return work.get();
         }
 
@@ -31,7 +31,7 @@ public interface LongWrite {
      * @param work the write
      * @return the result of the write
      */
-    <T> T run(Supplier<T> work);
+    <T> T runWrite(Supplier<T> work);
 
     /**
      * Tells that a row of the write is done. The storage may let go of what it keeps for the row. The writes of the
