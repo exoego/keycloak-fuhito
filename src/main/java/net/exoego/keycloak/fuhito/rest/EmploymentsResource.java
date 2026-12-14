@@ -56,7 +56,7 @@ public class EmploymentsResource {
                     schema = @Schema(type = SchemaType.ARRAY, implementation = EmploymentRepresentation.class)))
     @BadRequest
     @ApiErrors
-    public Response list(
+    public Response listEmployments(
             @Parameter(description = "A staff number to keep. With `employerId` or `externalEmployer`, it finds one "
                     + "employment at most.")
             @QueryParam("staffNumber") String staffNumber,
@@ -78,12 +78,12 @@ public class EmploymentsResource {
             @Parameter(description = "The cursor from the `Link` header of the page before.")
             @QueryParam("after") String after) {
         context.requireRead();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             EmploymentService.EmploymentSearch search = new EmploymentService.EmploymentSearch(staffNumber,
                     employerId, externalEmployer, personId);
-            return Pages.of(context, service.employments(search, Page.of(first, max), after).stream()
-                            .map(EmploymentRepresentation::of).toList(), Page.of(first, max).max(),
+            return Pages.ofEntries(context, service.employments(search, Page.of(first, max), after).stream()
+                            .map(EmploymentRepresentation::ofView).toList(), Page.of(first, max).max(),
                     employment -> Cursor.encode(Cursor.EMPLOYMENTS, employment.id()));
         });
     }
@@ -95,10 +95,10 @@ public class EmploymentsResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public EmploymentRepresentation get(
+    public EmploymentRepresentation getEmployment(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.run(context, () -> EmploymentRepresentation.of(service.employment(id)));
+        return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.employment(id)));
     }
 }

@@ -66,9 +66,9 @@ public class RefKindsResource {
     @APIResponse(responseCode = "200", description = "The kinds.")
     @BadRequest
     @ApiErrors
-    public List<RefKindRepresentation> list() {
+    public List<RefKindRepresentation> listRefKinds() {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.list()));
+        return Calls.runOperation(context, () -> toRepresentations(service.list()));
     }
 
     @POST
@@ -87,14 +87,14 @@ public class RefKindsResource {
     @BadRequest
     @ContentTooLarge
     @ApiErrors
-    public Response create(RefKindRepresentation body) {
+    public Response createRefKind(RefKindRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var kind = represent(externalIds.create(ExternalId.Kind.REF_KIND, body.source(), body.externalId(),
+            var kind = toRepresentation(externalIds.create(ExternalId.Kind.REF_KIND, body.source(), body.externalId(),
                     () -> service.create(body.code(), body.primaryLanguage(), body.names()), RealmKindService.View::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, kind.code(), path(kind.code()), kind);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, kind.code(), pathOf(kind.code()), kind);
             return Response.status(Response.Status.CREATED).entity(kind).build();
         });
     }
@@ -114,21 +114,21 @@ public class RefKindsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public RefKindRepresentation rename(
+    public RefKindRepresentation renameRefKind(
             @Parameter(description = "The code of the kind.")
             @PathParam("code") String code,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {RefKindRepresentation.class, VersionCheckRepresentation.class})))
             RefKindRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(code), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(code), () -> {
             Checks.fixedValue("code", code, body.code());
             RealmKindService.View stored = service.get(code);
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> represent(stored), RefKindRepresentation.READ_ONLY);
-            var kind = represent(externalIds.write(ExternalId.Kind.REF_KIND, stored.id(), body.source(),
+            Writes.requireRead(body, () -> toRepresentation(stored), RefKindRepresentation.READ_ONLY);
+            var kind = toRepresentation(externalIds.write(ExternalId.Kind.REF_KIND, stored.id(), body.source(),
                     body.externalId(), () -> service.rename(code, body.primaryLanguage(), body.names())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, code, path(code), kind);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, code, pathOf(code), kind);
             return kind;
         });
     }
@@ -145,7 +145,7 @@ public class RefKindsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response delete(
+    public Response deleteRefKind(
             @Parameter(description = "The code of the kind.")
             @PathParam("code") String code,
             @Parameter(
@@ -153,30 +153,30 @@ public class RefKindsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(code), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(code), () -> {
             service.delete(code);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, code, path(code), null);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, code, pathOf(code), null);
             return Response.noContent().build();
         });
     }
 
-    private static String path(String code) {
+    private static String pathOf(String code) {
         return "fuhito/ref-kinds/" + code;
     }
 
     // The IDs of every kind of a list are read with one query. A fixed kind has no ID.
-    private List<RefKindRepresentation> represent(List<RealmKindService.View> kinds) {
+    private List<RefKindRepresentation> toRepresentations(List<RealmKindService.View> kinds) {
         ExternalIdLists ids = externalIds.lists(ExternalId.Kind.REF_KIND,
                 kinds.stream().map(RealmKindService.View::id).filter(Objects::nonNull).toList());
         String language = context.nameLanguage();
-        return kinds.stream().map(kind -> RefKindRepresentation.of(kind, ids, language)).toList();
+        return kinds.stream().map(kind -> RefKindRepresentation.ofView(kind, ids, language)).toList();
     }
 
-    private RefKindRepresentation represent(RealmKindService.View kind) {
-        return represent(List.of(kind)).getFirst();
+    private RefKindRepresentation toRepresentation(RealmKindService.View kind) {
+        return toRepresentations(List.of(kind)).getFirst();
     }
 
-    private long version(String code) {
+    private long currentVersion(String code) {
         return service.get(code).version();
     }
 }

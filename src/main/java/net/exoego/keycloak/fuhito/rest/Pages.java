@@ -24,7 +24,7 @@ final class Pages {
      * @param cursorOf makes the cursor that goes on after an entry
      * @return the response
      */
-    static <T> Response of(RequestContext context, List<T> entries, int max, Function<T, String> cursorOf) {
+    static <T> Response ofEntries(RequestContext context, List<T> entries, int max, Function<T, String> cursorOf) {
         Response.ResponseBuilder response = Response.ok(entries);
         if (max > 0 && entries.size() == max) {
             response.header("Link", "<" + context.nextPage(cursorOf.apply(entries.getLast())) + ">; rel=\"next\"");

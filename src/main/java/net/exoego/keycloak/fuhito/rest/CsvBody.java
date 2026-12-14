@@ -29,7 +29,7 @@ final class CsvBody implements StreamingOutput {
     @Override
     public void write(OutputStream output) throws IOException {
         Writer csv = new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8));
-        Calls.run(context, () -> {
+        Calls.runOperation(context, () -> {
             rows.writeTo(part -> {
                 try {
                     csv.write(part);

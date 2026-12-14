@@ -32,7 +32,7 @@ public record SyncReportRepresentation(
         @Schema(description = "The users that the sync could not handle. The run went on with the other users.")
         List<SyncReport.Failed> failed) {
 
-    static SyncReportRepresentation of(SyncReport report, boolean dryRun) {
+    static SyncReportRepresentation ofReport(SyncReport report, boolean dryRun) {
         return new SyncReportRepresentation(dryRun, report.users(), report.periodsOfServiceStarted(),
                 report.assignmentsAdded(), report.assignmentsMoved(), report.assignmentsChanged(),
                 report.assignmentsEnded(), report.reportingLinesChanged(), report.unmatched(), report.failed());

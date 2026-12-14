@@ -113,7 +113,7 @@ public class ImportsResource {
             @QueryParam("header") String header) {
         context.requireRead();
         // The request is checked here, so a bad one gets its error. The rows are read while the body is written.
-        return Calls.run(context, () -> Response.ok(new CsvBody(context, csvExport.rows(list, asOf, header)))
+        return Calls.runOperation(context, () -> Response.ok(new CsvBody(context, csvExport.rows(list, asOf, header)))
                 .type("text/csv; charset=UTF-8")
                 .header("Content-Disposition", "attachment; filename=\"" + list + ".csv\"")
                 .build());
@@ -154,7 +154,7 @@ public class ImportsResource {
     @APIResponse(responseCode = "400", ref = "ImportFailed")
     @ContentTooLarge
     @ApiErrors
-    public ImportReportRepresentation applyCsv(
+    public ImportReportRepresentation applyCsvImport(
             @Parameter(
                     description = "The kind of rows.",
                     schema = @Schema(enumeration = {"ref-kinds", "attribute-definitions", "ref-items", "hierarchies",
@@ -174,15 +174,16 @@ public class ImportsResource {
             @HeaderParam("Content-Type") String contentType,
             byte[] file) {
         context.requireBulkWrite();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             String name = CSV_LISTS.get(list);
             if (name == null) {
                 throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "list", "value", list));
             }
             // The framework reads text as UTF-8 whatever the request says, so the bytes are decoded here.
-            String csv = CsvImportService.decode(Checks.requiredValue("body", file), charset(contentType));
+            String csv = CsvImportService.decode(Checks.requiredValue("body", file), charsetOf(contentType));
             var result = csvService.apply(name, csv, effectiveDate, dryRun, source);
-            return finish(result.report(), ImportReportRepresentation.of(result, dryRun, context.locale()), dryRun);
+            return finishImport(result.report(),
+                    ImportReportRepresentation.ofCsvResult(result, dryRun, context.messageLocale()), dryRun);
         });
     }
 
@@ -236,35 +237,36 @@ public class ImportsResource {
     @APIResponse(responseCode = "400", ref = "ImportFailed")
     @ContentTooLarge
     @ApiErrors
-    public ImportReportRepresentation apply(ImportDocument body) {
+    public ImportReportRepresentation applyImport(ImportDocument body) {
         context.requireBulkWrite();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             Checks.requiredValue("body", body);
             ImportReport report = service.apply(body);
-            return finish(report, ImportReportRepresentation.of(report, body.dryRun(), context.locale()),
+            return finishImport(report,
+                    ImportReportRepresentation.ofReport(report, body.dryRun(), context.messageLocale()),
                     body.dryRun());
         });
     }
 
-    private static String charset(String contentType) {
+    private static String charsetOf(String contentType) {
         // The endpoint takes only text/csv, so the header is always there.
         return MediaType.valueOf(contentType).getParameters().get("charset");
     }
 
-    private ImportReportRepresentation finish(ImportReport report, ImportReportRepresentation representation,
+    private ImportReportRepresentation finishImport(ImportReport report, ImportReportRepresentation representation,
             boolean dryRun) {
         if (!representation.errors().isEmpty()) {
-            throw context.failure(json(Response.Status.BAD_REQUEST, representation));
+            throw context.failureWith(jsonResponse(Response.Status.BAD_REQUEST, representation));
         }
         if (dryRun) {
             // The failure rolls back everything that the checks wrote. The response is still a success.
-            throw context.failure(json(Response.Status.OK, representation));
+            throw context.failureWith(jsonResponse(Response.Status.OK, representation));
         }
         Writes.recordAll(context, externalIds, report.writes());
         return representation;
     }
 
-    private static Response json(Response.Status status, Object entity) {
+    private static Response jsonResponse(Response.Status status, Object entity) {
         return Response.status(status).type(MediaType.APPLICATION_JSON_TYPE).entity(entity).build();
     }
 }

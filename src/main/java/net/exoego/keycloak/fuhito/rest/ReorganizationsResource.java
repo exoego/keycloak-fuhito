@@ -63,38 +63,38 @@ public class ReorganizationsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public ReorganizationRepresentation apply(ReorganizationRepresentation body) {
+    public ReorganizationRepresentation applyReorganization(ReorganizationRepresentation body) {
         context.requireWrite(() -> body != null && ReorganizationService.changesOtherReads(body.steps()));
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             // The service checks the empty values of each step, so that the error names the step.
             Checks.requiredValue("body", body);
             List<ReorganizationRepresentation.Result> results = new ArrayList<>();
             // A second request that changes the same unit waits for the first one.
             List<ReorganizationService.Result> applied = Calls.codeFree(context, null,
                     () -> service.apply(body.effectiveDate(), body.steps(),
-                            ids -> context.lock(Map.of("org-units", ids))));
+                            ids -> context.lockRows(Map.of("org-units", ids))));
             ExternalIdLists ids = externalIds.lists(ExternalId.Kind.ORG_UNIT,
                     applied.stream().map(result -> result.unit().unit().id()).distinct().toList());
             String language = context.nameLanguage();
             List<ChangeRecord> records = new ArrayList<>();
             for (ReorganizationService.Result result : applied) {
-                var unit = OrgUnitRepresentation.of(result.unit(), ids, language);
+                var unit = OrgUnitRepresentation.ofState(result.unit(), ids, language);
                 String path = "fuhito/org-units/" + unit.id();
                 List<String> successorIds = null;
                 switch (result.op()) {
-                    case "create" -> records.add(record(Change.CREATE, path, unit, result));
-                    case "move" -> records.add(record(Change.UPDATE, path + "/parent", unit, result));
-                    case "end" -> records.add(record(Change.UPDATE, path + "/end", unit, result));
+                    case "create" -> records.add(toChangeRecord(Change.CREATE, path, unit, result));
+                    case "move" -> records.add(toChangeRecord(Change.UPDATE, path + "/parent", unit, result));
+                    case "end" -> records.add(toChangeRecord(Change.UPDATE, path + "/end", unit, result));
                     case "succeed" -> {
-                        records.add(record(Change.UPDATE, path + "/end", unit, result));
-                        var successions = OrgUnitSuccessionsRepresentation.of(result.successions());
+                        records.add(toChangeRecord(Change.UPDATE, path + "/end", unit, result));
+                        var successions = OrgUnitSuccessionsRepresentation.ofSuccessions(result.successions());
                         records.add(new ChangeRecord(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, unit.id(),
                                 path + "/succession", successions));
                         successorIds = successions.successors().stream()
                                 .map(OrgUnitSuccessionsRepresentation.Link::orgUnitId)
                                 .toList();
                     }
-                    default -> records.add(record(Change.UPDATE, path, unit, result));
+                    default -> records.add(toChangeRecord(Change.UPDATE, path, unit, result));
                 }
                 results.add(new ReorganizationRepresentation.Result(result.op(), unit, successorIds));
             }
@@ -104,7 +104,7 @@ public class ReorganizationsResource {
         });
     }
 
-    private static ChangeRecord record(Change change, String path, OrgUnitRepresentation unit,
+    private static ChangeRecord toChangeRecord(Change change, String path, OrgUnitRepresentation unit,
             ReorganizationService.Result result) {
         return new ChangeRecord(change, OrgUnitsResource.RESOURCE_TYPE, unit.id(), path, unit, result.propagated());
     }

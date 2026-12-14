@@ -19,7 +19,7 @@ public record ExternalIdPairRepresentation(
         String externalId) {
 
     // A write rejects an empty list, so a response that is sent back as a body must not have one.
-    static List<ExternalIdPairRepresentation> of(List<ExternalId> ids) {
+    static List<ExternalIdPairRepresentation> ofIds(List<ExternalId> ids) {
         if (ids.isEmpty()) {
             return null;
         }

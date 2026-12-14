@@ -81,7 +81,7 @@ public class UnitRolesResource {
                     schema = @Schema(type = SchemaType.ARRAY, implementation = RoleHolderRepresentation.class)))
     @BadRequest
     @ApiErrors
-    public Response list(
+    public Response listUnitRoles(
             @Parameter(description = "The code of a role to keep.")
             @QueryParam("role") String role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
@@ -101,12 +101,12 @@ public class UnitRolesResource {
             @Parameter(description = "The cursor from the `Link` header of the page before.")
             @QueryParam("after") String after) {
         context.requireRead();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             UnitRoleService.Search search = new UnitRoleService.Search(role, orgUnitId, asOf);
             String language = context.nameLanguage();
-            return Pages.of(context, service.list(search, Page.of(first, max), after).stream()
-                            .map(holder -> RoleHolderRepresentation.of(holder, language)).toList(),
+            return Pages.ofEntries(context, service.list(search, Page.of(first, max), after).stream()
+                            .map(holder -> RoleHolderRepresentation.ofHolder(holder, language)).toList(),
                     Page.of(first, max).max(),
                     holder -> Cursor.encode(Cursor.UNIT_ROLES, holder.id()));
         });
@@ -120,7 +120,7 @@ public class UnitRolesResource {
     @APIResponse(responseCode = "200", description = "The number of roles on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation count(
+    public CountRepresentation countUnitRoles(
             @Parameter(description = "The code of a role to keep.")
             @QueryParam("role") String role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
@@ -130,7 +130,7 @@ public class UnitRolesResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context,
+        return Calls.runOperation(context,
                 () -> new CountRepresentation(service.count(new UnitRoleService.Search(role, orgUnitId, asOf))));
     }
 
@@ -149,18 +149,18 @@ public class UnitRolesResource {
     @BadRequest
     @ContentTooLarge
     @ApiErrors
-    public Response add(UnitRoleRepresentation body) {
+    public Response addUnitRole(UnitRoleRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.lockParent(context, "periods-of-service", body.periodOfServiceId());
-            var role = represent(externalIds.create(ExternalId.Kind.UNIT_ROLE, body.source(), body.externalId(),
+            var role = toRepresentation(externalIds.create(ExternalId.Kind.UNIT_ROLE, body.source(), body.externalId(),
                     () -> service.add(body.periodOfServiceId(), body.orgUnitId(), body.role(), body.includesDescendants(
                     ),
                             body.validFrom(), body.validTo()),
                     view -> view.role().id()));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, role.id(), path(role.id()), role);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, role.id(), pathOf(role.id()), role);
             return Response.status(Response.Status.CREATED).entity(role).build();
         });
     }
@@ -172,11 +172,11 @@ public class UnitRolesResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public UnitRoleRepresentation get(
+    public UnitRoleRepresentation getUnitRole(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireRead();
-        return Calls.run(context, () -> represent(service.get(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.get(id)));
     }
 
     @PUT
@@ -188,14 +188,14 @@ public class UnitRolesResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public UnitRoleRepresentation end(
+    public UnitRoleRepresentation endUnitRole(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             EndRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> {
-            var role = represent(service.end(id, body.validTo()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id) + "/end", role);
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
+            var role = toRepresentation(service.end(id, body.validTo()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/end", role);
             return role;
         });
     }
@@ -211,7 +211,7 @@ public class UnitRolesResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response delete(
+    public Response deleteUnitRole(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -219,29 +219,30 @@ public class UnitRolesResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             service.delete(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, path(id), null);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String path(String id) {
+    private static String pathOf(String id) {
         return "fuhito/unit-roles/" + id;
     }
 
     // The IDs of every role of a list are read with one query.
-    static List<UnitRoleRepresentation> represent(List<UnitRoleService.View> roles, ExternalIdService externalIds) {
+    static List<UnitRoleRepresentation> toRepresentations(List<UnitRoleService.View> roles,
+            ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.lists(ExternalId.Kind.UNIT_ROLE,
                 roles.stream().map(view -> view.role().id()).toList());
-        return roles.stream().map(view -> UnitRoleRepresentation.of(view, ids)).toList();
+        return roles.stream().map(view -> UnitRoleRepresentation.ofView(view, ids)).toList();
     }
 
-    private UnitRoleRepresentation represent(UnitRoleService.View role) {
-        return represent(List.of(role), externalIds).getFirst();
+    private UnitRoleRepresentation toRepresentation(UnitRoleService.View role) {
+        return toRepresentations(List.of(role), externalIds).getFirst();
     }
 
-    private long version(String id) {
+    private long currentVersion(String id) {
         return service.get(id).role().version();
     }
 }

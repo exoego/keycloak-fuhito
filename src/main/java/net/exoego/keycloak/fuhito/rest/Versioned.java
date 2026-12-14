@@ -10,5 +10,6 @@ interface Versioned {
      *
      * @return the version, or null when the body has none
      */
+    // sloplint-allow(custom/one-word-method): a record implements it with the component of its JSON field
     Long version();
 }

@@ -40,7 +40,7 @@ public interface RequestContext {
      * Requires the permission to change organization data. Throws when the caller lacks it.
      * Also throws when the request names a change order that does not exist.
      * The write shares the lock of its realm until the end of the transaction. So it waits while a bulk write runs.
-     * A wait that PostgreSQL stops fails as {@link #failure(StoppedStatement)} says. So do the other requirements.
+     * A wait that PostgreSQL stops fails as {@link #failureWith(StoppedStatement)} says. So do the other requirements.
      */
     void requireWrite();
 
@@ -121,7 +121,7 @@ public interface RequestContext {
      *
      * @return the locale
      */
-    Locale locale();
+    Locale messageLocale();
 
     /**
      * Returns the language that the caller reads names in. It is the tag of {@code Accept-Language} with the highest
@@ -143,7 +143,7 @@ public interface RequestContext {
     /**
      * Locks the stored rows of the resource that the path of the request names, and of other resources, until the
      * end of the transaction. A second write to one of them then waits for the first one.
-     * The rows are locked in one fixed order, as {@link #lock(Map)} does.
+     * The rows are locked in one fixed order, as {@link #lockRows(Map)} does.
      *
      * @param others the IDs of the other resources by the first part of their path, for example {@code
      *         periods-of-service}
@@ -158,7 +158,7 @@ public interface RequestContext {
      *
      * @param ids the IDs of the resources by the first part of their path, for example {@code org-units}
      */
-    void lock(Map<String, ? extends Collection<String>> ids);
+    void lockRows(Map<String, ? extends Collection<String>> ids);
 
     /**
      * Sends the changes of a write to the database now, so that a conflict with another write fails the request.
@@ -166,7 +166,7 @@ public interface RequestContext {
      *
      * @throws jakarta.persistence.OptimisticLockException when another write changed a row after this one read it
      */
-    void flush();
+    void flushChanges();
 
     /**
      * Makes an exception that ends the request with the response and rolls back the transaction.
@@ -174,7 +174,7 @@ public interface RequestContext {
      * @param response the error response
      * @return the exception to throw
      */
-    RuntimeException failure(Response response);
+    RuntimeException failureWith(Response response);
 
     /**
      * Makes an exception that ends the request with the error of a statement that PostgreSQL stopped, and rolls back
@@ -184,7 +184,7 @@ public interface RequestContext {
      * @param stopped the statement that PostgreSQL stopped
      * @return the exception to throw
      */
-    RuntimeException failure(StoppedStatement stopped);
+    RuntimeException failureWith(StoppedStatement stopped);
 
     /**
      * The kind of a change, for the event log.

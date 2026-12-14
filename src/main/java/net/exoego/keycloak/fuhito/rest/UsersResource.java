@@ -96,7 +96,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public MaskRepresentation mask(
+    public MaskRepresentation maskUser(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -112,9 +112,9 @@ public class UsersResource {
             @QueryParam("clearKeycloakName") boolean clearKeycloakName) {
         String user = context.requireWriteOfUser(
                 () -> clearKeycloakName && Calls.storableId(context) ? userId : null);
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             // The check reads the person, so the lock comes first.
-            context.lock(data.ofUser(userId));
+            context.lockRows(data.ofUser(userId));
             requireKnown(userId);
             if (clearKeycloakName) {
                 context.requireManageUser(userId);
@@ -122,9 +122,9 @@ public class UsersResource {
             // A user with nothing stored gets a person, so that the masking is remembered.
             PersonService.Resolved resolved = people.forUser(userId);
             if (resolved.created() != null) {
-                Writes.record(context, externalIds, new Write.OfPerson(resolved.created()));
+                Writes.recordOne(context, externalIds, new Write.OfPerson(resolved.created()));
             }
-            return data.mask(resolved.person(), clearKeycloakName, user);
+            return data.maskPerson(resolved.person(), clearKeycloakName, user);
         });
     }
 
@@ -159,14 +159,14 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response unmask(
+    public Response unmaskUser(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            context.lock(data.ofUser(userId));
+        return Calls.runOperation(context, () -> {
+            context.lockRows(data.ofUser(userId));
             requireKnown(userId);
-            data.unmask(people.ofUser(userId).map(person -> person.id()).orElseThrow(
+            data.unmaskPerson(people.ofUser(userId).map(person -> person.id()).orElseThrow(
                     () -> FuhitoException.notFound("person.not_masked", Map.of("id", userId))));
             return Response.noContent().build();
         });
@@ -188,14 +188,14 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response erase(
+    public Response eraseUserData(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId) {
         context.requireErase();
-        return Calls.run(context, () -> {
-            context.lock(data.ofUser(userId));
+        return Calls.runOperation(context, () -> {
+            context.lockRows(data.ofUser(userId));
             requireKnown(userId);
-            people.ofUser(userId).ifPresent(person -> data.erase(person.id()));
+            people.ofUser(userId).ifPresent(person -> data.erasePerson(person.id()));
             return Response.noContent().build();
         });
     }
@@ -211,7 +211,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<ReportingRepresentation> managers(
+    public List<ReportingRepresentation> listUserManagers(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -219,8 +219,8 @@ public class UsersResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context, () -> reportingLines.managersOf(userId, asOf).stream()
-                .map(ReportingRepresentation::of)
+        return Calls.runOperation(context, () -> reportingLines.managersOf(userId, asOf).stream()
+                .map(ReportingRepresentation::ofReporting)
                 .toList());
     }
 
@@ -231,7 +231,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<ReportingRepresentation> reports(
+    public List<ReportingRepresentation> listUserReports(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -247,8 +247,8 @@ public class UsersResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.run(context, () -> reportingLines.reportsOf(userId, asOf, Page.of(first, max)).stream()
-                .map(ReportingRepresentation::of)
+        return Calls.runOperation(context, () -> reportingLines.reportsOf(userId, asOf, Page.of(first, max)).stream()
+                .map(ReportingRepresentation::ofReporting)
                 .toList());
     }
 
@@ -261,7 +261,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countReports(
+    public CountRepresentation countUserReports(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -269,7 +269,7 @@ public class UsersResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(reportingLines.countReportsOf(userId, asOf)));
+        return Calls.runOperation(context, () -> new CountRepresentation(reportingLines.countReportsOf(userId, asOf)));
     }
 
     @GET
@@ -279,7 +279,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<QualificationRepresentation> qualifications(
+    public List<QualificationRepresentation> listUserQualifications(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -294,8 +294,8 @@ public class UsersResource {
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("all") boolean all) {
         context.requireRead();
-        return Calls.run(context, () -> QualificationsResource.represent(qualifications.ofUser(userId, asOf, all),
-                externalIds));
+        return Calls.runOperation(context,
+                () -> QualificationsResource.toRepresentations(qualifications.ofUser(userId, asOf, all), externalIds));
     }
 
     @GET
@@ -308,7 +308,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<MemberRepresentation> assignments(
+    public List<MemberRepresentation> listUserAssignments(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -321,8 +321,9 @@ public class UsersResource {
             @QueryParam("includePath") boolean includePath) {
         context.requireRead();
         String language = context.nameLanguage();
-        return Calls.run(context, () -> MemberRepresentation.of(membership.assignmentsOf(userId, asOf, includePath),
-                language, membership));
+        return Calls.runOperation(context,
+                () -> MemberRepresentation.ofMembers(membership.assignmentsOf(userId, asOf, includePath), language,
+                        membership));
     }
 
     @GET
@@ -334,12 +335,12 @@ public class UsersResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public UserHistoryRepresentation history(
+    public UserHistoryRepresentation getUserHistory(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId) {
         context.requireRead();
-        return Calls.run(context,
-                () -> UserHistoryRepresentation.of(membership.historyOf(userId, periodsOfService, assignments),
+        return Calls.runOperation(context,
+                () -> UserHistoryRepresentation.ofHistory(membership.historyOf(userId, periodsOfService, assignments),
                         people.ofUser(userId).flatMap(person -> data.maskedAt(person.id())), externalIds));
     }
 
@@ -350,7 +351,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<UnitRoleRepresentation> unitRoles(
+    public List<UnitRoleRepresentation> listUserUnitRoles(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -366,12 +367,12 @@ public class UsersResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             // A user with no person has no roles, but a bad date fails all the same.
             Checks.optionalDate("asOf", asOf);
             requireKnown(userId);
             return people.ofUser(userId)
-                    .map(person -> UnitRolesResource.represent(
+                    .map(person -> UnitRolesResource.toRepresentations(
                             unitRoles.ofPerson(person.id(), asOf, Page.of(first, max)), externalIds))
                     .orElse(List.of());
         });
@@ -386,7 +387,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countUnitRoles(
+    public CountRepresentation countUserUnitRoles(
             @Parameter(description = "The ID of the Keycloak user.")
             @PathParam("userId") String userId,
             @Parameter(
@@ -394,7 +395,7 @@ public class UsersResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             Checks.optionalDate("asOf", asOf);
             requireKnown(userId);
             return new CountRepresentation(people.ofUser(userId)

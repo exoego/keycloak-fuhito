@@ -26,7 +26,7 @@ public record OrgUnitSuccessionsRepresentation(
             String effectiveDate) {
     }
 
-    static OrgUnitSuccessionsRepresentation of(OrgUnitSuccessions successions) {
+    static OrgUnitSuccessionsRepresentation ofSuccessions(OrgUnitSuccessions successions) {
         return new OrgUnitSuccessionsRepresentation(
                 successions.predecessors().stream()
                         .map(link -> new Link(link.predecessorId(), link.effectiveDate().toString()))

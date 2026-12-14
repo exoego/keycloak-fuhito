@@ -50,7 +50,7 @@ public record EmploymentRepresentation(
     public record Period(String id, String validFrom, String validTo) {
     }
 
-    static EmploymentRepresentation of(EmploymentService.EmploymentView view) {
+    static EmploymentRepresentation ofView(EmploymentService.EmploymentView view) {
         var e = view.employment();
         return new EmploymentRepresentation(e.id(), e.personId(), view.userId(), e.employer().legalEntityId(),
                 view.externalEmployer(), e.staffNumber(), view.periodsOfService().stream()

@@ -49,7 +49,7 @@ final class Writes {
         PersonService.Resolved resolved = people.forUser(userId);
         if (resolved.created() != null) {
             // A person made for a user has no IDs of other systems yet.
-            context.recordChanges(List.of(change(kind -> ExternalIdLists.NONE,
+            context.recordChanges(List.of(toChangeRecord(kind -> ExternalIdLists.NONE,
                     new Write.OfPerson(resolved.created()), context.nameLanguage())));
         }
         return resolved.person().id();
@@ -59,7 +59,7 @@ final class Writes {
     // parent reads what the first one stored.
     static void lockParent(RequestContext context, String collection, String id) {
         if (id != null) {
-            context.lock(Map.of(collection, List.of(id)));
+            context.lockRows(Map.of(collection, List.of(id)));
         }
     }
 
@@ -128,7 +128,7 @@ final class Writes {
                 .orElse(null);
     }
 
-    static void record(RequestContext context, ExternalIdService externalIds, Write write) {
+    static void recordOne(RequestContext context, ExternalIdService externalIds, Write write) {
         recordAll(context, externalIds, List.of(write));
     }
 
@@ -137,19 +137,20 @@ final class Writes {
         if (writes.isEmpty()) {
             return;
         }
-        context.recordChanges(changes(context, externalIds, writes));
+        context.recordChanges(toChangeRecords(context, externalIds, writes));
     }
 
     // A write of a resource comes first, and the writes of the other records that it changed come after it.
     static void recordAll(RequestContext context, ExternalIdService externalIds, List<ChangeRecord> changes,
             List<Write> others) {
         List<ChangeRecord> all = new ArrayList<>(changes);
-        all.addAll(changes(context, externalIds, others));
+        all.addAll(toChangeRecords(context, externalIds, others));
         context.recordChanges(all);
     }
 
     // The IDs of the records of all writes are read with one query for each kind of record.
-    static List<ChangeRecord> changes(RequestContext context, ExternalIdService externalIds, List<Write> writes) {
+    static List<ChangeRecord> toChangeRecords(RequestContext context, ExternalIdService externalIds,
+            List<Write> writes) {
         if (writes.isEmpty()) {
             return List.of();
         }
@@ -162,7 +163,7 @@ final class Writes {
                     .toList()));
         }
         String language = context.nameLanguage();
-        return writes.stream().map(write -> change(ids::get, write, language)).toList();
+        return writes.stream().map(write -> toChangeRecord(ids::get, write, language)).toList();
     }
 
     private static String recordOf(Write write, ExternalId.Kind kind) {
@@ -187,42 +188,42 @@ final class Writes {
         };
     }
 
-    private static ChangeRecord change(Function<ExternalId.Kind, ExternalIdLists> ids, Write write,
+    private static ChangeRecord toChangeRecord(Function<ExternalId.Kind, ExternalIdLists> ids, Write write,
             String language) {
         Object representation = switch (write) {
-            case Write.OfRefItem item -> RefItemRepresentation.of(item.state(), ids.apply(ExternalId.Kind.REF_ITEM),
+            case Write.OfRefItem item -> RefItemRepresentation.ofItem(item.state(), ids.apply(ExternalId.Kind.REF_ITEM),
                     language);
-            case Write.OfRefKind kind -> RefKindRepresentation.of(kind.state(), ids.apply(ExternalId.Kind.REF_KIND),
+            case Write.OfRefKind kind -> RefKindRepresentation.ofView(kind.state(), ids.apply(ExternalId.Kind.REF_KIND),
                     language);
-            case Write.OfAttributeDefinition definition -> AttributeDefinitionRepresentation.of(definition.state(),
-                    ids.apply(ExternalId.Kind.ATTRIBUTE_DEFINITION));
+            case Write.OfAttributeDefinition definition -> AttributeDefinitionRepresentation.ofDefinition(
+                    definition.state(), ids.apply(ExternalId.Kind.ATTRIBUTE_DEFINITION));
             // A fill or a clear changes a value in many rows at once, and reads none of them back.
             case Write.OfAttributeValue value -> null;
-            case Write.OfHierarchy hierarchy -> HierarchyRepresentation.of(hierarchy.state(),
+            case Write.OfHierarchy hierarchy -> HierarchyRepresentation.ofHierarchy(hierarchy.state(),
                     ids.apply(ExternalId.Kind.HIERARCHY));
-            case Write.OfPerson person -> PersonRepresentation.of(person.state(),
+            case Write.OfPerson person -> PersonRepresentation.ofView(person.state(),
                     ids.apply(ExternalId.Kind.PERSON), language);
-            case Write.OfOrgUnit unit -> OrgUnitRepresentation.of(unit.state(),
+            case Write.OfOrgUnit unit -> OrgUnitRepresentation.ofState(unit.state(),
                     ids.apply(ExternalId.Kind.ORG_UNIT), language);
-            case Write.OfSuccession succession -> OrgUnitSuccessionsRepresentation.of(succession.state());
+            case Write.OfSuccession succession -> OrgUnitSuccessionsRepresentation.ofSuccessions(succession.state());
             case Write.OfTimeSettings time -> new TimeSettingsRepresentation(time.orgUnitId(), time.version(),
                     time.timeZone(), time.dayStart());
             case Write.OfOrganizationLink link -> new OrganizationLinkRepresentation(link.orgUnitId(),
                     link.version(), link.organizationId());
-            case Write.OfPeriodOfService periodOfService -> PeriodOfServiceRepresentation.of(periodOfService.state(),
-                    ids.apply(ExternalId.Kind.PERIOD_OF_SERVICE));
-            case Write.OfAssignment assignment -> AssignmentRepresentation.of(assignment.state(),
+            case Write.OfPeriodOfService periodOfService -> PeriodOfServiceRepresentation.ofView(
+                    periodOfService.state(), ids.apply(ExternalId.Kind.PERIOD_OF_SERVICE));
+            case Write.OfAssignment assignment -> AssignmentRepresentation.ofView(assignment.state(),
                     ids.apply(ExternalId.Kind.ASSIGNMENT));
-            case Write.OfReportingLine line -> ReportingLineRepresentation.of(line.state(),
+            case Write.OfReportingLine line -> ReportingLineRepresentation.ofLine(line.state(),
                     ids.apply(ExternalId.Kind.REPORTING_LINE));
-            case Write.OfUnitRole role -> UnitRoleRepresentation.of(role.state(),
+            case Write.OfUnitRole role -> UnitRoleRepresentation.ofView(role.state(),
                     ids.apply(ExternalId.Kind.UNIT_ROLE));
-            case Write.OfQualification qualification -> QualificationRepresentation.of(qualification.state(),
+            case Write.OfQualification qualification -> QualificationRepresentation.ofView(qualification.state(),
                     ids.apply(ExternalId.Kind.QUALIFICATION));
             // The IDs as GET /external-ids lists them for the resource.
-            case Write.OfExternalIds externalIds -> externalIds.state().stream().map(ExternalIdRepresentation::of)
+            case Write.OfExternalIds externalIds -> externalIds.state().stream().map(ExternalIdRepresentation::ofView)
                     .toList();
-            case Write.OfChangeOrder order -> ChangeOrderRepresentation.of(order.state(),
+            case Write.OfChangeOrder order -> ChangeOrderRepresentation.ofOrder(order.state(),
                     ids.apply(ExternalId.Kind.CHANGE_ORDER));
             case Write.Removed removed -> null;
         };

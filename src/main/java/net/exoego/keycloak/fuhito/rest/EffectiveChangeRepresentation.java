@@ -19,7 +19,7 @@ public record EffectiveChangeRepresentation(
         @Schema(description = "The path of the resource below the realm.", examples = {"fuhito/org-units/123"})
         String resourcePath) {
 
-    static EffectiveChangeRepresentation of(EffectiveChange change) {
+    static EffectiveChangeRepresentation ofChange(EffectiveChange change) {
         ResourceType type = switch (change.kind()) {
             case ORG_UNIT -> OrgUnitsResource.RESOURCE_TYPE;
             case PERIOD_OF_SERVICE -> PeriodsOfServiceResource.RESOURCE_TYPE;

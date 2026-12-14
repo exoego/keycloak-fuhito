@@ -64,7 +64,7 @@ final class ClientSources implements SourceAccess {
     }
 
     private RuntimeException requestFailure(Response.Status status, String code, Map<String, String> params) {
-        return context.failure(KeycloakRequestContext.errorResponse(status, code, params, context.locale()));
+        return context.failureWith(KeycloakRequestContext.errorResponse(status, code, params, context.messageLocale()));
     }
 
     /**

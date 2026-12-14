@@ -57,7 +57,7 @@ public class ChangeLogResource {
                     schema = @Schema(implementation = ErrorRepresentation.class)))
     @BadRequest
     @ApiErrors
-    public List<ChangeLogRepresentation> list(
+    public List<ChangeLogRepresentation> listChangeLog(
             @Parameter(
                     description = "The sequence number that the entries come after. Without it, or with 0, the read "
                             + "starts at the first entry that is kept.",
@@ -88,9 +88,10 @@ public class ChangeLogResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.run(context, () -> service.list(after, resourceType, resourceId, kind, first, max).stream()
-                .map(ChangeLogRepresentation::of)
-                .toList());
+        return Calls.runOperation(context,
+                () -> service.list(after, resourceType, resourceId, kind, first, max).stream()
+                        .map(ChangeLogRepresentation::ofEntry)
+                        .toList());
     }
 
     @GET
@@ -101,7 +102,7 @@ public class ChangeLogResource {
     @APIResponse(responseCode = "200", description = "The number of entries.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation count(
+    public CountRepresentation countChangeLog(
             @Parameter(
                     description = "The type of the resource. Without it, the writes to every type are counted.",
                     schema = @Schema(enumeration = {"FUHITO_ORG_UNIT", "FUHITO_PERSON", "FUHITO_PERSON_DATA",
@@ -119,6 +120,7 @@ public class ChangeLogResource {
                     schema = @Schema(enumeration = {"WRITE", "PROPAGATED"}))
             @QueryParam("kind") String kind) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(service.count(resourceType, resourceId, kind)));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(service.count(resourceType, resourceId, kind)));
     }
 }

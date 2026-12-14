@@ -78,13 +78,13 @@ public record RefKindRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "name", "fixed", "externalIds");
 
-    static RefKindRepresentation of(RealmKindService.View view, ExternalIdLists ids, String language) {
+    static RefKindRepresentation ofView(RealmKindService.View view, ExternalIdLists ids, String language) {
         if (view.names() == null) {
             return new RefKindRepresentation(null, view.code(), null, null, null, view.fixed(), view.version(), null,
                     null, null);
         }
         return new RefKindRepresentation(view.id(), view.code(), view.names().valueIn(language).name(),
                 view.names().primaryLanguage(), view.names().byLanguage(), view.fixed(), view.version(), null, null,
-                ExternalIdPairRepresentation.of(ids.of(view.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.of(view.id(), null)));
     }
 }

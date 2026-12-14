@@ -87,7 +87,7 @@ public record PersonRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "name", "nameSource", "phoneticName", "externalIds");
 
-    static PersonRepresentation of(PersonView view, ExternalIdLists ids, String language) {
+    static PersonRepresentation ofView(PersonView view, ExternalIdLists ids, String language) {
         var p = view.person();
         PersonName read = view.names(language);
         return new PersonRepresentation(p.id(), p.version(), p.userId(), read == null ? null : read.name(),
@@ -95,7 +95,7 @@ public record PersonRepresentation(
                 read == null ? null : read.phoneticName(),
                 p.names() == null ? null : p.names().primaryLanguage(),
                 p.names() == null ? Map.of() : p.names().byLanguage(), p.attributes(), null, p.source(),
-                ExternalIdPairRepresentation.of(ids.of(p.id(), p.source())));
+                ExternalIdPairRepresentation.ofIds(ids.of(p.id(), p.source())));
     }
 
     PersonValues toValues() {

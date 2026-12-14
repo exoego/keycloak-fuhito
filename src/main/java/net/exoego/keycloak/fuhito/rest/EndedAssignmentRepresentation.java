@@ -22,7 +22,7 @@ public record EndedAssignmentRepresentation(
         Boolean primary) {
 
     // A write rejects an empty list, so a response that is sent back as a body must not have one.
-    static List<EndedAssignmentRepresentation> of(List<Assignment> lastRows) {
+    static List<EndedAssignmentRepresentation> ofLastRows(List<Assignment> lastRows) {
         if (lastRows.isEmpty()) {
             return null;
         }

@@ -34,7 +34,7 @@ class CallsTest {
             this.stopped = stopped;
         }
 
-        ErrorRepresentation body() {
+        ErrorRepresentation errorBody() {
             return (ErrorRepresentation) response.getEntity();
         }
     }
@@ -43,9 +43,9 @@ class CallsTest {
             CallsTest.class.getClassLoader(), new Class<?>[] {RequestContext.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "pathParts" -> List.of();
-                case "locale" -> Locale.ENGLISH;
-                case "flush" -> null;
-                case "failure" -> args[0] instanceof StoppedStatement stopped ? new Failed(null, stopped)
+                case "messageLocale" -> Locale.ENGLISH;
+                case "flushChanges" -> null;
+                case "failureWith" -> args[0] instanceof StoppedStatement stopped ? new Failed(null, stopped)
                         : new Failed((Response) args[0], null);
                 default -> throw new UnsupportedOperationException(method.getName());
             });
@@ -56,12 +56,12 @@ class CallsTest {
                 new SQLException(message, state)));
     }
 
-    private static Failed failed(RuntimeException error) {
-        return failed("rule.broken", error);
+    private static Failed failedWith(RuntimeException error) {
+        return failedWith("rule.broken", error);
     }
 
-    private static Failed failed(String ruleCode, RuntimeException error) {
-        return assertThrows(Failed.class, () -> Calls.run(CONTEXT, ruleCode, () -> {
+    private static Failed failedWith(String ruleCode, RuntimeException error) {
+        return assertThrows(Failed.class, () -> Calls.runOperation(CONTEXT, ruleCode, () -> {
             throw error;
         }));
     }
@@ -74,7 +74,7 @@ class CallsTest {
         "57014, SERVICE_UNAVAILABLE, request.timed_out",
     })
     void aStatementThatPostgreSqlStoppedFailsWithItsCode(String state, Response.Status status, String code) {
-        Failed failed = failed(fromDatabase("ERROR: stopped\n  Detail: why", state));
+        Failed failed = failedWith(fromDatabase("ERROR: stopped\n  Detail: why", state));
 
         assertNull(failed.response);
         assertEquals(new StoppedStatement(status, code, state, "stopped"), failed.stopped);
@@ -82,19 +82,19 @@ class CallsTest {
 
     @Test
     void aBrokenRuleStillFailsWithTheCodeOfTheRule() {
-        Failed failed = failed(fromDatabase(
+        Failed failed = failedWith(fromDatabase(
                 "ERROR: duplicate key value violates unique constraint \"uk_fuhito_org_unit_code\"", "23505"));
 
         assertEquals(409, failed.response.getStatus());
-        assertEquals("rule.broken", failed.body().error());
-        assertEquals(Map.of("constraint", "UK_FUHITO_ORG_UNIT_CODE"), failed.body().params());
+        assertEquals("rule.broken", failed.errorBody().error());
+        assertEquals(Map.of("constraint", "UK_FUHITO_ORG_UNIT_CODE"), failed.errorBody().params());
     }
 
     // A foreign key, a unique key, an exclusion constraint, and a column that takes no null.
     @ParameterizedTest
     @ValueSource(strings = {"23503", "23505", "23P01", "23502"})
     void aBrokenRuleWithNoCodeFailsAsAWriteAtTheSameMoment(String state) {
-        Failed failed = failed(null, fromDatabase("ERROR: broken\n  Detail: Key (value)=(N-1) exists.", state));
+        Failed failed = failedWith(null, fromDatabase("ERROR: broken\n  Detail: Key (value)=(N-1) exists.", state));
 
         assertNull(failed.response);
         assertEquals(new StoppedStatement(Response.Status.CONFLICT, "write.aborted", state, "broken"), failed.stopped);
@@ -103,7 +103,7 @@ class CallsTest {
     private static Failed codeTaken(String code) {
         RuntimeException broken = fromDatabase("ERROR: conflicting key value violates exclusion constraint "
                 + "\"ex_fuhito_org_unit_version_code\"", "23P01");
-        return assertThrows(Failed.class, () -> Calls.run(CONTEXT, () -> Calls.codeFree(CONTEXT, code, () -> {
+        return assertThrows(Failed.class, () -> Calls.runOperation(CONTEXT, () -> Calls.codeFree(CONTEXT, code, () -> {
             throw broken;
         })));
     }
@@ -113,8 +113,8 @@ class CallsTest {
         Failed failed = codeTaken("y-hospital");
 
         assertEquals(409, failed.response.getStatus());
-        assertEquals("org_unit.code_taken", failed.body().error());
-        assertEquals(Map.of("code", "y-hospital"), failed.body().params());
+        assertEquals("org_unit.code_taken", failed.errorBody().error());
+        assertEquals(Map.of("code", "y-hospital"), failed.errorBody().params());
         assertEquals("write.aborted", codeTaken(null).stopped.code());
     }
 
@@ -132,11 +132,11 @@ class CallsTest {
     // The check of the version comes first, also when a stopped statement led to the error.
     @Test
     void anotherWriteThatCameFirstStillFailsWithAVersionConflict() {
-        Failed failed = failed(new OptimisticLockException(fromDatabase("ERROR: deadlock detected", "40P01")));
+        Failed failed = failedWith(new OptimisticLockException(fromDatabase("ERROR: deadlock detected", "40P01")));
 
         assertEquals(409, failed.response.getStatus());
-        assertEquals("version.conflict", failed.body().error());
-        assertEquals(Map.of(), failed.body().params());
+        assertEquals("version.conflict", failed.errorBody().error());
+        assertEquals(Map.of(), failed.errorBody().params());
     }
 
     @ParameterizedTest
@@ -144,7 +144,7 @@ class CallsTest {
     void anyOtherStateEscapesAsBefore(String state) {
         RuntimeException error = fromDatabase("ERROR: other", state);
 
-        assertSame(error, assertThrows(RuntimeException.class, () -> Calls.run(CONTEXT, "rule.broken", () -> {
+        assertSame(error, assertThrows(RuntimeException.class, () -> Calls.runOperation(CONTEXT, "rule.broken", () -> {
             throw error;
         })));
     }

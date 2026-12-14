@@ -179,7 +179,7 @@ public record OrgUnitRepresentation(
     static final List<String> READ_ONLY = List.of("id", "name", "shortName", "phoneticName", "legalEntity",
             "lateral", "rollup", "validTo", "externalIds", "keycloakOrganizationId", "timeZone", "dayStart");
 
-    static OrgUnitRepresentation of(OrgUnitState state, ExternalIdLists ids, String language) {
+    static OrgUnitRepresentation ofState(OrgUnitState state, ExternalIdLists ids, String language) {
         var unit = state.unit();
         var version = state.version();
         var period = version.period();
@@ -192,7 +192,7 @@ public record OrgUnitRepresentation(
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
                 state.parentId(), period.from().toString(),
                 Objects.toString(period.to(), null), version.displayOrder(), version.attributes(), null,
-                unit.source(), ExternalIdPairRepresentation.of(ids.of(unit.id(), unit.source())),
+                unit.source(), ExternalIdPairRepresentation.ofIds(ids.of(unit.id(), unit.source())),
                 unit.keycloakOrganizationId(), unit.timeZone(), unit.dayStart());
     }
 

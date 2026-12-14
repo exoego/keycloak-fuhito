@@ -30,7 +30,7 @@ public record ExternalIdRepresentation(
                 + "caller read. A new ID needs none.")
         Long version) {
 
-    static ExternalIdRepresentation of(ExternalIdService.View view) {
+    static ExternalIdRepresentation ofView(ExternalIdService.View view) {
         return new ExternalIdRepresentation(view.kind().name(), view.resourceId(), view.source(), view.externalId(),
                 view.own(), view.version());
     }

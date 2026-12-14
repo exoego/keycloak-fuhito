@@ -45,7 +45,7 @@ public record PromotionRepresentation(
         return new PromotionRequest(validFrom, grade, jobTitle, assignmentId, head);
     }
 
-    static PromotionRepresentation of(PeriodOfServiceRepresentation periodOfService,
+    static PromotionRepresentation ofParts(PeriodOfServiceRepresentation periodOfService,
             AssignmentRepresentation assignment) {
         return new PromotionRepresentation(null, null, null, null, null, null, periodOfService, assignment);
     }

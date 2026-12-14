@@ -105,13 +105,14 @@ public class OrgUnitsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public Response create(OrgUnitRepresentation body) {
+    public Response createOrgUnit(OrgUnitRepresentation body) {
         context.requireWrite();
-        return Calls.run(context, () -> {
-            Calls.body(body);
+        return Calls.runOperation(context, () -> {
+            Calls.checkedBody(body);
             Checks.fixedValue("hierarchy", Hierarchy.DEFAULT_CODE, body.hierarchy());
-            var unit = Calls.codeFree(context, body.code(), () -> represent(service.create(body.toNewOrgUnit())));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, unit.id(), path(unit.id()), unit);
+            var unit = Calls.codeFree(context, body.code(),
+                    () -> toRepresentation(service.create(body.toNewOrgUnit())));
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, unit.id(), pathOf(unit.id()), unit);
             return Response.status(Response.Status.CREATED).entity(unit).build();
         });
     }
@@ -140,7 +141,7 @@ public class OrgUnitsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public OrgUnitRepresentation changeDetails(
+    public OrgUnitRepresentation changeOrgUnitDetails(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -148,13 +149,13 @@ public class OrgUnitsResource {
             OrgUnitRepresentation body) {
         context.requireWrite(() -> body != null
                 && service.changesPlaces(id, body.validFrom(), body.workLocation(), body.costCenter()));
-        return Calls.guarded(context, body, () -> version(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             Writes.requireSource(service.source(id), body.source(), body.externalId());
-            Writes.requireRead(body, () -> represent(service.get(id,
+            Writes.requireRead(body, () -> toRepresentation(service.get(id,
                     Checks.requiredDate("validFrom", body.validFrom()).toString(), body.hierarchy())),
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
-            return Calls.codeFree(context, body.code(), () -> updated(path(id), service.changeDetails(id,
+            return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id,
                     body.toChange(), body.hierarchy(), body.source(), body.externalId())));
         });
     }
@@ -175,7 +176,7 @@ public class OrgUnitsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public OrgUnitRepresentation move(
+    public OrgUnitRepresentation moveOrgUnit(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
@@ -183,8 +184,9 @@ public class OrgUnitsResource {
             ParentChangeRepresentation body) {
         // Alone, so that no other move changes the parents between the cycle check and the write.
         context.requireWrite(() -> true);
-        return Calls.guarded(context, body, () -> version(id),
-                () -> updated(path(id) + "/parent", service.move(id, body.parentId(), body.validFrom(), hierarchy)));
+        return Calls.runGuarded(context, body, () -> currentVersion(id),
+                () -> recordUpdate(pathOf(id) + "/parent",
+                        service.move(id, body.parentId(), body.validFrom(), hierarchy)));
     }
 
     @DELETE
@@ -200,7 +202,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response remove(
+    public Response deleteOrgUnit(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -208,9 +210,9 @@ public class OrgUnitsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             removals.remove(ResourceRemoval.Kind.ORG_UNIT, id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, path(id), null);
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
             return Response.noContent().build();
         });
     }
@@ -229,13 +231,13 @@ public class OrgUnitsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public OrgUnitRepresentation end(
+    public OrgUnitRepresentation endOrgUnit(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             EndRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id),
-                () -> updated(path(id) + "/end", service.end(id, body.validTo())));
+        return Calls.runGuarded(context, body, () -> currentVersion(id),
+                () -> recordUpdate(pathOf(id) + "/end", service.end(id, body.validTo())));
     }
 
     @DELETE
@@ -250,7 +252,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public OrgUnitRepresentation removeEnd(
+    public OrgUnitRepresentation removeOrgUnitEnd(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -258,8 +260,8 @@ public class OrgUnitsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id),
-                () -> Calls.codeFree(context, null, () -> updated(path(id) + "/end", service.removeEnd(id))));
+        return Calls.runGuarded(context, version, () -> currentVersion(id),
+                () -> Calls.codeFree(context, null, () -> recordUpdate(pathOf(id) + "/end", service.removeEnd(id))));
     }
 
     @GET
@@ -284,7 +286,7 @@ public class OrgUnitsResource {
                     schema = @Schema(type = SchemaType.ARRAY, implementation = OrgUnitRepresentation.class)))
     @BadRequest
     @ApiErrors
-    public Response list(
+    public Response listOrgUnits(
             @Parameter(
                     description = "A part of the name, of the short name, or of the phonetic name, in any language, "
                             + "with no regard to case.")
@@ -330,11 +332,11 @@ public class OrgUnitsResource {
             @Parameter(description = "The cursor from the `Link` header of the page before.")
             @QueryParam("after") String after) {
         context.requireReadStructure();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             OrgUnitService.Search search = new OrgUnitService.Search(q, code, unitType, lateral, rollup,
-                    legalEntity, roots, hierarchy, limit.checked(asOf));
-            return Pages.of(context, represent(service.list(search, Page.of(first, max), after)),
+                    legalEntity, roots, hierarchy, limit.checkedDate(asOf));
+            return Pages.ofEntries(context, toRepresentations(service.list(search, Page.of(first, max), after)),
                     Page.of(first, max).max(),
                     unit -> Cursor.encode(Cursor.ORG_UNITS, unit.id()));
         });
@@ -348,7 +350,7 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The number of units on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation count(
+    public CountRepresentation countOrgUnits(
             @Parameter(
                     description = "A part of the name, of the short name, or of the phonetic name, in any language, "
                             + "with no regard to case.")
@@ -383,8 +385,8 @@ public class OrgUnitsResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireReadStructure();
-        return Calls.run(context, () -> new CountRepresentation(service.count(new OrgUnitService.Search(q, code,
-                unitType, lateral, rollup, legalEntity, roots, hierarchy, limit.checked(asOf)))));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.count(new OrgUnitService.Search(q,
+                code, unitType, lateral, rollup, legalEntity, roots, hierarchy, limit.checkedDate(asOf)))));
     }
 
     @GET
@@ -394,7 +396,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<OrgUnitRepresentation> children(
+    public List<OrgUnitRepresentation> listOrgUnitChildren(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -417,8 +419,8 @@ public class OrgUnitsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.children(id, readable(id, asOf), hierarchy, lateral,
-                Page.of(first, max))));
+        return Calls.runOperation(context, () -> toRepresentations(service.children(id, readableDate(id, asOf),
+                hierarchy, lateral, Page.of(first, max))));
     }
 
     @GET
@@ -430,7 +432,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countChildren(
+    public CountRepresentation countOrgUnitChildren(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -445,8 +447,8 @@ public class OrgUnitsResource {
                             + "Leave it out for both.")
             @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
-        return Calls.run(context, () -> new CountRepresentation(service.countChildren(id, readable(id, asOf),
-                hierarchy, lateral)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id,
+                readableDate(id, asOf), hierarchy, lateral)));
     }
 
     @GET
@@ -460,7 +462,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<OrgUnitRepresentation> subtree(
+    public List<OrgUnitRepresentation> listOrgUnitSubtree(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -483,8 +485,8 @@ public class OrgUnitsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.subtree(id, readable(id, asOf), hierarchy, lateral,
-                Page.of(first, max))));
+        return Calls.runOperation(context, () -> toRepresentations(service.subtree(id, readableDate(id, asOf),
+                hierarchy, lateral, Page.of(first, max))));
     }
 
     @GET
@@ -498,7 +500,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countSubtree(
+    public CountRepresentation countOrgUnitSubtree(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -513,8 +515,8 @@ public class OrgUnitsResource {
                             + "Leave it out for both.")
             @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
-        return Calls.run(context, () -> new CountRepresentation(service.countSubtree(id, readable(id, asOf),
-                hierarchy, lateral)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id,
+                readableDate(id, asOf), hierarchy, lateral)));
     }
 
     @GET
@@ -527,7 +529,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<OrgUnitRepresentation> path(
+    public List<OrgUnitRepresentation> getOrgUnitPath(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -538,7 +540,8 @@ public class OrgUnitsResource {
             @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(service.path(id, readable(id, asOf), hierarchy)));
+        return Calls.runOperation(context,
+                () -> toRepresentations(service.path(id, readableDate(id, asOf), hierarchy)));
     }
 
     @PUT
@@ -554,19 +557,19 @@ public class OrgUnitsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public OrganizationLinkRepresentation linkOrganization(
+    public OrganizationLinkRepresentation linkOrgUnitOrganization(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             OrganizationLinkRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             Checks.fixedValue("orgUnitId", id, body.orgUnitId());
             // A link decides who is a member of the organization, as the admin API of Keycloak does.
             organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
             context.requireManageOrganization(body.organizationId());
             var unit = organizationLinks.link(id, body.organizationId());
             var link = new OrganizationLinkRepresentation(unit.id(), unit.version(), unit.keycloakOrganizationId());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id) + "/organization", link);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/organization", link);
             return link;
         });
     }
@@ -581,7 +584,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public OrganizationLinkRepresentation unlinkOrganization(
+    public OrganizationLinkRepresentation unlinkOrgUnitOrganization(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -589,11 +592,11 @@ public class OrgUnitsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.guarded(context, version, () -> version(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
             var unit = organizationLinks.unlink(id);
             var link = new OrganizationLinkRepresentation(unit.id(), unit.version(), null);
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id) + "/organization", link);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/organization", link);
             return link;
         });
     }
@@ -612,17 +615,17 @@ public class OrgUnitsResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public TimeSettingsRepresentation setTime(
+    public TimeSettingsRepresentation setOrgUnitTimeSettings(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             TimeSettingsRepresentation body) {
         context.requireWrite();
-        return Calls.guarded(context, body, () -> version(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             Checks.fixedValue("orgUnitId", id, body.orgUnitId());
             var unit = service.setTime(id, body.timeZone(), body.dayStart());
             var settings = new TimeSettingsRepresentation(unit.id(), unit.version(), unit.timeZone(),
                     unit.dayStart());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, path(id) + "/time-settings", settings);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/time-settings", settings);
             return settings;
         });
     }
@@ -648,7 +651,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response members(
+    public Response listOrgUnitMembers(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -696,11 +699,12 @@ public class OrgUnitsResource {
                     + "and the values of the last row of that page. It cannot be used with `first`.")
             @QueryParam("after") String after) {
         context.requireRead();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             MemberQuery query = new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max,
                     hierarchy, after, seconded, workLocation, costCenter);
             String language = context.nameLanguage();
-            return Pages.of(context, MemberRepresentation.of(membership.members(id, query), language, membership),
+            return Pages.ofEntries(context,
+                    MemberRepresentation.ofMembers(membership.members(id, query), language, membership),
                     Page.of(first, max).max(),
                     // The values that the order of the list uses, as MembershipService reads them back.
                     member -> Cursor.encode(Cursor.MEMBERS, member.orgUnitId(),
@@ -717,7 +721,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countMembers(
+    public CountRepresentation countOrgUnitMembers(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -754,9 +758,9 @@ public class OrgUnitsResource {
                             + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
             @QueryParam("costCenter") String costCenter) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(membership.countMembers(id, new MemberQuery(asOf,
-                includeDescendants, occupation, jobTitle, status, null, null, hierarchy, null, seconded,
-                workLocation, costCenter))));
+        return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
+                new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, null, null, hierarchy, null,
+                        seconded, workLocation, costCenter))));
     }
 
     @GET
@@ -770,13 +774,13 @@ public class OrgUnitsResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public OrgUnitHistoryRepresentation history(
+    public OrgUnitHistoryRepresentation getOrgUnitHistory(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireReadStructure();
-        return Calls.run(context, () -> {
+        return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
-            return history(service.history(id));
+            return toHistoryRepresentation(service.history(id));
         });
     }
 
@@ -793,7 +797,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<UnitRoleRepresentation> roleHolders(
+    public List<UnitRoleRepresentation> listOrgUnitRoleHolders(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(description = "The code of a role to keep.")
@@ -817,7 +821,7 @@ public class OrgUnitsResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.run(context, () -> UnitRolesResource.represent(
+        return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
                 unitRoles.holders(id, role, nearest, asOf, Page.of(first, max)), externalIds));
     }
 
@@ -831,7 +835,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public CountRepresentation countRoleHolders(
+    public CountRepresentation countOrgUnitRoleHolders(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(description = "The code of a role to keep.")
@@ -847,7 +851,8 @@ public class OrgUnitsResource {
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(unitRoles.countHolders(id, role, nearest, asOf)));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(unitRoles.countHolders(id, role, nearest, asOf)));
     }
 
     @GET
@@ -863,13 +868,13 @@ public class OrgUnitsResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public OrgUnitSuccessionsRepresentation succession(
+    public OrgUnitSuccessionsRepresentation getOrgUnitSuccession(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id) {
         context.requireReadStructure();
-        return Calls.run(context, () -> {
-            readable(id, null);
-            return OrgUnitSuccessionsRepresentation.of(limit.readable(service.successions(id)));
+        return Calls.runOperation(context, () -> {
+            readableDate(id, null);
+            return OrgUnitSuccessionsRepresentation.ofSuccessions(limit.withinLimit(service.successions(id)));
         });
     }
 
@@ -885,38 +890,38 @@ public class OrgUnitsResource {
         Checks.fixedAmong("effectiveCostCenter", replaced.costCenters(), body.effectiveCostCenter());
     }
 
-    private OrgUnitRepresentation updated(String path, OrgUnitService.Written written) {
-        var unit = represent(written.state());
+    private OrgUnitRepresentation recordUpdate(String path, OrgUnitService.Written written) {
+        var unit = toRepresentation(written.state());
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, unit.id(), path, unit, written.propagated());
         return unit;
     }
 
-    private OrgUnitRepresentation updated(String path, OrgUnitState state) {
-        var unit = represent(state);
+    private OrgUnitRepresentation recordUpdate(String path, OrgUnitState state) {
+        var unit = toRepresentation(state);
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, unit.id(), path, unit);
         return unit;
     }
 
-    private static String path(String id) {
+    private static String pathOf(String id) {
         return "fuhito/org-units/" + id;
     }
 
     // The IDs of every unit of a list are read with one query.
-    private List<OrgUnitRepresentation> represent(List<OrgUnitState> states) {
+    private List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states) {
         ExternalIdLists ids = externalIds.lists(ExternalId.Kind.ORG_UNIT,
                 states.stream().map(state -> state.unit().id()).toList());
         String language = context.nameLanguage();
-        return states.stream().map(limit::readable).map(state -> OrgUnitRepresentation.of(state, ids, language))
+        return states.stream().map(limit::withinLimit).map(state -> OrgUnitRepresentation.ofState(state, ids, language))
                 .toList();
     }
 
-    private OrgUnitRepresentation represent(OrgUnitState state) {
-        return OrgUnitRepresentation.of(state,
+    private OrgUnitRepresentation toRepresentation(OrgUnitState state) {
+        return OrgUnitRepresentation.ofState(state,
                 externalIds.lists(ExternalId.Kind.ORG_UNIT, List.of(state.unit().id())), context.nameLanguage());
     }
 
-    private OrgUnitHistoryRepresentation history(OrgUnitHistory history) {
-        return OrgUnitHistoryRepresentation.of(history,
+    private OrgUnitHistoryRepresentation toHistoryRepresentation(OrgUnitHistory history) {
+        return OrgUnitHistoryRepresentation.ofHistory(history,
                 externalIds.lists(ExternalId.Kind.ORG_UNIT, List.of(history.unit().id())), context.nameLanguage());
     }
 
@@ -927,7 +932,7 @@ public class OrgUnitsResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public OrgUnitRepresentation get(
+    public OrgUnitRepresentation getOrgUnit(
             @Parameter(description = "The ID of the resource.")
             @PathParam("id") String id,
             @Parameter(
@@ -938,14 +943,15 @@ public class OrgUnitsResource {
             @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
-        return Calls.run(context, () -> represent(limit.readable(service.get(id, readable(id, asOf), hierarchy))));
+        return Calls.runOperation(context,
+                () -> toRepresentation(limit.withinLimit(service.get(id, readableDate(id, asOf), hierarchy))));
     }
 
-    private String readable(String id, String asOf) {
-        return limit.checked(id, asOf, service::firstDate);
+    private String readableDate(String id, String asOf) {
+        return limit.checkedDate(id, asOf, service::firstDate);
     }
 
-    private long version(String id) {
+    private long currentVersion(String id) {
         return service.version(id);
     }
 }

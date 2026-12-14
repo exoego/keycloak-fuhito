@@ -69,14 +69,14 @@ class AdminEventTableTest {
     private static final Pattern ROW = Pattern.compile("\\| `(FUHITO_[A-Z_]+)` \\|([^|]*)\\|([^|]*)\\|");
     private static final Pattern CODE = Pattern.compile("`([^`]+)`");
     // These pass on what their callers give. The callers and the writes are read instead.
-    private static final Set<String> FORWARDERS = Set.of("RequestContext", "Writes.change");
+    private static final Set<String> FORWARDERS = Set.of("RequestContext", "Writes.toChangeRecord");
 
     @Test
     void theTableListsTheOperationsAndPathsThatTheWritesRecord() throws IOException {
         Source source = new Source(Path.of("src/main/java"));
         assertEquals(List.of(), source.problems);
 
-        Map<String, Row> table = table(Path.of("docs/keycloak-integration.md"));
+        Map<String, Row> table = tableOf(Path.of("docs/keycloak-integration.md"));
         List<String> differences = new ArrayList<>();
         Set<String> types = new TreeSet<>(table.keySet());
         types.addAll(source.recorded.keySet());
@@ -92,7 +92,7 @@ class AdminEventTableTest {
     private record Row(Set<String> operations, Set<String> paths) {
     }
 
-    private static Map<String, Row> table(Path document) throws IOException {
+    private static Map<String, Row> tableOf(Path document) throws IOException {
         List<String> lines = Files.readAllLines(document, StandardCharsets.UTF_8);
         Map<String, Row> rows = new TreeMap<>();
         for (String line : lines.subList(lines.indexOf("## Admin events") + 1, lines.size())) {
@@ -105,7 +105,7 @@ class AdminEventTableTest {
             }
             Set<String> paths = new TreeSet<>();
             String first = null;
-            for (String code : codes(row.group(3))) {
+            for (String code : codesIn(row.group(3))) {
                 // "and the same with `/end`" adds a part to the first path.
                 if (code.startsWith("/")) {
                     paths.add(first + code);
@@ -114,12 +114,12 @@ class AdminEventTableTest {
                     paths.add(first);
                 }
             }
-            rows.put(row.group(1), new Row(new TreeSet<>(codes(row.group(2))), paths));
+            rows.put(row.group(1), new Row(new TreeSet<>(codesIn(row.group(2))), paths));
         }
         return rows;
     }
 
-    private static List<String> codes(String cell) {
+    private static List<String> codesIn(String cell) {
         return CODE.matcher(cell).results().map(match -> match.group(1)).toList();
     }
 
@@ -144,15 +144,15 @@ class AdminEventTableTest {
                         files.getJavaFileObjectsFromPaths(paths));
                 trees = Trees.instance(task);
                 for (CompilationUnitTree unit : task.parse()) {
-                    index(unit);
+                    indexUnit(unit);
                 }
                 for (TreePath site : sites) {
-                    read(site);
+                    readSite(site);
                 }
             }
         }
 
-        private void index(CompilationUnitTree unit) {
+        private void indexUnit(CompilationUnitTree unit) {
             List<TreePath> invocations = new ArrayList<>();
             calls.put(unit, invocations);
             new TreePathScanner<Void, Void>() {
@@ -171,7 +171,7 @@ class AdminEventTableTest {
                 @Override
                 public Void visitMethodInvocation(MethodInvocationTree tree, Void unused) {
                     invocations.add(getCurrentPath());
-                    if (name(tree.getMethodSelect()).equals("recordChange")) {
+                    if (nameOf(tree.getMethodSelect()).equals("recordChange")) {
                         sites.add(getCurrentPath());
                     }
                     return super.visitMethodInvocation(tree, null);
@@ -185,22 +185,22 @@ class AdminEventTableTest {
             }.scan(unit, null);
         }
 
-        private void read(TreePath site) {
+        private void readSite(TreePath site) {
             TreePath top = site;
             while (!(top.getParentPath().getLeaf() instanceof CompilationUnitTree)) {
                 top = top.getParentPath();
             }
             String owner = ((ClassTree) top.getLeaf()).getSimpleName().toString();
-            TreePath method = method(site);
+            TreePath method = enclosingMethod(site);
             if (FORWARDERS.contains(owner) || (method != null
                     && FORWARDERS.contains(owner + "." + ((MethodTree) method.getLeaf()).getName()))) {
                 return;
             }
             List<? extends ExpressionTree> args;
             if (site.getLeaf() instanceof NewClassTree created) {
-                String type = name(created.getIdentifier());
+                String type = nameOf(created.getIdentifier());
                 if (writes.containsKey(type)) {
-                    envs(site, 0).forEach(env -> write(site, writes.get(type), created.getArguments(), env));
+                    envsAt(site, 0).forEach(env -> writeSite(site, writes.get(type), created.getArguments(), env));
                     return;
                 }
                 if (!type.equals("ChangeRecord")) {
@@ -210,23 +210,23 @@ class AdminEventTableTest {
             } else {
                 args = ((MethodInvocationTree) site.getLeaf()).getArguments();
             }
-            for (Map<String, Set<String>> env : envs(site, 0)) {
-                record(site, eval(child(site, args.get(0)), env), eval(child(site, args.get(1)), env),
-                        eval(child(site, args.get(3)), env));
+            for (Map<String, Set<String>> env : envsAt(site, 0)) {
+                recordSite(site, evalTree(childPath(site, args.get(0)), env),
+                        evalTree(childPath(site, args.get(1)), env), evalTree(childPath(site, args.get(3)), env));
             }
         }
 
-        private void write(TreePath site, TreePath type, List<? extends ExpressionTree> args,
+        private void writeSite(TreePath site, TreePath type, List<? extends ExpressionTree> args,
                 Map<String, Set<String>> env) {
-            Map<String, Set<String>> fields = components(type, args.stream()
-                    .map(arg -> eval(child(site, arg), env))
+            Map<String, Set<String>> fields = componentsOf(type, args.stream()
+                    .map(arg -> evalTree(childPath(site, arg), env))
                     .toList());
-            for (Map<String, Set<String>> each : choices(type, fields)) {
+            for (Map<String, Set<String>> each : choicesOf(type, fields)) {
                 Set<String> operations = new TreeSet<>();
-                if (returned(type, "deleted", each).contains("true")) {
+                if (returnedBy(type, "deleted", each).contains("true")) {
                     operations.add("DELETE");
                 } else {
-                    Set<String> created = returned(type, "created", each);
+                    Set<String> created = returnedBy(type, "created", each);
                     if (!created.contains("false")) {
                         operations.add("CREATE");
                     }
@@ -234,14 +234,14 @@ class AdminEventTableTest {
                         operations.add("UPDATE");
                     }
                 }
-                record(site, operations, returned(type, "resourceType", each), returned(type, "path", each));
+                recordSite(site, operations, returnedBy(type, "resourceType", each), returnedBy(type, "path", each));
             }
         }
 
-        private void record(TreePath site, Set<String> operations, Set<String> types, Set<String> paths) {
+        private void recordSite(TreePath site, Set<String> operations, Set<String> types, Set<String> paths) {
             for (String type : types) {
                 if (!TYPE.matcher(type).matches()) {
-                    problem(site, "the resource type " + type);
+                    addProblem(site, "the resource type " + type);
                     continue;
                 }
                 Row row = recorded.computeIfAbsent(type, any -> new Row(new TreeSet<>(), new TreeSet<>()));
@@ -249,20 +249,20 @@ class AdminEventTableTest {
                     if (OPERATIONS.contains(operation)) {
                         row.operations().add(operation);
                     } else {
-                        problem(site, "the operation " + operation);
+                        addProblem(site, "the operation " + operation);
                     }
                 }
                 for (String path : paths) {
                     if (PATH.matcher(path).matches()) {
                         row.paths().add(path);
                     } else {
-                        problem(site, "the path " + path);
+                        addProblem(site, "the path " + path);
                     }
                 }
             }
         }
 
-        private void problem(TreePath site, String what) {
+        private void addProblem(TreePath site, String what) {
             CompilationUnitTree unit = site.getCompilationUnit();
             long line = unit.getLineMap().getLineNumber(
                     trees.getSourcePositions().getStartPosition(unit, site.getLeaf()));
@@ -272,8 +272,8 @@ class AdminEventTableTest {
 
         // One set of values of the parameters of the method for each call in the same file, and one with unknown
         // values when another file can call it.
-        private List<Map<String, Set<String>>> envs(TreePath at, int level) {
-            TreePath method = method(at);
+        private List<Map<String, Set<String>>> envsAt(TreePath at, int level) {
+            TreePath method = enclosingMethod(at);
             if (method == null) {
                 return List.of(Map.of());
             }
@@ -296,10 +296,10 @@ class AdminEventTableTest {
                         || invocation.getArguments().size() != params.size()) {
                     continue;
                 }
-                for (Map<String, Set<String>> outer : envs(call, level + 1)) {
+                for (Map<String, Set<String>> outer : envsAt(call, level + 1)) {
                     Map<String, Set<String>> env = new HashMap<>();
                     for (int i = 0; i < params.size(); i++) {
-                        env.put(params.get(i), eval(child(call, invocation.getArguments().get(i)), outer));
+                        env.put(params.get(i), evalTree(childPath(call, invocation.getArguments().get(i)), outer));
                     }
                     result.add(env);
                 }
@@ -308,7 +308,7 @@ class AdminEventTableTest {
         }
 
         // The components of a record are kept as "this.<name>", so that a method of the record can read them.
-        private Map<String, Set<String>> components(TreePath type, List<Set<String>> args) {
+        private Map<String, Set<String>> componentsOf(TreePath type, List<Set<String>> args) {
             ClassTree tree = (ClassTree) type.getLeaf();
             List<String> names = tree.getMembers().stream()
                     .filter(member -> member instanceof VariableTree field
@@ -328,15 +328,15 @@ class AdminEventTableTest {
                         && !constructor.getBody().getStatements().isEmpty()
                         && constructor.getBody().getStatements().getFirst() instanceof ExpressionStatementTree first
                         && first.getExpression() instanceof MethodInvocationTree call
-                        && name(call.getMethodSelect()).equals("this")) {
+                        && nameOf(call.getMethodSelect()).equals("this")) {
                     Map<String, Set<String>> env = new HashMap<>();
                     for (int i = 0; i < args.size(); i++) {
                         env.put(constructor.getParameters().get(i).getName().toString(), args.get(i));
                     }
                     TreePath at = new TreePath(new TreePath(new TreePath(new TreePath(type, constructor),
                             constructor.getBody()), first), call);
-                    return components(type, call.getArguments().stream()
-                            .map(arg -> eval(child(at, arg), env))
+                    return componentsOf(type, call.getArguments().stream()
+                            .map(arg -> evalTree(childPath(at, arg), env))
                             .toList());
                 }
             }
@@ -345,7 +345,7 @@ class AdminEventTableTest {
         }
 
         // A write that switches over an unknown component is read once for each case.
-        private List<Map<String, Set<String>>> choices(TreePath type, Map<String, Set<String>> fields) {
+        private List<Map<String, Set<String>>> choicesOf(TreePath type, Map<String, Set<String>> fields) {
             List<SwitchExpressionTree> switches = new ArrayList<>();
             new TreePathScanner<Void, Void>() {
                 @Override
@@ -355,10 +355,10 @@ class AdminEventTableTest {
                 }
             }.scan(type, null);
             for (SwitchExpressionTree each : switches) {
-                String component = "this." + name(each.getExpression());
+                String component = "this." + nameOf(each.getExpression());
                 if (fields.getOrDefault(component, Set.of()).contains(ANY)) {
                     return each.getCases().stream()
-                            .flatMap(c -> labels(c).stream())
+                            .flatMap(c -> labelsOf(c).stream())
                             .map(label -> {
                                 Map<String, Set<String>> copy = new HashMap<>(fields);
                                 copy.put(component, Set.of(label));
@@ -371,52 +371,52 @@ class AdminEventTableTest {
         }
 
         // The value of a method of a write with no parameters, from the record, its component, or the interface.
-        private Set<String> returned(TreePath type, String method, Map<String, Set<String>> fields) {
-            List<TreePath> found = declared(type, method, 0);
+        private Set<String> returnedBy(TreePath type, String method, Map<String, Set<String>> fields) {
+            List<TreePath> found = declaredIn(type, method, 0);
             if (found.isEmpty() && fields.containsKey("this." + method)) {
                 return fields.get("this." + method);
             }
             if (found.isEmpty()) {
-                found = methods(type, method, 0);
+                found = methodsNamed(type, method, 0);
             }
-            return values(found, fields, List.of());
+            return valuesOf(found, fields, List.of());
         }
 
-        private Set<String> eval(TreePath path, Map<String, Set<String>> env) {
+        private Set<String> evalTree(TreePath path, Map<String, Set<String>> env) {
             Tree tree = path.getLeaf();
             return switch (tree) {
                 case LiteralTree literal -> Set.of(String.valueOf(literal.getValue()));
-                case ParenthesizedTree parens -> eval(child(path, parens.getExpression()), env);
+                case ParenthesizedTree parens -> evalTree(childPath(path, parens.getExpression()), env);
                 case BinaryTree plus when plus.getKind() == Tree.Kind.PLUS -> {
                     Set<String> result = new TreeSet<>();
-                    for (String left : eval(child(path, plus.getLeftOperand()), env)) {
-                        for (String right : eval(child(path, plus.getRightOperand()), env)) {
+                    for (String left : evalTree(childPath(path, plus.getLeftOperand()), env)) {
+                        for (String right : evalTree(childPath(path, plus.getRightOperand()), env)) {
                             result.add(left + right);
                         }
                     }
                     yield result;
                 }
                 case ConditionalExpressionTree conditional -> {
-                    Set<String> result = new TreeSet<>(eval(child(path, conditional.getTrueExpression()), env));
-                    result.addAll(eval(child(path, conditional.getFalseExpression()), env));
+                    Set<String> result = new TreeSet<>(evalTree(childPath(path, conditional.getTrueExpression()), env));
+                    result.addAll(evalTree(childPath(path, conditional.getFalseExpression()), env));
                     yield result;
                 }
-                case IdentifierTree identifier -> resolve(path, identifier.getName().toString(), env);
-                case MemberSelectTree select -> constant(select);
-                case MethodInvocationTree call -> invoke(path, call, env);
-                case SwitchExpressionTree choice -> select(path, choice, env);
+                case IdentifierTree identifier -> resolveName(path, identifier.getName().toString(), env);
+                case MemberSelectTree select -> constantOf(select);
+                case MethodInvocationTree call -> invokeCall(path, call, env);
+                case SwitchExpressionTree choice -> evalSwitch(path, choice, env);
                 default -> UNKNOWN;
             };
         }
 
-        private Set<String> resolve(TreePath path, String name, Map<String, Set<String>> env) {
+        private Set<String> resolveName(TreePath path, String name, Map<String, Set<String>> env) {
             for (TreePath at = path; at != null; at = at.getParentPath()) {
                 switch (at.getLeaf()) {
                     case BlockTree block -> {
                         for (Tree statement : block.getStatements()) {
                             if (statement instanceof VariableTree local && local.getName().contentEquals(name)) {
                                 return local.getInitializer() == null ? UNKNOWN
-                                        : eval(child(child(at, local), local.getInitializer()), env);
+                                        : evalTree(childPath(childPath(at, local), local.getInitializer()), env);
                             }
                         }
                     }
@@ -436,7 +436,7 @@ class AdminEventTableTest {
                         }
                     }
                     case ClassTree type -> {
-                        Set<String> field = field(at, name, env);
+                        Set<String> field = fieldValues(at, name, env);
                         if (field != null) {
                             return field;
                         }
@@ -448,7 +448,7 @@ class AdminEventTableTest {
             return UNKNOWN;
         }
 
-        private Set<String> field(TreePath type, String name, Map<String, Set<String>> env) {
+        private Set<String> fieldValues(TreePath type, String name, Map<String, Set<String>> env) {
             for (Tree member : ((ClassTree) type.getLeaf()).getMembers()) {
                 if (member instanceof VariableTree field && field.getName().contentEquals(name)) {
                     // An enum constant stands for itself.
@@ -456,17 +456,17 @@ class AdminEventTableTest {
                         return Set.of(name);
                     }
                     return field.getInitializer() == null ? env.getOrDefault("this." + name, UNKNOWN)
-                            : eval(child(child(type, field), field.getInitializer()), Map.of());
+                            : evalTree(childPath(childPath(type, field), field.getInitializer()), Map.of());
                 }
             }
             return null;
         }
 
-        private Set<String> constant(MemberSelectTree select) {
+        private Set<String> constantOf(MemberSelectTree select) {
             String name = select.getIdentifier().toString();
             if (select.getExpression() instanceof IdentifierTree owner
                     && topClasses.containsKey(owner.getName().toString())) {
-                Set<String> field = field(topClasses.get(owner.getName().toString()), name, Map.of());
+                Set<String> field = fieldValues(topClasses.get(owner.getName().toString()), name, Map.of());
                 if (field != null) {
                     return field;
                 }
@@ -474,21 +474,22 @@ class AdminEventTableTest {
             return Set.of(name);
         }
 
-        private Set<String> invoke(TreePath path, MethodInvocationTree call, Map<String, Set<String>> env) {
+        private Set<String> invokeCall(TreePath path, MethodInvocationTree call, Map<String, Set<String>> env) {
             if (!(call.getMethodSelect() instanceof IdentifierTree method) || depth > 20) {
                 return UNKNOWN;
             }
-            List<Set<String>> args = call.getArguments().stream().map(arg -> eval(child(path, arg), env)).toList();
+            List<Set<String>> args = call.getArguments().stream()
+                    .map(arg -> evalTree(childPath(path, arg), env)).toList();
             depth++;
             try {
-                return values(methods(path, method.getName().toString(), args.size()), env, args);
+                return valuesOf(methodsNamed(path, method.getName().toString(), args.size()), env, args);
             } finally {
                 depth--;
             }
         }
 
         // The values that the methods return, with the arguments as their parameters.
-        private Set<String> values(List<TreePath> methods, Map<String, Set<String>> env, List<Set<String>> args) {
+        private Set<String> valuesOf(List<TreePath> methods, Map<String, Set<String>> env, List<Set<String>> args) {
             Set<String> result = new TreeSet<>();
             for (TreePath method : methods) {
                 MethodTree tree = (MethodTree) method.getLeaf();
@@ -505,7 +506,7 @@ class AdminEventTableTest {
                     @Override
                     public Void visitReturn(ReturnTree ret, Void unused) {
                         result.addAll(ret.getExpression() == null ? UNKNOWN
-                                : eval(child(getCurrentPath(), ret.getExpression()), inner));
+                                : evalTree(childPath(getCurrentPath(), ret.getExpression()), inner));
                         return null;
                     }
 
@@ -518,16 +519,16 @@ class AdminEventTableTest {
                     public Void visitClass(ClassTree type, Void unused) {
                         return null;
                     }
-                }.scan(child(method, tree.getBody()), null);
+                }.scan(childPath(method, tree.getBody()), null);
             }
             return result.isEmpty() ? UNKNOWN : result;
         }
 
         // The methods of the nearest class around the path that has one of the name and the number of parameters.
-        private static List<TreePath> methods(TreePath path, String name, int params) {
+        private static List<TreePath> methodsNamed(TreePath path, String name, int params) {
             for (TreePath at = path.getParentPath(); at != null; at = at.getParentPath()) {
                 if (at.getLeaf() instanceof ClassTree) {
-                    List<TreePath> found = declared(at, name, params);
+                    List<TreePath> found = declaredIn(at, name, params);
                     if (!found.isEmpty()) {
                         return found;
                     }
@@ -536,35 +537,35 @@ class AdminEventTableTest {
             return List.of();
         }
 
-        private static List<TreePath> declared(TreePath type, String name, int params) {
+        private static List<TreePath> declaredIn(TreePath type, String name, int params) {
             return ((ClassTree) type.getLeaf()).getMembers().stream()
                     .filter(member -> member instanceof MethodTree method && method.getName().contentEquals(name)
                             && method.getParameters().size() == params && method.getBody() != null)
-                    .map(member -> child(type, member))
+                    .map(member -> childPath(type, member))
                     .toList();
         }
 
-        private Set<String> select(TreePath path, SwitchExpressionTree choice, Map<String, Set<String>> env) {
-            Set<String> selected = eval(child(path, choice.getExpression()), env);
+        private Set<String> evalSwitch(TreePath path, SwitchExpressionTree choice, Map<String, Set<String>> env) {
+            Set<String> selected = evalTree(childPath(path, choice.getExpression()), env);
             List<? extends CaseTree> taken = choice.getCases().stream()
-                    .filter(c -> selected.contains(ANY) || labels(c).stream().anyMatch(selected::contains))
+                    .filter(c -> selected.contains(ANY) || labelsOf(c).stream().anyMatch(selected::contains))
                     .toList();
             if (taken.isEmpty()) {
-                taken = choice.getCases().stream().filter(c -> labels(c).isEmpty()).toList();
+                taken = choice.getCases().stream().filter(c -> labelsOf(c).isEmpty()).toList();
             }
             Set<String> result = new TreeSet<>();
             for (CaseTree c : taken) {
                 result.addAll(c.getBody() instanceof ExpressionTree body
-                        ? eval(child(child(path, c), body), env) : UNKNOWN);
+                        ? evalTree(childPath(childPath(path, c), body), env) : UNKNOWN);
             }
             return result.isEmpty() ? UNKNOWN : result;
         }
 
-        private static List<String> labels(CaseTree c) {
-            return c.getExpressions().stream().map(Source::name).toList();
+        private static List<String> labelsOf(CaseTree c) {
+            return c.getExpressions().stream().map(Source::nameOf).toList();
         }
 
-        private static TreePath method(TreePath path) {
+        private static TreePath enclosingMethod(TreePath path) {
             for (TreePath at = path; at != null; at = at.getParentPath()) {
                 if (at.getLeaf() instanceof MethodTree) {
                     return at;
@@ -576,16 +577,16 @@ class AdminEventTableTest {
             return null;
         }
 
-        private static TreePath child(TreePath parent, Tree tree) {
+        private static TreePath childPath(TreePath parent, Tree tree) {
             return new TreePath(parent, tree);
         }
 
-        private static String name(Tree tree) {
+        private static String nameOf(Tree tree) {
             return switch (tree) {
                 case IdentifierTree identifier -> identifier.getName().toString();
                 case MemberSelectTree select -> select.getIdentifier().toString();
-                case ParameterizedTypeTree type -> name(type.getType());
-                case ParenthesizedTree parens -> name(parens.getExpression());
+                case ParameterizedTypeTree type -> nameOf(type.getType());
+                case ParenthesizedTree parens -> nameOf(parens.getExpression());
                 default -> "";
             };
         }

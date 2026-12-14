@@ -38,18 +38,18 @@ public record StoppedStatement(Response.Status status, String code, String sqlSt
      * @param error the error of the request
      * @return the stopped statement, or empty when PostgreSQL stopped none
      */
-    public static Optional<StoppedStatement> of(Throwable error) {
+    public static Optional<StoppedStatement> findInCauses(Throwable error) {
         // Hibernate turns each state into another exception, so only the state tells them apart.
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof SQLException sql && sql.getSQLState() != null) {
                 String state = sql.getSQLState();
                 if (state.equals("57014")) {
                     return Optional.of(new StoppedStatement(Response.Status.SERVICE_UNAVAILABLE, "request.timed_out",
-                            state, message(sql)));
+                            state, messageOf(sql)));
                 }
                 if (ABORTED.contains(state) || state.startsWith(BROKEN_RULE)) {
                     return Optional.of(new StoppedStatement(Response.Status.CONFLICT, "write.aborted", state,
-                            message(sql)));
+                            messageOf(sql)));
                 }
             }
         }
@@ -58,7 +58,7 @@ public record StoppedStatement(Response.Status status, String code, String sqlSt
 
     // PgJDBC starts the text with the severity, as in "ERROR: deadlock detected", and puts the details on more lines.
     // A batch has the error of PostgreSQL in the next exception.
-    private static String message(SQLException sql) {
+    private static String messageOf(SQLException sql) {
         String text = String.valueOf(Objects.requireNonNullElse(sql.getNextException(), sql).getMessage());
         String line = text.lines().findFirst().orElse("");
         int severity = line.indexOf(": ");

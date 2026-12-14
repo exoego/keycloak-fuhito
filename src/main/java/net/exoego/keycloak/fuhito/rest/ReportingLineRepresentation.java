@@ -64,11 +64,11 @@ public record ReportingLineRepresentation(
      * @param ids the IDs of other systems, read with those of the other lines of the response
      * @return the representation
      */
-    public static ReportingLineRepresentation of(ReportingLine line, ExternalIdLists ids) {
+    public static ReportingLineRepresentation ofLine(ReportingLine line, ExternalIdLists ids) {
         return new ReportingLineRepresentation(line.id(), line.version(), line.assignmentId(), line.managerPersonId(),
                 line.managerUserId(),
                 line.kind().name(), line.period().from().toString(),
                 Objects.toString(line.period().to(), null), null, null,
-                ExternalIdPairRepresentation.of(ids.of(line.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.of(line.id(), null)));
     }
 }

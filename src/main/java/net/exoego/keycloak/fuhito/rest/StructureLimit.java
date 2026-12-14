@@ -44,7 +44,7 @@ final class StructureLimit {
      * @param asOf the date as {@code YYYY-MM-DD}, or null for today
      * @return the same date
      */
-    String checked(String asOf) {
+    String checkedDate(String asOf) {
         Optional<LocalDate> lastDay = lastDay();
         if (asOf != null && lastDay.isPresent() && Checks.optionalDate("asOf", asOf).isAfter(lastDay.get())) {
             throw tooFarAhead(lastDay.get());
@@ -62,8 +62,8 @@ final class StructureLimit {
      * @param firstDate reads the first date of an org unit, or empty when the realm has no such unit
      * @return the same date
      */
-    String checked(String id, String asOf, Function<String, Optional<LocalDate>> firstDate) {
-        String date = checked(asOf);
+    String checkedDate(String id, String asOf, Function<String, Optional<LocalDate>> firstDate) {
+        String date = checkedDate(asOf);
         if (hidesUnit(id, firstDate)) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", id));
         }
@@ -86,10 +86,10 @@ final class StructureLimit {
      * @param successions the successions of an org unit
      * @return the successions that the caller may read
      */
-    OrgUnitSuccessions readable(OrgUnitSuccessions successions) {
+    OrgUnitSuccessions withinLimit(OrgUnitSuccessions successions) {
         return lastDay()
-                .map(day -> new OrgUnitSuccessions(until(successions.predecessors(), day),
-                        until(successions.successors(), day)))
+                .map(day -> new OrgUnitSuccessions(linksUntil(successions.predecessors(), day),
+                        linksUntil(successions.successors(), day)))
                 .orElse(successions);
     }
 
@@ -100,7 +100,7 @@ final class StructureLimit {
      * @param state the org unit on a date
      * @return the org unit as the caller may read it
      */
-    OrgUnitState readable(OrgUnitState state) {
+    OrgUnitState withinLimit(OrgUnitState state) {
         OrgUnitVersion version = state.version();
         LocalDate to = version.period().to();
         Optional<LocalDate> lastDay = lastDay();
@@ -119,7 +119,7 @@ final class StructureLimit {
      * @param item the item with the names of a date
      * @return the item as the caller may read it
      */
-    RefItem readable(RefItem item) {
+    RefItem withinLimit(RefItem item) {
         LocalDate to = item.validTo();
         Optional<LocalDate> lastDay = lastDay();
         if (to == null || lastDay.isEmpty() || !to.isAfter(lastDay.get())) {
@@ -142,7 +142,7 @@ final class StructureLimit {
         return lastDay.isPresent() && firstDate.apply(id).filter(first -> !first.isAfter(lastDay.get())).isEmpty();
     }
 
-    private static List<OrgUnitSuccession> until(List<OrgUnitSuccession> links, LocalDate day) {
+    private static List<OrgUnitSuccession> linksUntil(List<OrgUnitSuccession> links, LocalDate day) {
         return links.stream().filter(link -> !link.effectiveDate().isAfter(day)).toList();
     }
 

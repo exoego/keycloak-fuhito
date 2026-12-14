@@ -48,7 +48,7 @@ public class EffectiveChangesResource {
     @APIResponse(responseCode = "200", description = "The entries.")
     @BadRequest
     @ApiErrors
-    public List<EffectiveChangeRepresentation> list(
+    public List<EffectiveChangeRepresentation> listEffectiveChanges(
             @Parameter(
                     description = "The first date of the range. The default is today in the time zone of the realm.",
                     schema = @Schema(format = "date"))
@@ -66,8 +66,8 @@ public class EffectiveChangesResource {
                     schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
             @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.run(context, () -> service.list(from, to, Page.of(first, max)).stream()
-                .map(EffectiveChangeRepresentation::of)
+        return Calls.runOperation(context, () -> service.list(from, to, Page.of(first, max)).stream()
+                .map(EffectiveChangeRepresentation::ofChange)
                 .toList());
     }
 
@@ -79,7 +79,7 @@ public class EffectiveChangesResource {
     @APIResponse(responseCode = "200", description = "The number of entries on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation count(
+    public CountRepresentation countEffectiveChanges(
             @Parameter(
                     description = "The first date of the range. The default is today in the time zone of the realm.",
                     schema = @Schema(format = "date"))
@@ -89,6 +89,6 @@ public class EffectiveChangesResource {
                     schema = @Schema(format = "date"))
             @QueryParam("to") String to) {
         context.requireRead();
-        return Calls.run(context, () -> new CountRepresentation(service.count(from, to)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.count(from, to)));
     }
 }

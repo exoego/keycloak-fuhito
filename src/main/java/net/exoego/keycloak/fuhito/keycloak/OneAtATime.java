@@ -95,7 +95,7 @@ final class OneAtATime {
             throw e;
         } catch (RuntimeException e) {
             // The code that an error response of the job would have.
-            String code = StoppedStatement.of(e).map(StoppedStatement::code).orElse("internal");
+            String code = StoppedStatement.findInCauses(e).map(StoppedStatement::code).orElse("internal");
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
                     .recordEnd(job, Instant.now(), "FAILED", null, code));
             throw e;

@@ -61,11 +61,11 @@ public record UnitRoleRepresentation(
         @Schema(description = "Every ID that a system has for the role, by system.", readOnly = true)
         List<ExternalIdPairRepresentation> externalIds) {
 
-    static UnitRoleRepresentation of(UnitRoleService.View view, ExternalIdLists ids) {
+    static UnitRoleRepresentation ofView(UnitRoleService.View view, ExternalIdLists ids) {
         var role = view.role();
         return new UnitRoleRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
                 role.userId(), role.orgUnitId(), view.code(), role.includesDescendants(),
                 role.period().from().toString(), Objects.toString(role.period().to(), null), null, null,
-                ExternalIdPairRepresentation.of(ids.of(role.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.of(role.id(), null)));
     }
 }
