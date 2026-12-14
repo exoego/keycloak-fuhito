@@ -68,7 +68,7 @@ final class RestoreUnits {
      * @return the version, or empty when the unit does not exist on the date
      */
     Optional<RealmExport.Version> versionOn(String unitId, LocalDate date) {
-        return versions.get(unitId).stream().filter(v -> period(v.validFrom(), v.validTo()).contains(date))
+        return versions.get(unitId).stream().filter(v -> period(v.validFrom(), v.validTo()).containsDate(date))
                 .findFirst();
     }
 
@@ -104,7 +104,7 @@ final class RestoreUnits {
         ValidPeriod life = life(unit.id());
         for (RealmExport.Parent parent : all(unit.parents())) {
             ValidPeriod link = period(parent.validFrom(), parent.validTo());
-            if (!life.encloses(link)) {
+            if (!life.enclosesPeriod(link)) {
                 throw broken("org-unit-parents", parent.id(), outside(link, life), null);
             }
             ValidPeriod parentLife = life(parent.parentId());

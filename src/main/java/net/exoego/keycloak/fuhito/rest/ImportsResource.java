@@ -177,10 +177,10 @@ public class ImportsResource {
         return Calls.run(context, () -> {
             String name = CSV_LISTS.get(list);
             if (name == null) {
-                throw FuhitoException.invalid("invalid.choice", Map.of("field", "list", "value", list));
+                throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "list", "value", list));
             }
             // The framework reads text as UTF-8 whatever the request says, so the bytes are decoded here.
-            String csv = CsvImportService.decode(Checks.required("body", file), charset(contentType));
+            String csv = CsvImportService.decode(Checks.requiredValue("body", file), charset(contentType));
             var result = csvService.apply(name, csv, effectiveDate, dryRun, source);
             return finish(result.report(), ImportReportRepresentation.of(result, dryRun, context.locale()), dryRun);
         });
@@ -239,7 +239,7 @@ public class ImportsResource {
     public ImportReportRepresentation apply(ImportDocument body) {
         context.requireBulkWrite();
         return Calls.run(context, () -> {
-            Checks.required("body", body);
+            Checks.requiredValue("body", body);
             ImportReport report = service.apply(body);
             return finish(report, ImportReportRepresentation.of(report, body.dryRun(), context.locale()),
                     body.dryRun());

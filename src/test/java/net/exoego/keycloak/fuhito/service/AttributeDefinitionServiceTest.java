@@ -27,7 +27,7 @@ class AttributeDefinitionServiceTest {
     private final AttributeDefinitionService service = new AttributeDefinitionService(store, values, refItems);
 
     private static String code(Runnable call) {
-        return assertThrows(FuhitoException.class, call::run).code();
+        return assertThrows(FuhitoException.class, call::run).errorCode();
     }
 
     @Test
@@ -86,10 +86,11 @@ class AttributeDefinitionServiceTest {
         assertEquals(good, service.check(Target.ASSIGNMENT, good));
         FuhitoException noSites = assertThrows(FuhitoException.class,
                 () -> service.check(Target.ASSIGNMENT, Map.of("sites", List.of())));
-        assertEquals("invalid.blank", noSites.code());
-        assertEquals(Map.of("field", "attributes.sites"), noSites.params());
+        assertEquals("invalid.blank", noSites.errorCode());
+        assertEquals(Map.of("field", "attributes.sites"), noSites.messageParams());
         assertEquals(Map.of("field", "attributes.days"), assertThrows(FuhitoException.class,
-                () -> service.check(Target.ASSIGNMENT, Map.of("sites", List.of("nurse"), "days", List.of()))).params());
+                () -> service.check(Target.ASSIGNMENT,
+                        Map.of("sites", List.of("nurse"), "days", List.of()))).messageParams());
         assertEquals("attribute.required", code(() -> service.check(Target.ASSIGNMENT, Map.of("days", List.of(1)))));
         List<Object> withNull = new ArrayList<>(List.of("nurse"));
         withNull.add(null);
@@ -101,12 +102,12 @@ class AttributeDefinitionServiceTest {
             assertEquals("attribute.bad_value", code(() -> service.check(Target.ASSIGNMENT, bad)), bad.toString());
         }
         assertEquals(Map.of("name", "sites", "type", "REF_ITEM[] OCCUPATION"), assertThrows(FuhitoException.class,
-                () -> service.check(Target.ASSIGNMENT, Map.of("sites", "nurse"))).params());
+                () -> service.check(Target.ASSIGNMENT, Map.of("sites", "nurse"))).messageParams());
         assertEquals(Map.of("name", "days", "type", "NUMBER[]"), assertThrows(FuhitoException.class,
-                () -> service.check(Target.ASSIGNMENT, Map.of("sites", List.of("nurse"), "days", 1))).params());
+                () -> service.check(Target.ASSIGNMENT, Map.of("sites", List.of("nurse"), "days", 1))).messageParams());
 
         assertEquals(Map.of("field", "multiple"), assertThrows(FuhitoException.class,
-                () -> service.replace(sites.id(), "REF_ITEM", "OCCUPATION", false, true, null)).params());
+                () -> service.replace(sites.id(), "REF_ITEM", "OCCUPATION", false, true, null)).messageParams());
         assertTrue(service.get(sites.id()).multiple());
     }
 
@@ -121,12 +122,12 @@ class AttributeDefinitionServiceTest {
         for (List<String> bad : List.of(List.of("night", ""), List.of(" "), List.of("\t", "day"))) {
             FuhitoException e = assertThrows(FuhitoException.class,
                     () -> service.check(Target.ASSIGNMENT, Map.of("shifts", bad)));
-            assertEquals("invalid.blank", e.code(), bad.toString());
-            assertEquals(Map.of("field", "attributes.shifts"), e.params());
+            assertEquals("invalid.blank", e.errorCode(), bad.toString());
+            assertEquals(Map.of("field", "attributes.shifts"), e.messageParams());
         }
         for (String bad : List.of("", " ", "\u3000")) {
             assertEquals(Map.of("field", "attributes.note"), assertThrows(FuhitoException.class,
-                    () -> service.check(Target.ASSIGNMENT, Map.of("note", bad))).params());
+                    () -> service.check(Target.ASSIGNMENT, Map.of("note", bad))).messageParams());
         }
         assertEquals("invalid.blank", code(() -> service.check(Target.ASSIGNMENT, Map.of("since", ""))));
     }
@@ -140,8 +141,8 @@ class AttributeDefinitionServiceTest {
         for (Map<String, Object> bad : List.<Map<String, Object>>of(Map.of("note", " a"), Map.of("note", "a　"),
                 Map.of("note", "line 1\nline 2\n"), Map.of("shifts", List.of("night", "day\t")))) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> service.check(Target.ASSIGNMENT, bad));
-            assertEquals("invalid.surrounding_space", e.code(), bad.toString());
-            assertEquals(Map.of("field", "attributes." + bad.keySet().iterator().next()), e.params());
+            assertEquals("invalid.surrounding_space", e.errorCode(), bad.toString());
+            assertEquals(Map.of("field", "attributes." + bad.keySet().iterator().next()), e.messageParams());
         }
         assertEquals("attribute.bad_value", code(() -> service.check(Target.ASSIGNMENT, Map.of("since",
                 " 2026-04-01"))));
@@ -175,8 +176,8 @@ class AttributeDefinitionServiceTest {
 
         FuhitoException missing = assertThrows(FuhitoException.class,
                 () -> service.create("ORG_UNIT", "beds", "NUMBER", null, null, true, null));
-        assertEquals("attribute.fill_value_required", missing.code());
-        assertEquals(Map.of("target", "ORG_UNIT", "name", "beds", "count", "3"), missing.params());
+        assertEquals("attribute.fill_value_required", missing.errorCode());
+        assertEquals(Map.of("target", "ORG_UNIT", "name", "beds", "count", "3"), missing.messageParams());
         assertEquals(List.of(), store.definitions);
 
         AttributeDefinitionService.Written written = service.create("ORG_UNIT", "beds", "NUMBER", null, null, true,
@@ -234,8 +235,8 @@ class AttributeDefinitionServiceTest {
 
         FuhitoException notRequired = assertThrows(FuhitoException.class,
                 () -> service.create("PERSON", "beds", "NUMBER", null, null, false, 3));
-        assertEquals("invalid.not_together", notRequired.code());
-        assertEquals(Map.of("field", "fillValue", "otherField", "required"), notRequired.params());
+        assertEquals("invalid.not_together", notRequired.errorCode());
+        assertEquals(Map.of("field", "fillValue", "otherField", "required"), notRequired.messageParams());
         assertEquals("invalid.not_together", code(() -> service.create("PERSON", "beds", "NUMBER", null, null, null,
                 3)));
         assertEquals("attribute.bad_value", code(() -> service.create("PERSON", "beds", "NUMBER", null, null, true,
@@ -253,8 +254,8 @@ class AttributeDefinitionServiceTest {
         assertEquals("invalid.blank", code(() -> service.create("PERSON", "note", "STRING", null, null, true, " ")));
         FuhitoException padded = assertThrows(FuhitoException.class,
                 () -> service.create("PERSON", "tags", "STRING", null, true, true, List.of("a", " b")));
-        assertEquals("invalid.surrounding_space", padded.code());
-        assertEquals(Map.of("field", "fillValue"), padded.params());
+        assertEquals("invalid.surrounding_space", padded.errorCode());
+        assertEquals(Map.of("field", "fillValue"), padded.messageParams());
         assertEquals("attribute.too_large", code(() -> service.create("PERSON", "note", "STRING", null, null, true,
                 "a".repeat(65_536))));
         assertEquals(List.of(), store.definitions);
@@ -272,8 +273,8 @@ class AttributeDefinitionServiceTest {
 
         FuhitoException large = assertThrows(FuhitoException.class,
                 () -> service.create("PERSON", "memo", "STRING", null, null, true, "b".repeat(100)));
-        assertEquals("attribute.too_large", large.code());
-        assertEquals(Map.of("size", "65621", "max", "65536"), large.params());
+        assertEquals("attribute.too_large", large.errorCode());
+        assertEquals(Map.of("size", "65621", "max", "65536"), large.messageParams());
         assertEquals(List.of(), store.definitions);
     }
 
@@ -291,8 +292,9 @@ class AttributeDefinitionServiceTest {
         values.add(Target.PERSON, "p-1", Map.of("note", "z"));
 
         FuhitoException inUse = assertThrows(FuhitoException.class, () -> service.delete(note.id(), false));
-        assertEquals("attribute.in_use", inUse.code());
-        assertEquals(Map.of("id", note.id(), "target", "ASSIGNMENT", "name", "note", "count", "2"), inUse.params());
+        assertEquals("attribute.in_use", inUse.errorCode());
+        assertEquals(Map.of("id", note.id(), "target", "ASSIGNMENT", "name", "note", "count", "2"),
+                inUse.messageParams());
         assertEquals(1, store.definitions.size());
 
         assertEquals(List.of(new Write.OfAttributeValue(Target.ASSIGNMENT, "a-1")), service.delete(note.id(), true));
@@ -325,12 +327,12 @@ class AttributeDefinitionServiceTest {
         assertEquals(good, rules.check(Target.PERSON, good));
         assertEquals(Map.of("beds", 1), rules.check(Target.ASSIGNMENT, Map.of("beds", 1)));
         assertEquals(Map.of("name", "jobs", "type", "REF_ITEM[] OCCUPATION"), assertThrows(FuhitoException.class,
-                () -> rules.check(Target.PERSON, Map.of("jobs", List.of("clerk")))).params());
+                () -> rules.check(Target.PERSON, Map.of("jobs", List.of("clerk")))).messageParams());
         assertEquals("attribute.bad_value", code(() -> rules.check(Target.PERSON, Map.of("note", 1,
                 "jobs", List.of("nurse")))));
         assertEquals("attribute.bad_value", code(() -> rules.check(Target.PERSON, Map.of("jobs", "nurse"))));
         assertEquals(Map.of("target", "PERSON", "name", "jobs"), assertThrows(FuhitoException.class,
-                () -> rules.check(Target.PERSON, Map.of("note", "a"))).params());
+                () -> rules.check(Target.PERSON, Map.of("note", "a"))).messageParams());
         assertEquals("attribute.unknown", code(() -> rules.check(Target.ORG_UNIT, Map.of("note", "a"))));
         assertEquals("attribute.too_large", code(() -> rules.check(Target.ORG_UNIT,
                 Map.of("note", "x".repeat(70_000)))));

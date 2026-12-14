@@ -58,7 +58,7 @@ final class PersonData {
         // The user was read before the locks. A restore keeps the versions of its export, so it can link the person
         // to another user since then and keep the version.
         if (clearKeycloakName && !Objects.equals(person.userId(), lockedUserId)) {
-            throw FuhitoException.conflict("version.conflict", Map.of());
+            throw FuhitoException.dataConflict("version.conflict", Map.of());
         }
         if (clearKeycloakName && person.userId() != null) {
             context.requireManageUser(person.userId());

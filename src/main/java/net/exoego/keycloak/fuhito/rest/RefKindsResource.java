@@ -122,7 +122,7 @@ public class RefKindsResource {
             RefKindRepresentation body) {
         context.requireWrite();
         return Calls.guarded(context, body, () -> version(code), () -> {
-            Checks.fixed("code", code, body.code());
+            Checks.fixedValue("code", code, body.code());
             RealmKindService.View stored = service.get(code);
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> represent(stored), RefKindRepresentation.READ_ONLY);

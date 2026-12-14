@@ -62,7 +62,7 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Kind 
      * @param changeOrderId the ID of the change order that the write belongs to, or null
      * @return the entry, with no sequence number yet
      */
-    public static ChangeLogEntry write(String id, Instant recordedAt, String actorUserId, ResourceType resourceType,
+    public static ChangeLogEntry ofWrite(String id, Instant recordedAt, String actorUserId, ResourceType resourceType,
             String resourceId, String operation, String resourcePath, String changeOrderId) {
         return new ChangeLogEntry(id, 0, recordedAt, Kind.WRITE, actorUserId, resourceType, resourceId, operation,
                 resourcePath, changeOrderId, null, null);
@@ -81,10 +81,10 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Kind 
      * @param changeOrderId the ID of the change order of that write, or null
      * @return the entry, with no sequence number yet
      */
-    public static ChangeLogEntry propagated(String id, Instant recordedAt, DerivedValue value, String resourceId,
-            Cause cause, Long causeSequence, String changeOrderId) {
+    public static ChangeLogEntry ofPropagatedChange(String id, Instant recordedAt, DerivedValue value,
+            String resourceId, Cause cause, Long causeSequence, String changeOrderId) {
         return new ChangeLogEntry(id, 0, recordedAt, Kind.PROPAGATED, null, value.resourceType(), resourceId,
-                "UPDATE", value.path(resourceId), changeOrderId, cause, causeSequence);
+                "UPDATE", value.resourcePath(resourceId), changeOrderId, cause, causeSequence);
     }
 
     /**
@@ -95,7 +95,8 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Kind 
      * @param change the read that changed
      * @return the entry, with no sequence number yet
      */
-    public ChangeLogEntry causing(String id, PropagatedChange change) {
-        return propagated(id, recordedAt, change.value(), change.resourceId(), Cause.WRITE, sequence, changeOrderId);
+    public ChangeLogEntry causedChange(String id, PropagatedChange change) {
+        return ofPropagatedChange(id, recordedAt, change.value(), change.resourceId(), Cause.WRITE, sequence,
+                changeOrderId);
     }
 }

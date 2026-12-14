@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PeriodOfServiceTest {
 
-    private static PeriodOfService of(Employer employer) {
+    private static PeriodOfService serviceWith(Employer employer) {
         return new PeriodOfService("e1", "e1", "p1", null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)),
                 null,
                 null, null, null, 1);
@@ -21,7 +21,7 @@ class PeriodOfServiceTest {
 
     @Test
     void aPersonIsSecondedInAUnitOfAnotherLegalEntity() {
-        PeriodOfService ofA = of(Employer.legalEntity("company-a"));
+        PeriodOfService ofA = serviceWith(Employer.legalEntity("company-a"));
         assertTrue(ofA.secondedTo("company-b"));
         assertFalse(ofA.secondedTo("company-a"));
         // A unit that belongs to no legal entity gives no secondment.
@@ -30,7 +30,7 @@ class PeriodOfServiceTest {
 
     @Test
     void aPeriodOfServiceWithAnExternalEmployerIsNeverASecondment() {
-        PeriodOfService ofAgency = of(Employer.external("agency"));
+        PeriodOfService ofAgency = serviceWith(Employer.externalEmployer("agency"));
         assertFalse(ofAgency.secondedTo("company-a"));
         assertFalse(ofAgency.secondedTo("agency"));
         assertFalse(ofAgency.secondedTo(null));
@@ -39,7 +39,7 @@ class PeriodOfServiceTest {
     @Test
     void anEmployerIsALegalEntityOrAnExternalEmployer() {
         Employer company = Employer.legalEntity("company-a");
-        Employer agency = Employer.external("agency");
+        Employer agency = Employer.externalEmployer("agency");
         assertEquals("company-a", company.legalEntityId());
         assertNull(company.externalEmployerId());
         assertFalse(company.isExternal());
@@ -47,7 +47,7 @@ class PeriodOfServiceTest {
         assertEquals("agency", agency.externalEmployerId());
         assertTrue(agency.isExternal());
         // An org unit and a reference item with the same ID are two employers.
-        assertNotEquals(Employer.legalEntity("x"), Employer.external("x"));
+        assertNotEquals(Employer.legalEntity("x"), Employer.externalEmployer("x"));
         assertThrows(IllegalArgumentException.class, () -> new Employer(null, null));
         assertThrows(IllegalArgumentException.class, () -> new Employer("company-a", "agency"));
     }

@@ -23,8 +23,8 @@ public final class TextChecks {
      * @return the text, or null
      * @throws FuhitoException when the text has a hidden character. The error names the code point.
      */
-    public static String visible(String field, String value) {
-        return without(field, value, TextChecks::hidden, "invalid.hidden_character");
+    public static String visibleText(String field, String value) {
+        return withoutRefused(field, value, TextChecks::isHidden, "invalid.hidden_character");
     }
 
     /**
@@ -37,29 +37,29 @@ public final class TextChecks {
      * @throws FuhitoException when the ID has another form
      */
     public static String externalId(String field, String value) {
-        visible(field, Checks.unpadded(field, value));
+        visibleText(field, Checks.unpaddedText(field, value));
         if (value != null && !Normalizer.isNormalized(value, Normalizer.Form.NFC)) {
-            throw FuhitoException.invalid("invalid.not_nfc", Map.of("field", field));
+            throw FuhitoException.invalidValue("invalid.not_nfc", Map.of("field", field));
         }
         return value;
     }
 
     // Names in Persian and in scripts of India need the two joiners.
     static String visibleName(String field, String value) {
-        return without(field, value, c -> hidden(c) && c != 0x200C && c != 0x200D, "invalid.hidden_character");
+        return withoutRefused(field, value, c -> isHidden(c) && c != 0x200C && c != 0x200D, "invalid.hidden_character");
     }
 
-    private static boolean hidden(int codePoint) {
+    private static boolean isHidden(int codePoint) {
         return switch (Character.getType(codePoint)) {
             case Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> true;
             default -> false;
         };
     }
 
-    static String without(String field, String value, IntPredicate refused, String code) {
+    static String withoutRefused(String field, String value, IntPredicate refused, String code) {
         if (value != null) {
             value.codePoints().filter(refused).findFirst().ifPresent(c -> {
-                throw FuhitoException.invalid(code,
+                throw FuhitoException.invalidValue(code,
                         Map.of("field", field, "codePoint", String.format(Locale.ROOT, "U+%04X", c)));
             });
         }

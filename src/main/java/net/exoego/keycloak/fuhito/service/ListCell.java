@@ -42,7 +42,7 @@ final class ListCell {
                 item.append(text.charAt(i + 1));
                 i++;
             } else {
-                throw FuhitoException.invalid("csv.bad_escape", Map.of("field", column, "value", text));
+                throw FuhitoException.invalidValue("csv.bad_escape", Map.of("field", column, "value", text));
             }
         }
         items.add(item(column, text, item));
@@ -63,7 +63,7 @@ final class ListCell {
 
     private static String item(String column, String text, StringBuilder item) {
         if (item.isEmpty()) {
-            throw FuhitoException.invalid("csv.empty_item", Map.of("field", column, "value", text));
+            throw FuhitoException.invalidValue("csv.empty_item", Map.of("field", column, "value", text));
         }
         return item.toString();
     }

@@ -83,7 +83,7 @@ class OrgUnitServiceTest {
 
         assertEquals(service.history(hospital).unit().version(), service.version(hospital));
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.version("nope")).code());
+                assertThrows(FuhitoException.class, () -> service.version("nope")).errorCode());
     }
 
     @Test
@@ -110,7 +110,7 @@ class OrgUnitServiceTest {
         assertEquals(ward.id(), store.versions(service.list(search(null, "W1", null, null), all, null).getFirst()
                 .unit().id()).getFirst().unitTypeId());
         assertEquals("org_unit.unit_type_unknown", assertThrows(FuhitoException.class,
-                () -> service.list(search(null, null, "room", null), all, null)).code());
+                () -> service.list(search(null, null, "room", null), all, null)).errorCode());
     }
 
     @Test
@@ -135,15 +135,15 @@ class OrgUnitServiceTest {
         assertEquals(List.of(), names(service.children(hospital, null, null, false, all)));
 
         // A line unit is never below a lateral unit, whichever write would put it there.
-        assertEquals("org_unit.line_below_lateral", failure(named("Ward", committee, "2026-05-01")).code());
+        assertEquals("org_unit.line_below_lateral", failure(named("Ward", committee, "2026-05-01")).errorCode());
         String ward = unitOfType("Ward", "department", hospital);
         assertEquals("org_unit.line_below_lateral",
-                assertThrows(FuhitoException.class, () -> service.move(ward, committee, "2026-07-01")).code());
+                assertThrows(FuhitoException.class, () -> service.move(ward, committee, "2026-07-01")).errorCode());
         assertEquals("org_unit.line_below_lateral", assertThrows(FuhitoException.class,
-                () -> service.changeDetails(hospital, new OrgUnitChange("2026-08-01", null, "ja", ja("Hospital"), "committee", null, null))).code());
+                () -> service.changeDetails(hospital, new OrgUnitChange("2026-08-01", null, "ja", ja("Hospital"), "committee", null, null))).errorCode());
         assertEquals("org_unit.line_below_lateral", assertThrows(FuhitoException.class,
                 () -> service.changeDetails(sub, new OrgUnitChange("2026-08-01", null, "ja", ja("Drugs"),
-                        "department", null, null))).code());
+                        "department", null, null))).errorCode());
         assertEquals(List.of("Hospital", "Union"), names(service.list(roots("2026-09-01", null, null), all, null)));
 
         // A lateral unit can go below a line unit or another lateral.
@@ -216,35 +216,35 @@ class OrgUnitServiceTest {
 
         FuhitoException below = failure(new NewOrgUnit(null, "ja", ja("Kansai"), "region", company, "2026-05-01",
                 null, null, null, null));
-        assertEquals("org_unit.rollup_has_parent", below.code());
-        assertEquals(company, below.params().get("parentId"));
-        assertEquals("2026-05-01", below.params().get("date"));
+        assertEquals("org_unit.rollup_has_parent", below.errorCode());
+        assertEquals(company, below.messageParams().get("parentId"));
+        assertEquals("2026-05-01", below.messageParams().get("date"));
         FuhitoException above = failure(named("Yokohama", kanto, "2026-05-01"));
-        assertEquals("org_unit.rollup_has_child", above.code());
-        assertEquals(kanto, above.params().get("parentId"));
+        assertEquals("org_unit.rollup_has_child", above.errorCode());
+        assertEquals(kanto, above.messageParams().get("parentId"));
         assertEquals(Map.of("id", kanto, "parentId", company, "date", "2026-07-01"),
-                assertThrows(FuhitoException.class, () -> service.move(kanto, company, "2026-07-01")).params());
+                assertThrows(FuhitoException.class, () -> service.move(kanto, company, "2026-07-01")).messageParams());
         assertEquals("org_unit.rollup_has_child",
-                assertThrows(FuhitoException.class, () -> service.move(tokyo, kanto, "2026-07-01")).code());
+                assertThrows(FuhitoException.class, () -> service.move(tokyo, kanto, "2026-07-01")).errorCode());
         // Taking away a parent that it does not have changes nothing.
         assertNull(service.move(kanto, null, "2026-07-01").state().parentId());
 
         // A unit cannot get a rollup type from a date on which it has a parent or a child.
         assertEquals(Map.of("id", tokyo, "parentId", company, "date", "2026-08-01"), assertThrows(
                 FuhitoException.class, () -> service.changeDetails(tokyo, new OrgUnitChange("2026-08-01", null, "ja",
-                        ja("Tokyo"), "region", null, null))).params());
+                        ja("Tokyo"), "region", null, null))).messageParams());
         FuhitoException parent = assertThrows(FuhitoException.class, () -> service.changeDetails(company,
                 new OrgUnitChange("2026-08-01", null, "ja", ja("Company"), "region", null, null)));
-        assertEquals("org_unit.rollup_has_child", parent.code());
-        assertEquals(Map.of("id", tokyo, "parentId", company, "date", "2026-08-01"), parent.params());
+        assertEquals("org_unit.rollup_has_child", parent.errorCode());
+        assertEquals(Map.of("id", tokyo, "parentId", company, "date", "2026-08-01"), parent.messageParams());
         // A child that comes later in the period of the new type fails too, from its date.
         String later = unitOfType("Later", "branch", null);
         String child = unitOfType("Child", "branch", null);
         service.move(child, later, "2026-10-01");
         FuhitoException fromLater = assertThrows(FuhitoException.class, () -> service.changeDetails(later,
                 new OrgUnitChange("2026-08-01", null, "ja", ja("Later"), "region", null, null)));
-        assertEquals("org_unit.rollup_has_child", fromLater.code());
-        assertEquals("2026-10-01", fromLater.params().get("date"));
+        assertEquals("org_unit.rollup_has_child", fromLater.errorCode());
+        assertEquals("2026-10-01", fromLater.messageParams().get("date"));
         service.move(child, null, "2026-10-01");
         assertTrue(service.changeDetails(later, new OrgUnitChange("2026-08-01", null, "ja", ja("Later"), "region",
                 null, null)).state().rollup());
@@ -266,7 +266,7 @@ class OrgUnitServiceTest {
         assertEquals(List.of("Kanto"), names(service.path(kanto, "2026-10-01", null)));
         // From that date it can get a parent, but not before.
         assertEquals("org_unit.rollup_has_parent",
-                assertThrows(FuhitoException.class, () -> service.move(kanto, company, "2026-09-01")).code());
+                assertThrows(FuhitoException.class, () -> service.move(kanto, company, "2026-09-01")).errorCode());
         assertEquals(company, service.move(kanto, company, "2026-10-01").state().parentId());
         assertEquals(List.of("Company", "Kanto"), names(service.subtree(company, "2026-10-01", null, null, all)));
     }
@@ -280,9 +280,9 @@ class OrgUnitServiceTest {
         service.changeDetails(area, new OrgUnitChange("2026-10-01", null, "ja", ja("Area"), "region", null, null));
 
         assertEquals("org_unit.rollup_has_child",
-                assertThrows(FuhitoException.class, () -> service.removeEnd(shop)).code());
+                assertThrows(FuhitoException.class, () -> service.removeEnd(shop)).errorCode());
         assertEquals("org_unit.rollup_has_child",
-                assertThrows(FuhitoException.class, () -> service.end(shop, "2026-11-01")).code());
+                assertThrows(FuhitoException.class, () -> service.end(shop, "2026-11-01")).errorCode());
     }
 
     @Test
@@ -320,7 +320,7 @@ class OrgUnitServiceTest {
         OrgUnitVersion version = state.version();
         assertEquals(state.unit().id(), version.orgUnitId());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), version.period());
-        assertEquals(Localized.of("ja", new OrgUnitName("Clinic", null, null)), version.names());
+        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("Clinic", null, null)), version.names());
         assertNull(version.unitTypeId());
         assertEquals(0, version.displayOrder());
         assertEquals(Map.of(), version.attributes());
@@ -365,12 +365,12 @@ class OrgUnitServiceTest {
 
     @Test
     void rejectsBadValues() {
-        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.create(null)).code());
-        assertEquals("invalid.required", failure(named("x", null, null)).code());
-        assertEquals("invalid.date", failure(named("x", null, "April 1")).code());
-        assertEquals("invalid.name", failure(named(" ", null, "2026-04-01")).code());
+        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.create(null)).errorCode());
+        assertEquals("invalid.required", failure(named("x", null, null)).errorCode());
+        assertEquals("invalid.date", failure(named("x", null, "April 1")).errorCode());
+        assertEquals("invalid.name", failure(named(" ", null, "2026-04-01")).errorCode());
         assertEquals("invalid.code", failure(new NewOrgUnit("bad code", "ja", ja("x"), null, null,
-                "2026-04-01", null, null, null, null)).code());
+                "2026-04-01", null, null, null, null)).errorCode());
         assertTrue(store.units.isEmpty());
     }
 
@@ -384,10 +384,10 @@ class OrgUnitServiceTest {
         String next = service.create(new NewOrgUnit("A100", "ja", ja("Next"), null, null,
                 "2027-04-01", null, null, null, null)).unit().id();
         assertEquals("org_unit.code_taken", failure(new NewOrgUnit("A100", "ja", ja("Early"), null,
-                null, "2027-03-01", null, null, null, null)).code());
+                null, "2027-03-01", null, null, null, null)).errorCode());
         assertEquals("org_unit.code_taken", assertThrows(FuhitoException.class, () -> service.changeDetails(old,
                 new OrgUnitChange("2028-04-01", "A100", "ja", ja("Old"), null, null,
-                null))).code());
+                null))).errorCode());
         assertEquals(old, store.findUnitByCode("A100", LocalDate.of(2027, 3, 31)).orElseThrow().id());
         assertEquals(next, store.findUnitByCode("A100", LocalDate.of(2027, 4, 1)).orElseThrow().id());
         assertEquals("B100", service.get(old, "2027-04-01").version().code());
@@ -401,8 +401,9 @@ class OrgUnitServiceTest {
         service.create(new NewOrgUnit("SALES", "ja", ja("New sales"), null, null, "2027-04-01",
                 null, null, null, null));
 
-        assertEquals("org_unit.code_taken", endFailure(old, "2027-05-01").code());
-        assertEquals("org_unit.code_taken", assertThrows(FuhitoException.class, () -> service.removeEnd(old)).code());
+        assertEquals("org_unit.code_taken", endFailure(old, "2027-05-01").errorCode());
+        assertEquals("org_unit.code_taken",
+                assertThrows(FuhitoException.class, () -> service.removeEnd(old)).errorCode());
         assertEquals("2027-04-01", service.get(old, "2027-03-31").version().period().to().toString());
     }
 
@@ -412,13 +413,13 @@ class OrgUnitServiceTest {
                 "H-1", "hr"));
 
         assertEquals("external_id.taken", failure(new NewOrgUnit(null, "ja", ja("Other"), null,
-                null, "2026-04-01", null, null, "H-1", "hr")).code());
+                null, "2026-04-01", null, null, "H-1", "hr")).errorCode());
         assertEquals("invalid.code", failure(new NewOrgUnit(null, "ja", ja("Other"), null, null,
-                "2026-04-01", null, null, "H-2", "bad source")).code());
+                "2026-04-01", null, null, "H-2", "bad source")).errorCode());
         assertEquals("external_id.bad_value", failure(new NewOrgUnit(null, "ja", ja("Other"), null,
-                null, "2026-04-01", null, null, " ", "hr")).code());
+                null, "2026-04-01", null, null, " ", "hr")).errorCode());
         assertEquals("external_id.bad_value", failure(new NewOrgUnit(null, "ja", ja("Other"), null,
-                null, "2026-04-01", null, null, "x".repeat(256), "hr")).code());
+                null, "2026-04-01", null, null, "x".repeat(256), "hr")).errorCode());
         // The same ID of another system is free.
         service.create(new NewOrgUnit(null, "ja", ja("Other"), null, null, "2026-04-01", null, null,
                 "H-1", "payroll"));
@@ -432,9 +433,9 @@ class OrgUnitServiceTest {
 
         FuhitoException e = failure(request);
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("org_unit.code_taken", e.code());
-        assertEquals(Map.of("code", "hq"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("org_unit.code_taken", e.errorCode());
+        assertEquals(Map.of("code", "hq"), e.messageParams());
     }
 
     @Test
@@ -444,9 +445,9 @@ class OrgUnitServiceTest {
         for (String unitType : new String[] {"nope", "retired"}) {
             FuhitoException e = failure(new NewOrgUnit(null, "ja", ja("x"), unitType, null,
                     "2026-04-01", null, null, null, null));
-            assertEquals(FuhitoException.Reason.INVALID, e.reason());
-            assertEquals("org_unit.unit_type_unknown", e.code());
-            assertEquals(Map.of("unitType", unitType), e.params());
+            assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
+            assertEquals("org_unit.unit_type_unknown", e.errorCode());
+            assertEquals(Map.of("unitType", unitType), e.messageParams());
         }
     }
 
@@ -454,8 +455,8 @@ class OrgUnitServiceTest {
     void rejectsAnUnknownParent() {
         FuhitoException e = failure(named("x", "no-such-parent", "2026-04-01"));
 
-        assertEquals(FuhitoException.Reason.INVALID, e.reason());
-        assertEquals("org_unit.parent_unknown", e.code());
+        assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
+        assertEquals("org_unit.parent_unknown", e.errorCode());
     }
 
     @Test
@@ -464,18 +465,18 @@ class OrgUnitServiceTest {
 
         FuhitoException e = failure(named("Ward", parentId, "2026-03-31"));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("org_unit.parent_not_valid", e.code());
-        assertEquals(Map.of("parentId", parentId, "validFrom", "2026-03-31"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("org_unit.parent_not_valid", e.errorCode());
+        assertEquals(Map.of("parentId", parentId, "validFrom", "2026-03-31"), e.messageParams());
     }
 
     @Test
     void rejectsAParentThatEnds() {
         store.versions.add(new OrgUnitVersion("v1", "closing", new ValidPeriod(LocalDate.of(2026, 4, 1),
-                LocalDate.of(2027, 4, 1)), null, Localized.of("ja", new OrgUnitName("Closing", null, null)), null,
-                null, null, 0, Map.of()));
+                LocalDate.of(2027, 4, 1)), null, Localized.ofLanguage("ja", new OrgUnitName("Closing", null, null)),
+                null, null, null, 0, Map.of()));
 
-        assertEquals("org_unit.parent_not_valid", failure(named("Ward", "closing", "2026-04-01")).code());
+        assertEquals("org_unit.parent_not_valid", failure(named("Ward", "closing", "2026-04-01")).errorCode());
     }
 
     private static OrgUnitChange rename(String validFrom, String name) {
@@ -489,12 +490,12 @@ class OrgUnitServiceTest {
         OrgUnitState changed = service.changeDetails(id, rename("2026-10-01", "New")).state();
 
         assertEquals(id, changed.unit().id());
-        assertEquals("New", changed.version().names().primary().name());
+        assertEquals("New", changed.version().names().primaryValue().name());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 10, 1)), changed.version().period());
-        assertEquals("Old", service.get(id, "2026-09-30").version().names().primary().name());
+        assertEquals("Old", service.get(id, "2026-09-30").version().names().primaryValue().name());
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)),
                 service.get(id, "2026-09-30").version().period());
-        assertEquals("New", service.get(id, "2026-10-01").version().names().primary().name());
+        assertEquals("New", service.get(id, "2026-10-01").version().names().primaryValue().name());
     }
 
     @Test
@@ -505,9 +506,9 @@ class OrgUnitServiceTest {
         OrgUnitState changed = service.changeDetails(id, rename("2026-10-01", "B")).state();
 
         assertEquals(new ValidPeriod(LocalDate.of(2026, 10, 1), LocalDate.of(2027, 4, 1)), changed.version().period());
-        assertEquals("A", service.get(id, "2026-09-30").version().names().primary().name());
-        assertEquals("B", service.get(id, "2027-03-31").version().names().primary().name());
-        assertEquals("C", service.get(id, "2027-04-01").version().names().primary().name());
+        assertEquals("A", service.get(id, "2026-09-30").version().names().primaryValue().name());
+        assertEquals("B", service.get(id, "2027-03-31").version().names().primaryValue().name());
+        assertEquals("C", service.get(id, "2027-04-01").version().names().primaryValue().name());
         assertEquals(3, store.versions(id).size());
     }
 
@@ -519,7 +520,7 @@ class OrgUnitServiceTest {
         OrgUnitState changed = service.changeDetails(id, rename("2026-04-01", "Fixed")).state();
 
         assertEquals(versionId, changed.version().id());
-        assertEquals("Fixed", changed.version().names().primary().name());
+        assertEquals("Fixed", changed.version().names().primaryValue().name());
         assertEquals(1, store.versions(id).size());
     }
 
@@ -539,7 +540,7 @@ class OrgUnitServiceTest {
         OrgUnitVersion v = changed.version();
         assertEquals(new Localized<>("ja", Map.of("en", new OrgUnitName("Clinic", "C", null),
                 "ja", new OrgUnitName("診療所", "診", "しんりょうじょ"))), v.names());
-        assertEquals("Ward", service.get(id, "2026-09-30").version().names().primary().name());
+        assertEquals("Ward", service.get(id, "2026-09-30").version().names().primaryValue().name());
         assertEquals(clinic.id(), v.unitTypeId());
         assertEquals("clinic", changed.unitType());
         assertEquals(2, v.displayOrder());
@@ -552,8 +553,8 @@ class OrgUnitServiceTest {
         assertEquals(parentId, changed.parentId());
 
         OrgUnitState cleared = service.changeDetails(id, rename("2027-04-01", "Bare")).state();
-        assertNull(cleared.version().names().primary().shortName());
-        assertNull(cleared.version().names().primary().phoneticName());
+        assertNull(cleared.version().names().primaryValue().shortName());
+        assertNull(cleared.version().names().primaryValue().phoneticName());
         assertNull(cleared.unitType());
         assertEquals(Map.of(), cleared.version().attributes());
         assertEquals(0, cleared.version().displayOrder());
@@ -572,7 +573,7 @@ class OrgUnitServiceTest {
         for (String unitType : new String[] {"retired", "nope"}) {
             assertEquals("org_unit.unit_type_unknown", assertThrows(FuhitoException.class,
                     () -> service.changeDetails(id, new OrgUnitChange("2027-04-01", null, "ja", ja("x"),
-                            unitType, null, null))).code());
+                            unitType, null, null))).errorCode());
         }
     }
 
@@ -581,17 +582,19 @@ class OrgUnitServiceTest {
         String id = service.create(named("A", null, "2026-04-01")).unit().id();
 
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.changeDetails(id, null)).code());
+                assertThrows(FuhitoException.class, () -> service.changeDetails(id, null)).errorCode());
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.changeDetails(id, rename(null, "x"))).code());
+                assertThrows(FuhitoException.class, () -> service.changeDetails(id, rename(null, "x"))).errorCode());
         assertEquals("invalid.name",
-                assertThrows(FuhitoException.class, () -> service.changeDetails(id, rename("2026-10-01", " "))).code());
+                assertThrows(FuhitoException.class,
+                        () -> service.changeDetails(id, rename("2026-10-01", " "))).errorCode());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.changeDetails(id, rename("2026-03-31", "x"))).code());
+                assertThrows(FuhitoException.class,
+                        () -> service.changeDetails(id, rename("2026-03-31", "x"))).errorCode());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.changeDetails("nope", rename("2026-10-01", "x"))).code());
+                assertThrows(FuhitoException.class, () -> service.changeDetails("nope", rename("2026-10-01", "x"))).errorCode());
         assertEquals(1, store.versions(id).size());
-        assertEquals("A", service.get(id, "2026-10-01").version().names().primary().name());
+        assertEquals("A", service.get(id, "2026-10-01").version().names().primaryValue().name());
     }
 
     private String root(String name) {
@@ -710,11 +713,12 @@ class OrgUnitServiceTest {
         assertEquals(new OrgUnitService.ReplacedDetails(Set.of(), Set.of("tokyo"), Set.of("cc-a")),
                 service.replacedDetails(a, "2026-04-01", "matrix"));
         assertEquals("hierarchy.unknown", assertThrows(FuhitoException.class,
-                () -> service.replacedDetails(unit, "2026-04-01", "nope")).code());
+                () -> service.replacedDetails(unit, "2026-04-01", "nope")).errorCode());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.replacedDetails(unit, "2026-03-31", null)).code());
+                assertThrows(FuhitoException.class,
+                        () -> service.replacedDetails(unit, "2026-03-31", null)).errorCode());
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.replacedDetails(unit, null, null)).code());
+                assertThrows(FuhitoException.class, () -> service.replacedDetails(unit, null, null)).errorCode());
     }
 
     @Test
@@ -725,9 +729,9 @@ class OrgUnitServiceTest {
 
         for (String target : new String[] {a, b, c}) {
             FuhitoException e = moveFailure(a, target, "2026-10-01");
-            assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-            assertEquals("org_unit.cycle", e.code());
-            assertEquals(Map.of("id", a), e.params());
+            assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+            assertEquals("org_unit.cycle", e.errorCode());
+            assertEquals(Map.of("id", a), e.messageParams());
         }
         assertNull(service.get(a, "2026-10-01").parentId());
     }
@@ -739,10 +743,10 @@ class OrgUnitServiceTest {
         service.move(b, null, "2027-04-01");
 
         // B is below A until 2027-04-01, so A can go below B only from that date.
-        assertEquals("org_unit.cycle", moveFailure(a, b, "2026-10-01").code());
+        assertEquals("org_unit.cycle", moveFailure(a, b, "2026-10-01").errorCode());
         assertEquals(b, service.move(a, b, "2027-04-01").state().parentId());
         // And now B cannot go back below A.
-        assertEquals("org_unit.cycle", moveFailure(b, a, "2028-04-01").code());
+        assertEquals("org_unit.cycle", moveFailure(b, a, "2028-04-01").errorCode());
     }
 
     @Test
@@ -751,11 +755,11 @@ class OrgUnitServiceTest {
         String unit = child("Unit", a);
         String later = service.create(named("Later", null, "2027-04-01")).unit().id();
 
-        assertEquals("invalid.required", moveFailure(unit, a, null).code());
-        assertEquals("org_unit.not_found", moveFailure("nope", a, "2026-10-01").code());
-        assertEquals("org_unit.not_valid_on", moveFailure(unit, a, "2026-03-31").code());
-        assertEquals("org_unit.parent_unknown", moveFailure(unit, "nope", "2026-10-01").code());
-        assertEquals("org_unit.parent_not_valid", moveFailure(unit, later, "2026-10-01").code());
+        assertEquals("invalid.required", moveFailure(unit, a, null).errorCode());
+        assertEquals("org_unit.not_found", moveFailure("nope", a, "2026-10-01").errorCode());
+        assertEquals("org_unit.not_valid_on", moveFailure(unit, a, "2026-03-31").errorCode());
+        assertEquals("org_unit.parent_unknown", moveFailure(unit, "nope", "2026-10-01").errorCode());
+        assertEquals("org_unit.parent_not_valid", moveFailure(unit, later, "2026-10-01").errorCode());
         assertEquals(a, service.get(unit, "2030-01-01").parentId());
         assertEquals(1, store.links.size());
     }
@@ -765,8 +769,8 @@ class OrgUnitServiceTest {
         String a = root("A");
         store.insertUnit(new OrgUnit("ending", null, null));
         store.versions.add(new OrgUnitVersion("v1", "ending", new ValidPeriod(LocalDate.of(2026, 4, 1),
-                LocalDate.of(2027, 4, 1)), null, Localized.of("ja", new OrgUnitName("Ending", null, null)), null,
-                null, null, 0, Map.of()));
+                LocalDate.of(2027, 4, 1)), null, Localized.ofLanguage("ja", new OrgUnitName("Ending", null, null)),
+                null, null, null, 0, Map.of()));
 
         service.move("ending", a, "2026-10-01");
 
@@ -788,7 +792,7 @@ class OrgUnitServiceTest {
         assertEquals(a, last.parentId());
         assertEquals(last, service.get(unit, "2027-03-31"));
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.get(unit, "2027-04-01")).code());
+                assertThrows(FuhitoException.class, () -> service.get(unit, "2027-04-01")).errorCode());
         assertEquals(LocalDate.of(2027, 4, 1), store.links.getFirst().period().to());
     }
 
@@ -799,8 +803,8 @@ class OrgUnitServiceTest {
 
         service.end(unit, "2027-04-01");
 
-        assertEquals("Old name", service.get(unit, "2026-09-30").version().names().primary().name());
-        assertEquals("New name", service.get(unit, "2027-03-31").version().names().primary().name());
+        assertEquals("Old name", service.get(unit, "2026-09-30").version().names().primaryValue().name());
+        assertEquals("New name", service.get(unit, "2027-03-31").version().names().primaryValue().name());
     }
 
     @Test
@@ -822,11 +826,11 @@ class OrgUnitServiceTest {
         service.move(moving, null, "2027-04-01");
 
         FuhitoException e = endFailure(a, "2027-01-01");
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("org_unit.has_children", e.code());
-        assertEquals(Map.of("id", a, "validTo", "2027-01-01", "count", "2"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("org_unit.has_children", e.errorCode());
+        assertEquals(Map.of("id", a, "validTo", "2027-01-01", "count", "2"), e.messageParams());
         // C leaves on 2027-04-01, so only B is in the way on that date.
-        assertEquals("1", endFailure(a, "2027-04-01").params().get("count"));
+        assertEquals("1", endFailure(a, "2027-04-01").messageParams().get("count"));
     }
 
     @Test
@@ -835,7 +839,7 @@ class OrgUnitServiceTest {
         String b = child("B", a);
         service.end(b, "2027-04-01");
 
-        assertEquals("org_unit.has_children", endFailure(a, "2027-03-31").code());
+        assertEquals("org_unit.has_children", endFailure(a, "2027-03-31").errorCode());
         assertEquals(LocalDate.of(2027, 4, 1), service.end(a, "2027-04-01").version().period().to());
     }
 
@@ -846,14 +850,14 @@ class OrgUnitServiceTest {
         service.changeDetails(unit, rename("2027-04-01", "Renamed"));
         service.move(unit, null, "2028-04-01");
 
-        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2027-01-01").code());
-        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2027-04-01").code());
-        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2028-01-01").code());
+        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2027-01-01").errorCode());
+        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2027-04-01").errorCode());
+        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2028-01-01").errorCode());
         service.move(unit, a, "2028-04-01");
-        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2028-04-01").code());
+        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2028-04-01").errorCode());
 
         service.end(unit, "2029-04-01");
-        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2028-04-01").code());
+        assertEquals("org_unit.later_changes_exist", endFailure(unit, "2028-04-01").errorCode());
     }
 
     @Test
@@ -870,12 +874,12 @@ class OrgUnitServiceTest {
                 .map(link -> link.period().to().toString()).toList());
 
         // A later one lengthens the link, as far as the parent exists.
-        assertEquals("org_unit.parent_not_valid", endFailure(unit, "2031-04-01").code());
+        assertEquals("org_unit.parent_not_valid", endFailure(unit, "2031-04-01").errorCode());
         service.end(unit, "2030-04-01");
         assertEquals(List.of("2030-04-01"), store.parentLinks(unit).stream()
                 .map(link -> link.period().to().toString()).toList());
         assertEquals("org_unit.parent_not_valid", assertThrows(FuhitoException.class,
-                () -> service.removeEnd(unit)).code());
+                () -> service.removeEnd(unit)).errorCode());
         service.removeEnd(a);
         assertNull(service.removeEnd(unit).version().period().to());
         assertTrue(store.parentLinks(unit).getFirst().period().isOpenEnded());
@@ -884,14 +888,14 @@ class OrgUnitServiceTest {
         // A unit that others follow keeps its end.
         String next = root("Next");
         service.succeed(unit, "2031-04-01", List.of(next));
-        assertEquals("org_unit.has_successors", endFailure(unit, "2032-04-01").code());
+        assertEquals("org_unit.has_successors", endFailure(unit, "2032-04-01").errorCode());
         assertEquals("org_unit.has_successors", assertThrows(FuhitoException.class,
-                () -> service.removeEnd(unit)).code());
+                () -> service.removeEnd(unit)).errorCode());
         assertEquals("org_unit.already_ended", assertThrows(FuhitoException.class,
-                () -> service.succeed(unit, "2032-04-01", List.of(next))).code());
+                () -> service.succeed(unit, "2032-04-01", List.of(next))).errorCode());
         // The unit that follows must exist on the date of the succession.
-        assertEquals("org_unit.follows_others", endFailure(next, "2031-04-01").code());
-        assertEquals("org_unit.follows_others", endFailure(next, "2030-06-01").code());
+        assertEquals("org_unit.follows_others", endFailure(next, "2031-04-01").errorCode());
+        assertEquals("org_unit.follows_others", endFailure(next, "2030-06-01").errorCode());
         assertEquals("2031-04-02", service.end(next, "2031-04-02").version().period().to().toString());
     }
 
@@ -913,13 +917,13 @@ class OrgUnitServiceTest {
 
         FuhitoException e = endFailure(unit, "2027-04-01");
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("org_unit.has_assignments", e.code());
-        assertEquals(Map.of("id", unit, "validTo", "2027-04-01", "count", "2"), e.params());
-        assertEquals("3", endFailure(unit, "2027-01-01").params().get("count"));
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("org_unit.has_assignments", e.errorCode());
+        assertEquals(Map.of("id", unit, "validTo", "2027-04-01", "count", "2"), e.messageParams());
+        assertEquals("3", endFailure(unit, "2027-01-01").messageParams().get("count"));
 
         assignments.rows.removeIf(row -> row.assignmentId().equals("open"));
-        assertEquals("1", endFailure(unit, "2027-04-01").params().get("count"));
+        assertEquals("1", endFailure(unit, "2027-04-01").messageParams().get("count"));
         assertEquals(LocalDate.of(2027, 10, 1), service.end(unit, "2027-10-01").version().period().to());
     }
 
@@ -927,10 +931,10 @@ class OrgUnitServiceTest {
     void rejectsABadEnd() {
         String unit = root("Unit");
 
-        assertEquals("invalid.required", endFailure(unit, null).code());
-        assertEquals("org_unit.not_found", endFailure("nope", "2027-04-01").code());
-        assertEquals("org_unit.not_valid_on", endFailure(unit, "2026-04-01").code());
-        assertEquals("org_unit.not_valid_on", endFailure(unit, "2026-01-01").code());
+        assertEquals("invalid.required", endFailure(unit, null).errorCode());
+        assertEquals("org_unit.not_found", endFailure("nope", "2027-04-01").errorCode());
+        assertEquals("org_unit.not_valid_on", endFailure(unit, "2026-04-01").errorCode());
+        assertEquals("org_unit.not_valid_on", endFailure(unit, "2026-01-01").errorCode());
         assertEquals(LocalDate.of(2026, 4, 2), service.end(unit, "2026-04-02").version().period().to());
     }
 
@@ -940,8 +944,8 @@ class OrgUnitServiceTest {
         String unit = root("Unit");
         service.end(a, "2027-04-01");
 
-        assertEquals("org_unit.parent_not_valid", failure(named("Child", a, "2026-10-01")).code());
-        assertEquals("org_unit.parent_not_valid", moveFailure(unit, a, "2026-10-01").code());
+        assertEquals("org_unit.parent_not_valid", failure(named("Child", a, "2026-10-01")).errorCode());
+        assertEquals("org_unit.parent_not_valid", moveFailure(unit, a, "2026-10-01").errorCode());
     }
 
     private String unit(String name, String parentId, Integer displayOrder, String phoneticName) {
@@ -950,7 +954,7 @@ class OrgUnitServiceTest {
     }
 
     private static List<String> names(List<OrgUnitState> states) {
-        return states.stream().map(s -> s.version().names().primary().name()).toList();
+        return states.stream().map(s -> s.version().names().primaryValue().name()).toList();
     }
 
     @Test
@@ -1019,11 +1023,11 @@ class OrgUnitServiceTest {
         assertEquals(names(every), names(paged));
 
         assertEquals("invalid.cursor", assertThrows(FuhitoException.class,
-                () -> service.list(on, Page.of(null, 2), Cursor.encode(Cursor.PEOPLE, root))).code());
+                () -> service.list(on, Page.of(null, 2), Cursor.encode(Cursor.PEOPLE, root))).errorCode());
         FuhitoException gone = assertThrows(FuhitoException.class,
                 () -> service.list(on, Page.of(null, 2), Cursor.encode(Cursor.ORG_UNITS, later)));
-        assertEquals("invalid.cursor_unit", gone.code());
-        assertEquals(Map.of("field", "after", "id", later, "date", "2026-04-01"), gone.params());
+        assertEquals("invalid.cursor_unit", gone.errorCode());
+        assertEquals(Map.of("field", "after", "id", later, "date", "2026-04-01"), gone.messageParams());
     }
 
     @Test
@@ -1088,19 +1092,20 @@ class OrgUnitServiceTest {
         String a = root("A");
 
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.children("nope", "2026-04-01", null, null, Page.of(null, null))).code());
+                assertThrows(FuhitoException.class, () -> service.children("nope", "2026-04-01", null, null, Page.of(null, null))).errorCode());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.subtree("nope", "2026-04-01", null, null, Page.of(null, null))).code());
+                assertThrows(FuhitoException.class, () -> service.subtree("nope", "2026-04-01", null, null, Page.of(null, null))).errorCode());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.path("nope", "2026-04-01")).code());
+                assertThrows(FuhitoException.class, () -> service.path("nope", "2026-04-01")).errorCode());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.children(a, "2026-03-31", null, null, Page.of(null, null))).code());
+                assertThrows(FuhitoException.class, () -> service.children(a, "2026-03-31", null, null, Page.of(null, null))).errorCode());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.subtree(a, "2026-03-31", null, null, Page.of(null, null))).code());
+                assertThrows(FuhitoException.class, () -> service.subtree(a, "2026-03-31", null, null, Page.of(null, null))).errorCode());
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.path(a, "2026-03-31"));
-        assertEquals("org_unit.not_valid_on", e.code());
-        assertEquals(Map.of("id", a, "date", "2026-03-31"), e.params());
-        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> Trees.all(service, "x", null)).code());
+        assertEquals("org_unit.not_valid_on", e.errorCode());
+        assertEquals(Map.of("id", a, "date", "2026-03-31"), e.messageParams());
+        assertEquals("invalid.date",
+                assertThrows(FuhitoException.class, () -> Trees.all(service, "x", null)).errorCode());
     }
 
     @Test
@@ -1118,7 +1123,7 @@ class OrgUnitServiceTest {
 
         // A cycle is judged inside one hierarchy. B under the ward is a cycle only in the matrix.
         assertEquals("org_unit.cycle", assertThrows(FuhitoException.class,
-                () -> service.move(b, ward, "2026-04-01", "matrix")).code());
+                () -> service.move(b, ward, "2026-04-01", "matrix")).errorCode());
         assertEquals(ward, service.move(b, ward, "2026-04-01").state().parentId());
         service.move(b, null, "2026-04-01");
 
@@ -1128,7 +1133,7 @@ class OrgUnitServiceTest {
 
         // A child in any hierarchy keeps its parent from ending. The end of a unit ends its links everywhere.
         assertEquals("org_unit.has_children", assertThrows(FuhitoException.class,
-                () -> service.end(b, "2027-04-01")).code());
+                () -> service.end(b, "2027-04-01")).errorCode());
         service.end(ward, "2027-04-01");
         assertEquals(List.of(LocalDate.of(2027, 4, 1), LocalDate.of(2027, 4, 1)),
                 store.links.stream().map(link -> link.period().to()).toList());
@@ -1137,8 +1142,8 @@ class OrgUnitServiceTest {
         assertEquals("default", service.move(ward, null, "2026-10-01").state().hierarchy());
         FuhitoException unknown = assertThrows(FuhitoException.class,
                 () -> service.move(ward, b, "2026-04-01", "nope"));
-        assertEquals(FuhitoException.Reason.INVALID, unknown.reason());
-        assertEquals("hierarchy.unknown", unknown.code());
+        assertEquals(FuhitoException.Reason.INVALID, unknown.failureReason());
+        assertEquals("hierarchy.unknown", unknown.errorCode());
     }
 
     @Test
@@ -1157,7 +1162,7 @@ class OrgUnitServiceTest {
         assertEquals(a, inDefault.parentId());
         // An unknown hierarchy fails before anything is written.
         assertEquals("hierarchy.unknown", assertThrows(FuhitoException.class,
-                () -> service.changeDetails(ward, rename("2027-04-01", "Later"), "nope", null, null)).code());
+                () -> service.changeDetails(ward, rename("2027-04-01", "Later"), "nope", null, null)).errorCode());
         assertEquals(2, store.versions(ward).size());
     }
 
@@ -1206,9 +1211,9 @@ class OrgUnitServiceTest {
         assertNull(service.history(team).versions().getFirst().hierarchy());
 
         assertEquals("hierarchy.unknown",
-                assertThrows(FuhitoException.class, () -> Trees.all(service, on, "nope")).code());
+                assertThrows(FuhitoException.class, () -> Trees.all(service, on, "nope")).errorCode());
         assertEquals("hierarchy.unknown",
-                assertThrows(FuhitoException.class, () -> service.path(team, on, "nope")).code());
+                assertThrows(FuhitoException.class, () -> service.path(team, on, "nope")).errorCode());
     }
 
     @Test
@@ -1263,11 +1268,11 @@ class OrgUnitServiceTest {
 
         // The period of service starts after the change, so the company would not be a legal entity on its first date.
         FuhitoException changed = assertThrows(FuhitoException.class, () -> service.changeDetails(company, toDepartment));
-        assertEquals(FuhitoException.Reason.CONFLICT, changed.reason());
-        assertEquals("org_unit.is_employer", changed.code());
-        assertEquals("1", changed.params().get("count"));
+        assertEquals(FuhitoException.Reason.CONFLICT, changed.failureReason());
+        assertEquals("org_unit.is_employer", changed.errorCode());
+        assertEquals("1", changed.messageParams().get("count"));
         assertEquals("org_unit.is_employer", assertThrows(FuhitoException.class, () -> service.changeDetails(company,
-                new OrgUnitChange("2026-01-01", null, "ja", ja("Company"), null, null, null))).code());
+                new OrgUnitChange("2026-01-01", null, "ja", ja("Company"), null, null, null))).errorCode());
         // A change that keeps the type of a legal entity works, and so does a change after the first date.
         service.changeDetails(company, new OrgUnitChange("2026-01-01", null, "ja", ja("Company Inc."),
                 "company", null, null));
@@ -1275,11 +1280,11 @@ class OrgUnitServiceTest {
                 "department", null, null));
 
         FuhitoException ended = assertThrows(FuhitoException.class, () -> service.end(company, "2028-03-31"));
-        assertEquals(FuhitoException.Reason.CONFLICT, ended.reason());
-        assertEquals("org_unit.has_periods_of_service", ended.code());
-        assertEquals("1", ended.params().get("count"));
+        assertEquals(FuhitoException.Reason.CONFLICT, ended.failureReason());
+        assertEquals("org_unit.has_periods_of_service", ended.errorCode());
+        assertEquals("1", ended.messageParams().get("count"));
         // The company can end on the day after the last day of the period of service.
-        assertEquals("Company", service.end(company, "2028-04-01").version().names().primary().name());
+        assertEquals("Company", service.end(company, "2028-04-01").version().names().primaryValue().name());
     }
 
     @Test
@@ -1304,7 +1309,7 @@ class OrgUnitServiceTest {
         assertEquals(List.of(a, b), history.parents().stream().map(OrgUnitLink::parentId).toList());
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), history.parents().getFirst().period());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.history("nope")).code());
+                assertThrows(FuhitoException.class, () -> service.history("nope")).errorCode());
     }
 
     @Test
@@ -1323,10 +1328,10 @@ class OrgUnitServiceTest {
         String startsToday = service.create(named("A", null, "2026-06-15")).unit().id();
         String startsTomorrow = service.create(named("B", null, "2026-06-16")).unit().id();
 
-        assertEquals("A", service.get(startsToday, null).version().names().primary().name());
+        assertEquals("A", service.get(startsToday, null).version().names().primaryValue().name());
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.get(startsTomorrow, null));
-        assertEquals("org_unit.not_valid_on", e.code());
-        assertEquals(Map.of("id", startsTomorrow, "date", "2026-06-15"), e.params());
+        assertEquals("org_unit.not_valid_on", e.errorCode());
+        assertEquals(Map.of("id", startsTomorrow, "date", "2026-06-15"), e.messageParams());
     }
 
     @Test
@@ -1334,21 +1339,21 @@ class OrgUnitServiceTest {
         String id = service.create(named("A", null, "2026-04-01")).unit().id();
 
         FuhitoException early = assertThrows(FuhitoException.class, () -> service.get(id, "2026-03-31"));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, early.reason());
-        assertEquals("org_unit.not_valid_on", early.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, early.failureReason());
+        assertEquals("org_unit.not_valid_on", early.errorCode());
 
         FuhitoException unknown = assertThrows(FuhitoException.class, () -> service.get("nope", "2026-04-01"));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, unknown.reason());
-        assertEquals("org_unit.not_found", unknown.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, unknown.failureReason());
+        assertEquals("org_unit.not_found", unknown.errorCode());
 
-        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> service.get(id, "x")).code());
+        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> service.get(id, "x")).errorCode());
     }
 
     @Test
     void readsAUnitWhoseUnitTypeWasRemoved() {
         store.insertUnit(new OrgUnit("u1", null, null));
         store.versions.add(new OrgUnitVersion("v1", "u1", ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), null,
-                Localized.of("ja", new OrgUnitName("U", null, null)), "gone", null, null, 0, Map.of()));
+                Localized.ofLanguage("ja", new OrgUnitName("U", null, null)), "gone", null, null, 0, Map.of()));
 
         assertNull(service.get("u1", "2026-04-01").unitType());
     }
@@ -1423,14 +1428,14 @@ class OrgUnitServiceTest {
 
         FuhitoException wrongKind = failure(new NewOrgUnit(null, "ja", ja("A"), null, "chief", null,
                 null, "2026-04-01", null, null, null, null));
-        assertEquals("ref_item.unknown", wrongKind.code());
-        assertEquals(Map.of("kind", "WORK_LOCATION", "code", "chief"), wrongKind.params());
-        assertEquals(Map.of("kind", "COST_CENTER", "code", "cc-old"), failure(new NewOrgUnit(null, "ja", ja("A"), null, null, "cc-old", null, "2026-04-01", null, null, null, null)).params());
+        assertEquals("ref_item.unknown", wrongKind.errorCode());
+        assertEquals(Map.of("kind", "WORK_LOCATION", "code", "chief"), wrongKind.messageParams());
+        assertEquals(Map.of("kind", "COST_CENTER", "code", "cc-old"), failure(new NewOrgUnit(null, "ja", ja("A"), null, null, "cc-old", null, "2026-04-01", null, null, null, null)).messageParams());
         assertEquals("closed null closed null", places(service.changeDetails(unit, new OrgUnitChange("2026-05-01",
                 null, "ja", ja("Unit"), null, "closed", null, null, null)).state()));
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.changeDetails(placed(
                 "B", null, "tokyo", null), new OrgUnitChange("2026-05-01", null, "ja", ja("B"), null,
-                "closed", null, null, null))).code());
+                "closed", null, null, null))).errorCode());
     }
 
     @Test

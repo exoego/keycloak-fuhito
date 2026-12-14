@@ -84,11 +84,11 @@ final class Calls {
             throw failure(context, e);
         } catch (RuntimeException e) {
             if (anotherWriteCameFirst(e)) {
-                throw failure(context, FuhitoException.conflict("version.conflict", Map.of()).causedBy(e));
+                throw failure(context, FuhitoException.dataConflict("version.conflict", Map.of()).causedBy(e));
             }
             Optional<String> rule = ruleCode == null ? Optional.empty() : brokenRule(e);
             if (rule.isPresent()) {
-                throw failure(context, FuhitoException.conflict(ruleCode, Map.of("constraint", rule.get()))
+                throw failure(context, FuhitoException.dataConflict(ruleCode, Map.of("constraint", rule.get()))
                         .causedBy(e));
             }
             throw StoppedStatement.of(e).map(context::failure).orElse(e);
@@ -117,7 +117,7 @@ final class Calls {
             if (code == null || brokenRule(e).filter(CODE_RULE::equals).isEmpty()) {
                 throw e;
             }
-            throw FuhitoException.conflict("org_unit.code_taken", Map.of("code", code)).causedBy(e);
+            throw FuhitoException.dataConflict("org_unit.code_taken", Map.of("code", code)).causedBy(e);
         }
     }
 
@@ -143,7 +143,7 @@ final class Calls {
             if (staffNumber == null || brokenRule(e).filter(STAFF_NUMBER_RULES::contains).isEmpty()) {
                 throw e;
             }
-            throw FuhitoException.conflict("employment.staff_number_taken", Map.of("staffNumber", staffNumber))
+            throw FuhitoException.dataConflict("employment.staff_number_taken", Map.of("staffNumber", staffNumber))
                     .causedBy(e);
         }
     }
@@ -193,9 +193,9 @@ final class Calls {
     }
 
     private static RuntimeException failure(RequestContext context, FuhitoException e) {
-        var body = new ErrorRepresentation(e.code(), e.params(),
-                Messages.format(e.code(), e.params(), context.locale()));
-        return context.failure(Response.status(status(e.reason()))
+        var body = new ErrorRepresentation(e.errorCode(), e.messageParams(),
+                Messages.errorMessage(e.errorCode(), e.messageParams(), context.locale()));
+        return context.failure(Response.status(status(e.failureReason()))
                 .type(MediaType.APPLICATION_JSON_TYPE)
                 .entity(body)
                 .build());
@@ -212,7 +212,7 @@ final class Calls {
      *         a list in it is empty
      */
     static <B extends Record> B body(B body) {
-        return EmptyValues.withoutEmptyValues(Checks.required("body", body));
+        return EmptyValues.withoutEmptyValues(Checks.requiredValue("body", body));
     }
 
     /**
@@ -294,7 +294,7 @@ final class Calls {
             Supplier<? extends Map<String, ? extends Collection<String>>> others) {
         // A second write with the same version waits here, and then reads the version that the first one wrote.
         context.lockTarget(others.get());
-        Checks.version(version, current.getAsLong());
+        Checks.currentVersion(version, current.getAsLong());
     }
 
     private static int status(FuhitoException.Reason reason) {

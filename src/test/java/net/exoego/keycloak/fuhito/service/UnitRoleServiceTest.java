@@ -76,7 +76,7 @@ class UnitRoleServiceTest {
     }
 
     private static String code(Runnable call) {
-        return assertThrows(FuhitoException.class, call::run).code();
+        return assertThrows(FuhitoException.class, call::run).errorCode();
     }
 
     @Test
@@ -128,8 +128,8 @@ class UnitRoleServiceTest {
         assertEquals(sorted(contact, officer), ids(listed));
         UnitRoleService.Holder safety = listed.get(ids(listed).indexOf(officer));
         assertEquals("safety-officer", safety.view().code());
-        assertEquals("Safety officer", safety.roleNames().primary().name());
-        assertEquals("Ward", safety.orgUnitNames().primary().name());
+        assertEquals("Safety officer", safety.roleNames().primaryValue().name());
+        assertEquals("Ward", safety.orgUnitNames().primaryValue().name());
         assertEquals("bob", safety.view().role().userId());
         assertEquals(2, service.count(today));
         assertEquals(sorted(contact, officer, approver), ids(service.list(july, Page.of(null, null), null)));
@@ -167,10 +167,10 @@ class UnitRoleServiceTest {
 
         assertEquals(List.of("approver"), service.list(new UnitRoleService.Search(null, null, "2026-06-30"),
                 Page.of(null, null), null).stream().filter(h -> h.view().role().id().equals(role))
-                .map(h -> h.roleNames().primary().name()).toList());
+                .map(h -> h.roleNames().primaryValue().name()).toList());
         assertEquals(List.of("Head approver"), service.list(new UnitRoleService.Search(null, null, "2026-07-01"),
                 Page.of(null, null), null).stream().filter(h -> h.view().role().id().equals(role))
-                .map(h -> h.roleNames().primary().name()).toList());
+                .map(h -> h.roleNames().primaryValue().name()).toList());
     }
 
     @Test

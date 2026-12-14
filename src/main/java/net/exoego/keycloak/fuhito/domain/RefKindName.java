@@ -22,8 +22,8 @@ public record RefKindName(
      * @return the same name
      * @throws FuhitoException when the name is missing, blank, too long, or has spaces around it
      */
-    public RefKindName checked(String field) {
-        return new RefKindName(Checks.name(field + ".name", name));
+    public RefKindName checkedAt(String field) {
+        return new RefKindName(Checks.requiredName(field + ".name", name));
     }
 
     /**
@@ -34,7 +34,7 @@ public record RefKindName(
      * @return the checked names
      * @throws FuhitoException when a name or a tag is missing or bad, or no name has the primary language
      */
-    public static Localized<RefKindName> check(String primaryLanguage, Map<String, RefKindName> names) {
-        return Localized.check(primaryLanguage, names, (field, name) -> name.checked(field));
+    public static Localized<RefKindName> checkedNames(String primaryLanguage, Map<String, RefKindName> names) {
+        return Localized.checkedValues(primaryLanguage, names, (field, name) -> name.checkedAt(field));
     }
 }

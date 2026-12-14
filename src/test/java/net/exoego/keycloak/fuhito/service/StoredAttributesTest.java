@@ -65,13 +65,13 @@ class StoredAttributesTest {
         for (AttributeRules rules : List.of(defined, defined.remembering(),
                 AttributeDefinitionService.of(defined.list(null), (kind, code) -> false))) {
             assertEquals("attribute.required", assertThrows(FuhitoException.class,
-                    () -> rules.check(Target.PERSON, withNull("badge", new HashMap<>()))).code());
+                    () -> rules.check(Target.PERSON, withNull("badge", new HashMap<>()))).errorCode());
             // A name with null has no value, but it still needs a definition.
             FuhitoException unknown = assertThrows(FuhitoException.class, () -> rules.check(Target.PERSON, free));
-            assertEquals("attribute.unknown", unknown.code());
-            assertEquals(Map.of("target", "PERSON", "name", "free"), unknown.params());
+            assertEquals("attribute.unknown", unknown.errorCode());
+            assertEquals(Map.of("target", "PERSON", "name", "free"), unknown.messageParams());
             assertEquals("attribute.unknown", assertThrows(FuhitoException.class,
-                    () -> rules.requireDefined(Target.PERSON, withNull("free", Map.of()))).code());
+                    () -> rules.requireDefined(Target.PERSON, withNull("free", Map.of()))).errorCode());
             rules.requireDefined(Target.PERSON, given);
             rules.requireDefined(Target.PERSON, null);
         }

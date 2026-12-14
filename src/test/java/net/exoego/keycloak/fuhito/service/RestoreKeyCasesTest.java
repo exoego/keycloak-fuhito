@@ -35,10 +35,10 @@ class RestoreKeyCasesTest {
     private static void assertEachFails(String code, List<Case> cases) {
         assertAll(cases.stream().map(change -> (Executable) () -> {
             FuhitoException e = RestoreDocument.failureOf(List.of(changeAt(change.at(), change.row())));
-            assertEquals(FuhitoException.Reason.INVALID, e.reason(), change.toString());
-            assertEquals(code, e.code(), change.toString());
+            assertEquals(FuhitoException.Reason.INVALID, e.failureReason(), change.toString());
+            assertEquals(code, e.errorCode(), change.toString());
             assertEquals(Map.of("list", change.list(), "id", uuidOf(change.id()), "field", change.field(), "other",
-                    uuidOf(change.other())), e.params(), change.toString());
+                    uuidOf(change.other())), e.messageParams(), change.toString());
         }));
     }
 

@@ -67,7 +67,7 @@ class QualificationServiceTest {
                 .map(QualificationView::kind).filter("course"::equals).toList());
         assertEquals(1, service.list(null, null, Page.of(0, 1), null).size());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.count("degree", null))
-                .code());
+                .errorCode());
     }
 
     @Test
@@ -115,11 +115,11 @@ class QualificationServiceTest {
         for (FuhitoException e : List.of(
                 assertThrows(FuhitoException.class, () -> service.ofUser("doctor", "2020-01-01", true)),
                 assertThrows(FuhitoException.class, () -> service.ofPerson("doctor", "2020-01-01", true)))) {
-            assertEquals("invalid.not_together", e.code());
-            assertEquals(Map.of("field", "asOf", "otherField", "all"), e.params());
+            assertEquals("invalid.not_together", e.errorCode());
+            assertEquals(Map.of("field", "asOf", "otherField", "all"), e.messageParams());
         }
         assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.ofPerson("doctor", "2020-02-30", true)).code());
+                assertThrows(FuhitoException.class, () -> service.ofPerson("doctor", "2020-02-30", true)).errorCode());
     }
 
     private static List<String> kinds(List<QualificationView> views) {
@@ -149,7 +149,7 @@ class QualificationServiceTest {
                 null, null)).qualification().id();
         assertEquals("external_id.taken", assertThrows(FuhitoException.class, () -> service.replace(other,
                 new QualificationValues(null, "specialist", null, "2018-04-01", null, null, "P-7", "payroll")))
-                .code());
+                .errorCode());
     }
 
     @Test
@@ -159,7 +159,7 @@ class QualificationServiceTest {
                 Map.of(), false));
 
         assertEquals("specialist", service.replace(id, of(null, "specialist", "N", "2018-04-01", null)).kind());
-        assertEquals("ref_item.unknown", failure(of("nurse", "specialist", null, "2020-04-01", null)).code());
+        assertEquals("ref_item.unknown", failure(of("nurse", "specialist", null, "2020-04-01", null)).errorCode());
         refItems.delete("kind-specialist");
         assertNull(service.get(id).kind());
     }
@@ -171,42 +171,43 @@ class QualificationServiceTest {
         service.delete(id);
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.get(id));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, e.reason());
-        assertEquals("qualification.not_found", e.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
+        assertEquals("qualification.not_found", e.errorCode());
         assertEquals("qualification.not_found",
-                assertThrows(FuhitoException.class, () -> service.delete(id)).code());
+                assertThrows(FuhitoException.class, () -> service.delete(id)).errorCode());
         assertEquals("qualification.not_found", assertThrows(FuhitoException.class,
-                () -> service.replace(id, of(null, "specialist", null, "2018-04-01", null))).code());
+                () -> service.replace(id, of(null, "specialist", null, "2018-04-01", null))).errorCode());
     }
 
     @Test
     void rejectsBadValues() {
-        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.add(null)).code());
-        assertEquals("invalid.required", failure(of(null, "specialist", null, "2018-04-01", null)).code());
-        assertEquals("invalid.required", failure(of("doctor", null, null, "2018-04-01", null)).code());
-        assertEquals("invalid.required", failure(of("doctor", "specialist", null, null, null)).code());
-        assertEquals("invalid.period", failure(of("doctor", "specialist", null, "2018-04-01", "2018-04-01")).code());
-        assertEquals("invalid.name", failure(of("doctor", "specialist", " ", "2018-04-01", null)).code());
+        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.add(null)).errorCode());
+        assertEquals("invalid.required", failure(of(null, "specialist", null, "2018-04-01", null)).errorCode());
+        assertEquals("invalid.required", failure(of("doctor", null, null, "2018-04-01", null)).errorCode());
+        assertEquals("invalid.required", failure(of("doctor", "specialist", null, null, null)).errorCode());
+        assertEquals("invalid.period",
+                failure(of("doctor", "specialist", null, "2018-04-01", "2018-04-01")).errorCode());
+        assertEquals("invalid.name", failure(of("doctor", "specialist", " ", "2018-04-01", null)).errorCode());
         FuhitoException padded = failure(of("doctor", "specialist", "第12345号 ", "2018-04-01", null));
-        assertEquals("invalid.surrounding_space", padded.code());
-        assertEquals(Map.of("field", "number"), padded.params());
+        assertEquals("invalid.surrounding_space", padded.errorCode());
+        assertEquals(Map.of("field", "number"), padded.messageParams());
         FuhitoException kind = failure(of("doctor", "nope", null, "2018-04-01", null));
-        assertEquals("ref_item.unknown", kind.code());
-        assertEquals(Map.of("kind", "QUALIFICATION", "code", "nope"), kind.params());
+        assertEquals("ref_item.unknown", kind.errorCode());
+        assertEquals(Map.of("kind", "QUALIFICATION", "code", "nope"), kind.messageParams());
         FuhitoException user = failure(of("nobody", "specialist", null, "2018-04-01", null));
-        assertEquals(FuhitoException.Reason.INVALID, user.reason());
-        assertEquals("qualification.person_unknown", user.code());
+        assertEquals(FuhitoException.Reason.INVALID, user.failureReason());
+        assertEquals("qualification.person_unknown", user.errorCode());
         assertTrue(store.rows.isEmpty());
         String id = service.add(of("doctor", "specialist", null, "2018-04-01", null)).qualification().id();
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.replace(id, null)).code());
+                assertThrows(FuhitoException.class, () -> service.replace(id, null)).errorCode());
 
         FuhitoException unknownUser = assertThrows(FuhitoException.class,
                 () -> service.ofUser("nobody", null, false));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, unknownUser.reason());
-        assertEquals("user.not_found", unknownUser.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, unknownUser.failureReason());
+        assertEquals("user.not_found", unknownUser.errorCode());
         assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.ofUser("doctor", "x", false)).code());
+                assertThrows(FuhitoException.class, () -> service.ofUser("doctor", "x", false)).errorCode());
     }
 
     @Test

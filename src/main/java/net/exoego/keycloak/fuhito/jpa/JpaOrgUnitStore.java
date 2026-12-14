@@ -419,7 +419,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
             text.append(" and ").append(search.roots() == OrgUnitStore.Roots.LINKED ? LINKED_ROOT : DEFAULT_ROOT);
         }
         if (after != null) {
-            text.append(after.names().primary().phoneticName() == null ? AFTER_NO_PHONETIC : AFTER);
+            text.append(after.names().primaryValue().phoneticName() == null ? AFTER_NO_PHONETIC : AFTER);
         }
         if (!count) {
             text.append(SIBLING_ORDER);
@@ -457,7 +457,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                     .getResultList()));
         }
         if (after != null) {
-            OrgUnitName names = after.names().primary();
+            OrgUnitName names = after.names().primaryValue();
             query.setParameter("afterOrder", after.displayOrder())
                     .setParameter("afterName", names.name())
                     .setParameter("afterId", after.orgUnitId());

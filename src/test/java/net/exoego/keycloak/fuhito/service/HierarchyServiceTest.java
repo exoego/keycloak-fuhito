@@ -44,7 +44,7 @@ class HierarchyServiceTest {
         assertEquals(renamed, service.get(matrix.id()));
 
         service.delete(matrix.id());
-        assertEquals("hierarchy.not_found", rejected(() -> service.get(matrix.id())).code());
+        assertEquals("hierarchy.not_found", rejected(() -> service.get(matrix.id())).errorCode());
     }
 
     @Test
@@ -52,16 +52,16 @@ class HierarchyServiceTest {
         service.create("matrix", "Matrix");
 
         FuhitoException taken = rejected(() -> service.create("matrix", "Again"));
-        assertEquals(FuhitoException.Reason.CONFLICT, taken.reason());
-        assertEquals("hierarchy.code_taken", taken.code());
-        assertEquals("hierarchy.code_taken", rejected(() -> service.create("default", "Mine")).code());
-        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.create("no spaces", "x")).reason());
-        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.create("ok", " ")).reason());
+        assertEquals(FuhitoException.Reason.CONFLICT, taken.failureReason());
+        assertEquals("hierarchy.code_taken", taken.errorCode());
+        assertEquals("hierarchy.code_taken", rejected(() -> service.create("default", "Mine")).errorCode());
+        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.create("no spaces", "x")).failureReason());
+        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.create("ok", " ")).failureReason());
         String id = service.list(Page.of(1, 1)).getFirst().id();
-        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.rename(id, null)).reason());
-        assertEquals(FuhitoException.Reason.NOT_FOUND, rejected(() -> service.rename("nope", "x")).reason());
-        assertEquals("invalid.surrounding_space", rejected(() -> service.create("ok", " Projects")).code());
-        assertEquals("invalid.surrounding_space", rejected(() -> service.rename(id, "Projects\n")).code());
+        assertEquals(FuhitoException.Reason.INVALID, rejected(() -> service.rename(id, null)).failureReason());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, rejected(() -> service.rename("nope", "x")).failureReason());
+        assertEquals("invalid.surrounding_space", rejected(() -> service.create("ok", " Projects")).errorCode());
+        assertEquals("invalid.surrounding_space", rejected(() -> service.rename(id, "Projects\n")).errorCode());
         assertEquals("Matrix", service.get(id).name());
     }
 
@@ -71,11 +71,11 @@ class HierarchyServiceTest {
         Hierarchy matrix = service.create("matrix", "Matrix");
         store.withLinks.add(matrix.id());
 
-        assertEquals("hierarchy.default", rejected(() -> service.delete(defaultId)).code());
+        assertEquals("hierarchy.default", rejected(() -> service.delete(defaultId)).errorCode());
         FuhitoException inUse = rejected(() -> service.delete(matrix.id()));
-        assertEquals(FuhitoException.Reason.CONFLICT, inUse.reason());
-        assertEquals("hierarchy.in_use", inUse.code());
-        assertEquals("hierarchy.not_found", rejected(() -> service.delete("nope")).code());
+        assertEquals(FuhitoException.Reason.CONFLICT, inUse.failureReason());
+        assertEquals("hierarchy.in_use", inUse.errorCode());
+        assertEquals("hierarchy.not_found", rejected(() -> service.delete("nope")).errorCode());
         assertEquals(matrix, service.get(matrix.id()));
     }
 }

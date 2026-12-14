@@ -44,6 +44,6 @@ class RealmExportServiceTest {
                 .map(Method::getName)
                 .collect(Collectors.toSet()), read);
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.page("erasure", null, 10));
-        assertEquals("export.list_unknown", e.code());
+        assertEquals("export.list_unknown", e.errorCode());
     }
 }

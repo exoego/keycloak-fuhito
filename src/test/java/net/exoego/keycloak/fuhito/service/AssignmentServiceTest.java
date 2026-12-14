@@ -170,25 +170,25 @@ class AssignmentServiceTest {
                 "2029-04-01", null, null, null, null)).unit().id();
 
         assertEquals("assignment.same_org_unit", assertThrows(FuhitoException.class,
-                () -> service.move(old, new MoveRequest(ward, "2027-04-01", null, null, null))).code());
+                () -> service.move(old, new MoveRequest(ward, "2027-04-01", null, null, null))).errorCode());
         for (String date : List.of("2026-04-01", "2025-04-01", "2030-04-01")) {
             assertEquals("assignment.not_valid_on", assertThrows(FuhitoException.class,
-                    () -> service.move(old, new MoveRequest(yHospital, date, null, null, null))).code(), date);
+                    () -> service.move(old, new MoveRequest(yHospital, date, null, null, null))).errorCode(), date);
         }
         assertEquals("assignment.org_unit_not_valid", assertThrows(FuhitoException.class,
-                () -> service.move(old, new MoveRequest(late, "2027-04-01", null, null, null))).code());
+                () -> service.move(old, new MoveRequest(late, "2027-04-01", null, null, null))).errorCode());
         assertEquals("assignment.org_unit_unknown", assertThrows(FuhitoException.class,
-                () -> service.move(old, new MoveRequest("nope", "2027-04-01", null, null, null))).code());
+                () -> service.move(old, new MoveRequest("nope", "2027-04-01", null, null, null))).errorCode());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class,
-                () -> service.move(old, new MoveRequest(yHospital, "2027-04-01", "nope", null, null))).code());
+                () -> service.move(old, new MoveRequest(yHospital, "2027-04-01", "nope", null, null))).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.move(old, new MoveRequest(null, "2027-04-01", null, null, null))).code());
+                () -> service.move(old, new MoveRequest(null, "2027-04-01", null, null, null))).errorCode());
         assertEquals("assignment.not_found", assertThrows(FuhitoException.class,
-                () -> service.move("nope", new MoveRequest(yHospital, "2027-04-01", null, null, null))).code());
+                () -> service.move("nope", new MoveRequest(yHospital, "2027-04-01", null, null, null))).errorCode());
         // A change that is stored for a later date would be cut off.
         service.changeDetails(old, details("2028-04-01", null, true));
         assertEquals("assignment.later_changes_exist", assertThrows(FuhitoException.class,
-                () -> service.move(old, new MoveRequest(yHospital, "2027-04-01", null, null, null))).code());
+                () -> service.move(old, new MoveRequest(yHospital, "2027-04-01", null, null, null))).errorCode());
         assertEquals(1, store.rows.stream().map(Assignment::assignmentId).distinct().count());
     }
 
@@ -255,11 +255,11 @@ class AssignmentServiceTest {
             FuhitoException e = addFailure(new AssignmentValues(fixed, ward, dates[0], dates[1], null, null, null,
                     null, null, null, null, null, null, null, null));
             assertEquals(dates[0].equals("2027-04-01") ? "invalid.period" : "assignment.outside_period_of_service", e
-                    .code());
+                    .errorCode());
         }
         FuhitoException e = addFailure(to(ward, "2026-03-31"));
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals(Map.of("periodOfServiceId", periodOfService, "validFrom", "2026-03-31"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals(Map.of("periodOfServiceId", periodOfService, "validFrom", "2026-03-31"), e.messageParams());
     }
 
     @Test
@@ -269,15 +269,15 @@ class AssignmentServiceTest {
         String ending = unit("Ending", null);
         orgUnitService.end(ending, "2027-04-01");
 
-        assertEquals("assignment.org_unit_not_valid", addFailure(to(later, "2026-10-01")).code());
+        assertEquals("assignment.org_unit_not_valid", addFailure(to(later, "2026-10-01")).errorCode());
         FuhitoException e = addFailure(to(ending, "2026-10-01"));
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("assignment.org_unit_not_valid", e.code());
-        assertEquals(Map.of("orgUnitId", ending, "validFrom", "2026-10-01"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("assignment.org_unit_not_valid", e.errorCode());
+        assertEquals(Map.of("orgUnitId", ending, "validFrom", "2026-10-01"), e.messageParams());
         // An assignment that ends with the unit is fine.
         service.add(new AssignmentValues(periodOfService, ending, "2026-10-01", "2027-04-01", null, null, null, null,
                 null, null, null, null, null, null, null));
-        assertEquals("assignment.org_unit_unknown", addFailure(to("nope", "2026-10-01")).code());
+        assertEquals("assignment.org_unit_unknown", addFailure(to("nope", "2026-10-01")).errorCode());
     }
 
     @Test
@@ -285,20 +285,20 @@ class AssignmentServiceTest {
         item(RefKind.JOB_TITLE, "retired", false);
         item(RefKind.OCCUPATION, "nurse", true);
 
-        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.add(null)).code());
+        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.add(null)).errorCode());
         assertEquals("invalid.required", addFailure(new AssignmentValues(null, ward, "2026-04-01", null, null, null,
-                null, null, null, null, null, null, null, null, null)).code());
-        assertEquals("invalid.required", addFailure(to(null, "2026-04-01")).code());
-        assertEquals("invalid.required", addFailure(to(ward, null)).code());
+                null, null, null, null, null, null, null, null, null)).errorCode());
+        assertEquals("invalid.required", addFailure(to(null, "2026-04-01")).errorCode());
+        assertEquals("invalid.required", addFailure(to(ward, null)).errorCode());
         assertEquals("assignment.period_of_service_unknown", addFailure(new AssignmentValues("nope", ward, "2026-04-01",
-                null, null, null, null, null, null, null, null, null, null, null, null)).code());
+                null, null, null, null, null, null, null, null, null, null, null, null)).errorCode());
         for (String[] codes : new String[][] {{"retired", null, null}, {"nurse", null, null}, {null, "nope", null},
                 {null, null, "nope"}}) {
             assertEquals("ref_item.unknown", addFailure(new AssignmentValues(periodOfService, ward, "2026-04-01", null,
-                    codes[0], codes[1], codes[2], null, null, null, null, null, null, null, null)).code());
+                    codes[0], codes[1], codes[2], null, null, null, null, null, null, null, null)).errorCode());
         }
         assertEquals("invalid.percent", addFailure(new AssignmentValues(periodOfService, ward, "2026-04-01", null, null,
-                null, null, null, null, null, new BigDecimal("101"), null, null, null, null)).code());
+                null, null, null, null, null, new BigDecimal("101"), null, null, null, null)).errorCode());
         assertTrue(store.rows.isEmpty());
     }
 
@@ -356,7 +356,7 @@ class AssignmentServiceTest {
                 .jobTitle());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.changeDetails(id,
                 new AssignmentValues(null, null, "2027-04-01", null, null, "retired", null, null, null, null, null, null,
-                        null, null, null))).code());
+                        null, null, null))).errorCode());
         assertEquals(2, store.rows(id).size());
     }
 
@@ -365,17 +365,17 @@ class AssignmentServiceTest {
         String id = service.add(to(ward, "2026-04-01")).view().assignmentId();
 
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.changeDetails(id, null)).code());
+                assertThrows(FuhitoException.class, () -> service.changeDetails(id, null)).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.changeDetails(id, details(null, null, null))).code());
+                () -> service.changeDetails(id, details(null, null, null))).errorCode());
         assertEquals("assignment.not_found", assertThrows(FuhitoException.class,
-                () -> service.changeDetails("nope", details("2026-10-01", null, null))).code());
+                () -> service.changeDetails("nope", details("2026-10-01", null, null))).errorCode());
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> service.changeDetails(id, details("2026-03-31", null, null)));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, e.reason());
-        assertEquals("assignment.not_valid_on", e.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
+        assertEquals("assignment.not_valid_on", e.errorCode());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class,
-                () -> service.changeDetails(id, details("2026-10-01", "nope", null))).code());
+                () -> service.changeDetails(id, details("2026-10-01", "nope", null))).errorCode());
         assertEquals(1, store.rows(id).size());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), store.rows(id).getFirst().period());
     }
@@ -386,7 +386,7 @@ class AssignmentServiceTest {
 
         assertEquals(service.get(id).rows().getFirst().row().version(), service.version(id));
         assertEquals("assignment.not_found",
-                assertThrows(FuhitoException.class, () -> service.version("nope")).code());
+                assertThrows(FuhitoException.class, () -> service.version("nope")).errorCode());
     }
 
     @Test
@@ -398,7 +398,7 @@ class AssignmentServiceTest {
         assertEquals(LocalDate.of(2028, 4, 1), service.end(id, "2028-04-01").view().period().to());
         assertNull(service.removeEnd(id).view().period().to());
         assertEquals("assignment.not_found",
-                assertThrows(FuhitoException.class, () -> service.removeEnd("nope")).code());
+                assertThrows(FuhitoException.class, () -> service.removeEnd("nope")).errorCode());
     }
 
     private static List<String> ended(AssignmentView view) {
@@ -439,13 +439,13 @@ class AssignmentServiceTest {
 
         for (String date : List.of("2027-04-02", "2028-04-01")) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> service.end(old, date));
-            assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-            assertEquals("assignment.primary_exists", e.code());
+            assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+            assertEquals("assignment.primary_exists", e.errorCode());
             assertEquals(Map.of("periodOfServiceId", periodOfService, "assignmentId", next, "validFrom", "2026-04-01"),
-                    e.params());
+                    e.messageParams());
         }
         assertEquals("assignment.primary_exists",
-                assertThrows(FuhitoException.class, () -> service.removeEnd(old)).code());
+                assertThrows(FuhitoException.class, () -> service.removeEnd(old)).errorCode());
         assertEquals(LocalDate.of(2027, 4, 1), store.rows(old).getLast().period().to());
         assertEquals(List.of(old), ended(service.get(next)));
 
@@ -490,14 +490,14 @@ class AssignmentServiceTest {
                 null, null, null, null, null, null, null, null, null, null)).view().assignmentId();
 
         assertEquals("assignment.outside_period_of_service",
-                assertThrows(FuhitoException.class, () -> service.end(inFixed, "2027-04-02")).code());
+                assertThrows(FuhitoException.class, () -> service.end(inFixed, "2027-04-02")).errorCode());
         assertEquals(LocalDate.of(2027, 4, 1), service.end(inFixed, "2027-04-01").view().period().to());
         assertEquals(LocalDate.of(2027, 4, 1), service.removeEnd(inFixed).view().period().to());
 
         assertEquals("assignment.org_unit_not_valid",
-                assertThrows(FuhitoException.class, () -> service.end(inEnding, "2027-10-02")).code());
+                assertThrows(FuhitoException.class, () -> service.end(inEnding, "2027-10-02")).errorCode());
         assertEquals("assignment.org_unit_not_valid",
-                assertThrows(FuhitoException.class, () -> service.removeEnd(inEnding)).code());
+                assertThrows(FuhitoException.class, () -> service.removeEnd(inEnding)).errorCode());
         assertEquals(LocalDate.of(2027, 10, 1), service.end(inEnding, "2027-10-01").view().period().to());
     }
 
@@ -507,7 +507,7 @@ class AssignmentServiceTest {
         service.add(primary(xHospital, "2027-04-01", null, null));
 
         assertEquals("assignment.primary_exists",
-                assertThrows(FuhitoException.class, () -> service.end(first, "2027-10-01")).code());
+                assertThrows(FuhitoException.class, () -> service.end(first, "2027-10-01")).errorCode());
         assertEquals(LocalDate.of(2027, 4, 1), store.rows(first).getFirst().period().to());
     }
 
@@ -516,15 +516,15 @@ class AssignmentServiceTest {
         String id = service.add(to(ward, "2026-04-01")).view().assignmentId();
         service.changeDetails(id, details("2027-04-01", null, true));
 
-        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.end(id, null)).code());
+        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.end(id, null)).errorCode());
         assertEquals("assignment.not_found",
-                assertThrows(FuhitoException.class, () -> service.end("nope", "2028-04-01")).code());
+                assertThrows(FuhitoException.class, () -> service.end("nope", "2028-04-01")).errorCode());
         assertEquals("assignment.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.end(id, "2026-04-01")).code());
+                assertThrows(FuhitoException.class, () -> service.end(id, "2026-04-01")).errorCode());
         assertEquals("assignment.later_changes_exist",
-                assertThrows(FuhitoException.class, () -> service.end(id, "2026-10-01")).code());
+                assertThrows(FuhitoException.class, () -> service.end(id, "2026-10-01")).errorCode());
         assertEquals("assignment.later_changes_exist",
-                assertThrows(FuhitoException.class, () -> service.end(id, "2027-04-01")).code());
+                assertThrows(FuhitoException.class, () -> service.end(id, "2027-04-01")).errorCode());
         assertEquals(LocalDate.of(2027, 4, 2), service.end(id, "2027-04-02").view().period().to());
     }
 
@@ -545,10 +545,10 @@ class AssignmentServiceTest {
 
         FuhitoException e = addFailure(primary(xHospital, "2027-04-01", null, false));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("assignment.primary_exists", e.code());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("assignment.primary_exists", e.errorCode());
         assertEquals(Map.of("periodOfServiceId", periodOfService, "assignmentId", first, "validFrom", "2027-04-01"), e
-                .params());
+                .messageParams());
         assertEquals(1, store.rows.size());
     }
 
@@ -622,7 +622,7 @@ class AssignmentServiceTest {
                 true, true, null, null, null, null, null);
 
         assertEquals("assignment.primary_exists",
-                assertThrows(FuhitoException.class, () -> service.changeDetails(other, claim)).code());
+                assertThrows(FuhitoException.class, () -> service.changeDetails(other, claim)).errorCode());
         assertEquals(1, store.rows(other).size());
 
         assertEquals(List.of("UPDATE fuhito/assignments/" + old + "/details"),
@@ -646,13 +646,13 @@ class AssignmentServiceTest {
         for (Boolean flag : new Boolean[] {null, false}) {
             FuhitoException added = addFailure(new AssignmentValues(periodOfService, yHospital, "2027-04-01", null,
                     null, null, null, null, flag, true, null, null, null, null, null));
-            assertEquals(FuhitoException.Reason.INVALID, added.reason());
-            assertEquals("assignment.switch_primary_unused", added.code());
-            assertEquals(Map.of(), added.params());
+            assertEquals(FuhitoException.Reason.INVALID, added.failureReason());
+            assertEquals("assignment.switch_primary_unused", added.errorCode());
+            assertEquals(Map.of(), added.messageParams());
             FuhitoException changed = assertThrows(FuhitoException.class, () -> service.changeDetails(other,
                     new AssignmentValues(null, null, "2027-04-01", null, null, null, null, null, flag, true, null,
                             null, null, null, null)));
-            assertEquals("assignment.switch_primary_unused", changed.code());
+            assertEquals("assignment.switch_primary_unused", changed.errorCode());
         }
 
         assertEquals(2, store.rows.size());
@@ -673,7 +673,7 @@ class AssignmentServiceTest {
         assertNull(view.userId());
         assertNull(view.rows().getFirst().jobTitle());
         assertEquals("assignment.not_found",
-                assertThrows(FuhitoException.class, () -> service.get("nope")).code());
+                assertThrows(FuhitoException.class, () -> service.get("nope")).errorCode());
     }
 
     // 2027-06-15 in Tokyo.
@@ -757,7 +757,7 @@ class AssignmentServiceTest {
                 "home", "cc-hq"));
         assertEquals(List.of("home cc-hq home cc-hq"), places(kept.started()));
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.move(kept.started()
-                .assignmentId(), new MoveRequest(ward, "2028-04-01", null, null, null, "cc-hq", null))).code());
+                .assignmentId(), new MoveRequest(ward, "2028-04-01", null, null, null, "cc-hq", null))).errorCode());
     }
 
     @Test
@@ -766,10 +766,10 @@ class AssignmentServiceTest {
         item(RefKind.COST_CENTER, "closed", false);
 
         FuhitoException wrongKind = addFailure(placedIn(ward, "cc-hq", null));
-        assertEquals("ref_item.unknown", wrongKind.code());
-        assertEquals(Map.of("kind", "WORK_LOCATION", "code", "cc-hq"), wrongKind.params());
+        assertEquals("ref_item.unknown", wrongKind.errorCode());
+        assertEquals(Map.of("kind", "WORK_LOCATION", "code", "cc-hq"), wrongKind.messageParams());
         assertEquals(Map.of("kind", "COST_CENTER", "code", "closed"), addFailure(placedIn(ward, null, "closed"))
-                .params());
+                .messageParams());
     }
 
     private AssignmentValues post(String orgUnitId, String validFrom, String validTo) {

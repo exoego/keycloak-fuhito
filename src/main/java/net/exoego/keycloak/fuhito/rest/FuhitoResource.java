@@ -172,7 +172,7 @@ public class FuhitoResource {
         this.entityManager = entityManager;
         this.rule = rule;
         // The date of this clock is the date of the realm. Its instant is not a time stamp.
-        this.clock = rule.clock(Clock.systemUTC());
+        this.clock = rule.dateClock(Clock.systemUTC());
         // A removed user who still has a person is known to the reads.
         this.users = new UserDirectory() {
             @Override
@@ -686,7 +686,7 @@ public class FuhitoResource {
     }
 
     private static String loadVersion() {
-        return Unchecked.io(() -> {
+        return Unchecked.runIo(() -> {
             Properties properties = new Properties();
             try (InputStream in = FuhitoResource.class.getResourceAsStream("/META-INF/fuhito/version.properties")) {
                 properties.load(in);

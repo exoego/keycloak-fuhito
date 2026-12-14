@@ -249,12 +249,12 @@ public class AttributeSyncService {
                         sync(user, orgUnitId.get(), plan.matcher().jobTitle(user), plan.owned().get(user.userId()),
                                 today.ofUnit(orgUnitId.get()));
                     } catch (FuhitoException e) {
-                        if (!USER_ERASED.equals(e.code())) {
+                        if (!USER_ERASED.equals(e.errorCode())) {
                             throw e;
                         }
                         // This check fails before the first write for the user. So the piece goes on, and the other
                         // users of it do not run a second time on every run.
-                        tally.failed.add(new Failed(user.userId(), e.code()));
+                        tally.failed.add(new Failed(user.userId(), e.errorCode()));
                     }
                 }
             }
@@ -280,7 +280,7 @@ public class AttributeSyncService {
             try {
                 total.add(tallied(some, body));
             } catch (RuntimeException pieceFailed) {
-                if (pieceFailed instanceof FuhitoException known && REALM_GONE.equals(known.code())) {
+                if (pieceFailed instanceof FuhitoException known && REALM_GONE.equals(known.errorCode())) {
                     throw known;
                 }
                 retryUserByUser(some, userOf, body);
@@ -309,7 +309,7 @@ public class AttributeSyncService {
 
     private Failed failure(String userId, RuntimeException e) {
         if (e instanceof FuhitoException known) {
-            return new Failed(userId, known.code());
+            return new Failed(userId, known.errorCode());
         }
         Optional<String> stopped = work.stopped(userId, e);
         if (stopped.isPresent()) {
@@ -322,19 +322,19 @@ public class AttributeSyncService {
     private Plan plan() {
         Settings settings = from.attributes().settings();
         if (!settings.enabled()) {
-            throw FuhitoException.conflict("sync.disabled", Map.of());
+            throw FuhitoException.dataConflict("sync.disabled", Map.of());
         }
         // A user who can write a department could move to any org unit.
         List<String> editable = from.attributes().editableByUsers(settings);
         if (!editable.isEmpty()) {
-            throw FuhitoException.conflict("sync.attribute_editable_by_user",
+            throw FuhitoException.dataConflict("sync.attribute_editable_by_user",
                     Map.of("attributes", String.join(", ", editable)));
         }
         // With no setting, the rule for a new period of service takes the only legal entity of the realm.
         employerId = settings.employerCode() == null ? null : from.orgUnits()
                 .findUnitByCode(settings.employerCode(), today.ofRealm())
                 .map(OrgUnit::id)
-                .orElseThrow(() -> FuhitoException.conflict("sync.employer_unknown",
+                .orElseThrow(() -> FuhitoException.dataConflict("sync.employer_unknown",
                         Map.of("code", settings.employerCode())));
         return new Plan(new Matcher(today.ofRealm()), ownedByUser(), from.attributes().usersWithDepartment(settings));
     }
@@ -375,7 +375,7 @@ public class AttributeSyncService {
                 }
                 // The row of the date of the unit wins. Without one, the earliest row wins.
                 Comparator<Assignment> best = Comparator
-                        .comparing((Assignment candidate) -> !candidate.period().contains(unitDate))
+                        .comparing((Assignment candidate) -> !candidate.period().containsDate(unitDate))
                         .thenComparing(candidate -> candidate.period().from());
                 byAssignment.merge(row.assignmentId(), row, BinaryOperator.minBy(best));
             }
@@ -398,7 +398,7 @@ public class AttributeSyncService {
         // Nothing can be assigned before the period of service starts.
         LocalDate today = later(unitDate, periodOfService.period().from());
         // The unit may have closed by then.
-        if (today.isAfter(unitDate) && !lifeOf(orgUnitId).contains(today)) {
+        if (today.isAfter(unitDate) && !lifeOf(orgUnitId).containsDate(today)) {
             unknownDepartment(user);
             return;
         }
@@ -449,12 +449,12 @@ public class AttributeSyncService {
     private PeriodOfService periodOfServiceOf(Values user, LocalDate today) {
         List<PeriodOfService> all = periodsOfServiceOfUsers.getOrDefault(user.userId(), List.of());
         Optional<PeriodOfService> active = all.stream()
-                .filter(periodOfService -> periodOfService.period().contains(today))
+                .filter(periodOfService -> periodOfService.period().containsDate(today))
                 .findFirst()
                 // One that holds today for another org unit is the same period of service, a few hours early.
                 .or(() -> all.stream()
-                        .filter(periodOfService -> this.today.everywhere().stream().anyMatch(periodOfService.period(
-                        )::contains))
+                        .filter(periodOfService -> this.today.everywhere().stream()
+                                .anyMatch(periodOfService.period()::containsDate))
                         .findFirst());
         if (active.isPresent()) {
             return active.get();
@@ -492,7 +492,7 @@ public class AttributeSyncService {
     // It ends with its org unit, because the unit must exist on every date of the assignment.
     private String add(PeriodOfService periodOfService, String orgUnitId, String jobTitle, LocalDate today) {
         boolean hasPrimary = from.assignments().rowsOfPeriodOfService(periodOfService.id()).stream()
-                .anyMatch(row -> row.primary() && row.period().overlaps(ValidPeriod.startingAt(today)));
+                .anyMatch(row -> row.primary() && row.period().overlapsPeriod(ValidPeriod.startingAt(today)));
         LocalDate end = firstEnd(lifeOf(orgUnitId).to(), periodOfService.period().to());
         AssignmentService.Written added = from.assignmentService().add(new AssignmentValues(periodOfService.id(),
                 orgUnitId, today.toString(), Objects.toString(end, null), jobTitle, null, null, null, !hasPrimary,
@@ -540,7 +540,7 @@ public class AttributeSyncService {
         }
         // A new assignment has no lines, and the read ahead has none for it.
         Optional<ReportingLine> current = linesOfAssignments.getOrDefault(assignmentId, List.of()).stream()
-                .filter(line -> line.kind() == ReportingLine.Kind.SOLID && line.period().contains(today))
+                .filter(line -> line.kind() == ReportingLine.Kind.SOLID && line.period().containsDate(today))
                 .findFirst();
         if (Objects.equals(wanted, current.map(ReportingLine::managerUserId).orElse(null))) {
             return;
@@ -598,7 +598,7 @@ public class AttributeSyncService {
             for (boolean active : List.of(true, false)) {
                 List<RefItem> some = all.stream().filter(item -> item.active() == active).toList();
                 some.forEach(item -> titles.putIfAbsent(item.code(), item));
-                some.forEach(item -> titles.putIfAbsent(item.names().primary().name(), item));
+                some.forEach(item -> titles.putIfAbsent(item.names().primaryValue().name(), item));
             }
         }
 
@@ -622,7 +622,7 @@ public class AttributeSyncService {
         // not exist yet or any more on its date.
         private Optional<String> onItsDate(Values user, String id) {
             LocalDate date = today.ofUnit(id);
-            if (date.equals(matchedOn) || lifeOf(id).contains(date)) {
+            if (date.equals(matchedOn) || lifeOf(id).containsDate(date)) {
                 return Optional.of(id);
             }
             unknownDepartment(user);

@@ -125,7 +125,7 @@ class PersonServiceTest {
                 Map.of("en", new PersonName("Taro", "やまだ")), null, "E-9", "payroll")).view();
 
         assertEquals("taro", changed.person().userId());
-        assertEquals(Localized.of("en", new PersonName("Taro", "やまだ")), changed.person().names());
+        assertEquals(Localized.ofLanguage("en", new PersonName("Taro", "やまだ")), changed.person().names());
         assertEquals(NameSource.RECORD, changed.nameSource());
         assertEquals(Map.of(), changed.person().attributes());
         assertEquals(Optional.of(id), externalIds.idOf(ExternalId.Kind.PERSON, "hr", "P-1"));
@@ -178,7 +178,7 @@ class PersonServiceTest {
         assertEquals(0, service.count("hanako", "A", null));
         assertTrue(service.list("hanako", 1, null).isEmpty());
         assertTrue(service.list("hanako", null, 0).isEmpty());
-        assertEquals("invalid.cursor", failure(() -> service.list("hanako", null, null, "!")).code());
+        assertEquals("invalid.cursor", failure(() -> service.list("hanako", null, null, "!")).errorCode());
 
         // A cursor goes on after the person that it names.
         assertEquals(sorted.subList(1, 3), service.list(null, null, null, Cursor.encode(Cursor.PEOPLE, sorted.get(0))).stream()
@@ -186,9 +186,9 @@ class PersonServiceTest {
         assertEquals(sorted.subList(2, 3), service.list(null, null, 1, Cursor.encode(Cursor.PEOPLE, sorted.get(1))).stream()
                 .map(v -> v.person().id()).toList());
         assertTrue(service.list(null, null, null, Cursor.encode(Cursor.PEOPLE, sorted.get(2))).isEmpty());
-        assertEquals("invalid.cursor", failure(() -> service.list(null, null, null, "!")).code());
+        assertEquals("invalid.cursor", failure(() -> service.list(null, null, null, "!")).errorCode());
         assertEquals("invalid.cursor_with_first",
-                failure(() -> service.list(null, 1, null, Cursor.encode(Cursor.PEOPLE, sorted.get(0)))).code());
+                failure(() -> service.list(null, 1, null, Cursor.encode(Cursor.PEOPLE, sorted.get(0)))).errorCode());
     }
 
     @Test
@@ -197,8 +197,8 @@ class PersonServiceTest {
 
         service.delete(id);
 
-        assertEquals("person.not_found", failure(() -> service.get(id)).code());
-        assertEquals("person.not_found", failure(() -> service.delete(id)).code());
+        assertEquals("person.not_found", failure(() -> service.get(id)).errorCode());
+        assertEquals("person.not_found", failure(() -> service.delete(id)).errorCode());
     }
 
     @Test
@@ -211,8 +211,8 @@ class PersonServiceTest {
         assertEquals("Taro Yamada", first.created().names(null).name());
         assertEquals(first.person(), second.person());
         assertNull(second.created());
-        assertEquals("person.user_unknown", failure(() -> service.forUser("nobody")).code());
-        assertEquals("invalid.required", failure(() -> service.forUser(null)).code());
+        assertEquals("person.user_unknown", failure(() -> service.forUser("nobody")).errorCode());
+        assertEquals("invalid.required", failure(() -> service.forUser(null)).errorCode());
     }
 
     @Test
@@ -221,7 +221,7 @@ class PersonServiceTest {
         periodsOfService.insert(new PeriodOfService("e1", "e1", id, "taro", Employer.legalEntity("employer"),
                 ValidPeriod.startingAt(LocalDate.parse("2020-04-01")), null, null, null, null, 1));
 
-        assertEquals("person.in_use", failure(() -> service.delete(id)).code());
+        assertEquals("person.in_use", failure(() -> service.delete(id)).errorCode());
     }
 
     @Test
@@ -229,28 +229,28 @@ class PersonServiceTest {
         service.create(new PersonValues("taro", null, null, null, "P-1", "hr"));
         String other = service.create(named("Other")).person().id();
 
-        assertEquals("invalid.required", failure(() -> service.create(null)).code());
-        assertEquals("invalid.required", failure(() -> service.replace(other, null)).code());
-        assertEquals("person.name_required", failure(() -> service.create(named(null))).code());
-        assertEquals("person.name_required", failure(() -> service.replace(other, named(null))).code());
-        assertEquals("invalid.name", failure(() -> service.create(named("  "))).code());
-        assertEquals("person.user_unknown", failure(() -> service.create(linked("nobody", "X"))).code());
+        assertEquals("invalid.required", failure(() -> service.create(null)).errorCode());
+        assertEquals("invalid.required", failure(() -> service.replace(other, null)).errorCode());
+        assertEquals("person.name_required", failure(() -> service.create(named(null))).errorCode());
+        assertEquals("person.name_required", failure(() -> service.replace(other, named(null))).errorCode());
+        assertEquals("invalid.name", failure(() -> service.create(named("  "))).errorCode());
+        assertEquals("person.user_unknown", failure(() -> service.create(linked("nobody", "X"))).errorCode());
         FuhitoException taken = failure(() -> service.create(linked("taro", "X")));
-        assertEquals("person.user_taken", taken.code());
-        assertEquals("taro", taken.params().get("userId"));
-        assertEquals("person.user_taken", failure(() -> service.replace(other, linked("taro", "X"))).code());
-        assertEquals("external_id.taken", failure(() -> service.create(withIds("X", "P-1", "hr"))).code());
-        assertEquals("invalid.code", failure(() -> service.create(withIds("X", "P-2", "bad source"))).code());
+        assertEquals("person.user_taken", taken.errorCode());
+        assertEquals("taro", taken.messageParams().get("userId"));
+        assertEquals("person.user_taken", failure(() -> service.replace(other, linked("taro", "X"))).errorCode());
+        assertEquals("external_id.taken", failure(() -> service.create(withIds("X", "P-1", "hr"))).errorCode());
+        assertEquals("invalid.code", failure(() -> service.create(withIds("X", "P-2", "bad source"))).errorCode());
         assertEquals("invalid.language_tag", failure(() -> service.create(new PersonValues(null, "ja",
                 Map.of("ja", new PersonName("X", null), "not a tag", new PersonName("X", null)), null, null,
-                null))).code());
+                null))).errorCode());
         assertEquals("invalid.required", failure(() -> service.create(new PersonValues(null, null,
-                japanese("X"), null, null, null))).code());
+                japanese("X"), null, null, null))).errorCode());
         assertEquals("invalid.primary_language", failure(() -> service.create(new PersonValues("hanako", "en",
-                Map.of(), null, null, null))).code());
+                Map.of(), null, null, null))).errorCode());
         assertEquals("invalid.name", failure(() -> service.create(new PersonValues(null, "ja",
-                Map.of("ja", new PersonName("X", "x".repeat(256))), null, null, null))).code());
-        assertEquals("person.not_found", failure(() -> service.replace("nope", named("X"))).code());
+                Map.of("ja", new PersonName("X", "x".repeat(256))), null, null, null))).errorCode());
+        assertEquals("person.not_found", failure(() -> service.replace("nope", named("X"))).errorCode());
     }
 
     @Test
@@ -258,7 +258,7 @@ class PersonServiceTest {
         service.create(withIds("A", "P-1", "hr"));
 
         assertEquals("payroll", service.create(withIds("B", "P-1", "payroll")).person().source());
-        assertEquals("invalid.required", failure(() -> service.create(withIds("C", "P-1", null))).code());
+        assertEquals("invalid.required", failure(() -> service.create(withIds("C", "P-1", null))).errorCode());
         String withSourceOnly = service.create(withIds("D", null, "hr")).person().id();
         assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERSON, withSourceOnly));
     }
@@ -335,9 +335,9 @@ class PersonServiceTest {
                 () -> guarding.remembering().newPeople((source, value) -> Optional.empty())
                         .create(linked("taro", null)))) {
             FuhitoException refused = failure(write);
-            assertEquals("person.user_erased", refused.code());
-            assertEquals(FuhitoException.Reason.CONFLICT, refused.reason());
-            assertEquals(Map.of("userId", "taro"), refused.params());
+            assertEquals("person.user_erased", refused.errorCode());
+            assertEquals(FuhitoException.Reason.CONFLICT, refused.failureReason());
+            assertEquals(Map.of("userId", "taro"), refused.messageParams());
         }
         assertEquals(List.of("taro", "taro", "taro", "taro"), asked);
         assertEquals(Optional.empty(), store.findByUser("taro"));
@@ -345,8 +345,8 @@ class PersonServiceTest {
         // A user that has a person is not asked for. A user that does not exist is unknown first.
         guarding.replace(ofHanako, linked("hanako", "佐藤 はな"));
         assertEquals(ofHanako, guarding.forUser("hanako").person().id());
-        assertEquals("person.user_taken", failure(() -> guarding.replace(other, linked("hanako", "X"))).code());
-        assertEquals("person.user_unknown", failure(() -> guarding.forUser("nobody")).code());
+        assertEquals("person.user_taken", failure(() -> guarding.replace(other, linked("hanako", "X"))).errorCode());
+        assertEquals("person.user_unknown", failure(() -> guarding.forUser("nobody")).errorCode());
         assertEquals(List.of("taro", "taro", "taro", "taro"), asked);
     }
 
@@ -364,9 +364,9 @@ class PersonServiceTest {
                 () -> guarding.remembering().newPeople((source, value) -> Optional.empty())
                         .create(withIds("鈴木 一郎", "P-1", "sheet")))) {
             FuhitoException refused = failure(write);
-            assertEquals("external_id.removed", refused.code());
-            assertEquals(FuhitoException.Reason.CONFLICT, refused.reason());
-            assertEquals("P-1", refused.params().get("externalId"));
+            assertEquals("external_id.removed", refused.errorCode());
+            assertEquals(FuhitoException.Reason.CONFLICT, refused.failureReason());
+            assertEquals("P-1", refused.messageParams().get("externalId"));
         }
         assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1"), asked);
 

@@ -15,7 +15,7 @@ class ChangeLogEntryTest {
 
     @Test
     void aWriteHasItsUserAndNoCause() {
-        ChangeLogEntry entry = ChangeLogEntry.write("e1", AT, "admin", ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE",
+        ChangeLogEntry entry = ChangeLogEntry.ofWrite("e1", AT, "admin", ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE",
                 "fuhito/org-units/u1", "order");
 
         assertEquals(new ChangeLogEntry("e1", 0, AT, ChangeLogEntry.Kind.WRITE, "admin",
@@ -24,7 +24,7 @@ class ChangeLogEntryTest {
 
     @Test
     void aPropagatedChangeHasNoUserAndThePathOfItsResource() {
-        ChangeLogEntry entry = ChangeLogEntry.propagated("e2", AT, DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1",
+        ChangeLogEntry entry = ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1",
                 ChangeLogEntry.Cause.WRITE, 41L, "order");
 
         assertEquals(new ChangeLogEntry("e2", 0, AT, ChangeLogEntry.Kind.PROPAGATED, null,
@@ -37,9 +37,9 @@ class ChangeLogEntryTest {
         ChangeLogEntry write = new ChangeLogEntry("e1", 41, AT, ChangeLogEntry.Kind.WRITE, "admin",
                 ResourceType.FUHITO_PERSON, "p1", "UPDATE", "fuhito/people/p1", "order", null, null);
 
-        assertEquals(ChangeLogEntry.propagated("e2", AT, DerivedValue.ASSIGNMENT_USER_ID, "a1",
+        assertEquals(ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.ASSIGNMENT_USER_ID, "a1",
                 ChangeLogEntry.Cause.WRITE, 41L, "order"),
-                write.causing("e2", new PropagatedChange(DerivedValue.ASSIGNMENT_USER_ID, "a1")));
+                write.causedChange("e2", new PropagatedChange(DerivedValue.ASSIGNMENT_USER_ID, "a1")));
     }
 
     @Test
@@ -51,24 +51,24 @@ class ChangeLogEntryTest {
                 "ASSIGNMENT_EFFECTIVE_COST_CENTER"),
                 Arrays.stream(DerivedValue.values()).map(Enum::name).toList());
         for (DerivedValue value : DerivedValue.values()) {
-            assertFalse(value.field().isBlank(), value.name());
+            assertFalse(value.fieldName().isBlank(), value.name());
             assertFalse(value.readFrom().isBlank(), value.name());
             assertFalse(value.changedBy().isBlank(), value.name());
         }
         DerivedValue link = DerivedValue.KEYCLOAK_ORGANIZATION_ID;
         assertEquals(List.of("FUHITO_ORG_UNIT", "fuhito/org-units/u1", "keycloakOrganizationId"),
-                List.of(link.resourceType().name(), link.path("u1"), link.field()));
+                List.of(link.resourceType().name(), link.resourcePath("u1"), link.fieldName()));
         DerivedValue manager = DerivedValue.REPORTING_LINE_MANAGER_USER_ID;
         assertEquals(List.of("FUHITO_REPORTING_LINE", "fuhito/reporting-lines/l1", "managerUserId"),
-                List.of(manager.resourceType().name(), manager.path("l1"), manager.field()));
+                List.of(manager.resourceType().name(), manager.resourcePath("l1"), manager.fieldName()));
         DerivedValue ended = DerivedValue.ASSIGNMENT_ENDED_ON_START;
         assertEquals(List.of("FUHITO_ASSIGNMENT", "fuhito/assignments/a1", "endedOnStart"),
-                List.of(ended.resourceType().name(), ended.path("a1"), ended.field()));
+                List.of(ended.resourceType().name(), ended.resourcePath("a1"), ended.fieldName()));
         DerivedValue name = DerivedValue.PERSON_NAME;
         assertEquals(List.of("FUHITO_PERSON", "fuhito/people/p1", "name"),
-                List.of(name.resourceType().name(), name.path("p1"), name.field()));
+                List.of(name.resourceType().name(), name.resourcePath("p1"), name.fieldName()));
         DerivedValue place = DerivedValue.ASSIGNMENT_EFFECTIVE_COST_CENTER;
         assertEquals(List.of("FUHITO_ASSIGNMENT", "fuhito/assignments/a1", "effectiveCostCenter"),
-                List.of(place.resourceType().name(), place.path("a1"), place.field()));
+                List.of(place.resourceType().name(), place.resourcePath("a1"), place.fieldName()));
     }
 }

@@ -31,9 +31,9 @@ class RefItemInAttributesTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.delete(site.id()));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("ref_item.in_use", e.code());
-        assertEquals(Map.of("id", site.id(), "target", "ASSIGNMENT", "name", "sites"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("ref_item.in_use", e.errorCode());
+        assertEquals(Map.of("id", site.id(), "target", "ASSIGNMENT", "name", "sites"), e.messageParams());
         assertEquals(site, service.get(site.id()));
     }
 
@@ -50,7 +50,7 @@ class RefItemInAttributesTest {
         service.delete(region.id());
 
         assertEquals("ref_item.not_found",
-                assertThrows(FuhitoException.class, () -> service.get(region.id())).code());
+                assertThrows(FuhitoException.class, () -> service.get(region.id())).errorCode());
     }
 
     @Test
@@ -61,6 +61,7 @@ class RefItemInAttributesTest {
 
         service.delete(site.id());
 
-        assertEquals("ref_item.not_found", assertThrows(FuhitoException.class, () -> service.get(site.id())).code());
+        assertEquals("ref_item.not_found",
+                assertThrows(FuhitoException.class, () -> service.get(site.id())).errorCode());
     }
 }

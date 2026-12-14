@@ -43,7 +43,7 @@ final class QualificationImport {
         this.rules = qualifications.attributeRules().remembering();
         this.people = people;
         this.externalIds = externalIds;
-        this.effectiveDate = Checks.date("effectiveDate", effectiveDate).toString();
+        this.effectiveDate = Checks.requiredDate("effectiveDate", effectiveDate).toString();
         this.defaultSource = defaultSource;
         this.report = report;
     }
@@ -61,12 +61,12 @@ final class QualificationImport {
     }
 
     private Outcome apply(QualificationRow row) {
-        String source = Checks.code("source", row.source() == null ? defaultSource : row.source());
+        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.externalId() == null && row.id() == null) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", "externalId"));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
         if (!seen.add(row.id() == null ? source + "\u0000" + row.externalId() : "\u0000id\u0000" + row.id())) {
-            throw FuhitoException.invalid("import.duplicate_row",
+            throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.externalId(), row.id())));
         }
         Optional<QualificationView> stored = stored(row, source);
@@ -80,10 +80,10 @@ final class QualificationImport {
         }
         Qualification before = stored.get().qualification();
         if (!before.personId().equals(personId)) {
-            throw FuhitoException.invalid("import.id_mismatch", Map.of("id", before.id(), "externalId", personId));
+            throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", before.id(), "externalId", personId));
         }
         if (row.isNull("validFrom")) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", "validFrom"));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validFrom"));
         }
         QualificationValues values = new QualificationValues(personId,
                 row.or("kind", row.kind(), stored.get().kind()), row.or("number", row.number(), before.number()),
@@ -110,12 +110,13 @@ final class QualificationImport {
                     .flatMap(qualifications::find);
         }
         QualificationView view = qualifications.find(row.id())
-                .orElseThrow(() -> FuhitoException.invalid("import.id_unknown", Map.of("id", row.id())));
+                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.source(row.id(), view.qualification().source(), row.source(), row.externalId(),
                 row.personExternalId());
         if (row.externalId() != null && !externalIds.resourceOf(ExternalId.Kind.QUALIFICATION, source,
                 row.externalId()).equals(Optional.of(row.id()))) {
-            throw FuhitoException.invalid("import.id_mismatch", Map.of("id", row.id(), "externalId", row.externalId()));
+            throw FuhitoException.invalidValue("import.id_mismatch",
+                    Map.of("id", row.id(), "externalId", row.externalId()));
         }
         return Optional.of(view);
     }
@@ -123,22 +124,22 @@ final class QualificationImport {
     // A row of a stored qualification may leave out the person. A user who has no person yet gets one.
     private String personId(QualificationRow row, String source, Optional<QualificationView> stored) {
         if (Stream.of(row.personExternalId(), row.personId(), row.username()).filter(Objects::nonNull).count() > 1) {
-            throw FuhitoException.invalid("import.person_ways", Map.of());
+            throw FuhitoException.invalidValue("import.person_ways", Map.of());
         }
         if (row.personId() != null) {
             if (people.personService().find(row.personId()).isEmpty()) {
-                throw FuhitoException.invalid("import.id_unknown", Map.of("id", row.personId()));
+                throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.personId()));
             }
             return row.personId();
         }
         if (row.personExternalId() != null) {
             return externalIds.resourceForWrite(ExternalId.Kind.PERSON, source, row.personExternalId())
-                    .orElseThrow(() -> FuhitoException.invalid("import.person_unknown",
+                    .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                             Map.of("personExternalId", row.personExternalId())));
         }
         if (row.username() != null) {
             String userId = people.users().findIdByUsername(row.username()).orElseThrow(() ->
-                    FuhitoException.invalid("import.username_unknown", Map.of("username", row.username())));
+                    FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.username())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {
                 report.write(new Write.OfPerson(resolved.created()));
@@ -147,6 +148,6 @@ final class QualificationImport {
         }
         boolean cleared = row.isNull("personExternalId") || row.isNull("personId") || row.isNull("username");
         return stored.filter(view -> !cleared).map(view -> view.qualification().personId()).orElseThrow(
-                () -> FuhitoException.invalid("invalid.required", Map.of("field", "personExternalId")));
+                () -> FuhitoException.invalidValue("invalid.required", Map.of("field", "personExternalId")));
     }
 }

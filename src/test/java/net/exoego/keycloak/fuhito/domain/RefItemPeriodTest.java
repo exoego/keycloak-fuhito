@@ -16,23 +16,23 @@ class RefItemPeriodTest {
     private static final LocalDate APRIL = LocalDate.of(2026, 4, 1);
     private static final LocalDate OCTOBER = LocalDate.of(2026, 10, 1);
 
-    private static Localized<RefItemName> english(String name) {
-        return Localized.of("en", new RefItemName(name));
+    private static Localized<RefItemName> englishName(String name) {
+        return Localized.ofLanguage("en", new RefItemName(name));
     }
 
-    private static RefItemPeriod names(LocalDate from, LocalDate to, String name) {
-        return new RefItemPeriod(name, "item", from, to, english(name));
+    private static RefItemPeriod periodNamed(LocalDate from, LocalDate to, String name) {
+        return new RefItemPeriod(name, "item", from, to, englishName(name));
     }
 
     @Test
     void rejectsAnEmptyOrReversedPeriod() {
-        assertThrows(IllegalArgumentException.class, () -> names(APRIL, APRIL, "a"));
-        assertThrows(IllegalArgumentException.class, () -> names(OCTOBER, APRIL, "a"));
+        assertThrows(IllegalArgumentException.class, () -> periodNamed(APRIL, APRIL, "a"));
+        assertThrows(IllegalArgumentException.class, () -> periodNamed(OCTOBER, APRIL, "a"));
     }
 
     @Test
     void holdsFromItsFirstDateUntilItsEnd() {
-        RefItemPeriod period = names(APRIL, OCTOBER, "a");
+        RefItemPeriod period = periodNamed(APRIL, OCTOBER, "a");
 
         assertFalse(period.holdsOn(APRIL.minusDays(1)));
         assertTrue(period.holdsOn(APRIL));
@@ -42,45 +42,45 @@ class RefItemPeriodTest {
 
     @Test
     void namesWithNoDatesHoldOnEveryDate() {
-        RefItemPeriod always = names(null, null, "a");
+        RefItemPeriod always = periodNamed(null, null, "a");
 
         assertTrue(always.holdsOn(LocalDate.of(1900, 1, 1)));
         assertTrue(always.holdsOn(LocalDate.of(2999, 1, 1)));
-        assertTrue(names(null, APRIL, "a").holdsOn(APRIL.minusDays(1)));
-        assertFalse(names(null, APRIL, "a").holdsOn(APRIL));
+        assertTrue(periodNamed(null, APRIL, "a").holdsOn(APRIL.minusDays(1)));
+        assertFalse(periodNamed(null, APRIL, "a").holdsOn(APRIL));
     }
 
     @Test
     void changesTheEndOrTheNamesAndKeepsTheRest() {
-        RefItemPeriod period = names(APRIL, null, "a");
+        RefItemPeriod period = periodNamed(APRIL, null, "a");
         Localized<RefItemName> renamed = new Localized<>("ja", Map.of("ja", new RefItemName("部長"),
                 "en", new RefItemName("Manager")));
 
-        assertEquals(new RefItemPeriod("a", "item", APRIL, OCTOBER, english("a")), period.endingAt(OCTOBER));
-        assertEquals(new RefItemPeriod("a", "item", APRIL, null, renamed), period.renamed(renamed));
+        assertEquals(new RefItemPeriod("a", "item", APRIL, OCTOBER, englishName("a")), period.endingAt(OCTOBER));
+        assertEquals(new RefItemPeriod("a", "item", APRIL, null, renamed), period.withNames(renamed));
     }
 
     @Test
     void aDateBeforeTheFirstPeriodGetsTheFirstNames() {
-        RefItemPeriod first = names(APRIL, OCTOBER, "a");
-        RefItemPeriod second = names(OCTOBER, null, "b");
+        RefItemPeriod first = periodNamed(APRIL, OCTOBER, "a");
+        RefItemPeriod second = periodNamed(OCTOBER, null, "b");
         List<RefItemPeriod> all = List.of(first, second);
 
-        assertEquals(first, RefItemPeriod.on(all, APRIL.minusYears(10)));
-        assertEquals(first, RefItemPeriod.on(all, APRIL));
-        assertEquals(second, RefItemPeriod.on(all, OCTOBER));
+        assertEquals(first, RefItemPeriod.shownOn(all, APRIL.minusYears(10)));
+        assertEquals(first, RefItemPeriod.shownOn(all, APRIL));
+        assertEquals(second, RefItemPeriod.shownOn(all, OCTOBER));
     }
 
     @Test
     void anItemTakesTheNamesAndTheirDates() {
-        RefItem item = new RefItem("item", RefKind.JOB_TITLE, "chief", english("Chief"), 0, Map.of(), true);
+        RefItem item = new RefItem("item", RefKind.JOB_TITLE, "chief", englishName("Chief"), 0, Map.of(), true);
         Localized<RefItemName> head = new Localized<>("ja", Map.of("ja", new RefItemName("部長"),
                 "en", new RefItemName("Head")));
 
         RefItem renamed = item.withNames(new RefItemPeriod("n", "item", APRIL, OCTOBER, head));
 
         assertEquals(head, renamed.names());
-        assertEquals("Head", renamed.names().in("en").name());
+        assertEquals("Head", renamed.names().valueIn("en").name());
         assertEquals(APRIL, renamed.validFrom());
         assertEquals(OCTOBER, renamed.validTo());
         assertEquals("chief", renamed.code());

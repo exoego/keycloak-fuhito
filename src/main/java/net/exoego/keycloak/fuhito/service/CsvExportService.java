@@ -146,11 +146,11 @@ public class CsvExportService {
         boolean japanese = switch (Objects.requireNonNullElse(header, "en")) {
             case "en" -> false;
             case "ja" -> true;
-            default -> throw FuhitoException.invalid("invalid.choice", Map.of("field", "header", "value", header));
+            default -> throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "header", "value", header));
         };
         String name = String.valueOf(list);
         if (Checks.optionalDate("asOf", asOf) != null && UNDATED.contains(name)) {
-            throw FuhitoException.invalid("csv.export_no_date", Map.of("field", "asOf", "list", name));
+            throw FuhitoException.invalidValue("csv.export_no_date", Map.of("field", "asOf", "list", name));
         }
         return switch (name) {
             case "ref-kinds" -> csv -> refKinds(csv, japanese);
@@ -167,8 +167,8 @@ public class CsvExportService {
             case "qualifications" -> csv -> qualifications(csv, asOf, japanese);
             case "external-ids" -> csv -> externalIds(csv, japanese);
             case "change-orders" -> csv -> changeOrders(csv, japanese);
-            default -> throw FuhitoException.invalid("csv.export_list_unknown", Map.of("list", String.valueOf(list),
-                    "lists", String.join(", ", LISTS)));
+            default -> throw FuhitoException.invalidValue("csv.export_list_unknown",
+                    Map.of("list", String.valueOf(list), "lists", String.join(", ", LISTS)));
         };
     }
 
@@ -188,7 +188,7 @@ public class CsvExportService {
                 added.stream().map(RealmKindService.View::id).toList());
         for (RealmKindService.View kind : added) {
             List<String> cells = new ArrayList<>(withIds(ids, kind.id(), kind.code(), kind.names().primaryLanguage(),
-                    kind.names().primary().name()));
+                    kind.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(kind.names(), language))));
             line(csv, cells);
         }
@@ -211,7 +211,7 @@ public class CsvExportService {
 
     // The parents of the default hierarchy are in the list of org units.
     private void orgUnitParents(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.date("asOf", asOf);
+        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
         List<Hierarchy> all = new ArrayList<>();
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<Hierarchy> page = hierarchies.list(Page.of(first, ROWS_AT_A_TIME));
@@ -284,13 +284,13 @@ public class CsvExportService {
         ExternalIdLists ids = externalIds.lists(ExternalId.Kind.REF_ITEM, items.stream().map(RefItem::id).toList());
         for (RefItem item : items) {
             List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind(), item.code(),
-                    item.names().primaryLanguage(), item.names().primary().name()));
+                    item.names().primaryLanguage(), item.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(item.names(), language))));
             cells.add(Integer.toString(item.displayOrder()));
             cells.add(Boolean.toString(item.active()));
-            boolean unitType = item.is(RefKind.UNIT_TYPE);
+            boolean unitType = item.isOfKind(RefKind.UNIT_TYPE);
             cells.add(unitType ? Boolean.toString(item.legalEntity()) : "");
-            cells.add(item.is(RefKind.ASSIGNMENT_KIND) ? Boolean.toString(item.actingHead()) : "");
+            cells.add(item.isOfKind(RefKind.ASSIGNMENT_KIND) ? Boolean.toString(item.actingHead()) : "");
             cells.add(unitType ? Boolean.toString(item.lateral()) : "");
             cells.add(unitType ? Boolean.toString(item.rollup()) : "");
             attributes.forEach(attribute -> cells.add(text(Optional.ofNullable(item.attributes())
@@ -325,7 +325,7 @@ public class CsvExportService {
                 List<String> cells = new ArrayList<>(List.of(person.id(),
                         text(ids.externalIdOf(person.id(), person.source())), text(person.source()),
                         names == null ? "" : names.primaryLanguage()));
-                cells.addAll(nameCells(names == null ? null : names.primary()));
+                cells.addAll(nameCells(names == null ? null : names.primaryValue()));
                 languages.forEach(language -> cells.addAll(nameCells(names == null ? null
                         : otherLanguage(names, language))));
                 attributes.forEach(attribute -> cells.add(text(Optional.ofNullable(person.attributes())
@@ -338,7 +338,7 @@ public class CsvExportService {
     // The periods of service that hold on the date, with the terms of that date. The person and the employer are named
     // by ID, as many have no external ID of the source of the row. An external employer is named by its code.
     private void periodsOfService(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.date("asOf", asOf);
+        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
         List<String> attributes = definitions.apply(AttributeDefinition.Target.EMPLOYMENT_TERMS).stream()
                 .map(AttributeDefinition::name)
                 .toList();
@@ -360,7 +360,7 @@ public class CsvExportService {
             for (PeriodOfServiceView view : page) {
                 PeriodOfService periodOfService = view.periodOfService();
                 Optional<PeriodOfServiceView.TermsView> terms = view.terms().stream()
-                        .filter(t -> t.terms().period().contains(date))
+                        .filter(t -> t.terms().period().containsDate(date))
                         .findFirst();
                 List<String> cells = new ArrayList<>(List.of(periodOfService.id(),
                         text(ids.externalIdOf(periodOfService.id(), periodOfService.source())), text(periodOfService
@@ -390,7 +390,7 @@ public class CsvExportService {
 
     // The assignments that hold on the date, with the details of that date and the dates of the whole assignment.
     private void assignments(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.date("asOf", asOf);
+        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
         List<String> attributes = definitions.apply(AttributeDefinition.Target.ASSIGNMENT).stream()
                 .map(AttributeDefinition::name)
                 .toList();
@@ -410,7 +410,7 @@ public class CsvExportService {
                     page.stream().map(AssignmentView::assignmentId).toList());
             for (AssignmentView view : page) {
                 AssignmentView.Row current = view.rows().stream()
-                        .filter(r -> r.row().period().contains(date))
+                        .filter(r -> r.row().period().containsDate(date))
                         .findFirst()
                         .orElseThrow();
                 Assignment row = current.row();
@@ -435,7 +435,7 @@ public class CsvExportService {
     }
 
     private void reportingLines(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.date("asOf", asOf);
+        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
         List<String> header = new ArrayList<>();
         for (String field : List.of("id", "externalId", "source", "assignmentId", "managerPersonId", "kind",
                 "validFrom", "validTo")) {
@@ -539,7 +539,7 @@ public class CsvExportService {
     }
 
     private void unitRoles(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.date("asOf", asOf);
+        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
         List<String> header = new ArrayList<>();
         for (String field : List.of("id", "externalId", "source", "periodOfServiceId", "orgUnitId", "role",
                 "includesDescendants", "validFrom", "validTo")) {
@@ -614,7 +614,7 @@ public class CsvExportService {
                 List<String> cells = new ArrayList<>(List.of(unit.unit().id(),
                         text(ids.externalIdOf(unit.unit().id(), unit.unit().source())), text(unit.unit().source()),
                         text(version.code()), version.names().primaryLanguage()));
-                cells.addAll(nameCells(version.names().primary()));
+                cells.addAll(nameCells(version.names().primaryValue()));
                 languages.forEach(language -> cells.addAll(nameCells(otherLanguage(version.names(), language))));
                 cells.add(text(unit.unitType()));
                 cells.add(text(unit.places().workLocation()));
@@ -657,7 +657,8 @@ public class CsvExportService {
                 .filter(language -> !language.equals(names.primaryLanguage()) && !languages.contains(language))
                 .findFirst()
                 .ifPresent(language -> {
-                    throw FuhitoException.conflict("csv.export_changed", Map.of("id", unitId, "language", language));
+                    throw FuhitoException.dataConflict("csv.export_changed",
+                            Map.of("id", unitId, "language", language));
                 });
     }
 

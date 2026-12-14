@@ -27,8 +27,8 @@ public record OrgUnitName(
      * @return the same names
      * @throws FuhitoException when the name is missing, or a name is blank, too long, or has spaces around it
      */
-    public OrgUnitName checked(String field) {
-        return new OrgUnitName(Checks.name(field + ".name", name), Checks.optionalName(field + ".shortName",
+    public OrgUnitName checkedAt(String field) {
+        return new OrgUnitName(Checks.requiredName(field + ".name", name), Checks.optionalName(field + ".shortName",
                 shortName), Checks.optionalName(field + ".phoneticName", phoneticName));
     }
 }

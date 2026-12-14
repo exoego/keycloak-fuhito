@@ -154,7 +154,7 @@ public class HierarchiesResource {
         context.requireWrite();
         return Calls.guarded(context, body, () -> version(id), () -> {
             Hierarchy stored = service.get(id);
-            Checks.fixed("code", stored.code(), body.code());
+            Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> represent(stored), HierarchyRepresentation.READ_ONLY);
             var hierarchy = represent(externalIds.write(ExternalId.Kind.HIERARCHY, id, body.source(),

@@ -13,14 +13,14 @@ class UncheckedTest {
 
     @Test
     void returnsTheResultOfTheAction() {
-        assertEquals("ok", Unchecked.io(() -> "ok"));
+        assertEquals("ok", Unchecked.runIo(() -> "ok"));
     }
 
     @Test
     void turnsAFailureIntoAnUncheckedOneAndKeepsTheCause() {
         var cause = new IOException("broken");
 
-        UncheckedIOException e = assertThrows(UncheckedIOException.class, () -> Unchecked.io(() -> {
+        UncheckedIOException e = assertThrows(UncheckedIOException.class, () -> Unchecked.runIo(() -> {
             throw cause;
         }));
 

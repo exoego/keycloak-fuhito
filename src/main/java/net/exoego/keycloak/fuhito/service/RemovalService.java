@@ -50,7 +50,7 @@ public class RemovalService {
      * @return the error
      */
     static FuhitoException inUse(ResourceRemoval.Kind kind, String id, List<String> dependents) {
-        return FuhitoException.conflict(prefix(kind) + ".in_use", Map.of("id", id, "uses",
+        return FuhitoException.dataConflict(prefix(kind) + ".in_use", Map.of("id", id, "uses",
                 String.join(", ", dependents)));
     }
 

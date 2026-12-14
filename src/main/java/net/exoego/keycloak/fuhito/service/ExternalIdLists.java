@@ -31,7 +31,7 @@ public final class ExternalIdLists {
      * @return the IDs, which are empty for a resource that was not read
      */
     public List<ExternalId> of(String resourceId, String origin) {
-        return ExternalId.ordered(byResource.getOrDefault(resourceId, List.of()), origin);
+        return ExternalId.originFirst(byResource.getOrDefault(resourceId, List.of()), origin);
     }
 
     /**

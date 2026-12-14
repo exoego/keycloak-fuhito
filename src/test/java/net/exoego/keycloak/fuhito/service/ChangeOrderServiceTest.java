@@ -152,11 +152,11 @@ class ChangeOrderServiceTest {
         assertEquals("hr", changed.announcedByUserId());
 
         FuhitoException again = assertThrows(FuhitoException.class, () -> service.announce(created.id(), "director"));
-        assertEquals("change_order.already_announced", again.code());
-        assertEquals(FuhitoException.Reason.CONFLICT, again.reason());
-        assertEquals("2026-03-20T01:02:03.123Z", again.params().get("announcedAt"));
+        assertEquals("change_order.already_announced", again.errorCode());
+        assertEquals(FuhitoException.Reason.CONFLICT, again.failureReason());
+        assertEquals("2026-03-20T01:02:03.123Z", again.messageParams().get("announcedAt"));
         assertEquals("change_order.not_found",
-                assertThrows(FuhitoException.class, () -> service.announce("nope", "hr")).code());
+                assertThrows(FuhitoException.class, () -> service.announce("nope", "hr")).errorCode());
     }
 
     @Test
@@ -180,9 +180,9 @@ class ChangeOrderServiceTest {
         for (ChangeOrder order : List.of(announced, written)) {
             changes.forEach((field, change) -> {
                 FuhitoException fixed = assertThrows(FuhitoException.class, () -> service.update(order.id(), change));
-                assertEquals("change_order.value_fixed", fixed.code());
-                assertEquals(FuhitoException.Reason.CONFLICT, fixed.reason());
-                assertEquals(Map.of("id", order.id(), "field", field), fixed.params());
+                assertEquals("change_order.value_fixed", fixed.errorCode());
+                assertEquals(FuhitoException.Reason.CONFLICT, fixed.failureReason());
+                assertEquals(Map.of("id", order.id(), "field", field), fixed.messageParams());
             });
             // Every other value still changes.
             ChangeOrder changed = service.update(order.id(), new ChangeOrderValues("N-9" + order.number(), "other",
@@ -214,8 +214,8 @@ class ChangeOrderServiceTest {
         // A user that the order does not have yet is looked up, also the other user of the order.
         FuhitoException swapped = assertThrows(FuhitoException.class, () -> own.update(order.id(),
                 new ChangeOrderValues(null, null, "New", null, null, "2026-04-01", "hr", "hr", null)));
-        assertEquals("change_order.user_unknown", swapped.code());
-        assertEquals(Map.of("field", "approverUserId", "userId", "hr"), swapped.params());
+        assertEquals("change_order.user_unknown", swapped.errorCode());
+        assertEquals(Map.of("field", "approverUserId", "userId", "hr"), swapped.messageParams());
     }
 
     @Test
@@ -228,13 +228,14 @@ class ChangeOrderServiceTest {
         for (String tooLong : List.of("😀".repeat(4001), "x".repeat(4001))) {
             FuhitoException failed = failure(new ChangeOrderValues(null, null, "x", tooLong, null, "2026-04-01", null,
                     null, null));
-            assertEquals("invalid.too_long", failed.code());
-            assertEquals(Map.of("field", "note", "max", "4000"), failed.params());
+            assertEquals("invalid.too_long", failed.errorCode());
+            assertEquals(Map.of("field", "note", "max", "4000"), failed.messageParams());
             assertEquals("invalid.too_long", assertThrows(FuhitoException.class, () -> service.update(order.id(),
-                    new ChangeOrderValues(null, null, "x", tooLong, null, "2026-04-01", null, null, null))).code());
+                    new ChangeOrderValues(null, null, "x", tooLong, null, "2026-04-01", null, null, null)))
+                    .errorCode());
         }
         assertEquals("invalid.blank", failure(new ChangeOrderValues(null, null, "x", " ", null, "2026-04-01", null,
-                null, null)).code());
+                null, null)).errorCode());
     }
 
     @Test
@@ -246,11 +247,11 @@ class ChangeOrderServiceTest {
                 null);
 
         FuhitoException e = failure(taken);
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("change_order.number_taken", e.code());
-        assertEquals(Map.of("number", "N-1"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("change_order.number_taken", e.errorCode());
+        assertEquals(Map.of("number", "N-1"), e.messageParams());
         assertEquals("change_order.number_taken",
-                assertThrows(FuhitoException.class, () -> service.update(second.id(), taken)).code());
+                assertThrows(FuhitoException.class, () -> service.update(second.id(), taken)).errorCode());
         // An order may keep its own number.
         assertEquals("Other", service.update(first.id(), taken).title());
     }
@@ -266,7 +267,7 @@ class ChangeOrderServiceTest {
         assertEquals(List.of("October", "April"), titles(service.list(null, "2027-04-01", null, null)));
         assertEquals(List.of("Next April"), titles(service.list("2027-04-01", null, null, null)));
         assertEquals(List.of("October"), titles(service.list(null, null, 1, 1)));
-        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> service.list("x", null, null, null)).code());
+        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> service.list("x", null, null, null)).errorCode());
     }
 
     private static List<String> titles(List<ChangeOrder> orders) {
@@ -280,12 +281,12 @@ class ChangeOrderServiceTest {
         service.delete(order.id());
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.get(order.id()));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, e.reason());
-        assertEquals("change_order.not_found", e.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
+        assertEquals("change_order.not_found", e.errorCode());
         assertEquals("change_order.not_found",
-                assertThrows(FuhitoException.class, () -> service.delete(order.id())).code());
+                assertThrows(FuhitoException.class, () -> service.delete(order.id())).errorCode());
         assertEquals("change_order.not_found", assertThrows(FuhitoException.class,
-                () -> service.update(order.id(), titled("x", "2026-04-01"))).code());
+                () -> service.update(order.id(), titled("x", "2026-04-01"))).errorCode());
     }
 
     @Test
@@ -295,30 +296,30 @@ class ChangeOrderServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.delete(order.id()));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("change_order.in_use", e.code());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("change_order.in_use", e.errorCode());
         assertEquals(order, service.get(order.id()));
     }
 
     @Test
     void rejectsBadValues() {
-        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.create(null)).code());
-        assertEquals("invalid.required", failure(titled(null, "2026-04-01")).code());
-        assertEquals("invalid.name", failure(titled(" ", "2026-04-01")).code());
-        assertEquals("invalid.required", failure(titled("x", null)).code());
-        assertEquals("invalid.date", failure(titled("x", "April")).code());
+        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.create(null)).errorCode());
+        assertEquals("invalid.required", failure(titled(null, "2026-04-01")).errorCode());
+        assertEquals("invalid.name", failure(titled(" ", "2026-04-01")).errorCode());
+        assertEquals("invalid.required", failure(titled("x", null)).errorCode());
+        assertEquals("invalid.date", failure(titled("x", "April")).errorCode());
         assertEquals("invalid.date", failure(new ChangeOrderValues(null, null, "x", null, "soon", "2026-04-01", null,
-                null, null)).code());
+                null, null)).errorCode());
         assertEquals("invalid.code", failure(new ChangeOrderValues("no spaces", null, "x", null, null, "2026-04-01",
-                null, null, null)).code());
+                null, null, null)).errorCode());
         assertEquals("invalid.code", failure(new ChangeOrderValues(null, "bad kind", "x", null, null, "2026-04-01",
-                null, null, null)).code());
+                null, null, null)).errorCode());
         FuhitoException approver = failure(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01", "nobody",
                 null, null));
-        assertEquals("change_order.user_unknown", approver.code());
-        assertEquals(Map.of("field", "approverUserId", "userId", "nobody"), approver.params());
+        assertEquals("change_order.user_unknown", approver.errorCode());
+        assertEquals(Map.of("field", "approverUserId", "userId", "nobody"), approver.messageParams());
         assertEquals("requesterUserId", failure(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01",
-                "director", "nobody", null)).params().get("field"));
+                "director", "nobody", null)).messageParams().get("field"));
         assertTrue(store.orders.isEmpty());
     }
 
@@ -326,12 +327,12 @@ class ChangeOrderServiceTest {
     void rejectsATitleOrAReferenceWithSpacesAroundIt() {
         for (String padded : List.of(" April transfers", "異動　", "line 1\nline 2\n")) {
             FuhitoException title = failure(titled(padded, "2026-04-01"));
-            assertEquals("invalid.surrounding_space", title.code());
-            assertEquals(Map.of("field", "title"), title.params());
+            assertEquals("invalid.surrounding_space", title.errorCode());
+            assertEquals(Map.of("field", "title"), title.messageParams());
             FuhitoException reference = failure(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01",
                     null, null, padded));
-            assertEquals("invalid.surrounding_space", reference.code());
-            assertEquals(Map.of("field", "externalReference"), reference.params());
+            assertEquals("invalid.surrounding_space", reference.errorCode());
+            assertEquals(Map.of("field", "externalReference"), reference.messageParams());
         }
         assertTrue(store.orders.isEmpty());
         assertEquals("DOC 9", service.create(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01", null,
@@ -346,7 +347,7 @@ class ChangeOrderServiceTest {
 
         FuhitoException tooLong = failure(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01", null, null,
                 "😀".repeat(256)));
-        assertEquals("invalid.too_long", tooLong.code());
-        assertEquals(Map.of("field", "externalReference", "max", "255"), tooLong.params());
+        assertEquals("invalid.too_long", tooLong.errorCode());
+        assertEquals(Map.of("field", "externalReference", "max", "255"), tooLong.messageParams());
     }
 }

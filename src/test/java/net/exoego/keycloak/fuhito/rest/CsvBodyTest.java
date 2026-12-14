@@ -59,7 +59,7 @@ class CsvBodyTest {
     void aReadThatFailsEndsTheBodyWithTheErrorOfTheRequest() {
         CsvBody body = new CsvBody(CONTEXT, csv -> {
             csv.accept("id\r\n");
-            throw FuhitoException.conflict("structure.days_ahead_invalid", Map.of());
+            throw FuhitoException.dataConflict("structure.days_ahead_invalid", Map.of());
         });
 
         Failed failed = assertThrows(Failed.class, () -> body.write(new ByteArrayOutputStream()));

@@ -28,8 +28,8 @@ class CsvExportServiceTest {
     void aNameInALanguageThatTheHeaderLacksStopsTheExport() {
         FuhitoException error = assertThrows(FuhitoException.class, () -> CsvExportService.requireInHeader("u-1",
                 new Localized<>("ja", Map.of("ja", NAME, "ko", NAME)), Set.of("en")));
-        assertEquals(FuhitoException.Reason.CONFLICT, error.reason());
-        assertEquals("csv.export_changed", error.code());
-        assertEquals(Map.of("id", "u-1", "language", "ko"), error.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, error.failureReason());
+        assertEquals("csv.export_changed", error.errorCode());
+        assertEquals(Map.of("id", "u-1", "language", "ko"), error.messageParams());
     }
 }

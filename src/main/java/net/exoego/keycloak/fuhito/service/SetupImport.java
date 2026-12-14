@@ -93,7 +93,7 @@ final class SetupImport {
     }
 
     private String source(String source) {
-        return Checks.code("source", source == null ? defaultSource : source);
+        return Checks.requiredCode("source", source == null ? defaultSource : source);
     }
 
     private Outcome refKind(RefKindRow row, ImportMatch match) {
@@ -113,7 +113,7 @@ final class SetupImport {
         Localized<RefKindName> before = kinds.get(code).names();
         String primaryLanguage = row.or("primaryLanguage", row.primaryLanguage(), before.primaryLanguage());
         Map<String, RefKindName> names = Merged.names(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
-        if (RefKindName.check(primaryLanguage, names).equals(before)) {
+        if (RefKindName.checkedNames(primaryLanguage, names).equals(before)) {
             return Outcome.UNCHANGED;
         }
         report.write(new Write.OfRefKind(false, kinds.rename(code, primaryLanguage, names)));
@@ -157,7 +157,7 @@ final class SetupImport {
 
     private static void fixed(String id, String field, Object stored, Object given) {
         if (!Objects.equals(stored, given)) {
-            throw FuhitoException.conflict("import.value_fixed", Map.of("id", id, "field", field));
+            throw FuhitoException.dataConflict("import.value_fixed", Map.of("id", id, "field", field));
         }
     }
 
@@ -175,7 +175,7 @@ final class SetupImport {
         ImportMatch.source(before.id(), null, row.source(), row.externalId());
         ImportMatch.fixed(row, before.id(), "code", before.code(), row.code());
         String name = row.or("name", row.name(), before.name());
-        if (Checks.name("name", name).equals(before.name())) {
+        if (Checks.requiredName("name", name).equals(before.name())) {
             return Outcome.UNCHANGED;
         }
         report.write(new Write.OfHierarchy(false, hierarchies.rename(before.id(), name)));
@@ -195,7 +195,7 @@ final class SetupImport {
                     row.rollup());
             Map<String, RefItemName> names = Merged.names(row, row.names(), null, Merged.ITEM_NAMES);
             RefItem item = match.create(source, row.externalId(), () -> refItemService.create(
-                    Checks.required("kind", row.kind()), row.code(), row.primaryLanguage(), names,
+                    Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
                     row.displayOrder(), Merged.attributes(row, row.attributes(), null, rules, Target.REF_ITEM), marks,
                     !Boolean.FALSE.equals(row.active()), row.validFrom()), RefItem::id);
             report.write(new Write.OfRefItem(true, item));
@@ -213,7 +213,7 @@ final class SetupImport {
                 Target.REF_ITEM);
         Boolean active = row.or("active", row.active(), before.active());
         RefItem wanted = new RefItem(before.id(), before.kind(), before.code(),
-                RefItemName.check(primaryLanguage, names), displayOrder == null ? 0 : displayOrder, attributes,
+                RefItemName.checkedNames(primaryLanguage, names), displayOrder == null ? 0 : displayOrder, attributes,
                 active == null || active,
                 Boolean.TRUE.equals(row.or("legalEntity", row.legalEntity(), before.legalEntity())),
                 Boolean.TRUE.equals(row.or("actingHead", row.actingHead(), before.actingHead())),

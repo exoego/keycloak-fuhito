@@ -37,7 +37,7 @@ final class RealmTime {
      * @throws FuhitoException when the realm has no time zone, or a setting is bad
      */
     static BusinessDay.Rule businessDayRule(RealmModel realm) {
-        return BusinessDay.rule(realm.getAttribute(TIME_ZONE_ATTRIBUTE), realm.getAttribute(DAY_START_ATTRIBUTE));
+        return BusinessDay.realmRule(realm.getAttribute(TIME_ZONE_ATTRIBUTE), realm.getAttribute(DAY_START_ATTRIBUTE));
     }
 
     // A login and the removal of a user must not fail because of a setting.
@@ -47,12 +47,12 @@ final class RealmTime {
             return businessDayRule(realm);
         } catch (FuhitoException e) {
             LOG.warnf("Realm %s has no usable time zone (%s). UTC is used to decide what today is.",
-                    realm.getName(), e.code());
+                    realm.getName(), e.errorCode());
             return UTC;
         }
     }
 
     static Clock clockOrUtc(RealmModel realm) {
-        return ruleOrUtc(realm).clock(Clock.systemUTC());
+        return ruleOrUtc(realm).dateClock(Clock.systemUTC());
     }
 }

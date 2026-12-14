@@ -30,7 +30,7 @@ public record PersonView(Person person, String keycloakName) {
      */
     public PersonName names(String language) {
         if (person.names() != null) {
-            return person.names().in(language);
+            return person.names().valueIn(language);
         }
         return keycloakName == null ? null : new PersonName(keycloakName, null);
     }

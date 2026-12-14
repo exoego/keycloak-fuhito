@@ -32,7 +32,7 @@ final class MemoryPlaceStore implements PlaceStore {
     public List<PlaceSpan> placesBelow(String orgUnitId, ValidPeriod period) {
         List<PlaceSpan> spans = new ArrayList<>();
         Deque<PlaceSpan> next = new ArrayDeque<>();
-        versions(orgUnitId).forEach(v -> v.period().intersection(period).ifPresent(dates -> next.add(
+        versions(orgUnitId).forEach(v -> v.period().sharedPeriod(period).ifPresent(dates -> next.add(
                 new PlaceSpan(orgUnitId, dates, v.workLocationId(), v.costCenterId()))));
         while (!next.isEmpty()) {
             PlaceSpan span = next.pop();
@@ -40,8 +40,8 @@ final class MemoryPlaceStore implements PlaceStore {
             units.links.stream()
                     .filter(l -> l.hierarchyId().equals(units.defaultHierarchyId())
                             && l.parentId().equals(span.orgUnitId()))
-                    .forEach(l -> l.period().intersection(span.period()).ifPresent(linked -> versions(l.childId())
-                            .forEach(v -> v.period().intersection(linked).ifPresent(dates -> next.add(new PlaceSpan(
+                    .forEach(l -> l.period().sharedPeriod(span.period()).ifPresent(linked -> versions(l.childId())
+                            .forEach(v -> v.period().sharedPeriod(linked).ifPresent(dates -> next.add(new PlaceSpan(
                                     l.childId(), dates,
                                     v.workLocationId() == null ? span.workLocationId() : v.workLocationId(),
                                     v.costCenterId() == null ? span.costCenterId() : v.costCenterId()))))));
@@ -56,7 +56,7 @@ final class MemoryPlaceStore implements PlaceStore {
     @Override
     public List<PlaceRow> rowsTakingPlace(Collection<String> orgUnitIds, boolean workLocation, ValidPeriod period) {
         return assignments.rows.stream()
-                .filter(row -> orgUnitIds.contains(row.orgUnitId()) && row.period().overlaps(period))
+                .filter(row -> orgUnitIds.contains(row.orgUnitId()) && row.period().overlapsPeriod(period))
                 .filter(row -> (workLocation ? row.workLocationId() : row.costCenterId()) == null)
                 .map(row -> new PlaceRow(row.assignmentId(), row.orgUnitId(), row.period()))
                 .toList();

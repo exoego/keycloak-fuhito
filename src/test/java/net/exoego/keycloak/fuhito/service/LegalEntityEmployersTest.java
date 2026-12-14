@@ -54,7 +54,7 @@ class LegalEntityEmployersTest {
     private FuhitoException rejected(String requestedId, String externalEmployer, LocalDate date) {
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> employers.of(requestedId, externalEmployer, date));
-        assertEquals(FuhitoException.Reason.INVALID, e.reason());
+        assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
         return e;
     }
 
@@ -69,8 +69,8 @@ class LegalEntityEmployersTest {
         employers.requireCovers(closing, new ValidPeriod(DAY, LocalDate.of(2027, 4, 1)));
         for (ValidPeriod tooLong : List.of(ValidPeriod.startingAt(DAY), new ValidPeriod(DAY, LocalDate.of(2027, 4, 2)))) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> employers.requireCovers(closing, tooLong));
-            assertEquals("period_of_service.employer_ends", e.code());
-            assertEquals(Map.of("employerId", closingId, "date", "2027-04-01"), e.params());
+            assertEquals("period_of_service.employer_ends", e.errorCode());
+            assertEquals(Map.of("employerId", closingId, "date", "2027-04-01"), e.messageParams());
         }
     }
 
@@ -78,16 +78,16 @@ class LegalEntityEmployersTest {
     void aRequestThatNamesNoEmployerGetsTheOnlyLegalEntity() {
         unit("Ward", "ward", "2020-04-01");
         unit("Untyped", null, "2020-04-01");
-        assertEquals("period_of_service.no_legal_entity", rejected(null, DAY).code());
+        assertEquals("period_of_service.no_legal_entity", rejected(null, DAY).errorCode());
 
         String company = unit("Company", "company", "2020-04-01");
         assertEquals(company, legalEntityOf(null, DAY));
         // The company does not exist yet on this date.
-        assertEquals("period_of_service.no_legal_entity", rejected(null, LocalDate.of(2019, 4, 1)).code());
+        assertEquals("period_of_service.no_legal_entity", rejected(null, LocalDate.of(2019, 4, 1)).errorCode());
 
         unit("Second", "company", "2027-04-01");
         assertEquals(company, legalEntityOf(null, DAY));
-        assertEquals("period_of_service.employer_required", rejected(null, LocalDate.of(2027, 4, 1)).code());
+        assertEquals("period_of_service.employer_required", rejected(null, LocalDate.of(2027, 4, 1)).errorCode());
     }
 
     @Test
@@ -100,17 +100,18 @@ class LegalEntityEmployersTest {
         assertEquals(company, legalEntityOf(company, DAY));
         assertEquals(second, legalEntityOf(second, DAY));
         FuhitoException notOne = rejected(ward, DAY);
-        assertEquals("period_of_service.employer_not_legal_entity", notOne.code());
-        assertEquals("Ward", notOne.params().get("name"));
-        assertEquals("period_of_service.employer_not_legal_entity", rejected(untyped, DAY).code());
-        assertEquals("period_of_service.employer_unknown", rejected("nope", DAY).code());
-        assertEquals("period_of_service.employer_unknown", rejected(company, LocalDate.of(2019, 4, 1)).code());
+        assertEquals("period_of_service.employer_not_legal_entity", notOne.errorCode());
+        assertEquals("Ward", notOne.messageParams().get("name"));
+        assertEquals("period_of_service.employer_not_legal_entity", rejected(untyped, DAY).errorCode());
+        assertEquals("period_of_service.employer_unknown", rejected("nope", DAY).errorCode());
+        assertEquals("period_of_service.employer_unknown", rejected(company, LocalDate.of(2019, 4, 1)).errorCode());
 
         // The ward becomes a company of its own in 2027.
         orgUnits.changeDetails(ward, new OrgUnitChange("2027-04-01", null, "ja", ja("Ward Inc."), "company",
                 null, null));
         assertEquals(ward, legalEntityOf(ward, LocalDate.of(2027, 4, 1)));
-        assertEquals("period_of_service.employer_not_legal_entity", rejected(ward, LocalDate.of(2027, 3, 31)).code());
+        assertEquals("period_of_service.employer_not_legal_entity",
+                rejected(ward, LocalDate.of(2027, 3, 31)).errorCode());
     }
 
     // The realm has no legal entity here, so the rule never looks at the org units for an external employer.
@@ -122,19 +123,19 @@ class LegalEntityEmployersTest {
                 Map.of(), false));
         refItems.insert(new RefItem("grade", RefKind.GRADE, "g1", ItemNames.of("G1"), 0, Map.of(), true));
 
-        assertEquals(Employer.external("agency"), employers.of(null, "staffing", DAY));
+        assertEquals(Employer.externalEmployer("agency"), employers.of(null, "staffing", DAY));
         FuhitoException unknown = rejected(null, "nope", DAY);
-        assertEquals("period_of_service.external_employer_unknown", unknown.code());
-        assertEquals(Map.of("externalEmployer", "nope"), unknown.params());
-        assertEquals("period_of_service.external_employer_unknown", rejected(null, "g1", DAY).code());
+        assertEquals("period_of_service.external_employer_unknown", unknown.errorCode());
+        assertEquals(Map.of("externalEmployer", "nope"), unknown.messageParams());
+        assertEquals("period_of_service.external_employer_unknown", rejected(null, "g1", DAY).errorCode());
         FuhitoException inactive = rejected(null, "closed", DAY);
-        assertEquals("period_of_service.external_employer_inactive", inactive.code());
-        assertEquals(Map.of("externalEmployer", "closed"), inactive.params());
+        assertEquals("period_of_service.external_employer_inactive", inactive.errorCode());
+        assertEquals(Map.of("externalEmployer", "closed"), inactive.messageParams());
         FuhitoException twice = rejected("company", "staffing", DAY);
-        assertEquals("period_of_service.employer_twice", twice.code());
-        assertEquals(Map.of("externalEmployer", "staffing"), twice.params());
+        assertEquals("period_of_service.employer_twice", twice.errorCode());
+        assertEquals(Map.of("externalEmployer", "staffing"), twice.messageParams());
 
         // An external employer has no end.
-        employers.requireCovers(Employer.external("agency"), ValidPeriod.startingAt(DAY));
+        employers.requireCovers(Employer.externalEmployer("agency"), ValidPeriod.startingAt(DAY));
     }
 }

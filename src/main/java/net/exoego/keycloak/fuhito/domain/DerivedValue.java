@@ -95,7 +95,7 @@ public enum DerivedValue {
      * @param resourceId the ID of the resource
      * @return the path below the realm, for example {@code fuhito/org-units/123}
      */
-    public String path(String resourceId) {
+    public String resourcePath(String resourceId) {
         return "fuhito/" + collection + "/" + resourceId;
     }
 
@@ -104,7 +104,7 @@ public enum DerivedValue {
      *
      * @return the name, as the read has it
      */
-    public String field() {
+    public String fieldName() {
         return field;
     }
 

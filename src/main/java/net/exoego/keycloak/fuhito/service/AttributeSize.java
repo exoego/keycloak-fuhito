@@ -20,9 +20,9 @@ final class AttributeSize {
     }
 
     static Map<String, Object> require(Map<String, Object> attributes) {
-        int size = Unchecked.io(() -> JSON.writeValueAsBytes(attributes)).length;
+        int size = Unchecked.runIo(() -> JSON.writeValueAsBytes(attributes)).length;
         if (size > MAX_BYTES) {
-            throw FuhitoException.invalid("attribute.too_large",
+            throw FuhitoException.invalidValue("attribute.too_large",
                     Map.of("size", Integer.toString(size), "max", Integer.toString(MAX_BYTES)));
         }
         return attributes;

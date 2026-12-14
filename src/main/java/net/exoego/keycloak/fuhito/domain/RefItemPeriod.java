@@ -52,7 +52,7 @@ public record RefItemPeriod(String id, String refItemId, LocalDate validFrom, Lo
      * @param newNames the names by language tag
      * @return the names of the period
      */
-    public RefItemPeriod renamed(Localized<RefItemName> newNames) {
+    public RefItemPeriod withNames(Localized<RefItemName> newNames) {
         return new RefItemPeriod(id, refItemId, validFrom, validTo, newNames);
     }
 
@@ -64,7 +64,7 @@ public record RefItemPeriod(String id, String refItemId, LocalDate validFrom, Lo
      * @param date the date
      * @return the names of the date
      */
-    public static RefItemPeriod on(List<RefItemPeriod> all, LocalDate date) {
+    public static RefItemPeriod shownOn(List<RefItemPeriod> all, LocalDate date) {
         return all.stream().filter(names -> names.holdsOn(date)).findFirst().orElse(all.getFirst());
     }
 }

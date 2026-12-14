@@ -44,16 +44,16 @@ public record ImportReportRepresentation(
 
     static ImportReportRepresentation of(ImportReport report, boolean dryRun, Locale locale) {
         List<RowError> errors = report.errors().stream()
-                .map(e -> new RowError(e.list(), e.row(), null, e.error().code(), e.error().params(),
-                        Messages.format(e.error().code(), e.error().params(), locale)))
+                .map(e -> new RowError(e.list(), e.row(), null, e.error().errorCode(), e.error().messageParams(),
+                        Messages.errorMessage(e.error().errorCode(), e.error().messageParams(), locale)))
                 .toList();
         return new ImportReportRepresentation(dryRun, !dryRun && errors.isEmpty(), report.counts(), errors);
     }
 
     static ImportReportRepresentation of(CsvImportService.Result result, boolean dryRun, Locale locale) {
         List<RowError> errors = result.errors().stream()
-                .map(e -> new RowError(e.list(), e.row(), e.line(), e.error().code(), e.error().params(),
-                        Messages.format(e.error().code(), e.error().params(), locale)))
+                .map(e -> new RowError(e.list(), e.row(), e.line(), e.error().errorCode(), e.error().messageParams(),
+                        Messages.errorMessage(e.error().errorCode(), e.error().messageParams(), locale)))
                 .toList();
         return new ImportReportRepresentation(dryRun, !dryRun && errors.isEmpty(), result.report().counts(), errors);
     }

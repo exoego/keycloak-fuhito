@@ -41,7 +41,7 @@ public record Assignment(String rowId, String assignmentId, String periodOfServi
      * @param newPrimary the primary flag of the new row
      * @return the new row
      */
-    public Assignment part(String newRowId, ValidPeriod newPeriod, boolean newPrimary) {
+    public Assignment copyForPeriod(String newRowId, ValidPeriod newPeriod, boolean newPrimary) {
         return new Assignment(newRowId, assignmentId, periodOfServiceId, orgUnitId, newPeriod, jobTitleId, occupationId,
                 kindId, workLocationId, costCenterId, head, newPrimary, allocationPercent, displayOrder, attributes,
                 source, version);

@@ -17,13 +17,14 @@ class MessagesTest {
     @Test
     void fillsInTheValues() {
         assertEquals("The code \"hospital\" is already used for the kind UNIT_TYPE.",
-                Messages.format("ref_item.code_taken", Map.of("kind", "UNIT_TYPE", "code", "hospital"), Locale.ENGLISH));
+                Messages.errorMessage("ref_item.code_taken", Map.of("kind", "UNIT_TYPE", "code", "hospital"), Locale.ENGLISH));
     }
 
     @Test
     void usesJapaneseWhenAsked() {
         assertEquals("コード「hospital」は種類 UNIT_TYPE ですでに使われています。",
-                Messages.format("ref_item.code_taken", Map.of("kind", "UNIT_TYPE", "code", "hospital"), Locale.JAPAN));
+                Messages.errorMessage("ref_item.code_taken", Map.of("kind", "UNIT_TYPE", "code", "hospital"),
+                        Locale.JAPAN));
     }
 
     @Test
@@ -32,7 +33,7 @@ class MessagesTest {
         Locale.setDefault(Locale.JAPAN);
         try {
             assertEquals("name is required.",
-                    Messages.format("invalid.required", Map.of("field", "name"), Locale.FRENCH));
+                    Messages.errorMessage("invalid.required", Map.of("field", "name"), Locale.FRENCH));
         } finally {
             Locale.setDefault(jvmDefault);
         }
@@ -40,10 +41,10 @@ class MessagesTest {
 
     @Test
     void everyBundleHasTheSameKeys() throws Exception {
-        assertEquals(keys("messages.properties"), keys("messages_ja.properties"));
+        assertEquals(keysOf("messages.properties"), keysOf("messages_ja.properties"));
     }
 
-    private static Set<String> keys(String file) throws Exception {
+    private static Set<String> keysOf(String file) throws Exception {
         Properties properties = new Properties();
         try (var in = new InputStreamReader(
                 MessagesTest.class.getResourceAsStream("/net/exoego/keycloak/fuhito/" + file), StandardCharsets.UTF_8)) {
@@ -54,6 +55,6 @@ class MessagesTest {
 
     @Test
     void returnsTheCodeWhenNoMessageExists() {
-        assertEquals("no.such.code", Messages.format("no.such.code", Map.of(), Locale.ENGLISH));
+        assertEquals("no.such.code", Messages.errorMessage("no.such.code", Map.of(), Locale.ENGLISH));
     }
 }

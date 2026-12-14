@@ -35,9 +35,9 @@ class RestoreRulesTest {
                 unit("b", parent("l-b", "c", "2020-04-01", null)),
                 unit("c", parent("l-c", "b", "2020-04-01", null)))));
 
-        assertEquals("restore.bad_value", e.code());
+        assertEquals("restore.bad_value", e.errorCode());
         assertEquals(Map.of("list", "org-unit-parents", "id", "l-b", "field", "parentId", "rule", "org_unit.cycle"),
-                e.params());
+                e.messageParams());
     }
 
     @Test
@@ -99,11 +99,11 @@ class RestoreRulesTest {
         FuhitoException overlap = assertThrows(FuhitoException.class, () -> RestoreRules.require(document(List.of(
                 first, dated("e-2", "2021-04-01", null, null)), null, null)));
         assertEquals(Map.of("list", "periods-of-service", "id", "e-1", "field", "validFrom", "rule",
-                "period_of_service.overlap"), overlap.params());
+                "period_of_service.overlap"), overlap.messageParams());
         // A period of service that continues another one has its own rule.
         FuhitoException continued = assertThrows(FuhitoException.class, () -> RestoreRules.require(document(List.of(
                 first, dated("e-2", "2021-04-01", null, "e-1")), null, null)));
-        assertEquals("period_of_service.continues_holds", continued.params().get("rule"));
+        assertEquals("period_of_service.continues_holds", continued.messageParams().get("rule"));
     }
 
     private static RealmExport orders(String announcedAt, String announcedBy) {
@@ -117,8 +117,8 @@ class RestoreRulesTest {
     void aChangeOrderNamesWhoAnnouncedItOnlyWithTheTime() {
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreRules.require(orders(null, "nurse")));
 
-        assertEquals("restore.bad_value", e.code());
-        assertEquals(Map.of("list", "change-orders", "id", "o-1", "field", "announcedAt"), e.params());
+        assertEquals("restore.bad_value", e.errorCode());
+        assertEquals(Map.of("list", "change-orders", "id", "o-1", "field", "announcedAt"), e.messageParams());
         assertDoesNotThrow(() -> RestoreRules.require(orders("2024-03-02T00:00:00Z", "nurse")));
         assertDoesNotThrow(() -> RestoreRules.require(orders("2024-03-02T00:00:00Z", null)));
     }

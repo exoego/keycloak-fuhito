@@ -25,9 +25,9 @@ class CursorTest {
         for (String bad : List.of("members.v1__u-1__3__2026-04-01__a-9", "people.v0__p-1", "people.v1", "p-1", "",
                 "people.v1__p-1__more")) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> Cursor.decode(Cursor.PEOPLE, bad), bad);
-            assertEquals(FuhitoException.Reason.INVALID, e.reason());
-            assertEquals("invalid.cursor", e.code());
-            assertEquals("people.v1", e.params().get("format"));
+            assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
+            assertEquals("invalid.cursor", e.errorCode());
+            assertEquals("people.v1", e.messageParams().get("format"));
         }
     }
 
@@ -37,6 +37,6 @@ class CursorTest {
         Cursor.requireAlone("x", null);
         Cursor.requireAlone(null, 5);
         assertEquals("invalid.cursor_with_first",
-                assertThrows(FuhitoException.class, () -> Cursor.requireAlone("x", 0)).code());
+                assertThrows(FuhitoException.class, () -> Cursor.requireAlone("x", 0)).errorCode());
     }
 }

@@ -31,7 +31,7 @@ public final class Csv {
      * @throws FuhitoException when a quoted cell has no end
      */
     // sloplint-allow(complexity/cognitive-depth): one loop reads the text as a state machine
-    public static List<Row> parse(String text) {
+    public static List<Row> parseRows(String text) {
         List<Row> rows = new ArrayList<>();
         List<String> cells = new ArrayList<>();
         StringBuilder cell = new StringBuilder();
@@ -73,7 +73,7 @@ public final class Csv {
             }
         }
         if (quoted) {
-            throw FuhitoException.invalid("csv.open_quote", Map.of("line", Integer.toString(rowLine)));
+            throw FuhitoException.invalidValue("csv.open_quote", Map.of("line", Integer.toString(rowLine)));
         }
         cells.add(cell.toString());
         addRow(rows, rowLine, cells);

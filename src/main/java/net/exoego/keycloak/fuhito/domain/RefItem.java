@@ -66,7 +66,7 @@ public record RefItem(String id, String kind, String code, Localized<RefItemName
      * @param fixed the fixed kind
      * @return true when the item is of that kind
      */
-    public boolean is(RefKind fixed) {
+    public boolean isOfKind(RefKind fixed) {
         return kind.equals(fixed.name());
     }
 

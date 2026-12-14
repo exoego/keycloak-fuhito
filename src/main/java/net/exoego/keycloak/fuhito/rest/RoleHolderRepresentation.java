@@ -44,8 +44,8 @@ public record RoleHolderRepresentation(
 
     static RoleHolderRepresentation of(UnitRoleService.Holder holder, String language) {
         var role = holder.view().role();
-        String orgUnitName = holder.orgUnitNames() == null ? null : holder.orgUnitNames().in(language).name();
-        String roleName = holder.roleNames() == null ? null : holder.roleNames().in(language).name();
+        String orgUnitName = holder.orgUnitNames() == null ? null : holder.orgUnitNames().valueIn(language).name();
+        String roleName = holder.roleNames() == null ? null : holder.roleNames().valueIn(language).name();
         return new RoleHolderRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
                 role.userId(), role.orgUnitId(), orgUnitName, holder.view().code(), roleName,
                 role.includesDescendants(), role.period().from().toString(),

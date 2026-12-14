@@ -31,7 +31,7 @@ class RefItemServiceTest {
     }
 
     private static String name(RefItem item) {
-        return item.names().primary().name();
+        return item.names().primaryValue().name();
     }
 
     @Test
@@ -40,7 +40,7 @@ class RefItemServiceTest {
 
         assertEquals(36, item.id().length());
         assertEquals("UNIT_TYPE", item.kind());
-        assertTrue(item.is(RefKind.UNIT_TYPE));
+        assertTrue(item.isOfKind(RefKind.UNIT_TYPE));
         assertEquals("hospital", item.code());
         assertEquals(ItemNames.of("hospital name"), item.names());
         assertEquals(0, item.displayOrder());
@@ -56,8 +56,8 @@ class RefItemServiceTest {
 
         assertEquals(new Localized<>("ja", Map.of("ja", new RefItemName("病棟"), "en-us", new RefItemName("Ward"))),
                 item.names());
-        assertEquals("Ward", item.names().in("en-US").name());
-        assertEquals("病棟", item.names().in("fr").name());
+        assertEquals("Ward", item.names().valueIn("en-US").name());
+        assertEquals("病棟", item.names().valueIn("fr").name());
         assertEquals(3, item.displayOrder());
         assertEquals(Map.of("beds", true), item.attributes());
     }
@@ -68,26 +68,26 @@ class RefItemServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> create("hospital", null));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("ref_item.code_taken", e.code());
-        assertEquals(Map.of("kind", "UNIT_TYPE", "code", "hospital"), e.params());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("ref_item.code_taken", e.errorCode());
+        assertEquals(Map.of("kind", "UNIT_TYPE", "code", "hospital"), e.messageParams());
     }
 
     @Test
     void rejectsBadValues() {
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.create(null, "a", "en", english("A"), null, null)).code());
+                () -> service.create(null, "a", "en", english("A"), null, null)).errorCode());
         assertEquals("invalid.code", assertThrows(FuhitoException.class,
-                () -> service.create(RefKind.UNIT_TYPE, "bad code", "en", english("A"), null, null)).code());
+                () -> service.create(RefKind.UNIT_TYPE, "bad code", "en", english("A"), null, null)).errorCode());
         assertEquals("invalid.name", assertThrows(FuhitoException.class,
-                () -> service.create(RefKind.UNIT_TYPE, "a", "en", english(" "), null, null)).code());
+                () -> service.create(RefKind.UNIT_TYPE, "a", "en", english(" "), null, null)).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.create(RefKind.UNIT_TYPE, "a", "en", null, null, null)).code());
+                () -> service.create(RefKind.UNIT_TYPE, "a", "en", null, null, null)).errorCode());
         FuhitoException primary = assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.UNIT_TYPE, "a", "ja", english("A"), null, null));
-        assertEquals("invalid.primary_language", primary.code());
+        assertEquals("invalid.primary_language", primary.errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.list((String) null, false, null, Page.of(null, null))).code());
+                () -> service.list((String) null, false, null, Page.of(null, null))).errorCode());
     }
 
     @Test
@@ -126,7 +126,7 @@ class RefItemServiceTest {
 
         RefItem changed = service.update(item.id(), "ja", Map.of("ja", new RefItemName("部")), null, null, null);
 
-        assertEquals(Localized.of("ja", new RefItemName("部")), changed.names());
+        assertEquals(Localized.ofLanguage("ja", new RefItemName("部")), changed.names());
         assertEquals(0, changed.displayOrder());
         assertEquals(Map.of(), changed.attributes());
         assertTrue(changed.active());
@@ -148,11 +148,11 @@ class RefItemServiceTest {
 
         FuhitoException wrongKind = assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.OCCUPATION, "nurse", "en", english("Nurse"), null, null, new RefItemService.Marks(true, null, null)));
-        assertEquals(FuhitoException.Reason.INVALID, wrongKind.reason());
-        assertEquals("ref_item.legal_entity_kind", wrongKind.code());
+        assertEquals(FuhitoException.Reason.INVALID, wrongKind.failureReason());
+        assertEquals("ref_item.legal_entity_kind", wrongKind.errorCode());
         RefItem grade = service.create(RefKind.GRADE, "g1", "en", english("G1"), null, null, new RefItemService.Marks(false, null, null));
         assertEquals("ref_item.legal_entity_kind", assertThrows(FuhitoException.class,
-                () -> service.update(grade.id(), "en", english("G1"), null, null, null, new RefItemService.Marks(true, null, null), null)).code());
+                () -> service.update(grade.id(), "en", english("G1"), null, null, null, new RefItemService.Marks(true, null, null), null)).errorCode());
     }
 
     @Test
@@ -162,10 +162,10 @@ class RefItemServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> service.update(company.id(), "en", english("Company"), null, null, null, new RefItemService.Marks(false, null, null), null));
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("ref_item.legal_entity_in_use", e.code());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("ref_item.legal_entity_in_use", e.errorCode());
         assertEquals("ref_item.legal_entity_in_use", assertThrows(FuhitoException.class,
-                () -> service.update(company.id(), "en", english("Company"), null, null, null, new RefItemService.Marks(null, null, null), null)).code());
+                () -> service.update(company.id(), "en", english("Company"), null, null, null, new RefItemService.Marks(null, null, null), null)).errorCode());
         // Every other change still works.
         assertTrue(service.update(company.id(), "en", english("Corporation"), 5, null, null, new RefItemService.Marks(true, null, null), null).legalEntity());
         assertTrue(service.update(company.id(), "en", english("Corporation"), null, null, null).legalEntity());
@@ -181,8 +181,8 @@ class RefItemServiceTest {
         service.delete(item.id());
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.get(item.id()));
-        assertEquals(FuhitoException.Reason.NOT_FOUND, e.reason());
-        assertEquals("ref_item.not_found", e.code());
+        assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
+        assertEquals("ref_item.not_found", e.errorCode());
     }
 
     @Test
@@ -192,17 +192,17 @@ class RefItemServiceTest {
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.delete(item.id()));
 
-        assertEquals(FuhitoException.Reason.CONFLICT, e.reason());
-        assertEquals("ref_item.in_use", e.code());
+        assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
+        assertEquals("ref_item.in_use", e.errorCode());
         assertEquals(item, service.get(item.id()));
     }
 
     @Test
     void rejectsAnUnknownId() {
         assertEquals("ref_item.not_found",
-                assertThrows(FuhitoException.class, () -> service.update("nope", "en", english("x"), null, null, null)).code());
+                assertThrows(FuhitoException.class, () -> service.update("nope", "en", english("x"), null, null, null)).errorCode());
         assertEquals("ref_item.not_found",
-                assertThrows(FuhitoException.class, () -> service.delete("nope")).code());
+                assertThrows(FuhitoException.class, () -> service.delete("nope")).errorCode());
     }
 
     @Test
@@ -220,7 +220,7 @@ class RefItemServiceTest {
         assertTrue(service.update(acting.id(), "en", english("Acting"), null, null, null).actingHead());
         assertFalse(service.update(acting.id(), "en", english("Acting"), null, null, null, new RefItemService.Marks(null, null, null), null).actingHead());
         assertEquals("ref_item.acting_head_kind", assertThrows(FuhitoException.class,
-                () -> service.create(RefKind.JOB_TITLE, "chief", "en", english("Chief"), null, null, new RefItemService.Marks(null, true, null))).code());
+                () -> service.create(RefKind.JOB_TITLE, "chief", "en", english("Chief"), null, null, new RefItemService.Marks(null, true, null))).errorCode());
     }
 
     @Test
@@ -231,17 +231,17 @@ class RefItemServiceTest {
         assertTrue(committee.lateral());
         assertEquals("ref_item.lateral_kind", assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.JOB_TITLE, "chair", "en", english("Chair"), null, null,
-                        new RefItemService.Marks(null, null, true))).code());
+                        new RefItemService.Marks(null, null, true))).errorCode());
         assertEquals("ref_item.lateral_legal_entity", assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.UNIT_TYPE, "union", "en", english("Union"), null, null,
-                        new RefItemService.Marks(true, null, true))).code());
+                        new RefItemService.Marks(true, null, true))).errorCode());
         assertFalse(service.update(committee.id(), "en", english("Committee"), null, null, null, RefItemService.Marks.NONE, null)
                 .lateral());
 
         store.inUse.add(committee.id());
         assertEquals("ref_item.lateral_in_use", assertThrows(FuhitoException.class,
                 () -> service.update(committee.id(), "en", english("Committee"), null, null, null,
-                        new RefItemService.Marks(null, null, true), null)).code());
+                        new RefItemService.Marks(null, null, true), null)).errorCode());
         assertEquals("Board", name(service.update(committee.id(), "en", english("Board"), null, null, null)));
     }
 
@@ -255,16 +255,16 @@ class RefItemServiceTest {
         assertTrue(store.find(region.id()).orElseThrow().rollup());
         assertEquals("ref_item.rollup_kind", assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.JOB_TITLE, "chair", "en", english("Chair"), null, null,
-                        new RefItemService.Marks(null, null, null, true))).code());
+                        new RefItemService.Marks(null, null, null, true))).errorCode());
         assertEquals("ref_item.rollup_lateral", assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.UNIT_TYPE, "area", "en", english("Area"), null, null,
-                        new RefItemService.Marks(null, null, true, true))).code());
+                        new RefItemService.Marks(null, null, true, true))).errorCode());
         assertEquals("ref_item.rollup_legal_entity", assertThrows(FuhitoException.class,
                 () -> service.create(RefKind.UNIT_TYPE, "group", "en", english("Group"), null, null,
-                        new RefItemService.Marks(true, null, null, true))).code());
+                        new RefItemService.Marks(true, null, null, true))).errorCode());
         assertEquals("ref_item.rollup_lateral", assertThrows(FuhitoException.class,
                 () -> service.update(region.id(), "en", english("Region"), null, null, null,
-                        new RefItemService.Marks(null, null, true, true), null)).code());
+                        new RefItemService.Marks(null, null, true, true), null)).errorCode());
         // A change that names no marks keeps them.
         assertTrue(service.update(region.id(), "en", english("Area"), null, null, null).rollup());
         assertFalse(service.update(region.id(), "en", english("Region"), null, null, null, RefItemService.Marks.NONE,
@@ -273,7 +273,7 @@ class RefItemServiceTest {
         store.inUse.add(region.id());
         assertEquals("ref_item.rollup_in_use", assertThrows(FuhitoException.class,
                 () -> service.update(region.id(), "en", english("Region"), null, null, null,
-                        new RefItemService.Marks(null, null, null, true), null)).code());
+                        new RefItemService.Marks(null, null, null, true), null)).errorCode());
         assertEquals("Kanto", name(service.update(region.id(), "en", english("Kanto"), null, null, null)));
     }
 
@@ -293,7 +293,7 @@ class RefItemServiceTest {
 
     private List<String> periods(RefItem item) {
         return dated.history(item.id()).names().stream()
-                .map(n -> n.validFrom() + ".." + n.validTo() + " " + n.names().primary().name())
+                .map(n -> n.validFrom() + ".." + n.validTo() + " " + n.names().primaryValue().name())
                 .toList();
     }
 
@@ -316,7 +316,7 @@ class RefItemServiceTest {
         assertEquals("Senior Chief", name(renamed));
         assertEquals(LocalDate.of(2027, 4, 1), renamed.validFrom());
         assertEquals("Chief", name(dated.get(item.id(), "2027-03-31")));
-        assertEquals("主任", dated.get(item.id(), "2027-03-31").names().in("ja").name());
+        assertEquals("主任", dated.get(item.id(), "2027-03-31").names().valueIn("ja").name());
         assertEquals("Senior Chief", name(dated.get(item.id(), "2027-04-01")));
         assertEquals(ItemNames.of("Senior Chief"), dated.get(item.id(), "2027-04-01").names());
         assertEquals("Chief", name(dated.get(item.id())));
@@ -405,12 +405,12 @@ class RefItemServiceTest {
     void rejectsABadDate() {
         RefItem item = title(null);
 
-        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> title("tomorrow")).code());
+        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> title("tomorrow")).errorCode());
         assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> rename(item, "X", "2027-13-01")).code());
-        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> dated.get(item.id(), "x")).code());
+                () -> rename(item, "X", "2027-13-01")).errorCode());
+        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> dated.get(item.id(), "x")).errorCode());
         assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> dated.list("JOB_TITLE", false, "x", Page.of(null, null))).code());
+                () -> dated.list("JOB_TITLE", false, "x", Page.of(null, null))).errorCode());
         assertEquals(List.of("null..null Chief"), periods(item));
     }
 
@@ -420,7 +420,9 @@ class RefItemServiceTest {
 
         assertEquals(1, dated.version(item.id()));
         assertEquals(item.id(), dated.history(item.id()).item().id());
-        assertEquals("ref_item.not_found", assertThrows(FuhitoException.class, () -> dated.version("nope")).code());
-        assertEquals("ref_item.not_found", assertThrows(FuhitoException.class, () -> dated.history("nope")).code());
+        assertEquals("ref_item.not_found",
+                assertThrows(FuhitoException.class, () -> dated.version("nope")).errorCode());
+        assertEquals("ref_item.not_found",
+                assertThrows(FuhitoException.class, () -> dated.history("nope")).errorCode());
     }
 }

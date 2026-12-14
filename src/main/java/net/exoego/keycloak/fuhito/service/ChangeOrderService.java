@@ -75,7 +75,7 @@ public class ChangeOrderService {
         changedFixedValue(before, after)
                 .filter(field -> before.announcedAt() != null || changeLog.existsForChangeOrder(id))
                 .ifPresent(field -> {
-                    throw FuhitoException.conflict("change_order.value_fixed", Map.of("id", id, "field", field));
+                    throw FuhitoException.dataConflict("change_order.value_fixed", Map.of("id", id, "field", field));
                 });
         store.update(after);
         return get(id);
@@ -117,7 +117,7 @@ public class ChangeOrderService {
     public ChangeOrder announce(String id, String byUserId) {
         ChangeOrder before = get(id);
         if (before.announcedAt() != null) {
-            throw FuhitoException.conflict("change_order.already_announced",
+            throw FuhitoException.dataConflict("change_order.already_announced",
                     Map.of("id", id, "announcedAt", before.announcedAt().toString()));
         }
         store.update(new ChangeOrder(id, before.number(), before.kind(), before.title(), before.note(),
@@ -185,28 +185,28 @@ public class ChangeOrderService {
     public void delete(String id) {
         get(id);
         if (changeLog.existsForChangeOrder(id)) {
-            throw FuhitoException.conflict("change_order.in_use", Map.of("id", id));
+            throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id));
         }
         store.delete(id);
     }
 
     // A replace keeps the announcement. Only the operation for it sets it.
     private ChangeOrder checked(String id, ChangeOrderValues request, Instant createdAt, ChangeOrder before) {
-        Checks.required("body", request);
+        Checks.requiredValue("body", request);
         String number = Checks.optionalCode("number", request.number());
         ChangeOrder order = new ChangeOrder(id, number, Checks.optionalCode("kind", request.kind()),
-                Checks.name("title", request.title()), note(request.note()),
+                Checks.requiredName("title", request.title()), note(request.note()),
                 Checks.optionalDate("orderDate", request.orderDate()),
-                Checks.date("effectiveDate", request.effectiveDate()),
+                Checks.requiredDate("effectiveDate", request.effectiveDate()),
                 knownUser("approverUserId", request.approverUserId(), before == null ? null : before.approverUserId()),
                 knownUser("requesterUserId", request.requesterUserId(),
                         before == null ? null : before.requesterUserId()),
-                Checks.unpadded("externalReference", Checks.optionalText("externalReference",
+                Checks.unpaddedText("externalReference", Checks.optionalText("externalReference",
                         request.externalReference(), MAX_EXTERNAL_REFERENCE_LENGTH)),
                 createdAt, before == null ? null : before.announcedAt(),
                 before == null ? null : before.announcedByUserId(), before == null ? 1 : before.version());
         if (number != null && store.findByNumber(number).filter(other -> !other.id().equals(id)).isPresent()) {
-            throw FuhitoException.conflict("change_order.number_taken", Map.of("number", number));
+            throw FuhitoException.dataConflict("change_order.number_taken", Map.of("number", number));
         }
         return order;
     }
@@ -215,7 +215,7 @@ public class ChangeOrderService {
     // order keeps its ID.
     private String knownUser(String field, String userId, String stored) {
         if (userId != null && !userId.equals(stored) && !users.exists(userId)) {
-            throw FuhitoException.invalid("change_order.user_unknown", Map.of("field", field, "userId", userId));
+            throw FuhitoException.invalidValue("change_order.user_unknown", Map.of("field", field, "userId", userId));
         }
         return userId;
     }

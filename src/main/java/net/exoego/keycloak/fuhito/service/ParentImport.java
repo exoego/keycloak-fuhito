@@ -55,23 +55,23 @@ final class ParentImport {
     }
 
     private Outcome apply(OrgUnitParentRow row) {
-        String hierarchy = Checks.code("hierarchy", row.hierarchy());
-        String source = Checks.code("source", row.source() == null ? defaultSource : row.source());
+        String hierarchy = Checks.requiredCode("hierarchy", row.hierarchy());
+        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
-            throw FuhitoException.invalid("import.org_unit_twice",
+            throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
         }
         if (row.orgUnitExternalId() == null && row.orgUnitId() == null) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", "orgUnitExternalId"));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", "orgUnitExternalId"));
         }
         String unitId = row.orgUnitId() != null ? known(row.orgUnitId(), "import.id_unknown", "id")
                 : externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
-                        .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
+                        .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
         // A parent keeps no source.
         ImportMatch.source(unitId, null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
         if (!seen.add(hierarchy + "\u0000" + unitId)) {
-            throw FuhitoException.invalid("import.duplicate_row",
+            throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.orgUnitExternalId(), unitId)));
         }
         OrgUnitState before = orgUnitService.get(unitId, effectiveDate, hierarchy);
@@ -89,7 +89,7 @@ final class ParentImport {
     // Null for the parent takes the unit out of the hierarchy.
     private String parentId(OrgUnitParentRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
-            throw FuhitoException.invalid("import.parent_twice",
+            throw FuhitoException.invalidValue("import.parent_twice",
                     Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
         }
         if (row.parentId() != null) {
@@ -99,13 +99,13 @@ final class ParentImport {
             return null;
         }
         return externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.parentExternalId())
-                .orElseThrow(() -> FuhitoException.invalid("import.parent_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("import.parent_unknown",
                         Map.of("parentExternalId", row.parentExternalId())));
     }
 
     private String known(String id, String error, String field) {
         if (orgUnits.findUnit(id).isEmpty()) {
-            throw FuhitoException.invalid(error, Map.of(field, id));
+            throw FuhitoException.invalidValue(error, Map.of(field, id));
         }
         return id;
     }

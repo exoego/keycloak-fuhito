@@ -45,7 +45,7 @@ final class ReportingLineImport {
         this.lines = lines;
         this.people = people;
         this.externalIds = externalIds;
-        this.date = Checks.date("effectiveDate", effectiveDate);
+        this.date = Checks.requiredDate("effectiveDate", effectiveDate);
         this.defaultSource = defaultSource;
         this.report = report;
         this.match = new ImportMatch(externalIds, ExternalId.Kind.REPORTING_LINE);
@@ -79,7 +79,7 @@ final class ReportingLineImport {
     }
 
     private Line resolve(ReportingLineRow row) {
-        String source = Checks.code("source", row.source() == null ? defaultSource : row.source());
+        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<ReportingLine> stored = match.stored(source, row.id(), row.externalId(),
                 id -> lines.find(id).isPresent()).flatMap(lines::find);
         String assignmentId = assignmentId(row, source, stored);
@@ -124,7 +124,7 @@ final class ReportingLineImport {
 
     private String assignmentId(ReportingLineRow row, String source, Optional<ReportingLine> stored) {
         if (row.assignmentExternalId() != null && row.assignmentId() != null) {
-            throw FuhitoException.invalid("import.assignment_twice", Map.of(
+            throw FuhitoException.invalidValue("import.assignment_twice", Map.of(
                     "assignmentExternalId", row.assignmentExternalId(), "assignmentId", row.assignmentId()));
         }
         if (row.assignmentId() != null) {
@@ -132,11 +132,11 @@ final class ReportingLineImport {
         }
         if (row.assignmentExternalId() == null) {
             return stored.filter(line -> !row.isNull("assignmentExternalId") && !row.isNull("assignmentId"))
-                    .map(ReportingLine::assignmentId).orElseThrow(() -> FuhitoException.invalid(
+                    .map(ReportingLine::assignmentId).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "assignmentExternalId")));
         }
         return externalIds.resourceForWrite(ExternalId.Kind.ASSIGNMENT, source, row.assignmentExternalId())
-                .orElseThrow(() -> FuhitoException.invalid("import.assignment_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("import.assignment_unknown",
                         Map.of("assignmentExternalId", row.assignmentExternalId())));
     }
 
@@ -145,19 +145,19 @@ final class ReportingLineImport {
         long given = Stream.of(row.managerPersonExternalId(), row.managerPersonId(),
                 row.managerUsername()).filter(Objects::nonNull).count();
         if (given > 1) {
-            throw FuhitoException.invalid("import.manager_twice", Map.of());
+            throw FuhitoException.invalidValue("import.manager_twice", Map.of());
         }
         if (row.managerPersonId() != null) {
             return row.managerPersonId();
         }
         if (row.managerPersonExternalId() != null) {
             return externalIds.resourceForWrite(ExternalId.Kind.PERSON, source, row.managerPersonExternalId())
-                    .orElseThrow(() -> FuhitoException.invalid("import.person_unknown",
+                    .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                             Map.of("personExternalId", row.managerPersonExternalId())));
         }
         if (row.managerUsername() != null) {
             String userId = people.users().findIdByUsername(row.managerUsername()).orElseThrow(() ->
-                    FuhitoException.invalid("import.username_unknown", Map.of("username", row.managerUsername())));
+                    FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.managerUsername())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {
                 report.write(new Write.OfPerson(resolved.created()));
@@ -167,6 +167,6 @@ final class ReportingLineImport {
         boolean cleared = row.isNull("managerPersonExternalId") || row.isNull("managerPersonId")
                 || row.isNull("managerUsername");
         return stored.filter(line -> !cleared).map(ReportingLine::managerPersonId).orElseThrow(
-                () -> FuhitoException.invalid("invalid.required", Map.of("field", "managerPersonExternalId")));
+                () -> FuhitoException.invalidValue("invalid.required", Map.of("field", "managerPersonExternalId")));
     }
 }

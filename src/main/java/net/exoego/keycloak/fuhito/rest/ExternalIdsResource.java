@@ -145,7 +145,7 @@ public class ExternalIdsResource {
             ExternalIdService.View view = service.put(body.resourceType(), body.resourceId(), body.source(),
                     body.externalId()).view();
             // Whether the system made the resource does not depend on the ID, so the response has the value of a read.
-            Checks.fixed("own", view.own(), body.own());
+            Checks.fixedValue("own", view.own(), body.own());
             recordOwner(view);
             return ExternalIdRepresentation.of(view);
         });
@@ -186,7 +186,7 @@ public class ExternalIdsResource {
     // The IDs are part of the resource that has them, so a write of one counts up the version of that resource.
     private void lockOwner(String resourceType, String resourceId) {
         ExternalId.Kind kind = Checks.optionalEnum("resourceType", ExternalId.Kind.class,
-                Checks.required("resourceType", resourceType), null);
+                Checks.requiredValue("resourceType", resourceType), null);
         if (resourceId == null) {
             return;
         }
@@ -206,7 +206,7 @@ public class ExternalIdsResource {
         service.list(resourceType, resourceId).stream()
                 .filter(stored -> stored.source().equals(source))
                 .findFirst()
-                .ifPresent(stored -> Checks.version(version, stored.version()));
+                .ifPresent(stored -> Checks.currentVersion(version, stored.version()));
     }
 
     private void requireRead(String resourceType) {

@@ -82,10 +82,10 @@ public class ExternalIdService {
      */
     public Put put(String kind, String resourceId, String source, String externalId) {
         ExternalId.Kind of = kind(kind);
-        ExternalId.Origin origin = originOf(of, Checks.required("resourceId", resourceId));
+        ExternalId.Origin origin = originOf(of, Checks.requiredValue("resourceId", resourceId));
         ExternalIdWrites writes = new ExternalIdWrites(store, of, guards);
-        ExternalId.Pair pair = writes.check(resourceId, Checks.code("source", source),
-                Checks.required("externalId", externalId));
+        ExternalId.Pair pair = writes.check(resourceId, Checks.requiredCode("source", source),
+                Checks.requiredValue("externalId", externalId));
         ExternalIdWrites.Stored stored = writes.store(resourceId, pair);
         return new Put(view(stored.row(), origin), stored.created());
     }
@@ -143,8 +143,8 @@ public class ExternalIdService {
      *         {@link TextChecks#externalId(String, String)} refuses
      */
     static String value(String externalId) {
-        if (externalId != null && (externalId.isBlank() || !Checks.fits(externalId, MAX_EXTERNAL_ID_LENGTH))) {
-            throw FuhitoException.invalid("external_id.bad_value", Map.of("externalId", externalId));
+        if (externalId != null && (externalId.isBlank() || !Checks.fitsColumn(externalId, MAX_EXTERNAL_ID_LENGTH))) {
+            throw FuhitoException.invalidValue("external_id.bad_value", Map.of("externalId", externalId));
         }
         return TextChecks.externalId("externalId", externalId);
     }
@@ -160,7 +160,7 @@ public class ExternalIdService {
      */
     public View remove(String kind, String resourceId, String source) {
         ExternalId.Kind of = kind(kind);
-        ExternalId row = store.ofResource(of, Checks.required("resourceId", resourceId)).stream()
+        ExternalId row = store.ofResource(of, Checks.requiredValue("resourceId", resourceId)).stream()
                 .filter(each -> each.source().equals(source))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("external_id.not_found",
@@ -180,8 +180,8 @@ public class ExternalIdService {
      */
     public List<View> list(String kind, String resourceId) {
         ExternalId.Kind of = kind(kind);
-        ExternalId.Origin origin = originOf(of, Checks.required("resourceId", resourceId));
-        return ExternalId.ordered(store.ofResource(of, resourceId), origin.source()).stream()
+        ExternalId.Origin origin = originOf(of, Checks.requiredValue("resourceId", resourceId));
+        return ExternalId.originFirst(store.ofResource(of, resourceId), origin.source()).stream()
                 .map(row -> view(row, origin))
                 .toList();
     }
@@ -197,8 +197,8 @@ public class ExternalIdService {
      */
     public View find(String kind, String source, String externalId) {
         ExternalId.Kind of = kind(kind);
-        String system = Checks.required("source", source);
-        String value = Checks.required("externalId", externalId);
+        String system = Checks.requiredValue("source", source);
+        String value = Checks.requiredValue("externalId", externalId);
         ExternalId row = store.find(of, system, value).orElseThrow(() -> FuhitoException.notFound(
                 "external_id.unknown", Map.of("source", system, "externalId", value)));
         return view(row, store.originOf(of, row.resourceId()).orElseThrow());
@@ -313,7 +313,7 @@ public class ExternalIdService {
     }
 
     private static ExternalId.Kind kind(String kind) {
-        return Checks.optionalEnum("resourceType", ExternalId.Kind.class, Checks.required("resourceType", kind),
+        return Checks.optionalEnum("resourceType", ExternalId.Kind.class, Checks.requiredValue("resourceType", kind),
                 null);
     }
 

@@ -60,21 +60,21 @@ final class ImportMatch {
      */
     Optional<String> stored(String source, String id, String externalId, String part, Predicate<String> exists) {
         if (id == null && externalId == null) {
-            throw FuhitoException.invalid("invalid.required", Map.of("field", "externalId"));
+            throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
         String key = id == null ? source + "\u0000" + externalId : "\u0000id\u0000" + id;
         if (!seen.add(key + "\u0000" + part)) {
-            throw FuhitoException.invalid("import.duplicate_row",
+            throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(externalId, id)));
         }
         if (id == null) {
             return externalIds.resourceForWrite(kind, source, externalId);
         }
         if (!exists.test(id)) {
-            throw FuhitoException.invalid("import.id_unknown", Map.of("id", id));
+            throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", id));
         }
         if (externalId != null && !externalIds.resourceOf(kind, source, externalId).equals(Optional.of(id))) {
-            throw FuhitoException.invalid("import.id_mismatch", Map.of("id", id, "externalId", externalId));
+            throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", id, "externalId", externalId));
         }
         return Optional.of(id);
     }
@@ -107,7 +107,7 @@ final class ImportMatch {
      */
     static <T> T fixed(String id, String field, T stored, T given) {
         if (given != null && !given.equals(stored)) {
-            throw FuhitoException.conflict("import.value_fixed", Map.of("id", id, "field", field));
+            throw FuhitoException.dataConflict("import.value_fixed", Map.of("id", id, "field", field));
         }
         return stored;
     }
@@ -142,7 +142,7 @@ final class ImportMatch {
      */
     static <T> T fixed(ImportRow row, String id, String field, T stored, T given) {
         if (row.gives(field, given)) {
-            Checks.required(field, given);
+            Checks.requiredValue(field, given);
         }
         return fixed(id, field, stored, given);
     }
@@ -158,7 +158,7 @@ final class ImportMatch {
      */
     static void clearedEnd(String id, LocalDate stored, LocalDate end) {
         if (stored != null && !stored.equals(end)) {
-            throw FuhitoException.conflict("import.end_kept", Map.of("id", id, "validTo", stored.toString()));
+            throw FuhitoException.dataConflict("import.end_kept", Map.of("id", id, "validTo", stored.toString()));
         }
     }
 

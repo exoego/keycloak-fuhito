@@ -189,7 +189,7 @@ class QueryParameterFilterTest {
             Checks.optionalText("field", text);
             return false;
         } catch (FuhitoException e) {
-            return e.code().equals("invalid.blank");
+            return e.errorCode().equals("invalid.blank");
         }
     }
 

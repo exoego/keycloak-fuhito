@@ -85,6 +85,6 @@ public interface MaskedPeople {
     }
 
     private static FuhitoException refused(String personId, String field) {
-        return FuhitoException.conflict("person.masked", Map.of("id", personId, "field", field));
+        return FuhitoException.dataConflict("person.masked", Map.of("id", personId, "field", field));
     }
 }

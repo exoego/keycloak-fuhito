@@ -173,12 +173,12 @@ final class MemoryAssignmentStore implements AssignmentStore {
 
     @Override
     public List<Assignment> rowsOn(Collection<String> orgUnitIds, LocalDate date) {
-        return rows.stream().filter(r -> orgUnitIds.contains(r.orgUnitId()) && r.period().contains(date)).toList();
+        return rows.stream().filter(r -> orgUnitIds.contains(r.orgUnitId()) && r.period().containsDate(date)).toList();
     }
 
     @Override
     public List<Assignment> rowsBySourceOn(String source, LocalDate date) {
-        return rows.stream().filter(r -> source.equals(r.source()) && r.period().contains(date)).toList();
+        return rows.stream().filter(r -> source.equals(r.source()) && r.period().containsDate(date)).toList();
     }
 
     @Override
@@ -203,7 +203,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     @Override
     public List<Assignment> searchOn(Search search, String afterAssignmentId, int first, int max) {
         return rows.stream()
-                .filter(row -> row.period().contains(search.date()))
+                .filter(row -> row.period().containsDate(search.date()))
                 .filter(row -> search.orgUnitId() == null || search.orgUnitId().equals(row.orgUnitId()))
                 .filter(row -> search.jobTitleId() == null || search.jobTitleId().equals(row.jobTitleId()))
                 .filter(row -> search.occupationId() == null || search.occupationId().equals(row.occupationId()))

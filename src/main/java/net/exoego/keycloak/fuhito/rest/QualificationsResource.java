@@ -196,8 +196,8 @@ public class QualificationsResource {
         return Calls.guarded(context, body, () -> version(id), () -> {
             QualificationView view = service.get(id);
             Qualification stored = view.qualification();
-            Checks.fixed("personId", stored.personId(), body.personId());
-            Checks.fixed("userId", stored.userId(), body.userId());
+            Checks.fixedValue("personId", stored.personId(), body.personId());
+            Checks.fixedValue("userId", stored.userId(), body.userId());
             Writes.requireSource(stored.source(), body.source(), body.externalId());
             Writes.requireRead(body, () -> represent(view), QualificationRepresentation.READ_ONLY);
             var qualification = represent(service.replace(id, body.toValues(null)));

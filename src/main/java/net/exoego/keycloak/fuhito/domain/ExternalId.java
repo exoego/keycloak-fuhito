@@ -73,7 +73,7 @@ public record ExternalId(String id, Kind kind, String resourceId, String source,
      * @param origin the name of the system that made the resource, or null
      * @return the IDs in order
      */
-    public static List<ExternalId> ordered(Collection<ExternalId> ids, String origin) {
+    public static List<ExternalId> originFirst(Collection<ExternalId> ids, String origin) {
         return ids.stream()
                 .sorted(Comparator.comparing((ExternalId id) -> !Objects.equals(id.source(), origin))
                         .thenComparing(ExternalId::source))

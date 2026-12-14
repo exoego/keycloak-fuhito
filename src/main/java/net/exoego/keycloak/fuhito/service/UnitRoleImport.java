@@ -45,7 +45,7 @@ final class UnitRoleImport {
         this.roles = roles;
         this.periodsOfService = periodsOfService;
         this.externalIds = externalIds;
-        this.date = Checks.date("effectiveDate", effectiveDate);
+        this.date = Checks.requiredDate("effectiveDate", effectiveDate);
         this.defaultSource = defaultSource;
         this.report = report;
         this.match = new ImportMatch(externalIds, ExternalId.Kind.UNIT_ROLE);
@@ -79,14 +79,14 @@ final class UnitRoleImport {
     }
 
     private Role resolve(UnitRoleRow row) {
-        String source = Checks.code("source", row.source() == null ? defaultSource : row.source());
+        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<UnitRoleService.View> stored = match.stored(source, row.id(), row.externalId(),
                 id -> roles.find(id).isPresent()).flatMap(roles::find);
         String periodOfServiceId = periodOfServiceId(row, source, stored);
         String orgUnitId = orgUnitId(row, source, stored);
         String role = row.role() != null ? row.role() : stored.filter(view -> !row.isNull("role"))
                 .map(UnitRoleService.View::code)
-                .orElseThrow(() -> FuhitoException.invalid("invalid.required", Map.of("field", "role")));
+                .orElseThrow(() -> FuhitoException.invalidValue("invalid.required", Map.of("field", "role")));
         boolean below = row.gives("includesDescendants", row.includesDescendants())
                 ? Boolean.TRUE.equals(row.includesDescendants())
                 : stored.map(view -> view.role().includesDescendants()).orElse(false);
@@ -130,7 +130,7 @@ final class UnitRoleImport {
 
     private String periodOfServiceId(UnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
-            throw FuhitoException.invalid("import.period_of_service_twice", Map.of(
+            throw FuhitoException.invalidValue("import.period_of_service_twice", Map.of(
                     "periodOfServiceExternalId", row.periodOfServiceExternalId(), "periodOfServiceId", row
                     .periodOfServiceId()));
         }
@@ -139,17 +139,17 @@ final class UnitRoleImport {
         }
         if (row.periodOfServiceExternalId() == null) {
             return stored.filter(view -> !row.isNull("periodOfServiceExternalId") && !row.isNull("periodOfServiceId"))
-                    .map(view -> view.role().periodOfServiceId()).orElseThrow(() -> FuhitoException.invalid(
+                    .map(view -> view.role().periodOfServiceId()).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "periodOfServiceExternalId")));
         }
         return externalIds.resourceForWrite(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.periodOfServiceExternalId())
-                .orElseThrow(() -> FuhitoException.invalid("import.period_of_service_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId())));
     }
 
     private String orgUnitId(UnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
-            throw FuhitoException.invalid("import.org_unit_twice",
+            throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
         }
         if (row.orgUnitId() != null) {
@@ -157,11 +157,11 @@ final class UnitRoleImport {
         }
         if (row.orgUnitExternalId() == null) {
             return stored.filter(view -> !row.isNull("orgUnitExternalId") && !row.isNull("orgUnitId"))
-                    .map(view -> view.role().orgUnitId()).orElseThrow(() -> FuhitoException.invalid(
+                    .map(view -> view.role().orgUnitId()).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "orgUnitExternalId")));
         }
         return externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
-                .orElseThrow(() -> FuhitoException.invalid("import.org_unit_unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", row.orgUnitExternalId())));
     }
 }

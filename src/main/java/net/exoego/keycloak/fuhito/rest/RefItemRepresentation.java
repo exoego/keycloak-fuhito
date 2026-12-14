@@ -124,7 +124,7 @@ public record RefItemRepresentation(
 
     static RefItemRepresentation of(RefItem item, ExternalIdLists ids, String language) {
         return new RefItemRepresentation(item.id(), item.version(), item.kind(), item.code(),
-                item.names().in(language).name(), item.names().primaryLanguage(), item.names().byLanguage(),
+                item.names().valueIn(language).name(), item.names().primaryLanguage(), item.names().byLanguage(),
                 item.displayOrder(), item.attributes(), item.active(),
                 item.legalEntity() ? Boolean.TRUE : null, item.actingHead() ? Boolean.TRUE : null,
                 item.lateral() ? Boolean.TRUE : null, item.rollup() ? Boolean.TRUE : null,

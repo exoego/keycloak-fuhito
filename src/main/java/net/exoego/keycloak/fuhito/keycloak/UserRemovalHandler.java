@@ -63,7 +63,7 @@ final class UserRemovalHandler {
                 lines, new JpaPersonStore(em, realmId), new JpaUnitRoleStore(em, realmId), externalIds, clock)
                 .retire(userId)) {
             // No administrator did this write. The removal of the user did.
-            changeLog.append(ChangeLogEntry.write(UUID.randomUUID().toString(),
+            changeLog.append(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), null, write.resourceType(), write.resourceId(),
                     write.deleted() ? "DELETE" : "UPDATE", write.path(), null));
         }
@@ -71,7 +71,7 @@ final class UserRemovalHandler {
         RealmData.personNamedByUser(em, realmId, userId).filter(person -> !UserNames.fullName(realm, user).isEmpty())
                 .ifPresent(person -> {
                     RealmData.countUpPerson(em, realmId, person);
-                    changeLog.append(ChangeLogEntry.propagated(UUID.randomUUID().toString(),
+                    changeLog.append(ChangeLogEntry.ofPropagatedChange(UUID.randomUUID().toString(),
                             Instant.now().truncatedTo(ChronoUnit.MILLIS), DerivedValue.PERSON_NAME, person,
                             ChangeLogEntry.Cause.KEYCLOAK_USER_REMOVED, null, null));
                 });

@@ -24,7 +24,7 @@ final class ReportingLineRules {
      */
     static void requireNotSelf(String managerPersonId, String personId) {
         if (managerPersonId.equals(personId)) {
-            throw FuhitoException.invalid("reporting_line.self", Map.of("managerPersonId", managerPersonId));
+            throw FuhitoException.invalidValue("reporting_line.self", Map.of("managerPersonId", managerPersonId));
         }
     }
 
@@ -38,10 +38,10 @@ final class ReportingLineRules {
      */
     static void requireNoOtherSolid(String assignmentId, ValidPeriod period, List<ReportingLine> others) {
         others.stream()
-                .filter(other -> other.kind() == ReportingLine.Kind.SOLID && other.period().overlaps(period))
+                .filter(other -> other.kind() == ReportingLine.Kind.SOLID && other.period().overlapsPeriod(period))
                 .findFirst()
                 .ifPresent(other -> {
-                    throw FuhitoException.conflict("reporting_line.solid_exists",
+                    throw FuhitoException.dataConflict("reporting_line.solid_exists",
                             Map.of("assignmentId", assignmentId, "lineId", other.id()));
                 });
     }

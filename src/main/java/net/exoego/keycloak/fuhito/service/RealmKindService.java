@@ -83,16 +83,16 @@ public class RealmKindService {
      * @throws FuhitoException when a value is bad, or the code is a fixed kind or taken
      */
     public View create(String code, String primaryLanguage, Map<String, RefKindName> names) {
-        Checks.code("code", code);
-        if (!Checks.fits(code, MAX_CODE_LENGTH)) {
-            throw FuhitoException.invalid("invalid.code", Map.of("field", "code"));
+        Checks.requiredCode("code", code);
+        if (!Checks.fitsColumn(code, MAX_CODE_LENGTH)) {
+            throw FuhitoException.invalidValue("invalid.code", Map.of("field", "code"));
         }
         requireNotFixed(code);
         if (store.findByCode(code).isPresent()) {
-            throw FuhitoException.conflict("ref_kind.code_taken", Map.of("code", code));
+            throw FuhitoException.dataConflict("ref_kind.code_taken", Map.of("code", code));
         }
         RealmKind kind = new RealmKind(UUID.randomUUID().toString(), code,
-                RefKindName.check(primaryLanguage, names), 1);
+                RefKindName.checkedNames(primaryLanguage, names), 1);
         store.insert(kind);
         return View.of(kind);
     }
@@ -105,7 +105,7 @@ public class RealmKindService {
      */
     static void requireNotFixed(String code) {
         if (Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(code.toUpperCase(Locale.ROOT)))) {
-            throw FuhitoException.conflict("ref_kind.code_taken", Map.of("code", code));
+            throw FuhitoException.dataConflict("ref_kind.code_taken", Map.of("code", code));
         }
     }
 
@@ -153,7 +153,7 @@ public class RealmKindService {
     public View rename(String code, String primaryLanguage, Map<String, RefKindName> names) {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
-        store.update(new RealmKind(kind.id(), code, RefKindName.check(primaryLanguage, names), kind.version()));
+        store.update(new RealmKind(kind.id(), code, RefKindName.checkedNames(primaryLanguage, names), kind.version()));
         return get(code);
     }
 
@@ -167,13 +167,13 @@ public class RealmKindService {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
         if (!items.list(code, true).isEmpty()) {
-            throw FuhitoException.conflict("ref_kind.in_use", Map.of("code", code));
+            throw FuhitoException.dataConflict("ref_kind.in_use", Map.of("code", code));
         }
         definitions.list(null).stream()
                 .filter(definition -> code.equals(definition.refKind()))
                 .findFirst()
                 .ifPresent(definition -> {
-                    throw FuhitoException.conflict("ref_kind.in_use", Map.of("code", code,
+                    throw FuhitoException.dataConflict("ref_kind.in_use", Map.of("code", code,
                             "target", definition.target().name(), "name", definition.name()));
                 });
         store.delete(kind.id());

@@ -39,15 +39,15 @@ public class OrganizationLinkService {
      *         organization
      */
     public OrgUnit link(String orgUnitId, String organizationId) {
-        Checks.required("organizationId", organizationId);
+        Checks.requiredValue("organizationId", organizationId);
         OrgUnit unit = require(orgUnitId);
         if (!organizations.exists(organizationId)) {
-            throw FuhitoException.invalid("organization.unknown", Map.of("organizationId", organizationId));
+            throw FuhitoException.invalidValue("organization.unknown", Map.of("organizationId", organizationId));
         }
         orgUnits.findUnitByOrganizationId(organizationId)
                 .filter(other -> !other.id().equals(orgUnitId))
                 .ifPresent(other -> {
-                    throw FuhitoException.conflict("organization.linked",
+                    throw FuhitoException.dataConflict("organization.linked",
                             Map.of("organizationId", organizationId, "orgUnitId", other.id()));
                 });
         return store(unit, organizationId);

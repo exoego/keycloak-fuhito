@@ -98,7 +98,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     @Override
     public List<EmploymentTerms> termsOn(Collection<String> periodOfServiceIds, LocalDate date) {
         return terms.stream()
-                .filter(t -> periodOfServiceIds.contains(t.periodOfServiceId()) && t.period().contains(date))
+                .filter(t -> periodOfServiceIds.contains(t.periodOfServiceId()) && t.period().containsDate(date))
                 .toList();
     }
 
@@ -154,9 +154,10 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
                         || search.employerId().equals(e.employer().legalEntityId()))
                 .filter(e -> search.externalEmployerId() == null
                         || search.externalEmployerId().equals(e.employer().externalEmployerId()))
-                .filter(e -> search.date() == null || e.period().contains(search.date()))
+                .filter(e -> search.date() == null || e.period().containsDate(search.date()))
                 .filter(e -> !search.byContractEnd() || terms.stream()
-                        .filter(t -> t.periodOfServiceId().equals(e.id()) && t.period().contains(search.termsDate()))
+                        .filter(t -> t.periodOfServiceId().equals(e.id())
+                                && t.period().containsDate(search.termsDate()))
                         .map(EmploymentTerms::contractEndDate)
                         .anyMatch(end -> end != null
                                 && (search.contractEndFrom() == null || !end.isBefore(search.contractEndFrom()))

@@ -63,17 +63,17 @@ public class RemovedIdService {
             return allowId(source, externalId);
         }
         if (source != null || externalId != null) {
-            throw FuhitoException.invalid("invalid.not_together",
+            throw FuhitoException.invalidValue("invalid.not_together",
                     Map.of("field", "userId", "otherField", source != null ? "source" : "externalId"));
         }
-        String user = Checks.unpadded("userId", Checks.optionalText("userId", userId));
+        String user = Checks.unpaddedText("userId", Checks.optionalText("userId", userId));
         return store.forgetUser(user).orElseThrow(() -> FuhitoException.notFound("person.user_not_erased",
                 Map.of("userId", user)));
     }
 
     private String allowId(String source, String externalId) {
-        String system = Checks.code("source", source);
-        String value = ExternalIdService.value(Checks.required("externalId", externalId));
+        String system = Checks.requiredCode("source", source);
+        String value = ExternalIdService.value(Checks.requiredValue("externalId", externalId));
         sources.require(system);
         return store.forget(system, value).orElseThrow(() -> FuhitoException.notFound("external_id.not_removed",
                 Map.of("source", system, "externalId", value)));

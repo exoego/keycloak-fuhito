@@ -89,13 +89,13 @@ public class HierarchyService {
      * @throws FuhitoException when a value is bad or the code is taken
      */
     public Hierarchy create(String code, String name) {
-        Checks.code("code", code);
+        Checks.requiredCode("code", code);
         // The default hierarchy exists from here on, so its code is taken too.
         store.defaultId();
         if (store.findByCode(code).isPresent()) {
-            throw FuhitoException.conflict("hierarchy.code_taken", Map.of("code", code));
+            throw FuhitoException.dataConflict("hierarchy.code_taken", Map.of("code", code));
         }
-        Hierarchy hierarchy = new Hierarchy(UUID.randomUUID().toString(), code, Checks.name("name", name), 1);
+        Hierarchy hierarchy = new Hierarchy(UUID.randomUUID().toString(), code, Checks.requiredName("name", name), 1);
         store.insert(hierarchy);
         return hierarchy;
     }
@@ -110,7 +110,7 @@ public class HierarchyService {
      */
     public Hierarchy rename(String id, String name) {
         Hierarchy current = get(id);
-        store.update(new Hierarchy(id, current.code(), Checks.name("name", name), current.version()));
+        store.update(new Hierarchy(id, current.code(), Checks.requiredName("name", name), current.version()));
         return get(id);
     }
 
@@ -123,10 +123,10 @@ public class HierarchyService {
     public void delete(String id) {
         Hierarchy hierarchy = get(id);
         if (hierarchy.isDefault()) {
-            throw FuhitoException.conflict("hierarchy.default", Map.of("id", id));
+            throw FuhitoException.dataConflict("hierarchy.default", Map.of("id", id));
         }
         if (store.hasLinks(id)) {
-            throw FuhitoException.conflict("hierarchy.in_use", Map.of("id", id));
+            throw FuhitoException.dataConflict("hierarchy.in_use", Map.of("id", id));
         }
         store.delete(id);
     }

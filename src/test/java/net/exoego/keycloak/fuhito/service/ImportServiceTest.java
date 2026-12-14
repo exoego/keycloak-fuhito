@@ -192,13 +192,13 @@ class ImportServiceTest {
 
     private List<String> tree(String asOf) {
         return Trees.all(orgUnits, asOf, null).stream()
-                .map(s -> s.version().names().primary().name() + (s.parentId() == null ? "" : " < "
-                        + orgUnits.get(s.parentId(), asOf).version().names().primary().name()))
+                .map(s -> s.version().names().primaryValue().name() + (s.parentId() == null ? "" : " < "
+                        + orgUnits.get(s.parentId(), asOf).version().names().primaryValue().name()))
                 .toList();
     }
 
     private static List<String> errors(ImportReport report) {
-        return report.errors().stream().map(e -> e.list() + "[" + e.row() + "] " + e.error().code()).toList();
+        return report.errors().stream().map(e -> e.list() + "[" + e.row() + "] " + e.error().errorCode()).toList();
     }
 
     @Test
@@ -269,7 +269,7 @@ class ImportServiceTest {
 
         assertEquals(List.of("refKinds[0] invalid.duplicate_language", "refKinds[1] invalid.duplicate_language"),
                 errors(report));
-        assertEquals(Map.of("field", "names.JA", "value", "JA"), report.errors().getFirst().error().params());
+        assertEquals(Map.of("field", "names.JA", "value", "JA"), report.errors().getFirst().error().messageParams());
         assertEquals(stored, kinds.get("site").names());
         assertEquals(Optional.empty(), kinds.find("room"));
     }
@@ -296,7 +296,7 @@ class ImportServiceTest {
         removing.put("EN", null);
         assertEquals(List.of(), errors(service.apply(kinds(List.of(new RefKindRow(null, null, "SITE", null, null,
                 removing))))));
-        assertEquals(Localized.of("JA", new RefKindName("勤務地")), kinds.get("site").names());
+        assertEquals(Localized.ofLanguage("JA", new RefKindName("勤務地")), kinds.get("site").names());
     }
 
     @Test
@@ -319,7 +319,7 @@ class ImportServiceTest {
         assertEquals(List.of("refKinds[0] invalid.required", "refKinds[1] ref_kind.code_taken",
                 "refKinds[2] import.value_fixed", "refKinds[3] import.id_mismatch", "refKinds[4] import.id_unknown",
                 "refKinds[6] import.duplicate_row"), errors(report));
-        assertEquals("code", report.errors().get(2).error().params().get("field"));
+        assertEquals("code", report.errors().get(2).error().messageParams().get("field"));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), report.counts());
         // An ID of another system names the kind once the kind has it.
         externalIdStore.insert(new ExternalId("row-s", ExternalId.Kind.REF_KIND, site, "hr", "S-1", 1));
@@ -357,7 +357,7 @@ class ImportServiceTest {
                 "attributeDefinitions[2] attribute.name_taken", "attributeDefinitions[3] import.value_fixed",
                 "attributeDefinitions[4] invalid.required"),
                 errors(changed));
-        assertEquals("target", changed.errors().get(2).error().params().get("field"));
+        assertEquals("target", changed.errors().get(2).error().messageParams().get("field"));
         assertTrue(definitions.list("PERSON").getFirst().required());
     }
 
@@ -537,7 +537,7 @@ class ImportServiceTest {
                 inHierarchy(unit("N", "N", null), "region"), inHierarchy(unit("P", "P", null), "nope"));
         assertEquals(List.of("orgUnits[0] invalid.value_fixed", "orgUnits[1] invalid.value_fixed",
                 "orgUnits[2] invalid.value_fixed"), errors(bad));
-        assertEquals(Map.of("field", "hierarchy"), bad.errors().getFirst().error().params());
+        assertEquals(Map.of("field", "hierarchy"), bad.errors().getFirst().error().messageParams());
         ImportReport report = importUnits("2026-04-01", inHierarchy(unit("C", "C", "P"), "default"),
                 inHierarchy(unit("O", "O", null), "default"));
 
@@ -567,7 +567,7 @@ class ImportServiceTest {
         RefItem item = refItems.findByCode(RefKind.JOB_TITLE, "m1").orElseThrow();
         assertEquals(List.of("2020-04-01..2023-04-01 Manager", "2023-04-01..null Senior Manager"),
                 refItems.names(item.id()).stream()
-                        .map(n -> n.validFrom() + ".." + n.validTo() + " " + n.names().primary().name())
+                        .map(n -> n.validFrom() + ".." + n.validTo() + " " + n.names().primaryValue().name())
                         .toList());
 
         // A row without a date changes the names from the effective date.
@@ -575,7 +575,7 @@ class ImportServiceTest {
                 List.of(new RefItemRow("M1", null, null, "en", ItemNames.english("Head"), null, null, null)), null));
 
         assertEquals(List.of("Manager", "Senior Manager", "Head"),
-                refItems.names(item.id()).stream().map(n -> n.names().primary().name()).toList());
+                refItems.names(item.id()).stream().map(n -> n.names().primaryValue().name()).toList());
         assertEquals(LocalDate.of(2026, 4, 1), refItems.names(item.id()).getLast().validFrom());
         assertEquals(List.of("refItems[0] invalid.date"), errors(service.apply(doc("2026-04-01", false, null,
                 List.of(new RefItemRow(null, null, "M1", "JOB_TITLE", "m1", "en", ItemNames.english("Head"), null, null,
@@ -599,7 +599,7 @@ class ImportServiceTest {
         assertEquals(Map.of("refItems", new Counts(0, 1, 0)), report.counts());
         assertFalse(report.writes().getFirst().created());
         RefItem item = refItems.findByCode(RefKind.UNIT_TYPE, "hospital").orElseThrow();
-        assertEquals(Localized.of("ja", new RefItemName("総合病院")), item.names());
+        assertEquals(Localized.ofLanguage("ja", new RefItemName("総合病院")), item.names());
         assertEquals(3, item.displayOrder());
         assertFalse(item.active());
     }
@@ -640,7 +640,7 @@ class ImportServiceTest {
 
         assertEquals(List.of("refItems[0] invalid.required", "refItems[1] ref_item.code_taken",
                 "refItems[3] import.value_fixed", "refItems[4] import.id_unknown"), errors(report));
-        assertEquals("kind", report.errors().get(2).error().params().get("field"));
+        assertEquals("kind", report.errors().get(2).error().messageParams().get("field"));
         assertEquals(Map.of("refItems", new Counts(0, 0, 1)), report.counts());
     }
 
@@ -655,7 +655,7 @@ class ImportServiceTest {
         assertEquals(Map.of("orgUnits", new Counts(3, 0, 0)), report.counts());
         assertEquals(List.of("Hospital", "Nursing < Hospital", "Ward < Nursing"), tree("2026-04-01"));
         assertEquals(List.of("Hospital", "Nursing", "Ward"), report.writes().stream()
-                .map(w -> ((ImportReport.Write.OfOrgUnit) w).state().version().names().primary().name()).toList());
+                .map(w -> ((ImportReport.Write.OfOrgUnit) w).state().version().names().primaryValue().name()).toList());
         assertEquals("import", orgUnitStore.findUnit(stored(ExternalId.Kind.ORG_UNIT, "import", "H")).orElseThrow().source());
     }
 
@@ -866,9 +866,9 @@ class ImportServiceTest {
                 "orgUnits[11] import.parent_twice",
                 "orgUnits[12] import.parent_id_unknown"), errors(report));
         assertEquals(new Counts(1, 0, 0), report.counts().get("orgUnits"));
-        assertEquals(Map.of("field", "names.ja.name"), report.errors().get(3).error().params());
-        assertEquals(Map.of("field", "source"), report.errors().get(4).error().params());
-        assertEquals(Map.of("parentExternalId", "NOPE"), report.errors().get(5).error().params());
+        assertEquals(Map.of("field", "names.ja.name"), report.errors().get(3).error().messageParams());
+        assertEquals(Map.of("field", "source"), report.errors().get(4).error().messageParams());
+        assertEquals(Map.of("parentExternalId", "NOPE"), report.errors().get(5).error().messageParams());
     }
 
     @Test
@@ -880,7 +880,7 @@ class ImportServiceTest {
 
         assertEquals(List.of(), errors(renamed));
         assertEquals(new Counts(0, 1, 0), renamed.counts().get("orgUnits"));
-        assertEquals("Main hospital", orgUnits.get(id, "2026-05-01").version().names().primary().name());
+        assertEquals("Main hospital", orgUnits.get(id, "2026-05-01").version().names().primaryValue().name());
         assertEquals(List.of("orgUnits[0] import.id_unknown", "orgUnits[1] import.id_mismatch"),
                 errors(importUnits("2026-05-01",
                         new OrgUnitRow(null, null, null, "ja", ja("X"), null, null, null, null, null,
@@ -958,7 +958,7 @@ class ImportServiceTest {
         assertEquals(new Counts(1, 0, 1), first.counts().get("people"));
         Person retired = personStore.find(stored(ExternalId.Kind.PERSON, "import", "P1")).orElseThrow();
         assertEquals(null, retired.userId());
-        assertEquals("やまだ はなこ", retired.names().primary().phoneticName());
+        assertEquals("やまだ はなこ", retired.names().primaryValue().phoneticName());
         assertEquals(new Counts(0, 0, 2), service.apply(new ImportDocument("2026-04-01", false, null, null, null,
                 null, null, rows)).counts().get("people"));
 
@@ -978,11 +978,11 @@ class ImportServiceTest {
         PeriodOfServiceRow unknown = new PeriodOfServiceRow(null, "E8", null, null, null, null, null, null, null, null,
                 null, "1990-04-01", null, null, null, "P7", null, null, null);
         assertEquals("import.person_unknown", service.apply(new ImportDocument("2026-04-01", false, null, null, null,
-                List.of(unknown), null)).errors().getFirst().error().code());
+                List.of(unknown), null)).errors().getFirst().error().errorCode());
         PeriodOfServiceRow mismatch = new PeriodOfServiceRow(null, "E7", "nurse", null, null, null, null, null, null,
                 null, null, "1990-04-01", null, null, null, "P1", null, null, null);
         assertEquals("import.user_mismatch", service.apply(new ImportDocument("2026-04-01", false, null, null,
-                null, List.of(mismatch), null)).errors().getFirst().error().code());
+                null, List.of(mismatch), null)).errors().getFirst().error().errorCode());
         PersonRow renamed = new PersonRow(null, "P1", null, null, "ja", japanese("山田 華子"), null, null);
         assertEquals(new Counts(0, 1, 0), service.apply(new ImportDocument("2026-04-01", false, null, null, null,
                 null, null, List.of(renamed))).counts().get("people"));
@@ -1003,7 +1003,8 @@ class ImportServiceTest {
 
         ImportReport taken = importPersons(ofUser("P2", "nurse", null));
         assertEquals(List.of("people[0] import.user_taken"), errors(taken));
-        assertEquals(Map.of("userId", "user-nurse", "personId", nurse), taken.errors().getFirst().error().params());
+        assertEquals(Map.of("userId", "user-nurse", "personId", nurse),
+                taken.errors().getFirst().error().messageParams());
         assertTrue(externalIdStore.idOf(ExternalId.Kind.PERSON, "import", "P2").isEmpty());
 
         // The file names the person of the user by its ID or by an external ID that it has.
@@ -1022,7 +1023,7 @@ class ImportServiceTest {
 
         ImportReport person = importPersons(new PersonRow(null, "P1", "nurse", "user-doctor", null, null, null, null));
         assertEquals(List.of("people[0] import.user_twice"), errors(person));
-        assertEquals(Map.of("field", "userId"), person.errors().getFirst().error().params());
+        assertEquals(Map.of("field", "userId"), person.errors().getFirst().error().messageParams());
         assertEquals(List.of("periodsOfService[0] import.user_twice"), errors(importPeriodsOfService(
                 new PeriodOfServiceRow(null,
                 "E1", "nurse", "user-doctor", null, null, null, null, null, null, null, "2020-04-01", null, null, null,
@@ -1102,7 +1103,7 @@ class ImportServiceTest {
         assertEquals(List.of(), errors(importPeriodsOfService(atAgency("E1", taro, "staffing", "2020-04-01", null))));
         PeriodOfService stored = periodOfServiceStore.find(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1"))
                 .orElseThrow();
-        assertEquals(Employer.external("agency"), stored.employer());
+        assertEquals(Employer.externalEmployer("agency"), stored.employer());
         assertEquals("1001", stored.staffNumber());
 
         // The same row changes nothing, also when the agency takes no new periods of service.
@@ -1198,7 +1199,7 @@ class ImportServiceTest {
         assertEquals(Map.of("reportingLines", new Counts(0, 0, 1)), again.counts());
         String doctor = lineStore.lines.getFirst().id();
         assertEquals(List.of("reportingLines[0] reporting_line.solid_exists"), errors(second));
-        assertEquals(doctor, second.errors().getFirst().error().params().get("lineId"));
+        assertEquals(doctor, second.errors().getFirst().error().messageParams().get("lineId"));
         assertEquals(List.of(), second.writes());
 
         // The row that ends the stored line can come after the new line, and the same file loads again.
@@ -1244,8 +1245,8 @@ class ImportServiceTest {
         assertEquals(List.of("reportingLines[0] import.assignment_twice", "reportingLines[1] import.id_mismatch",
                 "reportingLines[2] import.value_fixed", "reportingLines[3] import.duplicate_row",
                 "reportingLines[4] import.value_fixed"), errors(fixed));
-        assertEquals("managerPersonId", fixed.errors().get(2).error().params().get("field"));
-        assertEquals("kind", fixed.errors().get(4).error().params().get("field"));
+        assertEquals("managerPersonId", fixed.errors().get(2).error().messageParams().get("field"));
+        assertEquals("kind", fixed.errors().get(4).error().messageParams().get("field"));
     }
 
     private static UnitRoleRow role(String id, String externalId, String periodOfService, String orgUnit, String role,
@@ -1273,7 +1274,7 @@ class ImportServiceTest {
         assertEquals(Map.of("unitRoles", new Counts(0, 0, 1)), again.counts());
         String narrow = roleStore.roles.getFirst().id();
         assertEquals(List.of("unitRoles[0] unit_role.overlap"), errors(wider));
-        assertEquals(narrow, wider.errors().getFirst().error().params().get("id"));
+        assertEquals(narrow, wider.errors().getFirst().error().messageParams().get("id"));
         assertEquals(List.of(), wider.writes());
         assertEquals(List.of("unitRoles[0] import.value_fixed", "unitRoles[1] import.value_fixed"),
                 errors(importRoles("2026-05-01", role(narrow, null, null, null, null, true, null),
@@ -1314,8 +1315,8 @@ class ImportServiceTest {
                 "unitRoles[2] import.id_unknown", "unitRoles[3] invalid.required",
                 "unitRoles[4] import.value_fixed", "unitRoles[5] import.value_fixed",
                 "unitRoles[6] import.duplicate_row", "unitRoles[7] invalid.required"), errors(bad));
-        assertEquals("orgUnitId", bad.errors().get(4).error().params().get("field"));
-        assertEquals("role", bad.errors().get(5).error().params().get("field"));
+        assertEquals("orgUnitId", bad.errors().get(4).error().messageParams().get("field"));
+        assertEquals("role", bad.errors().get(5).error().messageParams().get("field"));
         String e1 = stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1");
         String h = stored(ExternalId.Kind.ORG_UNIT, "import", "H");
         assertEquals(List.of("unitRoles[0] import.period_of_service_twice", "unitRoles[1] import.org_unit_twice"),
@@ -1368,7 +1369,7 @@ class ImportServiceTest {
         assertEquals(List.of(Map.of("id", stored(ExternalId.Kind.ORG_UNIT, "import", "H"), "field", "validFrom"),
                 Map.of("id", stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1"), "field", "validFrom"),
                 Map.of("id", stored(ExternalId.Kind.ASSIGNMENT, "import", "A1"), "field", "validFrom")),
-                other.errors().stream().map(e -> e.error().params()).toList());
+                other.errors().stream().map(e -> e.error().messageParams()).toList());
         assertEquals(new Counts(0, 0, 1), importLines("2026-06-01", lineFrom("2021-04-01")).counts()
                 .get("reportingLines"));
         assertEquals(List.of("reportingLines[0] import.value_fixed"),
@@ -1559,7 +1560,7 @@ class ImportServiceTest {
                 "invalid.surrounding_space successorExternalIds", "invalid.code source"), fields(units));
         assertEquals(List.of("invalid.surrounding_space externalId"), fields(orders));
         assertEquals(List.of("invalid.surrounding_space externalId"), fields(people));
-        assertEquals("Hospital", orgUnits.get(h, "2026-05-01").version().names().primary().name());
+        assertEquals("Hospital", orgUnits.get(h, "2026-05-01").version().names().primaryValue().name());
     }
 
     @Test
@@ -1760,7 +1761,7 @@ class ImportServiceTest {
         assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds",
                 "periodsOfService[2] period_of_service.continues_holds"), errors(report));
         assertEquals(List.of(Map.of("id", e1, "date", "2026-04-01"), Map.of("id", d1, "date", "2026-04-01")),
-                report.errors().stream().map(e -> e.error().params()).toList());
+                report.errors().stream().map(e -> e.error().messageParams()).toList());
         assertEquals(new Counts(0, 1, 0), report.counts().get("periodsOfService"));
     }
 
@@ -1779,7 +1780,7 @@ class ImportServiceTest {
 
         assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds"), errors(reopened));
         assertEquals(List.of(stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E1")),
-                reopened.errors().stream().map(e -> e.error().params().get("id")).toList());
+                reopened.errors().stream().map(e -> e.error().messageParams().get("id")).toList());
     }
 
     private void importTwoUnits() {
@@ -2002,13 +2003,13 @@ class ImportServiceTest {
 
     @Test
     void rejectsABadDocument() {
-        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.apply(null)).code());
+        assertEquals("invalid.required", assertThrows(FuhitoException.class, () -> service.apply(null)).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.apply(doc(null, false, null, null, null))).code());
+                () -> service.apply(doc(null, false, null, null, null))).errorCode());
         assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> service.apply(doc("April", false, null, null, null))).code());
+                () -> service.apply(doc("April", false, null, null, null))).errorCode());
         assertEquals("invalid.code", assertThrows(FuhitoException.class,
-                () -> service.apply(doc("2026-04-01", false, "bad source", null, null))).code());
+                () -> service.apply(doc("2026-04-01", false, "bad source", null, null))).errorCode());
         ImportReport empty = service.apply(doc("2026-04-01", true, null, null, null));
         assertEquals(Map.of(), empty.counts());
         assertNull(empty.counts().get("orgUnits"));
@@ -2333,7 +2334,7 @@ class ImportServiceTest {
 
     private static List<String> fields(ImportReport report) {
         return report.errors().stream()
-                .map(e -> e.error().code() + " " + e.error().params().getOrDefault("field", ""))
+                .map(e -> e.error().errorCode() + " " + e.error().messageParams().getOrDefault("field", ""))
                 .toList();
     }
 
@@ -2371,7 +2372,7 @@ class ImportServiceTest {
         assertEquals(0, june.version().displayOrder());
         assertEquals(new Localized<>("ja", Map.of("ja", new OrgUnitName("病棟", "病", null),
                 "en", new OrgUnitName("Ward", null, null))), orgUnits.get(ward, "2026-05-01").version().names());
-        assertEquals(Localized.of("ja", new OrgUnitName("病棟", null, null)), june.version().names());
+        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("病棟", null, null)), june.version().names());
         assertEquals(Map.of("beds", 12), june.version().attributes());
         assertEquals("ward", june.unitType());
         assertEquals(hospital, june.parentId());
@@ -2433,7 +2434,7 @@ class ImportServiceTest {
 
         assertEquals(List.of(), errors(report));
         OrgUnitState state = orgUnits.get(stored(ExternalId.Kind.ORG_UNIT, "import", "N"), "2026-04-01");
-        assertEquals(Localized.of("ja", new OrgUnitName("新", null, null)), state.version().names());
+        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("新", null, null)), state.version().names());
         assertEquals(Map.of(), state.version().attributes());
         assertNull(state.parentId());
         assertEquals("2026-04-01", state.version().period().from().toString());
@@ -2522,7 +2523,7 @@ class ImportServiceTest {
         assertEquals(new Counts(1, 0, 0), created.counts().get("refKinds"));
         assertEquals(new Counts(0, 0, 1), kept.counts().get("refKinds"));
         assertEquals(new Counts(0, 1, 0), cleared.counts().get("refKinds"));
-        assertEquals(Localized.of("ja", new RefKindName("拠点")), kinds.get("site").names());
+        assertEquals(Localized.ofLanguage("ja", new RefKindName("拠点")), kinds.get("site").names());
         assertEquals(List.of("invalid.required code"), fields(rows("2026-04-01", "refKinds", """
                 {"externalId": "SITE", "code": null}
                 """)));
@@ -2619,7 +2620,7 @@ class ImportServiceTest {
         assertEquals(new Counts(0, 0, 1), kept.counts().get("refItems"));
         assertEquals(new Counts(0, 1, 0), cleared.counts().get("refItems"));
         RefItem item = refItems.findByCode(RefKind.UNIT_TYPE, "company").orElseThrow();
-        assertEquals(Localized.of("ja", new RefItemName("会社")), item.names());
+        assertEquals(Localized.ofLanguage("ja", new RefItemName("会社")), item.names());
         assertEquals(0, item.displayOrder());
         assertEquals(Map.of("b", 2), item.attributes());
         assertTrue(item.active());
@@ -2677,7 +2678,7 @@ class ImportServiceTest {
 
         assertEquals(new Counts(0, 0, 1), kept.counts().get("people"));
         assertEquals(new Counts(0, 1, 0), cleared.counts().get("people"));
-        assertEquals(Localized.of("ja", new PersonName("山田", null)), afterClear.names());
+        assertEquals(Localized.ofLanguage("ja", new PersonName("山田", null)), afterClear.names());
         assertEquals(Map.of("b", 2), afterClear.attributes());
         assertEquals("user-nurse", afterClear.userId());
         assertEquals(new Counts(0, 1, 0), unlinked.counts().get("people"));
@@ -2729,7 +2730,7 @@ class ImportServiceTest {
                 """);
         assertEquals(List.of("periodsOfService[0] period_of_service.overlap"), errors(overlap));
         assertEquals(Map.of("id", stored(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "E2")),
-                overlap.errors().getFirst().error().params());
+                overlap.errors().getFirst().error().messageParams());
     }
 
     // The staff number belongs to the employment, and a stored period of service keeps its employment.
@@ -2809,7 +2810,7 @@ class ImportServiceTest {
 
     private PeriodOfServiceView.TermsView termsOn(String periodOfServiceId, String date) {
         return periodsOfService.get(periodOfServiceId).terms().stream()
-                .filter(t -> t.terms().period().contains(LocalDate.parse(date)))
+                .filter(t -> t.terms().period().containsDate(LocalDate.parse(date)))
                 .findFirst()
                 .orElseThrow();
     }
@@ -2863,7 +2864,7 @@ class ImportServiceTest {
         assertEquals(List.of("periodsOfService[0] period_of_service.end_reason_without_end",
                 "periodsOfService[1] period_of_service.end_reason_without_end",
                 "periodsOfService[2] period_of_service.end_reason_without_end"), errors(report));
-        assertEquals(Map.of("endReason", "moved"), report.errors().getFirst().error().params());
+        assertEquals(Map.of("endReason", "moved"), report.errors().getFirst().error().messageParams());
         assertTrue(externalIdStore.idOf(ExternalId.Kind.PERIOD_OF_SERVICE, "import", "G").isEmpty());
         assertEquals(LocalDate.parse("2027-04-01"), periodOfServiceStore.find(ended).orElseThrow().period().to());
         assertEquals("moved", periodsOfService.get(ended).endReason());

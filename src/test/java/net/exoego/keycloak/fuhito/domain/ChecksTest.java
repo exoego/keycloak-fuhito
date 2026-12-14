@@ -19,18 +19,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChecksTest {
 
-    private static FuhitoException invalid(Runnable check) {
+    private static FuhitoException thrownInvalid(Runnable check) {
         FuhitoException e = assertThrows(FuhitoException.class, check::run);
-        assertEquals(FuhitoException.Reason.INVALID, e.reason());
+        assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
         return e;
     }
 
     @Test
     void requiresAValue() {
-        assertEquals("x", Checks.required("f", "x"));
-        FuhitoException e = invalid(() -> Checks.required("f", null));
-        assertEquals("invalid.required", e.code());
-        assertEquals(Map.of("field", "f"), e.params());
+        assertEquals("x", Checks.requiredValue("f", "x"));
+        FuhitoException e = thrownInvalid(() -> Checks.requiredValue("f", null));
+        assertEquals("invalid.required", e.errorCode());
+        assertEquals(Map.of("field", "f"), e.messageParams());
     }
 
     @Test
@@ -38,39 +38,39 @@ class ChecksTest {
         Checks.notBoth("f", "x", "g", null);
         Checks.notBoth("f", null, "g", "y");
         Checks.notBoth("f", null, "g", null);
-        FuhitoException e = invalid(() -> Checks.notBoth("f", "x", "g", "x"));
-        assertEquals("invalid.twice", e.code());
-        assertEquals(Map.of("field", "f", "otherField", "g"), e.params());
+        FuhitoException e = thrownInvalid(() -> Checks.notBoth("f", "x", "g", "x"));
+        assertEquals("invalid.twice", e.errorCode());
+        assertEquals(Map.of("field", "f", "otherField", "g"), e.messageParams());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"a", "A1", "unit_type", "a.b-c", "9lives"})
     void acceptsACode(String code) {
-        assertEquals(code, Checks.code("code", code));
+        assertEquals(code, Checks.requiredCode("code", code));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "_a", "-a", ".a", "a b", "部署", "a/b"})
     void rejectsABadCode(String code) {
-        assertEquals("invalid.code", invalid(() -> Checks.code("code", code)).code());
+        assertEquals("invalid.code", thrownInvalid(() -> Checks.requiredCode("code", code)).errorCode());
     }
 
     @Test
     void limitsTheLengthOfACode() {
-        assertEquals(64, Checks.code("code", "a".repeat(64)).length());
-        assertEquals("invalid.code", invalid(() -> Checks.code("code", "a".repeat(65))).code());
-        assertEquals("invalid.required", invalid(() -> Checks.code("code", null)).code());
+        assertEquals(64, Checks.requiredCode("code", "a".repeat(64)).length());
+        assertEquals("invalid.code", thrownInvalid(() -> Checks.requiredCode("code", "a".repeat(65))).errorCode());
+        assertEquals("invalid.required", thrownInvalid(() -> Checks.requiredCode("code", null)).errorCode());
     }
 
     @Test
     void takesNoOtherValueOfAFieldThatNeverChanges() {
-        Checks.fixed("code", "a", "a");
-        Checks.fixed("code", "a", null);
-        Checks.fixed("code", null, null);
-        FuhitoException e = invalid(() -> Checks.fixed("code", "a", "b"));
-        assertEquals("invalid.value_fixed", e.code());
-        assertEquals(Map.of("field", "code"), e.params());
-        assertEquals("invalid.value_fixed", invalid(() -> Checks.fixed("source", null, "hr")).code());
+        Checks.fixedValue("code", "a", "a");
+        Checks.fixedValue("code", "a", null);
+        Checks.fixedValue("code", null, null);
+        FuhitoException e = thrownInvalid(() -> Checks.fixedValue("code", "a", "b"));
+        assertEquals("invalid.value_fixed", e.errorCode());
+        assertEquals(Map.of("field", "code"), e.messageParams());
+        assertEquals("invalid.value_fixed", thrownInvalid(() -> Checks.fixedValue("source", null, "hr")).errorCode());
     }
 
     @Test
@@ -78,90 +78,92 @@ class ChecksTest {
         Checks.fixedAmong("parentId", Set.of("a", "b"), "b");
         Checks.fixedAmong("parentId", Set.of("a"), null);
         Checks.fixedAmong("parentId", Set.of(), null);
-        FuhitoException e = invalid(() -> Checks.fixedAmong("parentId", Set.of("a", "b"), "c"));
-        assertEquals("invalid.value_fixed", e.code());
-        assertEquals(Map.of("field", "parentId"), e.params());
-        assertEquals("invalid.value_fixed", invalid(() -> Checks.fixedAmong("parentId", Set.of(), "a")).code());
+        FuhitoException e = thrownInvalid(() -> Checks.fixedAmong("parentId", Set.of("a", "b"), "c"));
+        assertEquals("invalid.value_fixed", e.errorCode());
+        assertEquals(Map.of("field", "parentId"), e.messageParams());
+        assertEquals("invalid.value_fixed",
+                thrownInvalid(() -> Checks.fixedAmong("parentId", Set.of(), "a")).errorCode());
     }
 
     @Test
     void takesTwoNamesOfOneThing() {
-        Checks.agree("personId", "u1", "userId", "u1");
-        Checks.agree("personId", "u1", "userId", null);
-        Checks.agree("personId", null, "userId", null);
-        FuhitoException e = invalid(() -> Checks.agree("personId", "u1", "userId", "u2"));
-        assertEquals("invalid.mismatch", e.code());
-        assertEquals(Map.of("field", "personId", "otherField", "userId"), e.params());
+        Checks.bothAgree("personId", "u1", "userId", "u1");
+        Checks.bothAgree("personId", "u1", "userId", null);
+        Checks.bothAgree("personId", null, "userId", null);
+        FuhitoException e = thrownInvalid(() -> Checks.bothAgree("personId", "u1", "userId", "u2"));
+        assertEquals("invalid.mismatch", e.errorCode());
+        assertEquals(Map.of("field", "personId", "otherField", "userId"), e.messageParams());
         // A person with no user has no user to agree with.
-        assertEquals("invalid.mismatch", invalid(() -> Checks.agree("personId", null, "userId", "u1")).code());
+        assertEquals("invalid.mismatch",
+                thrownInvalid(() -> Checks.bothAgree("personId", null, "userId", "u1")).errorCode());
     }
 
     // String.strip() finds the white space, so U+3000 is a space and U+00A0 is not.
     @ParameterizedTest
     @ValueSource(strings = {" 内科", "内科 ", "内科　", "\t内科", "内科\n", "line 1\nline 2\n"})
     void rejectsANameWithSpacesAroundIt(String name) {
-        FuhitoException e = invalid(() -> Checks.name("name", name));
-        assertEquals("invalid.surrounding_space", e.code());
-        assertEquals(Map.of("field", "name"), e.params());
+        FuhitoException e = thrownInvalid(() -> Checks.requiredName("name", name));
+        assertEquals("invalid.surrounding_space", e.errorCode());
+        assertEquals(Map.of("field", "name"), e.messageParams());
     }
 
     @Test
     void keepsAName() {
-        assertEquals("内 科", Checks.name("name", "内 科"));
-        assertEquals(" 内科 ", Checks.name("name", " 内科 "));
+        assertEquals("内 科", Checks.requiredName("name", "内 科"));
+        assertEquals(" 内科 ", Checks.requiredName("name", " 内科 "));
     }
 
     @Test
     void anUnpaddedTextHasNoSpacesAroundIt() {
-        assertNull(Checks.unpadded("ref", null));
-        assertEquals("", Checks.unpadded("ref", ""));
-        assertEquals("a b", Checks.unpadded("ref", "a b"));
+        assertNull(Checks.unpaddedText("ref", null));
+        assertEquals("", Checks.unpaddedText("ref", ""));
+        assertEquals("a b", Checks.unpaddedText("ref", "a b"));
         for (String padded : List.of(" a", "a ", "a\t", "\r\na", "　a", " ")) {
-            FuhitoException e = invalid(() -> Checks.unpadded("ref", padded));
-            assertEquals("invalid.surrounding_space", e.code());
-            assertEquals(Map.of("field", "ref"), e.params());
+            FuhitoException e = thrownInvalid(() -> Checks.unpaddedText("ref", padded));
+            assertEquals("invalid.surrounding_space", e.errorCode());
+            assertEquals(Map.of("field", "ref"), e.messageParams());
         }
     }
 
     @Test
     void rejectsABlankOrMissingName() {
-        assertEquals("invalid.name", invalid(() -> Checks.name("name", " 　")).code());
-        assertEquals("invalid.required", invalid(() -> Checks.name("name", null)).code());
+        assertEquals("invalid.name", thrownInvalid(() -> Checks.requiredName("name", " 　")).errorCode());
+        assertEquals("invalid.required", thrownInvalid(() -> Checks.requiredName("name", null)).errorCode());
     }
 
     @Test
     void countsCharactersOfAName() {
         // One character outside the basic plane takes two Java chars.
         String kanji = "𠮷";
-        assertEquals(255, Checks.name("name", kanji.repeat(255)).codePointCount(0, 510));
-        assertEquals("invalid.name", invalid(() -> Checks.name("name", kanji.repeat(256))).code());
+        assertEquals(255, Checks.requiredName("name", kanji.repeat(255)).codePointCount(0, 510));
+        assertEquals("invalid.name", thrownInvalid(() -> Checks.requiredName("name", kanji.repeat(256))).errorCode());
     }
 
     @Test
     void aTextFitsAColumnByCharacters() {
-        assertTrue(Checks.fits("😀".repeat(255), 255));
-        assertFalse(Checks.fits("😀".repeat(256), 255));
-        assertTrue(Checks.fits("", 0));
+        assertTrue(Checks.fitsColumn("😀".repeat(255), 255));
+        assertFalse(Checks.fitsColumn("😀".repeat(256), 255));
+        assertTrue(Checks.fitsColumn("", 0));
     }
 
     @Test
     void anOptionalTextFitsItsColumn() {
         assertNull(Checks.optionalText("ref", null, 255));
         assertEquals("😀".repeat(255), Checks.optionalText("ref", "😀".repeat(255), 255));
-        FuhitoException e = invalid(() -> Checks.optionalText("ref", "x".repeat(256), 255));
-        assertEquals("invalid.too_long", e.code());
-        assertEquals(Map.of("field", "ref", "max", "255"), e.params());
-        assertEquals("invalid.blank", invalid(() -> Checks.optionalText("ref", " ", 255)).code());
+        FuhitoException e = thrownInvalid(() -> Checks.optionalText("ref", "x".repeat(256), 255));
+        assertEquals("invalid.too_long", e.errorCode());
+        assertEquals(Map.of("field", "ref", "max", "255"), e.messageParams());
+        assertEquals("invalid.blank", thrownInvalid(() -> Checks.optionalText("ref", " ", 255)).errorCode());
     }
 
     @Test
     void optionalValuesMayBeMissing() {
         assertNull(Checks.optionalCode("code", null));
         assertEquals("a", Checks.optionalCode("code", "a"));
-        assertEquals("invalid.code", invalid(() -> Checks.optionalCode("code", "a b")).code());
+        assertEquals("invalid.code", thrownInvalid(() -> Checks.optionalCode("code", "a b")).errorCode());
         assertNull(Checks.optionalName("name", null));
         assertEquals("a", Checks.optionalName("name", "a"));
-        assertEquals("invalid.surrounding_space", invalid(() -> Checks.optionalName("name", " a ")).code());
+        assertEquals("invalid.surrounding_space", thrownInvalid(() -> Checks.optionalName("name", " a ")).errorCode());
         assertNull(Checks.optionalDate("date", null));
     }
 
@@ -170,25 +172,25 @@ class ChecksTest {
         assertNull(Checks.optionalText("note", null));
         assertEquals(" a ", Checks.optionalText("note", " a "));
         for (String blank : List.of("", " ", "\t", "　")) {
-            FuhitoException e = invalid(() -> Checks.optionalText("note", blank));
-            assertEquals("invalid.blank", e.code());
-            assertEquals(Map.of("field", "note"), e.params());
+            FuhitoException e = thrownInvalid(() -> Checks.optionalText("note", blank));
+            assertEquals("invalid.blank", e.errorCode());
+            assertEquals(Map.of("field", "note"), e.messageParams());
         }
     }
 
     @Test
     void aStorableTextHasNoNulAndNoHalfOfASurrogatePair() {
-        assertNull(Checks.storable("note", null));
+        assertNull(Checks.storableText("note", null));
         // Control characters, a whole surrogate pair, a ZWJ sequence, and a combining mark are stored as sent.
         String kept = new String(new int[] {1, 0x1F, 0x7F, 0x2028, 0x1F600, 0x1F468, 0x200D, 0x1F467, 0x304B, 0x3099},
                 0, 10);
-        assertEquals(kept, Checks.storable("note", kept));
+        assertEquals(kept, Checks.storableText("note", kept));
         Map<String, String> bad = Map.of("a" + (char) 0 + "b", "U+0000", "a" + (char) 0xD800 + "b", "U+D800",
                 String.valueOf((char) 0xD83D), "U+D83D", (char) 0xDC00 + "a", "U+DC00");
         bad.forEach((text, codePoint) -> {
-            FuhitoException e = invalid(() -> Checks.storable("note", text));
-            assertEquals("invalid.character", e.code());
-            assertEquals(Map.of("field", "note", "codePoint", codePoint), e.params());
+            FuhitoException e = thrownInvalid(() -> Checks.storableText("note", text));
+            assertEquals("invalid.character", e.errorCode());
+            assertEquals(Map.of("field", "note", "codePoint", codePoint), e.messageParams());
         });
     }
 
@@ -197,48 +199,48 @@ class ChecksTest {
         assertNull(Checks.optionalList("tags", null));
         assertEquals(List.of("a"), Checks.optionalList("tags", List.of("a")));
         for (Collection<?> empty : List.of(List.of(), Set.of())) {
-            FuhitoException e = invalid(() -> Checks.optionalList("tags", empty));
-            assertEquals("invalid.blank", e.code());
-            assertEquals(Map.of("field", "tags"), e.params());
+            FuhitoException e = thrownInvalid(() -> Checks.optionalList("tags", empty));
+            assertEquals("invalid.blank", e.errorCode());
+            assertEquals(Map.of("field", "tags"), e.messageParams());
         }
     }
 
     @Test
     void requiresTheVersionThatTheResourceHas() {
-        Checks.version(3L, 3);
-        assertEquals("version.required", invalid(() -> Checks.version(null, 3)).code());
-        FuhitoException old = assertThrows(FuhitoException.class, () -> Checks.version(2L, 3));
-        assertEquals(FuhitoException.Reason.CONFLICT, old.reason());
-        assertEquals("version.conflict", old.code());
-        assertEquals(Map.of("version", "3"), old.params());
+        Checks.currentVersion(3L, 3);
+        assertEquals("version.required", thrownInvalid(() -> Checks.currentVersion(null, 3)).errorCode());
+        FuhitoException old = assertThrows(FuhitoException.class, () -> Checks.currentVersion(2L, 3));
+        assertEquals(FuhitoException.Reason.CONFLICT, old.failureReason());
+        assertEquals("version.conflict", old.errorCode());
+        assertEquals(Map.of("version", "3"), old.messageParams());
     }
 
     @Test
     void readsADate() {
-        assertEquals(LocalDate.of(2026, 4, 1), Checks.date("validFrom", "2026-04-01"));
-        assertEquals(Checks.FIRST_DATE, Checks.date("validFrom", "0001-01-01"));
-        assertEquals(Checks.LAST_DATE, Checks.date("validFrom", "9999-12-31"));
-        assertEquals("invalid.required", invalid(() -> Checks.date("validFrom", null)).code());
+        assertEquals(LocalDate.of(2026, 4, 1), Checks.requiredDate("validFrom", "2026-04-01"));
+        assertEquals(Checks.FIRST_DATE, Checks.requiredDate("validFrom", "0001-01-01"));
+        assertEquals(Checks.LAST_DATE, Checks.requiredDate("validFrom", "9999-12-31"));
+        assertEquals("invalid.required", thrownInvalid(() -> Checks.requiredDate("validFrom", null)).errorCode());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "2026/04/01", "2026-4-1", "2026-02-30", "today", "-5000-01-01", "+10000-01-01",
             "0000-12-31", "+2026-04-01"})
     void rejectsABadDate(String text) {
-        FuhitoException e = invalid(() -> Checks.date("validFrom", text));
-        assertEquals("invalid.date", e.code());
-        assertEquals(Map.of("field", "validFrom", "value", text), e.params());
+        FuhitoException e = thrownInvalid(() -> Checks.requiredDate("validFrom", text));
+        assertEquals("invalid.date", e.errorCode());
+        assertEquals(Map.of("field", "validFrom", "value", text), e.messageParams());
     }
 
     @Test
     void buildsAPeriod() {
         LocalDate from = LocalDate.of(2026, 4, 1);
-        assertEquals(ValidPeriod.startingAt(from), Checks.period(from, null));
-        assertEquals(new ValidPeriod(from, from.plusDays(1)), Checks.period(from, from.plusDays(1)));
+        assertEquals(ValidPeriod.startingAt(from), Checks.validPeriod(from, null));
+        assertEquals(new ValidPeriod(from, from.plusDays(1)), Checks.validPeriod(from, from.plusDays(1)));
         for (LocalDate to : List.of(from, from.minusDays(1))) {
-            FuhitoException e = invalid(() -> Checks.period(from, to));
-            assertEquals("invalid.period", e.code());
-            assertEquals(Map.of("validFrom", "2026-04-01", "validTo", to.toString()), e.params());
+            FuhitoException e = thrownInvalid(() -> Checks.validPeriod(from, to));
+            assertEquals("invalid.period", e.errorCode());
+            assertEquals(Map.of("validFrom", "2026-04-01", "validTo", to.toString()), e.messageParams());
         }
     }
 
@@ -251,9 +253,9 @@ class ChecksTest {
     @ParameterizedTest
     @ValueSource(strings = {"0", "-1", "100.01", "33.333", "1E+999999999", "1E-999999999"})
     void rejectsABadPercentage(String value) {
-        FuhitoException e = invalid(() -> Checks.optionalPercent("workPercent", new BigDecimal(value)));
-        assertEquals("invalid.percent", e.code());
-        assertEquals(Map.of("field", "workPercent", "value", value), e.params());
+        FuhitoException e = thrownInvalid(() -> Checks.optionalPercent("workPercent", new BigDecimal(value)));
+        assertEquals("invalid.percent", e.errorCode());
+        assertEquals(Map.of("field", "workPercent", "value", value), e.messageParams());
     }
 
     @Test
@@ -263,9 +265,10 @@ class ChecksTest {
                 Checks.optionalEnum("status", EmploymentStatus.class, "ON_LEAVE", EmploymentStatus.ACTIVE));
         assertEquals(EmploymentStatus.ACTIVE,
                 Checks.optionalEnum("status", EmploymentStatus.class, null, EmploymentStatus.ACTIVE));
-        FuhitoException e = invalid(() -> Checks.optionalEnum("status", EmploymentStatus.class, "on_leave", null));
-        assertEquals("invalid.choice", e.code());
-        assertEquals(Map.of("field", "status", "value", "on_leave"), e.params());
+        FuhitoException e = thrownInvalid(() -> Checks.optionalEnum("status", EmploymentStatus.class, "on_leave",
+                null));
+        assertEquals("invalid.choice", e.errorCode());
+        assertEquals(Map.of("field", "status", "value", "on_leave"), e.messageParams());
         assertEquals(3, EmploymentStatus.values().length);
     }
 
@@ -283,13 +286,13 @@ class ChecksTest {
         "en-x-12345678-12345678-12345678-12345678-12345678-12345678-123456",
         "zh-cmn-Hans-CN-x-12345678-12345678-12345678-12345678-12345678-123"})
     void rejectsABadLanguageTag(String tag) {
-        FuhitoException e = invalid(() -> Checks.languageTag("names", tag));
-        assertEquals("invalid.language_tag", e.code());
-        assertEquals(Map.of("field", "names", "value", tag), e.params());
+        FuhitoException e = thrownInvalid(() -> Checks.languageTag("names", tag));
+        assertEquals("invalid.language_tag", e.errorCode());
+        assertEquals(Map.of("field", "names", "value", tag), e.messageParams());
     }
 
     @Test
     void rejectsAMissingLanguageTag() {
-        assertEquals("null", invalid(() -> Checks.languageTag("names", null)).params().get("value"));
+        assertEquals("null", thrownInvalid(() -> Checks.languageTag("names", null)).messageParams().get("value"));
     }
 }

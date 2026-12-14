@@ -20,7 +20,7 @@ final class ItemNames {
      * @return the names
      */
     static Localized<RefItemName> of(String name) {
-        return Localized.of("en", new RefItemName(name));
+        return Localized.ofLanguage("en", new RefItemName(name));
     }
 
     /**

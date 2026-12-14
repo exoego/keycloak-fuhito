@@ -47,8 +47,8 @@ class RestoreKeysTest {
     private static void assertError(String code, RealmExport document, String list, String id, String field,
             String other) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreKeys.require(document));
-        assertEquals(code, e.code());
-        assertEquals(Map.of("list", list, "id", id, "field", field, "other", other), e.params());
+        assertEquals(code, e.errorCode());
+        assertEquals(Map.of("list", list, "id", id, "field", field, "other", other), e.messageParams());
     }
 
     @Test

@@ -26,7 +26,7 @@ final class OrganizationRemovalHandler {
         if (!unitIds.isEmpty()) {
             Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
             new JpaChangeLogStore(em, realmId).appendAll(unitIds.stream()
-                    .map(unitId -> ChangeLogEntry.propagated(UUID.randomUUID().toString(), now,
+                    .map(unitId -> ChangeLogEntry.ofPropagatedChange(UUID.randomUUID().toString(), now,
                             DerivedValue.KEYCLOAK_ORGANIZATION_ID, unitId,
                             ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null))
                     .toList());

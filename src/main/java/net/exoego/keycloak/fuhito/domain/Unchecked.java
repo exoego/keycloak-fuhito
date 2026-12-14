@@ -22,7 +22,7 @@ public final class Unchecked {
          * @return the result
          * @throws IOException when input or output fails
          */
-        T run() throws IOException;
+        T runChecked() throws IOException;
     }
 
     private Unchecked() {
@@ -36,9 +36,9 @@ public final class Unchecked {
      * @return the result of the action
      * @throws UncheckedIOException when the action fails on input or output
      */
-    public static <T> T io(Io<T> action) {
+    public static <T> T runIo(Io<T> action) {
         try {
-            return action.run();
+            return action.runChecked();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

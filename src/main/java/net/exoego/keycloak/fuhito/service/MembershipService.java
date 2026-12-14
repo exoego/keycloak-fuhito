@@ -115,7 +115,7 @@ public class MembershipService {
         String id = after.orgUnitId();
         if (!orgUnits.ancestorsOn(filter.hierarchyId(), List.of(id), filter.date()).getOrDefault(id, Set.of())
                 .contains(filter.orgUnitId())) {
-            throw FuhitoException.invalid("invalid.cursor_unit",
+            throw FuhitoException.invalidValue("invalid.cursor_unit",
                     Map.of("field", "after", "id", id, "date", filter.date().toString()));
         }
     }
@@ -194,7 +194,7 @@ public class MembershipService {
                 ? today.ofUnits(all.stream().map(Assignment::orgUnitId).toList()) : Map.of();
         all.forEach(row -> {
             LocalDate date = asked == null ? unitDates.get(row.orgUnitId()) : asked;
-            if (row.period().contains(date)) {
+            if (row.period().containsDate(date)) {
                 rowsByDate.computeIfAbsent(date, d -> new ArrayList<>()).add(row);
             }
         });
@@ -315,7 +315,7 @@ public class MembershipService {
             return null;
         }
         List<String> values = Cursor.decode(Cursor.MEMBERS, after);
-        int displayOrder = (int) NumberText.whole(values.get(1), Integer.MIN_VALUE, Integer.MAX_VALUE)
+        int displayOrder = (int) NumberText.wholeNumber(values.get(1), Integer.MIN_VALUE, Integer.MAX_VALUE)
                 .orElseThrow(MembershipService::badCursor);
         try {
             return new MemberCursor(values.get(0), displayOrder, Checks.inRange(LocalDate.parse(values.get(2))),
@@ -326,7 +326,8 @@ public class MembershipService {
     }
 
     private static FuhitoException badCursor() {
-        return FuhitoException.invalid("invalid.cursor", Map.of("field", "after", "format", Cursor.MEMBERS.name()));
+        return FuhitoException.invalidValue("invalid.cursor",
+                Map.of("field", "after", "format", Cursor.MEMBERS.name()));
     }
 
     // A filter may name an item that is no longer active, because old rows may still use it.
@@ -392,7 +393,7 @@ public class MembershipService {
         }
         return refItems.findByCode(kind, code)
                 .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalid("ref_item.unknown",
+                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", kind.name(), "code", code)));
     }
 

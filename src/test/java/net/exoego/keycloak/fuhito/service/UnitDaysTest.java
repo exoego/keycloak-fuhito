@@ -26,7 +26,7 @@ class UnitDaysTest {
 
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private static final Clock BASE = Clock.fixed(Instant.parse("2026-03-31T16:00:00Z"), ZoneOffset.UTC);
-    private static final BusinessDay.Rule TOKYO = BusinessDay.rule("Asia/Tokyo", null);
+    private static final BusinessDay.Rule TOKYO = BusinessDay.realmRule("Asia/Tokyo", null);
     private static final LocalDate APRIL_1 = LocalDate.of(2026, 4, 1);
     private static final LocalDate MARCH_31 = LocalDate.of(2026, 3, 31);
     private static final LocalDate MARCH_30 = LocalDate.of(2026, 3, 30);
@@ -153,13 +153,13 @@ class UnitDaysTest {
         orgUnits.setTime(america, "America/New_York", "04:00");
 
         FuhitoException zone = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, "New York", null));
-        assertEquals(FuhitoException.Reason.INVALID, zone.reason());
-        assertEquals("org_unit.time_zone_invalid", zone.code());
+        assertEquals(FuhitoException.Reason.INVALID, zone.failureReason());
+        assertEquals("org_unit.time_zone_invalid", zone.errorCode());
         FuhitoException start = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, null, "4am"));
-        assertEquals(FuhitoException.Reason.INVALID, start.reason());
-        assertEquals("org_unit.day_start_invalid", start.code());
+        assertEquals(FuhitoException.Reason.INVALID, start.failureReason());
+        assertEquals("org_unit.day_start_invalid", start.errorCode());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> orgUnits.setTime("nope", null, null)).code());
+                assertThrows(FuhitoException.class, () -> orgUnits.setTime("nope", null, null)).errorCode());
         assertEquals("America/New_York", store.units.get(america).timeZone());
         assertEquals("04:00", store.units.get(america).dayStart());
     }
@@ -171,12 +171,12 @@ class UnitDaysTest {
 
         for (String zone : List.of(" Asia/Tokyo", "Asia/Tokyo　", "Asia/Tokyo\n")) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, zone, null));
-            assertEquals("invalid.surrounding_space", e.code());
-            assertEquals(Map.of("field", "timeZone"), e.params());
+            assertEquals("invalid.surrounding_space", e.errorCode());
+            assertEquals(Map.of("field", "timeZone"), e.messageParams());
         }
         FuhitoException start = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, null, "04:00\t"));
-        assertEquals("invalid.surrounding_space", start.code());
-        assertEquals(Map.of("field", "dayStart"), start.params());
+        assertEquals("invalid.surrounding_space", start.errorCode());
+        assertEquals(Map.of("field", "dayStart"), start.messageParams());
         assertEquals("America/New_York", store.units.get(america).timeZone());
         assertEquals("04:00", store.units.get(america).dayStart());
     }
@@ -199,7 +199,7 @@ class UnitDaysTest {
                 reads.list(new OrgUnitService.Search(null, null, null, null, null, null, true, null, null), Page.of(null, null),
                         null).stream().map(state -> state.unit().id()).toList());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> reads.get(opensInApril, null)).code());
+                assertThrows(FuhitoException.class, () -> reads.get(opensInApril, null)).errorCode());
     }
 
     @Test
@@ -222,11 +222,11 @@ class UnitDaysTest {
         for (String blank : List.of("", "  ")) {
             FuhitoException zone = assertThrows(FuhitoException.class,
                     () -> orgUnits.setTime(america, blank, "13:00"));
-            assertEquals("invalid.blank", zone.code());
-            assertEquals(Map.of("field", "timeZone"), zone.params());
+            assertEquals("invalid.blank", zone.errorCode());
+            assertEquals(Map.of("field", "timeZone"), zone.messageParams());
             FuhitoException start = assertThrows(FuhitoException.class,
                     () -> orgUnits.setTime(america, "Asia/Tokyo", blank));
-            assertEquals(Map.of("field", "dayStart"), start.params());
+            assertEquals(Map.of("field", "dayStart"), start.messageParams());
         }
         assertEquals("America/New_York", store.units.get(america).timeZone());
         assertEquals("04:00", store.units.get(america).dayStart());

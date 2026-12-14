@@ -20,7 +20,7 @@ public final class JsonConverters {
     }
 
     private static String write(Map<String, ?> map) {
-        return Unchecked.io(() -> MAPPER.writeValueAsString(map == null ? Map.of() : map));
+        return Unchecked.runIo(() -> MAPPER.writeValueAsString(map == null ? Map.of() : map));
     }
 
     /**
@@ -30,14 +30,14 @@ public final class JsonConverters {
      * @return the JSON text
      */
     static String text(Object value) {
-        return Unchecked.io(() -> MAPPER.writeValueAsString(value));
+        return Unchecked.runIo(() -> MAPPER.writeValueAsString(value));
     }
 
     private static <T> Map<String, T> read(String json, TypeReference<Map<String, T>> type) {
         if (json == null) {
             return new LinkedHashMap<>();
         }
-        return Unchecked.io(() -> MAPPER.readValue(json, type));
+        return Unchecked.runIo(() -> MAPPER.readValue(json, type));
     }
 
     /**

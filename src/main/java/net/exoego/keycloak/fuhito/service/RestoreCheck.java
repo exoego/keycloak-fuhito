@@ -142,17 +142,18 @@ final class RestoreCheck {
 
     private static void requireNames(RealmExport document) {
         all(document.refKinds()).forEach(k -> names("ref-kinds", k.id(), k.names(),
-                () -> RefKindName.check(k.primaryLanguage(), k.names())));
+                () -> RefKindName.checkedNames(k.primaryLanguage(), k.names())));
         for (RealmExport.Item item : all(document.refItems())) {
             all(item.versions()).forEach(n -> names("ref-item-names", n.id(), n.names(),
-                    () -> RefItemName.check(n.primaryLanguage(), n.names())));
+                    () -> RefItemName.checkedNames(n.primaryLanguage(), n.names())));
         }
         for (RealmExport.Unit unit : all(document.orgUnits())) {
             all(unit.versions()).forEach(v -> names("org-unit-versions", v.id(), v.names(),
-                    () -> Localized.check(v.primaryLanguage(), v.names(), (field, name) -> name.checked(field))));
+                    () -> Localized.checkedValues(v.primaryLanguage(), v.names(),
+                            (field, name) -> name.checkedAt(field))));
         }
         all(document.people()).forEach(p -> names("people", p.id(), p.names(),
-                () -> PersonName.check(p.primaryLanguage(), p.names())));
+                () -> PersonName.checkedNames(p.primaryLanguage(), p.names())));
     }
 
     // Only invalid.primary_language names no field, and it is about primaryLanguage. A write stores the names that
@@ -163,8 +164,8 @@ final class RestoreCheck {
         try {
             stored = check.get();
         } catch (FuhitoException e) {
-            throw RestoreRules.broken(list, id, e.params().getOrDefault("field", "primaryLanguage"), e.code())
-                    .causedBy(e);
+            throw RestoreRules.broken(list, id, e.messageParams().getOrDefault("field", "primaryLanguage"),
+                    e.errorCode()).causedBy(e);
         }
         if (stored == null) {
             return;
@@ -187,7 +188,7 @@ final class RestoreCheck {
             Map<String, Integer> longest = lengths.apply(list);
             for (T row : all(rows)) {
                 if (row == null) {
-                    throw FuhitoException.invalid("restore.bad_value", Map.of("list", list));
+                    throw FuhitoException.invalidValue("restore.bad_value", Map.of("list", list));
                 }
                 Map<String, Object> fields = new LinkedHashMap<>();
                 for (RecordComponent component : row.getClass().getRecordComponents()) {
@@ -198,15 +199,15 @@ final class RestoreCheck {
                 for (String field : needed) {
                     if (fields.get(field) == null) {
                         params.put("field", field);
-                        throw FuhitoException.invalid("restore.bad_value", params);
+                        throw FuhitoException.invalidValue("restore.bad_value", params);
                     }
                 }
                 try {
                     EmptyValues.withoutEmptyValues(row, component -> component.getType() != List.class);
                 } catch (FuhitoException e) {
-                    Map<String, String> named = new HashMap<>(e.params());
+                    Map<String, String> named = new HashMap<>(e.messageParams());
                     named.putAll(params);
-                    throw new FuhitoException(e.reason(), e.code(), named).causedBy(e);
+                    throw new FuhitoException(e.failureReason(), e.errorCode(), named).causedBy(e);
                 }
                 fields.forEach((field, value) -> {
                     requireFit(params, field, value, longest.get(field), now);
@@ -225,11 +226,11 @@ final class RestoreCheck {
             return;
         }
         try {
-            Checks.period(LocalDate.parse(from), LocalDate.parse(to));
+            Checks.validPeriod(LocalDate.parse(from), LocalDate.parse(to));
         } catch (FuhitoException e) {
             Map<String, String> named = new HashMap<>(params);
             named.put("field", "validTo");
-            throw FuhitoException.invalid("restore.bad_value", named).causedBy(e);
+            throw FuhitoException.invalidValue("restore.bad_value", named).causedBy(e);
         }
     }
 
@@ -239,17 +240,17 @@ final class RestoreCheck {
             Instant now) {
         Map<String, String> named = new HashMap<>(params);
         named.put("field", field);
-        if (value instanceof String text && length != null && !Checks.fits(text, length)) {
-            throw FuhitoException.invalid("restore.bad_value", named);
+        if (value instanceof String text && length != null && !Checks.fitsColumn(text, length)) {
+            throw FuhitoException.invalidValue("restore.bad_value", named);
         }
         Object stored;
         try {
             stored = rule(params.get("list"), field, value, now);
         } catch (FuhitoException | DateTimeException | IllegalArgumentException e) {
-            throw FuhitoException.invalid("restore.bad_value", named).causedBy(e);
+            throw FuhitoException.invalidValue("restore.bad_value", named).causedBy(e);
         }
         if (!Objects.equals(stored, value)) {
-            throw FuhitoException.invalid("restore.bad_value", named);
+            throw FuhitoException.invalidValue("restore.bad_value", named);
         }
     }
 
@@ -269,21 +270,21 @@ final class RestoreCheck {
                     "people.source", "periods-of-service.source", "periods-of-service.staffNumber",
                     "assignments.source", "qualifications.source", "external-ids.source", "change-orders.number",
                     "change-orders.kind" ->
-                    Checks.code(field, (String) value);
+                    Checks.requiredCode(field, (String) value);
             case "hierarchies.name", "qualifications.number", "change-orders.title" ->
-                    Checks.name(field, (String) value);
+                    Checks.requiredName(field, (String) value);
             case "attribute-definitions.name" -> AttributeDefinitionService.name((String) value);
             case "external-ids.externalId" -> ExternalIdService.value((String) value);
-            case "change-orders.externalReference" -> Checks.unpadded(field, (String) value);
+            case "change-orders.externalReference" -> Checks.unpaddedText(field, (String) value);
             case "change-orders.note" -> ChangeOrderService.note((String) value);
             case "employment-terms.workPercent", "assignments.allocationPercent" ->
                     Checks.optionalPercent(field, (BigDecimal) value);
             case "org-units.timeZone" -> {
-                ANY_DAY.with(Checks.unpadded(field, (String) value), null);
+                ANY_DAY.withUnitSettings(Checks.unpaddedText(field, (String) value), null);
                 yield value;
             }
             case "org-units.dayStart" -> {
-                ANY_DAY.with(null, Checks.unpadded(field, (String) value));
+                ANY_DAY.withUnitSettings(null, Checks.unpaddedText(field, (String) value));
                 yield value;
             }
             default -> field.equals("id") || field.endsWith("Id") ? id((String) value) : value;
@@ -300,7 +301,7 @@ final class RestoreCheck {
     // A write gives 1 to a new resource and counts it up by one.
     private static Long version(Long value) {
         if (value < 1 || value > RealmExport.LARGEST_VERSION) {
-            throw FuhitoException.invalid("invalid.out_of_range", Map.of("field", "version", "min", "1",
+            throw FuhitoException.invalidValue("invalid.out_of_range", Map.of("field", "version", "min", "1",
                     "max", Long.toString(RealmExport.LARGEST_VERSION)));
         }
         return value;
@@ -426,7 +427,7 @@ final class RestoreCheck {
 
     private static void required(String list, String field, String value, Set<String> known) {
         if (value == null || !known.contains(value)) {
-            throw FuhitoException.invalid("restore.reference_unknown",
+            throw FuhitoException.invalidValue("restore.reference_unknown",
                     Map.of("list", list, "field", field, "value", String.valueOf(value)));
         }
     }

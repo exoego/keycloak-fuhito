@@ -165,7 +165,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
             // token whose session is not stored.
             var claim = KeycloakModelUtils.runJobInTransactionWithResult(session.getKeycloakSessionFactory(),
                     own -> claimEntries(own, userSession, language, staffNumber, status));
-            int bytes = Unchecked.io(() -> JsonSerialization.writeValueAsBytes(claim)).length;
+            int bytes = Unchecked.runIo(() -> JsonSerialization.writeValueAsBytes(claim)).length;
             if (bytes > maxBytes) {
                 LOG.warnf("A token of the user with the ID %s has no claim %s, because it would have %d bytes and the"
                         + " mapper allows %d.", userSession.getUser().getId(), name, bytes, maxBytes);
@@ -214,9 +214,9 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         var row = member.assignment();
         entry.put("assignmentId", row.assignmentId());
         entry.put("orgUnitId", row.orgUnitId());
-        entry.put("orgUnitName", member.orgUnit().version().names().in(language).name());
+        entry.put("orgUnitName", member.orgUnit().version().names().valueIn(language).name());
         entry.put("orgUnitPath", member.orgUnitPath().stream()
-                .map(unit -> Map.of("id", unit.unit().id(), "name", unit.version().names().in(language).name()))
+                .map(unit -> Map.of("id", unit.unit().id(), "name", unit.version().names().valueIn(language).name()))
                 .toList());
         putIfPresent(entry, "orgUnitCode", member.orgUnit().version().code());
         putIfPresent(entry, "jobTitle", member.jobTitle());

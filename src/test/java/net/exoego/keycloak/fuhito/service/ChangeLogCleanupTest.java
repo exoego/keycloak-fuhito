@@ -72,7 +72,7 @@ class ChangeLogCleanupTest {
             FuhitoException e = assertThrows(FuhitoException.class, () -> ChangeLogCleanup.removeOld(store,
                     setting(days), NOW), days);
             assertEquals(List.of("change_log.keep_days_invalid", Map.of("value", days)),
-                    List.of(e.code(), e.params()));
+                    List.of(e.errorCode(), e.messageParams()));
         }
         assertEquals(List.of(), removals);
     }
@@ -84,7 +84,7 @@ class ChangeLogCleanupTest {
         assertEquals(0, ChangeLogCleanup.removeOld(store, setting("0"), NOW));
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> ChangeLogCleanup.removeOld(store, setting("-1"), NOW));
-        assertEquals("change_log.keep_days_invalid", e.code());
+        assertEquals("change_log.keep_days_invalid", e.errorCode());
         assertEquals(List.of(), removals);
     }
 }

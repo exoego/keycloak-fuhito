@@ -146,7 +146,7 @@ final class RestoreKeys {
      * @return the error
      */
     static FuhitoException duplicate(String list, String id, String field, String other) {
-        return FuhitoException.invalid("restore.duplicate", Map.of("list", list, "id", id, "field", field,
+        return FuhitoException.invalidValue("restore.duplicate", Map.of("list", list, "id", id, "field", field,
                 "other", other));
     }
 
@@ -171,8 +171,8 @@ final class RestoreKeys {
         for (List<Dated> group : groups.values()) {
             group.sort(Comparator.comparing((Dated row) -> row.period().from()));
             for (int i = 1; i < group.size(); i++) {
-                if (group.get(i - 1).period().overlaps(group.get(i).period())) {
-                    throw FuhitoException.invalid("restore.overlap", Map.of("list", list, "id", group.get(i).id(),
+                if (group.get(i - 1).period().overlapsPeriod(group.get(i).period())) {
+                    throw FuhitoException.invalidValue("restore.overlap", Map.of("list", list, "id", group.get(i).id(),
                             "field", field, "other", group.get(i - 1).id()));
                 }
             }

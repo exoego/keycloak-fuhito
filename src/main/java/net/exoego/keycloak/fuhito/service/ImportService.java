@@ -126,13 +126,13 @@ public class ImportService {
      * @throws FuhitoException when the document itself is bad, for example with no effective date
      */
     public ImportReport apply(ImportDocument document) {
-        Checks.required("body", document);
+        Checks.requiredValue("body", document);
         return longWrite.run(() -> applyLists(document));
     }
 
     private ImportReport applyLists(ImportDocument document) {
         Runnable rowDone = longWrite::rowDone;
-        LocalDate effectiveDate = Checks.date("effectiveDate", document.effectiveDate());
+        LocalDate effectiveDate = Checks.requiredDate("effectiveDate", document.effectiveDate());
         String source = Checks.optionalCode("source", document.source());
         String defaultSource = source == null ? DEFAULT_SOURCE : source;
         ImportReport report = new ImportReport();

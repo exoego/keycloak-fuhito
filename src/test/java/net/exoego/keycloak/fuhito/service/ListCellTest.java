@@ -42,23 +42,23 @@ class ListCellTest {
     void aBackslashBeforeAnyOtherCharacterFails() {
         FuhitoException e = failure("W1|C:\\ward");
 
-        assertEquals(FuhitoException.Reason.INVALID, e.reason());
-        assertEquals("csv.bad_escape", e.code());
-        assertEquals(Map.of("field", "successorExternalIds", "value", "W1|C:\\ward"), e.params());
-        assertEquals("csv.bad_escape", failure("W1\\").code());
-        assertEquals("csv.bad_escape", failure("W1\\ |W2").code());
+        assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
+        assertEquals("csv.bad_escape", e.errorCode());
+        assertEquals(Map.of("field", "successorExternalIds", "value", "W1|C:\\ward"), e.messageParams());
+        assertEquals("csv.bad_escape", failure("W1\\").errorCode());
+        assertEquals("csv.bad_escape", failure("W1\\ |W2").errorCode());
     }
 
     @Test
     void anEmptyItemFails() {
         FuhitoException e = failure("W1||W2");
 
-        assertEquals(FuhitoException.Reason.INVALID, e.reason());
-        assertEquals("csv.empty_item", e.code());
-        assertEquals(Map.of("field", "successorExternalIds", "value", "W1||W2"), e.params());
-        assertEquals("csv.empty_item", failure("|W1").code());
-        assertEquals("csv.empty_item", failure("W1|").code());
-        assertEquals("csv.empty_item", failure("|").code());
+        assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
+        assertEquals("csv.empty_item", e.errorCode());
+        assertEquals(Map.of("field", "successorExternalIds", "value", "W1||W2"), e.messageParams());
+        assertEquals("csv.empty_item", failure("|W1").errorCode());
+        assertEquals("csv.empty_item", failure("W1|").errorCode());
+        assertEquals("csv.empty_item", failure("|").errorCode());
     }
 
     @Test

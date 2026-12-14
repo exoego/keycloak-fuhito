@@ -41,7 +41,7 @@ public final class BusinessDay {
          * @param base the clock that gives the real time
          * @return the clock
          */
-        public Clock clock(Clock base) {
+        public Clock dateClock(Clock base) {
             // Before the day start, the date is still the date of the day before.
             return Clock.offset(base.withZone(zone), Duration.ofSeconds(-dayStart.toSecondOfDay()));
         }
@@ -54,10 +54,10 @@ public final class BusinessDay {
          * @return the rule for the org unit
          * @throws FuhitoException when the time zone is unknown or the day start has a bad form
          */
-        public Rule with(String timeZone, String newDayStart) {
+        public Rule withUnitSettings(String timeZone, String newDayStart) {
             return new Rule(
-                    blank(timeZone) ? zone : parseZone(timeZone, "org_unit.time_zone_invalid"),
-                    blank(newDayStart) ? dayStart : parseTime(newDayStart, "org_unit.day_start_invalid"));
+                    nullOrBlank(timeZone) ? zone : parseZone(timeZone, "org_unit.time_zone_invalid"),
+                    nullOrBlank(newDayStart) ? dayStart : parseTime(newDayStart, "org_unit.day_start_invalid"));
         }
     }
 
@@ -69,12 +69,12 @@ public final class BusinessDay {
      * @return the rule
      * @throws FuhitoException when the time zone is missing or unknown, or the day start has a bad form
      */
-    public static Rule rule(String timeZone, String dayStart) {
-        if (blank(timeZone)) {
-            throw FuhitoException.conflict("realm.time_zone_missing", Map.of());
+    public static Rule realmRule(String timeZone, String dayStart) {
+        if (nullOrBlank(timeZone)) {
+            throw FuhitoException.dataConflict("realm.time_zone_missing", Map.of());
         }
         return new Rule(parseZone(timeZone, "realm.time_zone_invalid"),
-                blank(dayStart) ? LocalTime.MIDNIGHT : parseTime(dayStart, "realm.day_start_invalid"));
+                nullOrBlank(dayStart) ? LocalTime.MIDNIGHT : parseTime(dayStart, "realm.day_start_invalid"));
     }
 
     /**
@@ -86,11 +86,11 @@ public final class BusinessDay {
      * @return the clock of the realm
      * @throws FuhitoException when the time zone is missing or unknown, or the day start has a bad form
      */
-    public static Clock clock(String timeZone, String dayStart, Clock base) {
-        return rule(timeZone, dayStart).clock(base);
+    public static Clock realmDateClock(String timeZone, String dayStart, Clock base) {
+        return realmRule(timeZone, dayStart).dateClock(base);
     }
 
-    private static boolean blank(String value) {
+    private static boolean nullOrBlank(String value) {
         return value == null || value.isBlank();
     }
 
@@ -98,7 +98,7 @@ public final class BusinessDay {
         try {
             return ZoneId.of(value.strip());
         } catch (DateTimeException e) {
-            throw FuhitoException.conflict(errorCode, Map.of("value", value)).causedBy(e);
+            throw FuhitoException.dataConflict(errorCode, Map.of("value", value)).causedBy(e);
         }
     }
 
@@ -106,7 +106,7 @@ public final class BusinessDay {
         try {
             return LocalTime.parse(value.strip(), TIME);
         } catch (DateTimeParseException e) {
-            throw FuhitoException.conflict(errorCode, Map.of("value", value)).causedBy(e);
+            throw FuhitoException.dataConflict(errorCode, Map.of("value", value)).causedBy(e);
         }
     }
 }

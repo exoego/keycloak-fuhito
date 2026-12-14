@@ -46,7 +46,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     @Override
     public List<ReportingLine> listOn(LocalDate date, String afterId, int max) {
         return lines.stream()
-                .filter(l -> l.period().contains(date) && (afterId == null || l.id().compareTo(afterId) > 0))
+                .filter(l -> l.period().containsDate(date) && (afterId == null || l.id().compareTo(afterId) > 0))
                 .sorted(java.util.Comparator.comparing(ReportingLine::id))
                 .limit(max)
                 .toList();
@@ -89,14 +89,14 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         }
         List<Found> found = new ArrayList<>();
         for (ReportingLine line : findByManager(managerPersonId)) {
-            if (line.period().contains(date)) {
+            if (line.period().containsDate(date)) {
                 rowOn(line.assignmentId(), date).ifPresent(row -> found.add(new Found(0, report(row, line.kind(),
                         false, line.id()))));
             }
         }
         OrgUnitTree tree = new OrgUnitTree(orgUnits, refItems, date, hierarchyId);
         assignments.rows.stream()
-                .filter(row -> row.period().contains(date) && managerPersonId.equals(personOf(row))
+                .filter(row -> row.period().containsDate(date) && managerPersonId.equals(personOf(row))
                         && leads(row, date) && !tree.path(row.orgUnitId()).getLast().lateral())
                 .forEach(own -> collect(tree, own.orgUnitId(), 0, managerPersonId, date, found));
         return found.stream()
@@ -129,7 +129,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
 
     private void addDerived(Assignment row, int depth, LocalDate date, List<Found> found) {
         boolean solid = findByAssignment(row.assignmentId()).stream()
-                .anyMatch(line -> line.kind() == ReportingLine.Kind.SOLID && line.period().contains(date));
+                .anyMatch(line -> line.kind() == ReportingLine.Kind.SOLID && line.period().containsDate(date));
         if (!solid) {
             found.add(new Found(depth, report(row, ReportingLine.Kind.SOLID, true, null)));
         }
@@ -143,7 +143,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
 
     private boolean present(Assignment row, LocalDate date) {
         return periodsOfService.terms(row.periodOfServiceId()).stream()
-                .anyMatch(t -> t.period().contains(date) && t.status() == EmploymentStatus.ACTIVE);
+                .anyMatch(t -> t.period().containsDate(date) && t.status() == EmploymentStatus.ACTIVE);
     }
 
     private boolean acting(Assignment row) {
@@ -164,6 +164,6 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     private Optional<Assignment> rowOn(String assignmentId, LocalDate date) {
-        return assignments.rows(assignmentId).stream().filter(row -> row.period().contains(date)).findFirst();
+        return assignments.rows(assignmentId).stream().filter(row -> row.period().containsDate(date)).findFirst();
     }
 }

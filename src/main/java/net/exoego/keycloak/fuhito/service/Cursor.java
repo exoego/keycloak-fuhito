@@ -96,7 +96,7 @@ public final class Cursor {
     public static List<String> decode(Format format, String cursor) {
         List<String> parts = Arrays.asList(cursor.split(SEPARATOR, -1));
         if (parts.size() != format.size() + 1 || !parts.getFirst().equals(format.name())) {
-            throw FuhitoException.invalid("invalid.cursor", Map.of("field", "after", "format", format.name()));
+            throw FuhitoException.invalidValue("invalid.cursor", Map.of("field", "after", "format", format.name()));
         }
         return parts.subList(1, parts.size());
     }
@@ -110,7 +110,7 @@ public final class Cursor {
      */
     public static void requireAlone(String after, Integer first) {
         if (after != null && first != null) {
-            throw FuhitoException.invalid("invalid.cursor_with_first", Map.of());
+            throw FuhitoException.invalidValue("invalid.cursor_with_first", Map.of());
         }
     }
 }

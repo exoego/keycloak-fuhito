@@ -159,8 +159,8 @@ public class AttributeDefinitionsResource {
         requireWrite(body != null && Boolean.TRUE.equals(body.required()));
         return Calls.guarded(context, body, () -> version(id), () -> {
             AttributeDefinition stored = service.get(id);
-            Checks.fixed("target", stored.target().name(), body.target());
-            Checks.fixed("name", stored.name(), body.name());
+            Checks.fixedValue("target", stored.target().name(), body.target());
+            Checks.fixedValue("name", stored.name(), body.name());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> represent(stored), AttributeDefinitionRepresentation.READ_ONLY);
             Written written = externalIds.write(ExternalId.Kind.ATTRIBUTE_DEFINITION, id, body.source(),
