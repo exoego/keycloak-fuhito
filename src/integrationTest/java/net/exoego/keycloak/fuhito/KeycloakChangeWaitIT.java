@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  */
 class KeycloakChangeWaitIT {
 
-    private static int status(Response response) {
+    private static int statusOf(Response response) {
         try (response) {
             return response.getStatus();
         }
@@ -33,28 +33,28 @@ class KeycloakChangeWaitIT {
         TestRealm realm = TestRealm.withEmployer("keycloak-change-wait");
         Api api = realm.api;
         RealmResource keycloak = KEYCLOAK.getKeycloakAdminClient().realm(realm.name);
-        String unit = Api.json(api.post("/org-units", """
+        String unit = Api.jsonBody(api.postJson("/org-units", """
                 {"primaryLanguage": "ja", "names": {"ja": {"name": "課"}}, "validFrom": "2020-04-01"}"""))
                 .get("id").asText();
-        String removed = realm.user("removed");
+        String removed = realm.createUser("removed");
         // The person of this user has no names, so the read of the person gives the name of the user.
-        String renamed = realm.user("renamed", "花子", "山田");
+        String renamed = realm.createUser("renamed", "花子", "山田");
         for (String user : List.of(removed, renamed)) {
-            assertEquals(201, api.post("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + unit
+            assertEquals(201, api.postJson("/staff", "{\"userId\": \"" + user + "\", \"orgUnitId\": \"" + unit
                     + "\", \"validFrom\": \"2025-04-01\"}").statusCode());
         }
-        String organization = realm.organization("wait");
+        String organization = realm.createOrganization("wait");
         assertEquals(200, api.putWithVersion("/org-units/" + unit + "/organization",
                 "{\"organizationId\": \"" + organization + "\"}").statusCode());
-        long logBefore = Long.parseLong(KeycloakEnvironment.sql(
-                "select count(*) from fuhito_change_log where realm_id = '" + realm.id() + "'"));
+        long logBefore = Long.parseLong(KeycloakEnvironment.runSql(
+                "select count(*) from fuhito_change_log where realm_id = '" + realm.realmId() + "'"));
 
         CompletableFuture<Integer> userRemoval;
         CompletableFuture<Integer> organizationRemoval;
         CompletableFuture<Integer> nameChange;
-        try (Connection bulkWrite = holdingRealm(realm.id(), true)) {
-            userRemoval = inBackground(() -> status(keycloak.users().delete(removed)));
-            organizationRemoval = inBackground(() -> status(keycloak.organizations().get(organization).delete()));
+        try (Connection bulkWrite = holdingRealm(realm.realmId(), true)) {
+            userRemoval = inBackground(() -> statusOf(keycloak.users().delete(removed)));
+            organizationRemoval = inBackground(() -> statusOf(keycloak.organizations().get(organization).delete()));
             nameChange = inBackground(() -> {
                 UserRepresentation user = keycloak.users().get(renamed).toRepresentation();
                 user.setFirstName("太郎");
@@ -76,11 +76,11 @@ class KeycloakChangeWaitIT {
         assertEquals("removed", keycloak.users().get(removed).toRepresentation().getUsername());
         assertEquals(List.of("花子", "山田"), realm.nameOfUser(renamed));
         assertFalse(keycloak.organizations().get(organization).toRepresentation().getId().isEmpty());
-        assertEquals(logBefore, Long.parseLong(KeycloakEnvironment.sql(
-                "select count(*) from fuhito_change_log where realm_id = '" + realm.id() + "'")));
+        assertEquals(logBefore, Long.parseLong(KeycloakEnvironment.runSql(
+                "select count(*) from fuhito_change_log where realm_id = '" + realm.realmId() + "'")));
 
         // The same changes go through once the bulk write is over.
-        assertEquals(204, status(keycloak.users().delete(removed)));
-        assertEquals(204, status(keycloak.organizations().get(organization).delete()));
+        assertEquals(204, statusOf(keycloak.users().delete(removed)));
+        assertEquals(204, statusOf(keycloak.organizations().get(organization).delete()));
     }
 }

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,24 +41,24 @@ class PersonExternalIdsPlanIT {
     // The rows are written once for both statistics, as in ExternalEmployerPlanIT.
     @Test
     void theIdsOfAPersonAndOfTheRecordsTakeTheirKeyWithOldAndWithFreshStatistics() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
-            rows(statement);
+            insertRows(statement);
             List<Executable> checks = new ArrayList<>();
-            checks.add(check(statement, "old"));
+            checks.add(planCheck(statement, "old"));
             freshStatistics(statement);
             statement.execute("analyze %s".formatted(TABLES));
-            checks.add(check(statement, "fresh"));
+            checks.add(planCheck(statement, "fresh"));
             connection.rollback();
             assertAll(checks);
         }
     }
 
     // The delete of RealmData.deletePerson.
-    private static Executable check(Statement statement, String statistics) throws Exception {
+    private static Executable planCheck(Statement statement, String statistics) throws Exception {
         String periodsOfService = "select e.id from fuhito_period_of_service e where e.person_id = " + PERSON;
-        String plan = plan(statement, """
+        String plan = planOf(statement, """
                 explain delete from fuhito_external_id x where %1$s and (x.resource_kind, x.resource_id) in (
                 select 'PERSON', p.id from fuhito_person p where p.id = %2$s
                 union all select 'PERIOD_OF_SERVICE', e.id from fuhito_period_of_service e where e.person_id = %2$s
@@ -88,7 +88,7 @@ class PersonExternalIdsPlanIT {
     // manager for each ten people, and a role over an org unit for each period of service. Each person and each record
     // has an ID of another system. With fewer IDs, PostgreSQL reads the table whole, because that costs less than the
     // lookups. The statistics know the rows of the old realm.
-    private static void rows(Statement statement) throws Exception {
+    private static void insertRows(Statement statement) throws Exception {
         realmsWithOldStatistics(statement, TABLES);
         moreRows(statement, "ex-old", 20);
         statement.execute("analyze %s".formatted(TABLES));

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.assertPlanHas;
 import static net.exoego.keycloak.fuhito.OldStatistics.emptyTables;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmOfUnit;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,13 +23,13 @@ class SchemaIT {
 
     @Test
     void liquibaseCreatesTheTable() throws Exception {
-        assertEquals("1", KeycloakEnvironment.sql(
+        assertEquals("1", KeycloakEnvironment.runSql(
                 "select count(*) from information_schema.tables where table_name = 'fuhito_hierarchy'"));
     }
 
-    private static int width(String column) throws Exception {
+    private static int widthOf(String column) throws Exception {
         int dot = column.indexOf('.');
-        return Integer.parseInt(KeycloakEnvironment.sql("""
+        return Integer.parseInt(KeycloakEnvironment.runSql("""
                 select character_maximum_length from information_schema.columns
                 where table_schema = current_schema() and table_name = '%s' and column_name = '%s'"""
                 .formatted(column.substring(0, dot), column.substring(dot + 1))));
@@ -39,7 +39,7 @@ class SchemaIT {
     @Test
     void everyColumnOfAnIdOfKeycloakIsAsWideAsTheColumnOfKeycloak() throws Exception {
         Map<String, String> keycloak = new TreeMap<>();
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement();
                 ResultSet tables = statement.executeQuery("""
                         select table_name from information_schema.columns where table_schema = current_schema()
@@ -60,7 +60,7 @@ class SchemaIT {
 
         List<String> narrower = new ArrayList<>();
         for (Map.Entry<String, String> column : keycloak.entrySet()) {
-            if (width(column.getKey()) < width(column.getValue())) {
+            if (widthOf(column.getKey()) < widthOf(column.getValue())) {
                 narrower.add(column.getKey());
             }
         }
@@ -70,24 +70,24 @@ class SchemaIT {
     // These rows go around the application, as a bug in it would.
     @Test
     void theDatabaseRejectsOverlappingVersionsOfOneUnit() throws Exception {
-        KeycloakEnvironment.sql("insert into fuhito_org_unit (id, realm_id) values ('ex-u1', 'ex-realm'), ('ex-u2', 'ex-realm')");
+        KeycloakEnvironment.runSql("insert into fuhito_org_unit (id, realm_id) values ('ex-u1', 'ex-realm'), ('ex-u2', 'ex-realm')");
         String insert = "insert into fuhito_org_unit_version (id, realm_id, org_unit_id, valid_from, valid_to,"
                 + " attributes) values ";
-        KeycloakEnvironment.sql(insert + "('ex-v1', 'ex-realm', 'ex-u1', '2026-04-01', '2027-04-01', '{}')");
+        KeycloakEnvironment.runSql(insert + "('ex-v1', 'ex-realm', 'ex-u1', '2026-04-01', '2027-04-01', '{}')");
 
         assertTrue(KeycloakEnvironment.sqlError(insert
                 + "('ex-v2', 'ex-realm', 'ex-u1', '2027-03-31', null, '{}')")
                 .contains("ex_fuhito_org_unit_version_period"));
 
         // The next period may start on the end date, and another unit may use the same dates.
-        KeycloakEnvironment.sql(insert + "('ex-v3', 'ex-realm', 'ex-u1', '2027-04-01', null, '{}')");
-        KeycloakEnvironment.sql(insert + "('ex-v4', 'ex-realm', 'ex-u2', '2026-04-01', null, '{}')");
+        KeycloakEnvironment.runSql(insert + "('ex-v3', 'ex-realm', 'ex-u1', '2027-04-01', null, '{}')");
+        KeycloakEnvironment.runSql(insert + "('ex-v4', 'ex-realm', 'ex-u2', '2026-04-01', null, '{}')");
     }
 
     // Nothing is committed, so the plan checks find no more periods of service.
     @Test
     void theDatabaseRejectsAPeriodOfServiceWithTwoEmployersOrNone() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             statement.execute("""
@@ -118,13 +118,13 @@ class SchemaIT {
 
     @Test
     void theDatabaseRejectsASecondPrimaryNameOfOneVersion() throws Exception {
-        KeycloakEnvironment.sql("insert into fuhito_org_unit (id, realm_id) values ('ex-u5', 'ex-realm-4')");
-        KeycloakEnvironment.sql("insert into fuhito_org_unit_version (id, realm_id, org_unit_id, valid_from, attributes)"
+        KeycloakEnvironment.runSql("insert into fuhito_org_unit (id, realm_id) values ('ex-u5', 'ex-realm-4')");
+        KeycloakEnvironment.runSql("insert into fuhito_org_unit_version (id, realm_id, org_unit_id, valid_from, attributes)"
                 + " values ('ex-v5', 'ex-realm-4', 'ex-u5', '2026-04-01', '{}')");
         String insert = "insert into fuhito_org_unit_version_name (version_id, language, realm_id, is_primary, name)"
                 + " values ";
-        KeycloakEnvironment.sql(insert + "('ex-v5', 'ja', 'ex-realm-4', true, '営業部')");
-        KeycloakEnvironment.sql(insert + "('ex-v5', 'en', 'ex-realm-4', false, 'Sales')");
+        KeycloakEnvironment.runSql(insert + "('ex-v5', 'ja', 'ex-realm-4', true, '営業部')");
+        KeycloakEnvironment.runSql(insert + "('ex-v5', 'en', 'ex-realm-4', false, 'Sales')");
 
         assertTrue(KeycloakEnvironment.sqlError(insert + "('ex-v5', 'zh-Hant', 'ex-realm-4', true, '營業部')")
                 .contains("uk_fuhito_org_unit_version_name_primary"));
@@ -136,7 +136,7 @@ class SchemaIT {
     // no rows. Nothing is committed here.
     @Test
     void aLookupOfAnExternalIdUsesTheKeyWithItAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             emptyTables(statement, "fuhito_external_id");
@@ -150,11 +150,11 @@ class SchemaIT {
                     select 'ex-new-' || i, 'ex-new-realm', 'ORG_UNIT', 'ex-new-unit-' || i, 'sheet', 'U' || i
                     from generate_series(1, 3000) i""");
 
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select * from fuhito_external_id where realm_id = 'ex-new-realm'
                     and resource_kind = 'ORG_UNIT' and source = 'sheet' and external_id = 'U7'""")
                     .contains("uk_fuhito_external_id_value"));
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select * from fuhito_external_id where realm_id = 'ex-new-realm'
                     and resource_kind = 'ORG_UNIT' and resource_id = 'ex-new-unit-7'""")
                     .contains("uk_fuhito_external_id_source"));
@@ -165,12 +165,12 @@ class SchemaIT {
     // The check of a staff number names the realm, because two realms can use the same staff number.
     @Test
     void aCheckOfAStaffNumberUsesItsIndexAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
 
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select * from fuhito_employment where realm_id = 'ex-new-realm'
                     and staff_number = 'S7'""")
                     .contains("idx_fuhito_employment_staff_number"));
@@ -181,27 +181,27 @@ class SchemaIT {
     // These reads leave the realm out of the query, and drop the rows of other realms after it.
     @Test
     void aReadByTheIdOfARecordUsesItsIndexAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
 
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select * from fuhito_period_of_service where id = any('{ex-new-employment-7}')""")
                     .contains("Index Cond: ((id)::text = ANY"));
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select * from fuhito_employment_terms where period_of_service_id = 'ex-new-employment-7'
                     order by valid_from""")
                     .contains("Index Cond: ((period_of_service_id)::text = 'ex-new-employment-7'::text)"));
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select * from fuhito_assignment where assignment_id = any('{ex-new-assignment-7}')
                     order by assignment_id, valid_from""")
                     .contains("Index Cond: ((assignment_id)::text = ANY"));
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select * from fuhito_assignment where period_of_service_id = any('{ex-new-employment-7}')
                     order by period_of_service_id, valid_from, id""")
                     .contains("Index Cond: ((period_of_service_id)::text = ANY"));
-            assertTrue(plan(statement, """
+            assertTrue(planOf(statement, """
                     explain select id, version from fuhito_assignment_version
                     where id = any('{ex-new-assignment-7,ex-new-assignment-8}')""")
                     .contains("Index Cond: ((id)::text = ANY"));
@@ -212,7 +212,7 @@ class SchemaIT {
     // These reads leave the realm out of the query too. Each finds its rows by a person, an employer, or org units.
     @Test
     void aReadByTheIdOfAnotherRecordUsesItsIndexAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -248,7 +248,7 @@ class SchemaIT {
     // The reads of the periods of service of users check the realm on the person, whose key has the user too.
     @Test
     void aReadOfThePeriodsOfServiceOfAUserStartsFromThePersonAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -272,7 +272,7 @@ class SchemaIT {
     // unit by its key.
     @Test
     void aPagedReadByAnOrgUnitUsesItsIndexAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -310,7 +310,7 @@ class SchemaIT {
 
     @Test
     void aLookupOfTheTermsOfAPeriodOfServiceUsesTheirUniqueKeyAlsoWhileTheStatisticsAreOld() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -342,10 +342,10 @@ class SchemaIT {
 
     @Test
     void theDatabaseRejectsASecondPrimaryNameOfOnePerson() throws Exception {
-        KeycloakEnvironment.sql("insert into fuhito_person (id, realm_id, attributes) values ('ex-person', 'ex-realm-5', '{}')");
+        KeycloakEnvironment.runSql("insert into fuhito_person (id, realm_id, attributes) values ('ex-person', 'ex-realm-5', '{}')");
         String insert = "insert into fuhito_person_name (person_id, language, realm_id, is_primary, name) values ";
-        KeycloakEnvironment.sql(insert + "('ex-person', 'ja', 'ex-realm-5', true, '山田 花子')");
-        KeycloakEnvironment.sql(insert + "('ex-person', 'en', 'ex-realm-5', false, 'Hanako Yamada')");
+        KeycloakEnvironment.runSql(insert + "('ex-person', 'ja', 'ex-realm-5', true, '山田 花子')");
+        KeycloakEnvironment.runSql(insert + "('ex-person', 'en', 'ex-realm-5', false, 'Hanako Yamada')");
 
         assertTrue(KeycloakEnvironment.sqlError(insert + "('ex-person', 'zh-Hant', 'ex-realm-5', true, '山田花子')")
                 .contains("uk_fuhito_person_name_primary"));
@@ -355,30 +355,31 @@ class SchemaIT {
 
     @Test
     void theDatabaseRejectsOverlappingNamesOfOneReferenceItem() throws Exception {
-        KeycloakEnvironment.sql("insert into fuhito_ref_item (id, realm_id, kind, code, attributes)"
+        KeycloakEnvironment.runSql("insert into fuhito_ref_item (id, realm_id, kind, code, attributes)"
                 + " values ('ex-r1', 'ex-realm-3', 'JOB_TITLE', 'a', '{}')");
         String insert = "insert into fuhito_ref_item_name (period_id, language, realm_id, ref_item_id, valid_from,"
                 + " valid_to, is_primary, name) values ";
-        KeycloakEnvironment.sql(insert + "('ex-n1', 'ja', 'ex-realm-3', 'ex-r1', null, '2027-04-01', true, '主任')");
+        KeycloakEnvironment.runSql(insert + "('ex-n1', 'ja', 'ex-realm-3', 'ex-r1', null, '2027-04-01', true, '主任')");
         // The other languages of a period overlap its primary row.
-        KeycloakEnvironment.sql(insert + "('ex-n1', 'en', 'ex-realm-3', 'ex-r1', null, '2027-04-01', false, 'Chief')");
+        KeycloakEnvironment.runSql(insert
+                + "('ex-n1', 'en', 'ex-realm-3', 'ex-r1', null, '2027-04-01', false, 'Chief')");
 
         // Names with no first date hold from the start, so they overlap any earlier names.
         assertTrue(KeycloakEnvironment.sqlError(insert
                 + "('ex-n2', 'ja', 'ex-realm-3', 'ex-r1', '2020-04-01', '2021-04-01', true, 'b')")
                 .contains("ex_fuhito_ref_item_name_period"));
 
-        KeycloakEnvironment.sql(insert + "('ex-n3', 'ja', 'ex-realm-3', 'ex-r1', '2027-04-01', null, true, 'c')");
+        KeycloakEnvironment.runSql(insert + "('ex-n3', 'ja', 'ex-realm-3', 'ex-r1', '2027-04-01', null, true, 'c')");
     }
 
     @Test
     void theDatabaseRejectsASecondPrimaryNameOfOnePeriodOfAReferenceItem() throws Exception {
-        KeycloakEnvironment.sql("insert into fuhito_ref_item (id, realm_id, kind, code, attributes)"
+        KeycloakEnvironment.runSql("insert into fuhito_ref_item (id, realm_id, kind, code, attributes)"
                 + " values ('ex-r2', 'ex-realm-6', 'JOB_TITLE', 'a', '{}')");
         String insert = "insert into fuhito_ref_item_name (period_id, language, realm_id, ref_item_id, valid_from,"
                 + " valid_to, is_primary, name) values ";
-        KeycloakEnvironment.sql(insert + "('ex-n4', 'ja', 'ex-realm-6', 'ex-r2', null, null, true, '部長')");
-        KeycloakEnvironment.sql(insert + "('ex-n4', 'en', 'ex-realm-6', 'ex-r2', null, null, false, 'Manager')");
+        KeycloakEnvironment.runSql(insert + "('ex-n4', 'ja', 'ex-realm-6', 'ex-r2', null, null, true, '部長')");
+        KeycloakEnvironment.runSql(insert + "('ex-n4', 'en', 'ex-realm-6', 'ex-r2', null, null, false, 'Manager')");
 
         assertTrue(KeycloakEnvironment.sqlError(insert
                 + "('ex-n4', 'zh-Hant', 'ex-realm-6', 'ex-r2', null, null, true, '部長')")
@@ -390,10 +391,10 @@ class SchemaIT {
 
     @Test
     void theDatabaseRejectsASecondPrimaryNameOfOneKind() throws Exception {
-        KeycloakEnvironment.sql("insert into fuhito_ref_kind (id, realm_id, code) values ('ex-kind', 'ex-realm-7', 'site')");
+        KeycloakEnvironment.runSql("insert into fuhito_ref_kind (id, realm_id, code) values ('ex-kind', 'ex-realm-7', 'site')");
         String insert = "insert into fuhito_ref_kind_name (kind_id, language, realm_id, is_primary, name) values ";
-        KeycloakEnvironment.sql(insert + "('ex-kind', 'ja', 'ex-realm-7', true, '拠点')");
-        KeycloakEnvironment.sql(insert + "('ex-kind', 'en', 'ex-realm-7', false, 'Site')");
+        KeycloakEnvironment.runSql(insert + "('ex-kind', 'ja', 'ex-realm-7', true, '拠点')");
+        KeycloakEnvironment.runSql(insert + "('ex-kind', 'en', 'ex-realm-7', false, 'Site')");
 
         assertTrue(KeycloakEnvironment.sqlError(insert + "('ex-kind', 'zh-Hant', 'ex-realm-7', true, '據點')")
                 .contains("uk_fuhito_ref_kind_name_primary"));
@@ -403,19 +404,19 @@ class SchemaIT {
 
     @Test
     void theDatabaseRejectsTwoParentsAtTheSameTime() throws Exception {
-        KeycloakEnvironment.sql("insert into fuhito_hierarchy (id, realm_id, code, name)"
+        KeycloakEnvironment.runSql("insert into fuhito_hierarchy (id, realm_id, code, name)"
                 + " values ('ex-h1', 'ex-realm-2', 'default', 'Default'), ('ex-h2', 'ex-realm-2', 'other', 'Other')");
-        KeycloakEnvironment.sql("insert into fuhito_org_unit (id, realm_id)"
+        KeycloakEnvironment.runSql("insert into fuhito_org_unit (id, realm_id)"
                 + " values ('ex-c', 'ex-realm-2'), ('ex-p1', 'ex-realm-2'), ('ex-p2', 'ex-realm-2')");
         String insert = "insert into fuhito_org_unit_link (id, realm_id, hierarchy_id, child_id, parent_id,"
                 + " valid_from, valid_to) values ";
-        KeycloakEnvironment.sql(insert + "('ex-l1', 'ex-realm-2', 'ex-h1', 'ex-c', 'ex-p1', '2026-04-01', null)");
+        KeycloakEnvironment.runSql(insert + "('ex-l1', 'ex-realm-2', 'ex-h1', 'ex-c', 'ex-p1', '2026-04-01', null)");
 
         assertTrue(KeycloakEnvironment.sqlError(insert
                 + "('ex-l2', 'ex-realm-2', 'ex-h1', 'ex-c', 'ex-p2', '2030-01-01', '2031-01-01')")
                 .contains("ex_fuhito_org_unit_link_period"));
 
         // The same unit may have another parent in another hierarchy.
-        KeycloakEnvironment.sql(insert + "('ex-l3', 'ex-realm-2', 'ex-h2', 'ex-c', 'ex-p2', '2026-04-01', null)");
+        KeycloakEnvironment.runSql(insert + "('ex-l3', 'ex-realm-2', 'ex-h2', 'ex-c', 'ex-p2', '2026-04-01', null)");
     }
 }

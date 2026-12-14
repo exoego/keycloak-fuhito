@@ -25,32 +25,32 @@ final class RestoreIds {
     }
 
     /** Gives the UUID of a name. A name always has the same UUID. */
-    static String uuid(String name) {
+    static String uuidOf(String name) {
         return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     /** Gives a document in which each ID that is a name is the UUID of the name. */
-    static String in(String json) {
+    static String withUuids(String json) {
         try {
-            return JSON.writeValueAsString(in(JSON.readTree(json)));
+            return JSON.writeValueAsString(withUuids(JSON.readTree(json)));
         } catch (JsonProcessingException e) {
             throw new AssertionError(e);
         }
     }
 
     /** Changes each ID of a document that is a name to the UUID of the name, and gives the document back. */
-    static <T extends JsonNode> T in(T node) {
+    static <T extends JsonNode> T withUuids(T node) {
         if (node instanceof ObjectNode row) {
             for (Map.Entry<String, JsonNode> field : row.properties()) {
                 String name = field.getKey();
                 JsonNode value = field.getValue();
                 boolean id = name.equals("id") || (name.endsWith("Id") && !name.equals("externalId"));
                 if (id && value.isTextual() && NAME.matcher(value.asText()).matches()) {
-                    field.setValue(row.textNode(uuid(value.asText())));
+                    field.setValue(row.textNode(uuidOf(value.asText())));
                 }
             }
         }
-        node.forEach(RestoreIds::in);
+        node.forEach(RestoreIds::withUuids);
         return node;
     }
 }

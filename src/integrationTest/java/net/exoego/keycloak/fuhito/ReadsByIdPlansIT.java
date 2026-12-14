@@ -163,7 +163,7 @@ class ReadsByIdPlansIT {
     @Test
     void theReadsOfReportingLinesFindThemByTheirIds() throws Exception {
         withOldStatistics(statement -> {
-            Set<String> head = indexes(statement, """
+            Set<String> head = indexesOfQuery(statement, """
                     select a.id from fuhito_assignment a join fuhito_period_of_service e on e.id =
                     a.period_of_service_id
                     where a.org_unit_id = 'ex-new-unit-7' and %s and a.is_head
@@ -248,7 +248,7 @@ class ReadsByIdPlansIT {
                     OldStatistics.freshStatistics(statement);
                 }
                 for (Map.Entry<String, Set<String>> read : reads.entrySet()) {
-                    String plan = OldStatistics.plan(statement, "explain " + read.getKey());
+                    String plan = OldStatistics.planOf(statement, "explain " + read.getKey());
                     Set<String> found = new TreeSet<>();
                     for (String name : indexesOf(plan)) {
                         if (Set.of("idx_fuhito_employment_staff_number", "idx_fuhito_employment_person")
@@ -345,7 +345,7 @@ class ReadsByIdPlansIT {
                     + ofRecord("l", "fuhito_change_order", "id", "ex-new-order");
             for (String query : List.of("select * " + log + " order by l.sequence_number fetch first 100 rows only",
                     "select count(l.id) " + log)) {
-                Set<String> found = indexes(statement, query);
+                Set<String> found = indexesOfQuery(statement, query);
                 found.remove("pk_fuhito_change_order");
                 assertEquals(Set.of("idx_fuhito_change_log_order"), found);
             }
@@ -365,7 +365,7 @@ class ReadsByIdPlansIT {
     }
 
     private static void withOldStatistics(OldStatistics.Check check) throws Exception {
-        shared.check(check);
+        shared.checkAndRollBack(check);
     }
 
     // The rows of OldStatistics, and a qualification for each person, a reporting line and an ID of another system
@@ -412,11 +412,11 @@ class ReadsByIdPlansIT {
     }
 
     private static void assertIndexes(Statement statement, String query, String... names) throws Exception {
-        assertEquals(new TreeSet<>(Set.of(names)), indexes(statement, query), query);
+        assertEquals(new TreeSet<>(Set.of(names)), indexesOfQuery(statement, query), query);
     }
 
-    private static Set<String> indexes(Statement statement, String query) throws Exception {
-        return indexesOf(OldStatistics.plan(statement, "explain " + query));
+    private static Set<String> indexesOfQuery(Statement statement, String query) throws Exception {
+        return indexesOf(OldStatistics.planOf(statement, "explain " + query));
     }
 
     private static Set<String> indexesOf(String plan) {

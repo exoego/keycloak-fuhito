@@ -26,10 +26,10 @@ class RestrictedDatabaseIT {
 
     @Test
     void keycloakStartsOnlyAfterAnAdministratorCreatesTheExtension() throws Exception {
-        try (Network network = Network.newNetwork(); PostgreSQLContainer postgres = postgres(network)) {
+        try (Network network = Network.newNetwork(); PostgreSQLContainer postgres = postgresOn(network)) {
             // Testcontainers removes a container that fails to start, and its log with it.
             ToStringConsumer log = new ToStringConsumer();
-            try (KeycloakContainer keycloak = keycloak(network)
+            try (KeycloakContainer keycloak = keycloakOn(network)
                     .withLogConsumer(log)
                     .withStartupCheckStrategy(new OneShotStartupCheckStrategy().withTimeout(Duration.ofMinutes(3)))) {
                 assertThrows(ContainerLaunchException.class, keycloak::start);
@@ -38,20 +38,20 @@ class RestrictedDatabaseIT {
                         log.toUtf8String());
             }
 
-            psql(postgres, "create extension btree_gist");
-            try (KeycloakContainer keycloak = keycloak(network)
+            sqlOn(postgres, "create extension btree_gist");
+            try (KeycloakContainer keycloak = keycloakOn(network)
                     // This start also shows that the extension works with no organization feature.
                     .withEnv("KC_FEATURES_DISABLED", "organization")) {
                 keycloak.start();
 
-                assertEquals("8", psql(postgres, "select count(*) from pg_constraint where conname like 'ex_fuhito_%'"));
+                assertEquals("8", sqlOn(postgres, "select count(*) from pg_constraint where conname like 'ex_fuhito_%'"));
                 assertALinkToAnOrganizationIsRefused(keycloak);
-                Coverage.save(keycloak);
+                Coverage.saveCoverage(keycloak);
             }
         }
     }
 
-    private static PostgreSQLContainer postgres(Network network) throws Exception {
+    private static PostgreSQLContainer postgresOn(Network network) throws Exception {
         PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18")
                 .withNetwork(network)
                 .withNetworkAliases("restricted-postgres")
@@ -60,13 +60,13 @@ class RestrictedDatabaseIT {
                 .withPassword("owner");
         postgres.start();
         // This user may use the public schema, and may not create extensions in the database.
-        psql(postgres, "create role limited login password 'limited'");
-        psql(postgres, "grant all on schema public to limited");
+        sqlOn(postgres, "create role limited login password 'limited'");
+        sqlOn(postgres, "grant all on schema public to limited");
         return postgres;
     }
 
-    private static KeycloakContainer keycloak(Network network) {
-        return Coverage.keycloak()
+    private static KeycloakContainer keycloakOn(Network network) {
+        return Coverage.keycloakContainer()
                 .withNetwork(network)
                 .withProviderLibsFrom(List.of(new File(System.getProperty("provider.jar"))))
                 .withEnv("KC_DB", "postgres")
@@ -83,17 +83,17 @@ class RestrictedDatabaseIT {
         TestRealm.withTimeZone(realm);
         TestRealm.createRealm(admin, realm);
         Api api = new Api(keycloak.getAuthServerUrl(), "no-organizations", admin.tokenManager().getAccessTokenString());
-        HttpResponse<String> unit = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Clinic\"}}, \"validFrom\": \"2020-04-01\"}");
+        HttpResponse<String> unit = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Clinic\"}}, \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, unit.statusCode(), unit.body());
 
-        HttpResponse<String> linked = api.putWithVersion("/org-units/" + Api.json(unit).get("id").asText() + "/organization",
+        HttpResponse<String> linked = api.putWithVersion("/org-units/" + Api.jsonBody(unit).get("id").asText() + "/organization",
                 "{\"organizationId\": \"any\"}");
 
         assertEquals(400, linked.statusCode(), linked.body());
-        assertEquals("organization.unknown", Api.json(linked).get("error").asText());
+        assertEquals("organization.unknown", Api.jsonBody(linked).get("error").asText());
     }
 
-    private static String psql(PostgreSQLContainer postgres, String sql) throws Exception {
-        return KeycloakEnvironment.run(postgres, sql);
+    private static String sqlOn(PostgreSQLContainer postgres, String sql) throws Exception {
+        return KeycloakEnvironment.runSqlOn(postgres, sql);
     }
 }

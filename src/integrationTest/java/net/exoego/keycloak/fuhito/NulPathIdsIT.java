@@ -71,7 +71,7 @@ class NulPathIdsIT {
 
     @Test
     void anIdWithNulNamesNoResourceInEveryCall() throws Exception {
-        Api api = TestRealm.create("nul-path").api;
+        Api api = TestRealm.newRealm("nul-path").api;
         for (String call : CALLS) {
             String[] methodAndPath = call.split(" ", 2);
             String collection = methodAndPath[1].split("/", -1)[1];
@@ -83,14 +83,14 @@ class NulPathIdsIT {
             for (Map.Entry<String, String> id : IDS.entrySet()) {
                 String path = methodAndPath[1].replace("{}", id.getKey());
                 HttpResponse<String> response = switch (methodAndPath[0]) {
-                    case "GET" -> api.get(path);
-                    case "PUT" -> api.put(path, "{}");
-                    case "POST" -> api.post(path, "{}");
-                    default -> api.delete(path);
+                    case "GET" -> api.sendGet(path);
+                    case "PUT" -> api.putJson(path, "{}");
+                    case "POST" -> api.postJson(path, "{}");
+                    default -> api.sendDelete(path);
                 };
                 String what = call + " with " + id.getKey();
                 assertEquals(404, response.statusCode(), what + " " + response.body());
-                JsonNode error = Api.json(response);
+                JsonNode error = Api.jsonBody(response);
                 assertEquals(NOT_FOUND.get(collection), error.get("error").asText(), what);
                 assertEquals(id.getValue(), error.get("params").get(param).asText(), what);
             }
@@ -100,10 +100,10 @@ class NulPathIdsIT {
     // A list is named by a fixed name, so its name is no ID.
     @Test
     void aListNameWithNulIsAnUnknownList() throws Exception {
-        Api api = TestRealm.create("nul-list").api;
+        Api api = TestRealm.newRealm("nul-list").api;
         for (String nul : List.of("%00", "a%00b")) {
-            assertSameError(api.get("/export/nope"), api.get("/export/" + nul));
-            assertSameError(api.get("/imports/csv/nope"), api.get("/imports/csv/" + nul));
+            assertSameError(api.sendGet("/export/nope"), api.sendGet("/export/" + nul));
+            assertSameError(api.sendGet("/imports/csv/nope"), api.sendGet("/imports/csv/" + nul));
             byte[] csv = "id\n".getBytes(StandardCharsets.UTF_8);
             assertSameError(api.postBytes("/imports/csv/nope?effectiveDate=2026-04-01", "text/csv", csv),
                     api.postBytes("/imports/csv/" + nul + "?effectiveDate=2026-04-01", "text/csv", csv));
@@ -112,6 +112,6 @@ class NulPathIdsIT {
 
     private static void assertSameError(HttpResponse<String> unknown, HttpResponse<String> nul) throws Exception {
         assertEquals(unknown.statusCode(), nul.statusCode(), nul.body());
-        assertEquals(Api.json(unknown).get("error"), Api.json(nul).get("error"), nul.body());
+        assertEquals(Api.jsonBody(unknown).get("error"), Api.jsonBody(nul).get("error"), nul.body());
     }
 }

@@ -21,7 +21,7 @@ import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.rows;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.queryRows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,8 +38,8 @@ class MigrationIT {
 
     @Test
     void rowsOfTheOlderSchemaMoveToTheNewOne() throws Exception {
-        KeycloakEnvironment.sql("create database fuhito_migration");
-        try (Connection connection = KeycloakEnvironment.connection("fuhito_migration");
+        KeycloakEnvironment.runSql("create database fuhito_migration");
+        try (Connection connection = KeycloakEnvironment.openConnection("fuhito_migration");
                 Statement statement = connection.createStatement();
                 URLClassLoader jar = new URLClassLoader(
                         new URL[] {new File(System.getProperty("provider.jar")).toURI().toURL()},
@@ -49,7 +49,7 @@ class MigrationIT {
             statement.execute("insert into REALM (ID) values ('realm-1')");
             Database database = DatabaseFactory.getInstance()
                     .findCorrectDatabaseImplementation(new JdbcConnection(connection));
-            update(jar, database, FIRST_SCHEMA);
+            runChangeSets(jar, database, FIRST_SCHEMA);
             statement.execute("""
                     insert into fuhito_ref_item (id, realm_id, kind, code, name, names_i18n, attributes) values
                     ('item-1', 'realm-1', 'JOB_TITLE', 'chief', '主任', '{"en":"Chief"}', '{}'),
@@ -66,36 +66,36 @@ class MigrationIT {
                     body, created_at) values ('key-1', 'realm-1', 'key', '/fuhito/people', 'hash', 201,
                     '{"name":"山田"}', '2026-04-01 00:00:00')""");
 
-            update(jar, database, null);
+            runChangeSets(jar, database, null);
 
             // The items stay. Nothing was released, so their names do not move to the rows of each language.
-            assertEquals(List.of("item-1 chief", "item-2 ward"), rows(statement,
+            assertEquals(List.of("item-1 chief", "item-2 ward"), queryRows(statement,
                     "select id, code from fuhito_ref_item order by id"));
-            assertEquals(List.of("is_primary language name period_id"), rows(statement, """
+            assertEquals(List.of("is_primary language name period_id"), queryRows(statement, """
                     select string_agg(column_name, ' ' order by column_name) from information_schema.columns
                     where table_name = 'fuhito_ref_item_name' and column_name in ('period_id', 'language',
                     'is_primary', 'name', 'names_i18n')"""));
-            assertEquals(List.of("0"), rows(statement, """
+            assertEquals(List.of("0"), queryRows(statement, """
                     select count(*) from information_schema.columns
                     where table_name = 'fuhito_ref_item' and column_name in ('name', 'names_i18n')"""));
             // An entry of the change log keeps all but the state. It was a write.
-            assertEquals(List.of("entry-1 1 FUHITO_PERSON person-1 CREATE WRITE null null"), rows(statement, """
+            assertEquals(List.of("entry-1 1 FUHITO_PERSON person-1 CREATE WRITE null null"), queryRows(statement, """
                     select id, sequence_number, resource_type, resource_id, operation, kind, cause, cause_sequence
                     from fuhito_change_log"""));
-            assertEquals(List.of("0"), rows(statement, """
+            assertEquals(List.of("0"), queryRows(statement, """
                     select count(*) from information_schema.columns
                     where table_name = 'fuhito_change_log' and column_name = 'representation'"""));
             // No table keeps the responses to requests that were sent again.
-            assertEquals(List.of("0"), rows(statement, """
+            assertEquals(List.of("0"), queryRows(statement, """
                     select count(*) from information_schema.tables where table_name = 'fuhito_idempotency_key'"""));
             // A link to an organization takes every ID that Keycloak takes, and keeps its key.
-            assertEquals(List.of("fuhito_org_unit 255 YES"), rows(statement, """
+            assertEquals(List.of("fuhito_org_unit 255 YES"), queryRows(statement, """
                     select table_name, character_maximum_length, is_nullable from information_schema.columns
                     where column_name = 'kc_org_id' order by table_name"""));
-            assertEquals(List.of("unit-1 org-1"), rows(statement, "select id, kc_org_id from fuhito_org_unit"));
+            assertEquals(List.of("unit-1 org-1"), queryRows(statement, "select id, kc_org_id from fuhito_org_unit"));
             // The first change set gave the realm its default hierarchy with the ID of the realm.
             assertEquals(List.of("default false"),
-                    rows(statement, "select code, id = realm_id from fuhito_hierarchy"));
+                    queryRows(statement, "select code, id = realm_id from fuhito_hierarchy"));
             statement.execute("""
                     insert into fuhito_org_unit (id, realm_id, kc_org_id)
                     values ('unit-2', 'realm-1', repeat('o', 255))""");
@@ -106,7 +106,7 @@ class MigrationIT {
         }
     }
 
-    private static void update(ClassLoader jar, Database database, Integer count) throws Exception {
+    private static void runChangeSets(ClassLoader jar, Database database, Integer count) throws Exception {
         Scope.child(Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor(jar),
                 AnalyticsArgs.ENABLED.getKey(), false), () -> {
                     CommandScope command = count == null ? new CommandScope(UpdateCommandStep.COMMAND_NAME)

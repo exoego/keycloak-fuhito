@@ -40,7 +40,7 @@ final class DerivedReads {
     private record Resource(String type, String id, String path) {
     }
 
-    private static final List<Value> VALUES = load();
+    private static final List<Value> VALUES = loadValues();
 
     private final Api api;
     private final List<String> dates;
@@ -50,9 +50,9 @@ final class DerivedReads {
     private DerivedReads(Api api, List<String> dates) throws Exception {
         this.api = api;
         this.dates = dates;
-        List<JsonNode> log = log(api);
+        List<JsonNode> log = readLog(api);
         this.last = log.isEmpty() ? 0 : log.getLast().get("sequence").asLong();
-        this.before = reads(resources(log));
+        this.before = readAll(resourcesIn(log));
     }
 
     /**
@@ -63,12 +63,12 @@ final class DerivedReads {
      *         read takes no date, such as an assignment, is read once.
      * @return the reads, to compare after the write
      */
-    static DerivedReads before(Api api, String... asOf) throws Exception {
+    static DerivedReads beforeWrite(Api api, String... asOf) throws Exception {
         return new DerivedReads(api, List.of(asOf));
     }
 
     /** The derived values of the list in the provider jar. */
-    static List<Value> values() {
+    static List<Value> derivedValues() {
         return VALUES;
     }
 
@@ -78,7 +78,7 @@ final class DerivedReads {
      */
     void assertEveryChangeIsLogged() throws Exception {
         List<String> missing = new ArrayList<>();
-        Map<String, JsonNode> after = reads(resources(log(api)));
+        Map<String, JsonNode> after = readAll(resourcesIn(readLog(api)));
         for (Map.Entry<String, JsonNode> read : before.entrySet()) {
             JsonNode now = after.get(read.getKey());
             if (Objects.equals(read.getValue(), now)) {
@@ -88,7 +88,7 @@ final class DerivedReads {
             if (Objects.equals(read.getValue().get("version"), now.get("version"))) {
                 missing.add("no new version: " + read.getKey());
             }
-            if (Api.json(api.get("/change-log?after=" + last + "&resourceType=" + parts[0] + "&resourceId="
+            if (Api.jsonBody(api.sendGet("/change-log?after=" + last + "&resourceType=" + parts[0] + "&resourceId="
                     + parts[1])).isEmpty()) {
                 missing.add("no entry: " + read.getKey());
             }
@@ -97,7 +97,7 @@ final class DerivedReads {
     }
 
     // Every resource of a listed type that the change log has an entry of, by its type, ID, and path.
-    private static Set<Resource> resources(List<JsonNode> log) {
+    private static Set<Resource> resourcesIn(List<JsonNode> log) {
         Set<Resource> resources = new LinkedHashSet<>();
         for (JsonNode entry : log) {
             for (Value value : VALUES) {
@@ -110,37 +110,37 @@ final class DerivedReads {
         return resources;
     }
 
-    private Map<String, JsonNode> reads(Set<Resource> resources) throws Exception {
+    private Map<String, JsonNode> readAll(Set<Resource> resources) throws Exception {
         Map<String, JsonNode> reads = new LinkedHashMap<>();
         for (Resource resource : resources) {
             for (String query : dates.isEmpty() ? List.of("") : dates.stream().map(date -> "?asOf=" + date).toList()) {
-                HttpResponse<String> response = api.get(resource.path() + query);
-                if (response.statusCode() == 400 && Api.json(response).path("error").asText()
+                HttpResponse<String> response = api.sendGet(resource.path() + query);
+                if (response.statusCode() == 400 && Api.jsonBody(response).path("error").asText()
                         .equals("invalid.unknown_parameter")) {
                     query = "";
-                    response = api.get(resource.path());
+                    response = api.sendGet(resource.path());
                 }
                 // A deleted resource answers 404. Any other error is a mistake of the test.
                 assertTrue(response.statusCode() == 200 || response.statusCode() == 404,
                         resource.path() + query + " " + response.body());
-                reads.put(resource.type() + " " + resource.id() + " " + query, Api.json(response));
+                reads.put(resource.type() + " " + resource.id() + " " + query, Api.jsonBody(response));
             }
         }
         return reads;
     }
 
-    private static List<JsonNode> log(Api api) throws Exception {
+    private static List<JsonNode> readLog(Api api) throws Exception {
         List<JsonNode> entries = new ArrayList<>();
         for (int page = 1000; page == 1000; ) {
             String after = entries.isEmpty() ? "0" : entries.getLast().get("sequence").asText();
-            JsonNode read = Api.json(api.get("/change-log?max=1000&after=" + after));
+            JsonNode read = Api.jsonBody(api.sendGet("/change-log?max=1000&after=" + after));
             read.forEach(entries::add);
             page = read.size();
         }
         return entries;
     }
 
-    private static List<Value> load() {
+    private static List<Value> loadValues() {
         try (URLClassLoader jar = new URLClassLoader(
                 new URL[] {new File(System.getProperty("provider.jar")).toURI().toURL()},
                 DerivedReads.class.getClassLoader())) {

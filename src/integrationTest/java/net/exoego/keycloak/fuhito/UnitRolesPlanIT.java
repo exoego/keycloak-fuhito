@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -105,17 +105,17 @@ class UnitRolesPlanIT {
     @Test
     void aReadOfUnitRolesByThePeriodOfServiceTheOrgUnitOrTheRoleUsesItsIndexWithOldAndWithFreshStatistics()
             throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement, MORE_TABLES);
             moreRows(statement, "ex-old", 20);
             statement.execute("analyze %s".formatted(MORE_TABLES));
             moreRows(statement, "ex-new", 3000);
-            List<Executable> checks = new ArrayList<>(checks(statement, "old"));
+            List<Executable> checks = new ArrayList<>(planChecks(statement, "old"));
             freshStatistics(statement);
             statement.execute("analyze %s".formatted(MORE_TABLES));
-            checks.addAll(checks(statement, "fresh"));
+            checks.addAll(planChecks(statement, "fresh"));
             String overlap = assertThrows(SQLException.class, () -> statement.execute("""
                     insert into fuhito_unit_role (id, realm_id, period_of_service_id, org_unit_id, role_id, valid_from)
                     values ('ex-new-unit-role-0', 'ex-new-realm', 'ex-new-employment-7', 'ex-new-unit-7',
@@ -126,10 +126,10 @@ class UnitRolesPlanIT {
         }
     }
 
-    private static List<Executable> checks(Statement statement, String statistics) throws Exception {
+    private static List<Executable> planChecks(Statement statement, String statistics) throws Exception {
         List<Executable> checks = new ArrayList<>();
         for (Map.Entry<String, Set<String>> read : READS.entrySet()) {
-            String plan = plan(statement, "explain " + read.getKey());
+            String plan = planOf(statement, "explain " + read.getKey());
             Set<String> found = new TreeSet<>();
             Matcher index = INDEX.matcher(plan);
             while (index.find()) {

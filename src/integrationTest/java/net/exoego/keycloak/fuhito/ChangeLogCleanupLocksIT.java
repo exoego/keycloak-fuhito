@@ -20,12 +20,12 @@ import org.keycloak.representations.idm.RealmRepresentation;
 import org.opentest4j.AssertionFailedError;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.connection;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.deadlocksSince;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.eventually;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRealm;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.sql;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.openConnection;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.readUntil;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.runSql;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,7 +41,7 @@ class ChangeLogCleanupLocksIT {
     private static final String KEEP = "fuhito.changeLog.keepPropagatedDays";
 
     // A propagated change from 60 days ago, a few milliseconds earlier for a larger number.
-    private static String propagated(Connection connection, String realmId, int sequence) throws Exception {
+    private static String insertPropagated(Connection connection, String realmId, int sequence) throws Exception {
         String id = UUID.randomUUID().toString();
         try (PreparedStatement insert = connection.prepareStatement("""
                 insert into fuhito_change_log (id, realm_id, sequence_number, recorded_at, kind, resource_type,
@@ -61,16 +61,16 @@ class ChangeLogCleanupLocksIT {
 
     // Three propagated changes B, P, and A. The cleanup meets them by their time, A first. The removal of the realm
     // meets them by the order of the table, of their numbers, or of their resources, B first.
-    private static List<String> backwards(String realmId) throws Exception {
+    private static List<String> insertBackwards(String realmId) throws Exception {
         String inTable = "select string_agg(sequence_number::text, ',' order by ctid) from fuhito_change_log"
                 + " where realm_id = '" + realmId + "'";
         for (int attempt = 0; attempt < 5; attempt++) {
-            sql("delete from fuhito_change_log where realm_id = '" + realmId + "'");
-            try (Connection connection = connection()) {
-                List<String> ids = List.of(propagated(connection, realmId, 1), propagated(connection, realmId, 2),
-                        propagated(connection, realmId, 3));
+            runSql("delete from fuhito_change_log where realm_id = '" + realmId + "'");
+            try (Connection connection = openConnection()) {
+                List<String> ids = List.of(insertPropagated(connection, realmId, 1),
+                        insertPropagated(connection, realmId, 2), insertPropagated(connection, realmId, 3));
                 // A new row can take the place of a removed one, before the rows of earlier inserts.
-                if (sql(inTable).equals("1,2,3")) {
+                if (runSql(inTable).equals("1,2,3")) {
                     return ids;
                 }
             }
@@ -78,7 +78,7 @@ class ChangeLogCleanupLocksIT {
         throw new AssertionFailedError("the table never kept the order of the inserts");
     }
 
-    private static void keep(TestRealm realm, String days) {
+    private static void setDaysToKeep(TestRealm realm, String days) {
         RealmResource resource = KEYCLOAK.getKeycloakAdminClient().realm(realm.name);
         var update = new RealmRepresentation();
         update.setAttributes(new HashMap<>(resource.toRepresentation().getAttributes()));
@@ -88,19 +88,19 @@ class ChangeLogCleanupLocksIT {
 
     // The timer starts the cleanup, so the test waits until it waits for the connection.
     private static String cleanupWaitingFor(Connection holder) throws Exception {
-        String pid = eventually(() -> waiterOf(holder), waiter -> !waiter.isEmpty());
+        String pid = readUntil(() -> waiterOf(holder), waiter -> !waiter.isEmpty());
         assertFalse(pid.isEmpty(), "the cleanup never waited");
         return pid;
     }
 
-    private static String rows(String table, String realmId) throws Exception {
-        return sql("select count(*) from " + table + " where realm_id = '" + realmId + "'");
+    private static String countRows(String table, String realmId) throws Exception {
+        return runSql("select count(*) from " + table + " where realm_id = '" + realmId + "'");
     }
 
     // A connection that holds the row of the realm as the removal of the realm does. The cleanup of the realm waits
     // for it before anything else.
-    private static Connection removing(String realmId) throws Exception {
-        Connection connection = connection();
+    private static Connection holdingRealmRow(String realmId) throws Exception {
+        Connection connection = openConnection();
         connection.setAutoCommit(false);
         try (PreparedStatement lock = connection.prepareStatement(
                 "select realm_id from fuhito_realm_write where realm_id = ? for update")) {
@@ -114,7 +114,7 @@ class ChangeLogCleanupLocksIT {
 
     // The holder of the realm that a run of the cleanup comes to first.
     private static int firstWaitedFor(List<Connection> holders) throws Exception {
-        int first = eventually(() -> {
+        int first = readUntil(() -> {
             for (int holder = 0; holder < holders.size(); holder++) {
                 if (!waiterOf(holders.get(holder)).isEmpty()) {
                     return holder;
@@ -128,12 +128,12 @@ class ChangeLogCleanupLocksIT {
 
     // For a realm with no writes that keeps no propagated change.
     private static void removedByTheCleanup(String realmId) throws Exception {
-        assertEquals("0", eventually(() -> rows("fuhito_change_log", realmId), "0"::equals));
+        assertEquals("0", readUntil(() -> countRows("fuhito_change_log", realmId), "0"::equals));
     }
 
     private static void addPropagated(String realmId, int sequence) throws Exception {
-        try (Connection connection = connection()) {
-            propagated(connection, realmId, sequence);
+        try (Connection connection = openConnection()) {
+            insertPropagated(connection, realmId, sequence);
         }
     }
 
@@ -152,10 +152,10 @@ class ChangeLogCleanupLocksIT {
     // Links a unit to a Keycloak organization and removes the organization.
     private static void propagatedByKeycloak(Keycloak admin, String realm, Api api) throws Exception {
         String organization = OrganizationLinkIT.createOrganization(admin, realm, "o" + UUID.randomUUID());
-        HttpResponse<String> unit = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+        HttpResponse<String> unit = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"病院\"}}, \"validFrom\": \"2026-04-01\"}");
         assertEquals(201, unit.statusCode(), unit.body());
-        assertEquals(200, api.putWithVersion("/org-units/" + Api.json(unit).get("id").asText() + "/organization",
+        assertEquals(200, api.putWithVersion("/org-units/" + Api.jsonBody(unit).get("id").asText() + "/organization",
                 "{\"organizationId\": \"" + organization + "\"}").statusCode());
         admin.realm(realm).organizations().get(organization).delete().close();
     }
@@ -163,13 +163,13 @@ class ChangeLogCleanupLocksIT {
     // Each would hold one entry that the other wants, if both took the entries first.
     @Test
     void theCleanupAndTheRemovalOfTheRealmMeetTheEntriesInTurn() throws Exception {
-        TestRealm realm = TestRealm.create("cleanup-removal");
-        String realmId = realm.id();
-        List<String> entries = backwards(realmId);
+        TestRealm realm = TestRealm.newRealm("cleanup-removal");
+        String realmId = realm.realmId();
+        List<String> entries = insertBackwards(realmId);
         int log = logLength();
 
         CompletableFuture<Integer> removal;
-        try (Connection holder = connection()) {
+        try (Connection holder = openConnection()) {
             holder.setAutoCommit(false);
             try (PreparedStatement lock = holder.prepareStatement(
                     "select id from fuhito_change_log where id = ? for update")) {
@@ -178,15 +178,15 @@ class ChangeLogCleanupLocksIT {
                     assertTrue(row.next());
                 }
             }
-            keep(realm, "30");
+            setDaysToKeep(realm, "30");
             // The cleanup removed A, and waits for P.
             String cleanup = cleanupWaitingFor(holder);
-            String query = sql("select query from pg_stat_activity where pid = " + cleanup);
+            String query = runSql("select query from pg_stat_activity where pid = " + cleanup);
             assertTrue(query.toLowerCase(Locale.ROOT).contains("recorded_at"), query);
             // The removal waits for the row of the realm, which the cleanup holds.
             removal = waitingFor(cleanup, () -> {
                 try {
-                    realm.remove();
+                    realm.removeRealm();
                     return 204;
                 } catch (WebApplicationException e) {
                     return e.getResponse().getStatus();
@@ -198,20 +198,20 @@ class ChangeLogCleanupLocksIT {
         assertEquals(204, removal.get(60, TimeUnit.SECONDS));
         assertEquals(0, deadlocksSince(log));
         for (String table : List.of("fuhito_change_log", "fuhito_change_log_counter", "fuhito_realm_write")) {
-            assertEquals("0", rows(table, realmId), table);
+            assertEquals("0", countRows(table, realmId), table);
         }
     }
 
     // A bulk write, such as an import, holds the row of the realm alone.
     @Test
     void theCleanupDoesNotWaitForABulkWrite() throws Exception {
-        TestRealm realm = TestRealm.create("cleanup-bulk", Map.of(KEEP, "30"));
-        String realmId = realm.id();
+        TestRealm realm = TestRealm.newRealm("cleanup-bulk", Map.of(KEEP, "30"));
+        String realmId = realm.realmId();
         try (Connection bulk = holdingRealm(realmId, true)) {
-            try (Connection connection = connection()) {
-                propagated(connection, realmId, 1);
+            try (Connection connection = openConnection()) {
+                insertPropagated(connection, realmId, 1);
             }
-            assertEquals("0", eventually(() -> rows("fuhito_change_log", realmId), "0"::equals));
+            assertEquals("0", readUntil(() -> countRows("fuhito_change_log", realmId), "0"::equals));
             bulk.commit();
         }
     }
@@ -221,9 +221,9 @@ class ChangeLogCleanupLocksIT {
     @Test
     void theCleanupKeepsWhatARealmMadeAgainKeeps() throws Exception {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
-        List<TestRealm> realms = List.of(TestRealm.create("cleanup-again", Map.of(KEEP, "0")),
-                TestRealm.create("cleanup-again", Map.of(KEEP, "0")));
-        List<String> ids = realms.stream().map(TestRealm::id).toList();
+        List<TestRealm> realms = List.of(TestRealm.newRealm("cleanup-again", Map.of(KEEP, "0")),
+                TestRealm.newRealm("cleanup-again", Map.of(KEEP, "0")));
+        List<String> ids = realms.stream().map(TestRealm::realmId).toList();
         // A run that started before the second realm was made would not come to it. The run that removes this entry
         // started after.
         addPropagated(ids.get(1), 1);
@@ -231,14 +231,14 @@ class ChangeLogCleanupLocksIT {
 
         int first;
         Api again;
-        try (Connection one = removing(ids.get(0)); Connection two = removing(ids.get(1))) {
+        try (Connection one = holdingRealmRow(ids.get(0)); Connection two = holdingRealmRow(ids.get(1))) {
             List<Connection> holders = List.of(one, two);
             // The run waits in the realm that it comes to first, and comes to the other one later.
             first = firstWaitedFor(holders);
             int later = 1 - first;
             holders.get(later).rollback();
             TestRealm removed = realms.get(later);
-            removed.remove();
+            removed.removeRealm();
             again = madeAgain(admin, removed.name, ids.get(later));
             propagatedByKeycloak(admin, removed.name, again);
             // The run removes this entry when it goes on.
@@ -251,7 +251,7 @@ class ChangeLogCleanupLocksIT {
         removedByTheCleanup(ids.get(first));
 
         assertEquals(List.of("WRITE", "WRITE", "PROPAGATED"),
-                Api.json(again.get("/change-log")).findValuesAsText("kind"));
-        assertEquals(200, again.get("/change-log?after=1").statusCode());
+                Api.jsonBody(again.sendGet("/change-log")).findValuesAsText("kind"));
+        assertEquals(200, again.sendGet("/change-log?after=1").statusCode());
     }
 }

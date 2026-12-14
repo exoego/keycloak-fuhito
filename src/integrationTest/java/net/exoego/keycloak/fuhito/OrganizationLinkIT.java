@@ -46,19 +46,19 @@ class OrganizationLinkIT {
         }
     }
 
-    private static String unit(Api api, String name) throws Exception {
-        return unit(api, name, "2026-04-01");
+    private static String createUnit(Api api, String name) throws Exception {
+        return createUnit(api, name, "2026-04-01");
     }
 
-    private static String unit(Api api, String name, String validFrom) throws Exception {
-        HttpResponse<String> response = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + name + "\"}}, \"validFrom\": \"" + validFrom + "\"}");
+    private static String createUnit(Api api, String name, String validFrom) throws Exception {
+        HttpResponse<String> response = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + name + "\"}}, \"validFrom\": \"" + validFrom + "\"}");
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
     private static String errorOf(int status, HttpResponse<String> response) throws Exception {
         assertEquals(status, response.statusCode(), response.body());
-        return Api.json(response).get("error").asText();
+        return Api.jsonBody(response).get("error").asText();
     }
 
     // The ID of an organization is unique in all realms.
@@ -87,7 +87,8 @@ class OrganizationLinkIT {
     }
 
     private static String organizationOf(Api api, String unit) throws Exception {
-        return Api.json(api.get("/org-units/" + unit + "?asOf=2026-05-01")).path("keycloakOrganizationId").asText();
+        return Api.jsonBody(api.sendGet("/org-units/" + unit + "?asOf=2026-05-01")).path("keycloakOrganizationId")
+                .asText();
     }
 
     @Test
@@ -97,19 +98,19 @@ class OrganizationLinkIT {
         Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
         String xOrganization = createOrganization(admin, realm, "x-hospital");
         String yOrganization = createOrganization(admin, realm, "y-hospital");
-        String xHospital = unit(api, "X病院");
-        String yHospital = unit(api, "Y病院");
+        String xHospital = createUnit(api, "X病院");
+        String yHospital = createUnit(api, "Y病院");
 
         HttpResponse<String> linked = api.putWithVersion("/org-units/" + xHospital + "/organization", "{\"organizationId\": \"" + xOrganization + "\"}");
         assertEquals(200, linked.statusCode(), linked.body());
-        assertEquals(xHospital, Api.json(linked).get("orgUnitId").asText());
-        assertEquals(xOrganization, Api.json(linked).get("organizationId").asText());
+        assertEquals(xHospital, Api.jsonBody(linked).get("orgUnitId").asText());
+        assertEquals(xOrganization, Api.jsonBody(linked).get("organizationId").asText());
         assertEquals(200, api.putWithVersion("/org-units/" + yHospital + "/organization", "{\"organizationId\": \"" + yOrganization + "\"}").statusCode());
 
-        JsonNode roots = Api.json(api.get("/org-units?roots=true&asOf=2026-04-01"));
+        JsonNode roots = Api.jsonBody(api.sendGet("/org-units?roots=true&asOf=2026-04-01"));
         assertEquals(List.of(xOrganization, yOrganization).stream().sorted().toList(),
                 roots.findValuesAsText("keycloakOrganizationId").stream().sorted().toList());
-        assertEquals(xOrganization, Api.json(api.get("/org-units/" + xHospital + "?asOf=2026-04-01")).get("keycloakOrganizationId").asText());
+        assertEquals(xOrganization, Api.jsonBody(api.sendGet("/org-units/" + xHospital + "?asOf=2026-04-01")).get("keycloakOrganizationId").asText());
 
         // One organization has one org unit. An unknown organization is rejected.
         assertEquals("organization.linked", errorOf(409, api.putWithVersion("/org-units/" + yHospital + "/organization",
@@ -122,8 +123,9 @@ class OrganizationLinkIT {
 
         HttpResponse<String> unlinked = api.deleteWithVersion("/org-units/" + xHospital + "/organization");
         assertEquals(200, unlinked.statusCode(), unlinked.body());
-        assertFalse(Api.json(unlinked).has("organizationId"));
-        assertFalse(Api.json(api.get("/org-units/" + xHospital + "?asOf=2026-04-01")).has("keycloakOrganizationId"));
+        assertFalse(Api.jsonBody(unlinked).has("organizationId"));
+        assertFalse(Api.jsonBody(api.sendGet("/org-units/" + xHospital + "?asOf=2026-04-01"))
+                .has("keycloakOrganizationId"));
         assertEquals(200, api.putWithVersion("/org-units/" + yHospital + "/organization", "{\"organizationId\": \"" + xOrganization + "\"}").statusCode());
     }
 
@@ -146,13 +148,13 @@ class OrganizationLinkIT {
                 "y-hospital", yOrganization));
         Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
         TestRealm.legalEntity(api, "法人");
-        String xHospital = unit(api, "X病院", "2020-04-01");
-        String yHospital = unit(api, "Y病院", "2020-04-01");
+        String xHospital = createUnit(api, "X病院", "2020-04-01");
+        String yHospital = createUnit(api, "Y病院", "2020-04-01");
         var nurse = new UserRepresentation();
         nurse.setUsername("nurse");
         nurse.setEnabled(true);
         try (Response response = admin.realm(realm).users().create(nurse)) {
-            HttpResponse<String> staff = api.post("/staff", "{\"userId\": \""
+            HttpResponse<String> staff = api.postJson("/staff", "{\"userId\": \""
                     + CreatedResponseUtil.getCreatedId(response) + "\", \"orgUnitId\": \"" + xHospital
                     + "\", \"validFrom\": \"2020-04-01\"}");
             assertEquals(201, staff.statusCode(), staff.body());
@@ -165,16 +167,16 @@ class OrganizationLinkIT {
                 "text/csv; charset=UTF-8", ("id,organizationAlias\r\n" + yHospital + ",y-hospital\r\n")
                         .getBytes(StandardCharsets.UTF_8));
         assertEquals(200, loaded.statusCode(), loaded.body());
-        assertEquals(0, Api.json(loaded).get("errors").size(), loaded.body());
+        assertEquals(0, Api.jsonBody(loaded).get("errors").size(), loaded.body());
         assertEquals(xOrganization, organizationOf(api, xHospital));
         assertEquals(yOrganization, organizationOf(api, yHospital));
 
-        JsonNode export = RealmExportIT.export(api);
+        JsonNode export = RealmExportIT.exportRealm(api);
         assertEquals(List.of("x-hospital", "y-hospital"), export.get("orgUnits").findValuesAsText("organizationAlias")
                 .stream().sorted().toList());
         assertEquals(200, api.deleteWithVersion("/org-units/" + xHospital + "/organization").statusCode());
         assertEquals(200, api.deleteWithVersion("/org-units/" + yHospital + "/organization").statusCode());
-        HttpResponse<String> restored = api.post("/restore?replace=true", JSON.writeValueAsString(export));
+        HttpResponse<String> restored = api.postJson("/restore?replace=true", JSON.writeValueAsString(export));
         assertEquals(200, restored.statusCode(), restored.body());
         assertEquals(xOrganization, organizationOf(api, xHospital));
         assertEquals(yOrganization, organizationOf(api, yHospital));
@@ -186,12 +188,12 @@ class OrganizationLinkIT {
         String realm = createRealm(admin, true);
         Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
         String organization = createOrganization(admin, realm, "short-lived");
-        String hospital = unit(api, "X病院");
+        String hospital = createUnit(api, "X病院");
         assertEquals(200, api.putWithVersion("/org-units/" + hospital + "/organization", "{\"organizationId\": \"" + organization + "\"}").statusCode());
 
         admin.realm(realm).organizations().get(organization).delete().close();
 
-        JsonNode unit = Api.json(api.get("/org-units/" + hospital + "?asOf=2026-04-01"));
+        JsonNode unit = Api.jsonBody(api.sendGet("/org-units/" + hospital + "?asOf=2026-04-01"));
         assertEquals("X病院", unit.get("name").asText());
         assertFalse(unit.has("keycloakOrganizationId"));
     }
@@ -203,16 +205,16 @@ class OrganizationLinkIT {
         String realm = createRealm(admin, true);
         Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
         String organization = createOrganization(admin, realm, "largest-version");
-        String hospital = unit(api, "X病院");
+        String hospital = createUnit(api, "X病院");
         assertEquals(200, api.putWithVersion("/org-units/" + hospital + "/organization", "{\"organizationId\": \"" + organization + "\"}").statusCode());
-        KeycloakEnvironment.sql("update fuhito_org_unit set version = " + Long.MAX_VALUE + " where id = '"
+        KeycloakEnvironment.runSql("update fuhito_org_unit set version = " + Long.MAX_VALUE + " where id = '"
                 + hospital + "'");
 
         try (Response removed = admin.realm(realm).organizations().get(organization).delete()) {
             assertEquals(500, removed.getStatus());
         }
 
-        JsonNode unit = Api.json(api.get("/org-units/" + hospital + "?asOf=2026-04-01"));
+        JsonNode unit = Api.jsonBody(api.sendGet("/org-units/" + hospital + "?asOf=2026-04-01"));
         assertEquals(List.of(organization, Long.toString(Long.MAX_VALUE)),
                 List.of(unit.path("keycloakOrganizationId").asText(), unit.get("version").asText()));
         assertEquals(organization, admin.realm(realm).organizations().get(organization).toRepresentation().getId());
@@ -224,7 +226,7 @@ class OrganizationLinkIT {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
         String realm = createRealm(admin, true);
         Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
-        String hospital = unit(api, "X病院");
+        String hospital = createUnit(api, "X病院");
         String other = createRealm(admin, true);
         String theirs = createOrganization(admin, other, "theirs");
         // The cache of Keycloak has the organization now.
@@ -245,7 +247,7 @@ class OrganizationLinkIT {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
         String realm = createRealm(admin, false);
         Api api = new Api(realm, admin.tokenManager().getAccessTokenString());
-        String hospital = unit(api, "X病院");
+        String hospital = createUnit(api, "X病院");
 
         assertEquals("organization.unknown", errorOf(400, api.putWithVersion("/org-units/" + hospital + "/organization",
                 "{\"organizationId\": \"anything\"}")));

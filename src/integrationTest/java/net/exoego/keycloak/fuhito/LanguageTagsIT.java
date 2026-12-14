@@ -11,8 +11,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.DuplicateLanguagesIT.assertFails;
-import static net.exoego.keycloak.fuhito.DuplicateLanguagesIT.counts;
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
+import static net.exoego.keycloak.fuhito.DuplicateLanguagesIT.rowCounts;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LanguageTagsIT {
@@ -22,44 +22,44 @@ class LanguageTagsIT {
 
     @BeforeAll
     static void createRealm() {
-        realm = TestRealm.create("language-tags");
+        realm = TestRealm.newRealm("language-tags");
         api = realm.api;
     }
 
-    private static JsonNode created(HttpResponse<String> response) throws Exception {
+    private static JsonNode createdBody(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
-    static List<String> keys(JsonNode object) {
+    static List<String> keysOf(JsonNode object) {
         List<String> keys = new ArrayList<>();
         object.fieldNames().forEachRemaining(keys::add);
         return keys;
     }
 
     private static String idOf(Api to, String resourceType, String externalId) throws Exception {
-        return ok(to.get("/external-ids/lookup?resourceType=" + resourceType + "&source=import&externalId="
+        return okBody(to.sendGet("/external-ids/lookup?resourceType=" + resourceType + "&source=import&externalId="
                 + externalId)).get("resourceId").asText();
     }
 
     @Test
     void aWriteStoresEachTagAsSent() throws Exception {
-        JsonNode unit = created(api.post("/org-units", """
+        JsonNode unit = createdBody(api.postJson("/org-units", """
                 {"primaryLanguage": "JA", "validFrom": "2026-04-01", "names": {"JA": {"name": "総務部"},
                   "en": {"name": "General Affairs"}, "en-us": {"name": "General Affairs (US)"},
                   "iw": {"name": "מנהלה"}}}
                 """));
         assertEquals("JA", unit.get("primaryLanguage").asText());
-        assertEquals(List.of("JA", "en", "en-us", "iw"), keys(unit.get("names")));
-        JsonNode read = ok(api.get("/org-units/" + unit.get("id").asText() + "?asOf=2026-04-01"));
+        assertEquals(List.of("JA", "en", "en-us", "iw"), keysOf(unit.get("names")));
+        JsonNode read = okBody(api.sendGet("/org-units/" + unit.get("id").asText() + "?asOf=2026-04-01"));
         assertEquals("JA", read.get("primaryLanguage").asText());
         assertEquals(unit.get("names"), read.get("names"));
-        JsonNode person = created(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+        JsonNode person = createdBody(api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"鈴木\"}, \"EN-us\": {\"name\": \"Suzuki\"}}}"));
-        assertEquals(List.of("EN-us", "ja"), keys(person.get("names")));
+        assertEquals(List.of("EN-us", "ja"), keysOf(person.get("names")));
 
         // primaryLanguage is the same text as a key.
-        assertFails(realm, "invalid.primary_language", Map.of("value", "ja"), () -> api.post("/org-units",
+        assertFails(realm, "invalid.primary_language", Map.of("value", "ja"), () -> api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"JA\": {\"name\": \"人事部\"}}, "
                         + "\"validFrom\": \"2026-04-01\"}"));
         assertFails(realm, "invalid.primary_language", Map.of("value", "en-US"), () -> api.putWithVersion(
@@ -69,7 +69,7 @@ class LanguageTagsIT {
 
     @Test
     void aReaderGetsTheNameOfItsTagInAnyCaseElseOfItsLanguageAlone() throws Exception {
-        String id = created(api.post("/org-units", """
+        String id = createdBody(api.postJson("/org-units", """
                 {"primaryLanguage": "JA", "validFrom": "2026-04-01", "names": {"JA": {"name": "経理部"},
                   "en": {"name": "Accounting"}, "en-us": {"name": "Accounting (US)"},
                   "iw": {"name": "הנהלת חשבונות"}}}
@@ -98,13 +98,14 @@ class LanguageTagsIT {
     }
 
     private static String nameIn(String acceptLanguage, String id) throws Exception {
-        return ok(api.withAcceptLanguage(acceptLanguage).get("/org-units/" + id + "?asOf=2026-04-01")).get("name")
+        return okBody(api.withAcceptLanguage(acceptLanguage).sendGet("/org-units/" + id + "?asOf=2026-04-01"))
+                .get("name")
                 .asText();
     }
 
     @Test
     void anImportRowReplacesAStoredKeyInAnotherCaseWithItsOwnKey() throws Exception {
-        ok(api.post("/imports", """
+        okBody(api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "orgUnits": [{"externalId": "R", "primaryLanguage": "ja",
                   "names": {"ja": {"name": "放射線科"}, "en": {"name": "Radiology"}}}]}
                 """));
@@ -114,31 +115,32 @@ class LanguageTagsIT {
         assertImportFails("orgUnits invalid.primary_language ja", """
                 {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "names": {"JA": {"name": "放射線部"}}}]}
                 """);
-        ok(api.post("/imports", """
+        okBody(api.postJson("/imports", """
                 {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "primaryLanguage": "JA",
                   "names": {"JA": {"shortName": "放射線"}}}]}
                 """));
-        JsonNode changed = ok(api.get("/org-units/" + id + "?asOf=2027-04-01"));
+        JsonNode changed = okBody(api.sendGet("/org-units/" + id + "?asOf=2027-04-01"));
         assertEquals("JA", changed.get("primaryLanguage").asText());
-        assertEquals(List.of("JA", "en"), keys(changed.get("names")));
+        assertEquals(List.of("JA", "en"), keysOf(changed.get("names")));
         assertEquals("放射線科", changed.get("names").get("JA").get("name").asText());
         assertEquals("放射線", changed.get("names").get("JA").get("shortName").asText());
 
         // A key with null removes the stored key in another case.
-        ok(api.post("/imports", """
+        okBody(api.postJson("/imports", """
                 {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "names": {"EN": null}}]}
                 """));
-        assertEquals(List.of("JA"), keys(ok(api.get("/org-units/" + id + "?asOf=2027-04-01")).get("names")));
-        assertEquals(List.of("en", "ja"), keys(ok(api.get("/org-units/" + id + "?asOf=2026-04-01")).get("names")));
+        assertEquals(List.of("JA"), keysOf(okBody(api.sendGet("/org-units/" + id + "?asOf=2027-04-01")).get("names")));
+        assertEquals(List.of("en", "ja"),
+                keysOf(okBody(api.sendGet("/org-units/" + id + "?asOf=2026-04-01")).get("names")));
     }
 
     private static void assertImportFails(String error, String document) throws Exception {
-        List<String> before = counts(realm);
-        HttpResponse<String> response = api.post("/imports", document);
+        List<String> before = rowCounts(realm);
+        HttpResponse<String> response = api.postJson("/imports", document);
         assertEquals(400, response.statusCode(), response.body());
-        JsonNode failed = Api.json(response).get("errors").get(0);
+        JsonNode failed = Api.jsonBody(response).get("errors").get(0);
         assertEquals(error, failed.get("list").asText() + " " + failed.get("error").asText() + " "
                 + failed.get("params").path("value").asText(), response.body());
-        assertEquals(before, counts(realm));
+        assertEquals(before, rowCounts(realm));
     }
 }

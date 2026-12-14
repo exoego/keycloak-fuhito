@@ -10,28 +10,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImportVersionsIT {
 
-    private static JsonNode ok(HttpResponse<String> response) throws Exception {
+    private static JsonNode okBody(HttpResponse<String> response) throws Exception {
         assertTrue(response.statusCode() < 300, response.statusCode() + " " + response.body());
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
-    private static long version(HttpResponse<String> response) throws Exception {
-        return ok(response).get("version").asLong();
+    private static long versionOf(HttpResponse<String> response) throws Exception {
+        return okBody(response).get("version").asLong();
     }
 
     @Test
     void anImportCountsUpAResourceOnceAlsoWhenSeveralRowsWriteIt() throws Exception {
-        TestRealm realm = TestRealm.create("versions-rows");
+        TestRealm realm = TestRealm.newRealm("versions-rows");
         Api api = realm.api;
-        ok(api.post("/imports", """
+        okBody(api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "hierarchies": [{"externalId": "project", "code": "project", "name": "プロジェクト"}],
                  "orgUnits": [{"externalId": "P", "primaryLanguage": "ja", "names": {"ja": {"name": "P"}}}]}"""));
-        String stored = ok(api.get("/external-ids/lookup?resourceType=ORG_UNIT&source=sheet&externalId=P"))
+        String stored = okBody(api.sendGet("/external-ids/lookup?resourceType=ORG_UNIT&source=sheet&externalId=P"))
                 .get("resourceId").asText();
-        assertEquals(1, version(api.get("/org-units/" + stored)));
+        assertEquals(1, versionOf(api.sendGet("/org-units/" + stored)));
 
-        ok(api.post("/imports", """
+        okBody(api.postJson("/imports", """
                 {"effectiveDate": "2027-04-01", "source": "sheet",
                  "refItems": [
                    {"externalId": "JOB_TITLE.m1", "kind": "JOB_TITLE", "code": "m1", "primaryLanguage": "ja", "names": {"ja": {"name": "課長"}}, "validFrom": "2015-04-01"},
@@ -44,12 +44,13 @@ class ImportVersionsIT {
                  ],
                  "orgUnitParents": [{"hierarchy": "project", "orgUnitExternalId": "P", "parentExternalId": "NEW"}]}"""));
 
-        String item = ok(api.get("/external-ids/lookup?resourceType=REF_ITEM&source=sheet&externalId=JOB_TITLE.m1"))
+        String item = okBody(api.sendGet(
+                "/external-ids/lookup?resourceType=REF_ITEM&source=sheet&externalId=JOB_TITLE.m1"))
                 .get("resourceId").asText();
-        String old = ok(api.get("/external-ids/lookup?resourceType=ORG_UNIT&source=sheet&externalId=OLD"))
+        String old = okBody(api.sendGet("/external-ids/lookup?resourceType=ORG_UNIT&source=sheet&externalId=OLD"))
                 .get("resourceId").asText();
-        assertEquals(1, version(api.get("/ref-items/" + item)));
-        assertEquals(1, version(api.get("/org-units/" + old + "?asOf=2026-04-01")));
-        assertEquals(2, version(api.get("/org-units/" + stored + "?asOf=2027-04-01")));
+        assertEquals(1, versionOf(api.sendGet("/ref-items/" + item)));
+        assertEquals(1, versionOf(api.sendGet("/org-units/" + old + "?asOf=2026-04-01")));
+        assertEquals(2, versionOf(api.sendGet("/org-units/" + stored + "?asOf=2027-04-01")));
     }
 }

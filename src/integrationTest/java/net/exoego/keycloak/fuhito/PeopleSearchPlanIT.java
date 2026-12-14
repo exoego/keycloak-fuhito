@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.OldStatistics.freshStatistics;
-import static net.exoego.keycloak.fuhito.OldStatistics.plan;
+import static net.exoego.keycloak.fuhito.OldStatistics.planOf;
 import static net.exoego.keycloak.fuhito.OldStatistics.realmsWithOldStatistics;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,7 +24,7 @@ class PeopleSearchPlanIT {
 
     @Test
     void aSearchInASmallRealmDoesNotReadThePeopleOfALargeOne() throws Exception {
-        try (Connection connection = KeycloakEnvironment.connection();
+        try (Connection connection = KeycloakEnvironment.openConnection();
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
@@ -36,7 +36,7 @@ class PeopleSearchPlanIT {
             for (String explain : List.of(
                     "explain select p.*" + BY_TEXT + " order by p.id fetch first 100 rows only",
                     "explain select count(p.id)" + BY_TEXT)) {
-                String plan = plan(statement, explain);
+                String plan = planOf(statement, explain);
                 assertTrue(plan.contains("idx_fuhito_person_export"), plan);
                 assertTrue(plan.contains("idx_fuhito_person_name_realm"), plan);
                 assertFalse(plan.contains("Seq Scan on fuhito_person_name"), plan);

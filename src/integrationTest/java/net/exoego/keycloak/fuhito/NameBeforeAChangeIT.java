@@ -29,20 +29,20 @@ class NameBeforeAChangeIT {
 
     private static final int CONNECTIONS = 3;
 
-    private static List<String> propagated(Api api, String person) throws Exception {
-        return Api.json(api.get("/change-log?kind=PROPAGATED&resourceId=" + person)).valueStream()
+    private static List<String> propagatedOf(Api api, String person) throws Exception {
+        return Api.jsonBody(api.sendGet("/change-log?kind=PROPAGATED&resourceId=" + person)).valueStream()
                 .map(entry -> entry.get("cause").asText())
                 .toList();
     }
 
-    private static boolean update(UsersResource users, UserRepresentation user) {
+    private static boolean updateUser(UsersResource users, UserRepresentation user) {
         users.get(user.getId()).update(user);
         return true;
     }
 
     @Test
     void aNewNameIsInTheChangeLogAlsoWhenTheOldOneCannotBeRead() throws Exception {
-        KeycloakEnvironment.sql("create database " + DATABASE);
+        KeycloakEnvironment.runSql("create database " + DATABASE);
         try (KeycloakContainer keycloak = KeycloakEnvironment.keycloakOn(DATABASE)
                 .withEnv("KC_SPI_USER_CACHE__DEFAULT__ENABLED", "false")
                 .withEnv("KC_DB_POOL_MAX_SIZE", Integer.toString(CONNECTIONS))
@@ -69,21 +69,22 @@ class NameBeforeAChangeIT {
                     user.setId(CreatedResponseUtil.getCreatedId(created));
                 }
                 all.add(user);
-                people.add(Api.json(api.post("/people", "{\"userId\": \"" + user.getId() + "\"}")).get("id").asText());
+                people.add(Api.jsonBody(api.postJson("/people", "{\"userId\": \"" + user.getId() + "\"}")).get("id")
+                        .asText());
             }
             // With a free connection, the extension sees that the name is the same.
             all.getFirst().setEmail("taro@example.com");
-            update(users, all.getFirst());
-            assertEquals(List.of(), propagated(api, people.getFirst()));
+            updateUser(users, all.getFirst());
+            assertEquals(List.of(), propagatedOf(api, people.getFirst()));
 
             List<CompletableFuture<Boolean>> updates = new ArrayList<>();
-            try (Connection bulkWrite = KeycloakEnvironment.connection(DATABASE)) {
+            try (Connection bulkWrite = KeycloakEnvironment.openConnection(DATABASE)) {
                 bulkWrite.setAutoCommit(false);
-                KeycloakEnvironment.update(bulkWrite,
+                KeycloakEnvironment.updateOne(bulkWrite,
                         "update fuhito_realm_write set realm_id = realm_id where realm_id = ?", realmId);
                 for (UserRepresentation user : all) {
                     user.setFirstName("Jiro");
-                    updates.add(waitingFor(bulkWrite, () -> update(users, user)));
+                    updates.add(waitingFor(bulkWrite, () -> updateUser(users, user)));
                 }
                 bulkWrite.rollback();
             }
@@ -93,10 +94,10 @@ class NameBeforeAChangeIT {
 
             assertTrue(keycloak.getLogs().contains("could not read the name that the user"), keycloak.getLogs());
             for (String person : people) {
-                assertEquals("Jiro Yamada", Api.json(api.get("/people/" + person)).get("name").asText());
-                assertEquals(List.of("KEYCLOAK_USER_NAME_CHANGED"), propagated(api, person));
+                assertEquals("Jiro Yamada", Api.jsonBody(api.sendGet("/people/" + person)).get("name").asText());
+                assertEquals(List.of("KEYCLOAK_USER_NAME_CHANGED"), propagatedOf(api, person));
             }
-            Coverage.save(keycloak);
+            Coverage.saveCoverage(keycloak);
         }
     }
 }

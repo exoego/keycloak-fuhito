@@ -9,8 +9,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.ImportIT.ok;
-import static net.exoego.keycloak.fuhito.ImportIT.rows;
+import static net.exoego.keycloak.fuhito.ImportIT.countRows;
+import static net.exoego.keycloak.fuhito.ImportIT.okBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -23,83 +23,83 @@ class SurroundingSpaceIT {
 
     private static final String NAMES = "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"%s\"}}";
 
-    private static String json(String text) throws Exception {
+    private static String jsonOf(String text) throws Exception {
         return JSON.writeValueAsString(text);
     }
 
     // The error and the field of a failed write.
-    private static String failure(HttpResponse<String> response) throws Exception {
+    private static String failureOf(HttpResponse<String> response) throws Exception {
         assertEquals(400, response.statusCode(), response.body());
-        JsonNode error = Api.json(response);
+        JsonNode error = Api.jsonBody(response);
         return error.get("error").asText() + " " + error.get("params").get("field").asText();
     }
 
     // The error and the field of each bad row of an import.
     private static List<String> rowFailures(HttpResponse<String> response) throws Exception {
         assertEquals(400, response.statusCode(), response.body());
-        return Api.json(response).get("errors").valueStream()
+        return Api.jsonBody(response).get("errors").valueStream()
                 .map(e -> e.get("list").asText() + "[" + e.get("row").asText() + "] " + e.get("error").asText() + " "
                         + e.get("params").get("field").asText())
                 .toList();
     }
 
-    private static HttpResponse<String> csv(Api api, String list, String csv) throws Exception {
+    private static HttpResponse<String> postCsv(Api api, String list, String csv) throws Exception {
         return api.postBytes("/imports/csv/" + list + "?effectiveDate=2026-04-01", "text/csv; charset=UTF-8",
                 csv.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
     void aRestWriteRejectsATextWithSpacesAroundItAndStoresATextAsSent() throws Exception {
-        TestRealm realm = TestRealm.create("surrounding-space-rest");
+        TestRealm realm = TestRealm.newRealm("surrounding-space-rest");
         Api api = realm.api;
-        assertEquals(201, api.post("/attribute-definitions",
+        assertEquals(201, api.postJson("/attribute-definitions",
                 "{\"target\": \"PERSON\", \"name\": \"note\", \"type\": \"STRING\"}").statusCode());
-        String unit = Api.json(api.post("/org-units", "{" + NAMES.formatted("内科") + ", \"validFrom\": "
+        String unit = Api.jsonBody(api.postJson("/org-units", "{" + NAMES.formatted("内科") + ", \"validFrom\": "
                 + "\"2020-04-01\"}")).get("id").asText();
         String order = "{\"title\": %s, \"effectiveDate\": \"2026-04-01\", \"externalReference\": %s}";
         String id = "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + unit + "\", \"source\": \"payroll\", "
                 + "\"externalId\": %s}";
-        String hierarchies = rows(realm, "fuhito_hierarchy");
+        String hierarchies = countRows(realm, "fuhito_hierarchy");
 
-        assertEquals("invalid.surrounding_space names.ja.name", failure(api.post("/org-units", "{"
+        assertEquals("invalid.surrounding_space names.ja.name", failureOf(api.postJson("/org-units", "{"
                 + NAMES.formatted("外科　") + ", \"validFrom\": \"2020-04-01\"}")));
-        assertEquals("invalid.surrounding_space names.ja.phoneticName", failure(api.post("/people",
+        assertEquals("invalid.surrounding_space names.ja.phoneticName", failureOf(api.postJson("/people",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田\", \"phoneticName\": \" やまだ\"}}}")));
-        assertEquals("invalid.surrounding_space name", failure(api.post("/hierarchies",
+        assertEquals("invalid.surrounding_space name", failureOf(api.postJson("/hierarchies",
                 "{\"code\": \"project\", \"name\": \"Project \"}")));
-        assertEquals("invalid.surrounding_space title", failure(api.post("/change-orders",
-                order.formatted(json("\t異動"), "null"))));
-        assertEquals("invalid.surrounding_space externalReference", failure(api.post("/change-orders",
-                order.formatted(json("異動"), json("DOC-9\n")))));
-        assertEquals("invalid.surrounding_space timeZone", failure(api.putWithVersion(
+        assertEquals("invalid.surrounding_space title", failureOf(api.postJson("/change-orders",
+                order.formatted(jsonOf("\t異動"), "null"))));
+        assertEquals("invalid.surrounding_space externalReference", failureOf(api.postJson("/change-orders",
+                order.formatted(jsonOf("異動"), jsonOf("DOC-9\n")))));
+        assertEquals("invalid.surrounding_space timeZone", failureOf(api.putWithVersion(
                 "/org-units/" + unit + "/time-settings", "{\"timeZone\": \" Asia/Tokyo\"}")));
-        assertEquals("invalid.surrounding_space dayStart", failure(api.putWithVersion(
+        assertEquals("invalid.surrounding_space dayStart", failureOf(api.putWithVersion(
                 "/org-units/" + unit + "/time-settings", "{\"dayStart\": \"04:00　\"}")));
-        assertEquals("invalid.surrounding_space externalId", failure(api.putWithVersion("/external-ids",
-                id.formatted(json("P-1 ")))));
-        assertEquals("invalid.surrounding_space attributes.note", failure(api.post("/people", "{"
-                + NAMES.formatted("山田") + ", \"attributes\": {\"note\": " + json("line 1\nline 2\n") + "}}")));
-        assertEquals("1", rows(realm, "fuhito_org_unit"));
-        assertEquals("0", rows(realm, "fuhito_person"));
-        assertEquals(hierarchies, rows(realm, "fuhito_hierarchy"));
-        assertEquals("0", rows(realm, "fuhito_change_order"));
-        assertEquals("0", rows(realm, "fuhito_external_id"));
+        assertEquals("invalid.surrounding_space externalId", failureOf(api.putWithVersion("/external-ids",
+                id.formatted(jsonOf("P-1 ")))));
+        assertEquals("invalid.surrounding_space attributes.note", failureOf(api.postJson("/people", "{"
+                + NAMES.formatted("山田") + ", \"attributes\": {\"note\": " + jsonOf("line 1\nline 2\n") + "}}")));
+        assertEquals("1", countRows(realm, "fuhito_org_unit"));
+        assertEquals("0", countRows(realm, "fuhito_person"));
+        assertEquals(hierarchies, countRows(realm, "fuhito_hierarchy"));
+        assertEquals("0", countRows(realm, "fuhito_change_order"));
+        assertEquals("0", countRows(realm, "fuhito_external_id"));
 
         // A space or a line break inside a text is kept.
-        HttpResponse<String> created = api.post("/change-orders", order.formatted(json("4月の 異動"),
-                json("line 1\nline 2")));
+        HttpResponse<String> created = api.postJson("/change-orders", order.formatted(jsonOf("4月の 異動"),
+                jsonOf("line 1\nline 2")));
         assertEquals(201, created.statusCode(), created.body());
-        assertEquals("4月の 異動", Api.json(created).get("title").asText());
-        assertEquals("line 1\nline 2", Api.json(created).get("externalReference").asText());
-        assertEquals("P 1", ok(api.putWithVersion("/external-ids", id.formatted(json("P 1"))))
+        assertEquals("4月の 異動", Api.jsonBody(created).get("title").asText());
+        assertEquals("line 1\nline 2", Api.jsonBody(created).get("externalReference").asText());
+        assertEquals("P 1", okBody(api.putWithVersion("/external-ids", id.formatted(jsonOf("P 1"))))
                 .get("externalId").asText());
     }
 
     @Test
     void aJsonImportRejectsARowWithATextWithSpacesAroundIt() throws Exception {
-        TestRealm realm = TestRealm.create("surrounding-space-json");
+        TestRealm realm = TestRealm.newRealm("surrounding-space-json");
         Api api = realm.api;
-        assertEquals(201, api.post("/attribute-definitions",
+        assertEquals(201, api.postJson("/attribute-definitions",
                 "{\"target\": \"PERSON\", \"name\": \"tags\", \"type\": \"STRING\", \"multiple\": true}")
                 .statusCode());
         String document = """
@@ -119,52 +119,54 @@ class SurroundingSpaceIT {
                 "orgUnits[1] invalid.surrounding_space externalId",
                 "orgUnits[0] invalid.surrounding_space names.ja.name",
                 "orgUnits[2] invalid.surrounding_space timeZone",
-                "people[0] invalid.surrounding_space attributes.tags"), rowFailures(api.post("/imports", document)));
-        assertEquals("0", rows(realm, "fuhito_org_unit"));
-        assertEquals("0", rows(realm, "fuhito_person"));
-        assertEquals("0", rows(realm, "fuhito_change_order"));
+                "people[0] invalid.surrounding_space attributes.tags"),
+                rowFailures(api.postJson("/imports", document)));
+        assertEquals("0", countRows(realm, "fuhito_org_unit"));
+        assertEquals("0", countRows(realm, "fuhito_person"));
+        assertEquals("0", countRows(realm, "fuhito_change_order"));
     }
 
     // A row names stored things by these keys, so a bad key fails before the import looks it up.
     @Test
     void anImportRowWithAKeyWithSpacesAroundItFailsWithTheErrorOfTheKey() throws Exception {
-        TestRealm realm = TestRealm.create("surrounding-space-keys");
+        TestRealm realm = TestRealm.newRealm("surrounding-space-keys");
         Api api = realm.api;
-        ok(api.post("/imports", "{\"effectiveDate\": \"2026-04-01\", \"orgUnits\": [{\"externalId\": \"H\", "
+        okBody(api.postJson("/imports", "{\"effectiveDate\": \"2026-04-01\", \"orgUnits\": [{\"externalId\": \"H\", "
                 + NAMES.formatted("病院") + "}]}"));
         String lookup = "/external-ids/lookup?resourceType=ORG_UNIT&source=import&externalId=";
-        String h = ok(api.get(lookup + "H")).get("resourceId").asText();
+        String h = okBody(api.sendGet(lookup + "H")).get("resourceId").asText();
         String document = "{\"effectiveDate\": \"2026-05-01\", \"orgUnits\": [{\"id\": \"" + h + "\", "
                 + "\"externalId\": \"H \", " + NAMES.formatted("本院") + "}, {\"externalId\": \"W\", "
                 + NAMES.formatted("病棟") + ", \"parentExternalId\": \"\\tH\"}]}";
 
         assertEquals(List.of("orgUnits[0] invalid.surrounding_space externalId",
-                "orgUnits[1] invalid.surrounding_space parentExternalId"), rowFailures(api.post("/imports", document)));
+                "orgUnits[1] invalid.surrounding_space parentExternalId"),
+                rowFailures(api.postJson("/imports", document)));
         assertEquals(List.of("orgUnits[0] invalid.surrounding_space externalId"),
-                rowFailures(csv(api, "org-units", "id,externalId,name\r\n" + h + ",H ,本院\r\n")));
+                rowFailures(postCsv(api, "org-units", "id,externalId,name\r\n" + h + ",H ,本院\r\n")));
         // A read finds no ID with spaces around it, as it finds no other ID that a write never stores.
-        HttpResponse<String> read = api.get(lookup + "H%20");
+        HttpResponse<String> read = api.sendGet(lookup + "H%20");
         assertEquals(404, read.statusCode(), read.body());
-        assertEquals("external_id.unknown", Api.json(read).get("error").asText());
-        assertEquals("病院", Api.json(api.get("/org-units/" + h + "?asOf=2026-05-01")).get("name").asText());
-        assertEquals("1", rows(realm, "fuhito_org_unit"));
+        assertEquals("external_id.unknown", Api.jsonBody(read).get("error").asText());
+        assertEquals("病院", Api.jsonBody(api.sendGet("/org-units/" + h + "?asOf=2026-05-01")).get("name").asText());
+        assertEquals("1", countRows(realm, "fuhito_org_unit"));
     }
 
     @Test
     void aCsvImportReadsEachCellAndEachItemAsItIs() throws Exception {
-        TestRealm realm = TestRealm.create("surrounding-space-csv");
+        TestRealm realm = TestRealm.newRealm("surrounding-space-csv");
         Api api = realm.api;
-        assertEquals(201, api.post("/attribute-definitions",
+        assertEquals(201, api.postJson("/attribute-definitions",
                 "{\"target\": \"ORG_UNIT\", \"name\": \"tags\", \"type\": \"STRING\", \"multiple\": true}")
                 .statusCode());
 
-        HttpResponse<String> header = csv(api, "org-units", "externalId,primaryLanguage,name \r\nA,ja,内科\r\n");
+        HttpResponse<String> header = postCsv(api, "org-units", "externalId,primaryLanguage,name \r\nA,ja,内科\r\n");
         assertEquals(400, header.statusCode(), header.body());
         assertEquals(Map.of("error", "csv.bad_column", "column", "name "), Map.of(
-                "error", Api.json(header).get("error").asText(),
-                "column", Api.json(header).get("params").get("column").asText()));
+                "error", Api.jsonBody(header).get("error").asText(),
+                "column", Api.jsonBody(header).get("params").get("column").asText()));
 
-        HttpResponse<String> cells = csv(api, "org-units", """
+        HttpResponse<String> cells = postCsv(api, "org-units", """
                 externalId,primaryLanguage,name,timeZone,attributes.tags
                 A,ja,内科 ,,
                 B,ja,  ,,
@@ -177,10 +179,11 @@ class SurroundingSpaceIT {
                 "orgUnits[5] invalid.surrounding_space externalId",
                 "orgUnits[0] invalid.surrounding_space names.ja.name", "orgUnits[2] invalid.surrounding_space timeZone",
                 "orgUnits[3] invalid.surrounding_space attributes.tags"), rowFailures(cells));
-        assertEquals("0", rows(realm, "fuhito_org_unit"));
+        assertEquals("0", countRows(realm, "fuhito_org_unit"));
 
-        ok(csv(api, "org-units", "externalId,primaryLanguage,name,attributes.tags\r\nA,ja,\"内 科\",night|day\r\n"));
-        JsonNode unit = Api.json(api.get("/org-units?asOf=2026-04-01")).get(0);
+        okBody(postCsv(api, "org-units",
+                "externalId,primaryLanguage,name,attributes.tags\r\nA,ja,\"内 科\",night|day\r\n"));
+        JsonNode unit = Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01")).get(0);
         assertEquals("内 科", unit.get("name").asText());
         assertEquals(List.of("night", "day"), unit.get("attributes").get("tags").valueStream().map(JsonNode::asText)
                 .toList());

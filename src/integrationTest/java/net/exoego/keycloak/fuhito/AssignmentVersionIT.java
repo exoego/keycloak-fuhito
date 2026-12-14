@@ -20,27 +20,27 @@ class AssignmentVersionIT {
     private static final String PERSON = """
             {"primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}""";
 
-    private static JsonNode ok(HttpResponse<String> response) throws Exception {
+    private static JsonNode okBody(HttpResponse<String> response) throws Exception {
         assertTrue(response.statusCode() < 300, response.statusCode() + " " + response.body());
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
     // A read that forgot the row of the version would give another version.
     @Test
     void everyReadOfAnAssignmentGivesTheVersionOfItsOwnRow() throws Exception {
         Api api = TestRealm.withEmployer("assignment-version-reads").api;
-        String unit = ok(api.post("/org-units", UNIT)).get("id").asText();
-        String person = ok(api.post("/people", PERSON)).get("id").asText();
-        String assignment = ok(api.post("/staff", """
+        String unit = okBody(api.postJson("/org-units", UNIT)).get("id").asText();
+        String person = okBody(api.postJson("/people", PERSON)).get("id").asText();
+        String assignment = okBody(api.postJson("/staff", """
                 {"personId": "%s", "orgUnitId": "%s", "validFrom": "2020-04-01"}""".formatted(person, unit)))
                 .get("assignment").get("id").asText();
-        KeycloakEnvironment.sql("update fuhito_assignment_version set version = 41 where id = '" + assignment + "'");
+        KeycloakEnvironment.runSql("update fuhito_assignment_version set version = 41 where id = '" + assignment + "'");
 
         for (String read : List.of("/assignments/" + assignment, "/assignments?orgUnitId=" + unit,
                 "/people/" + person + "/assignments", "/org-units/" + unit + "/members", "/export/assignments")) {
-            assertEquals(List.of("41"), ok(api.get(read)).findValuesAsText("version"), read);
+            assertEquals(List.of("41"), okBody(api.sendGet(read)).findValuesAsText("version"), read);
         }
-        assertEquals(List.of("41"), ok(api.get("/people/" + person + "/history")).get("assignments")
+        assertEquals(List.of("41"), okBody(api.sendGet("/people/" + person + "/history")).get("assignments")
                 .findValuesAsText("version"));
     }
 
@@ -48,20 +48,20 @@ class AssignmentVersionIT {
     @Test
     void anAssignmentWhoseLastRowGoesTakesTheRowOfItsVersionWithIt() throws Exception {
         Api api = TestRealm.withEmployer("assignment-version-gone").api;
-        String unit = ok(api.post("/org-units", UNIT)).get("id").asText();
-        String person = ok(api.post("/people", PERSON)).get("id").asText();
-        String periodOfService = ok(api.post("/periods-of-service", """
+        String unit = okBody(api.postJson("/org-units", UNIT)).get("id").asText();
+        String person = okBody(api.postJson("/people", PERSON)).get("id").asText();
+        String periodOfService = okBody(api.postJson("/periods-of-service", """
                 {"personId": "%s", "validFrom": "2020-04-01"}""".formatted(person))).get("id").asText();
-        String planned = ok(api.post("/assignments", """
+        String planned = okBody(api.postJson("/assignments", """
                 {"periodOfServiceId": "%s", "orgUnitId": "%s", "validFrom":
                 "2027-04-01"}""".formatted(periodOfService, unit)))
                 .get("id").asText();
         assertEquals(1, KeycloakEnvironment.versionRows(planned));
 
         // The period of service ends before the planned assignment starts, so the assignment goes away.
-        ok(api.putWithVersion("/periods-of-service/" + periodOfService + "/end", "{\"validTo\": \"2026-04-01\"}"));
+        okBody(api.putWithVersion("/periods-of-service/" + periodOfService + "/end", "{\"validTo\": \"2026-04-01\"}"));
 
-        assertEquals(404, api.get("/assignments/" + planned).statusCode());
+        assertEquals(404, api.sendGet("/assignments/" + planned).statusCode());
         assertEquals(0, KeycloakEnvironment.versionRows(planned));
     }
 }

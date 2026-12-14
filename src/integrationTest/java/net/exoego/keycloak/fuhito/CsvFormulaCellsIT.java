@@ -22,20 +22,20 @@ class CsvFormulaCellsIT {
 
     @Test
     void anExportMarksSuchACellAndLoadsAgainWithNoChange() throws Exception {
-        TestRealm realm = TestRealm.create("csv-formula-cells");
+        TestRealm realm = TestRealm.newRealm("csv-formula-cells");
         Api api = realm.api;
         Map<String, String> ids = new LinkedHashMap<>();
         for (String name : NAMES) {
-            ids.put(name, create(api, name));
+            ids.put(name, createUnit(api, name));
         }
 
-        HttpResponse<String> exported = api.get("/imports/csv/org-units?asOf=2026-05-01");
+        HttpResponse<String> exported = api.sendGet("/imports/csv/org-units?asOf=2026-05-01");
 
         assertEquals(200, exported.statusCode(), exported.body());
         for (String cell : List.of(",'=1+1,", ",'+cmd,", ",'-A1,", ",'@SUM(A1),", ",''quoted,", ",'#CLEAR,", ",-5,")) {
             assertTrue(exported.body().contains(cell), cell + " in " + exported.body());
         }
-        JsonNode report = load(api, exported.body());
+        JsonNode report = importCsv(api, exported.body());
         assertEquals(0, report.get("errors").size(), report.toString());
         JsonNode counts = report.get("counts").get("orgUnits");
         assertEquals(0, counts.get("created").asInt() + counts.get("changed").asInt(), counts.toString());
@@ -46,41 +46,42 @@ class CsvFormulaCellsIT {
 
     @Test
     void aFileSetsATextWithTheMarkAndClearsWithNoMark() throws Exception {
-        TestRealm realm = TestRealm.create("csv-marked-cells");
+        TestRealm realm = TestRealm.newRealm("csv-marked-cells");
         Api api = realm.api;
-        String id = create(api, "Ward");
+        String id = createUnit(api, "Ward");
         assertEquals(200, api.putWithVersion("/org-units/" + id, """
                 {"primaryLanguage": "ja", "names": {"ja": {"name": "Ward", "shortName": "W"}},
                  "validFrom": "2026-04-01"}""").statusCode());
 
-        JsonNode marked = load(api, "id,name,shortName\r\n" + id + ",'=2+2,'#CLEAR\r\n");
+        JsonNode marked = importCsv(api, "id,name,shortName\r\n" + id + ",'=2+2,'#CLEAR\r\n");
 
         assertEquals(0, marked.get("errors").size(), marked.toString());
-        JsonNode unit = Api.json(api.get("/org-units/" + id + "?asOf=2026-05-01"));
+        JsonNode unit = Api.jsonBody(api.sendGet("/org-units/" + id + "?asOf=2026-05-01"));
         assertEquals("=2+2", unit.get("name").asText());
         assertEquals("#CLEAR", unit.get("shortName").asText());
 
-        JsonNode cleared = load(api, "id,shortName\r\n" + id + ",#CLEAR\r\n");
+        JsonNode cleared = importCsv(api, "id,shortName\r\n" + id + ",#CLEAR\r\n");
 
         assertEquals(0, cleared.get("errors").size(), cleared.toString());
-        assertTrue(Api.json(api.get("/org-units/" + id + "?asOf=2026-05-01")).path("shortName").isMissingNode());
+        assertTrue(Api.jsonBody(api.sendGet("/org-units/" + id + "?asOf=2026-05-01")).path("shortName")
+                .isMissingNode());
     }
 
-    private static String create(Api api, String name) throws Exception {
-        HttpResponse<String> created = api.post("/org-units", new ObjectMapper().writeValueAsString(Map.of(
+    private static String createUnit(Api api, String name) throws Exception {
+        HttpResponse<String> created = api.postJson("/org-units", new ObjectMapper().writeValueAsString(Map.of(
                 "primaryLanguage", "ja", "names", Map.of("ja", Map.of("name", name)), "validFrom", "2026-04-01")));
         assertEquals(201, created.statusCode(), created.body());
-        return Api.json(created).get("id").asText();
+        return Api.jsonBody(created).get("id").asText();
     }
 
-    private static JsonNode load(Api api, String csv) throws Exception {
+    private static JsonNode importCsv(Api api, String csv) throws Exception {
         HttpResponse<String> loaded = api.postBytes("/imports/csv/org-units?effectiveDate=2026-05-01",
                 "text/csv; charset=UTF-8", csv.getBytes(StandardCharsets.UTF_8));
         assertEquals(200, loaded.statusCode(), loaded.body());
-        return Api.json(loaded);
+        return Api.jsonBody(loaded);
     }
 
     private static String nameOf(Api api, String id) throws Exception {
-        return Api.json(api.get("/org-units/" + id + "?asOf=2026-05-01")).get("name").asText();
+        return Api.jsonBody(api.sendGet("/org-units/" + id + "?asOf=2026-05-01")).get("name").asText();
     }
 }

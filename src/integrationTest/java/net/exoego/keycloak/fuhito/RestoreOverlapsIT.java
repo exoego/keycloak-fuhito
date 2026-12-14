@@ -9,9 +9,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import net.exoego.keycloak.fuhito.RestoreKeysIT.Case;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static net.exoego.keycloak.fuhito.RestoreKeysIT.assertEachFails;
-import static net.exoego.keycloak.fuhito.RestoreKeysIT.target;
+import static net.exoego.keycloak.fuhito.RestoreKeysIT.targetRealm;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -31,21 +31,21 @@ class RestoreOverlapsIT {
 
     @Test
     void anAssignmentIdOfAnotherRealmIsTaken() throws Exception {
-        TestRealm first = target("restore-assignment");
-        TestRealm second = TestRealm.create("restore-assignment-copy");
+        TestRealm first = targetRealm("restore-assignment");
+        TestRealm second = TestRealm.newRealm("restore-assignment-copy");
         try {
-            assertEquals(200, first.api.post("/restore", JSON.writeValueAsString(RestoreKeysIT.document()))
+            assertEquals(200, first.api.postJson("/restore", JSON.writeValueAsString(RestoreKeysIT.baseDocument()))
                     .statusCode());
             assertTaken(second);
         } finally {
-            first.remove();
-            second.remove();
+            first.removeRealm();
+            second.removeRealm();
         }
     }
 
     private static void assertTaken(TestRealm second) throws Exception {
         // Every row has another ID, but the assignment has the ID of the one of the first realm.
-        ObjectNode copy = RestoreIds.in((ObjectNode) JSON.readTree("""
+        ObjectNode copy = RestoreIds.withUuids((ObjectNode) JSON.readTree("""
                 {"format": "fuhito.export.v1",
                  "refItems": [{"id": "corp-b", "kind": "UNIT_TYPE", "code": "corp", "legalEntity": true,
                    "attributes": {}, "versions": [{"id": "n-b", "primaryLanguage": "ja",
@@ -62,13 +62,13 @@ class RestoreOverlapsIT {
                                   "orgUnitId": "u-b", "validFrom": "2020-04-01", "attributes": {}}]}]}
                 """));
 
-        HttpResponse<String> response = second.api.post("/restore", JSON.writeValueAsString(copy));
+        HttpResponse<String> response = second.api.postJson("/restore", JSON.writeValueAsString(copy));
 
         assertEquals(409, response.statusCode(), response.body());
-        assertEquals("restore.id_taken", Api.json(response).get("error").asText());
+        assertEquals("restore.id_taken", Api.jsonBody(response).get("error").asText());
         // The row is one of another realm, so the answer does not name its ID.
-        assertEquals(JSON.valueToTree(Map.of("list", "assignments")), Api.json(response).get("params"));
-        assertFalse(response.body().contains(uuid("a-1")), response.body());
-        assertEquals(0, Api.json(second.api.get("/export/people")).size());
+        assertEquals(JSON.valueToTree(Map.of("list", "assignments")), Api.jsonBody(response).get("params"));
+        assertFalse(response.body().contains(uuidOf("a-1")), response.body());
+        assertEquals(0, Api.jsonBody(second.api.sendGet("/export/people")).size());
     }
 }

@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.RestoreIds.uuid;
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,25 +24,25 @@ class RealmExportIT {
             "qualifications", "external-ids", "change-orders", "erasures");
     private static final List<String> USERS = List.of("nurse", "doctor", "former");
 
-    private static String id(HttpResponse<String> response) throws Exception {
+    private static String writtenId(HttpResponse<String> response) throws Exception {
         assertTrue(response.statusCode() == 200 || response.statusCode() == 201, response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
-    private static void ok(HttpResponse<String> response) {
+    private static void assertOk(HttpResponse<String> response) {
         assertTrue(response.statusCode() < 300, response.statusCode() + " " + response.body());
     }
 
     // Small pages, so that the export follows its links.
-    static ObjectNode export(Api api) throws Exception {
+    static ObjectNode exportRealm(Api api) throws Exception {
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
         for (String list : LISTS) {
-            ArrayNode rows = document.putArray(camel(list));
+            ArrayNode rows = document.putArray(camelCase(list));
             String next = "/export/" + list + "?max=2";
             while (next != null) {
-                HttpResponse<String> response = api.get(next);
+                HttpResponse<String> response = api.sendGet(next);
                 assertEquals(200, response.statusCode(), response.body());
-                Api.json(response).forEach(rows::add);
+                Api.jsonBody(response).forEach(rows::add);
                 next = response.headers().firstValue("Link")
                         .map(link -> link.substring(link.indexOf("/fuhito") + "/fuhito".length(), link.indexOf('>')))
                         .orElse(null);
@@ -54,11 +54,11 @@ class RealmExportIT {
     private static String line;
 
     private static JsonNode defaultHierarchy(Api api) throws Exception {
-        JsonNode hierarchies = Api.json(api.get("/hierarchies"));
+        JsonNode hierarchies = Api.jsonBody(api.sendGet("/hierarchies"));
         return hierarchies.get(hierarchies.findValuesAsText("code").indexOf("default"));
     }
 
-    private static String camel(String list) {
+    private static String camelCase(String list) {
         StringBuilder name = new StringBuilder();
         boolean upper = false;
         for (int i = 0; i < list.length(); i++) {
@@ -78,57 +78,61 @@ class RealmExportIT {
         TestRealm source = TestRealm.withEmployer("export");
         Api api = source.api;
         Map<String, String> ids = new HashMap<>();
-        USERS.forEach(username -> ids.put(username, source.user(username)));
-        ok(api.post("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"拠点\"}, \"en\": {\"name\": \"Site\"}}}"));
-        ok(api.post("/ref-items", "{\"kind\": \"site\", \"code\": \"tokyo\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"東京\"}}}"));
+        USERS.forEach(username -> ids.put(username, source.createUser(username)));
+        assertOk(api.postJson("/ref-kinds", "{\"code\": \"site\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"拠点\"}, \"en\": {\"name\": \"Site\"}}}"));
+        assertOk(api.postJson("/ref-items", "{\"kind\": \"site\", \"code\": \"tokyo\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"東京\"}}}"));
         source.refItem("JOB_TITLE", "chief", "主任");
         source.refItem("LEAVE_REASON", "parental", "育児休業");
         source.refItem("UNIT_ROLE", "approver", "承認者");
         source.refItem("QUALIFICATION", "license", "免許");
         source.refItem("WORK_LOCATION", "tokyo", "東京");
         source.refItem("COST_CENTER", "cc-ward", "病棟");
-        ok(api.post("/attribute-definitions", "{\"target\": \"PERSON\", \"name\": \"site\", \"type\": \"REF_ITEM\", "
+        assertOk(api.postJson("/attribute-definitions",
+                "{\"target\": \"PERSON\", \"name\": \"site\", \"type\": \"REF_ITEM\", "
                 + "\"refKind\": \"site\", \"multiple\": true}"));
-        ok(api.post("/hierarchies", "{\"code\": \"project\", \"name\": \"プロジェクト\"}"));
+        assertOk(api.postJson("/hierarchies", "{\"code\": \"project\", \"name\": \"プロジェクト\"}"));
         // The default hierarchy goes with its ID and its name.
         line = defaultHierarchy(api).get("id").asText();
-        ok(api.putWithVersion("/hierarchies/" + line, "{\"name\": \"組織図\"}"));
-        String hospital = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"workLocation\": \"tokyo\", "
+        assertOk(api.putWithVersion("/hierarchies/" + line, "{\"name\": \"組織図\"}"));
+        String hospital = writtenId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"workLocation\": \"tokyo\", "
                 + "\"validFrom\": \"2020-04-01\", \"externalId\": \"H-1\", \"source\": \"hr\"}"));
-        ok(api.putWithVersion("/org-units/" + hospital + "/organization", "{\"organizationId\": \""
-                + source.organization("x-hospital") + "\"}"));
-        String ward = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}}, \"parentId\": \"" + hospital
+        assertOk(api.putWithVersion("/org-units/" + hospital + "/organization", "{\"organizationId\": \""
+                + source.createOrganization("x-hospital") + "\"}"));
+        String ward = writtenId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}}, \"parentId\": \"" + hospital
                 + "\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.putWithVersion("/org-units/" + ward, "{\"code\": \"W1\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"第1病棟\"}}, \"validFrom\": \"2024-04-01\"}"));
-        ok(api.putWithVersion("/org-units/" + ward + "/parent?hierarchy=project", "{\"parentId\": \"" + hospital
+        assertOk(api.putWithVersion("/org-units/" + ward, "{\"code\": \"W1\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"第1病棟\"}}, \"validFrom\": \"2024-04-01\"}"));
+        assertOk(api.putWithVersion("/org-units/" + ward + "/parent?hierarchy=project", "{\"parentId\": \"" + hospital
                 + "\", \"validFrom\": \"2021-04-01\"}"));
-        String old = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"旧病棟\"}}, \"validFrom\": \"2020-04-01\"}"));
-        ok(api.postWithVersion("/reorganizations", "{\"effectiveDate\": \"2023-04-01\", \"steps\": [{\"op\": \"succeed\", "
+        String old = writtenId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"旧病棟\"}}, \"validFrom\": \"2020-04-01\"}"));
+        assertOk(api.postWithVersion("/reorganizations", "{\"effectiveDate\": \"2023-04-01\", \"steps\": [{\"op\": \"succeed\", "
                 + "\"id\": \"" + old + "\", \"successorIds\": [\"" + ward + "\"]}]}"));
-        JsonNode nurse = Api.json(api.post("/staff", "{\"userId\": \"" + ids.get("nurse") + "\", \"orgUnitId\": \""
+        JsonNode nurse = Api.jsonBody(api.postJson("/staff",
+                "{\"userId\": \"" + ids.get("nurse") + "\", \"orgUnitId\": \""
                 + ward + "\", \"validFrom\": \"2020-04-01\", \"jobTitle\": \"chief\", \"costCenter\": \"cc-ward\", "
                 + "\"contractEndDate\": \"2030-03-31\"}"));
         String nursePeriodOfService = nurse.get("periodOfService").get("id").asText();
-        ok(api.postWithVersion("/periods-of-service/" + nursePeriodOfService + "/leave",
+        assertOk(api.postWithVersion("/periods-of-service/" + nursePeriodOfService + "/leave",
                 "{\"validFrom\": \"2022-04-01\", " + "\"validTo\": \"2023-04-01\", \"reason\": \"parental\"}"));
-        JsonNode doctor = Api.json(api.post("/staff", "{\"userId\": \"" + ids.get("doctor")
+        JsonNode doctor = Api.jsonBody(api.postJson("/staff", "{\"userId\": \"" + ids.get("doctor")
                 + "\", \"orgUnitId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.post("/reporting-lines", "{\"assignmentId\": \"" + nurse.get("assignment").get("id").asText()
+        assertOk(api.postJson("/reporting-lines", "{\"assignmentId\": \"" + nurse.get("assignment").get("id").asText()
                 + "\", \"managerUserId\": \"" + ids.get("doctor") + "\", \"validFrom\": \"2021-04-01\"}"));
-        ok(api.post("/unit-roles", "{\"periodOfServiceId\": \"" + doctor.get("periodOfService").get("id").asText()
+        assertOk(api.postJson("/unit-roles",
+                "{\"periodOfServiceId\": \"" + doctor.get("periodOfService").get("id").asText()
                 + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"approver\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.post("/qualifications", "{\"userId\": \"" + ids.get("nurse") + "\", \"kind\": \"license\", "
+        assertOk(api.postJson("/qualifications", "{\"userId\": \"" + ids.get("nurse") + "\", \"kind\": \"license\", "
                 + "\"number\": \"1\", \"validFrom\": \"2010-04-01\"}"));
-        ok(api.putWithVersion("/external-ids", "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + ward
+        assertOk(api.putWithVersion("/external-ids", "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + ward
                 + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}"));
-        ok(api.post("/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2024-04-01\", \"approverUserId\": \""
+        assertOk(api.postJson("/change-orders",
+                "{\"title\": \"異動\", \"effectiveDate\": \"2024-04-01\", \"approverUserId\": \""
                 + ids.get("doctor") + "\"}"));
-        ok(api.post("/periods-of-service", "{\"userId\": \"" + ids.get("former")
+        assertOk(api.postJson("/periods-of-service", "{\"userId\": \"" + ids.get("former")
                 + "\", \"validFrom\": \"2010-04-01\", \"validTo\": \"2015-04-01\"}"));
-        ok(api.post("/users/" + ids.get("former") + "/mask", ""));
-        ok(api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田 花子\", \"phoneticName\": \"やまだ はなこ\"}, \"en\": {\"name\": \"Hanako Yamada\"}}, \"attributes\": {\"site\": [\"tokyo\"]}}"));
+        assertOk(api.postJson("/users/" + ids.get("former") + "/mask", ""));
+        assertOk(api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田 花子\", \"phoneticName\": \"やまだ はなこ\"}, \"en\": {\"name\": \"Hanako Yamada\"}}, \"attributes\": {\"site\": [\"tokyo\"]}}"));
 
-        ObjectNode first = export(api);
+        ObjectNode first = exportRealm(api);
         assertTrue(first.get("attributeDefinitions").get(0).get("multiple").asBoolean(), first.toString());
         // The leave keeps the end of the contract, so all three terms of the nurse have it.
         assertEquals(3, first.get("periodsOfService").findValuesAsText("contractEndDate").stream()
@@ -138,93 +142,103 @@ class RealmExportIT {
                 + first.get("orgUnits").get(3).get("versions").size() - 3);
 
         // A new realm with the same users, after the first one is gone.
-        TestRealm target = TestRealm.create("export-target");
-        USERS.forEach(username -> target.user(username));
+        TestRealm target = TestRealm.newRealm("export-target");
+        USERS.forEach(username -> target.createUser(username));
         // The organization of the new realm has the same alias and another ID.
-        String organization = target.organization("x-hospital");
-        source.remove();
+        String organization = target.createOrganization("x-hospital");
+        source.removeRealm();
         // A run of a job before the restore leaves its record, and the realm still counts as empty.
-        assertEquals(409, target.api.post("/attribute-sync/run", "").statusCode());
-        HttpResponse<String> restored = target.api.post("/restore", JSON.writeValueAsString(first));
+        assertEquals(409, target.api.postJson("/attribute-sync/run", "").statusCode());
+        HttpResponse<String> restored = target.api.postJson("/restore", JSON.writeValueAsString(first));
 
         assertEquals(200, restored.statusCode(), restored.body());
-        assertEquals(4, Api.json(restored).get("org-units").asInt());
-        assertEquals(first, export(target.api));
-        assertEquals(organization, Api.json(target.api.get("/org-units/" + hospital + "?asOf=2024-04-01"))
+        assertEquals(4, Api.jsonBody(restored).get("org-units").asInt());
+        assertEquals(first, exportRealm(target.api));
+        assertEquals(organization, Api.jsonBody(target.api.sendGet("/org-units/" + hospital + "?asOf=2024-04-01"))
                 .get("keycloakOrganizationId").asText());
-        JsonNode nursePeriod = Api.json(target.api.get("/assignments/" + nurse.get("assignment").get("id").asText()))
+        JsonNode nursePeriod = Api.jsonBody(target.api.sendGet("/assignments/"
+                + nurse.get("assignment").get("id").asText()))
                 .get("periods").get(0);
         assertEquals("tokyo", nursePeriod.get("effectiveWorkLocation").asText());
         assertEquals("cc-ward", nursePeriod.get("costCenter").asText());
         assertEquals(line, defaultHierarchy(target.api).get("id").asText());
         assertEquals("組織図", defaultHierarchy(target.api).get("name").asText());
-        assertEquals("restore.realm_not_empty", Api.json(target.api.post("/restore", JSON.writeValueAsString(first)))
+        assertEquals("restore.realm_not_empty",
+                Api.jsonBody(target.api.postJson("/restore", JSON.writeValueAsString(first)))
                 .get("error").asText());
-        assertEquals(404, target.api.get("/export/nothing").statusCode());
+        assertEquals(404, target.api.sendGet("/export/nothing").statusCode());
     }
 
     @Test
     void aRestoreKeepsEveryPeriodOfTheNamesOfAReferenceItem() throws Exception {
-        TestRealm source = TestRealm.create("export-names");
+        TestRealm source = TestRealm.newRealm("export-names");
         Api api = source.api;
         String chief = source.refItem("JOB_TITLE", "chief", "主任");
-        ok(api.putWithVersion("/ref-items/" + chief, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"主任看護師\"}}, \"validFrom\": \"2024-04-01\"}"));
-        String head = id(api.post("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"head\", \"primaryLanguage\": \"ja\", "
+        assertOk(api.putWithVersion("/ref-items/" + chief, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"主任看護師\"}}, \"validFrom\": \"2024-04-01\"}"));
+        String head = writtenId(api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"head\", \"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"師長\"}, \"en\": {\"name\": \"Head nurse\"}}, "
                 + "\"validFrom\": \"2021-04-01\"}"));
-        ObjectNode first = export(api);
-        TestRealm target = TestRealm.create("export-names-target");
-        source.remove();
+        ObjectNode first = exportRealm(api);
+        TestRealm target = TestRealm.newRealm("export-names-target");
+        source.removeRealm();
 
-        ok(target.api.post("/restore", JSON.writeValueAsString(first)));
+        assertOk(target.api.postJson("/restore", JSON.writeValueAsString(first)));
 
-        assertEquals(first, export(target.api));
-        assertEquals("主任", Api.json(target.api.get("/ref-items/" + chief + "?asOf=2024-03-31")).get("name").asText());
-        assertEquals("主任看護師", Api.json(target.api.get("/ref-items/" + chief + "?asOf=2024-04-01")).get("name")
+        assertEquals(first, exportRealm(target.api));
+        assertEquals("主任",
+                Api.jsonBody(target.api.sendGet("/ref-items/" + chief + "?asOf=2024-03-31")).get("name").asText());
+        assertEquals("主任看護師", Api.jsonBody(target.api.sendGet("/ref-items/" + chief + "?asOf=2024-04-01")).get("name")
                 .asText());
-        assertEquals(2, Api.json(target.api.get("/ref-items/" + chief + "/history")).get("versions").size());
-        assertEquals("2021-04-01", Api.json(target.api.get("/ref-items/" + head + "/history")).get("versions").get(0)
+        assertEquals(2, Api.jsonBody(target.api.sendGet("/ref-items/" + chief + "/history")).get("versions").size());
+        assertEquals("2021-04-01",
+                Api.jsonBody(target.api.sendGet("/ref-items/" + head + "/history")).get("versions").get(0)
                 .get("validFrom").asText());
-        assertEquals("Head nurse", Api.json(target.api.withAcceptLanguage("en").get("/ref-items/" + head)).get("name")
+        assertEquals("Head nurse",
+                Api.jsonBody(target.api.withAcceptLanguage("en").sendGet("/ref-items/" + head)).get("name")
                 .asText());
 
         // Every item has names on every date, so a restore needs the periods of its names.
         ObjectNode nameless = first.deepCopy();
         nameless.get("refItems").forEach(row -> ((ObjectNode) row).remove("versions"));
-        JsonNode error = Api.json(target.api.post("/restore?replace=true", JSON.writeValueAsString(nameless)));
+        JsonNode error = Api.jsonBody(target.api.postJson("/restore?replace=true", JSON.writeValueAsString(nameless)));
         assertEquals("restore.bad_value", error.get("error").asText(), error.toString());
         assertEquals(JSON.valueToTree(Map.of("list", "ref-items", "id", first.get("refItems").get(0).get("id").asText(),
                 "field", "versions")), error.get("params"));
-        assertEquals("主任", Api.json(target.api.get("/ref-items/" + chief + "?asOf=2024-03-31")).get("name").asText());
+        assertEquals("主任",
+                Api.jsonBody(target.api.sendGet("/ref-items/" + chief + "?asOf=2024-03-31")).get("name").asText());
     }
 
     @Test
     void aRestoreKeepsTheMarkOfRollupUnitsAndKeepsTheirUnitsOutOfTheDefaultHierarchy() throws Exception {
-        TestRealm source = TestRealm.create("export-rollup");
+        TestRealm source = TestRealm.newRealm("export-rollup");
         Api api = source.api;
-        String region = id(api.post("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", "
+        String region = writtenId(api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", "
                 + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, \"rollup\": true}"));
-        ok(api.post("/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}"));
-        String company = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+        assertOk(api.postJson("/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}"));
+        String company = writtenId(api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"本社\"}}, \"validFrom\": \"2020-04-01\"}"));
-        String kanto = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
+        String kanto = writtenId(api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"関東\"}}, \"unitType\": \"region\", \"validFrom\": \"2020-04-01\"}"));
-        ok(api.putWithVersion("/org-units/" + company + "/parent?hierarchy=region", "{\"parentId\": \"" + kanto
+        assertOk(api.putWithVersion("/org-units/" + company + "/parent?hierarchy=region", "{\"parentId\": \"" + kanto
                 + "\", \"validFrom\": \"2020-04-01\"}"));
-        ObjectNode first = export(api);
+        ObjectNode first = exportRealm(api);
         for (JsonNode item : first.get("refItems")) {
             assertEquals(item.get("id").asText().equals(region), item.get("rollup").asBoolean(), item.toString());
         }
-        TestRealm target = TestRealm.create("export-rollup-target");
-        source.remove();
+        TestRealm target = TestRealm.newRealm("export-rollup-target");
+        source.removeRealm();
 
-        ok(target.api.post("/restore", JSON.writeValueAsString(first)));
+        assertOk(target.api.postJson("/restore", JSON.writeValueAsString(first)));
 
-        assertEquals(first, export(target.api));
-        assertTrue(Api.json(target.api.get("/ref-items/" + region)).get("rollup").asBoolean());
-        assertTrue(Api.json(target.api.get("/org-units/" + kanto + "?asOf=2024-04-01")).get("rollup").asBoolean());
-        assertEquals(List.of("本社"), Api.names(Api.json(target.api.get("/org-units?roots=true&asOf=2024-04-01"))));
-        assertEquals(List.of("関東", "本社"), Api.names(Api.json(target.api.get("/org-units/" + kanto
+        assertEquals(first, exportRealm(target.api));
+        assertTrue(Api.jsonBody(target.api.sendGet("/ref-items/" + region)).get("rollup").asBoolean());
+        assertTrue(Api.jsonBody(target.api.sendGet("/org-units/" + kanto + "?asOf=2024-04-01")).get("rollup")
+                .asBoolean());
+        assertEquals(List.of("本社"),
+                Api.namesOf(Api.jsonBody(target.api.sendGet("/org-units?roots=true&asOf=2024-04-01"))));
+        assertEquals(List.of("関東", "本社"), Api.namesOf(Api.jsonBody(target.api.sendGet("/org-units/" + kanto
                 + "/subtree?hierarchy=region&asOf=2024-04-01"))));
     }
 
@@ -244,106 +258,107 @@ class RealmExportIT {
     void aRestoreWithReplaceBringsBackTheDataOfTheExport() throws Exception {
         TestRealm realm = TestRealm.withEmployer("export-replace", Map.of());
         Api api = realm.api;
-        String nurse = realm.user("nurse");
-        String hospital = id(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2020-04-01\", "
+        String nurse = realm.createUser("nurse");
+        String hospital = writtenId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2020-04-01\", "
                 + "\"externalId\": \"H-1\", \"source\": \"hr\"}"));
-        ok(api.putWithVersion("/external-ids", "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + hospital
+        assertOk(api.putWithVersion("/external-ids", "{\"resourceType\": \"ORG_UNIT\", \"resourceId\": \"" + hospital
                 + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}"));
-        String organization = realm.organization("x-hospital");
-        ok(api.putWithVersion("/org-units/" + hospital + "/organization", "{\"organizationId\": \"" + organization + "\"}"));
-        ok(api.post("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + hospital
+        String organization = realm.createOrganization("x-hospital");
+        assertOk(api.putWithVersion("/org-units/" + hospital + "/organization", "{\"organizationId\": \"" + organization + "\"}"));
+        assertOk(api.postJson("/staff", "{\"userId\": \"" + nurse + "\", \"orgUnitId\": \"" + hospital
                 + "\", \"validFrom\": \"2020-04-01\"}"));
         realm.refItem("QUALIFICATION", "license", "免許");
-        String license = id(api.post("/qualifications", "{\"userId\": \"" + nurse + "\", \"kind\": \"license\", "
+        String license = writtenId(api.postJson("/qualifications",
+                "{\"userId\": \"" + nurse + "\", \"kind\": \"license\", "
                 + "\"number\": \"1\", \"validFrom\": \"2010-04-01\"}"));
-        ObjectNode before = export(api);
+        ObjectNode before = exportRealm(api);
         assertIdsAreApart(before, hospital);
 
         // Changes by mistake after the export.
-        ok(api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"新病棟\"}}, \"validFrom\": \"2020-04-01\"}"));
-        ok(api.putWithVersion("/org-units/" + hospital, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"誤った名前\"}}, \"validFrom\": \"2025-04-01\"}"));
-        ok(api.deleteWithVersion("/qualifications/" + license));
-        ok(api.deleteWithVersion("/org-units/" + hospital + "/organization"));
-        ok(api.deleteWithVersion("/external-ids?resourceType=ORG_UNIT&resourceId=" + hospital + "&source=hr"));
+        assertOk(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"新病棟\"}}, \"validFrom\": \"2020-04-01\"}"));
+        assertOk(api.putWithVersion("/org-units/" + hospital, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"誤った名前\"}}, \"validFrom\": \"2025-04-01\"}"));
+        assertOk(api.deleteWithVersion("/qualifications/" + license));
+        assertOk(api.deleteWithVersion("/org-units/" + hospital + "/organization"));
+        assertOk(api.deleteWithVersion("/external-ids?resourceType=ORG_UNIT&resourceId=" + hospital + "&source=hr"));
 
-        assertEquals("restore.realm_not_empty", error(api.post("/restore", JSON.writeValueAsString(before))));
-        HttpResponse<String> restored = api.post("/restore?replace=true", JSON.writeValueAsString(before));
+        assertEquals("restore.realm_not_empty", errorOf(api.postJson("/restore", JSON.writeValueAsString(before))));
+        HttpResponse<String> restored = api.postJson("/restore?replace=true", JSON.writeValueAsString(before));
 
         assertEquals(200, restored.statusCode(), restored.body());
-        assertEquals(before, export(api));
-        assertEquals(organization, Api.json(api.get("/org-units/" + hospital + "?asOf=2024-04-01"))
+        assertEquals(before, exportRealm(api));
+        assertEquals(organization, Api.jsonBody(api.sendGet("/org-units/" + hospital + "?asOf=2024-04-01"))
                 .get("keycloakOrganizationId").asText());
         // The change log keeps what happened, the mistakes too.
-        assertTrue(Api.json(api.get("/change-log?resourceType=FUHITO_QUALIFICATION&resourceId=" + license))
+        assertTrue(Api.jsonBody(api.sendGet("/change-log?resourceType=FUHITO_QUALIFICATION&resourceId=" + license))
                 .findValuesAsText("operation").contains("DELETE"));
     }
 
     @Test
     void aRestoreDoesNotBringBackErasedDataAndKeepsTheMasksOfTheExport() throws Exception {
         TestRealm realm = TestRealm.withEmployer("export-erased");
-        String hospital = id(realm.api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2020-04-01\"}"));
+        String hospital = writtenId(realm.api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2020-04-01\"}"));
         List<String> users = List.of("erased", "masked");
         Map<String, String> people = new HashMap<>();
         for (String username : users) {
-            people.put(username, id(realm.api.post("/people", "{\"userId\": \"" + realm.user(username)
+            people.put(username, writtenId(realm.api.postJson("/people", "{\"userId\": \"" + realm.createUser(username)
                     + "\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"" + username + "\"}}}")));
         }
         // A mask needs a person with no open period of service.
-        String assignment = Api.json(realm.api.post("/staff", "{\"personId\": \"" + people.get("erased")
+        String assignment = Api.jsonBody(realm.api.postJson("/staff", "{\"personId\": \"" + people.get("erased")
                 + "\", \"orgUnitId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}")).get("assignment").get("id").asText();
-        ObjectNode before = export(realm.api);
+        ObjectNode before = exportRealm(realm.api);
 
         assertEquals(204, realm.api.deleteWithVersion("/people/" + people.get("erased") + "/data").statusCode());
-        ok(realm.api.postWithVersion("/people/" + people.get("masked") + "/mask", ""));
-        ok(realm.api.post("/restore?replace=true", JSON.writeValueAsString(before)));
+        assertOk(realm.api.postWithVersion("/people/" + people.get("masked") + "/mask", ""));
+        assertOk(realm.api.postJson("/restore?replace=true", JSON.writeValueAsString(before)));
 
-        assertEquals(404, realm.api.get("/people/" + people.get("erased")).statusCode());
+        assertEquals(404, realm.api.sendGet("/people/" + people.get("erased")).statusCode());
         assertEquals(0, KeycloakEnvironment.versionRows(assignment));
         // The mask came after the export, so the person is back as the export has it.
-        JsonNode masked = Api.json(realm.api.get("/people/" + people.get("masked")));
+        JsonNode masked = Api.jsonBody(realm.api.sendGet("/people/" + people.get("masked")));
         assertEquals("masked", masked.get("name").asText(), masked.toString());
 
         // An export after the erase has its record. A restore erases the person of the record in a new realm too.
-        ObjectNode after = export(realm.api);
+        ObjectNode after = exportRealm(realm.api);
         assertEquals(people.get("erased"), after.get("erasures").get(0).get("personId").asText());
         before.set("erasures", after.get("erasures"));
-        TestRealm target = TestRealm.create("export-erased-target");
-        users.forEach(target::user);
-        realm.remove();
-        ok(target.api.post("/restore", JSON.writeValueAsString(before)));
-        assertEquals(404, target.api.get("/people/" + people.get("erased")).statusCode());
+        TestRealm target = TestRealm.newRealm("export-erased-target");
+        users.forEach(target::createUser);
+        realm.removeRealm();
+        assertOk(target.api.postJson("/restore", JSON.writeValueAsString(before)));
+        assertEquals(404, target.api.sendGet("/people/" + people.get("erased")).statusCode());
         assertEquals(0, KeycloakEnvironment.versionRows(assignment));
-        assertEquals(after.get("erasures"), export(target.api).get("erasures"));
+        assertEquals(after.get("erasures"), exportRealm(target.api).get("erasures"));
     }
 
     @Test
     void aRestoreChecksTheExportBeforeItWrites() throws Exception {
         TestRealm source = TestRealm.withEmployer("export-copy");
-        String person = Api.json(source.api.post("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Ann\"}}}")).get("id").asText();
-        ObjectNode copy = export(source.api);
-        TestRealm target = TestRealm.create("export-copy-target");
+        String person = Api.jsonBody(source.api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Ann\"}}}")).get("id").asText();
+        ObjectNode copy = exportRealm(source.api);
+        TestRealm target = TestRealm.newRealm("export-copy-target");
 
         // The first realm is still there, so its IDs are taken in this database.
-        assertEquals("restore.id_taken", error(target.api.post("/restore", JSON.writeValueAsString(copy))));
+        assertEquals("restore.id_taken", errorOf(target.api.postJson("/restore", JSON.writeValueAsString(copy))));
 
         // A row may name only rows of the same export, not those of another realm.
         ObjectNode foreign = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        foreign.putArray("qualifications").addObject().put("id", uuid("q-1")).put("personId", person)
-                .put("kindId", uuid("k-1")).put("validFrom", "2020-04-01").putObject("attributes");
-        HttpResponse<String> named = target.api.post("/restore", JSON.writeValueAsString(foreign));
+        foreign.putArray("qualifications").addObject().put("id", uuidOf("q-1")).put("personId", person)
+                .put("kindId", uuidOf("k-1")).put("validFrom", "2020-04-01").putObject("attributes");
+        HttpResponse<String> named = target.api.postJson("/restore", JSON.writeValueAsString(foreign));
         assertEquals(400, named.statusCode(), named.body());
-        assertEquals("restore.reference_unknown", Api.json(named).get("error").asText());
-        assertEquals("personId", Api.json(named).get("params").get("field").asText());
+        assertEquals("restore.reference_unknown", Api.jsonBody(named).get("error").asText());
+        assertEquals("personId", Api.jsonBody(named).get("params").get("field").asText());
 
         ObjectNode located = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        ObjectNode placed = located.putArray("orgUnits").addObject().put("id", uuid("u-0"));
-        named(placed.putArray("versions").addObject().put("id", uuid("v-0")).put("validFrom", "2020-04-01"))
-                .put("workLocationId", uuid("l-1")).putObject("attributes");
+        ObjectNode placed = located.putArray("orgUnits").addObject().put("id", uuidOf("u-0"));
+        withNames(placed.putArray("versions").addObject().put("id", uuidOf("v-0")).put("validFrom", "2020-04-01"))
+                .put("workLocationId", uuidOf("l-1")).putObject("attributes");
         placed.putArray("parents");
         placed.putArray("successors");
-        HttpResponse<String> location = target.api.post("/restore", JSON.writeValueAsString(located));
-        assertEquals("restore.reference_unknown", error(location));
-        assertEquals("workLocationId", Api.json(location).get("params").get("field").asText());
+        HttpResponse<String> location = target.api.postJson("/restore", JSON.writeValueAsString(located));
+        assertEquals("restore.reference_unknown", errorOf(location));
+        assertEquals("workLocationId", Api.jsonBody(location).get("params").get("field").asText());
 
         // The list of IDs keeps the rules of the table. One ID names one unit, and a unit has one ID of a system.
         for (String[] twice : new String[][] {{"u-3", "W-1", "u-4", "W-1", "externalId"},
@@ -351,80 +366,84 @@ class RealmExportIT {
             ObjectNode ids = JSON.createObjectNode().put("format", "fuhito.export.v1");
             ArrayNode units = ids.putArray("orgUnits");
             for (String unitId : List.of("u-3", "u-4")) {
-                ObjectNode row = units.addObject().put("id", uuid(unitId)).put("source", "hr");
-                named(row.putArray("versions").addObject().put("id", uuid("v-" + unitId))
+                ObjectNode row = units.addObject().put("id", uuidOf(unitId)).put("source", "hr");
+                withNames(row.putArray("versions").addObject().put("id", uuidOf("v-" + unitId))
                         .put("validFrom", "2020-04-01")).putObject("attributes");
                 row.putArray("parents");
                 row.putArray("successors");
             }
             ArrayNode rows = ids.putArray("externalIds");
-            rows.addObject().put("id", uuid("x-1")).put("resourceType", "ORG_UNIT").put("resourceId", uuid(twice[0]))
+            rows.addObject().put("id", uuidOf("x-1")).put("resourceType", "ORG_UNIT")
+                    .put("resourceId", uuidOf(twice[0]))
                     .put("source", "hr").put("externalId", twice[1]);
-            rows.addObject().put("id", uuid("x-2")).put("resourceType", "ORG_UNIT").put("resourceId", uuid(twice[2]))
+            rows.addObject().put("id", uuidOf("x-2")).put("resourceType", "ORG_UNIT")
+                    .put("resourceId", uuidOf(twice[2]))
                     .put("source", "hr").put("externalId", twice[3]);
-            HttpResponse<String> response = target.api.post("/restore", JSON.writeValueAsString(ids));
-            assertEquals("restore.duplicate", error(response));
-            assertEquals(twice[4], Api.json(response).get("params").get("field").asText());
+            HttpResponse<String> response = target.api.postJson("/restore", JSON.writeValueAsString(ids));
+            assertEquals("restore.duplicate", errorOf(response));
+            assertEquals(twice[4], Api.jsonBody(response).get("params").get("field").asText());
         }
 
         // A date that cannot be read, and a unit with no list of versions.
         ObjectNode badDate = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        ObjectNode unit = badDate.putArray("orgUnits").addObject().put("id", uuid("u-1"));
-        named(unit.putArray("versions").addObject().put("id", uuid("v-1")).put("validFrom", "someday"))
+        ObjectNode unit = badDate.putArray("orgUnits").addObject().put("id", uuidOf("u-1"));
+        withNames(unit.putArray("versions").addObject().put("id", uuidOf("v-1")).put("validFrom", "someday"))
                 .putObject("attributes");
         unit.putArray("parents");
         unit.putArray("successors");
-        assertEquals("restore.bad_value", error(target.api.post("/restore", JSON.writeValueAsString(badDate))));
+        assertEquals("restore.bad_value", errorOf(target.api.postJson("/restore", JSON.writeValueAsString(badDate))));
         ObjectNode noVersions = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        ObjectNode bare = noVersions.putArray("orgUnits").addObject().put("id", uuid("u-2"));
+        ObjectNode bare = noVersions.putArray("orgUnits").addObject().put("id", uuidOf("u-2"));
         bare.putArray("parents");
         bare.putArray("successors");
-        assertEquals("restore.bad_value", error(target.api.post("/restore", JSON.writeValueAsString(noVersions))));
+        assertEquals("restore.bad_value",
+                errorOf(target.api.postJson("/restore", JSON.writeValueAsString(noVersions))));
         // Nothing was written.
-        assertEquals(0, Api.json(target.api.get("/export/org-units")).size());
+        assertEquals(0, Api.jsonBody(target.api.sendGet("/export/org-units")).size());
     }
 
     // Gives a row of a document of a restore its names.
-    static ObjectNode named(ObjectNode row) {
+    static ObjectNode withNames(ObjectNode row) {
         row.put("primaryLanguage", "ja").putObject("names").putObject("ja").put("name", "X");
         return row;
     }
 
-    private static String error(HttpResponse<String> response) throws Exception {
+    private static String errorOf(HttpResponse<String> response) throws Exception {
         assertTrue(response.statusCode() == 400 || response.statusCode() == 409, response.body());
-        return Api.json(response).get("error").asText();
+        return Api.jsonBody(response).get("error").asText();
     }
 
     @Test
     void anAdminOfAnotherRealmIsNotNamedInTheExport() throws Exception {
         // The admin of the tests belongs to the master realm.
-        TestRealm source = TestRealm.create("export-announcer");
-        String order = id(source.api.post("/change-orders", "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\"}"));
-        ok(source.api.postWithVersion("/change-orders/" + order + "/announce", ""));
-        ObjectNode document = export(source.api);
+        TestRealm source = TestRealm.newRealm("export-announcer");
+        String order = writtenId(source.api.postJson("/change-orders",
+                "{\"title\": \"異動\", \"effectiveDate\": \"2026-04-01\"}"));
+        assertOk(source.api.postWithVersion("/change-orders/" + order + "/announce", ""));
+        ObjectNode document = exportRealm(source.api);
 
         JsonNode announcedBy = document.get("changeOrders").get(0).get("announcedBy");
         assertTrue(announcedBy == null || announcedBy.isNull(), String.valueOf(announcedBy));
-        TestRealm target = TestRealm.create("export-announcer");
-        source.remove();
-        ok(target.api.post("/restore", JSON.writeValueAsString(document)));
+        TestRealm target = TestRealm.newRealm("export-announcer");
+        source.removeRealm();
+        assertOk(target.api.postJson("/restore", JSON.writeValueAsString(document)));
     }
 
     @Test
     void aRestoreNeedsTheFormatAndAnOrganizationOfTheRealm() throws Exception {
-        TestRealm target = TestRealm.create("export-users");
-        assertEquals("restore.format", Api.json(target.api.post("/restore", "{\"format\": \"other\"}"))
+        TestRealm target = TestRealm.newRealm("export-users");
+        assertEquals("restore.format", Api.jsonBody(target.api.postJson("/restore", "{\"format\": \"other\"}"))
                 .get("error").asText());
 
         ObjectNode linked = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        ObjectNode unit = linked.putArray("orgUnits").addObject().put("id", uuid("u-1"))
+        ObjectNode unit = linked.putArray("orgUnits").addObject().put("id", uuidOf("u-1"))
                 .put("organizationAlias", "nope");
-        named(unit.putArray("versions").addObject().put("id", uuid("v-1")).put("validFrom", "2020-04-01"))
+        withNames(unit.putArray("versions").addObject().put("id", uuidOf("v-1")).put("validFrom", "2020-04-01"))
                 .putObject("attributes");
         unit.putArray("parents");
         unit.putArray("successors");
-        HttpResponse<String> unknown = target.api.post("/restore", JSON.writeValueAsString(linked));
+        HttpResponse<String> unknown = target.api.postJson("/restore", JSON.writeValueAsString(linked));
         assertEquals(400, unknown.statusCode(), unknown.body());
-        assertEquals("restore.organization_unknown", Api.json(unknown).get("error").asText());
+        assertEquals("restore.organization_unknown", Api.jsonBody(unknown).get("error").asText());
     }
 }

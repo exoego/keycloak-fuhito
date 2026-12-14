@@ -23,7 +23,7 @@ final class OldStatistics {
 
     @FunctionalInterface
     interface Check {
-        void run(Statement statement) throws Exception;
+        void runCheck(Statement statement) throws Exception;
     }
 
     // The checks of a class share their setup in one transaction, because the setup takes most of their time.
@@ -36,16 +36,16 @@ final class OldStatistics {
 
         Shared(Check setup) throws Exception {
             this.setup = setup;
-            connection = KeycloakEnvironment.connection();
+            connection = KeycloakEnvironment.openConnection();
             connection.setAutoCommit(false);
             statement = connection.createStatement();
-            setup.run(statement);
+            setup.runCheck(statement);
         }
 
-        void check(Check check) throws Exception {
+        void checkAndRollBack(Check check) throws Exception {
             Savepoint end = connection.setSavepoint();
             try {
-                check.run(statement);
+                check.runCheck(statement);
             } finally {
                 connection.rollback(end);
             }
@@ -54,10 +54,10 @@ final class OldStatistics {
         // ANALYZE writes the number of rows of a table into pg_class in place, so a rollback to a savepoint keeps it.
         void checkWithFreshStatistics(Check check) throws Exception {
             try {
-                check(check);
+                checkAndRollBack(check);
             } finally {
                 connection.rollback();
-                setup.run(statement);
+                setup.runCheck(statement);
             }
         }
 
@@ -138,13 +138,13 @@ final class OldStatistics {
     }
 
     static void assertPlanHas(Statement statement, String explain, String... parts) throws Exception {
-        String plan = plan(statement, explain);
+        String plan = planOf(statement, explain);
         for (String part : parts) {
             assertTrue(plan.contains(part), plan);
         }
     }
 
-    static String plan(Statement statement, String explain) throws Exception {
+    static String planOf(Statement statement, String explain) throws Exception {
         StringBuilder plan = new StringBuilder();
         try (ResultSet rows = statement.executeQuery(explain)) {
             while (rows.next()) {

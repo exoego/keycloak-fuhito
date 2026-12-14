@@ -75,36 +75,36 @@ final class Api {
         return new Api(serverUrl, realm, token, value);
     }
 
-    HttpResponse<String> get(String path) throws Exception {
-        return send("GET", path, null);
+    HttpResponse<String> sendGet(String path) throws Exception {
+        return sendRequest("GET", path, null);
     }
 
-    HttpResponse<String> post(String path, String json) throws Exception {
-        return send("POST", path, json);
+    HttpResponse<String> postJson(String path, String json) throws Exception {
+        return sendRequest("POST", path, json);
     }
 
     /** Reads the number of a count read, for example {@code /people/count?q=sato}. */
-    long count(String path) throws Exception {
-        HttpResponse<String> response = get(path);
+    long readCount(String path) throws Exception {
+        HttpResponse<String> response = sendGet(path);
         assertEquals(200, response.statusCode(), path + " " + response.body());
-        return json(response).get("count").asLong();
+        return jsonBody(response).get("count").asLong();
     }
 
-    HttpResponse<String> put(String path, String json) throws Exception {
-        return send("PUT", path, json);
+    HttpResponse<String> putJson(String path, String json) throws Exception {
+        return sendRequest("PUT", path, json);
     }
 
-    HttpResponse<String> delete(String path) throws Exception {
-        return send("DELETE", path, null);
+    HttpResponse<String> sendDelete(String path) throws Exception {
+        return sendRequest("DELETE", path, null);
     }
 
     /**
      * Reads the version of a resource, for example {@code /periods-of-service/{id}}. It is null when the read fails.
      * An org unit is read with its history, which has every date.
      */
-    Long version(String resource) throws Exception {
+    Long readVersion(String resource) throws Exception {
         String[] parts = resource.split("/", -1);
-        HttpResponse<String> response = get(switch (parts[1]) {
+        HttpResponse<String> response = sendGet(switch (parts[1]) {
             case "org-units" -> resource + "/history";
             case "ref-kinds" -> "/ref-kinds";
             default -> resource;
@@ -112,7 +112,7 @@ final class Api {
         if (response.statusCode() != 200) {
             return null;
         }
-        JsonNode read = json(response);
+        JsonNode read = jsonBody(response);
         if (read.isArray()) {
             for (JsonNode kind : read) {
                 if (kind.get("code").asText().equals(parts[2]) && kind.has("version")) {
@@ -130,17 +130,17 @@ final class Api {
      * read is sent as it is.
      */
     HttpResponse<String> putWithVersion(String path, String json) throws Exception {
-        return send("PUT", path, withVersion(path, json));
+        return sendRequest("PUT", path, withVersion(path, json));
     }
 
     HttpResponse<String> postWithVersion(String path, String json) throws Exception {
-        return send("POST", path, withVersion(path, json));
+        return sendRequest("POST", path, withVersion(path, json));
     }
 
     /** Sends a {@code DELETE} with the version of the resource in the query, as {@link #putWithVersion} does. */
     HttpResponse<String> deleteWithVersion(String path) throws Exception {
-        Long version = versionOf(path, query(path));
-        return delete(version == null ? path : path + (path.contains("?") ? "&" : "?") + "version=" + version);
+        Long version = versionOf(path, queryFieldsOf(path));
+        return sendDelete(version == null ? path : path + (path.contains("?") ? "&" : "?") + "version=" + version);
     }
 
     private String withVersion(String path, String json) throws Exception {
@@ -161,7 +161,7 @@ final class Api {
             for (JsonNode step : object.path("steps")) {
                 if (step instanceof ObjectNode change && change.has("id") && !change.has("unitRef")
                         && !change.has("version") && !"create".equals(change.path("op").asText())) {
-                    Long unit = version("/org-units/" + change.get("id").asText());
+                    Long unit = readVersion("/org-units/" + change.get("id").asText());
                     if (unit != null) {
                         change.put("version", unit);
                     }
@@ -182,10 +182,10 @@ final class Api {
     private Long versionOf(String path, JsonNode fields) throws Exception {
         String[] parts = path.split("\\?", -1)[0].split("/", -1);
         if (parts.length == 2 && parts[1].equals("external-ids")) {
-            HttpResponse<String> ids = get("/external-ids?resourceType=" + fields.path("resourceType").asText()
+            HttpResponse<String> ids = sendGet("/external-ids?resourceType=" + fields.path("resourceType").asText()
                     + "&resourceId=" + fields.path("resourceId").asText());
             if (ids.statusCode() == 200) {
-                for (JsonNode id : json(ids)) {
+                for (JsonNode id : jsonBody(ids)) {
                     if (id.get("source").asText().equals(fields.path("source").asText())) {
                         return id.get("version").asLong();
                     }
@@ -196,10 +196,10 @@ final class Api {
         if (parts.length < 3 || !VERSIONED.contains(parts[1])) {
             return null;
         }
-        return version("/" + parts[1] + "/" + parts[2]);
+        return readVersion("/" + parts[1] + "/" + parts[2]);
     }
 
-    private static JsonNode query(String path) {
+    private static JsonNode queryFieldsOf(String path) {
         ObjectNode fields = BODIES.createObjectNode();
         int start = path.indexOf('?');
         if (start >= 0) {
@@ -212,15 +212,15 @@ final class Api {
     }
 
     HttpResponse<String> postBytes(String path, String contentType, byte[] body) throws Exception {
-        return post(path, contentType, BodyPublishers.ofByteArray(body));
+        return postBody(path, contentType, BodyPublishers.ofByteArray(body));
     }
 
     /** Sends a body without {@code Content-Length}. */
     HttpResponse<String> postChunked(String path, String contentType, byte[] body) throws Exception {
-        return post(path, contentType, BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(body)));
+        return postBody(path, contentType, BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(body)));
     }
 
-    private HttpResponse<String> post(String path, String contentType, HttpRequest.BodyPublisher body)
+    private HttpResponse<String> postBody(String path, String contentType, HttpRequest.BodyPublisher body)
             throws Exception {
         var request = HttpRequest.newBuilder(
                         URI.create(serverUrl + "/admin/realms/" + realm + "/fuhito" + path))
@@ -237,21 +237,21 @@ final class Api {
      * Reads every org unit of a date in tree order, root by root. The list of every unit is not in tree order.
      * The query is for example {@code asOf=2026-04-01}, or an empty text.
      */
-    JsonNode tree(String query) throws Exception {
+    JsonNode unitsInTreeOrder(String query) throws Exception {
         var all = MAPPER.createArrayNode();
-        for (JsonNode root : json(get("/org-units?roots=true&max=1000&" + query))) {
-            all.addAll((com.fasterxml.jackson.databind.node.ArrayNode) json(
-                    get("/org-units/" + root.get("id").asText() + "/subtree?max=1000&" + query)));
+        for (JsonNode root : jsonBody(sendGet("/org-units?roots=true&max=1000&" + query))) {
+            all.addAll((com.fasterxml.jackson.databind.node.ArrayNode) jsonBody(
+                    sendGet("/org-units/" + root.get("id").asText() + "/subtree?max=1000&" + query)));
         }
         return all;
     }
 
-    static JsonNode json(HttpResponse<String> response) throws Exception {
+    static JsonNode jsonBody(HttpResponse<String> response) throws Exception {
         return MAPPER.readTree(response.body());
     }
 
     // The name of each record of a list. An org unit also has a name in each of its languages, which this leaves out.
-    static List<String> names(JsonNode records) {
+    static List<String> namesOf(JsonNode records) {
         List<String> names = new ArrayList<>();
         records.forEach(record -> names.add(record.get("name").asText()));
         return names;
@@ -266,7 +266,7 @@ final class Api {
         return ids;
     }
 
-    private HttpResponse<String> send(String method, String path, String json) throws Exception {
+    private HttpResponse<String> sendRequest(String method, String path, String json) throws Exception {
         var request = HttpRequest.newBuilder(
                         URI.create(serverUrl + "/admin/realms/" + realm + "/fuhito" + path))
                 .method(method, json == null ? BodyPublishers.noBody() : BodyPublishers.ofString(json, StandardCharsets.UTF_8));

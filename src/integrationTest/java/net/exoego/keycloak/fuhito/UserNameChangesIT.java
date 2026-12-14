@@ -45,7 +45,7 @@ class UserNameChangesIT {
     @BeforeAll
     static void createARealmWithAClientForTheUsersAndOneForScim() throws Exception {
         admin = KEYCLOAK.getKeycloakAdminClient();
-        realm = TestRealm.create("user-names");
+        realm = TestRealm.newRealm("user-names");
         api = realm.api;
         realmUrl = KEYCLOAK.getAuthServerUrl() + "/realms/" + realm.name;
         var app = new ClientRepresentation();
@@ -55,7 +55,7 @@ class UserNameChangesIT {
         admin.realm(realm.name).clients().create(app).close();
 
         // The admin client of the tests is older than the SCIM server, so it cannot turn it on.
-        HttpResponse<String> scimOn = send(HttpRequest.newBuilder(URI.create(KEYCLOAK.getAuthServerUrl()
+        HttpResponse<String> scimOn = sendRequest(HttpRequest.newBuilder(URI.create(KEYCLOAK.getAuthServerUrl()
                         + "/admin/realms/" + realm.name))
                 .header("Authorization", "Bearer " + admin.tokenManager().getAccessTokenString())
                 .header("Content-Type", "application/json")
@@ -85,18 +85,18 @@ class UserNameChangesIT {
                 .add(List.of(manageUsers));
     }
 
-    private static String person(String body) throws Exception {
-        HttpResponse<String> response = api.post("/people", body);
+    private static String createPerson(String body) throws Exception {
+        HttpResponse<String> response = api.postJson("/people", body);
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
-    private static JsonNode ok(HttpResponse<String> response) throws Exception {
+    private static JsonNode okBody(HttpResponse<String> response) throws Exception {
         assertEquals(200, response.statusCode(), response.body());
-        return Api.json(response);
+        return Api.jsonBody(response);
     }
 
-    private static void update(String userId, Consumer<UserRepresentation> change) {
+    private static void updateUser(String userId, Consumer<UserRepresentation> change) {
         UserResource user = admin.realm(realm.name).users().get(userId);
         UserRepresentation representation = user.toRepresentation();
         change.accept(representation);
@@ -104,26 +104,26 @@ class UserNameChangesIT {
     }
 
     private static List<String> kindsAndCauses(String personId) throws Exception {
-        return ok(api.get("/change-log?resourceId=" + personId)).valueStream()
+        return okBody(api.sendGet("/change-log?resourceId=" + personId)).valueStream()
                 .map(entry -> entry.get("kind").asText() + " " + entry.path("cause").asText())
                 .toList();
     }
 
     @Test
     void anAdminUpdateOfTheFirstNameAddsAPropagatedChangeOfThePerson() throws Exception {
-        String user = realm.user("taro", "Taro", "Yamada");
-        String person = person("{\"userId\": \"" + user + "\"}");
-        long version = api.version("/people/" + person);
-        DerivedReads reads = DerivedReads.before(api);
+        String user = realm.createUser("taro", "Taro", "Yamada");
+        String person = createPerson("{\"userId\": \"" + user + "\"}");
+        long version = api.readVersion("/people/" + person);
+        DerivedReads reads = DerivedReads.beforeWrite(api);
 
-        update(user, representation -> representation.setFirstName("Jiro"));
+        updateUser(user, representation -> representation.setFirstName("Jiro"));
 
         reads.assertEveryChangeIsLogged();
-        JsonNode read = ok(api.get("/people/" + person));
+        JsonNode read = okBody(api.sendGet("/people/" + person));
         assertEquals(List.of("Jiro Yamada", "KEYCLOAK", Long.toString(version + 1)), List.of(
                 read.get("name").asText(), read.get("nameSource").asText(), read.get("version").asText()));
         assertEquals(List.of("WRITE ", "PROPAGATED KEYCLOAK_USER_NAME_CHANGED"), kindsAndCauses(person));
-        JsonNode propagated = ok(api.get("/change-log?kind=PROPAGATED&resourceId=" + person)).get(0);
+        JsonNode propagated = okBody(api.sendGet("/change-log?kind=PROPAGATED&resourceId=" + person)).get(0);
         assertEquals(List.of("FUHITO_PERSON", "UPDATE", "fuhito/people/" + person), List.of(
                 propagated.get("resourceType").asText(), propagated.get("operation").asText(),
                 propagated.get("resourcePath").asText()));
@@ -136,63 +136,63 @@ class UserNameChangesIT {
 
     @Test
     void aPersonWithNamesInTheRecordGetsNoPropagatedChange() throws Exception {
-        String user = realm.user("hanako", "Hanako", "Suzuki");
-        String person = person("{\"userId\": \"" + user + "\", \"primaryLanguage\": \"ja\", "
+        String user = realm.createUser("hanako", "Hanako", "Suzuki");
+        String person = createPerson("{\"userId\": \"" + user + "\", \"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"鈴木 花子\"}}}");
-        long version = api.version("/people/" + person);
-        DerivedReads reads = DerivedReads.before(api);
+        long version = api.readVersion("/people/" + person);
+        DerivedReads reads = DerivedReads.beforeWrite(api);
 
-        update(user, representation -> representation.setFirstName("Hana"));
+        updateUser(user, representation -> representation.setFirstName("Hana"));
 
         reads.assertEveryChangeIsLogged();
-        assertEquals(version, api.version("/people/" + person));
+        assertEquals(version, api.readVersion("/people/" + person));
         assertEquals(List.of("WRITE "), kindsAndCauses(person));
     }
 
     @Test
     void anUpdateThatLeavesTheNameOfTheReadAsItIsGivesNoPropagatedChange() throws Exception {
-        String user = realm.user("jiro", "Jiro", "Sato");
-        String person = person("{\"userId\": \"" + user + "\"}");
-        long version = api.version("/people/" + person);
-        DerivedReads reads = DerivedReads.before(api);
+        String user = realm.createUser("jiro", "Jiro", "Sato");
+        String person = createPerson("{\"userId\": \"" + user + "\"}");
+        long version = api.readVersion("/people/" + person);
+        DerivedReads reads = DerivedReads.beforeWrite(api);
 
-        update(user, representation -> representation.setEmail("jiro@example.com"));
+        updateUser(user, representation -> representation.setEmail("jiro@example.com"));
         // The read joins the parts with no spaces around them.
-        update(user, representation -> representation.setLastName(" Sato "));
+        updateUser(user, representation -> representation.setLastName(" Sato "));
 
         reads.assertEveryChangeIsLogged();
         assertEquals(List.of("Jiro", " Sato "), realm.nameOfUser(user));
-        assertEquals("Jiro Sato", ok(api.get("/people/" + person)).get("name").asText());
-        assertEquals(version, api.version("/people/" + person));
+        assertEquals("Jiro Sato", okBody(api.sendGet("/people/" + person)).get("name").asText());
+        assertEquals(version, api.readVersion("/people/" + person));
         assertEquals(List.of("WRITE "), kindsAndCauses(person));
     }
 
     @Test
     void theRemovalOfTheUserAddsAPropagatedChangeOfAPersonWithNoNames() throws Exception {
-        String named = realm.user("goro", "Goro", "Kato");
-        String recorded = realm.user("rokuro", "Rokuro", "Kato");
-        String nameless = realm.user("nanashi");
-        String person = person("{\"userId\": \"" + named + "\"}");
-        String withNames = person("{\"userId\": \"" + recorded + "\", \"primaryLanguage\": \"ja\", "
+        String named = realm.createUser("goro", "Goro", "Kato");
+        String recorded = realm.createUser("rokuro", "Rokuro", "Kato");
+        String nameless = realm.createUser("nanashi");
+        String person = createPerson("{\"userId\": \"" + named + "\"}");
+        String withNames = createPerson("{\"userId\": \"" + recorded + "\", \"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"加藤 六郎\"}}}");
-        String withNoName = person("{\"userId\": \"" + nameless + "\"}");
-        List<Long> versions = List.of(api.version("/people/" + person), api.version("/people/" + withNames),
-                api.version("/people/" + withNoName));
-        DerivedReads reads = DerivedReads.before(api);
+        String withNoName = createPerson("{\"userId\": \"" + nameless + "\"}");
+        List<Long> versions = List.of(api.readVersion("/people/" + person), api.readVersion("/people/" + withNames),
+                api.readVersion("/people/" + withNoName));
+        DerivedReads reads = DerivedReads.beforeWrite(api);
 
         realm.removeUser(named);
         realm.removeUser(recorded);
         realm.removeUser(nameless);
 
         reads.assertEveryChangeIsLogged();
-        JsonNode read = ok(api.get("/people/" + person));
+        JsonNode read = okBody(api.sendGet("/people/" + person));
         assertEquals(List.of(named, Long.toString(versions.get(0) + 1), "false", "false"), List.of(
                 read.get("userId").asText(), read.get("version").asText(), Boolean.toString(read.has("name")),
                 Boolean.toString(read.has("nameSource"))));
         assertEquals(List.of("WRITE ", "PROPAGATED KEYCLOAK_USER_REMOVED"), kindsAndCauses(person));
         // The read of the others does not change.
         assertEquals(List.of(versions.get(1), versions.get(2)),
-                List.of(api.version("/people/" + withNames), api.version("/people/" + withNoName)));
+                List.of(api.readVersion("/people/" + withNames), api.readVersion("/people/" + withNoName)));
         assertEquals(List.of("WRITE "), kindsAndCauses(withNames));
         assertEquals(List.of("WRITE "), kindsAndCauses(withNoName));
     }
@@ -216,12 +216,12 @@ class UserNameChangesIT {
         }
     }
 
-    private static HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+    private static HttpResponse<String> sendRequest(HttpRequest.Builder request) throws Exception {
         return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private static String token(String form) throws Exception {
-        HttpResponse<String> tokens = send(HttpRequest.newBuilder(URI.create(realmUrl + "/protocol/openid-connect/token"))
+    private static String tokenFor(String form) throws Exception {
+        HttpResponse<String> tokens = sendRequest(HttpRequest.newBuilder(URI.create(realmUrl + "/protocol/openid-connect/token"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form)));
         assertEquals(200, tokens.statusCode(), tokens.body());
@@ -235,8 +235,8 @@ class UserNameChangesIT {
                 .put("email", username + "@example.com")
                 .put("firstName", firstName)
                 .put("lastName", lastName);
-        HttpResponse<String> updated = send(HttpRequest.newBuilder(URI.create(realmUrl + "/account"))
-                .header("Authorization", "Bearer " + token("grant_type=password&client_id=app&username=" + username
+        HttpResponse<String> updated = sendRequest(HttpRequest.newBuilder(URI.create(realmUrl + "/account"))
+                .header("Authorization", "Bearer " + tokenFor("grant_type=password&client_id=app&username=" + username
                         + "&password=" + PASSWORD))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(profile.toString())));
@@ -246,14 +246,14 @@ class UserNameChangesIT {
     @Test
     void anUpdateOfTheProfileInTheAccountConsoleAddsAPropagatedChangeOfThePerson() throws Exception {
         String user = userWithPassword("saburo", "Saburo", "Tanaka");
-        String person = person("{\"userId\": \"" + user + "\"}");
-        long version = api.version("/people/" + person);
-        DerivedReads reads = DerivedReads.before(api);
+        String person = createPerson("{\"userId\": \"" + user + "\"}");
+        long version = api.readVersion("/people/" + person);
+        DerivedReads reads = DerivedReads.beforeWrite(api);
 
         updateOwnProfile("saburo", "Saburo", "Takahashi");
 
         reads.assertEveryChangeIsLogged();
-        JsonNode read = ok(api.get("/people/" + person));
+        JsonNode read = okBody(api.sendGet("/people/" + person));
         assertEquals(List.of("Saburo Takahashi", Long.toString(version + 1)),
                 List.of(read.get("name").asText(), read.get("version").asText()));
         assertEquals(List.of("WRITE ", "PROPAGATED KEYCLOAK_USER_NAME_CHANGED"), kindsAndCauses(person));
@@ -261,20 +261,21 @@ class UserNameChangesIT {
         // A profile with the same name changes nothing that the read gives.
         updateOwnProfile("saburo", "Saburo", "Takahashi");
 
-        assertEquals(version + 1, api.version("/people/" + person));
-        assertEquals(2, api.count("/change-log/count?resourceId=" + person));
+        assertEquals(version + 1, api.readVersion("/people/" + person));
+        assertEquals(2, api.readCount("/change-log/count?resourceId=" + person));
     }
 
     // An identity provider sends the users to the SCIM server of Keycloak.
     @Test
     void aChangeOfTheNameOverScimAddsAPropagatedChangeOfThePerson() throws Exception {
-        String user = realm.user("shiro", "Shiro", "Ito");
-        String person = person("{\"userId\": \"" + user + "\"}");
-        long version = api.version("/people/" + person);
-        DerivedReads reads = DerivedReads.before(api);
+        String user = realm.createUser("shiro", "Shiro", "Ito");
+        String person = createPerson("{\"userId\": \"" + user + "\"}");
+        long version = api.readVersion("/people/" + person);
+        DerivedReads reads = DerivedReads.beforeWrite(api);
 
-        HttpResponse<String> patched = send(HttpRequest.newBuilder(URI.create(realmUrl + "/scim/v2/Users/" + user))
-                .header("Authorization", "Bearer " + token("grant_type=client_credentials&client_id=scim"
+        HttpResponse<String> patched = sendRequest(HttpRequest.newBuilder(URI.create(realmUrl + "/scim/v2/Users/"
+                + user))
+                .header("Authorization", "Bearer " + tokenFor("grant_type=client_credentials&client_id=scim"
                         + "&client_secret=" + SCIM_SECRET))
                 .header("Content-Type", "application/scim+json")
                 .method("PATCH", HttpRequest.BodyPublishers.ofString("""
@@ -283,7 +284,7 @@ class UserNameChangesIT {
         assertEquals(200, patched.statusCode(), patched.body());
 
         reads.assertEveryChangeIsLogged();
-        JsonNode read = ok(api.get("/people/" + person));
+        JsonNode read = okBody(api.sendGet("/people/" + person));
         assertEquals(List.of("Goro Ito", Long.toString(version + 1)),
                 List.of(read.get("name").asText(), read.get("version").asText()));
         assertEquals(List.of("WRITE ", "PROPAGATED KEYCLOAK_USER_NAME_CHANGED"), kindsAndCauses(person));

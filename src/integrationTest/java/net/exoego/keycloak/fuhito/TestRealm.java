@@ -41,20 +41,20 @@ final class TestRealm {
         this.api = Api.withTokensOf(name, admin);
     }
 
-    static TestRealm create(String prefix) {
-        return create(prefix, Map.of());
+    static TestRealm newRealm(String prefix) {
+        return newRealm(prefix, Map.of());
     }
 
-    static TestRealm create(String prefix, Map<String, String> attributes) {
-        return create(prefix, null, attributes);
+    static TestRealm newRealm(String prefix, Map<String, String> attributes) {
+        return newRealm(prefix, null, attributes);
     }
 
     /** Creates a realm with an ID that an administrator chose. Keycloak makes the ID of any other realm. */
     static TestRealm withId(String prefix, String id) {
-        return create(prefix, id, Map.of());
+        return newRealm(prefix, id, Map.of());
     }
 
-    private static TestRealm create(String prefix, String id, Map<String, String> attributes) {
+    private static TestRealm newRealm(String prefix, String id, Map<String, String> attributes) {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
         var realm = new RealmRepresentation();
         realm.setId(id);
@@ -95,14 +95,15 @@ final class TestRealm {
         attributes.putIfAbsent("fuhito.masterSources.admin-cli", SOURCES);
         realm.setAttributes(attributes);
         var keys = new MultivaluedHashMap<String, ComponentExportRepresentation>();
-        keys.add("org.keycloak.keys.KeyProvider", key("rsa", "rsa", Map.of("privateKey", PRIVATE_KEY)));
-        keys.add("org.keycloak.keys.KeyProvider", key("hmac", "hmac-generated", Map.of("algorithm", "HS512")));
-        keys.add("org.keycloak.keys.KeyProvider", key("aes", "aes-generated", Map.of()));
+        keys.add("org.keycloak.keys.KeyProvider", keyComponent("rsa", "rsa", Map.of("privateKey", PRIVATE_KEY)));
+        keys.add("org.keycloak.keys.KeyProvider", keyComponent("hmac", "hmac-generated", Map.of("algorithm", "HS512")));
+        keys.add("org.keycloak.keys.KeyProvider", keyComponent("aes", "aes-generated", Map.of()));
         realm.setComponents(keys);
         admin.realms().create(realm);
     }
 
-    private static ComponentExportRepresentation key(String name, String providerId, Map<String, String> values) {
+    private static ComponentExportRepresentation keyComponent(String name, String providerId,
+            Map<String, String> values) {
         var config = new MultivaluedHashMap<String, String>();
         config.putSingle("priority", "100");
         values.forEach(config::putSingle);
@@ -127,22 +128,22 @@ final class TestRealm {
         realm.setAttributes(attributes);
     }
 
-    String id() {
+    String realmId() {
         return admin.realm(name).toRepresentation().getId();
     }
 
     /** Creates a user and returns its ID. */
-    String user(String username) {
-        return user(username, null, null);
+    String createUser(String username) {
+        return createUser(username, null, null);
     }
 
     /** Creates a user with a name and returns its ID. */
-    String user(String username, String firstName, String lastName) {
-        return user(username, firstName, lastName, null);
+    String createUser(String username, String firstName, String lastName) {
+        return createUser(username, firstName, lastName, null);
     }
 
     /** Creates a user with a name and an email and returns its ID. */
-    String user(String username, String firstName, String lastName, String email) {
+    String createUser(String username, String firstName, String lastName, String email) {
         var user = new UserRepresentation();
         user.setFirstName(firstName);
         user.setLastName(lastName);
@@ -162,7 +163,7 @@ final class TestRealm {
     }
 
     /** Turns on Keycloak Organizations, creates an organization, and returns its ID. */
-    String organization(String alias) {
+    String createOrganization(String alias) {
         var realm = new RealmRepresentation();
         realm.setOrganizationsEnabled(true);
         admin.realm(name).update(realm);
@@ -173,7 +174,7 @@ final class TestRealm {
         admin.realm(name).users().delete(userId).close();
     }
 
-    void remove() {
+    void removeRealm() {
         admin.realm(name).remove();
     }
 
@@ -186,7 +187,7 @@ final class TestRealm {
     }
 
     static TestRealm withEmployer(String prefix, Map<String, String> attributes) {
-        TestRealm realm = create(prefix, attributes);
+        TestRealm realm = newRealm(prefix, attributes);
         realm.legalEntity("法人");
         return realm;
     }
@@ -199,14 +200,14 @@ final class TestRealm {
     // The checked exceptions of the HTTP client become errors, so that a setup method need not declare them.
     static String legalEntity(Api api, String entityName) {
         try {
-            var type = api.post("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"legal-entity\", "
+            var type = api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"legal-entity\", "
                     + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"法人\"}}, \"legalEntity\": true}");
             // The type is there already when the realm has a legal entity.
             assertTrue(type.statusCode() == 201 || type.statusCode() == 409, type.body());
-            var response = api.post("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \""
+            var response = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \""
                     + entityName + "\"}}, \"unitType\": \"legal-entity\", \"validFrom\": \"1990-01-01\"}");
             assertEquals(201, response.statusCode(), response.body());
-            return Api.json(response).get("id").asText();
+            return Api.jsonBody(response).get("id").asText();
         } catch (Exception e) {
             throw new AssertionError(e);
         }
@@ -214,22 +215,22 @@ final class TestRealm {
 
     /** Creates a reference item and returns its ID. */
     String refItem(String kind, String code, String itemName) throws Exception {
-        var response = api.post("/ref-items",
+        var response = api.postJson("/ref-items",
                 "{\"kind\": \"" + kind + "\", \"code\": \"" + code + "\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"" + itemName + "\"}}}");
         assertEquals(201, response.statusCode(), response.body());
-        return Api.json(response).get("id").asText();
+        return Api.jsonBody(response).get("id").asText();
     }
 
     /** Defines a free attribute, so that writes may give it. */
-    void attribute(String target, String name, String type) throws Exception {
-        var response = api.post("/attribute-definitions",
+    void defineAttribute(String target, String name, String type) throws Exception {
+        var response = api.postJson("/attribute-definitions",
                 "{\"target\": \"" + target + "\", \"name\": \"" + name + "\", \"type\": \"" + type + "\"}");
         assertEquals(201, response.statusCode(), response.body());
     }
 
     /** Defines a free attribute that holds a list of texts. */
     void textList(String target, String name) throws Exception {
-        var response = api.post("/attribute-definitions", "{\"target\": \"" + target + "\", \"name\": \"" + name
+        var response = api.postJson("/attribute-definitions", "{\"target\": \"" + target + "\", \"name\": \"" + name
                 + "\", \"type\": \"STRING\", \"multiple\": true}");
         assertEquals(201, response.statusCode(), response.body());
     }
