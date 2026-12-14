@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -199,6 +200,22 @@ final class KeycloakEnvironment {
             statement.setString(1, id);
             assertEquals(1, statement.executeUpdate());
         }
+    }
+
+    // The rows of a query, each with a space between its cells.
+    static List<String> rows(Statement statement, String query) throws SQLException {
+        List<String> rows = new ArrayList<>();
+        try (ResultSet result = statement.executeQuery(query)) {
+            int columns = result.getMetaData().getColumnCount();
+            while (result.next()) {
+                List<String> cells = new ArrayList<>();
+                for (int i = 1; i <= columns; i++) {
+                    cells.add(String.valueOf(result.getObject(i)));
+                }
+                rows.add(String.join(" ", cells));
+            }
+        }
+        return rows;
     }
 
     // JDBC, not psql in the container. A docker exec sometimes never reports that it ended.
