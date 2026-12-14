@@ -17,10 +17,10 @@ final class ManyIds {
      * serves. So the condition is written as SQL.
      *
      * @param path the path of the ID
-     * @param parameter the name of the parameter, which takes the value of {@link #of}
+     * @param parameter the name of the parameter, which takes the value of {@link #arrayOf}
      * @return the condition
      */
-    static String has(String path, String parameter) {
+    static String isOneOf(String path, String parameter) {
         return "cast(sql('? = any(?)', %s, :%s) as boolean)".formatted(path, parameter);
     }
 
@@ -29,10 +29,10 @@ final class ManyIds {
      * The function {@code unnest} of Hibernate needs the type of the array before the parameter is bound, so the
      * table is written as SQL.
      *
-     * @param parameter the name of the parameter, which takes the value of {@link #of}
+     * @param parameter the name of the parameter, which takes the value of {@link #arrayOf}
      * @return the derived table, to put after {@code from} with an alias
      */
-    static String rows(String parameter) {
+    static String derivedTable(String parameter) {
         return "(select cast(sql('unnest(?)', :%s) as String) as id)".formatted(parameter);
     }
 
@@ -42,7 +42,7 @@ final class ManyIds {
      * @param ids the IDs
      * @return the IDs as an array
      */
-    static String[] of(Collection<String> ids) {
+    static String[] arrayOf(Collection<String> ids) {
         return ids.toArray(String[]::new);
     }
 }

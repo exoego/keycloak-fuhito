@@ -109,7 +109,7 @@ final class ChangeLogSchedule {
     private static void removeOld(KeycloakSession session, Target realm) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         long removed = ChangeLogCleanup.removeOld(new JpaChangeLogStore(em, realm.id()),
-                () -> RealmAttributeValues.of(em, realm.id(), KEEP_ATTRIBUTE), Instant.now());
+                () -> RealmAttributeValues.readValue(em, realm.id(), KEEP_ATTRIBUTE), Instant.now());
         if (removed > 0) {
             LOG.debugf("The cleanup of the change log removed %d propagated changes of realm %s.", removed,
                     realm.name());

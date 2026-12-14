@@ -109,7 +109,7 @@ public final class FuhitoRoles {
         RealmModel master = session.realms().getRealmByName(Config.getAdminRealm());
         Map<String, List<String>> contained = ROLES.stream()
                 .collect(Collectors.toMap(Definition::name, Definition::contains));
-        RoleComposites.others(em, contained, OF_ADMINS, AdminRoles.REALM_ADMIN,
+        RoleComposites.findOtherPairs(em, contained, OF_ADMINS, AdminRoles.REALM_ADMIN,
                         master == null ? "" : master.getId(), AdminRoles.ADMIN)
                 .forEach(pair -> LOG.warnf("In the realm with the ID %s, the role %s contains the role %s. The "
                         + "extension did not set that. Each holder of %s gets what %s gives.", pair.realmId(),

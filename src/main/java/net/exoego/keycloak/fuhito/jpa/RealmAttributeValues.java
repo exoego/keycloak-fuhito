@@ -21,7 +21,7 @@ public final class RealmAttributeValues {
      * @param name the name of the attribute
      * @return the value, or null when the realm has no such attribute
      */
-    public static String of(EntityManager em, String realmId, String name) {
+    public static String readValue(EntityManager em, String realmId, String name) {
         List<String> values = em.createQuery("""
                         select a.value from RealmAttributeEntity a where a.realm.id = :realmId and a.name = :name""",
                         String.class)

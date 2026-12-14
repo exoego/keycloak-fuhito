@@ -78,52 +78,52 @@ public class JpaAttributeValues implements AttributeValueStore {
 
     @Override
     public long countMissing(Target target, String name) {
-        return count(target, name, MISSING);
+        return countRows(target, name, MISSING);
     }
 
     @Override
     public long countPresent(Target target, String name) {
-        return count(target, name, PRESENT);
+        return countRows(target, name, PRESENT);
     }
 
-    private long count(Target target, String name, String condition) {
-        return ((Number) picked(em.createNativeQuery("""
+    private long countRows(Target target, String name, String condition) {
+        return ((Number) bindRealmAndName(em.createNativeQuery("""
                 select count(*) from %s r where r.REALM_ID = :realmId and %s"""
                 .formatted(TABLES.get(target).rows(), condition)), name).getSingleResult()).longValue();
     }
 
     @Override
     public long largestAfterFill(Target target, String name, Object value) {
-        return ((Number) picked(em.createNativeQuery("""
+        return ((Number) bindRealmAndName(em.createNativeQuery("""
                 select coalesce(max(octet_length(%s)), 0) from %s r where r.REALM_ID = :realmId and %s"""
                 .formatted(FILLED, TABLES.get(target).rows(), MISSING)), name)
-                .setParameter("value", JsonConverters.text(value))
+                .setParameter("value", JsonConverters.jsonText(value))
                 .getSingleResult()).longValue();
     }
 
     @Override
     public List<String> fillMissing(Target target, String name, Object value) {
-        return write(target, name, MISSING, FILLED, Map.of("value", JsonConverters.text(value)));
+        return writeAttributes(target, name, MISSING, FILLED, Map.of("value", JsonConverters.jsonText(value)));
     }
 
     @Override
     public List<String> clearValues(Target target, String name) {
-        return write(target, name, PRESENT, CLEARED, Map.of());
+        return writeAttributes(target, name, PRESENT, CLEARED, Map.of());
     }
 
     // Counts up the version of the resource of each row that the condition picks, once in the transaction, and then
     // writes the new attributes of those rows.
-    private List<String> write(Target target, String name, String condition, String attributes,
+    private List<String> writeAttributes(Target target, String name, String condition, String attributes,
             Map<String, Object> values) {
         Table table = TABLES.get(target);
         // The session must not keep a copy of a row that the statements change.
-        JpaLongWrite.detach(em, entity -> entity.getClass() == table.rowEntity()
+        JpaLongWrite.flushAndDetach(em, entity -> entity.getClass() == table.rowEntity()
                 || entity.getClass() == table.versionEntity());
         String resources = """
                 select r.%s from %s r where r.REALM_ID = :realmId and %s"""
                 .formatted(table.resource(), table.rows(), condition);
         Map<String, List<String>> versionRows = new LinkedHashMap<>();
-        for (Object row : picked(em.createNativeQuery("""
+        for (Object row : bindRealmAndName(em.createNativeQuery("""
                 select v.ID as ROW_ID, v.%1$s as RESOURCE_ID from %2$s v
                 where v.REALM_ID = :realmId and v.%1$s in (%3$s) order by v.%1$s, v.ID"""
                 .formatted(table.versionOf(), table.versions(), resources)), name).getResultList()) {
@@ -135,16 +135,16 @@ public class JpaAttributeValues implements AttributeValueStore {
         }
         List<String> counted = versionRows.entrySet().stream()
                 .filter(resource -> resource.getValue().stream()
-                        .anyMatch(id -> JpaLongWrite.counted(table.versionEntity(), id)))
+                        .anyMatch(id -> JpaLongWrite.isMarkedCounted(table.versionEntity(), id)))
                 .map(Map.Entry::getKey)
                 .toList();
-        Query versions = picked(em.createNativeQuery("""
+        Query versions = bindRealmAndName(em.createNativeQuery("""
                 update %1$s v set VERSION = v.VERSION + 1
                 where v.REALM_ID = :realmId and v.%2$s in (%3$s)
                 and v.%2$s not in (select unnest(cast(:counted as varchar[])))"""
                 .formatted(table.versions(), table.versionOf(), resources)), name);
-        versions.setParameter("counted", ManyIds.of(counted)).executeUpdate();
-        Query rows = picked(em.createNativeQuery("""
+        versions.setParameter("counted", ManyIds.arrayOf(counted)).executeUpdate();
+        Query rows = bindRealmAndName(em.createNativeQuery("""
                 update %s r set ATTRIBUTES = %s where r.REALM_ID = :realmId and %s"""
                 .formatted(table.rows(), attributes, condition)), name);
         values.forEach(rows::setParameter);
@@ -154,7 +154,7 @@ public class JpaAttributeValues implements AttributeValueStore {
         return List.copyOf(versionRows.keySet());
     }
 
-    private Query picked(Query query, String name) {
+    private Query bindRealmAndName(Query query, String name) {
         return query.setParameter("realmId", realmId).setParameter("name", name);
     }
 }

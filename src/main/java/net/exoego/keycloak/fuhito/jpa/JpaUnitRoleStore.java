@@ -76,22 +76,23 @@ public class JpaUnitRoleStore implements UnitRoleStore {
 
     @Override
     public Optional<UnitRole> findById(String id) {
-        return list(em.createQuery(WITH_PERSON.formatted("r.id = :id"), Object[].class).setParameter("id", id))
+        return listByQuery(em.createQuery(WITH_PERSON.formatted("r.id = :id"), Object[].class).setParameter("id", id))
                 .stream().findFirst();
     }
 
     @Override
     public List<UnitRole> findByPeriodOfService(String periodOfServiceId) {
-        return list(em.createQuery(WITH_PERSON.formatted(
+        return listByQuery(em.createQuery(WITH_PERSON.formatted(
                 "r.periodOfServiceId = :periodOfServiceId order by r.validFrom, r.id"),
                 Object[].class).setParameter("periodOfServiceId", periodOfServiceId));
     }
 
     @Override
     public List<UnitRole> findByPeriodsOfService(Collection<String> periodOfServiceIds) {
-        return list(em.createQuery(WITH_PERSON.formatted(ManyIds.has("r.periodOfServiceId", "periodOfServiceIds")
-                + " order by r.periodOfServiceId, r.validFrom, r.id"), Object[].class)
-                .setParameter("periodOfServiceIds", ManyIds.of(periodOfServiceIds)));
+        return listByQuery(em.createQuery(
+                WITH_PERSON.formatted(ManyIds.isOneOf("r.periodOfServiceId", "periodOfServiceIds")
+                        + " order by r.periodOfServiceId, r.validFrom, r.id"), Object[].class)
+                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds)));
     }
 
     @Override
@@ -130,7 +131,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
 
     @Override
     public List<UnitRole> ofPersonOn(String personId, LocalDate date, int first, int max) {
-        return list(ofPersonQuery(WITH_PERSON, " order by r.validFrom, r.id", personId, date, Object[].class)
+        return listByQuery(ofPersonQuery(WITH_PERSON, " order by r.validFrom, r.id", personId, date, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max));
     }
@@ -150,7 +151,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .setParameter("date", date);
     }
 
-    private List<UnitRole> list(TypedQuery<Object[]> query) {
+    private List<UnitRole> listByQuery(TypedQuery<Object[]> query) {
         return query.setParameter("realmId", realmId)
                 .getResultList().stream()
                 .map(row -> {
@@ -199,7 +200,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
 
     @Override
     public List<UnitRole> searchOn(UnitRoleStore.Search search, String afterId, int first, int max) {
-        return list(Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max));
+        return listByQuery(Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max));
     }
 
     @Override
@@ -229,7 +230,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     @Override
     public void updateAll(List<UnitRole> roles) {
         for (UnitRole role : roles) {
-            UnitRoleEntity entity = Rows.require(em, UnitRoleEntity.class, role.id(), realmId,
+            UnitRoleEntity entity = Rows.requireInRealm(em, UnitRoleEntity.class, role.id(), realmId,
                     found -> found.realmId);
             entity.validFrom = role.period().from();
             entity.validTo = role.period().to();

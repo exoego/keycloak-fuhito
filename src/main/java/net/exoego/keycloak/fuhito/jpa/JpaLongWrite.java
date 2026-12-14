@@ -62,7 +62,7 @@ public final class JpaLongWrite implements LongWrite {
 
     @Override
     public void rowDone() {
-        detach(em, JpaLongWrite::leavesAfterEachRow);
+        flushAndDetach(em, JpaLongWrite::leavesAfterEachRow);
     }
 
     /**
@@ -83,15 +83,15 @@ public final class JpaLongWrite implements LongWrite {
      * @param em the entity manager of the transaction
      * @param which picks the entities to let go of
      */
-    static void detach(EntityManager em, Predicate<Object> which) {
+    static void flushAndDetach(EntityManager em, Predicate<Object> which) {
         Set<String> counted = COUNTED.get();
         em.flush();
         for (Map.Entry<Object, EntityEntry> entry : em.unwrap(SessionImplementor.class)
                 .getPersistenceContextInternal().reentrantSafeEntityEntries()) {
             Object entity = entry.getKey();
             if (which.test(entity)) {
-                if (counted != null && entity instanceof VersionedRow versioned && versioned.counted()) {
-                    counted.add(key(entity.getClass(), entry.getValue().getId()));
+                if (counted != null && entity instanceof VersionedRow versioned && versioned.isCounted()) {
+                    counted.add(markKey(entity.getClass(), entry.getValue().getId()));
                 }
                 em.detach(entity);
             }
@@ -110,19 +110,20 @@ public final class JpaLongWrite implements LongWrite {
      * @param resourceIds the IDs of the resources
      * @return the IDs of the resources whose rows in the session counted up already
      */
-    static <T extends VersionedRow> Set<String> release(EntityManager em, Class<T> type,
+    static <T extends VersionedRow> Set<String> releaseRows(EntityManager em, Class<T> type,
             Function<T, String> resourceOf, Set<String> resourceIds) {
         Set<String> counted = new HashSet<>();
         for (Map.Entry<Object, EntityEntry> entry : em.unwrap(SessionImplementor.class)
                 .getPersistenceContextInternal().reentrantSafeEntityEntries()) {
             if (type.isInstance(entry.getKey())) {
                 T row = type.cast(entry.getKey());
-                if (row.counted() && resourceIds.contains(resourceOf.apply(row))) {
+                if (row.isCounted() && resourceIds.contains(resourceOf.apply(row))) {
                     counted.add(resourceOf.apply(row));
                 }
             }
         }
-        detach(em, entity -> type.isInstance(entity) && resourceIds.contains(resourceOf.apply(type.cast(entity)))
+        flushAndDetach(em, entity -> type.isInstance(entity)
+                && resourceIds.contains(resourceOf.apply(type.cast(entity)))
                 && !counted.contains(resourceOf.apply(type.cast(entity))));
         return counted;
     }
@@ -132,7 +133,7 @@ public final class JpaLongWrite implements LongWrite {
      *
      * @return true inside {@link #runWrite}
      */
-    static boolean marking() {
+    static boolean isMarking() {
         return COUNTED.get() != null;
     }
 
@@ -143,9 +144,9 @@ public final class JpaLongWrite implements LongWrite {
      * @param id the ID of the entity
      * @return true when a write counted it up
      */
-    static boolean counted(Class<?> type, String id) {
+    static boolean isMarkedCounted(Class<?> type, String id) {
         Set<String> counted = COUNTED.get();
-        return counted != null && counted.contains(key(type, id));
+        return counted != null && counted.contains(markKey(type, id));
     }
 
     /**
@@ -159,11 +160,11 @@ public final class JpaLongWrite implements LongWrite {
     static void markCounted(Class<?> type, Collection<String> ids) {
         Set<String> counted = COUNTED.get();
         if (counted != null) {
-            ids.forEach(id -> counted.add(key(type, id)));
+            ids.forEach(id -> counted.add(markKey(type, id)));
         }
     }
 
-    private static String key(Class<?> type, Object id) {
+    private static String markKey(Class<?> type, Object id) {
         return type.getName() + "\u0000" + id;
     }
 }

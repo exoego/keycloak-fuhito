@@ -108,7 +108,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
         parameters.forEach(insert::setParameter);
         int added = insert.executeUpdate();
         if (added > 0) {
-            increment(added);
+            advanceSequence(added);
         }
         return last;
     }
@@ -116,13 +116,13 @@ public class JpaChangeLogStore implements ChangeLogStore {
     // The update locks the counter of the realm until the transaction ends. So the entries of a realm become
     // visible in the order of their numbers, and a reader that goes on after the last number it saw misses none.
     private long lastSequence(int count) {
-        if (increment(count) == 0) {
+        if (advanceSequence(count) == 0) {
             em.createQuery("""
                             insert into ChangeLogCounterEntity (realmId, lastSequence) values (:realmId, 0L)
                             on conflict (realmId) do nothing""")
                     .setParameter("realmId", realmId)
                     .executeUpdate();
-            increment(count);
+            advanceSequence(count);
         }
         return em.createQuery("select c.lastSequence from ChangeLogCounterEntity c where c.realmId = :realmId",
                         Long.class)
@@ -130,7 +130,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
                 .getSingleResult();
     }
 
-    private int increment(int count) {
+    private int advanceSequence(int count) {
         return em.createQuery("""
                         update ChangeLogCounterEntity c set c.lastSequence = c.lastSequence + :count
                         where c.realmId = :realmId""")
@@ -145,7 +145,8 @@ public class JpaChangeLogStore implements ChangeLogStore {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<ChangeLogEntity> query = builder.createQuery(ChangeLogEntity.class);
         Root<ChangeLogEntity> entry = query.from(ChangeLogEntity.class);
-        return em.createQuery(query.select(entry).where(where(builder, entry, after, resourceType, resourceId, kind))
+        return em.createQuery(query.select(entry)
+                        .where(filterPredicates(builder, entry, after, resourceType, resourceId, kind))
                         .orderBy(builder.asc(entry.get("sequence"))))
                 .setFirstResult(first)
                 .setMaxResults(max)
@@ -160,11 +161,11 @@ public class JpaChangeLogStore implements ChangeLogStore {
         CriteriaQuery<Long> query = builder.createQuery(Long.class);
         Root<ChangeLogEntity> entry = query.from(ChangeLogEntity.class);
         return em.createQuery(query.select(builder.count(entry))
-                        .where(where(builder, entry, 0, resourceType, resourceId, kind)))
+                        .where(filterPredicates(builder, entry, 0, resourceType, resourceId, kind)))
                 .getSingleResult();
     }
 
-    private Predicate[] where(CriteriaBuilder builder, Root<ChangeLogEntity> entry, long after,
+    private Predicate[] filterPredicates(CriteriaBuilder builder, Root<ChangeLogEntity> entry, long after,
             ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
         List<Predicate> where = new ArrayList<>();
         where.add(builder.equal(entry.get("realmId"), realmId));

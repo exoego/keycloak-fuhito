@@ -44,10 +44,10 @@ final class ExternalIds {
         }
         em.createQuery("""
                         delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and %s""".formatted(ManyIds.has("x.resourceId", "ids")))
+                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")))
                 .setParameter("realmId", realmId)
                 .setParameter("kind", kind)
-                .setParameter("ids", ManyIds.of(resourceIds))
+                .setParameter("ids", ManyIds.arrayOf(resourceIds))
                 .executeUpdate();
     }
 
@@ -67,9 +67,9 @@ final class ExternalIds {
                         delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ASSIGNMENT'
                         and %s and not exists (select a.id from AssignmentEntity a
                         where a.assignmentId = x.resourceId)"""
-                        .formatted(ManyIds.has("x.resourceId", "ids")))
+                        .formatted(ManyIds.isOneOf("x.resourceId", "ids")))
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(assignmentIds))
+                .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .executeUpdate();
     }
 }

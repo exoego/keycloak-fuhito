@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class OrgUnitVersionNameEntityTest {
 
-    private static OrgUnitVersionNameEntity.Key key(String versionId, String language) {
+    private static OrgUnitVersionNameEntity.Key keyOf(String versionId, String language) {
         OrgUnitVersionNameEntity.Key key = new OrgUnitVersionNameEntity.Key();
         key.versionId = versionId;
         key.language = language;
@@ -16,10 +16,10 @@ class OrgUnitVersionNameEntityTest {
 
     @Test
     void aKeyIsTheVersionAndTheLanguage() {
-        assertEquals(key("v1", "ja"), key("v1", "ja"));
-        assertEquals(key("v1", "ja").hashCode(), key("v1", "ja").hashCode());
-        assertNotEquals(key("v1", "ja"), key("v1", "en"));
-        assertNotEquals(key("v1", "ja"), key("v2", "ja"));
-        assertNotEquals(key("v1", "ja"), (Object) "v1");
+        assertEquals(keyOf("v1", "ja"), keyOf("v1", "ja"));
+        assertEquals(keyOf("v1", "ja").hashCode(), keyOf("v1", "ja").hashCode());
+        assertNotEquals(keyOf("v1", "ja"), keyOf("v1", "en"));
+        assertNotEquals(keyOf("v1", "ja"), keyOf("v2", "ja"));
+        assertNotEquals(keyOf("v1", "ja"), (Object) "v1");
     }
 }

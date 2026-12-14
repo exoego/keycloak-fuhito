@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class RefKindNameEntityTest {
 
-    private static RefKindNameEntity.Key key(String kindId, String language) {
+    private static RefKindNameEntity.Key keyOf(String kindId, String language) {
         RefKindNameEntity.Key key = new RefKindNameEntity.Key();
         key.kindId = kindId;
         key.language = language;
@@ -16,10 +16,10 @@ class RefKindNameEntityTest {
 
     @Test
     void aKeyIsTheKindAndTheLanguage() {
-        assertEquals(key("k1", "ja"), key("k1", "ja"));
-        assertEquals(key("k1", "ja").hashCode(), key("k1", "ja").hashCode());
-        assertNotEquals(key("k1", "ja"), key("k1", "en"));
-        assertNotEquals(key("k1", "ja"), key("k2", "ja"));
-        assertNotEquals(key("k1", "ja"), (Object) "k1");
+        assertEquals(keyOf("k1", "ja"), keyOf("k1", "ja"));
+        assertEquals(keyOf("k1", "ja").hashCode(), keyOf("k1", "ja").hashCode());
+        assertNotEquals(keyOf("k1", "ja"), keyOf("k1", "en"));
+        assertNotEquals(keyOf("k1", "ja"), keyOf("k2", "ja"));
+        assertNotEquals(keyOf("k1", "ja"), (Object) "k1");
     }
 }

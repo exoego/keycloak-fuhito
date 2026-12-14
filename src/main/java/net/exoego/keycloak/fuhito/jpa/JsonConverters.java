@@ -19,7 +19,7 @@ public final class JsonConverters {
     private JsonConverters() {
     }
 
-    private static String write(Map<String, ?> map) {
+    private static String writeJson(Map<String, ?> map) {
         return Unchecked.runIo(() -> MAPPER.writeValueAsString(map == null ? Map.of() : map));
     }
 
@@ -29,11 +29,11 @@ public final class JsonConverters {
      * @param value the value
      * @return the JSON text
      */
-    static String text(Object value) {
+    static String jsonText(Object value) {
         return Unchecked.runIo(() -> MAPPER.writeValueAsString(value));
     }
 
-    private static <T> Map<String, T> read(String json, TypeReference<Map<String, T>> type) {
+    private static <T> Map<String, T> readJson(String json, TypeReference<Map<String, T>> type) {
         if (json == null) {
             return new LinkedHashMap<>();
         }
@@ -54,12 +54,12 @@ public final class JsonConverters {
 
         @Override
         public String convertToDatabaseColumn(Map<String, Object> attribute) {
-            return write(attribute);
+            return writeJson(attribute);
         }
 
         @Override
         public Map<String, Object> convertToEntityAttribute(String dbData) {
-            return read(dbData, new TypeReference<>() { });
+            return readJson(dbData, new TypeReference<>() { });
         }
     }
 }

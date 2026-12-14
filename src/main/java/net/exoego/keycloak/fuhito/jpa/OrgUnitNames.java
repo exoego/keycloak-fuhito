@@ -30,8 +30,9 @@ final class OrgUnitNames {
      * @param versionIds the IDs of the versions
      * @return the names by the ID of the version
      */
-    static Map<String, Localized<OrgUnitName>> of(EntityManager em, String realmId, Collection<String> versionIds) {
-        return versionIds.isEmpty() ? Map.of() : names(rows(em, realmId, versionIds));
+    static Map<String, Localized<OrgUnitName>> readByIds(EntityManager em, String realmId,
+            Collection<String> versionIds) {
+        return versionIds.isEmpty() ? Map.of() : toNames(rowsOfNames(em, realmId, versionIds));
     }
 
     /**
@@ -42,7 +43,7 @@ final class OrgUnitNames {
      * @param versionId the ID of the version
      * @param names the names
      */
-    static void insert(EntityManager em, String realmId, String versionId, Localized<OrgUnitName> names) {
+    static void insertNames(EntityManager em, String realmId, String versionId, Localized<OrgUnitName> names) {
         names.byLanguage().forEach((language, name) -> {
             OrgUnitVersionNameEntity row = new OrgUnitVersionNameEntity();
             row.versionId = versionId;
@@ -64,18 +65,18 @@ final class OrgUnitNames {
      * @param versionId the ID of the version
      * @param names the names
      */
-    static void replace(EntityManager em, String realmId, String versionId, Localized<OrgUnitName> names) {
-        List<OrgUnitVersionNameEntity> stored = rows(em, realmId, List.of(versionId));
-        if (names.equals(names(stored).get(versionId))) {
+    static void replaceNames(EntityManager em, String realmId, String versionId, Localized<OrgUnitName> names) {
+        List<OrgUnitVersionNameEntity> stored = rowsOfNames(em, realmId, List.of(versionId));
+        if (names.equals(toNames(stored).get(versionId))) {
             return;
         }
         stored.forEach(em::remove);
         // A new row can have the key of an old one, and only one row of a version is primary.
         em.flush();
-        insert(em, realmId, versionId, names);
+        insertNames(em, realmId, versionId, names);
     }
 
-    private static Map<String, Localized<OrgUnitName>> names(List<OrgUnitVersionNameEntity> rows) {
+    private static Map<String, Localized<OrgUnitName>> toNames(List<OrgUnitVersionNameEntity> rows) {
         Map<String, Map<String, OrgUnitName>> byVersion = new HashMap<>();
         Map<String, String> primary = new HashMap<>();
         for (OrgUnitVersionNameEntity row : rows) {
@@ -91,13 +92,13 @@ final class OrgUnitNames {
         return result;
     }
 
-    private static List<OrgUnitVersionNameEntity> rows(EntityManager em, String realmId,
+    private static List<OrgUnitVersionNameEntity> rowsOfNames(EntityManager em, String realmId,
             Collection<String> versionIds) {
         return em.createQuery("""
                         select n from OrgUnitVersionNameEntity n where n.realmId = :realmId and %s"""
-                        .formatted(ManyIds.has("n.versionId", "ids")), OrgUnitVersionNameEntity.class)
+                        .formatted(ManyIds.isOneOf("n.versionId", "ids")), OrgUnitVersionNameEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(versionIds))
+                .setParameter("ids", ManyIds.arrayOf(versionIds))
                 .getResultList();
     }
 }

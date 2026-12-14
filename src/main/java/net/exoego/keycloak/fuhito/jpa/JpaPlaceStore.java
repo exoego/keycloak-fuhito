@@ -81,9 +81,10 @@ public class JpaPlaceStore implements PlaceStore {
         TypedQuery<Object[]> query = em.createQuery("""
                         select a.realmId, a.assignmentId, a.orgUnitId, a.validFrom, a.validTo from AssignmentEntity a
                         where %s and a.%s is null and (a.validTo is null or a.validTo > :from)%s"""
-                        .formatted(ManyIds.has("a.orgUnitId", "ids"), workLocation ? "workLocationId" : "costCenterId",
+                        .formatted(ManyIds.isOneOf("a.orgUnitId", "ids"),
+                                workLocation ? "workLocationId" : "costCenterId",
                                 period.to() == null ? "" : " and a.validFrom < :to"), Object[].class)
-                .setParameter("ids", ManyIds.of(orgUnitIds))
+                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
                 .setParameter("from", period.from());
         if (period.to() != null) {
             query.setParameter("to", period.to());
@@ -97,11 +98,11 @@ public class JpaPlaceStore implements PlaceStore {
 
     @Override
     public void countUpUnits(Collection<String> ids) {
-        Versions.orgUnitsOfReads(em, ids);
+        Versions.countUpOrgUnitsOfReads(em, ids);
     }
 
     @Override
     public void countUpAssignments(Collection<String> assignmentIds) {
-        Versions.assignmentsOfReads(em, assignmentIds);
+        Versions.countUpAssignmentsOfReads(em, assignmentIds);
     }
 }

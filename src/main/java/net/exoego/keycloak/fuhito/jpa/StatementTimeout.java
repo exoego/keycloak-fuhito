@@ -24,7 +24,7 @@ public final class StatementTimeout {
      * @param em the entity manager of the transaction
      * @param seconds the limit in seconds
      */
-    public static void limit(EntityManager em, int seconds) {
+    public static void limitTransaction(EntityManager em, int seconds) {
         em.createNativeQuery(LIMIT)
                 .setParameter(1, seconds * 1000L)
                 .setFlushMode(FlushModeType.COMMIT)

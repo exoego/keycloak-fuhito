@@ -94,7 +94,7 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     @Override
     public void updateExisting(Hierarchy hierarchy) {
-        HierarchyEntity entity = Rows.require(em, HierarchyEntity.class, hierarchy.id(), realmId,
+        HierarchyEntity entity = Rows.requireInRealm(em, HierarchyEntity.class, hierarchy.id(), realmId,
                 HierarchyEntity::getRealmId);
         entity.setName(hierarchy.name());
         entity.countUp();
@@ -102,7 +102,8 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     @Override
     public void deleteById(String id) {
-        HierarchyEntity entity = Rows.require(em, HierarchyEntity.class, id, realmId, HierarchyEntity::getRealmId);
+        HierarchyEntity entity = Rows.requireInRealm(em, HierarchyEntity.class, id, realmId,
+                HierarchyEntity::getRealmId);
         ExternalIds.deleteOf(em, realmId, "HIERARCHY", id);
         em.remove(entity);
         // Hibernate writes inserts before deletes, so a new hierarchy with the same code would come first.

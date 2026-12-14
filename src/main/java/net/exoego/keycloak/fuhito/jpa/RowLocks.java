@@ -209,7 +209,7 @@ public final class RowLocks {
      * @param collection the first part of the path, for example {@code org-units}
      * @return true for a known kind
      */
-    public static boolean knows(String collection) {
+    public static boolean knowsCollection(String collection) {
         return ROWS.containsKey(collection);
     }
 
@@ -224,9 +224,9 @@ public final class RowLocks {
      * @param ids the IDs of the resources by the first part of their path, for example {@code org-units}
      * @throws IllegalArgumentException when a kind is unknown
      */
-    public static void lock(EntityManager em, String realmId, Map<String, ? extends Collection<String>> ids) {
+    public static void lockRows(EntityManager em, String realmId, Map<String, ? extends Collection<String>> ids) {
         for (String collection : ids.keySet()) {
-            if (!knows(collection)) {
+            if (!knowsCollection(collection)) {
                 throw new IllegalArgumentException("No rows to lock for " + collection);
             }
         }
@@ -234,14 +234,15 @@ public final class RowLocks {
             Collection<String> of = ids.get(collection);
             List<String> sorted = of == null ? List.of() : of.stream().distinct().sorted().toList();
             for (int start = 0; start < sorted.size(); start += IDS_AT_A_TIME) {
-                lock(em, realmId, rows.entity(), rows.key(),
+                lockEntityRows(em, realmId, rows.entity(), rows.key(),
                         sorted.subList(start, Math.min(start + IDS_AT_A_TIME, sorted.size())));
             }
         });
     }
 
     // The criteria API names the entity by its class, so no query text is put together.
-    private static <T> void lock(EntityManager em, String realmId, Class<T> entity, String key, List<String> ids) {
+    private static <T> void lockEntityRows(EntityManager em, String realmId, Class<T> entity, String key,
+            List<String> ids) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<T> query = builder.createQuery(entity);
         Root<T> row = query.from(entity);
@@ -264,7 +265,7 @@ public final class RowLocks {
      * @param em the entity manager of the request
      * @throws jakarta.persistence.OptimisticLockException when another write changed such a row
      */
-    public static void flush(EntityManager em) {
+    public static void flushChanges(EntityManager em) {
         em.flush();
     }
 }

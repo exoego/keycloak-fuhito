@@ -23,14 +23,14 @@ public class JpaReportingLineStore implements ReportingLineStore {
 
     // The row is of the realm, and so are the terms of its period of service. With the realm, PostgreSQL could read
     // every term of a realm that the statistics do not know yet.
-    private static String present(String row, String t) {
+    private static String presentOnDate(String row, String t) {
         return """
                 exists (select 1 from EmploymentTermsEntity %2$s where %2$s.periodOfServiceId = %1$s.periodOfServiceId
                     and %2$s.status = 'ACTIVE' and %2$s.%3$s)"""
                 .formatted(row, t, onDate(t));
     }
 
-    private static String acting(String row, String k) {
+    private static String isActingHead(String row, String k) {
         return "exists (select 1 from RefItemEntity %2$s where %2$s.id = %1$s.kindId and %2$s.actingHead = true)"
                 .formatted(row, k);
     }
@@ -41,13 +41,13 @@ public class JpaReportingLineStore implements ReportingLineStore {
         return """
                 exists (select 1 from AssignmentEntity %2$s where %2$s.orgUnitId = %1$s.orgUnitId
                     and %2$s.head = true and %2$s.%3$s and %4$s and %5$s)"""
-                .formatted(row, r, onDate(r), present(r, prefix + "rt"), acting(r, prefix + "rk"));
+                .formatted(row, r, onDate(r), presentOnDate(r, prefix + "rt"), isActingHead(r, prefix + "rk"));
     }
 
     // A head row of the date that counts as a head of its unit.
-    private static String leads(String row) {
-        return "(%1$s.head = true and %2$s and (%3$s or not %4$s))".formatted(row, present(row, row + "1t"),
-                acting(row, row + "1k"), actingPresent(row, row + "1"));
+    private static String leadsUnit(String row) {
+        return "(%1$s.head = true and %2$s and (%3$s or not %4$s))".formatted(row, presentOnDate(row, row + "1t"),
+                isActingHead(row, row + "1k"), actingPresent(row, row + "1"));
     }
 
     // A head row of the date. Its person looks above the unit, also when an acting head leads it.
@@ -59,9 +59,9 @@ public class JpaReportingLineStore implements ReportingLineStore {
     // The database goes down from the line units that the manager leads. It does not go below an org unit that
     // has a head of its own, nor into a lateral unit. So a read of one page does not load the tree or the people of
     // the whole realm.
-    // Each step takes the hierarchy and the realm from the row of the parent, for the reason in TreeQuery.tree. The
-    // other rows are found by the manager, a unit, or an assignment of the realm, so they are of the realm too.
-    private static String reports(String beforeRows, String afterRows) {
+    // Each step takes the hierarchy and the realm from the row of the parent, for the reason in TreeQuery.treeClause.
+    // The other rows are found by the manager, a unit, or an assignment of the realm, so they are of the realm too.
+    private static String reportsQuery(String beforeRows, String afterRows) {
         return """
                 with Down as (
                     select a.orgUnitId as id, 0 as depth, 1 as open, cast(:hierarchyId as String) as hierarchyId,
@@ -104,8 +104,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
                     and %8$s))
                 and not exists (select 1 from ReportingLineEntity s
                     where s.assignmentId = a.assignmentId and s.kind = 'SOLID' and s.%5$s)%11$s"""
-                .formatted(onDate("a"), onDate("h"), onDate("l"), onDate("v"), onDate("s"), leads("a"), leads("h"),
-                        looksAbove("a"), onDate("gv"), beforeRows, afterRows, MANAGER_IN_REALM);
+                .formatted(onDate("a"), onDate("h"), onDate("l"), onDate("v"), onDate("s"), leadsUnit("a"),
+                        leadsUnit("h"), looksAbove("a"), onDate("gv"), beforeRows, afterRows, MANAGER_IN_REALM);
     }
 
     // The manager is found by the ID alone, for the reason in Rows.inRealm. With the realm of the manager on the rows,
@@ -115,14 +115,15 @@ public class JpaReportingLineStore implements ReportingLineStore {
 
     // HQL binds an order by after a union to the last part only. So the rows of both parts go into one more table of
     // the with clause, and the list sorts them there.
-    private static final String REPORTS = reports(",\nReports as (\n", """
+    private static final String REPORTS = reportsQuery(",\nReports as (\n", """
 
             )
             select r.derived, r.depth, r.orgUnitId, r.assignmentId, r.lineId, r.kind, r.personId, r.userId
             from Reports r order by r.derived, r.depth, r.orgUnitId, r.assignmentId, r.lineId""");
 
     // The count needs the rows of both parts of the union too.
-    private static final String COUNT_REPORTS = reports(",\nReports as (\n", "\n)\nselect count(*) from Reports r");
+    private static final String COUNT_REPORTS =
+            reportsQuery(",\nReports as (\n", "\n)\nselect count(*) from Reports r");
 
     private final EntityManager em;
     private final String realmId;
@@ -146,7 +147,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     // The lines of these reads are found by an ID alone, for the reason in Rows.inRealm.
     @Override
     public List<ReportingLine> findByAssignment(String assignmentId) {
-        return list("""
+        return listByQuery("""
                 select l from ReportingLineEntity l where l.assignmentId = :value
                 order by l.validFrom, l.id""", assignmentId);
     }
@@ -159,9 +160,9 @@ public class JpaReportingLineStore implements ReportingLineStore {
         }
         return em.createQuery("""
                         select l from ReportingLineEntity l join fetch l.manager where %s
-                        order by l.validFrom, l.id""".formatted(ManyIds.has("l.assignmentId", "ids")),
+                        order by l.validFrom, l.id""".formatted(ManyIds.isOneOf("l.assignmentId", "ids")),
                         ReportingLineEntity.class)
-                .setParameter("ids", ManyIds.of(assignmentIds))
+                .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, l -> l.realmId))
                 .map(JpaReportingLineStore::toDomain)
@@ -170,12 +171,12 @@ public class JpaReportingLineStore implements ReportingLineStore {
 
     @Override
     public List<ReportingLine> findByManager(String managerPersonId) {
-        return list("""
+        return listByQuery("""
                 select l from ReportingLineEntity l where l.managerPersonId = :value
                 order by l.validFrom, l.id""", managerPersonId);
     }
 
-    private List<ReportingLine> list(String query, String value) {
+    private List<ReportingLine> listByQuery(String query, String value) {
         return em.createQuery(query, ReportingLineEntity.class)
                 .setParameter("value", value)
                 .getResultList().stream()

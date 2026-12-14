@@ -53,19 +53,19 @@ public class AttributeDefinitionEntity implements VersionedRow {
     }
 
     @Override
-    public boolean counted() {
+    public boolean isCounted() {
         return counted;
     }
 
     @PostLoad
-    void loaded() {
-        counted |= JpaLongWrite.counted(AttributeDefinitionEntity.class, id);
+    void restoreCountedMark() {
+        counted |= JpaLongWrite.isMarkedCounted(AttributeDefinitionEntity.class, id);
     }
 
     // A write and a change of its IDs of other systems count up the version once.
     void countUp() {
         if (!counted) {
-            version = Versions.next(version);
+            version = Versions.nextAfter(version);
             counted = true;
         }
     }

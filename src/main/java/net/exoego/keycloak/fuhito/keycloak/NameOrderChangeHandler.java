@@ -33,7 +33,7 @@ final class NameOrderChangeHandler {
         RowLocks.lockRealm(em, realmId, true);
         // Another change of the order may have committed while this one waited.
         if (changesOrder(factory, realmId, familyFirst)) {
-            PeopleNamedByUsers.reorder(em, realmId, Instant.now().truncatedTo(ChronoUnit.MILLIS),
+            PeopleNamedByUsers.propagateNameOrder(em, realmId, Instant.now().truncatedTo(ChronoUnit.MILLIS),
                     ChangeLogEntry.Cause.KEYCLOAK_REALM_NAME_ORDER_CHANGED);
         }
     }

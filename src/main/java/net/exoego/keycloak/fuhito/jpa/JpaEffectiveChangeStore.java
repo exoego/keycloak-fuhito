@@ -27,11 +27,11 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
         }
 
         // A change on a date ends one row and starts the next. The union keeps one entry for both.
-        Stream<String> selects() {
-            return Stream.of(select("validFrom", realmOfStart), select("validTo", "x.realmId"));
+        Stream<String> dateSelects() {
+            return Stream.of(selectByDate("validFrom", realmOfStart), selectByDate("validTo", "x.realmId"));
         }
 
-        private String select(String dateField, String realm) {
+        private String selectByDate(String dateField, String realm) {
             return """
                     select x.%1$s as date, '%2$s' as kind, x.%3$s as resourceId from %4$s x
                     where %5$s = :realmId and x.%1$s >= :from and x.%1$s < :to
@@ -48,7 +48,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
                     new Source("ReportingLineEntity", "id", Kind.REPORTING_LINE),
                     new Source("QualificationEntity", "id", Kind.QUALIFICATION),
                     new Source("UnitRoleEntity", "id", Kind.UNIT_ROLE, REALM_OF_START))
-            .flatMap(Source::selects)
+            .flatMap(Source::dateSelects)
             .collect(Collectors.joining("union\n"));
 
     private static final String QUERY = CHANGES + "order by date, kind, resourceId";

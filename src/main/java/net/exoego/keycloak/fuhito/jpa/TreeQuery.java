@@ -19,7 +19,7 @@ final class TreeQuery {
      * org unit has ended.
      * It is one part of a {@code with} clause.
      */
-    static final String TREE = tree("", "");
+    static final String TREE = treeClause("", "");
 
     /**
      * The walk of {@link #TREE} as the whole {@code with} clause of a query.
@@ -33,7 +33,7 @@ final class TreeQuery {
      * Walks from one unit down like {@link #TREE}, and also gives each unit values that it takes from its parent.
      * So it is right only for the default hierarchy. It is one part of a {@code with} clause.
      * With the places, each unit gets the work location and the cost center that apply to it, in
-     * {@code workLocationId} and {@code costCenterId}. The walk then comes after {@link #places} from the unit.
+     * {@code workLocationId} and {@code costCenterId}. The walk then comes after {@link #placesClause} from the unit.
      * With the legal entities, each unit gets the legal entity that it belongs to, or null, in {@code entityId}.
      * The walk then comes after {@link #legalEntities} from the unit.
      *
@@ -55,7 +55,7 @@ final class TreeQuery {
             childColumns += ", case when %s then v.orgUnitId else p.entityId end as entityId"
                     .formatted(legalEntity("v"));
         }
-        return tree(rootColumns, childColumns);
+        return treeClause(rootColumns, childColumns);
     }
 
     /**
@@ -107,7 +107,7 @@ final class TreeQuery {
      * @return the sub-select, which gives null for a unit with no parent
      */
     static String parentOf(String unit, String hierarchy) {
-        return parent(unit, hierarchy, "");
+        return parentMatching(unit, hierarchy, "");
     }
 
     /**
@@ -118,12 +118,12 @@ final class TreeQuery {
      * @return the sub-select
      */
     static String livingParentOf(String unit, String hierarchy) {
-        return parent(unit, hierarchy, """
+        return parentMatching(unit, hierarchy, """
                  and exists (select 1 from OrgUnitVersionEntity living
                     where living.orgUnitId = l.parentId and living.%s)""".formatted(onDate("living")));
     }
 
-    private static String parent(String unit, String hierarchy, String more) {
+    private static String parentMatching(String unit, String hierarchy, String more) {
         return """
                 (select l.parentId from OrgUnitLinkEntity l where l.childId = %s and l.realmId = :realmId
                     and l.hierarchyId = :%s and l.%s%s)""".formatted(unit, hierarchy, onDate("l"), more);
@@ -138,7 +138,7 @@ final class TreeQuery {
      * @param units the {@code from} part that gives the units as the alias {@code v} of their version
      * @return the part of the query
      */
-    static String places(String units) {
+    static String placesClause(String units) {
         // A row has the values of the units up to the one below aboveId. A walk stops when it has both values, or at a
         // unit with no parent that has a version. Each step looks up the version of one unit, like the walk up of
         // JpaOrgUnitStore.DEFAULTS.
@@ -160,7 +160,7 @@ final class TreeQuery {
                 livingParentOf("u.aboveId", "placesHierarchyId"));
     }
 
-    private static String tree(String rootColumns, String childColumns) {
+    private static String treeClause(String rootColumns, String childColumns) {
         // Each step takes the hierarchy and the realm from the row of the parent. While the statistics do not know
         // them, a fixed value made the links of a step look like one row, and PostgreSQL could read every link for each
         // row of the step. The links are of the realm, so the versions below the root are found by their units alone.

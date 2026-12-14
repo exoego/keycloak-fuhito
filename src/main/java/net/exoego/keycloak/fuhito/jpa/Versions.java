@@ -28,52 +28,52 @@ final class Versions {
      * @throws ArithmeticException when the version is the largest long. A version that wraps around would be one
      *         that the resource had long before, so a caller that read it then could write again.
      */
-    static long next(long version) {
+    static long nextAfter(long version) {
         return Math.addExact(version, 1);
     }
 
-    static void orgUnit(EntityManager em, String realmId, String id) {
-        Rows.require(em, OrgUnitEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpOrgUnit(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, OrgUnitEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void refItem(EntityManager em, String realmId, String id) {
-        Rows.require(em, RefItemEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpRefItem(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, RefItemEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void person(EntityManager em, String realmId, String id) {
-        Rows.require(em, PersonEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpPerson(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, PersonEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void periodOfService(EntityManager em, String realmId, String id) {
-        Rows.require(em, PeriodOfServiceEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpPeriodOfService(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, PeriodOfServiceEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void qualification(EntityManager em, String realmId, String id) {
-        Rows.require(em, QualificationEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpQualification(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, QualificationEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void reportingLine(EntityManager em, String realmId, String id) {
-        Rows.require(em, ReportingLineEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpReportingLine(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, ReportingLineEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void unitRole(EntityManager em, String realmId, String id) {
-        Rows.require(em, UnitRoleEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpUnitRole(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, UnitRoleEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void changeOrder(EntityManager em, String realmId, String id) {
-        Rows.require(em, ChangeOrderEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpChangeOrder(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, ChangeOrderEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void refKind(EntityManager em, String realmId, String id) {
-        Rows.require(em, RealmKindEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpRefKind(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, RealmKindEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void hierarchy(EntityManager em, String realmId, String id) {
-        Rows.require(em, HierarchyEntity.class, id, realmId, HierarchyEntity::getRealmId).countUp();
+    static void countUpHierarchy(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, HierarchyEntity.class, id, realmId, HierarchyEntity::getRealmId).countUp();
     }
 
-    static void attributeDefinition(EntityManager em, String realmId, String id) {
-        Rows.require(em, AttributeDefinitionEntity.class, id, realmId, row -> row.realmId).countUp();
+    static void countUpAttributeDefinition(EntityManager em, String realmId, String id) {
+        Rows.requireInRealm(em, AttributeDefinitionEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
     /**
@@ -83,8 +83,8 @@ final class Versions {
      * @param realmId the ID of the realm
      * @param assignmentId the ID of the assignment
      */
-    static void assignment(EntityManager em, String realmId, String assignmentId) {
-        assignments(em, realmId, List.of(assignmentId));
+    static void countUpAssignment(EntityManager em, String realmId, String assignmentId) {
+        countUpAssignments(em, realmId, List.of(assignmentId));
     }
 
     /**
@@ -95,14 +95,14 @@ final class Versions {
      * @param assignmentIds the IDs of the assignments
      * @return the version of each assignment that is stored
      */
-    static Map<String, Long> assignments(EntityManager em, String realmId, Collection<String> assignmentIds) {
+    static Map<String, Long> countUpAssignments(EntityManager em, String realmId, Collection<String> assignmentIds) {
         Map<String, Long> versions = new HashMap<>();
         if (assignmentIds.isEmpty()) {
             return versions;
         }
-        em.createQuery("select v from AssignmentVersionEntity v where %s".formatted(ManyIds.has("v.id", "ids")),
+        em.createQuery("select v from AssignmentVersionEntity v where %s".formatted(ManyIds.isOneOf("v.id", "ids")),
                         AssignmentVersionEntity.class)
-                .setParameter("ids", ManyIds.of(assignmentIds))
+                .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> row.realmId))
                 .forEach(row -> versions.put(row.id, row.countUp()));
@@ -117,69 +117,70 @@ final class Versions {
      * @param em the entity manager of the transaction
      * @param ids the IDs of the units
      */
-    static void orgUnitsOfReads(EntityManager em, Collection<String> ids) {
+    static void countUpOrgUnitsOfReads(EntityManager em, Collection<String> ids) {
         Set<String> wanted = new HashSet<>(ids);
-        Set<String> counted = JpaLongWrite.release(em, OrgUnitEntity.class, row -> row.id, wanted);
+        Set<String> counted = JpaLongWrite.releaseRows(em, OrgUnitEntity.class, row -> row.id, wanted);
         List<String> next = wanted.stream()
-                .filter(id -> !counted.contains(id) && !JpaLongWrite.counted(OrgUnitEntity.class, id))
+                .filter(id -> !counted.contains(id) && !JpaLongWrite.isMarkedCounted(OrgUnitEntity.class, id))
                 .sorted()
                 .toList();
         if (next.isEmpty()) {
             return;
         }
         em.createQuery("update OrgUnitEntity u set u.version = u.version + 1 where %s"
-                        .formatted(ManyIds.has("u.id", "ids")))
-                .setParameter("ids", ManyIds.of(next))
+                        .formatted(ManyIds.isOneOf("u.id", "ids")))
+                .setParameter("ids", ManyIds.arrayOf(next))
                 .executeUpdate();
         JpaLongWrite.markCounted(OrgUnitEntity.class, next);
     }
 
     /**
-     * Counts up the versions of assignments with one statement, as {@link #orgUnitsOfReads} does for org units.
+     * Counts up the versions of assignments with one statement, as {@link #countUpOrgUnitsOfReads} does for org units.
      *
      * @param em the entity manager of the transaction
      * @param assignmentIds the IDs of the assignments
      */
-    static void assignmentsOfReads(EntityManager em, Collection<String> assignmentIds) {
+    static void countUpAssignmentsOfReads(EntityManager em, Collection<String> assignmentIds) {
         Set<String> wanted = new HashSet<>(assignmentIds);
-        Set<String> counted = JpaLongWrite.release(em, AssignmentVersionEntity.class, row -> row.id, wanted);
+        Set<String> counted = JpaLongWrite.releaseRows(em, AssignmentVersionEntity.class, row -> row.id, wanted);
         List<String> next = wanted.stream()
-                .filter(id -> !counted.contains(id) && !JpaLongWrite.counted(AssignmentVersionEntity.class, id))
+                .filter(id -> !counted.contains(id) && !JpaLongWrite.isMarkedCounted(AssignmentVersionEntity.class, id))
                 .sorted()
                 .toList();
         if (next.isEmpty()) {
             return;
         }
         em.createQuery("update AssignmentVersionEntity v set v.version = v.version + 1 where %s"
-                        .formatted(ManyIds.has("v.id", "ids")))
-                .setParameter("ids", ManyIds.of(next))
+                        .formatted(ManyIds.isOneOf("v.id", "ids")))
+                .setParameter("ids", ManyIds.arrayOf(next))
                 .executeUpdate();
         JpaLongWrite.markCounted(AssignmentVersionEntity.class, next);
     }
 
     // The IDs that systems have for a resource are part of it. The rows of many assignments are read together.
-    static void of(EntityManager em, String realmId, ExternalId.Kind kind, Collection<String> resourceIds) {
+    static void countUpResources(EntityManager em, String realmId, ExternalId.Kind kind,
+            Collection<String> resourceIds) {
         if (kind == ExternalId.Kind.ASSIGNMENT) {
-            assignments(em, realmId, resourceIds);
+            countUpAssignments(em, realmId, resourceIds);
         } else {
-            resourceIds.forEach(id -> of(em, realmId, kind, id));
+            resourceIds.forEach(id -> countUpResource(em, realmId, kind, id));
         }
     }
 
-    static void of(EntityManager em, String realmId, ExternalId.Kind kind, String resourceId) {
+    static void countUpResource(EntityManager em, String realmId, ExternalId.Kind kind, String resourceId) {
         switch (kind) {
-            case ORG_UNIT -> orgUnit(em, realmId, resourceId);
-            case PERSON -> person(em, realmId, resourceId);
-            case PERIOD_OF_SERVICE -> periodOfService(em, realmId, resourceId);
-            case QUALIFICATION -> qualification(em, realmId, resourceId);
-            case ASSIGNMENT -> assignment(em, realmId, resourceId);
-            case REPORTING_LINE -> reportingLine(em, realmId, resourceId);
-            case UNIT_ROLE -> unitRole(em, realmId, resourceId);
-            case CHANGE_ORDER -> changeOrder(em, realmId, resourceId);
-            case REF_ITEM -> refItem(em, realmId, resourceId);
-            case REF_KIND -> refKind(em, realmId, resourceId);
-            case HIERARCHY -> hierarchy(em, realmId, resourceId);
-            case ATTRIBUTE_DEFINITION -> attributeDefinition(em, realmId, resourceId);
+            case ORG_UNIT -> countUpOrgUnit(em, realmId, resourceId);
+            case PERSON -> countUpPerson(em, realmId, resourceId);
+            case PERIOD_OF_SERVICE -> countUpPeriodOfService(em, realmId, resourceId);
+            case QUALIFICATION -> countUpQualification(em, realmId, resourceId);
+            case ASSIGNMENT -> countUpAssignment(em, realmId, resourceId);
+            case REPORTING_LINE -> countUpReportingLine(em, realmId, resourceId);
+            case UNIT_ROLE -> countUpUnitRole(em, realmId, resourceId);
+            case CHANGE_ORDER -> countUpChangeOrder(em, realmId, resourceId);
+            case REF_ITEM -> countUpRefItem(em, realmId, resourceId);
+            case REF_KIND -> countUpRefKind(em, realmId, resourceId);
+            case HIERARCHY -> countUpHierarchy(em, realmId, resourceId);
+            case ATTRIBUTE_DEFINITION -> countUpAttributeDefinition(em, realmId, resourceId);
         }
     }
 }

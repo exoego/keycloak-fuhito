@@ -60,8 +60,8 @@ public class JpaPersonStore implements PersonStore {
     @Override
     public List<Person> findAll(Collection<String> ids) {
         return ids.isEmpty() ? List.of() : withNames(em, realmId, em.createQuery("select p from PersonEntity p where %s"
-                        .formatted(ManyIds.has("p.id", "ids")), PersonEntity.class)
-                .setParameter("ids", ManyIds.of(ids))
+                        .formatted(ManyIds.isOneOf("p.id", "ids")), PersonEntity.class)
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, p -> p.realmId))
                 .toList());
@@ -71,9 +71,9 @@ public class JpaPersonStore implements PersonStore {
     public List<Person> findByUsers(Collection<String> userIds) {
         return userIds.isEmpty() ? List.of() : withNames(em, realmId, em.createQuery("""
                         select p from PersonEntity p where p.realmId = :realmId and %s"""
-                        .formatted(ManyIds.has("p.userId", "ids")), PersonEntity.class)
+                        .formatted(ManyIds.isOneOf("p.userId", "ids")), PersonEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(userIds))
+                .setParameter("ids", ManyIds.arrayOf(userIds))
                 .getResultList());
     }
 
@@ -166,16 +166,16 @@ public class JpaPersonStore implements PersonStore {
         entity.source = person.source();
         entity.version = person.version();
         entity.counted = true;
-        copy(person, entity);
+        copyToEntity(person, entity);
         em.persist(entity);
-        PersonNames.insert(em, realmId, person.id(), person.names());
+        PersonNames.insertNames(em, realmId, person.id(), person.names());
     }
 
     @Override
     public void updateExisting(Person person) {
         PersonEntity entity = findEntity(person.id()).orElseThrow();
-        copy(person, entity);
-        PersonNames.replace(em, realmId, person.id(), person.names());
+        copyToEntity(person, entity);
+        PersonNames.replaceNames(em, realmId, person.id(), person.names());
         entity.countUp();
     }
 
@@ -183,7 +183,7 @@ public class JpaPersonStore implements PersonStore {
     public void deleteById(String id) {
         findEntity(id).ifPresent(entity -> {
             ExternalIds.deleteOf(em, realmId, "PERSON", id);
-            PersonNames.replace(em, realmId, id, null);
+            PersonNames.replaceNames(em, realmId, id, null);
             em.remove(entity);
         });
     }
@@ -203,17 +203,17 @@ public class JpaPersonStore implements PersonStore {
         if (!periodOfServiceIds.isEmpty()) {
             Set<String> assignmentIds = em.createQuery("""
                             select a.realmId, a.assignmentId from AssignmentEntity a where %s"""
-                            .formatted(ManyIds.has("a.periodOfServiceId", "ids")), Object[].class)
-                    .setParameter("ids", ManyIds.of(periodOfServiceIds)).getResultList().stream()
+                            .formatted(ManyIds.isOneOf("a.periodOfServiceId", "ids")), Object[].class)
+                    .setParameter("ids", ManyIds.arrayOf(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                     .map(row -> (String) row[1])
                     .collect(Collectors.toCollection(LinkedHashSet::new));
-            Versions.assignments(em, realmId, assignmentIds);
+            Versions.countUpAssignments(em, realmId, assignmentIds);
             assignmentIds.forEach(id -> changed.add(new PropagatedChange(DerivedValue.ASSIGNMENT_USER_ID, id)));
             em.createQuery("""
                             select r from UnitRoleEntity r where r.realmId = :realmId and %s"""
-                            .formatted(ManyIds.has("r.periodOfServiceId", "ids")), UnitRoleEntity.class)
-                    .setParameter("realmId", realmId).setParameter("ids", ManyIds.of(periodOfServiceIds))
+                            .formatted(ManyIds.isOneOf("r.periodOfServiceId", "ids")), UnitRoleEntity.class)
+                    .setParameter("realmId", realmId).setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
                     .getResultList()
                     .forEach(role -> {
                         role.countUp();
@@ -249,7 +249,7 @@ public class JpaPersonStore implements PersonStore {
         return entity != null && entity.realmId.equals(realmId) ? Optional.of(entity) : Optional.empty();
     }
 
-    private static void copy(Person person, PersonEntity entity) {
+    private static void copyToEntity(Person person, PersonEntity entity) {
         entity.userId = person.userId();
         entity.attributes = person.attributes();
     }
@@ -263,7 +263,7 @@ public class JpaPersonStore implements PersonStore {
      * @return the people in the same order
      */
     static List<Person> withNames(EntityManager em, String realmId, List<PersonEntity> entities) {
-        Map<String, Localized<PersonName>> names = PersonNames.of(em, realmId,
+        Map<String, Localized<PersonName>> names = PersonNames.readByIds(em, realmId,
                 entities.stream().map(e -> e.id).toList());
         return entities.stream()
                 .map(e -> new Person(e.id, e.userId, names.get(e.id), e.attributes, e.source, e.version))

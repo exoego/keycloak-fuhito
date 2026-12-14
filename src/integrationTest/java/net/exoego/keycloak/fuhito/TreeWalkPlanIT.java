@@ -391,7 +391,7 @@ class TreeWalkPlanIT {
                 .formatted(realmOfUnit("a", "ex-new-unit-15"), onDate("a"));
     }
 
-    // TreeQuery.places from the units of the alias v.
+    // TreeQuery.placesClause from the units of the alias v.
     private static String places(String units) {
         String value = "(select w.%1$s from fuhito_org_unit_version w where w.org_unit_id = u.above_id and %2$s)";
         return """

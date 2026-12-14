@@ -78,7 +78,7 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public List<RefItem> listByKind(String kind, boolean includeInactive) {
-        return items(ofKind(ITEMS + OF_KIND + LAST_NAMES + ORDER, Object[].class, kind, includeInactive)
+        return toItems(ofKind(ITEMS + OF_KIND + LAST_NAMES + ORDER, Object[].class, kind, includeInactive)
                 .getResultList());
     }
 
@@ -117,8 +117,8 @@ public class JpaRefItemStore implements RefItemStore {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return items(onDate(ITEMS + " and " + ManyIds.has("r.id", "ids"), null)
-                .setParameter("ids", ManyIds.of(ids))
+        return toItems(onDate(ITEMS + " and " + ManyIds.isOneOf("r.id", "ids"), null)
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList());
     }
 
@@ -130,9 +130,9 @@ public class JpaRefItemStore implements RefItemStore {
         }
         em.createQuery("""
                         select r.id, r.code from RefItemEntity r
-                        where r.realmId = :realmId and %s""".formatted(ManyIds.has("r.id", "ids")), Object[].class)
+                        where r.realmId = :realmId and %s""".formatted(ManyIds.isOneOf("r.id", "ids")), Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(ids))
+                .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList()
                 .forEach(row -> codes.put((String) row[0], (String) row[1]));
         return codes;
@@ -140,7 +140,7 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public Optional<RefItem> findById(String id, LocalDate date) {
-        return first(onDate(ITEMS + " and r.id = :id", date).setParameter("id", id));
+        return firstItem(onDate(ITEMS + " and r.id = :id", date).setParameter("id", id));
     }
 
     @Override
@@ -150,7 +150,7 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public Optional<RefItem> findByCode(String kind, String code, LocalDate date) {
-        return first(onDate(ITEMS + " and r.kind = :kind and r.code = :code", date)
+        return firstItem(onDate(ITEMS + " and r.kind = :kind and r.code = :code", date)
                 .setParameter("kind", kind)
                 .setParameter("code", code));
     }
@@ -162,8 +162,8 @@ public class JpaRefItemStore implements RefItemStore {
         return date == null ? typed : typed.setParameter("date", date);
     }
 
-    private static Optional<RefItem> first(TypedQuery<Object[]> query) {
-        return items(query.getResultList()).stream().findFirst();
+    private static Optional<RefItem> firstItem(TypedQuery<Object[]> query) {
+        return toItems(query.getResultList()).stream().findFirst();
     }
 
     @Override
@@ -250,13 +250,13 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public void insertNames(RefItemPeriod names) {
-        Versions.refItem(em, realmId, names.refItemId());
+        Versions.countUpRefItem(em, realmId, names.refItemId());
         insertRows(names);
     }
 
     @Override
     public void updateNames(RefItemPeriod names) {
-        Versions.refItem(em, realmId, names.refItemId());
+        Versions.countUpRefItem(em, realmId, names.refItemId());
         em.createQuery("""
                         select n from RefItemNameEntity n where n.realmId = :realmId and n.refItemId = :refItemId
                         and n.periodId = :periodId""", RefItemNameEntity.class)
@@ -329,15 +329,15 @@ public class JpaRefItemStore implements RefItemStore {
         if (items.isEmpty()) {
             return List.of();
         }
-        TypedQuery<RefItemNameEntity> query = rows(em, realmId, items.stream().map(item -> item.id).toList(),
+        TypedQuery<RefItemNameEntity> query = nameRowsQuery(em, realmId, items.stream().map(item -> item.id).toList(),
                 date == null ? LAST_NAMES : NAMES_ON_DATE);
         if (date != null) {
             query.setParameter("date", date);
         }
-        return withPeriods(items, periods(query.getResultList()));
+        return withPeriods(items, toPeriods(query.getResultList()));
     }
 
-    private static List<RefItem> items(List<Object[]> rows) {
+    private static List<RefItem> toItems(List<Object[]> rows) {
         Map<String, RefItemEntity> items = new LinkedHashMap<>();
         List<RefItemNameEntity> names = new ArrayList<>();
         for (Object[] row : rows) {
@@ -345,7 +345,7 @@ public class JpaRefItemStore implements RefItemStore {
             items.putIfAbsent(item.id, item);
             names.add((RefItemNameEntity) row[1]);
         }
-        return withPeriods(items.values(), periods(names));
+        return withPeriods(items.values(), toPeriods(names));
     }
 
     private static List<RefItem> withPeriods(Collection<RefItemEntity> items, List<RefItemPeriod> periods) {
@@ -367,20 +367,20 @@ public class JpaRefItemStore implements RefItemStore {
      * @return the periods, oldest first
      */
     static List<RefItemPeriod> periodsOf(EntityManager em, String realmId, Collection<String> refItemIds) {
-        return periods(rows(em, realmId, refItemIds, "").getResultList());
+        return toPeriods(nameRowsQuery(em, realmId, refItemIds, "").getResultList());
     }
 
-    private static TypedQuery<RefItemNameEntity> rows(EntityManager em, String realmId,
+    private static TypedQuery<RefItemNameEntity> nameRowsQuery(EntityManager em, String realmId,
             Collection<String> refItemIds, String filter) {
         return em.createQuery("""
                         select n from RefItemNameEntity n where n.realmId = :realmId and %s%s"""
-                        .formatted(ManyIds.has("n.refItemId", "ids"), filter), RefItemNameEntity.class)
+                        .formatted(ManyIds.isOneOf("n.refItemId", "ids"), filter), RefItemNameEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.of(refItemIds));
+                .setParameter("ids", ManyIds.arrayOf(refItemIds));
     }
 
     // The rows of one period share its ID. A database puts a missing date first or last by its own rule.
-    private static List<RefItemPeriod> periods(List<RefItemNameEntity> rows) {
+    private static List<RefItemPeriod> toPeriods(List<RefItemNameEntity> rows) {
         Map<String, Map<String, RefItemName>> names = new LinkedHashMap<>();
         Map<String, RefItemNameEntity> primary = new HashMap<>();
         for (RefItemNameEntity row : rows) {

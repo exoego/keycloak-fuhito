@@ -41,9 +41,9 @@ public class JpaWriteScopes implements WriteScopes {
         Map<String, Set<String>> all = periodsOfService(OF_PERSON, personId);
         if (personId != null) {
             all.put("people", Set.of(personId));
-            all.put("qualifications", ids("""
+            all.put("qualifications", idsByQuery("""
                     select q.realmId, q.id from QualificationEntity q where q.personId = :id""", personId));
-            all.get("reporting-lines").addAll(ids("""
+            all.get("reporting-lines").addAll(idsByQuery("""
                     select l.realmId, l.id from ReportingLineEntity l where l.managerPersonId = :id""", personId));
         }
         return all;
@@ -88,12 +88,12 @@ public class JpaWriteScopes implements WriteScopes {
 
     @Override
     public Map<String, Set<String>> assignmentsOfPerson(String periodOfServiceId) {
-        return Map.of("assignments", ids(ofPeople(ONE), periodOfServiceId));
+        return Map.of("assignments", idsByQuery(ofPeople(ONE), periodOfServiceId));
     }
 
     @Override
     public Map<String, Set<String>> assignmentsBeside(String assignmentId) {
-        return Map.of("assignments", ids(ofPeople(OF_ASSIGNMENT), assignmentId));
+        return Map.of("assignments", idsByQuery(ofPeople(OF_ASSIGNMENT), assignmentId));
     }
 
     // The assignments of every period of service of the people of the periods of service that a condition names.
@@ -110,19 +110,20 @@ public class JpaWriteScopes implements WriteScopes {
         String assignments = "select a.assignmentId from AssignmentEntity a where a.periodOfServiceId in ("
                 + periodsOfService + ")";
         Map<String, Set<String>> all = new HashMap<>();
-        all.put("periods-of-service", ids("select e.realmId, e.id from PeriodOfServiceEntity e where " + condition,
-                id));
-        all.put("people", ids("select e.realmId, e.personId from PeriodOfServiceEntity e where " + condition, id));
-        all.put("assignments", ids(ofPeople(condition), id));
-        all.put("unit-roles", ids("select r.realmId, r.id from UnitRoleEntity r "
+        all.put("periods-of-service",
+                idsByQuery("select e.realmId, e.id from PeriodOfServiceEntity e where " + condition, id));
+        all.put("people",
+                idsByQuery("select e.realmId, e.personId from PeriodOfServiceEntity e where " + condition, id));
+        all.put("assignments", idsByQuery(ofPeople(condition), id));
+        all.put("unit-roles", idsByQuery("select r.realmId, r.id from UnitRoleEntity r "
                 + "where r.periodOfServiceId in (" + periodsOfService + ")", id));
-        all.put("reporting-lines", ids("select l.realmId, l.id from ReportingLineEntity l "
+        all.put("reporting-lines", idsByQuery("select l.realmId, l.id from ReportingLineEntity l "
                 + "where l.assignmentId in (" + assignments + ")", id));
         return all;
     }
 
     // Each query finds the realm and the ID of its rows by an ID alone, for the reason in Rows.inRealm.
-    private Set<String> ids(String query, String id) {
+    private Set<String> idsByQuery(String query, String id) {
         if (id == null) {
             return new HashSet<>();
         }

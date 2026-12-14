@@ -197,7 +197,7 @@ class ReportsAndHoldersPlanIT {
     private static final String MANAGER_IN_REALM =
             "(select m.realm_id from fuhito_person m where m.id = %s) = 'ex-new-realm'".formatted(MANAGER);
 
-    // JpaReportingLineStore.leads for the row of the alias.
+    // JpaReportingLineStore.leadsUnit for the row of the alias.
     private static String leads(String row) {
         String present = "exists (select 1 from fuhito_employment_terms %2$s"
                 + " where %2$s.period_of_service_id = %1$s.period_of_service_id and %2$s.status = 'ACTIVE' and %3$s)";
@@ -212,7 +212,7 @@ class ReportsAndHoldersPlanIT {
                         present.formatted(r, r + "t", onDate(r + "t")), acting.formatted(r, r + "k"));
     }
 
-    // JpaReportingLineStore.reports for the manager, with the rows of both parts in the table reports.
+    // JpaReportingLineStore.reportsQuery for the manager, with the rows of both parts in the table reports.
     private static String reports(String select) {
         return """
                 with recursive down (id, depth, open, hierarchy_id, realm_id) as (
