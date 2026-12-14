@@ -46,7 +46,7 @@ public class ChangeLogService {
             Integer first, Integer max) {
         Page page = Page.ofRequest(first, max);
         ResourceType type = parseType(resourceType);
-        ChangeLogEntry.Kind of = parseKind(kind);
+        ChangeLogEntry.EntryKind of = parseKind(kind);
         List<ChangeLogEntry> entries = store.listPage(after == null ? 0 : after, type, resourceId, of, page.first(),
                 page.max());
         if (after != null && after > 0) {
@@ -57,13 +57,13 @@ public class ChangeLogService {
 
     // The numbers are read after the entries. So a removal that ends between the two reads fails the read, and no read
     // leaves out a removed entry with no error.
-    private void requireKept(long after, ChangeLogEntry.Kind kind) {
+    private void requireKept(long after, ChangeLogEntry.EntryKind kind) {
         ChangeLogStore.Bounds bounds = store.sequenceBounds();
         if (after > bounds.lastSequence()) {
             throw FuhitoException.invalidValue("invalid.out_of_range", Map.of("field", "after", "min", "0",
                     "max", Long.toString(bounds.lastSequence())));
         }
-        if (kind != ChangeLogEntry.Kind.WRITE && after < bounds.expiredSequence()) {
+        if (kind != ChangeLogEntry.EntryKind.WRITE && after < bounds.expiredSequence()) {
             throw FuhitoException.goneTarget("change_log.cursor_expired", Map.of("after", Long.toString(after),
                     "keptAfter", Long.toString(bounds.expiredSequence())));
         }
@@ -86,8 +86,8 @@ public class ChangeLogService {
         return Checks.optionalEnum("resourceType", ResourceType.class, resourceType, null);
     }
 
-    private static ChangeLogEntry.Kind parseKind(String kind) {
-        return Checks.optionalEnum("kind", ChangeLogEntry.Kind.class, kind, null);
+    private static ChangeLogEntry.EntryKind parseKind(String kind) {
+        return Checks.optionalEnum("kind", ChangeLogEntry.EntryKind.class, kind, null);
     }
 
     /**

@@ -220,10 +220,10 @@ final class RestoreRules {
         sorted.sort(Comparator.comparing(l -> LocalDate.parse(l.validFrom())));
         Map<String, List<ReportingLine>> earlier = new HashMap<>();
         for (RealmExport.Line line : sorted) {
-            ReportingLine.Kind kind = ReportingLine.Kind.valueOf(line.kind());
+            ReportingLine.LineKind kind = ReportingLine.LineKind.valueOf(line.kind());
             ValidPeriod period = parsePeriod(line.validFrom(), line.validTo());
             List<ReportingLine> others = earlier.computeIfAbsent(line.assignmentId(), id -> new ArrayList<>());
-            if (kind == ReportingLine.Kind.SOLID) {
+            if (kind == ReportingLine.LineKind.SOLID) {
                 checkRule("reporting-lines", line.id(), "kind",
                         () -> ReportingLineRules.requireNoOtherSolid(line.assignmentId(), period, others));
             }

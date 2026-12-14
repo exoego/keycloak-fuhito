@@ -31,11 +31,11 @@ final class ExternalIdWrites {
     }
 
     private final ExternalIdStore store;
-    private final ExternalId.Kind kind;
+    private final ExternalId.ResourceKind kind;
     private final Lookup lookup;
     private final Guards guards;
 
-    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Guards guards) {
+    ExternalIdWrites(ExternalIdStore store, ExternalId.ResourceKind kind, Guards guards) {
         this(store, kind, (source, externalId) -> store.findByExternalId(kind, source, externalId)
                 .map(ExternalId::resourceId), guards);
     }
@@ -48,7 +48,7 @@ final class ExternalIdWrites {
      * @param lookup finds the resource that an ID names
      * @param guards the checks of the caller and of the person of the resource
      */
-    ExternalIdWrites(ExternalIdStore store, ExternalId.Kind kind, Lookup lookup, Guards guards) {
+    ExternalIdWrites(ExternalIdStore store, ExternalId.ResourceKind kind, Lookup lookup, Guards guards) {
         this.store = store;
         this.kind = kind;
         this.lookup = lookup;
@@ -84,7 +84,7 @@ final class ExternalIdWrites {
             if (resourceId != null) {
                 guards.masked().requireNone(kind, resourceId, "externalId", value);
             }
-            if (kind == ExternalId.Kind.PERSON) {
+            if (kind == ExternalId.ResourceKind.PERSON) {
                 guards.removed().requireNone(system, value);
             }
         }

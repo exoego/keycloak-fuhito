@@ -48,7 +48,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     // Each piece is a fixed text. The values of the search go in as parameters.
-    private <T> TypedQuery<T> searchQuery(QualificationStore.Search search, String afterId, boolean count,
+    private <T> TypedQuery<T> searchQuery(QualificationStore.QualificationFilter search, String afterId, boolean count,
             Class<T> type) {
         StringBuilder text = new StringBuilder(count
                 ? "select count(q) from QualificationEntity q where q.realmId = :realmId"
@@ -80,7 +80,8 @@ public class JpaQualificationStore implements QualificationStore {
 
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
     @Override
-    public List<Qualification> searchPage(QualificationStore.Search search, String afterId, int first, int max) {
+    public List<Qualification> searchPage(QualificationStore.QualificationFilter search, String afterId, int first,
+            int max) {
         return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
                 .map(row -> toDomain((QualificationEntity) row[0], (String) row[1]))
@@ -88,7 +89,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     @Override
-    public long countMatching(QualificationStore.Search search) {
+    public long countMatching(QualificationStore.QualificationFilter search) {
         return searchQuery(search, null, true, Long.class).getSingleResult();
     }
 

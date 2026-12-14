@@ -60,23 +60,23 @@ final class SetupImport {
     }
 
     void applyRefKinds(List<RefKindRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.REF_KIND);
+        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.REF_KIND);
         applyEach(REF_KINDS, rows, row -> applyRefKind(row, match));
     }
 
     void applyAttributeDefinitions(List<AttributeDefinitionRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.ATTRIBUTE_DEFINITION);
+        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.ATTRIBUTE_DEFINITION);
         applyEach(ATTRIBUTE_DEFINITIONS, rows, row -> applyAttributeDefinition(row, match));
     }
 
     void applyRefItems(List<RefItemRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.REF_ITEM);
+        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.REF_ITEM);
         AttributeRules rules = refItemService.attributeRules().rememberingReads();
         applyEach(REF_ITEMS, rows, row -> applyRefItem(row, match, rules));
     }
 
     void applyHierarchies(List<HierarchyRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.Kind.HIERARCHY);
+        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.HIERARCHY);
         applyEach(HIERARCHIES, rows, row -> applyHierarchy(row, match));
     }
 

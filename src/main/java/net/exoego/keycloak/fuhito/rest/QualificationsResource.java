@@ -238,7 +238,7 @@ public class QualificationsResource {
     // The IDs of every qualification of a list are read with one query.
     static List<QualificationRepresentation> toRepresentations(List<QualificationView> views,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.QUALIFICATION,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.QUALIFICATION,
                 views.stream().map(view -> view.qualification().id()).toList());
         return views.stream().map(view -> QualificationRepresentation.ofView(view, ids)).toList();
     }

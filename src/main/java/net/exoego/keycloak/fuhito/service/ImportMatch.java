@@ -22,10 +22,10 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 final class ImportMatch {
 
     private final ExternalIdService externalIds;
-    private final ExternalId.Kind kind;
+    private final ExternalId.ResourceKind kind;
     private final Set<String> seen = new HashSet<>();
 
-    ImportMatch(ExternalIdService externalIds, ExternalId.Kind kind) {
+    ImportMatch(ExternalIdService externalIds, ExternalId.ResourceKind kind) {
         this.externalIds = externalIds;
         this.kind = kind;
     }

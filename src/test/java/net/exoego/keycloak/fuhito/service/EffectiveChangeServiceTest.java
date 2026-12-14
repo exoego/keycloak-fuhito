@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.EffectiveChange;
-import net.exoego.keycloak.fuhito.domain.EffectiveChange.Kind;
+import net.exoego.keycloak.fuhito.domain.EffectiveChange.DatedResource;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.store.EffectiveChangeStore;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,7 @@ class EffectiveChangeServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-03-31T16:00:00Z"), ZoneId.of("Asia/Tokyo"));
 
     private final List<String> asked = new ArrayList<>();
-    private final EffectiveChange found = new EffectiveChange(LocalDate.of(2026, 4, 1), Kind.ASSIGNMENT, "a1");
+    private final EffectiveChange found = new EffectiveChange(LocalDate.of(2026, 4, 1), DatedResource.ASSIGNMENT, "a1");
     private final EffectiveChangeService service = new EffectiveChangeService(new EffectiveChangeStore() {
         @Override
         public List<EffectiveChange> listPage(LocalDate from, LocalDate to, int first, int max) {

@@ -48,7 +48,7 @@ final class UnitRoleImport {
         this.date = Checks.requiredDate("effectiveDate", effectiveDate);
         this.defaultSource = defaultSource;
         this.report = report;
-        this.match = new ImportMatch(externalIds, ExternalId.Kind.UNIT_ROLE);
+        this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.UNIT_ROLE);
     }
 
     void applyRows(List<UnitRoleRow> rows) {
@@ -142,7 +142,8 @@ final class UnitRoleImport {
                     .map(view -> view.role().periodOfServiceId()).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "periodOfServiceExternalId")));
         }
-        return externalIds.resourceForWrite(ExternalId.Kind.PERIOD_OF_SERVICE, source, row.periodOfServiceExternalId())
+        return externalIds.resourceForWrite(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source,
+                row.periodOfServiceExternalId())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId())));
     }
@@ -160,7 +161,7 @@ final class UnitRoleImport {
                     .map(view -> view.role().orgUnitId()).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "orgUnitExternalId")));
         }
-        return externalIds.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.orgUnitExternalId())
+        return externalIds.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.orgUnitExternalId())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", row.orgUnitExternalId())));
     }

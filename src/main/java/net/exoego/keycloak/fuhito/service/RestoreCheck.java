@@ -78,7 +78,7 @@ final class RestoreCheck {
         lines = idsOf(document.reportingLines(), RealmExport.Line::id);
         roles = idsOf(document.unitRoles(), RealmExport.Role::id);
         orders = idsOf(document.changeOrders(), RealmExport.Order::id);
-        refKinds = idsOf(document.refKinds(), RealmExport.Kind::id);
+        refKinds = idsOf(document.refKinds(), RealmExport.ExportRefKind::id);
         hierarchies = idsOf(document.hierarchies(), RealmExport.HierarchyRow::id);
         // Every realm has the default hierarchy, so a link may name it with no row.
         hierarchyCodes = idsOf(document.hierarchies(), RealmExport.HierarchyRow::code);
@@ -327,8 +327,8 @@ final class RestoreCheck {
             case "attribute-definitions.type" ->
                     Checks.optionalEnum(field, AttributeDefinition.Type.class, value, null);
             case "employment-terms.status" -> Checks.optionalEnum(field, EmploymentStatus.class, value, null);
-            case "reporting-lines.kind" -> Checks.optionalEnum(field, ReportingLine.Kind.class, value, null);
-            case "external-ids.resourceType" -> Checks.optionalEnum(field, ExternalId.Kind.class, value, null);
+            case "reporting-lines.kind" -> Checks.optionalEnum(field, ReportingLine.LineKind.class, value, null);
+            case "external-ids.resourceType" -> Checks.optionalEnum(field, ExternalId.ResourceKind.class, value, null);
             default -> {
             }
         }

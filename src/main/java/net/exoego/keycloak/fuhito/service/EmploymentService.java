@@ -173,7 +173,7 @@ public class EmploymentService {
      */
     PeriodOfServiceView startPeriodOfService(NewPeriodOfService request, String continuesPeriodOfServiceId) {
         NewPeriodsOfService starts = new NewPeriodsOfService(
-                new ExternalIdWrites(externalIds, ExternalId.Kind.PERIOD_OF_SERVICE, guards));
+                new ExternalIdWrites(externalIds, ExternalId.ResourceKind.PERIOD_OF_SERVICE, guards));
         PeriodOfService started = starts.startPeriodOfService(request, continuesPeriodOfServiceId);
         findOverlap(store.findByPerson(started.personId()), started).ifPresent(e -> {
             throw e;
@@ -189,7 +189,7 @@ public class EmploymentService {
      * @return the new periods of service
      */
     NewPeriodsOfService newPeriodsOfService(ExternalIdWrites.Lookup ids) {
-        return new NewPeriodsOfService(new ExternalIdWrites(externalIds, ExternalId.Kind.PERIOD_OF_SERVICE, ids,
+        return new NewPeriodsOfService(new ExternalIdWrites(externalIds, ExternalId.ResourceKind.PERIOD_OF_SERVICE, ids,
                 guards));
     }
 
@@ -751,7 +751,7 @@ public class EmploymentService {
     // copy, by kind.
     private record Copy(PeriodOfService started, List<EmploymentTerms> terms, List<Assignment> rows,
             List<String> assignmentIds, List<ReportingLine> lines, List<UnitRole> roles,
-            Map<ExternalId.Kind, Map<String, String>> gone) {
+            Map<ExternalId.ResourceKind, Map<String, String>> gone) {
     }
 
     // Every check comes before the first write.
@@ -786,7 +786,7 @@ public class EmploymentService {
         checkEnd(olds, date);
 
         // The end removes these old resources, so their copies take their external IDs and an import still finds them.
-        Map<ExternalId.Kind, Map<String, String>> gone = new EnumMap<>(ExternalId.Kind.class);
+        Map<ExternalId.ResourceKind, Map<String, String>> gone = new EnumMap<>(ExternalId.ResourceKind.class);
         copies.forEach(copy -> copy.gone().forEach((kind, copyIds) ->
                 gone.computeIfAbsent(kind, any -> new HashMap<>()).putAll(copyIds)));
         externalIds.moveAll(gone);
@@ -916,10 +916,10 @@ public class EmploymentService {
                         1))
                 .toList();
         return new Copy(started, terms, rows, List.copyOf(ofPeriodOfService.values()), lines, roles, Map.of(
-                ExternalId.Kind.ASSIGNMENT, goneAssignments,
-                ExternalId.Kind.REPORTING_LINE,
+                ExternalId.ResourceKind.ASSIGNMENT, goneAssignments,
+                ExternalId.ResourceKind.REPORTING_LINE,
                 goneIds(oldLines, lines, ReportingLine::id, ReportingLine::period, date),
-                ExternalId.Kind.UNIT_ROLE, goneIds(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
+                ExternalId.ResourceKind.UNIT_ROLE, goneIds(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
     }
 
     // The end removes what starts on the date or later. A line and a role that hold before it stay, with their
@@ -1161,7 +1161,7 @@ public class EmploymentService {
      * @param contractEndTo the first date after that range as {@code YYYY-MM-DD}
      * @param today the date of the terms when {@code asOf} is null
      */
-    public record Search(String staffNumber, String employerId, String externalEmployer, String asOf,
+    public record PeriodOfServiceQuery(String staffNumber, String employerId, String externalEmployer, String asOf,
             String contractEndFrom, String contractEndTo, LocalDate today) {
 
         /**
@@ -1171,11 +1171,11 @@ public class EmploymentService {
          * @param employerId the ID of the org unit that employs
          * @param asOf a date as {@code YYYY-MM-DD} on which the period of service holds
          */
-        public Search(String staffNumber, String employerId, String asOf) {
+        public PeriodOfServiceQuery(String staffNumber, String employerId, String asOf) {
             this(staffNumber, employerId, null, asOf, null, null, null);
         }
 
-        PeriodOfServiceStore.Search toStore(RefItemStore refItems) {
+        PeriodOfServiceStore.PeriodOfServiceFilter toStore(RefItemStore refItems) {
             LocalDate date = Checks.optionalDate("asOf", asOf);
             LocalDate from = Checks.optionalDate("contractEndFrom", contractEndFrom);
             LocalDate to = Checks.optionalDate("contractEndTo", contractEndTo);
@@ -1187,7 +1187,7 @@ public class EmploymentService {
                     : refItems.findByCode(RefKind.EXTERNAL_EMPLOYER, externalEmployer).map(RefItem::id)
                             .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                                     Map.of("kind", RefKind.EXTERNAL_EMPLOYER.name(), "code", externalEmployer)));
-            return new PeriodOfServiceStore.Search(staffNumber, employerId, externalEmployerId, date,
+            return new PeriodOfServiceStore.PeriodOfServiceFilter(staffNumber, employerId, externalEmployerId, date,
                     date == null ? today : date, from, to);
         }
     }
@@ -1201,7 +1201,7 @@ public class EmploymentService {
      * @return the periods of service of the page
      * @throws FuhitoException when a value is bad, or the request gives a cursor and {@code first}
      */
-    public List<PeriodOfServiceView> listPeriodsOfService(Search search, Page page, String after) {
+    public List<PeriodOfServiceView> listPeriodsOfService(PeriodOfServiceQuery search, Page page, String after) {
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.PERIODS_OF_SERVICE, after).getFirst();
         return toViews(store.searchPage(search.toStore(refItems), afterId, page.first(), page.max()));
     }
@@ -1234,7 +1234,7 @@ public class EmploymentService {
      * @return the number of periods of service
      * @throws FuhitoException when a value is bad
      */
-    public long countPeriodsOfService(Search search) {
+    public long countPeriodsOfService(PeriodOfServiceQuery search) {
         return store.countMatching(search.toStore(refItems));
     }
 

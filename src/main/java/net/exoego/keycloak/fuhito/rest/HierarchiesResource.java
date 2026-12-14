@@ -124,7 +124,7 @@ public class HierarchiesResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var hierarchy = toRepresentation(externalIds.createWithId(ExternalId.Kind.HIERARCHY, body.source(),
+            var hierarchy = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.HIERARCHY, body.source(),
                     body.externalId(), () -> service.createHierarchy(body.code(), body.name()), Hierarchy::id));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id(), pathOf(hierarchy.id()), hierarchy);
             return Response.status(Response.Status.CREATED).entity(hierarchy).build();
@@ -158,8 +158,8 @@ public class HierarchiesResource {
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), HierarchyRepresentation.READ_ONLY);
-            var hierarchy = toRepresentation(externalIds.writeWithId(ExternalId.Kind.HIERARCHY, id, body.source(),
-                    body.externalId(), () -> service.renameHierarchy(id, body.name())));
+            var hierarchy = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.HIERARCHY, id,
+                    body.source(), body.externalId(), () -> service.renameHierarchy(id, body.name())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), hierarchy);
             return hierarchy;
         });
@@ -198,7 +198,7 @@ public class HierarchiesResource {
 
     // The IDs of every hierarchy of a list are read with one query.
     private List<HierarchyRepresentation> toRepresentations(List<Hierarchy> hierarchies) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.HIERARCHY,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.HIERARCHY,
                 hierarchies.stream().map(Hierarchy::id).toList());
         return hierarchies.stream().map(hierarchy -> HierarchyRepresentation.ofHierarchy(hierarchy, ids)).toList();
     }

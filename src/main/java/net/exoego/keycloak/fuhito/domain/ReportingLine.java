@@ -12,13 +12,13 @@ package net.exoego.keycloak.fuhito.domain;
  * @param period the dates when the link holds
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record ReportingLine(String id, String assignmentId, String managerPersonId, String managerUserId, Kind kind,
+public record ReportingLine(String id, String assignmentId, String managerPersonId, String managerUserId, LineKind kind,
         ValidPeriod period, long version) {
 
     /**
      * The kind of a reporting line.
      */
-    public enum Kind {
+    public enum LineKind {
         /** The main manager. An assignment has at most one at a time. */
         SOLID,
         /** A further manager, for example of a project. An assignment can have many. */

@@ -233,8 +233,8 @@ public interface OrgUnitStore {
      * @param legalEntity true for legal entities only, false for the other units
      * @param roots the roots to keep in the hierarchy of the search, or null for every unit
      */
-    record Search(String text, String code, String unitTypeId, Boolean lateral, Boolean rollup, Boolean legalEntity,
-            Roots roots) {
+    record OrgUnitFilter(String text, String code, String unitTypeId, Boolean lateral, Boolean rollup,
+            Boolean legalEntity, Roots roots) {
     }
 
     /**
@@ -249,8 +249,8 @@ public interface OrgUnitStore {
      * @param max the largest number of units to return
      * @return the units of the page
      */
-    List<PlacedOrgUnit> searchOn(String hierarchyId, Search search, LocalDate date, OrgUnitVersion after, int first,
-            int max);
+    List<PlacedOrgUnit> searchOn(String hierarchyId, OrgUnitFilter search, LocalDate date, OrgUnitVersion after,
+            int first, int max);
 
     /**
      * Counts the org units that match a search on a date.
@@ -260,7 +260,7 @@ public interface OrgUnitStore {
      * @param date the date
      * @return the number of units
      */
-    long countSearchOn(String hierarchyId, Search search, LocalDate date);
+    long countSearchOn(String hierarchyId, OrgUnitFilter search, LocalDate date);
 
     /**
      * Counts the periods of service that name an org unit as their employer and start in a period.

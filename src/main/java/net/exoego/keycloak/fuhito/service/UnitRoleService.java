@@ -57,7 +57,7 @@ public class UnitRoleService {
      * @param orgUnitId the ID of the org unit that the role is over. A unit above does not count.
      * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
      */
-    public record Search(String role, String orgUnitId, String asOf) {
+    public record UnitRoleQuery(String role, String orgUnitId, String asOf) {
     }
 
     /**
@@ -207,7 +207,7 @@ public class UnitRoleService {
      * @return the roles
      */
     public List<View> listOn(LocalDate date, String afterId, int max) {
-        return toViews(store.searchOn(new UnitRoleStore.Search(null, null, date), afterId, 0, max));
+        return toViews(store.searchOn(new UnitRoleStore.UnitRoleFilter(null, null, date), afterId, 0, max));
     }
 
     /**
@@ -219,8 +219,8 @@ public class UnitRoleService {
      * @return the roles of the page
      * @throws FuhitoException when a value is bad, the role is unknown, or the cursor is not of this list
      */
-    public List<Holder> listUnitRoles(Search search, Page page, String after) {
-        UnitRoleStore.Search filter = toFilter(search);
+    public List<Holder> listUnitRoles(UnitRoleQuery search, Page page, String after) {
+        UnitRoleStore.UnitRoleFilter filter = toFilter(search);
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.UNIT_ROLES, after).getFirst();
         List<UnitRole> roles = store.searchOn(filter, afterId, page.first(), page.max());
         Map<String, RefItem> items = new HashMap<>();
@@ -244,12 +244,12 @@ public class UnitRoleService {
      * @return the number of roles
      * @throws FuhitoException when a value is bad or the role is unknown
      */
-    public long countUnitRoles(Search search) {
+    public long countUnitRoles(UnitRoleQuery search) {
         return store.countSearchOn(toFilter(search));
     }
 
-    private UnitRoleStore.Search toFilter(Search search) {
-        return new UnitRoleStore.Search(roleId(search.role()), search.orgUnitId(), dateOfRealm(search.asOf()));
+    private UnitRoleStore.UnitRoleFilter toFilter(UnitRoleQuery search) {
+        return new UnitRoleStore.UnitRoleFilter(roleId(search.role()), search.orgUnitId(), dateOfRealm(search.asOf()));
     }
 
     private LocalDate dateOfRealm(String asOf) {

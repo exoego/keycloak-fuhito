@@ -152,7 +152,7 @@ public class RefItemsResource {
             limit.requireEveryDate();
             RefItemService.History history = service.historyOf(id);
             return RefItemHistoryRepresentation.ofHistory(history,
-                    externalIds.readLists(ExternalId.Kind.REF_ITEM, List.of(history.item().id())),
+                    externalIds.readLists(ExternalId.ResourceKind.REF_ITEM, List.of(history.item().id())),
                     context.nameLanguage());
         });
     }
@@ -177,7 +177,7 @@ public class RefItemsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var item = toRepresentation(externalIds.createWithId(ExternalId.Kind.REF_ITEM, body.source(),
+            var item = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.REF_ITEM, body.source(),
                     body.externalId(), () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
                             body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
                             !Boolean.FALSE.equals(body.active()), body.validFrom()), RefItem::id));
@@ -220,7 +220,7 @@ public class RefItemsResource {
             Writes.requireRead(body, () -> toRepresentation(service.getItem(id,
                     Objects.toString(Checks.optionalDate("validFrom", body.validFrom()), null))),
                     RefItemRepresentation.READ_ONLY);
-            var item = toRepresentation(externalIds.writeWithId(ExternalId.Kind.REF_ITEM, id, body.source(),
+            var item = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.REF_ITEM, id, body.source(),
                     body.externalId(),
                     () -> service.updateItem(id, body.primaryLanguage(), body.names(), body.displayOrder(),
                             body.attributes(), body.active(), body.toMarks(), body.validFrom())));
@@ -264,7 +264,8 @@ public class RefItemsResource {
 
     // The IDs of every item of a list are read with one query.
     private List<RefItemRepresentation> toRepresentations(List<RefItem> items) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.REF_ITEM, items.stream().map(RefItem::id).toList());
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_ITEM,
+                items.stream().map(RefItem::id).toList());
         String language = context.nameLanguage();
         return items.stream().map(item -> RefItemRepresentation.ofItem(item, ids, language)).toList();
     }

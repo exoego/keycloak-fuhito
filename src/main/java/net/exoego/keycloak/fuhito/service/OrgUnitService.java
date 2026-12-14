@@ -131,7 +131,8 @@ public class OrgUnitService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.sources = sources;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.ORG_UNIT, Guards.NONE.withCaller(sources));
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.ORG_UNIT,
+                Guards.NONE.withCaller(sources));
         this.assignments = assignments;
         this.refItems = refItems;
         this.items = items;
@@ -230,7 +231,7 @@ public class OrgUnitService {
      * @return the new units
      */
     NewOrgUnits newOrgUnits(ExternalIdWrites.Lookup ids) {
-        return new NewOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.Kind.ORG_UNIT, ids,
+        return new NewOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.ORG_UNIT, ids,
                 Guards.NONE.withCaller(sources)));
     }
 
@@ -980,7 +981,7 @@ public class OrgUnitService {
      * @param hierarchy the code of the hierarchy of the parents and of the roots, or null for the default one
      * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
      */
-    public record Search(String q, String code, String unitType, Boolean lateral, Boolean rollup,
+    public record OrgUnitQuery(String q, String code, String unitType, Boolean lateral, Boolean rollup,
             Boolean legalEntity, boolean roots, String hierarchy, String asOf) {
 
         /**
@@ -989,8 +990,8 @@ public class OrgUnitService {
          * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
          * @return the search
          */
-        public static Search allOn(String asOf) {
-            return new Search(null, null, null, null, null, null, false, null, asOf);
+        public static OrgUnitQuery allOn(String asOf) {
+            return new OrgUnitQuery(null, null, null, null, null, null, false, null, asOf);
         }
     }
 
@@ -1007,10 +1008,10 @@ public class OrgUnitService {
      * @throws FuhitoException when a value is bad, the unit type or the hierarchy is unknown, or the unit of the
      *         cursor does not exist on the date
      */
-    public List<OrgUnitState> listOrgUnits(Search search, Page page, String after) {
+    public List<OrgUnitState> listOrgUnits(OrgUnitQuery search, Page page, String after) {
         LocalDate date = dateOrToday(search.asOf(), null);
         String hierarchyId = hierarchyId(search.hierarchy());
-        OrgUnitStore.Search filter = storeSearch(search, hierarchyId);
+        OrgUnitStore.OrgUnitFilter filter = storeSearch(search, hierarchyId);
         OrgUnitVersion last = after == null ? null : versionAfter(after, date);
         return toStates(store.searchOn(hierarchyId, filter, date, last, page.first(), page.max()), date,
                 search.hierarchy());
@@ -1034,12 +1035,12 @@ public class OrgUnitService {
      * @return the number of units
      * @throws FuhitoException when a value is bad, or the unit type or the hierarchy is unknown
      */
-    public long countOrgUnits(Search search) {
+    public long countOrgUnits(OrgUnitQuery search) {
         String hierarchyId = hierarchyId(search.hierarchy());
         return store.countSearchOn(hierarchyId, storeSearch(search, hierarchyId), dateOrToday(search.asOf(), null));
     }
 
-    private OrgUnitStore.Search storeSearch(Search search, String hierarchyId) {
+    private OrgUnitStore.OrgUnitFilter storeSearch(OrgUnitQuery search, String hierarchyId) {
         String unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
                         search.unitType())
                 .map(RefItem::id)
@@ -1049,7 +1050,7 @@ public class OrgUnitService {
         OrgUnitStore.Roots roots = !search.roots() ? null
                 : hierarchyId.equals(store.defaultHierarchyId()) ? OrgUnitStore.Roots.DEFAULT
                 : OrgUnitStore.Roots.LINKED;
-        return new OrgUnitStore.Search(text, search.code(), unitTypeId, search.lateral(), search.rollup(),
+        return new OrgUnitStore.OrgUnitFilter(text, search.code(), unitTypeId, search.lateral(), search.rollup(),
                 search.legalEntity(), roots);
     }
 

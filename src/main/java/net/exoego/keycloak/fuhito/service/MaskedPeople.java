@@ -23,7 +23,7 @@ public interface MaskedPeople {
         }
 
         @Override
-        public Optional<String> ownerOf(ExternalId.Kind kind, String resourceId) {
+        public Optional<String> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
             return Optional.empty();
         }
     };
@@ -44,7 +44,7 @@ public interface MaskedPeople {
      * @param resourceId the ID of the record
      * @return the ID of the masked person, or empty when the record belongs to none
      */
-    Optional<String> ownerOf(ExternalId.Kind kind, String resourceId);
+    Optional<String> ownerOf(ExternalId.ResourceKind kind, String resourceId);
 
     /**
      * Requires that a write gives a person no value that a mask clears, unless the data of the person is not
@@ -71,7 +71,7 @@ public interface MaskedPeople {
      * @param value the value that the write gives, or null, an empty map, or an empty collection for none
      * @throws FuhitoException when the write gives a value and the record belongs to a masked person
      */
-    default void requireNone(ExternalId.Kind kind, String resourceId, String field, Object value) {
+    default void requireNone(ExternalId.ResourceKind kind, String resourceId, String field, Object value) {
         if (!hasNoValue(value)) {
             ownerOf(kind, resourceId).ifPresent(personId -> {
                 throw refusedError(personId, field);

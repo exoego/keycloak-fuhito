@@ -516,7 +516,7 @@ public class PeopleResource {
 
     // The IDs of every person of a page are read with one query.
     private List<PersonRepresentation> toRepresentations(List<PersonView> views) {
-        ExternalIdLists ids = reads.externalIds().readLists(ExternalId.Kind.PERSON,
+        ExternalIdLists ids = reads.externalIds().readLists(ExternalId.ResourceKind.PERSON,
                 views.stream().map(view -> view.person().id()).toList());
         String language = context.nameLanguage();
         return views.stream().map(view -> PersonRepresentation.ofView(view, ids, language)).toList();

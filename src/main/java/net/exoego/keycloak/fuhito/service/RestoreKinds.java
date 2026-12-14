@@ -59,7 +59,7 @@ final class RestoreKinds {
      */
     static void checkDocument(RealmExport document) {
         Set<String> codes = new HashSet<>();
-        for (RealmExport.Kind kind : orEmpty(document.refKinds())) {
+        for (RealmExport.ExportRefKind kind : orEmpty(document.refKinds())) {
             checkRule("ref-kinds", kind.id(), "code", () -> RealmKindService.requireNotFixed(kind.code()));
             codes.add(kind.code());
         }

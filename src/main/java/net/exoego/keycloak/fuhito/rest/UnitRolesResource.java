@@ -103,7 +103,7 @@ public class UnitRolesResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            UnitRoleService.Search search = new UnitRoleService.Search(role, orgUnitId, asOf);
+            UnitRoleService.UnitRoleQuery search = new UnitRoleService.UnitRoleQuery(role, orgUnitId, asOf);
             String language = context.nameLanguage();
             return Pages.ofEntries(context, service.listUnitRoles(search, Page.ofRequest(first, max), after).stream()
                             .map(holder -> RoleHolderRepresentation.ofHolder(holder, language)).toList(),
@@ -131,7 +131,7 @@ public class UnitRolesResource {
             @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.Search(role, orgUnitId,
+                () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.UnitRoleQuery(role, orgUnitId,
                         asOf))));
     }
 
@@ -156,7 +156,7 @@ public class UnitRolesResource {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.lockParent(context, "periods-of-service", body.periodOfServiceId());
-            var role = toRepresentation(externalIds.createWithId(ExternalId.Kind.UNIT_ROLE, body.source(),
+            var role = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.UNIT_ROLE, body.source(),
                     body.externalId(),
                     () -> service.addUnitRole(body.periodOfServiceId(), body.orgUnitId(), body.role(),
                             body.includesDescendants(), body.validFrom(), body.validTo()),
@@ -234,7 +234,7 @@ public class UnitRolesResource {
     // The IDs of every role of a list are read with one query.
     static List<UnitRoleRepresentation> toRepresentations(List<UnitRoleService.View> roles,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.UNIT_ROLE,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.UNIT_ROLE,
                 roles.stream().map(view -> view.role().id()).toList());
         return roles.stream().map(view -> UnitRoleRepresentation.ofView(view, ids)).toList();
     }

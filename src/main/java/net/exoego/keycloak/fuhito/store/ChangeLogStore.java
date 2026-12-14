@@ -48,8 +48,8 @@ public interface ChangeLogStore {
      * @param max the largest number of entries to return
      * @return the entries
      */
-    List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind,
-            int first, int max);
+    List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
+            ChangeLogEntry.EntryKind kind, int first, int max);
 
     /**
      * Counts the entries of the realm.
@@ -59,7 +59,7 @@ public interface ChangeLogStore {
      * @param kind the kind of the entries, or null for both kinds
      * @return the number of entries
      */
-    long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind);
+    long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.EntryKind kind);
 
     /**
      * Reads the numbers that a read of the log can go on after.

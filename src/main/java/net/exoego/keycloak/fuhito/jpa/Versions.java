@@ -158,16 +158,16 @@ final class Versions {
     }
 
     // The IDs that systems have for a resource are part of it. The rows of many assignments are read together.
-    static void countUpResources(EntityManager em, String realmId, ExternalId.Kind kind,
+    static void countUpResources(EntityManager em, String realmId, ExternalId.ResourceKind kind,
             Collection<String> resourceIds) {
-        if (kind == ExternalId.Kind.ASSIGNMENT) {
+        if (kind == ExternalId.ResourceKind.ASSIGNMENT) {
             countUpAssignments(em, realmId, resourceIds);
         } else {
             resourceIds.forEach(id -> countUpResource(em, realmId, kind, id));
         }
     }
 
-    static void countUpResource(EntityManager em, String realmId, ExternalId.Kind kind, String resourceId) {
+    static void countUpResource(EntityManager em, String realmId, ExternalId.ResourceKind kind, String resourceId) {
         switch (kind) {
             case ORG_UNIT -> countUpOrgUnit(em, realmId, resourceId);
             case PERSON -> countUpPerson(em, realmId, resourceId);

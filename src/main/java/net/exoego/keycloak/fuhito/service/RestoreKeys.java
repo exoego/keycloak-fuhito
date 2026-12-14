@@ -49,7 +49,7 @@ final class RestoreKeys {
         List<RealmExport.Unit> units = orEmpty(document.orgUnits());
         List<RealmExport.AssignmentRows> assignments = orEmpty(document.assignments());
         return List.of(
-                idsOf("ref-kinds", "id", document.refKinds(), RealmExport.Kind::id),
+                idsOf("ref-kinds", "id", document.refKinds(), RealmExport.ExportRefKind::id),
                 idsOf("ref-items", "id", document.refItems(), RealmExport.Item::id),
                 idsOf("ref-item-names", "id", flatRows(document.refItems(), RealmExport.Item::versions),
                         RealmExport.ItemNames::id),
@@ -93,7 +93,8 @@ final class RestoreKeys {
         }
         checkUnique("erasures", "personId", orEmpty(document.erasures()), RealmExport.Erasure::personId,
                 RealmExport.Erasure::personId);
-        checkUnique("ref-kinds", "code", orEmpty(document.refKinds()), RealmExport.Kind::id, RealmExport.Kind::code);
+        checkUnique("ref-kinds", "code", orEmpty(document.refKinds()), RealmExport.ExportRefKind::id,
+                RealmExport.ExportRefKind::code);
         checkUnique("ref-items", "code", orEmpty(document.refItems()), RealmExport.Item::id,
                 i -> List.of(i.kind(), i.code()));
         checkUnique("attribute-definitions", "name", orEmpty(document.attributeDefinitions()),

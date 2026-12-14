@@ -33,9 +33,9 @@ public record UserHistoryRepresentation(
     // The IDs of every period of service and of every assignment are read with one query for each.
     static UserHistoryRepresentation ofHistory(UserHistory history, Optional<Instant> maskedAt,
             ExternalIdService externalIds) {
-        ExternalIdLists periodOfServiceIds = externalIds.readLists(ExternalId.Kind.PERIOD_OF_SERVICE,
+        ExternalIdLists periodOfServiceIds = externalIds.readLists(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
                 history.periodsOfService().stream().map(view -> view.periodOfService().id()).toList());
-        ExternalIdLists assignmentIds = externalIds.readLists(ExternalId.Kind.ASSIGNMENT,
+        ExternalIdLists assignmentIds = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
                 history.assignments().stream().map(AssignmentView::assignmentId).toList());
         return new UserHistoryRepresentation(history.personId(), history.userId(),
                 maskedAt.map(Instant::toString).orElse(null),

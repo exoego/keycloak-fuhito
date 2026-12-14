@@ -19,7 +19,7 @@ public interface ExternalIdStore {
      * @param resourceId the ID of the resource
      * @return the system, or empty when the realm has no such resource
      */
-    Optional<ExternalId.Origin> originOf(ExternalId.Kind kind, String resourceId);
+    Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, String resourceId);
 
     /**
      * Lists the IDs of one resource, by system.
@@ -28,7 +28,7 @@ public interface ExternalIdStore {
      * @param resourceId the ID of the resource
      * @return the IDs
      */
-    List<ExternalId> ofResource(ExternalId.Kind kind, String resourceId);
+    List<ExternalId> ofResource(ExternalId.ResourceKind kind, String resourceId);
 
     /**
      * Lists the IDs of many resources of one kind, with one read.
@@ -37,7 +37,7 @@ public interface ExternalIdStore {
      * @param resourceIds the IDs of the resources
      * @return the IDs, in no order
      */
-    List<ExternalId> ofResources(ExternalId.Kind kind, Collection<String> resourceIds);
+    List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<String> resourceIds);
 
     /**
      * Finds the ID of one system that names a resource of a kind.
@@ -47,7 +47,7 @@ public interface ExternalIdStore {
      * @param externalId the ID in that system
      * @return the row, or empty when none names one
      */
-    Optional<ExternalId> findByExternalId(ExternalId.Kind kind, String source, String externalId);
+    Optional<ExternalId> findByExternalId(ExternalId.ResourceKind kind, String source, String externalId);
 
     /**
      * Finds the IDs of one system that name resources of a kind, with one read.
@@ -57,7 +57,7 @@ public interface ExternalIdStore {
      * @param externalIds the IDs in that system
      * @return the rows of the IDs that name one, in no order
      */
-    List<ExternalId> findAll(ExternalId.Kind kind, String source, Collection<String> externalIds);
+    List<ExternalId> findAll(ExternalId.ResourceKind kind, String source, Collection<String> externalIds);
 
     /**
      * Lists a page of the IDs of every resource, ordered by the ID of the row.
@@ -98,7 +98,7 @@ public interface ExternalIdStore {
      *
      * @param newResourceIds the ID of the new resource of each old one, by kind
      */
-    void moveAll(Map<ExternalId.Kind, Map<String, String>> newResourceIds);
+    void moveAll(Map<ExternalId.ResourceKind, Map<String, String>> newResourceIds);
 
     /**
      * Deletes a row.

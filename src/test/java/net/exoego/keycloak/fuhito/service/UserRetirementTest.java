@@ -180,8 +180,10 @@ class UserRetirementTest {
         String assignment = assignFrom(joins, "2026-07-01");
         unitRoles.insertNew(new UnitRole("role-1", joins, null, "alice", unit, "hr-contact", false,
                 ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
-        externalIds.insertNew(new ExternalId("x-1", ExternalId.Kind.PERIOD_OF_SERVICE, joins, "payroll", "P-1", 1));
-        externalIds.insertNew(new ExternalId("x-2", ExternalId.Kind.ASSIGNMENT, assignment, "payroll", "A-1", 1));
+        externalIds.insertNew(new ExternalId("x-1", ExternalId.ResourceKind.PERIOD_OF_SERVICE, joins, "payroll", "P-1",
+                1));
+        externalIds.insertNew(new ExternalId("x-2", ExternalId.ResourceKind.ASSIGNMENT, assignment, "payroll", "A-1",
+                1));
         String next = periodsOfService.transferPeriodOfService(joins,
                 new TransferRequest("other", "2026-10-01", null, null))
                 .started().periodOfService().id();

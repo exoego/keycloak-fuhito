@@ -128,7 +128,7 @@ class ReportingLineServiceTest {
         ReportingLine line = service.addReportingLine(nurseA, "director", null, "2026-10-01", null);
 
         assertEquals(36, line.id().length());
-        assertEquals(ReportingLine.Kind.SOLID, line.kind());
+        assertEquals(ReportingLine.LineKind.SOLID, line.kind());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 10, 1)), line.period());
         assertEquals(line, service.getReportingLine(line.id()));
         assertEquals(List.of("head-nurse SOLID derived"), summaryOf(service.managersOf("nurse-a", "2026-09-30")));
@@ -352,7 +352,7 @@ class ReportingLineServiceTest {
 
         ReportingLine solid = service.addReportingLine(nurseA, "director", "SOLID", "2026-04-01", null);
 
-        assertEquals(ReportingLine.Kind.SOLID, solid.kind());
+        assertEquals(ReportingLine.LineKind.SOLID, solid.kind());
         assertEquals(2, store.lines.size());
     }
 }

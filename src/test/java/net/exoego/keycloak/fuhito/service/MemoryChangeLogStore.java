@@ -26,7 +26,7 @@ class MemoryChangeLogStore implements ChangeLogStore {
 
     @Override
     public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
-            ChangeLogEntry.Kind kind, int first, int max) {
+            ChangeLogEntry.EntryKind kind, int first, int max) {
         return entries.stream()
                 .filter(e -> e.sequence() > after)
                 .filter(e -> resourceType == null || e.resourceType().equals(resourceType))
@@ -36,7 +36,7 @@ class MemoryChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
+    public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.EntryKind kind) {
         return listPage(0, resourceType, resourceId, kind, 0, Integer.MAX_VALUE).size();
     }
 
@@ -53,7 +53,7 @@ class MemoryChangeLogStore implements ChangeLogStore {
     @Override
     public long removePropagated(Instant before) {
         List<ChangeLogEntry> old = entries.stream()
-                .filter(e -> e.kind() == ChangeLogEntry.Kind.PROPAGATED && e.recordedAt().isBefore(before))
+                .filter(e -> e.kind() == ChangeLogEntry.EntryKind.PROPAGATED && e.recordedAt().isBefore(before))
                 .toList();
         old.forEach(e -> expiredSequence = Math.max(expiredSequence, e.sequence()));
         entries.removeAll(old);

@@ -12,6 +12,6 @@ package net.exoego.keycloak.fuhito.domain;
  * @param assignmentId the ID of the assignment that reports
  * @param orgUnitId the ID of the org unit of that assignment
  */
-public record DirectReport(String personId, String userId, ReportingLine.Kind kind, boolean derived, String lineId,
+public record DirectReport(String personId, String userId, ReportingLine.LineKind kind, boolean derived, String lineId,
         String assignmentId, String orgUnitId) {
 }

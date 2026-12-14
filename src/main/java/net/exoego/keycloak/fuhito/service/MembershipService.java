@@ -341,7 +341,7 @@ public class MembershipService {
      * @param kind the code of the assignment kind
      * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
      */
-    public record Search(String orgUnitId, String jobTitle, String occupation, String kind, String asOf) {
+    public record AssignmentQuery(String orgUnitId, String jobTitle, String occupation, String kind, String asOf) {
     }
 
     /**
@@ -354,8 +354,8 @@ public class MembershipService {
      * @return the members of the page
      * @throws FuhitoException when a value is bad or a code is unknown
      */
-    public List<Member> searchAssignments(Search search, Page page, String after) {
-        AssignmentStore.Search filter = toFilter(search);
+    public List<Member> searchAssignments(AssignmentQuery search, Page page, String after) {
+        AssignmentStore.AssignmentFilter filter = toFilter(search);
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.ASSIGNMENTS, after).getFirst();
         List<Assignment> rows = assignments.searchOn(filter, afterId, page.first(), page.max());
         String hierarchy = orgUnits.defaultHierarchyId();
@@ -369,7 +369,7 @@ public class MembershipService {
      * @return the number of assignments
      * @throws FuhitoException when a value is bad or a code is unknown
      */
-    public long countAssignments(Search search) {
+    public long countAssignments(AssignmentQuery search) {
         return assignments.countSearchOn(toFilter(search));
     }
 
@@ -380,9 +380,9 @@ public class MembershipService {
         return units;
     }
 
-    private AssignmentStore.Search toFilter(Search search) {
+    private AssignmentStore.AssignmentFilter toFilter(AssignmentQuery search) {
         LocalDate date = search.asOf() == null ? today.ofRealm() : Checks.optionalDate("asOf", search.asOf());
-        return new AssignmentStore.Search(search.orgUnitId(), filterId(RefKind.JOB_TITLE, search.jobTitle()),
+        return new AssignmentStore.AssignmentFilter(search.orgUnitId(), filterId(RefKind.JOB_TITLE, search.jobTitle()),
                 filterId(RefKind.OCCUPATION, search.occupation()), filterId(RefKind.ASSIGNMENT_KIND, search.kind()),
                 date);
     }

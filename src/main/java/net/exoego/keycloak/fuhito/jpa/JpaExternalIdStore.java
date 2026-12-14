@@ -35,7 +35,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     // Each kind has its own table. The rows of one assignment share its source. The other kinds keep no source, so
     // the query reads the ID only to find the resource. The rows come by the ID alone, for the reason in
     // Rows.inRealm.
-    private static String originQuery(ExternalId.Kind kind) {
+    private static String originQuery(ExternalId.ResourceKind kind) {
         return switch (kind) {
             case ORG_UNIT -> "select x.realmId, x.source from OrgUnitEntity x where x.id = :id";
             case PERSON -> "select x.realmId, x.source from PersonEntity x where x.id = :id";
@@ -54,7 +54,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         };
     }
 
-    private static boolean keepsSource(ExternalId.Kind kind) {
+    private static boolean keepsSource(ExternalId.ResourceKind kind) {
         return switch (kind) {
             case ORG_UNIT, PERSON, PERIOD_OF_SERVICE, QUALIFICATION, ASSIGNMENT -> true;
             case REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND, HIERARCHY, ATTRIBUTE_DEFINITION -> false;
@@ -62,7 +62,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalId.Origin> originOf(ExternalId.Kind kind, String resourceId) {
+    public Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, String resourceId) {
         return em.createQuery(originQuery(kind), Object[].class)
                 .setParameter("id", resourceId)
                 .getResultList().stream()
@@ -72,7 +72,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalId> ofResource(ExternalId.Kind kind, String resourceId) {
+    public List<ExternalId> ofResource(ExternalId.ResourceKind kind, String resourceId) {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.resourceId = :resourceId order by x.source""", ExternalIdEntity.class)
@@ -85,7 +85,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalId> ofResources(ExternalId.Kind kind, Collection<String> resourceIds) {
+    public List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<String> resourceIds) {
         if (resourceIds.isEmpty()) {
             return List.of();
         }
@@ -114,7 +114,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalId> findByExternalId(ExternalId.Kind kind, String source, String externalId) {
+    public Optional<ExternalId> findByExternalId(ExternalId.ResourceKind kind, String source, String externalId) {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.source = :source and x.externalId = :externalId""", ExternalIdEntity.class)
@@ -128,7 +128,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalId> findAll(ExternalId.Kind kind, String source, Collection<String> externalIds) {
+    public List<ExternalId> findAll(ExternalId.ResourceKind kind, String source, Collection<String> externalIds) {
         if (externalIds.isEmpty()) {
             return List.of();
         }
@@ -167,7 +167,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
             em.persist(entity);
         }
         em.flush();
-        Map<ExternalId.Kind, Set<String>> resources = new EnumMap<>(ExternalId.Kind.class);
+        Map<ExternalId.ResourceKind, Set<String>> resources = new EnumMap<>(ExternalId.ResourceKind.class);
         externalIds.forEach(row -> resources.computeIfAbsent(row.kind(), kind -> new LinkedHashSet<>())
                 .add(row.resourceId()));
         resources.forEach((kind, ids) -> Versions.countUpResources(em, realmId, kind, ids));
@@ -180,11 +180,11 @@ public class JpaExternalIdStore implements ExternalIdStore {
         entity.externalId = externalId.externalId();
         // JPA counts up the version when it writes the row. A read after the write gives the new one.
         em.flush();
-        Versions.countUpResource(em, realmId, ExternalId.Kind.valueOf(entity.kind), entity.resourceId);
+        Versions.countUpResource(em, realmId, ExternalId.ResourceKind.valueOf(entity.kind), entity.resourceId);
     }
 
     @Override
-    public void moveAll(Map<ExternalId.Kind, Map<String, String>> newResourceIds) {
+    public void moveAll(Map<ExternalId.ResourceKind, Map<String, String>> newResourceIds) {
         Set<String> ids = new HashSet<>();
         newResourceIds.values().forEach(of -> ids.addAll(of.keySet()));
         if (ids.isEmpty()) {
@@ -199,7 +199,8 @@ public class JpaExternalIdStore implements ExternalIdStore {
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList()
                 .forEach(entity -> {
-                    String moved = newResourceIds.get(ExternalId.Kind.valueOf(entity.kind)).get(entity.resourceId);
+                    String moved = newResourceIds.get(ExternalId.ResourceKind.valueOf(entity.kind))
+                            .get(entity.resourceId);
                     if (moved != null) {
                         entity.resourceId = moved;
                     }
@@ -214,12 +215,12 @@ public class JpaExternalIdStore implements ExternalIdStore {
         if (entity != null && entity.realmId.equals(realmId)) {
             em.remove(entity);
             em.flush();
-            Versions.countUpResource(em, realmId, ExternalId.Kind.valueOf(entity.kind), entity.resourceId);
+            Versions.countUpResource(em, realmId, ExternalId.ResourceKind.valueOf(entity.kind), entity.resourceId);
         }
     }
 
     static ExternalId toDomain(ExternalIdEntity e) {
-        return new ExternalId(e.id, ExternalId.Kind.valueOf(e.kind), e.resourceId, e.source, e.externalId,
+        return new ExternalId(e.id, ExternalId.ResourceKind.valueOf(e.kind), e.resourceId, e.source, e.externalId,
                 e.version);
     }
 }

@@ -23,7 +23,6 @@ log_callees = [
 "agent/unique-patch-anchors".level = "off"
 "complexity/boolean-params".level = "off"
 "complexity/mutable-span".level = "off"
-"grep/homonym-definitions".level = "off"
 "slop/passthrough-wrapper".level = "off"
 
 # The rules below stay off.

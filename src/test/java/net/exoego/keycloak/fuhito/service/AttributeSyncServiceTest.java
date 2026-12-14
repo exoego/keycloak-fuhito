@@ -383,7 +383,8 @@ class AttributeSyncServiceTest {
         var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
         assertEquals("E-002", periodOfService.staffNumber());
         assertEquals("scim", periodOfService.source());
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.Kind.PERIOD_OF_SERVICE, periodOfService.id()));
+        assertEquals(List.of(),
+                externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id()));
         assertEquals(List.of("FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_PERSON",
                         "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_REPORTING_LINE"),
                 report.writes().stream().map(write -> write.resourceType().name()).toList());
@@ -961,7 +962,7 @@ class AttributeSyncServiceTest {
                 .map(Assignment::assignmentId)
                 .filter(id -> !lineStore.findByAssignment(id).isEmpty())
                 .findFirst().orElseThrow();
-        lineStore.insertNew(new ReportingLine("dotted", assignment, "boss", "boss", ReportingLine.Kind.DOTTED,
+        lineStore.insertNew(new ReportingLine("dotted", assignment, "boss", "boss", ReportingLine.LineKind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2026, 6, 15)), 1));
         nextDay();
         setAttributes("alice", "med", null, null, null);

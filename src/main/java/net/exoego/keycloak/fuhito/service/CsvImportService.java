@@ -413,7 +413,7 @@ public class CsvImportService {
 
     // The stored thing that a row names, as the import finds it. The import reports a row that names nothing. A key
     // that a write never stores fails here with its own error, and not with an error about what the row lacks.
-    private Optional<String> storedId(ExternalId.Kind kind, Cells cells, String defaultSource) {
+    private Optional<String> storedId(ExternalId.ResourceKind kind, Cells cells, String defaultSource) {
         String id = cells.textOf("id");
         String externalId = cells.textOf("externalId");
         if (id != null || externalId == null) {
@@ -425,7 +425,8 @@ public class CsvImportService {
 
     private RefKindRow toRefKindRow(Cells cells, String defaultSource) {
         RealmKindService kinds = importService.setupServices().kinds();
-        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.Kind.REF_KIND, cells, defaultSource)
+        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.REF_KIND, cells,
+                defaultSource)
                 .flatMap(kinds::codeOf)
                 .flatMap(kinds::findKind)
                 .map(view -> view.names().primaryLanguage()));
@@ -488,7 +489,8 @@ public class CsvImportService {
         Boolean multiple = cells.booleanOf("multiple");
         Object fillValue = null;
         if (cells.textOf("fillValue") != null) {
-            Optional<AttributeDefinition> stored = storedId(ExternalId.Kind.ATTRIBUTE_DEFINITION, cells, defaultSource)
+            Optional<AttributeDefinition> stored = storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, cells,
+                    defaultSource)
                     .flatMap(id -> importService.setupServices().definitions().findDefinition(id));
             fillValue = cells.valueOfType("fillValue",
                     type == null ? stored.map(d -> d.type().name()).orElse(null) : type,
@@ -504,7 +506,7 @@ public class CsvImportService {
         String validFrom = cells.textOf("validFrom");
         String primaryLanguage = cells.primaryLanguage(() -> {
             LocalDate date = validFrom == null ? effectiveDate : Checks.requiredDate("validFrom", validFrom);
-            return storedId(ExternalId.Kind.REF_ITEM, cells, defaultSource)
+            return storedId(ExternalId.ResourceKind.REF_ITEM, cells, defaultSource)
                     .flatMap(id -> refItems.findById(id, date))
                     .map(item -> item.names().primaryLanguage());
         });
@@ -518,7 +520,8 @@ public class CsvImportService {
     }
 
     private OrgUnitRow toOrgUnitRow(Cells cells, LocalDate date, String defaultSource) {
-        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.Kind.ORG_UNIT, cells, defaultSource)
+        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.ORG_UNIT, cells,
+                defaultSource)
                 .flatMap(unit -> readQuietly(() -> orgUnitService.getOrgUnit(unit, date.toString())))
                 .map(state -> state.version().names().primaryLanguage()));
         return new OrgUnitRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("code"),
@@ -533,7 +536,8 @@ public class CsvImportService {
     }
 
     private PersonRow toPersonRow(Cells cells, String defaultSource) {
-        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.Kind.PERSON, cells, defaultSource)
+        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.PERSON, cells,
+                defaultSource)
                 .flatMap(people.personService()::findPerson)
                 .map(Person::names)
                 .map(Localized::primaryLanguage));
@@ -567,7 +571,7 @@ public class CsvImportService {
     }
 
     // A row matches a stored record by the ID of any system, so the row of a second system finds it too.
-    private Optional<String> resourceOf(ExternalId.Kind kind, String source, String externalId,
+    private Optional<String> resourceOf(ExternalId.ResourceKind kind, String source, String externalId,
             String defaultSource) {
         return importService.recordServices().externalIds().resourceForWrite(kind,
                 source == null ? defaultSource : source, externalId);

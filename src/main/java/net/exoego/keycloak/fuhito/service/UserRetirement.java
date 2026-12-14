@@ -124,17 +124,17 @@ public class UserRetirement {
             assignmentIds.add(row.assignmentId());
         }
         assignmentIds.forEach(id -> {
-            removeExternalIds(ExternalId.Kind.ASSIGNMENT, id);
+            removeExternalIds(ExternalId.ResourceKind.ASSIGNMENT, id);
             written.add(Write.Removed.ofAssignment(id));
         });
-        removeExternalIds(ExternalId.Kind.PERIOD_OF_SERVICE, periodOfService.id());
+        removeExternalIds(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id());
         periodsOfService.termsOf(periodOfService.id()).forEach(terms -> periodsOfService.deleteTerms(terms.id()));
         periodsOfService.deleteById(periodOfService.id());
         written.add(Write.Removed.ofPeriodOfService(periodOfService.id()));
     }
 
     // The entry of the removed resource stands for its IDs.
-    private void removeExternalIds(ExternalId.Kind kind, String resourceId) {
+    private void removeExternalIds(ExternalId.ResourceKind kind, String resourceId) {
         externalIds.ofResource(kind, resourceId).forEach(row -> externalIds.deleteById(row.id()));
     }
 }

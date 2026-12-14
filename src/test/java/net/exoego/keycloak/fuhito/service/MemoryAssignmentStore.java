@@ -201,7 +201,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> searchOn(Search search, String afterAssignmentId, int first, int max) {
+    public List<Assignment> searchOn(AssignmentFilter search, String afterAssignmentId, int first, int max) {
         return rows.stream()
                 .filter(row -> row.period().containsDate(search.date()))
                 .filter(row -> search.orgUnitId() == null || search.orgUnitId().equals(row.orgUnitId()))
@@ -214,7 +214,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public long countSearchOn(Search search) {
+    public long countSearchOn(AssignmentFilter search) {
         return searchOn(search, null, 0, Integer.MAX_VALUE).size();
     }
 }

@@ -63,7 +63,7 @@ final class OrgUnitImport {
         this.rules = this.orgUnitService.attributeRules();
         this.ids = new ListIds(externalIds);
         this.units = this.orgUnitService.newOrgUnits(
-                (source, value) -> ids.resourceOf(ExternalId.Kind.ORG_UNIT, source, value));
+                (source, value) -> ids.resourceOf(ExternalId.ResourceKind.ORG_UNIT, source, value));
         this.organizations = organizations;
         this.effectiveDate = effectiveDate;
         this.defaultSource = defaultSource;
@@ -87,10 +87,10 @@ final class OrgUnitImport {
                 }
             }
             if (EmptyValues.rowPasses(row)) {
-                ids.wantId(ExternalId.Kind.ORG_UNIT, sourceOf(row), row.externalId())
-                        .wantId(ExternalId.Kind.ORG_UNIT, sourceOf(row), row.parentExternalId());
-                successorExternalIds(row).forEach(successor -> ids.wantId(ExternalId.Kind.ORG_UNIT, sourceOf(row),
-                        successor));
+                ids.wantId(ExternalId.ResourceKind.ORG_UNIT, sourceOf(row), row.externalId())
+                        .wantId(ExternalId.ResourceKind.ORG_UNIT, sourceOf(row), row.parentExternalId());
+                successorExternalIds(row).forEach(successor -> ids.wantId(ExternalId.ResourceKind.ORG_UNIT,
+                        sourceOf(row), successor));
             }
         }
         ids.readWanted();
@@ -120,7 +120,7 @@ final class OrgUnitImport {
             externalIds.add(row.externalId());
             externalIds.add(row.parentExternalId());
             externalIds.stream().filter(Objects::nonNull).forEach(externalId -> ids.resourceOf(
-                    ExternalId.Kind.ORG_UNIT, sourceOf(row), externalId).ifPresent(named::add));
+                    ExternalId.ResourceKind.ORG_UNIT, sourceOf(row), externalId).ifPresent(named::add));
             List<String> given = new ArrayList<>(Optional.ofNullable(row.successorIds()).orElse(List.of()));
             given.add(row.id());
             given.add(row.parentId());
@@ -171,7 +171,7 @@ final class OrgUnitImport {
     private List<String> successorIds(OrgUnitRow row, String source) {
         List<String> found = new ArrayList<>();
         for (String externalId : successorExternalIds(row)) {
-            found.add(ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source,
+            found.add(ids.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source,
                             Checks.requiredValue("successorExternalIds", externalId))
                     .orElseThrow(() -> FuhitoException.invalidValue("import.successor_unknown",
                             Map.of("successorExternalId", externalId))));
@@ -249,7 +249,7 @@ final class OrgUnitImport {
             }
             return unitIdByRow.get(parentRow);
         }
-        return ids.resourceOf(ExternalId.Kind.ORG_UNIT, source, row.parentExternalId())
+        return ids.resourceOf(ExternalId.ResourceKind.ORG_UNIT, source, row.parentExternalId())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.parent_unknown",
                         Map.of("parentExternalId", row.parentExternalId())));
     }
@@ -266,7 +266,7 @@ final class OrgUnitImport {
                     row.costCenter(), parentId, row.validFrom() == null ? effectiveDate : row.validFrom(),
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ORG_UNIT),
                     row.externalId(), source);
-            String id = ids.createWithId(ExternalId.Kind.ORG_UNIT, source, row.externalId(),
+            String id = ids.createWithId(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId(),
                     () -> units.createOrgUnit(request), state -> state.unit().id()).unit().id();
             unitIdByRow.put(index, id);
             writes.add(() -> new Write.OfOrgUnit(true, "", units.firstState(id)));
@@ -347,13 +347,13 @@ final class OrgUnitImport {
     // A row with an ID changes that unit. An external ID beside it must be one of that unit.
     private Optional<String> findStored(OrgUnitRow row, String source) {
         if (row.id() == null) {
-            return ids.resourceForWrite(ExternalId.Kind.ORG_UNIT, source, row.externalId());
+            return ids.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId());
         }
         OrgUnit unit = units.findUnit(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.checkSource(row.id(), unit.source(), row.source(), row.externalId(), row.parentExternalId(),
                 row.successorExternalIds());
-        if (row.externalId() != null && !ids.resourceOf(ExternalId.Kind.ORG_UNIT, source, row.externalId())
+        if (row.externalId() != null && !ids.resourceOf(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId())
                 .equals(Optional.of(row.id()))) {
             throw FuhitoException.invalidValue("import.id_mismatch",
                     Map.of("id", row.id(), "externalId", row.externalId()));

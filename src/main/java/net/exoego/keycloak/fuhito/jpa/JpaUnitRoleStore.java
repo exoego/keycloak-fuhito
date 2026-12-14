@@ -163,7 +163,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     // Each piece is a fixed text. The values of the search go in as parameters.
-    private <T> TypedQuery<T> searchQuery(UnitRoleStore.Search search, String afterId, boolean count,
+    private <T> TypedQuery<T> searchQuery(UnitRoleStore.UnitRoleFilter search, String afterId, boolean count,
             Class<T> type) {
         // A search by a role or an org unit finds its unit roles by these.
         StringBuilder text = new StringBuilder(count ? "select count(r)" : "select r.id as id")
@@ -199,12 +199,12 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> searchOn(UnitRoleStore.Search search, String afterId, int first, int max) {
+    public List<UnitRole> searchOn(UnitRoleStore.UnitRoleFilter search, String afterId, int first, int max) {
         return listByQuery(Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max));
     }
 
     @Override
-    public long countSearchOn(UnitRoleStore.Search search) {
+    public long countSearchOn(UnitRoleStore.UnitRoleFilter search) {
         return searchQuery(search, null, true, Long.class).getSingleResult();
     }
 

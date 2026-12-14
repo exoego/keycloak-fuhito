@@ -196,7 +196,7 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     // Each piece is a fixed text. The values of the search go in as parameters.
-    private <T> TypedQuery<T> searchQuery(AssignmentStore.Search search, String afterId, boolean count,
+    private <T> TypedQuery<T> searchQuery(AssignmentStore.AssignmentFilter search, String afterId, boolean count,
             Class<T> type) {
         StringBuilder text = new StringBuilder(count ? "select count(a)" : "select a")
                 .append(" from AssignmentEntity a where ")
@@ -241,14 +241,15 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> searchOn(AssignmentStore.Search search, String afterAssignmentId, int first, int max) {
+    public List<Assignment> searchOn(AssignmentStore.AssignmentFilter search, String afterAssignmentId, int first,
+            int max) {
         return AssignmentReads.ofRows(em, searchQuery(search, afterAssignmentId, false, AssignmentEntity.class)
                 .setFirstResult(first).setMaxResults(max)
                 .getResultList());
     }
 
     @Override
-    public long countSearchOn(AssignmentStore.Search search) {
+    public long countSearchOn(AssignmentStore.AssignmentFilter search) {
         return searchQuery(search, null, true, Long.class).getSingleResult();
     }
 

@@ -35,12 +35,12 @@ class ChangeOrderServiceTest {
 
         @Override
         public List<ChangeLogEntry> listPage(long after, ResourceType resourceType, String resourceId,
-                ChangeLogEntry.Kind kind, int first, int max) {
+                ChangeLogEntry.EntryKind kind, int first, int max) {
             return List.of();
         }
 
         @Override
-        public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.Kind kind) {
+        public long countMatching(ResourceType resourceType, String resourceId, ChangeLogEntry.EntryKind kind) {
             return 0;
         }
 

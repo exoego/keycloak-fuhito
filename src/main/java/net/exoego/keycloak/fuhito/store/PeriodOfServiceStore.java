@@ -243,7 +243,7 @@ public interface PeriodOfServiceStore {
      * @param contractEndFrom the earliest contract end
      * @param contractEndTo the first date after the latest contract end
      */
-    record Search(String staffNumber, String employerId, String externalEmployerId, LocalDate date,
+    record PeriodOfServiceFilter(String staffNumber, String employerId, String externalEmployerId, LocalDate date,
             LocalDate termsDate, LocalDate contractEndFrom, LocalDate contractEndTo) {
 
         /**
@@ -253,7 +253,7 @@ public interface PeriodOfServiceStore {
          * @param employerId the ID of the org unit that employs
          * @param date a date on which the period of service holds
          */
-        public Search(String staffNumber, String employerId, LocalDate date) {
+        public PeriodOfServiceFilter(String staffNumber, String employerId, LocalDate date) {
             this(staffNumber, employerId, null, date, null, null, null);
         }
 
@@ -276,7 +276,7 @@ public interface PeriodOfServiceStore {
      * @param max the largest number of periods of service to return
      * @return the periods of service of the page
      */
-    List<PeriodOfService> searchPage(Search search, String afterId, int first, int max);
+    List<PeriodOfService> searchPage(PeriodOfServiceFilter search, String afterId, int first, int max);
 
     /**
      * Counts the periods of service that match a search.
@@ -284,7 +284,7 @@ public interface PeriodOfServiceStore {
      * @param search what to keep
      * @return the number of periods of service
      */
-    long countMatching(Search search);
+    long countMatching(PeriodOfServiceFilter search);
 
     /**
      * Lists every period of the terms of several periods of service, by period of service and then oldest first.

@@ -88,7 +88,7 @@ public class PersonService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.guards = guards;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.Kind.PERSON, guards);
+        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.PERSON, guards);
         this.users = users;
         this.inUse = inUse;
     }
@@ -191,7 +191,7 @@ public class PersonService {
      * @return the new people
      */
     NewPeople newPeople(ExternalIdWrites.Lookup ids) {
-        return new NewPeople(new ExternalIdWrites(externalIdStore, ExternalId.Kind.PERSON, ids, guards));
+        return new NewPeople(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.PERSON, ids, guards));
     }
 
     /**

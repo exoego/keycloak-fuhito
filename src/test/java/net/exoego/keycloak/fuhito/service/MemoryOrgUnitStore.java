@@ -164,7 +164,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
             .thenComparing(OrgUnitVersion::orgUnitId);
 
     @Override
-    public List<PlacedOrgUnit> searchOn(String hierarchyId, Search search, LocalDate date, OrgUnitVersion after,
+    public List<PlacedOrgUnit> searchOn(String hierarchyId, OrgUnitFilter search, LocalDate date, OrgUnitVersion after,
             int first, int max) {
         return toPlaced(findMatching(hierarchyId, search, date).stream()
                 .filter(state -> after == null || ORDER.compare(state.version(), after) > 0)
@@ -172,11 +172,11 @@ final class MemoryOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public long countSearchOn(String hierarchyId, Search search, LocalDate date) {
+    public long countSearchOn(String hierarchyId, OrgUnitFilter search, LocalDate date) {
         return findMatching(hierarchyId, search, date).size();
     }
 
-    private List<OrgUnitState> findMatching(String hierarchyId, Search search, LocalDate date) {
+    private List<OrgUnitState> findMatching(String hierarchyId, OrgUnitFilter search, LocalDate date) {
         String text = search.text() == null ? null : search.text().toLowerCase(Locale.ROOT);
         OrgUnitTree tree = new OrgUnitTree(this, refItems, date, hierarchyId);
         List<OrgUnitState> units = search.roots() == null ? tree.allUnits()

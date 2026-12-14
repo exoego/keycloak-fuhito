@@ -121,8 +121,8 @@ public class AssignmentsResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            MembershipService.Search search = new MembershipService.Search(orgUnitId, jobTitle, occupation, kind,
-                    asOf);
+            MembershipService.AssignmentQuery search = new MembershipService.AssignmentQuery(orgUnitId, jobTitle,
+                    occupation, kind, asOf);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(members.searchAssignments(search, Page.ofRequest(first, max), after),
@@ -155,7 +155,7 @@ public class AssignmentsResource {
             @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(members.countAssignments(
-                new MembershipService.Search(orgUnitId, jobTitle, occupation, kind, asOf))));
+                new MembershipService.AssignmentQuery(orgUnitId, jobTitle, occupation, kind, asOf))));
     }
 
     @POST
@@ -221,7 +221,7 @@ public class AssignmentsResource {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> scopes.assignmentsBeside(id), () -> {
             EndedOnStartChanges endings = service.watchAssignment(id);
-            removals.removeResource(ResourceRemoval.Kind.ASSIGNMENT, id);
+            removals.removeResource(ResourceRemoval.RemovableResource.ASSIGNMENT, id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id, "fuhito/assignments/" + id, null,
                     endings.changedOthers());
             return Response.noContent().build();
@@ -363,7 +363,7 @@ public class AssignmentsResource {
 
     // The IDs of every assignment of a list are read with one query.
     static List<AssignmentRepresentation> toRepresentations(List<AssignmentView> views, ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.ASSIGNMENT,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
                 views.stream().map(AssignmentView::assignmentId).toList());
         return views.stream().map(view -> AssignmentRepresentation.ofView(view, ids)).toList();
     }

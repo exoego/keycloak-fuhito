@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.EffectiveChange;
-import net.exoego.keycloak.fuhito.domain.EffectiveChange.Kind;
+import net.exoego.keycloak.fuhito.domain.EffectiveChange.DatedResource;
 import net.exoego.keycloak.fuhito.store.EffectiveChangeStore;
 
 /**
@@ -20,9 +20,9 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
     // 0.1.0-effective-change-indexes.
     private static final String REALM_OF_START = "(x.realmId || '')";
 
-    private record Source(String entity, String idField, Kind kind, String realmOfStart) {
+    private record Source(String entity, String idField, DatedResource kind, String realmOfStart) {
 
-        Source(String entity, String idField, Kind kind) {
+        Source(String entity, String idField, DatedResource kind) {
             this(entity, idField, kind, "x.realmId");
         }
 
@@ -40,14 +40,14 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
     }
 
     private static final String CHANGES = Stream.of(
-                    new Source("OrgUnitVersionEntity", "orgUnitId", Kind.ORG_UNIT),
-                    new Source("OrgUnitLinkEntity", "childId", Kind.ORG_UNIT, REALM_OF_START),
-                    new Source("PeriodOfServiceEntity", "id", Kind.PERIOD_OF_SERVICE),
-                    new Source("EmploymentTermsEntity", "periodOfServiceId", Kind.PERIOD_OF_SERVICE),
-                    new Source("AssignmentEntity", "assignmentId", Kind.ASSIGNMENT),
-                    new Source("ReportingLineEntity", "id", Kind.REPORTING_LINE),
-                    new Source("QualificationEntity", "id", Kind.QUALIFICATION),
-                    new Source("UnitRoleEntity", "id", Kind.UNIT_ROLE, REALM_OF_START))
+                    new Source("OrgUnitVersionEntity", "orgUnitId", DatedResource.ORG_UNIT),
+                    new Source("OrgUnitLinkEntity", "childId", DatedResource.ORG_UNIT, REALM_OF_START),
+                    new Source("PeriodOfServiceEntity", "id", DatedResource.PERIOD_OF_SERVICE),
+                    new Source("EmploymentTermsEntity", "periodOfServiceId", DatedResource.PERIOD_OF_SERVICE),
+                    new Source("AssignmentEntity", "assignmentId", DatedResource.ASSIGNMENT),
+                    new Source("ReportingLineEntity", "id", DatedResource.REPORTING_LINE),
+                    new Source("QualificationEntity", "id", DatedResource.QUALIFICATION),
+                    new Source("UnitRoleEntity", "id", DatedResource.UNIT_ROLE, REALM_OF_START))
             .flatMap(Source::dateSelects)
             .collect(Collectors.joining("union\n"));
 
@@ -76,7 +76,8 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(row -> new EffectiveChange((LocalDate) row[0], Kind.valueOf((String) row[1]), (String) row[2]))
+                .map(row -> new EffectiveChange((LocalDate) row[0], DatedResource.valueOf((String) row[1]),
+                        (String) row[2]))
                 .toList();
     }
 

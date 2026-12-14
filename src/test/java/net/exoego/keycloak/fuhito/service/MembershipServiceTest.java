@@ -360,20 +360,23 @@ class MembershipServiceTest {
         String nurse = assignToUnit(nursePeriodOfService, ward, "2026-04-01", "nurse", null, true, null);
         assignToUnit(clerkPeriodOfService, otherHospital, "2026-05-01", null, null, true, null);
 
-        assertEquals(List.of(director), service.searchAssignments(new MembershipService.Search(null, "director", null,
-                null, "2026-04-15"), Page.ofRequest(null, null), null).stream()
+        assertEquals(List.of(director), service.searchAssignments(new MembershipService.AssignmentQuery(null,
+                "director", null, null, "2026-04-15"), Page.ofRequest(null, null), null).stream()
                         .map(member -> member.assignment().assignmentId()).toList());
-        assertEquals(List.of(nurse), service.searchAssignments(new MembershipService.Search(ward, null, null, "regular",
-                "2026-04-15"), Page.ofRequest(null, null), null).stream()
+        assertEquals(List.of(nurse), service.searchAssignments(new MembershipService.AssignmentQuery(ward, null, null,
+                "regular", "2026-04-15"), Page.ofRequest(null, null), null).stream()
                         .map(member -> member.assignment().assignmentId()).toList());
-        assertEquals(2, service.countAssignments(new MembershipService.Search(null, null, null, null, "2026-04-15")));
-        assertEquals(3, service.countAssignments(new MembershipService.Search(null, null, null, null, "2026-05-01")));
+        assertEquals(2,
+                service.countAssignments(new MembershipService.AssignmentQuery(null, null, null, null, "2026-04-15")));
+        assertEquals(3,
+                service.countAssignments(new MembershipService.AssignmentQuery(null, null, null, null, "2026-05-01")));
         List<String> all = java.util.stream.Stream.of(director, nurse).sorted().toList();
-        assertEquals(List.of(all.get(1)), service.searchAssignments(new MembershipService.Search(null, null, null, null,
-                "2026-04-15"), Page.ofRequest(null, null), Cursor.encodeValues(Cursor.ASSIGNMENTS, all.get(0))).stream()
+        assertEquals(List.of(all.get(1)), service.searchAssignments(new MembershipService.AssignmentQuery(null, null,
+                null, null, "2026-04-15"), Page.ofRequest(null, null),
+                Cursor.encodeValues(Cursor.ASSIGNMENTS, all.get(0))).stream()
                 .map(member -> member.assignment().assignmentId()).toList());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.countAssignments(
-                new MembershipService.Search(null, "chief", null, null, null))).errorCode());
+                new MembershipService.AssignmentQuery(null, "chief", null, null, null))).errorCode());
     }
 
     @Test

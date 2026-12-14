@@ -15,9 +15,9 @@ import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 final class MemoryExternalIdStore implements ExternalIdStore {
 
     /** The systems that made the resources, by kind and ID. A resource that is here exists. */
-    final Map<ExternalId.Kind, Map<String, ExternalId.Origin>> origins = new HashMap<>();
+    final Map<ExternalId.ResourceKind, Map<String, ExternalId.Origin>> origins = new HashMap<>();
     /** The stores of records that a test shares with this store, by kind. */
-    private final Map<ExternalId.Kind, Function<String, Optional<ExternalId.Origin>>> records = new HashMap<>();
+    private final Map<ExternalId.ResourceKind, Function<String, Optional<ExternalId.Origin>>> records = new HashMap<>();
     final List<ExternalId> rows = new ArrayList<>();
     /** The number of reads of the IDs of many resources. */
     int batchReads;
@@ -26,40 +26,40 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     /** The number of reads of the resources that many IDs of a system name. */
     int manyFinds;
 
-    void addResource(ExternalId.Kind kind, String id, String source) {
+    void addResource(ExternalId.ResourceKind kind, String id, String source) {
         origins.computeIfAbsent(kind, k -> new HashMap<>()).put(id, new ExternalId.Origin(source));
     }
 
     /** The resource that an ID of a system names, as an import finds it. */
-    Optional<String> idOf(ExternalId.Kind kind, String source, String externalId) {
+    Optional<String> idOf(ExternalId.ResourceKind kind, String source, String externalId) {
         return findByExternalId(kind, source, externalId).map(ExternalId::resourceId);
     }
 
     /** Reads the records of a kind from a store of records, by the ID of the record. */
-    void setRecords(ExternalId.Kind kind, Function<String, Optional<ExternalId.Origin>> originOf) {
+    void setRecords(ExternalId.ResourceKind kind, Function<String, Optional<ExternalId.Origin>> originOf) {
         records.put(kind, originOf);
     }
 
     @Override
-    public Optional<ExternalId.Origin> originOf(ExternalId.Kind kind, String resourceId) {
+    public Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, String resourceId) {
         return Optional.ofNullable(origins.getOrDefault(kind, Map.of()).get(resourceId))
                 .or(() -> records.getOrDefault(kind, id -> Optional.empty()).apply(resourceId));
     }
 
     @Override
-    public List<ExternalId> ofResource(ExternalId.Kind kind, String resourceId) {
+    public List<ExternalId> ofResource(ExternalId.ResourceKind kind, String resourceId) {
         return rows.stream().filter(r -> r.kind() == kind && r.resourceId().equals(resourceId))
                 .sorted(Comparator.comparing(ExternalId::source)).toList();
     }
 
     @Override
-    public List<ExternalId> ofResources(ExternalId.Kind kind, Collection<String> resourceIds) {
+    public List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<String> resourceIds) {
         batchReads++;
         return rows.stream().filter(r -> r.kind() == kind && resourceIds.contains(r.resourceId())).toList();
     }
 
     @Override
-    public Optional<ExternalId> findByExternalId(ExternalId.Kind kind, String source, String externalId) {
+    public Optional<ExternalId> findByExternalId(ExternalId.ResourceKind kind, String source, String externalId) {
         singleFinds++;
         return rows.stream()
                 .filter(r -> r.kind() == kind && r.source().equals(source) && r.externalId().equals(externalId))
@@ -67,7 +67,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalId> findAll(ExternalId.Kind kind, String source, Collection<String> externalIds) {
+    public List<ExternalId> findAll(ExternalId.ResourceKind kind, String source, Collection<String> externalIds) {
         manyFinds++;
         return rows.stream()
                 .filter(r -> r.kind() == kind && r.source().equals(source) && externalIds.contains(r.externalId()))
@@ -94,7 +94,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void moveAll(Map<ExternalId.Kind, Map<String, String>> newResourceIds) {
+    public void moveAll(Map<ExternalId.ResourceKind, Map<String, String>> newResourceIds) {
         rows.replaceAll(r -> {
             String moved = newResourceIds.getOrDefault(r.kind(), Map.of()).get(r.resourceId());
             return moved == null ? r

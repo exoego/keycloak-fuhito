@@ -129,13 +129,13 @@ final class MemoryReportingLineStore implements ReportingLineStore {
 
     private void addDerived(Assignment row, int depth, LocalDate date, List<Found> found) {
         boolean solid = findByAssignment(row.assignmentId()).stream()
-                .anyMatch(line -> line.kind() == ReportingLine.Kind.SOLID && line.period().containsDate(date));
+                .anyMatch(line -> line.kind() == ReportingLine.LineKind.SOLID && line.period().containsDate(date));
         if (!solid) {
-            found.add(new Found(depth, toReport(row, ReportingLine.Kind.SOLID, true, null)));
+            found.add(new Found(depth, toReport(row, ReportingLine.LineKind.SOLID, true, null)));
         }
     }
 
-    private DirectReport toReport(Assignment row, ReportingLine.Kind kind, boolean derived, String lineId) {
+    private DirectReport toReport(Assignment row, ReportingLine.LineKind kind, boolean derived, String lineId) {
         PeriodOfService periodOfService = periodsOfService.findById(row.periodOfServiceId()).orElseThrow();
         return new DirectReport(periodOfService.personId(), periodOfService.userId(), kind, derived, lineId,
                 row.assignmentId(), row.orgUnitId());

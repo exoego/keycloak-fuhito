@@ -226,7 +226,7 @@
                             description = "The kinds of reference items. Each realm defines its own items for each kind."),
                     @Schema(name = "EmploymentStatus", implementation = EmploymentStatus.class,
                             description = "Whether a person works during a period of a period of service."),
-                    @Schema(name = "ReportingKind", implementation = ReportingLine.Kind.class,
+                    @Schema(name = "ReportingKind", implementation = ReportingLine.LineKind.class,
                             description = """
                                     `SOLID` is the main manager. An assignment has at most one at a time.
                                     `DOTTED` is a further manager, for example of a project.

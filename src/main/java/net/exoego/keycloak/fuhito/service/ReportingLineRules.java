@@ -38,7 +38,7 @@ final class ReportingLineRules {
      */
     static void requireNoOtherSolid(String assignmentId, ValidPeriod period, List<ReportingLine> others) {
         others.stream()
-                .filter(other -> other.kind() == ReportingLine.Kind.SOLID && other.period().overlapsPeriod(period))
+                .filter(other -> other.kind() == ReportingLine.LineKind.SOLID && other.period().overlapsPeriod(period))
                 .findFirst()
                 .ifPresent(other -> {
                     throw FuhitoException.dataConflict("reporting_line.solid_exists",

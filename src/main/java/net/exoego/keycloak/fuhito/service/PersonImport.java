@@ -38,7 +38,8 @@ final class PersonImport {
         this.ids = new ListIds(document.externalIds);
         this.service = document.people.personService().rememberingReads();
         this.rules = service.attributeRules();
-        this.created = service.newPeople((source, value) -> ids.resourceOf(ExternalId.Kind.PERSON, source, value));
+        this.created = service.newPeople((source, value) -> ids.resourceOf(ExternalId.ResourceKind.PERSON, source,
+                value));
     }
 
     void applyRows(List<PersonRow> rows) {
@@ -62,12 +63,13 @@ final class PersonImport {
     // The stored people that the rows name, and the people of the users that they name by ID.
     private void readAhead(List<PersonRow> rows) {
         List<PersonRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
-        given.forEach(row -> ids.wantId(ExternalId.Kind.PERSON, document.sourceOf(row.source()), row.externalId()));
+        given.forEach(row -> ids.wantId(ExternalId.ResourceKind.PERSON, document.sourceOf(row.source()),
+                row.externalId()));
         ids.readWanted();
         Set<String> personIds = new HashSet<>();
         Set<String> userIds = new HashSet<>();
         for (PersonRow row : given) {
-            personIds.addAll(document.namedRecords(ids, row.id(), ExternalId.Kind.PERSON, row.source(),
+            personIds.addAll(document.namedRecords(ids, row.id(), ExternalId.ResourceKind.PERSON, row.source(),
                     row.externalId()));
             if (row.userId() != null) {
                 userIds.add(row.userId());
@@ -87,7 +89,8 @@ final class PersonImport {
         String userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
         Optional<Person> before = row.id() == null
-                ? ids.resourceForWrite(ExternalId.Kind.PERSON, source, row.externalId()).flatMap(this::findPerson)
+                ? ids.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.externalId())
+                        .flatMap(this::findPerson)
                 : Optional.of(byId(row, source));
         if (before.isEmpty()) {
             // A row never finds a person by its user. The file must name the person of the user.
@@ -100,7 +103,7 @@ final class PersonImport {
                     Merged.mergeNames(row, row.names(), null, Merged.PERSON_NAMES),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.PERSON), row.externalId(),
                     source);
-            PersonView view = ids.createWithId(ExternalId.Kind.PERSON, source, row.externalId(),
+            PersonView view = ids.createWithId(ExternalId.ResourceKind.PERSON, source, row.externalId(),
                     () -> created.createPerson(values), made -> made.person().id());
             document.report.addWrite(new Write.OfPerson(view));
             return Outcome.CREATED;
@@ -134,7 +137,7 @@ final class PersonImport {
         Person person = findPerson(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.checkSource(row.id(), person.source(), row.source(), row.externalId());
-        PeopleImport.requireNames(ids, ExternalId.Kind.PERSON, row.id(), source, row.externalId());
+        PeopleImport.requireNames(ids, ExternalId.ResourceKind.PERSON, row.id(), source, row.externalId());
         return person;
     }
 }

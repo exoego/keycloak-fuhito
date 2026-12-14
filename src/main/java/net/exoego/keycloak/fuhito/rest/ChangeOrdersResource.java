@@ -177,7 +177,7 @@ public class ChangeOrdersResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var order = toRepresentation(externalIds.createWithId(ExternalId.Kind.CHANGE_ORDER, body.source(),
+            var order = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.CHANGE_ORDER, body.source(),
                     body.externalId(), () -> service.createChangeOrder(body.toValues()), ChangeOrder::id));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, order.id(), pathOf(order.id()), order);
             return Response.status(Response.Status.CREATED).entity(order).build();
@@ -211,8 +211,8 @@ public class ChangeOrdersResource {
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id)),
                     ChangeOrderRepresentation.READ_ONLY);
-            var order = toRepresentation(externalIds.writeWithId(ExternalId.Kind.CHANGE_ORDER, id, body.source(),
-                    body.externalId(), () -> service.updateChangeOrder(id, body.toValues())));
+            var order = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.CHANGE_ORDER, id,
+                    body.source(), body.externalId(), () -> service.updateChangeOrder(id, body.toValues())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), order);
             return order;
         });
@@ -277,7 +277,7 @@ public class ChangeOrdersResource {
 
     // The IDs of every order of a list are read with one query.
     private List<ChangeOrderRepresentation> toRepresentations(List<ChangeOrder> orders) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.Kind.CHANGE_ORDER,
+        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.CHANGE_ORDER,
                 orders.stream().map(ChangeOrder::id).toList());
         return orders.stream().map(order -> ChangeOrderRepresentation.ofOrder(order, ids)).toList();
     }

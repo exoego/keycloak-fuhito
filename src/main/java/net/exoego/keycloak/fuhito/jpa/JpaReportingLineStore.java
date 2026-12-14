@@ -248,7 +248,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
 
     static ReportingLine toDomain(ReportingLineEntity e, String userId) {
         return new ReportingLine(e.id, e.assignmentId, e.managerPersonId, userId,
-                ReportingLine.Kind.valueOf(e.kind),
+                ReportingLine.LineKind.valueOf(e.kind),
                 new ValidPeriod(e.validFrom, e.validTo), e.version);
     }
 
@@ -260,7 +260,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .setMaxResults(max)
                 .getResultList().stream()
                 .map(row -> new DirectReport((String) row[6], (String) row[7],
-                        ReportingLine.Kind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
+                        ReportingLine.LineKind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
                         (String) row[4], (String) row[3], (String) row[2]))
                 .toList();
     }

@@ -21,7 +21,7 @@ final class MaskedOnly implements MaskedPeople {
         this.people = Set.of(people);
     }
 
-    MaskedOnly withRecord(ExternalId.Kind kind, String resourceId, String personId) {
+    MaskedOnly withRecord(ExternalId.ResourceKind kind, String resourceId, String personId) {
         records.put(kind + " " + resourceId, personId);
         return this;
     }
@@ -37,8 +37,8 @@ final class MaskedOnly implements MaskedPeople {
     }
 
     @Override
-    public Optional<String> ownerOf(ExternalId.Kind kind, String resourceId) {
-        return (kind == ExternalId.Kind.PERSON ? Optional.of(resourceId)
+    public Optional<String> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
+        return (kind == ExternalId.ResourceKind.PERSON ? Optional.of(resourceId)
                 : Optional.ofNullable(records.get(kind + " " + resourceId))).filter(people::contains);
     }
 
