@@ -9,8 +9,6 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.RefItem;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
@@ -183,8 +181,7 @@ class ReportingLineServiceTest {
 
     @Test
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
-        refItems.insertItem(new RefItem("acting", RefKind.ASSIGNMENT_KIND, "acting",
-                ItemNames.localizedEnglish("Acting"), 0, Map.of(), true, false, true));
+        refItems.insertItem(MarkedItems.actingHeadKind("acting", "acting", "Acting"));
         String headNurse = periodOfServiceStore.findByPerson("head-nurse").getFirst().id();
         String acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing, "2026-04-01", null,
                 null, null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();
@@ -214,8 +211,7 @@ class ReportingLineServiceTest {
 
     @Test
     void aLateralUnitGivesNoManager() {
-        refItems.insertItem(new RefItem("committee", RefKind.UNIT_TYPE, "committee",
-                ItemNames.localizedEnglish("Committee"), 0, Map.of(), true, false, false, true));
+        refItems.insertItem(MarkedItems.lateralType("committee", "committee", "Committee"));
         orgUnitStore.refItems = refItems;
         String committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Safety"), "committee",
                 hospital, "2026-04-01", null, null, null, null)).unit().id();
@@ -231,8 +227,7 @@ class ReportingLineServiceTest {
 
     @Test
     void theHeadOfARollupUnitIsTheManagerOfItsMembersAndHasNoManagerAbove() {
-        refItems.insertItem(new RefItem("region", RefKind.UNIT_TYPE, "region", ItemNames.localizedEnglish("Region"), 0,
-                Map.of(), true, false, false, false, true));
+        refItems.insertItem(MarkedItems.rollupType("region", "region", "Region"));
         orgUnitStore.refItems = refItems;
         orgUnitStore.hierarchyCodes.put("region-id", "region");
         String kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"), "region", null, "2026-04-01",

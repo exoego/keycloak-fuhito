@@ -126,6 +126,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when a value is bad, the kind of resource has the name already, or a row needs the
      *         value to fill and the write gives none
      */
+    // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
     public Written createDefinition(String target, String name, String type, String refKind, Boolean multiple,
             Boolean required, Object fillValue) {
         AttributeDefinition.Target of = Checks.optionalEnum("target", AttributeDefinition.Target.class,
@@ -158,6 +159,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when the definition does not exist, the write gives another value of a field that
      *         never changes, the value to fill is bad, or a row needs it and the write gives none
      */
+    // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
     public Written replaceDefinition(String id, String type, String refKind, Boolean multiple, Boolean required,
             Object fillValue) {
         AttributeDefinition current = getDefinition(id);

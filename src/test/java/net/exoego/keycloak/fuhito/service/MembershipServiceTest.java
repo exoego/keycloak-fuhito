@@ -80,8 +80,8 @@ class MembershipServiceTest {
     }
 
     private void unitType(String code, boolean legalEntity, boolean lateral, boolean rollup) {
-        refItems.insertItem(new RefItem("UNIT_TYPE-" + code, RefKind.UNIT_TYPE, code, ItemNames.localizedEnglish(code),
-                0, Map.of(), true, legalEntity, false, lateral, rollup));
+        refItems.insertItem(MarkedItems.markedItem("UNIT_TYPE-" + code, RefKind.UNIT_TYPE, code, code, legalEntity,
+                false, lateral, rollup));
     }
 
     private String createUnit(String name, String parentId) {

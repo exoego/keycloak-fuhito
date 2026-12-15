@@ -121,8 +121,7 @@ class OrgUnitServiceTest {
     @Test
     void aLateralUnitMaySitAnywhereButNoLineUnitIsBelowIt() {
         store.refItems = refItems;
-        refItems.insertItem(new RefItem("type-committee", RefKind.UNIT_TYPE, "committee",
-                ItemNames.localizedEnglish("committee"), 0, Map.of(), true, false, false, true));
+        refItems.insertItem(MarkedItems.lateralType("type-committee", "committee", "committee"));
         unitType("department", true);
         String hospital = unitOfType("Hospital", null, null);
         String committee = unitOfType("Safety", "committee", hospital);
@@ -169,8 +168,7 @@ class OrgUnitServiceTest {
 
     private void rollupTypes() {
         store.refItems = refItems;
-        refItems.insertItem(new RefItem("type-region", RefKind.UNIT_TYPE, "region",
-                ItemNames.localizedEnglish("region"), 0, Map.of(), true, false, false, false, true));
+        refItems.insertItem(MarkedItems.rollupType("type-region", "region", "region"));
         unitType("branch", true);
     }
 
@@ -1065,11 +1063,9 @@ class OrgUnitServiceTest {
     @Test
     void theFiltersOfTheListGoTogether() {
         store.refItems = refItems;
-        refItems.insertItem(new RefItem("type-company", RefKind.UNIT_TYPE, "company",
-                ItemNames.localizedEnglish("Company"), 0, Map.of(), true, true));
+        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
         store.legalEntityTypes.add("type-company");
-        refItems.insertItem(new RefItem("type-committee", RefKind.UNIT_TYPE, "committee",
-                ItemNames.localizedEnglish("committee"), 0, Map.of(), true, false, false, true));
+        refItems.insertItem(MarkedItems.lateralType("type-committee", "committee", "committee"));
         String company = unitOfType("Company", "company", null);
         unitOfType("Sales", null, company);
         unitOfType("Safety", "committee", company);
@@ -1259,8 +1255,7 @@ class OrgUnitServiceTest {
 
     @Test
     void anOrgUnitIsALegalEntityWhenItsUnitTypeSaysSo() {
-        refItems.insertItem(new RefItem("type-company", RefKind.UNIT_TYPE, "company",
-                ItemNames.localizedEnglish("Company"), 0, Map.of(), true, true));
+        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
         store.legalEntityTypes.add("type-company");
         unitType("department", true);
         String holding = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Holding"), "company", null,
@@ -1299,8 +1294,7 @@ class OrgUnitServiceTest {
 
     @Test
     void anEmployerStaysALegalEntityAndDoesNotEndWhilePeriodsOfServiceNameIt() {
-        refItems.insertItem(new RefItem("type-company", RefKind.UNIT_TYPE, "company",
-                ItemNames.localizedEnglish("Company"), 0, Map.of(), true, true));
+        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
         unitType("department", true);
         MemoryPeriodOfServiceStore periodsOfService = new MemoryPeriodOfServiceStore();
         store.periodsOfService = periodsOfService;

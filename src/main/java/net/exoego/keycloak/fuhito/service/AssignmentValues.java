@@ -51,7 +51,7 @@ public record AssignmentValues(String periodOfServiceId, String orgUnitId, Strin
      * @param externalId the ID in the system that the source names, or null. Only a new assignment uses it.
      * @param source the name of the system, or null. A new assignment keeps it as the system that made it.
      */
-    public AssignmentValues(String periodOfServiceId, String orgUnitId, String validFrom, String validTo,
+    AssignmentValues(String periodOfServiceId, String orgUnitId, String validFrom, String validTo,
             String jobTitle, String occupation, String kind, Boolean head, Boolean primary, Boolean switchPrimary,
             BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, String externalId,
             String source) {

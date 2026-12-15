@@ -228,7 +228,7 @@ public class RefItemService {
          * @param actingHead true for an assignment kind whose heads stand in for an absent head, or null for false
          * @param lateral true for a unit type whose org units are lateral units, or null for false
          */
-        public Marks(Boolean legalEntity, Boolean actingHead, Boolean lateral) {
+        Marks(Boolean legalEntity, Boolean actingHead, Boolean lateral) {
             this(legalEntity, actingHead, lateral, null);
         }
 
