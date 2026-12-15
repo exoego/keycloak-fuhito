@@ -126,11 +126,8 @@ public class PeriodsOfServiceResource {
     public Response listPeriodsOfService(
             @Parameter(description = "A staff number to keep.")
             @QueryParam("staffNumber") String staffNumber,
-            @Parameter(description = "The ID of the org unit that employs, to keep.")
-            @QueryParam("employerId") String employerId,
-            @Parameter(description = "The code of the external employer that employs, to keep. An item that is no "
-                    + "longer active can be named too.")
-            @QueryParam("externalEmployer") String externalEmployer,
+            @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
+            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
                     description = "A date to keep the periods of service that hold on it. Leave it out for every date.",
                     schema = @Schema(format = "date"))
@@ -144,16 +141,9 @@ public class PeriodsOfServiceResource {
                     description = "The first date after the latest contract end to keep.",
                     schema = @Schema(format = "date"))
             @QueryParam("contractEndTo") String contractEndTo,
-            @Parameter(
-                    description = "The number of entries to skip. It cannot be used with `after`.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max,
-            @Parameter(description = "The cursor from the `Link` header of the page before.")
-            @QueryParam("after") String after) {
+            @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max,
+            @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
@@ -177,11 +167,8 @@ public class PeriodsOfServiceResource {
     public CountRepresentation countPeriodsOfService(
             @Parameter(description = "A staff number to keep.")
             @QueryParam("staffNumber") String staffNumber,
-            @Parameter(description = "The ID of the org unit that employs, to keep.")
-            @QueryParam("employerId") String employerId,
-            @Parameter(description = "The code of the external employer that employs, to keep. An item that is no "
-                    + "longer active can be named too.")
-            @QueryParam("externalEmployer") String externalEmployer,
+            @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
+            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
                     description = "A date to keep the periods of service that hold on it. Leave it out for every date.",
                     schema = @Schema(format = "date"))
@@ -242,8 +229,7 @@ public class PeriodsOfServiceResource {
     @NotFound
     @ApiErrors
     public Response deletePeriodOfService(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the period of service that the caller read.", required = true)
             @QueryParam("version") Long version) {
@@ -269,8 +255,7 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation changeEmploymentTerms(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             PeriodOfServiceRepresentation.Terms body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -304,8 +289,7 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation endPeriodOfService(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             PeriodOfServiceEndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.periodOfService(id), () -> {
@@ -335,8 +319,7 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PromotionRepresentation promotePeriodOfService(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             PromotionRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.periodOfService(id), () -> {
@@ -369,8 +352,7 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation startLeave(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             LeaveRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -396,8 +378,7 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation endLeave(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             ReturnRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -564,8 +545,7 @@ public class PeriodsOfServiceResource {
     @NotFound
     @ApiErrors
     public PeriodOfServiceRepresentation removePeriodOfServiceEnd(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the period of service that the caller read.", required = true)
             @QueryParam("version") Long version) {
@@ -587,8 +567,7 @@ public class PeriodsOfServiceResource {
     @BadRequest
     @ApiErrors
     public PeriodOfServiceRepresentation getPeriodOfService(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> toRepresentation(service.getPeriodOfService(id)));
     }

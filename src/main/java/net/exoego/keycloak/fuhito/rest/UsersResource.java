@@ -97,8 +97,7 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public MaskRepresentation maskUser(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
             @Parameter(
                     description = """
                             True to also empty the first and the last name of the linked Keycloak user. \
@@ -160,8 +159,7 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public Response unmaskUser(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             context.lockRows(data.ofUser(userId));
@@ -189,8 +187,7 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public Response eraseUserData(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId) {
         context.requireErase();
         return Calls.runOperation(context, () -> {
             context.lockRows(data.ofUser(userId));
@@ -212,12 +209,8 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<ReportingRepresentation> listUserManagers(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> reportingLines.managersOf(userId, asOf).stream()
                 .map(ReportingRepresentation::ofReporting)
@@ -232,20 +225,10 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<ReportingRepresentation> listUserReports(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> reportingLines.reportsOf(userId, asOf, Page.ofRequest(first, max)).stream()
@@ -263,12 +246,8 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countUserReports(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reportingLines.countReportsOf(userId, asOf)));
     }
@@ -281,8 +260,7 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<QualificationRepresentation> listUserQualifications(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
             @Parameter(
                     description = "The date to read. The default is today in the time zone of the realm. It cannot be "
                             + "used with `all=true`.",
@@ -310,8 +288,7 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<MemberRepresentation> listUserAssignments(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
             @Parameter(
                     description = "The date to read. The default is today for the org unit of each assignment.",
                     schema = @Schema(format = "date"))
@@ -337,8 +314,7 @@ public class UsersResource {
     @BadRequest
     @ApiErrors
     public UserHistoryRepresentation getUserHistory(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> UserHistoryRepresentation.ofHistory(membership.historyOf(userId, periodsOfService, assignments),
@@ -353,20 +329,10 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<UnitRoleRepresentation> listUserUnitRoles(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             // A user with no person has no roles, but a bad date fails all the same.
@@ -389,12 +355,8 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countUserUnitRoles(
-            @Parameter(description = "The ID of the Keycloak user.")
-            @PathParam("userId") String userId,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Checks.optionalDate("asOf", asOf);

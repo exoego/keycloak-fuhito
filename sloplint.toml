@@ -20,7 +20,6 @@ log_callees = [
 "agent/file-token-budget".level = "off"
 "agent/informative-assertions".level = "off"
 "agent/stringly-api".level = "off"
-"agent/unique-patch-anchors".level = "off"
 "complexity/boolean-params".level = "off"
 "slop/passthrough-wrapper".level = "off"
 

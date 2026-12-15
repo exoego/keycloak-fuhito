@@ -93,8 +93,7 @@ public class AttributeDefinitionsResource {
     @BadRequest
     @ApiErrors
     public AttributeDefinitionRepresentation getAttributeDefinition(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> toRepresentation(service.getDefinition(id)));
     }
@@ -153,8 +152,7 @@ public class AttributeDefinitionsResource {
     @ContentTooLarge
     @ApiErrors
     public AttributeDefinitionRepresentation replaceAttributeDefinition(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {AttributeDefinitionRepresentation.class, VersionCheckRepresentation.class})))
             AttributeDefinitionRepresentation body) {
@@ -190,8 +188,7 @@ public class AttributeDefinitionsResource {
     @NotFound
     @ApiErrors
     public Response deleteAttributeDefinition(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the definition that the caller read.",
                     required = true)

@@ -42,3 +42,40 @@ tags:
   - name: keycloak
     summary: Keycloak sync
     kind: nav
+# Parameters that share a name with another parameter. An annotation gives a component the name of its parameter as
+# the key, so it cannot say two of them.
+components:
+  parameters:
+    firstWithoutAfter:
+      name: first
+      in: query
+      description: The number of entries to skip. It cannot be used with `after`.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    orgUnitAsOf:
+      name: asOf
+      in: query
+      description: The date to read. The default is today for the org unit. It is the date of the realm unless the
+        unit or a unit above it sets its own time zone or day start.
+      schema:
+        type: string
+        format: date
+    orgUnitVersion:
+      name: version
+      in: query
+      description: The version of the org unit that the caller read.
+      required: true
+      schema:
+        type: integer
+        format: int64
+    personVersion:
+      name: version
+      in: query
+      description: The version of the person that the caller read.
+      required: true
+      schema:
+        type: integer
+        format: int64

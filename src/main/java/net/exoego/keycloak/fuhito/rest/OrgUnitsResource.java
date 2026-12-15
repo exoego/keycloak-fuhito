@@ -142,8 +142,7 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation changeOrgUnitDetails(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {OrgUnitRepresentation.class, VersionCheckRepresentation.class})))
             OrgUnitRepresentation body) {
@@ -177,10 +176,8 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation moveOrgUnit(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             ParentChangeRepresentation body) {
         // Alone, so that no other move changes the parents between the cycle check and the write.
         context.requireWrite(() -> true);
@@ -203,12 +200,8 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public Response deleteOrgUnit(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The version of the org unit that the caller read.",
-                    required = true)
-            @QueryParam("version") Long version) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             removals.removeResource(ResourceRemoval.RemovableResource.ORG_UNIT, id);
@@ -232,8 +225,7 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation endOrgUnit(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id),
@@ -253,12 +245,8 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public OrgUnitRepresentation removeOrgUnitEnd(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The version of the org unit that the caller read.",
-                    required = true)
-            @QueryParam("version") Long version) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id),
                 () -> Calls.codeFree(context, null, () -> recordUpdate(pathOf(id) + "/end", service.removeEnd(id))));
@@ -295,10 +283,7 @@ public class OrgUnitsResource {
             @QueryParam("code") String code,
             @Parameter(description = "The code of the unit type.")
             @QueryParam("unitType") String unitType,
-            @Parameter(
-                    description = "True for lateral units only, such as committees. False for line units only. "
-                            + "Leave it out for both.")
-            @QueryParam("lateral") Boolean lateral,
+            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
             @Parameter(
                     description = "True for rollup units only, such as regions. False for the other units only. "
                             + "Leave it out for both.")
@@ -317,20 +302,10 @@ public class OrgUnitsResource {
                     description = "The code of the hierarchy of the parents and of `roots`. The default is the "
                             + "hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip. It cannot be used with `after`.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max,
-            @Parameter(description = "The cursor from the `Link` header of the page before.")
-            @QueryParam("after") String after) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max,
+            @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
@@ -360,10 +335,7 @@ public class OrgUnitsResource {
             @QueryParam("code") String code,
             @Parameter(description = "The code of the unit type.")
             @QueryParam("unitType") String unitType,
-            @Parameter(
-                    description = "True for lateral units only, such as committees. False for line units only. "
-                            + "Leave it out for both.")
-            @QueryParam("lateral") Boolean lateral,
+            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
             @Parameter(
                     description = "True for rollup units only, such as regions. False for the other units only. "
                             + "Leave it out for both.")
@@ -381,10 +353,7 @@ public class OrgUnitsResource {
             @Parameter(
                     description = "The code of the hierarchy of `roots`. The default is the hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countOrgUnits(new OrgUnitService.OrgUnitQuery(q, code, unitType,
@@ -399,27 +368,12 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public List<OrgUnitRepresentation> listOrgUnitChildren(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "True for lateral units only, such as committees. False for line units only. "
-                            + "Leave it out for both.")
-            @QueryParam("lateral") Boolean lateral,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> toRepresentations(service.listChildren(id, readableDate(id, asOf),
                 hierarchy, lateral, Page.ofRequest(first, max))));
@@ -435,19 +389,10 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countOrgUnitChildren(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "True for lateral units only, such as committees. False for line units only. "
-                            + "Leave it out for both.")
-            @QueryParam("lateral") Boolean lateral) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id,
                 readableDate(id, asOf), hierarchy, lateral)));
@@ -465,27 +410,12 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public List<OrgUnitRepresentation> listOrgUnitSubtree(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "True for lateral units only, such as committees. False for line units only. "
-                            + "Leave it out for both.")
-            @QueryParam("lateral") Boolean lateral,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> toRepresentations(service.listSubtree(id, readableDate(id, asOf),
                 hierarchy, lateral, Page.ofRequest(first, max))));
@@ -503,19 +433,10 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countOrgUnitSubtree(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "True for lateral units only, such as committees. False for line units only. "
-                            + "Leave it out for both.")
-            @QueryParam("lateral") Boolean lateral) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id,
                 readableDate(id, asOf), hierarchy, lateral)));
@@ -532,15 +453,9 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public List<OrgUnitRepresentation> getOrgUnitPath(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentations(service.pathOf(id, readableDate(id, asOf), hierarchy)));
@@ -560,8 +475,7 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrganizationLinkRepresentation linkOrgUnitOrganization(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             OrganizationLinkRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -587,12 +501,8 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public OrganizationLinkRepresentation unlinkOrgUnitOrganization(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The version of the org unit that the caller read.",
-                    required = true)
-            @QueryParam("version") Long version) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
@@ -618,8 +528,7 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public TimeSettingsRepresentation setOrgUnitTimeSettings(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             TimeSettingsRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -654,23 +563,15 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public Response listOrgUnitMembers(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(
                     description = "True to also list the members of every unit below.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(description = "The code of an occupation to keep.")
-            @QueryParam("occupation") String occupation,
-            @Parameter(description = "The code of a job title to keep.")
-            @QueryParam("jobTitle") String jobTitle,
+            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
+            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
             @Parameter(
                     description = "An employment status to keep.",
                     schema = @Schema(ref = "EmploymentStatus"))
@@ -689,14 +590,8 @@ public class OrgUnitsResource {
                             + "applies on the date is this one. That is the one of the assignment, else the one of "
                             + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
             @QueryParam("costCenter") String costCenter,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its format "
                     + "and the values of the last row of that page. It cannot be used with `first`.")
             @QueryParam("after") String after) {
@@ -724,23 +619,15 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countOrgUnitMembers(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(
                     description = "True to also count the members of every unit below.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(description = "The code of an occupation to keep.")
-            @QueryParam("occupation") String occupation,
-            @Parameter(description = "The code of a job title to keep.")
-            @QueryParam("jobTitle") String jobTitle,
+            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
+            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
             @Parameter(
                     description = "An employment status to keep.",
                     schema = @Schema(ref = "EmploymentStatus"))
@@ -777,8 +664,7 @@ public class OrgUnitsResource {
     @BadRequest
     @ApiErrors
     public OrgUnitHistoryRepresentation getOrgUnitHistory(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
@@ -800,28 +686,16 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public List<UnitRoleRepresentation> listOrgUnitRoleHolders(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(description = "The code of a role to keep.")
-            @QueryParam("role") String role,
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(
                     description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
                             + "a unit above is then left out when a nearer unit has a holder of the same role.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("nearest") boolean nearest,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
                 unitRoles.listHolders(id, role, nearest, asOf, Page.ofRequest(first, max)), externalIds));
@@ -838,20 +712,14 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countOrgUnitRoleHolders(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(description = "The code of a role to keep.")
-            @QueryParam("role") String role,
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(
                     description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
                             + "a unit above is then left out when a nearer unit has a holder of the same role.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("nearest") boolean nearest,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(unitRoles.countHolders(id, role, nearest, asOf)));
@@ -871,8 +739,7 @@ public class OrgUnitsResource {
     @BadRequest
     @ApiErrors
     public OrgUnitSuccessionsRepresentation getOrgUnitSuccession(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             readableDate(id, null);
@@ -937,15 +804,9 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public OrgUnitRepresentation getOrgUnit(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit. It is the date of the "
-                            + "realm unless the unit or a unit above it sets its own time zone or day start.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(description = "The code of the hierarchy. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentation(limit.withinLimit(service.getOrgUnit(id, readableDate(id, asOf), hierarchy))));

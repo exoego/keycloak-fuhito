@@ -24,7 +24,7 @@ class ResourceTypeTest {
         for (String path : List.of("/change-log", "/change-log/count")) {
             List<String> listed = new ArrayList<>();
             for (JsonNode parameter : paths.get(path).get("get").get("parameters")) {
-                if (parameter.get("name").asText().equals("resourceType")) {
+                if (parameter.path("name").asText().equals("resourceType")) {
                     parameter.get("schema").get("enum").forEach(type -> listed.add(type.asText()));
                 }
             }
