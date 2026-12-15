@@ -382,7 +382,7 @@ public class AttributeSyncService {
             started = startPeriodOfService(personId, null, today);
         }
         tally.periodsOfServiceStarted++;
-        record.accept(new Write.OfPeriodOfService(true, "", started));
+        record.accept(new PeriodOfServiceWrite(true, "", started));
         return started.periodOfService();
     }
 
@@ -390,7 +390,7 @@ public class AttributeSyncService {
     private String personOf(String userId) {
         PersonService.Resolved person = from.personService().forUser(userId);
         if (person.created() != null) {
-            record.accept(new Write.OfPerson(person.created()));
+            record.accept(new PersonWrite(person.created()));
         }
         return person.person().id();
     }
@@ -434,11 +434,11 @@ public class AttributeSyncService {
         if (!rows.getFirst().period().from().isBefore(today)) {
             from.lines().findByAssignment(row.assignmentId()).forEach(line -> {
                 from.lines().deleteById(line.id());
-                record.accept(Write.Removed.ofLine(line.id()));
+                record.accept(RemovalWrite.ofLine(line.id()));
             });
             EndedOnStartChanges endings = from.assignmentService().watchAssignment(row.assignmentId());
             rows.forEach(each -> from.assignments().deleteById(each.rowId()));
-            record.accept(Write.Removed.ofAssignment(row.assignmentId(), endings.changedOthers()));
+            record.accept(RemovalWrite.ofAssignment(row.assignmentId(), endings.changedOthers()));
             return;
         }
         AssignmentService.Written ended = from.assignmentService().endAssignment(row.assignmentId(), today.toString());
@@ -464,14 +464,14 @@ public class AttributeSyncService {
             String id = current.get().id();
             if (current.get().period().from().equals(today)) {
                 from.lineService().deleteReportingLine(id);
-                record.accept(Write.Removed.ofLine(id));
+                record.accept(RemovalWrite.ofLine(id));
             } else {
-                record.accept(new Write.OfReportingLine(false, "/end",
+                record.accept(new ReportingLineWrite(false, "/end",
                         from.lineService().endReportingLine(id, today.toString())));
             }
         }
         if (wanted != null) {
-            record.accept(new Write.OfReportingLine(true, "",
+            record.accept(new ReportingLineWrite(true, "",
                     from.lineService()
                             .addReportingLine(assignmentId, managerPersonId, "SOLID", today.toString(), null)));
         }
@@ -484,7 +484,7 @@ public class AttributeSyncService {
     }
 
     private void recordWrite(AssignmentService.Written written, boolean created, String suffix) {
-        record.accept(new Write.OfAssignment(created, suffix, written.view(), written.propagated()));
+        record.accept(new AssignmentWrite(created, suffix, written.view(), written.propagated()));
     }
 
     private String codeOf(String refItemId) {

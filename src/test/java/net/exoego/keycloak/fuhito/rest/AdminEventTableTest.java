@@ -55,8 +55,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Compares the table under "Admin events" in docs/keycloak-integration.md with the writes that the source records.
  * The test parses the source and reads each place that names the operation, the resource type, and the path of a
- * write. These are the calls of {@code recordChange}, each new {@code ChangeRecord}, and each new write of
- * {@code ImportReport.Write}. A value that a method gets from its caller is read from each call in the same file.
+ * write. These are the calls of {@code recordChange}, each new {@code ChangeRecord}, and each new record that
+ * implements {@code ImportReport.Write}. A value that a method gets from its caller is read from each call in the
+ * same file.
  */
 class AdminEventTableTest {
 
@@ -129,6 +130,7 @@ class AdminEventTableTest {
         private final Map<String, Row> recorded = new TreeMap<>();
         private final Map<String, TreePath> topClasses = new HashMap<>();
         private final Map<String, TreePath> writes = new HashMap<>();
+        private TreePath writeInterface;
         private final Map<CompilationUnitTree, List<TreePath>> calls = new HashMap<>();
         private final List<TreePath> sites = new ArrayList<>();
         private Trees trees;
@@ -161,8 +163,11 @@ class AdminEventTableTest {
                     Tree parent = getCurrentPath().getParentPath().getLeaf();
                     if (parent instanceof CompilationUnitTree) {
                         topClasses.put(tree.getSimpleName().toString(), getCurrentPath());
-                    } else if (tree.getKind() == Tree.Kind.RECORD && parent instanceof ClassTree outer
-                            && outer.getSimpleName().contentEquals("Write")) {
+                    }
+                    if (tree.getKind() == Tree.Kind.INTERFACE && tree.getSimpleName().contentEquals("Write")) {
+                        writeInterface = getCurrentPath();
+                    } else if (tree.getKind() == Tree.Kind.RECORD
+                            && tree.getImplementsClause().stream().anyMatch(type -> nameOf(type).equals("Write"))) {
                         writes.put(tree.getSimpleName().toString(), getCurrentPath());
                     }
                     return super.visitClass(tree, null);
@@ -378,7 +383,7 @@ class AdminEventTableTest {
                 return fields.get("this." + method);
             }
             if (found.isEmpty()) {
-                found = methodsNamed(type, method, 0);
+                found = declaredIn(writeInterface, method, 0);
             }
             return valuesOf(found, fields, List.of());
         }

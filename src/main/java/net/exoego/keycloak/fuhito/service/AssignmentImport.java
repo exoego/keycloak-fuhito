@@ -19,7 +19,6 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
-import net.exoego.keycloak.fuhito.service.ImportDocument.AssignmentRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -52,7 +51,7 @@ final class AssignmentImport {
                 (source, value) -> ids.resourceOf(ExternalId.ResourceKind.ASSIGNMENT, source, value));
     }
 
-    void applyRows(List<AssignmentRow> rows) {
+    void applyRows(List<ImportAssignmentRow> rows) {
         // A row that ends or gives up the primary flag is applied before a row that takes the flag.
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
@@ -66,7 +65,7 @@ final class AssignmentImport {
         Map<Integer, Outcome> outcomes = new HashMap<>();
         for (int i : order) {
             try {
-                AssignmentRow row = EmptyValues.checkedRow(rows.get(i));
+                ImportAssignmentRow row = EmptyValues.checkedRow(rows.get(i));
                 document.requireFirst(seen, row.source(), row.externalId(), row.id());
                 outcomes.put(i, applyRow(row));
             } catch (FuhitoException e) {
@@ -84,9 +83,9 @@ final class AssignmentImport {
 
     // The stored assignments that the rows name. The periods of service with the rows of their assignments, and the org
     // units, of the new ones.
-    private void readAhead(List<AssignmentRow> rows) {
-        List<AssignmentRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
-        for (AssignmentRow row : given) {
+    private void readAhead(List<ImportAssignmentRow> rows) {
+        List<ImportAssignmentRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
+        for (ImportAssignmentRow row : given) {
             String source = document.sourceOf(row.source());
             ids.wantId(ExternalId.ResourceKind.ASSIGNMENT, source, row.externalId())
                     .wantId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, row.periodOfServiceExternalId())
@@ -104,7 +103,7 @@ final class AssignmentImport {
         Set<String> periodOfServiceIds = new HashSet<>();
         Set<String> orgUnitIds = new HashSet<>();
         for (int i = 0; i < given.size(); i++) {
-            AssignmentRow row = given.get(i);
+            ImportAssignmentRow row = given.get(i);
             if (row.periodOfServiceId() != null) {
                 periodOfServiceIds.add(row.periodOfServiceId());
             }
@@ -122,7 +121,7 @@ final class AssignmentImport {
         return stored.computeIfAbsent(id, key -> Optional.ofNullable(service.findAll(List.of(key)).get(key)));
     }
 
-    private Outcome applyRow(AssignmentRow row) {
+    private Outcome applyRow(ImportAssignmentRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
         Optional<String> storedId = row.id() == null
@@ -140,7 +139,7 @@ final class AssignmentImport {
                     source);
             String id = ids.createWithId(ExternalId.ResourceKind.ASSIGNMENT, source, row.externalId(),
                     () -> added.addAssignment(values), Function.identity());
-            writes.add(() -> new Write.OfAssignment(true, "", views.get(id),
+            writes.add(() -> new AssignmentWrite(true, "", views.get(id),
                     propagated.getOrDefault(id, List.of())));
             return Outcome.CREATED;
         }
@@ -186,7 +185,7 @@ final class AssignmentImport {
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;
     }
 
-    private AssignmentValues mergeDetails(AssignmentRow row, AssignmentView.Row current) {
+    private AssignmentValues mergeDetails(ImportAssignmentRow row, AssignmentView.Row current) {
         Assignment stored = current.row();
         return new AssignmentValues(null, null, document.effectiveDate, null,
                 row.givenOr("jobTitle", row.jobTitle(), current.jobTitle()),
@@ -206,12 +205,12 @@ final class AssignmentImport {
         AssignmentService.Written after = write.get();
         stored.remove(first.assignmentId());
         added.forgetStoredRows(first.periodOfServiceId());
-        writes.add(() -> new Write.OfAssignment(false, suffix, after.view(), after.propagated()));
+        writes.add(() -> new AssignmentWrite(false, suffix, after.view(), after.propagated()));
         after.others().forEach(other -> writes.add(() -> other));
     }
 
     // A row with an ID changes that assignment. An external ID beside it must be one of that assignment.
-    private String byId(AssignmentRow row, String source) {
+    private String byId(ImportAssignmentRow row, String source) {
         AssignmentView view = findAssignment(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.checkSource(row.id(), view.rows().getFirst().row().source(), row.source(), row.externalId(),
@@ -221,7 +220,7 @@ final class AssignmentImport {
     }
 
     // A row of a stored assignment that leaves out the period of service keeps the stored one.
-    private String periodOfServiceId(AssignmentRow row, String source, Optional<Assignment> stored) {
+    private String periodOfServiceId(ImportAssignmentRow row, String source, Optional<Assignment> stored) {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.period_of_service_twice",
                     Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId(), "periodOfServiceId", row
@@ -245,7 +244,7 @@ final class AssignmentImport {
     }
 
     // A row of a stored assignment that leaves out the org unit keeps the stored one.
-    private String orgUnitId(AssignmentRow row, String source, Optional<Assignment> stored) {
+    private String orgUnitId(ImportAssignmentRow row, String source, Optional<Assignment> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));

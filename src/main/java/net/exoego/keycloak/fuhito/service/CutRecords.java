@@ -53,7 +53,7 @@ public record CutRecords(List<String> assignmentIds, List<Write> others, List<Pr
         List<List<Write>> writes = new ArrayList<>();
         for (CutRecords cut : cuts) {
             List<Write> of = new ArrayList<>(cut.others());
-            cut.assignmentIds().forEach(id -> of.add(new Write.OfAssignment(false, "/end", views.next())));
+            cut.assignmentIds().forEach(id -> of.add(new AssignmentWrite(false, "/end", views.next())));
             writes.add(of);
         }
         return writes;
@@ -77,7 +77,7 @@ public record CutRecords(List<String> assignmentIds, List<Write> others, List<Pr
             if (!line.period().from().isBefore(to)) {
                 removed.add(line.id());
                 writes.computeIfAbsent(line.assignmentId(), any -> new ArrayList<>())
-                        .add(Write.Removed.ofLine(line.id()));
+                        .add(RemovalWrite.ofLine(line.id()));
             } else if (line.period().endsAfter(to)) {
                 ended.put(line.id(), line.withPeriod(line.period().endingAt(to)));
             }
@@ -89,7 +89,7 @@ public record CutRecords(List<String> assignmentIds, List<Write> others, List<Pr
             lines.findByAssignments(assignmentIds).stream()
                     .filter(line -> ended.containsKey(line.id()))
                     .forEach(line -> writes.computeIfAbsent(line.assignmentId(), any -> new ArrayList<>())
-                            .add(new Write.OfReportingLine(false, "/end", line)));
+                            .add(new ReportingLineWrite(false, "/end", line)));
         }
         return writes;
     }

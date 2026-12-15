@@ -9,8 +9,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
-import net.exoego.keycloak.fuhito.service.ImportDocument.OrgUnitRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.PersonRow;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,7 +21,7 @@ class ImportRowReaderTest {
 
     @Test
     void tellsAKeyThatARowLeavesOutFromAKeyWithNull() {
-        OrgUnitRow row = ImportRows.readJson(OrgUnitRow.class, """
+        ImportOrgUnitRow row = ImportRows.readJson(ImportOrgUnitRow.class, """
                 {"externalId": "W", "code": null, "unitType": "ward", "displayOrder": 2,
                  "names": {"ja": {"name": "病棟", "shortName": null}, "en": null},
                  "attributes": {"beds": 10, "floor": null}, "successorIds": ["A", "B"]}
@@ -58,7 +56,7 @@ class ImportRowReaderTest {
 
     @Test
     void aKeyNamedLikeTheKeysWithNullFails() {
-        assertEquals(List.of("nullKeys"), unknownKey(OrgUnitRow.class, """
+        assertEquals(List.of("nullKeys"), unknownKey(ImportOrgUnitRow.class, """
                 {"externalId": "W", "nullKeys": ["code"], "parentId": null}
                 """));
     }
@@ -67,19 +65,19 @@ class ImportRowReaderTest {
     void aKeyThatTheRowDoesNotHaveFails() {
         UnrecognizedPropertyException error = assertThrows(UnrecognizedPropertyException.class,
                 () -> new ObjectMapper().readValue("{\"externalId\": \"W\", \"parentExternalID\": \"H\"}",
-                        OrgUnitRow.class));
+                        ImportOrgUnitRow.class));
 
         assertEquals("parentExternalID", error.getPropertyName());
         assertTrue(error.getKnownPropertyIds().contains("parentExternalId"), error.getMessage());
         assertFalse(error.getKnownPropertyIds().contains("nullKeys"), error.getMessage());
-        assertEquals(List.of("orgUnitId"), unknownKey(PersonRow.class, """
+        assertEquals(List.of("orgUnitId"), unknownKey(ImportPersonRow.class, """
                 {"externalId": "P", "orgUnitId": "W"}
                 """));
     }
 
     @Test
     void aKeyOfANameThatItDoesNotHaveFailsWithTheKeyOfTheRowInItsPath() {
-        assertEquals(List.of("names", "ja", "shortname"), unknownKey(OrgUnitRow.class, """
+        assertEquals(List.of("names", "ja", "shortname"), unknownKey(ImportOrgUnitRow.class, """
                 {"externalId": "W", "names": {"ja": {"name": "病棟", "shortname": "病"}}}
                 """));
         assertEquals(List.of("orgUnits", "[1]", "names", "ja", "shortname"), unknownKey(ImportDocument.class, """
@@ -117,7 +115,7 @@ class ImportRowReaderTest {
     void aRowThatIsNoObjectFails() {
         ObjectMapper json = new ObjectMapper();
 
-        assertThrows(MismatchedInputException.class, () -> json.readValue("\"W\"", OrgUnitRow.class));
-        assertThrows(MismatchedInputException.class, () -> json.readValue("[\"W\"]", OrgUnitRow.class));
+        assertThrows(MismatchedInputException.class, () -> json.readValue("\"W\"", ImportOrgUnitRow.class));
+        assertThrows(MismatchedInputException.class, () -> json.readValue("[\"W\"]", ImportOrgUnitRow.class));
     }
 }

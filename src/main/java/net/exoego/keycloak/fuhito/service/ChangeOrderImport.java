@@ -9,9 +9,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.service.ImportDocument.ChangeOrderRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 
 /**
@@ -41,7 +39,7 @@ final class ChangeOrderImport {
         this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.CHANGE_ORDER);
     }
 
-    void applyRows(List<ChangeOrderRow> rows) {
+    void applyRows(List<ImportChangeOrderRow> rows) {
         report.startList(CHANGE_ORDERS);
         for (int i = 0; i < rows.size(); i++) {
             try {
@@ -53,7 +51,7 @@ final class ChangeOrderImport {
         }
     }
 
-    private Outcome applyRow(ChangeOrderRow row) {
+    private Outcome applyRow(ImportChangeOrderRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<ChangeOrder> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> orders.findChangeOrder(id).isPresent()).map(orders::getChangeOrder);
@@ -63,7 +61,7 @@ final class ChangeOrderImport {
             ChangeOrderValues values = new ChangeOrderValues(row.number(), row.kind(), row.title(), row.note(),
                     row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
                     requester, row.externalReference());
-            report.addWrite(new Write.OfChangeOrder(true, match.createWithId(source, row.externalId(),
+            report.addWrite(new ChangeOrderWrite(true, match.createWithId(source, row.externalId(),
                     () -> orders.createChangeOrder(values), ChangeOrder::id)));
             return Outcome.CREATED;
         }
@@ -96,7 +94,7 @@ final class ChangeOrderImport {
         if (same) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new Write.OfChangeOrder(false, orders.updateChangeOrder(before.id(), values)));
+        report.addWrite(new ChangeOrderWrite(false, orders.updateChangeOrder(before.id(), values)));
         return Outcome.CHANGED;
     }
 

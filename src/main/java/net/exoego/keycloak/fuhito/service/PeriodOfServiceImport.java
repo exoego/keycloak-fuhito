@@ -20,7 +20,6 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
-import net.exoego.keycloak.fuhito.service.ImportDocument.PeriodOfServiceRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -57,7 +56,7 @@ final class PeriodOfServiceImport {
                 (source, value) -> ids.resourceOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, value));
     }
 
-    void applyRows(List<PeriodOfServiceRow> rows) {
+    void applyRows(List<ImportPeriodOfServiceRow> rows) {
         document.report.startList(PERIODS_OF_SERVICE);
         readAhead(rows);
         Set<String> seen = new HashSet<>();
@@ -84,9 +83,9 @@ final class PeriodOfServiceImport {
     }
 
     // The stored periods of service that the rows name. The people and the staff numbers of the new ones.
-    private void readAhead(List<PeriodOfServiceRow> rows) {
-        List<PeriodOfServiceRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
-        for (PeriodOfServiceRow row : given) {
+    private void readAhead(List<ImportPeriodOfServiceRow> rows) {
+        List<ImportPeriodOfServiceRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
+        for (ImportPeriodOfServiceRow row : given) {
             String source = document.sourceOf(row.source());
             ids.wantId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, row.externalId())
                     .wantId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, row.continuesPeriodOfServiceExternalId())
@@ -105,7 +104,7 @@ final class PeriodOfServiceImport {
         Set<String> personIds = new HashSet<>();
         Set<String> staffNumbers = new HashSet<>();
         for (int i = 0; i < given.size(); i++) {
-            PeriodOfServiceRow row = given.get(i);
+            ImportPeriodOfServiceRow row = given.get(i);
             if (row.personId() != null) {
                 personIds.add(row.personId());
             }
@@ -125,7 +124,7 @@ final class PeriodOfServiceImport {
                 .map(e -> service.getPeriodOfService(key)));
     }
 
-    private Outcome applyRow(PeriodOfServiceRow row, int index, Set<String> seen) {
+    private Outcome applyRow(ImportPeriodOfServiceRow row, int index, Set<String> seen) {
         document.requireFirst(seen, row.source(), row.externalId(), row.id());
         String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? row.id() : row.externalId();
@@ -150,11 +149,11 @@ final class PeriodOfServiceImport {
             dated.put(id, index);
             boolean ended = row.endReason() != null;
             // The new period of service has no end reason until the end that the row gives.
-            writes.add(() -> new Write.OfPeriodOfService(true, "", ended ? withoutEndReason(views.get(id)) : views.get(
+            writes.add(() -> new PeriodOfServiceWrite(true, "", ended ? withoutEndReason(views.get(id)) : views.get(
                     id)));
             if (ended) {
                 started.endReason(id, row.endReason());
-                writes.add(() -> new Write.OfPeriodOfService(false, "/end", views.get(id)));
+                writes.add(() -> new PeriodOfServiceWrite(false, "/end", views.get(id)));
             }
             if (continues != null) {
                 continuing.put(index, periodOfService);
@@ -164,7 +163,7 @@ final class PeriodOfServiceImport {
         return changeStored(row, index, name, before.get(), personId, employerId, continues);
     }
 
-    private Outcome changeStored(PeriodOfServiceRow row, int index, String name, PeriodOfServiceView before,
+    private Outcome changeStored(ImportPeriodOfServiceRow row, int index, String name, PeriodOfServiceView before,
             String personId, String employerId, String continues) {
         PeriodOfService periodOfService = before.periodOfService();
         String id = periodOfService.id();
@@ -203,7 +202,7 @@ final class PeriodOfServiceImport {
             started.insertNew();
             EmploymentService.Ended ended = service.endPeriodOfService(id, validTo, endReason, false);
             stored.remove(id);
-            writes.add(() -> new Write.OfPeriodOfService(false, "/end", ended.view(), ended.cut().propagated()));
+            writes.add(() -> new PeriodOfServiceWrite(false, "/end", ended.view(), ended.cut().propagated()));
             ended.cut().toWrites(document.people.assignmentService()).forEach(write -> writes.add(() -> write));
             ends.put(id, index);
             dated.put(id, index);
@@ -227,7 +226,7 @@ final class PeriodOfServiceImport {
         }
     }
 
-    private boolean applyTerms(PeriodOfServiceRow row, PeriodOfServiceView before) {
+    private boolean applyTerms(ImportPeriodOfServiceRow row, PeriodOfServiceView before) {
         PeriodOfService periodOfService = before.periodOfService();
         String id = periodOfService.id();
         // A period of service that ended by the effective date has no terms to compare. One that starts later can only
@@ -256,7 +255,7 @@ final class PeriodOfServiceImport {
     }
 
     // A status that is not a leave drops the stored reason, unless the row gives one.
-    private TermsChange mergeTerms(PeriodOfServiceRow row, PeriodOfServiceView.TermsView terms) {
+    private TermsChange mergeTerms(ImportPeriodOfServiceRow row, PeriodOfServiceView.TermsView terms) {
         var stored = terms.terms();
         String status = row.givenOr("status", row.status(), stored.status().name());
         boolean hasReason = row.givesKey("leaveReason", row.leaveReason())
@@ -323,7 +322,7 @@ final class PeriodOfServiceImport {
         started.insertNew();
         PeriodOfServiceView after = write.get();
         stored.remove(id);
-        writes.add(() -> new Write.OfPeriodOfService(false, suffix, after));
+        writes.add(() -> new PeriodOfServiceWrite(false, suffix, after));
     }
 
     private static PeriodOfServiceView withoutEndReason(PeriodOfServiceView view) {
@@ -334,7 +333,7 @@ final class PeriodOfServiceImport {
     }
 
     // A row with an ID changes that period of service. An external ID beside it must be one of that period of service.
-    private PeriodOfServiceView byId(PeriodOfServiceRow row, String source) {
+    private PeriodOfServiceView byId(ImportPeriodOfServiceRow row, String source) {
         PeriodOfServiceView view = findPeriodOfService(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.checkSource(row.id(), view.periodOfService().source(), row.source(), row.externalId(),
@@ -344,7 +343,7 @@ final class PeriodOfServiceImport {
     }
 
     // The ID of the legal entity that a row names. The rule for a new period of service checks the external employer.
-    private String employerId(PeriodOfServiceRow row, String source) {
+    private String employerId(ImportPeriodOfServiceRow row, String source) {
         if (row.employerExternalId() != null && row.employerId() != null) {
             throw FuhitoException.invalidValue("import.employer_twice",
                     Map.of("employerExternalId", row.employerExternalId(), "employerId", row.employerId()));
@@ -365,7 +364,7 @@ final class PeriodOfServiceImport {
                                 Map.of("orgUnitExternalId", row.employerExternalId())));
     }
 
-    private String continuedId(PeriodOfServiceRow row, String source) {
+    private String continuedId(ImportPeriodOfServiceRow row, String source) {
         if (row.continuesPeriodOfServiceExternalId() != null && row.continuesPeriodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.continues_twice", Map.of());
         }
@@ -380,7 +379,8 @@ final class PeriodOfServiceImport {
 
     // A row names a person of the list of people, or a Keycloak user. The person of a user is used, and created
     // when the user has none. A row for a stored period of service may name nobody.
-    private String personId(PeriodOfServiceRow row, String name, String source, Optional<PeriodOfServiceView> before) {
+    private String personId(ImportPeriodOfServiceRow row, String name, String source,
+            Optional<PeriodOfServiceView> before) {
         boolean namesUser = row.userId() != null || row.username() != null;
         if (row.personExternalId() != null && row.personId() != null) {
             throw FuhitoException.invalidValue("import.person_twice",
@@ -408,7 +408,7 @@ final class PeriodOfServiceImport {
         PersonService.Resolved resolved = document.people.personService()
                 .forUser(document.userId(row.userId(), row.username()));
         if (resolved.created() != null) {
-            Write person = new Write.OfPerson(resolved.created());
+            Write person = new PersonWrite(resolved.created());
             writes.add(() -> person);
         }
         return resolved.person().id();

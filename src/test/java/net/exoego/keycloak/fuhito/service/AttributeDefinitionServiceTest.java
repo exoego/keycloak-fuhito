@@ -204,8 +204,8 @@ class AttributeDefinitionServiceTest {
         AttributeDefinitionService.Written written = service.createDefinition("ORG_UNIT", "beds", "NUMBER", null, null,
                 true, 30);
         assertTrue(written.definition().required());
-        assertEquals(List.of(new Write.OfAttributeValue(Target.ORG_UNIT, "u-1"),
-                new Write.OfAttributeValue(Target.ORG_UNIT, "u-2")), written.values());
+        assertEquals(List.of(new AttributeValueWrite(Target.ORG_UNIT, "u-1"),
+                new AttributeValueWrite(Target.ORG_UNIT, "u-2")), written.values());
         assertEquals(List.of(Map.of("beds", 30), Map.of("note", "x", "beds", 30), Map.of("beds", 30), Map.of()),
                 values.rows.stream().map(MemoryAttributeValueStore.Row::attributes).toList());
         // Each resource counts up once, however many of its versions got the value.
@@ -327,7 +327,7 @@ class AttributeDefinitionServiceTest {
                 inUse.messageParams());
         assertEquals(1, store.definitions.size());
 
-        assertEquals(List.of(new Write.OfAttributeValue(Target.ASSIGNMENT, "a-1")),
+        assertEquals(List.of(new AttributeValueWrite(Target.ASSIGNMENT, "a-1")),
                 service.deleteDefinition(note.id(), true));
         assertEquals(List.of(Map.of(), Map.of("beds", 1), withNull, Map.of("beds", 2), Map.of("note", "z")),
                 values.rows.stream().map(MemoryAttributeValueStore.Row::attributes).toList());

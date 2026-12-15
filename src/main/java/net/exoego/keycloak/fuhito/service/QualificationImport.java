@@ -13,9 +13,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Qualification;
-import net.exoego.keycloak.fuhito.service.ImportDocument.QualificationRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
 /**
  * The qualifications of one document. A row is matched by source and external ID, or by ID. A row of a stored one
@@ -48,7 +46,7 @@ final class QualificationImport {
         this.report = report;
     }
 
-    void applyRows(List<QualificationRow> rows) {
+    void applyRows(List<ImportQualificationRow> rows) {
         report.startList(QUALIFICATIONS);
         for (int i = 0; i < rows.size(); i++) {
             try {
@@ -60,7 +58,7 @@ final class QualificationImport {
         }
     }
 
-    private Outcome applyRow(QualificationRow row) {
+    private Outcome applyRow(ImportQualificationRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.externalId() == null && row.id() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
@@ -72,7 +70,7 @@ final class QualificationImport {
         Optional<QualificationView> stored = findStored(row, source);
         String personId = personId(row, source, stored);
         if (stored.isEmpty()) {
-            report.addWrite(new Write.OfQualification(true,
+            report.addWrite(new QualificationWrite(true,
                     qualifications.addQualification(new QualificationValues(personId, row.kind(), row.number(),
                             row.validFrom() == null ? effectiveDate : row.validFrom(),
                     row.validTo(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
@@ -101,12 +99,12 @@ final class QualificationImport {
         if (same) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new Write.OfQualification(false, qualifications.replaceQualification(before.id(), values)));
+        report.addWrite(new QualificationWrite(false, qualifications.replaceQualification(before.id(), values)));
         return Outcome.CHANGED;
     }
 
     // A row with an ID changes that qualification. An external ID beside it must be one of it.
-    private Optional<QualificationView> findStored(QualificationRow row, String source) {
+    private Optional<QualificationView> findStored(ImportQualificationRow row, String source) {
         if (row.id() == null) {
             return externalIds.resourceForWrite(ExternalId.ResourceKind.QUALIFICATION, source, row.externalId())
                     .flatMap(qualifications::findQualification);
@@ -124,7 +122,7 @@ final class QualificationImport {
     }
 
     // A row of a stored qualification may leave out the person. A user who has no person yet gets one.
-    private String personId(QualificationRow row, String source, Optional<QualificationView> stored) {
+    private String personId(ImportQualificationRow row, String source, Optional<QualificationView> stored) {
         if (Stream.of(row.personExternalId(), row.personId(), row.username()).filter(Objects::nonNull).count() > 1) {
             throw FuhitoException.invalidValue("import.person_ways", Map.of());
         }
@@ -144,7 +142,7 @@ final class QualificationImport {
                     FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.username())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {
-                report.addWrite(new Write.OfPerson(resolved.created()));
+                report.addWrite(new PersonWrite(resolved.created()));
             }
             return resolved.person().id();
         }

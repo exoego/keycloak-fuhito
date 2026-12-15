@@ -9,9 +9,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.service.ImportDocument.ExternalIdRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
 /**
  * The IDs that systems have for resources, of one document. A row is matched by type of resource, resource, and
@@ -37,7 +35,7 @@ final class ExternalIdImport {
         this.report = report;
     }
 
-    void applyRows(List<ExternalIdRow> rows) {
+    void applyRows(List<ImportExternalIdRow> rows) {
         report.startList(EXTERNAL_IDS);
         for (int i = 0; i < rows.size(); i++) {
             try {
@@ -49,7 +47,7 @@ final class ExternalIdImport {
         }
     }
 
-    private Outcome applyRow(ExternalIdRow row) {
+    private Outcome applyRow(ImportExternalIdRow row) {
         String kind = Checks.requiredValue("resourceType", row.resourceType());
         String resourceId = Checks.requiredValue("resourceId", row.resourceId());
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
@@ -69,14 +67,14 @@ final class ExternalIdImport {
                 return Outcome.UNCHANGED;
             }
             ExternalIdService.View removed = externalIds.removeExternalId(kind, resourceId, source);
-            report.addWrite(Write.OfExternalIds.ofWritten(removed, externalIds, refKinds));
+            report.addWrite(ExternalIdsWrite.ofWritten(removed, externalIds, refKinds));
             return Outcome.CHANGED;
         }
         if (stored.isPresent() && stored.get().externalId().equals(value)) {
             return Outcome.UNCHANGED;
         }
         ExternalIdService.Put put = externalIds.putExternalId(kind, resourceId, source, value);
-        report.addWrite(Write.OfExternalIds.ofWritten(put.view(), externalIds, refKinds));
+        report.addWrite(ExternalIdsWrite.ofWritten(put.view(), externalIds, refKinds));
         return put.created() ? Outcome.CREATED : Outcome.CHANGED;
     }
 }

@@ -13,9 +13,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
-import net.exoego.keycloak.fuhito.service.ImportDocument.ReportingLineRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
 /**
  * The reporting lines of one document. A row is matched by source and external ID, or by ID. The assignment, the
@@ -26,7 +24,7 @@ final class ReportingLineImport {
 
     static final String REPORTING_LINES = "reportingLines";
 
-    private record Line(ReportingLineRow row, String source, String assignmentId, String managerId, LineKind kind,
+    private record Line(ImportReportingLineRow row, String source, String assignmentId, String managerId, LineKind kind,
             Optional<ReportingLine> stored) {
     }
 
@@ -51,7 +49,7 @@ final class ReportingLineImport {
         this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.REPORTING_LINE);
     }
 
-    void applyRows(List<ReportingLineRow> rows) {
+    void applyRows(List<ImportReportingLineRow> rows) {
         report.startList(REPORTING_LINES);
         // New lines go last, so that the row that ends a solid line can come before or after the row of the next one.
         Map<Integer, Line> added = new LinkedHashMap<>();
@@ -78,7 +76,7 @@ final class ReportingLineImport {
         }
     }
 
-    private Line resolveLine(ReportingLineRow row) {
+    private Line resolveLine(ImportReportingLineRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<ReportingLine> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
@@ -98,7 +96,7 @@ final class ReportingLineImport {
     }
 
     // With no end of its own, a line ends with its assignment. A line can only end earlier.
-    private Outcome changeStored(ReportingLine line, ReportingLineRow row) {
+    private Outcome changeStored(ReportingLine line, ImportReportingLineRow row) {
         LocalDate end = line.period().to();
         String validTo = row.givenOr("validTo", row.validTo(), Objects.toString(end, null));
         if (validTo == null) {
@@ -109,20 +107,20 @@ final class ReportingLineImport {
         if (validTo.equals(Objects.toString(end, null))) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new Write.OfReportingLine(false, "/end", lines.endReportingLine(line.id(), validTo)));
+        report.addWrite(new ReportingLineWrite(false, "/end", lines.endReportingLine(line.id(), validTo)));
         return Outcome.CHANGED;
     }
 
     private Outcome addNew(Line line) {
-        ReportingLineRow row = line.row();
-        report.addWrite(new Write.OfReportingLine(true, "", match.createWithId(line.source(), row.externalId(),
+        ImportReportingLineRow row = line.row();
+        report.addWrite(new ReportingLineWrite(true, "", match.createWithId(line.source(), row.externalId(),
                 () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
                         row.validFrom() == null ? date.toString() : row.validFrom(), row.validTo()),
                 ReportingLine::id)));
         return Outcome.CREATED;
     }
 
-    private String assignmentId(ReportingLineRow row, String source, Optional<ReportingLine> stored) {
+    private String assignmentId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
         if (row.assignmentExternalId() != null && row.assignmentId() != null) {
             throw FuhitoException.invalidValue("import.assignment_twice", Map.of(
                     "assignmentExternalId", row.assignmentExternalId(), "assignmentId", row.assignmentId()));
@@ -141,7 +139,7 @@ final class ReportingLineImport {
     }
 
     // A user who has no person yet gets one, as for a period of service.
-    private String managerId(ReportingLineRow row, String source, Optional<ReportingLine> stored) {
+    private String managerId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
         long given = Stream.of(row.managerPersonExternalId(), row.managerPersonId(),
                 row.managerUsername()).filter(Objects::nonNull).count();
         if (given > 1) {
@@ -160,7 +158,7 @@ final class ReportingLineImport {
                     FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.managerUsername())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {
-                report.addWrite(new Write.OfPerson(resolved.created()));
+                report.addWrite(new PersonWrite(resolved.created()));
             }
             return resolved.person().id();
         }

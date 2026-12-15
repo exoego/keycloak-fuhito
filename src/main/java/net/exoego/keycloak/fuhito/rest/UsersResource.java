@@ -17,10 +17,10 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.Page;
 import net.exoego.keycloak.fuhito.service.PersonService;
+import net.exoego.keycloak.fuhito.service.PersonWrite;
 import net.exoego.keycloak.fuhito.service.QualificationService;
 import net.exoego.keycloak.fuhito.service.ReportingLineService;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
@@ -121,7 +121,7 @@ public class UsersResource {
             // A user with nothing stored gets a person, so that the masking is remembered.
             PersonService.Resolved resolved = people.forUser(userId);
             if (resolved.created() != null) {
-                Writes.recordOne(context, externalIds, new Write.OfPerson(resolved.created()));
+                Writes.recordOne(context, externalIds, new PersonWrite(resolved.created()));
             }
             return data.maskPerson(resolved.person(), clearKeycloakName, user);
         });

@@ -364,7 +364,7 @@ public class AssignmentService {
             return List.of();
         }
         return getAll(List.copyOf(assignmentIds)).stream()
-                .<Write>map(view -> new Write.OfAssignment(false, "/details", view))
+                .<Write>map(view -> new AssignmentWrite(false, "/details", view))
                 .toList();
     }
 

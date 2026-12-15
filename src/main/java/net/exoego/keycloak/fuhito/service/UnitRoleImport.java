@@ -11,9 +11,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
-import net.exoego.keycloak.fuhito.service.ImportDocument.UnitRoleRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
 /**
@@ -26,7 +24,7 @@ final class UnitRoleImport {
 
     static final String UNIT_ROLES = "unitRoles";
 
-    private record Role(UnitRoleRow row, String source, String periodOfServiceId, String orgUnitId, String code,
+    private record Role(ImportUnitRoleRow row, String source, String periodOfServiceId, String orgUnitId, String code,
             boolean below, Optional<UnitRole> stored) {
     }
 
@@ -51,7 +49,7 @@ final class UnitRoleImport {
         this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.UNIT_ROLE);
     }
 
-    void applyRows(List<UnitRoleRow> rows) {
+    void applyRows(List<ImportUnitRoleRow> rows) {
         report.startList(UNIT_ROLES);
         // New roles go last, so that the row that ends a role can come before or after the row of the next one.
         Map<Integer, Role> added = new LinkedHashMap<>();
@@ -78,7 +76,7 @@ final class UnitRoleImport {
         }
     }
 
-    private Role resolveRole(UnitRoleRow row) {
+    private Role resolveRole(ImportUnitRoleRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<UnitRoleService.View> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
@@ -104,7 +102,7 @@ final class UnitRoleImport {
     }
 
     // With no end of its own, a role ends with its period of service. A role can only end earlier.
-    private Outcome changeStored(UnitRole before, UnitRoleRow row) {
+    private Outcome changeStored(UnitRole before, ImportUnitRoleRow row) {
         LocalDate end = before.period().to();
         String validTo = row.givenOr("validTo", row.validTo(), Objects.toString(end, null));
         if (validTo == null) {
@@ -115,20 +113,20 @@ final class UnitRoleImport {
         if (validTo.equals(Objects.toString(end, null))) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new Write.OfUnitRole(false, "/end", roles.endUnitRole(before.id(), validTo)));
+        report.addWrite(new UnitRoleWrite(false, "/end", roles.endUnitRole(before.id(), validTo)));
         return Outcome.CHANGED;
     }
 
     private Outcome addNew(Role role) {
-        UnitRoleRow row = role.row();
-        report.addWrite(new Write.OfUnitRole(true, "", match.createWithId(role.source(), row.externalId(),
+        ImportUnitRoleRow row = role.row();
+        report.addWrite(new UnitRoleWrite(true, "", match.createWithId(role.source(), row.externalId(),
                 () -> roles.addUnitRole(role.periodOfServiceId(), role.orgUnitId(), role.code(), role.below(),
                         row.validFrom() == null ? date.toString() : row.validFrom(), row.validTo()),
                 view -> view.role().id())));
         return Outcome.CREATED;
     }
 
-    private String periodOfServiceId(UnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
+    private String periodOfServiceId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.period_of_service_twice", Map.of(
                     "periodOfServiceExternalId", row.periodOfServiceExternalId(), "periodOfServiceId", row
@@ -148,7 +146,7 @@ final class UnitRoleImport {
                         Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId())));
     }
 
-    private String orgUnitId(UnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
+    private String orgUnitId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
