@@ -217,7 +217,7 @@ public class FuhitoResource {
      */
     @Path("external-ids")
     public ExternalIdsResource externalIdsResource() {
-        return new ExternalIdsResource(context, services.externalIdService(), services.orgUnitService(),
+        return new ExternalIdsResource(context, services.externalIdService(), services.orgUnitService().readService(),
                 services.realmKinds(), new StructureLimit(context, services.newToday()));
     }
 
@@ -291,8 +291,8 @@ public class FuhitoResource {
      */
     @Path("org-units/{id}/children")
     public OrgUnitChildrenResource orgUnitChildrenResource() {
-        return new OrgUnitChildrenResource(context, services.orgUnitService(), services.externalIdService(),
-                new StructureLimit(context, services.newToday()));
+        return new OrgUnitChildrenResource(context, services.orgUnitService().readService(),
+                services.externalIdService(), new StructureLimit(context, services.newToday()));
     }
 
     /**
@@ -302,8 +302,8 @@ public class FuhitoResource {
      */
     @Path("org-units/{id}/subtree")
     public OrgUnitSubtreeResource orgUnitSubtreeResource() {
-        return new OrgUnitSubtreeResource(context, services.orgUnitService(), services.externalIdService(),
-                new StructureLimit(context, services.newToday()));
+        return new OrgUnitSubtreeResource(context, services.orgUnitService().readService(),
+                services.externalIdService(), new StructureLimit(context, services.newToday()));
     }
 
     /**

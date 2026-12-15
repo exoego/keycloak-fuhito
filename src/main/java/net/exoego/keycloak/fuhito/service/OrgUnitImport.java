@@ -34,7 +34,7 @@ final class OrgUnitImport {
 
     private final OrgUnitService orgUnitService;
     private final AttributeRules rules;
-    private final OrgUnitService.NewOrgUnits units;
+    private final NewOrgUnits units;
     private final ListIds ids;
     private final ImportService.Organizations organizations;
     private final String effectiveDate;
@@ -151,11 +151,12 @@ final class OrgUnitImport {
             if (end == null) {
                 report.addWrite(new OrgUnitWrite(false, "/end", units.runWrite(ending.unitId(),
                         () -> orgUnitService.succeedOrgUnit(ending.unitId(), ending.validTo(), successors))));
-                report.addWrite(new SuccessionWrite(ending.unitId(), orgUnitService.successionsOf(ending.unitId())));
+                report.addWrite(new SuccessionWrite(ending.unitId(),
+                        orgUnitService.readService().successionsOf(ending.unitId())));
                 return;
             }
             Set<String> stored = new HashSet<>();
-            orgUnitService.successionsOf(ending.unitId()).successors().stream()
+            orgUnitService.readService().successionsOf(ending.unitId()).successors().stream()
                     .filter(link -> link.effectiveDate().toString().equals(end))
                     .forEach(link -> stored.add(link.successorId()));
             if (!end.equals(ending.validTo()) || !stored.equals(new HashSet<>(successors))) {
@@ -290,7 +291,7 @@ final class OrgUnitImport {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validTo"));
         }
         if (!succeeds && end != null && clearsSuccessors(row)
-                && !orgUnitService.successionsOf(id).successors().isEmpty()) {
+                && !orgUnitService.readService().successionsOf(id).successors().isEmpty()) {
             throw FuhitoException.dataConflict("import.successors_differ", Map.of("id", id, "validTo", lastDay(id)));
         }
         // A row that leaves out the parent keeps the stored one.

@@ -25,6 +25,7 @@ class ReorganizationServiceTest {
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final OrgUnitService orgUnits = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(), refItems,
             Clock.systemUTC());
+    private final OrgUnitReadService orgUnitReads = orgUnits.readService();
     private final ReorganizationService service = new ReorganizationService(orgUnits);
     private final List<Collection<String>> locked = new ArrayList<>();
 
@@ -35,7 +36,7 @@ class ReorganizationServiceTest {
 
     // A step of a stored unit names the version that the unit has now, as a caller that just read it does.
     private Long versionOf(String id) {
-        return id == null ? null : orgUnits.versionOf(id);
+        return id == null ? null : orgUnitReads.versionOf(id);
     }
 
     private static ReorganizationStep createStep(String ref, String name, String parentId, String parentRef) {
@@ -68,17 +69,17 @@ class ReorganizationServiceTest {
     }
 
     private List<String> predecessorsOf(String id) {
-        return orgUnits.successionsOf(id).predecessors().stream().map(OrgUnitSuccession::predecessorId).toList();
+        return orgUnitReads.successionsOf(id).predecessors().stream().map(OrgUnitSuccession::predecessorId).toList();
     }
 
     private List<String> successorsOf(String id) {
-        return orgUnits.successionsOf(id).successors().stream().map(OrgUnitSuccession::successorId).toList();
+        return orgUnitReads.successionsOf(id).successors().stream().map(OrgUnitSuccession::successorId).toList();
     }
 
     private List<String> treeOn(String asOf) {
         return Trees.allUnits(orgUnits, asOf, null).stream()
                 .map(s -> s.version().names().primaryValue().name() + (s.parentId() == null ? "" : " < "
-                        + orgUnits.getOrgUnit(s.parentId(), asOf).version().names().primaryValue().name()))
+                        + orgUnitReads.getOrgUnit(s.parentId(), asOf).version().names().primaryValue().name()))
                 .toList();
     }
 
@@ -134,7 +135,7 @@ class ReorganizationServiceTest {
         assertNull(ward.workLocation());
         assertEquals("cc", ward.costCenter());
         assertEquals("tokyo", ward.effectiveWorkLocation());
-        assertNull(orgUnits.getOrgUnit(hospital, "2027-03-31").places().effectiveWorkLocation());
+        assertNull(orgUnitReads.getOrgUnit(hospital, "2027-03-31").places().effectiveWorkLocation());
     }
 
     @Test
@@ -169,7 +170,7 @@ class ReorganizationServiceTest {
         assertEquals(List.of(c1, c2).stream().sorted().toList(), successorsOf(c));
         assertEquals(List.of(c), predecessorsOf(c2));
         assertEquals(List.of(office), predecessorsOf(hospital));
-        assertEquals(LocalDate.of(2027, 4, 1), orgUnits.successionsOf(c).successors().getFirst().effectiveDate());
+        assertEquals(LocalDate.of(2027, 4, 1), orgUnitReads.successionsOf(c).successors().getFirst().effectiveDate());
     }
 
     @Test
@@ -200,7 +201,7 @@ class ReorganizationServiceTest {
         assertEquals("org_unit.has_children",
                 failureOf("2027-04-01", List.of(succeedStep(a, List.of(b), null))).errorCode());
         assertEquals(List.of(), store.successions);
-        assertEquals(List.of(child), List.of(orgUnits.getOrgUnit(child, "2027-04-01").unit().id()));
+        assertEquals(List.of(child), List.of(orgUnitReads.getOrgUnit(child, "2027-04-01").unit().id()));
     }
 
     @Test
@@ -218,7 +219,7 @@ class ReorganizationServiceTest {
     void aStepOfAStoredUnitNamesTheVersionThatTheCallerRead() {
         String a = createUnit("A", null);
         String b = createUnit("B", null);
-        long current = orgUnits.versionOf(a);
+        long current = orgUnitReads.versionOf(a);
 
         // Every step of one unit names the version of before the request.
         applySteps("2027-04-01", List.of(changeStep(a, "A2"), moveStep(a, null, b, null)));
@@ -261,7 +262,7 @@ class ReorganizationServiceTest {
 
         assertEquals("invalid.blank", e.errorCode());
         assertEquals(Map.of("field", "names.ja.name", "step", "1"), e.messageParams());
-        assertEquals("A", orgUnits.getOrgUnit(a, "2027-04-01").version().names().primaryValue().name());
+        assertEquals("A", orgUnitReads.getOrgUnit(a, "2027-04-01").version().names().primaryValue().name());
         assertEquals(Map.of("field", "effectiveDate"), failureOf(" ", List.of(endStep(a))).messageParams());
     }
 

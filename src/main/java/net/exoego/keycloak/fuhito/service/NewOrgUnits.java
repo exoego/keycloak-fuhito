@@ -1,0 +1,241 @@
+package net.exoego.keycloak.fuhito.service;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.ValidPeriod;
+import net.exoego.keycloak.fuhito.store.ExternalIdStore;
+import net.exoego.keycloak.fuhito.store.OrgUnitStore;
+import net.exoego.keycloak.fuhito.store.RefItemStore;
+
+import static net.exoego.keycloak.fuhito.service.OrgUnitRules.lifeOf;
+import static net.exoego.keycloak.fuhito.service.OrgUnitRules.newId;
+import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireDefaultLink;
+import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireFreeCode;
+import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireParentCovers;
+
+/**
+ * The new org units of one list of writes, and the stored ones that its rows name. Each new unit is checked
+ * against the stored units and the new ones before it. All of them are stored together.
+ */
+final class NewOrgUnits {
+
+    private final OrgUnitRules rules;
+    private final ExternalIdWrites ids;
+    private final OrgUnitStore store;
+    private final ExternalIdStore externalIdStore;
+    private final RefItemStore refItems;
+    private final OrgUnitRules.Items items;
+    private final Map<String, Optional<OrgUnit>> units = new HashMap<>();
+    private final Map<String, List<OrgUnitVersion>> versions = new HashMap<>();
+    private final Map<String, List<OrgUnitLink>> parents = new HashMap<>();
+    private final Map<String, List<OrgUnitVersion>> holders = new HashMap<>();
+    private final List<OrgUnitState> made = new ArrayList<>();
+    private final List<OrgUnitLink> links = new ArrayList<>();
+    private final List<ExternalId> rows = new ArrayList<>();
+    private final Map<String, OrgUnitState> states = new HashMap<>();
+    private String hierarchyId;
+
+    NewOrgUnits(OrgUnitRules rules, ExternalIdWrites ids, OrgUnitStore store, ExternalIdStore externalIdStore,
+            RefItemStore refItems, OrgUnitRules.Items items) {
+        this.rules = rules;
+        this.ids = ids;
+        this.store = store;
+        this.externalIdStore = externalIdStore;
+        this.refItems = refItems;
+        this.items = items;
+    }
+
+    /**
+     * Reads some units with their versions and their parents in the default hierarchy, and the versions with
+     * some codes, with one read for each kind.
+     *
+     * @param unitIds the IDs of the units
+     * @param codes the codes
+     */
+    void readAhead(Collection<String> unitIds, Collection<String> codes) {
+        List<String> unread = unitIds.stream().distinct().filter(id -> !units.containsKey(id)).toList();
+        if (!unread.isEmpty()) {
+            unread.forEach(id -> units.put(id, Optional.empty()));
+            store.findUnits(unread).forEach(unit -> units.put(unit.id(), Optional.of(unit)));
+            Map<String, List<OrgUnitVersion>> found = store.versionsOf(unread);
+            unread.forEach(id -> versions.put(id, found.getOrDefault(id, List.of())));
+            Map<String, List<OrgUnitLink>> linked = store.parentLinksOf(hierarchyId(), unread);
+            unread.forEach(id -> parents.put(id, linked.getOrDefault(id, List.of())));
+        }
+        List<String> unreadCodes = codes.stream().distinct().filter(code -> !holders.containsKey(code)).toList();
+        unreadCodes.forEach(code -> holders.put(code, new ArrayList<>()));
+        store.versionsWithCodes(unreadCodes).forEach(version -> holders.get(version.code()).add(version));
+    }
+
+    /**
+     * Finds a unit, a new one of the list included.
+     *
+     * @param id the ID of the unit
+     * @return the unit, or empty when the realm has no such unit
+     */
+    Optional<OrgUnit> findUnit(String id) {
+        return units.computeIfAbsent(id, store::findUnit);
+    }
+
+    /**
+     * Lists all versions of a unit, a new one of the list included.
+     *
+     * @param unitId the ID of the unit
+     * @return the versions, oldest first, or none when the realm has no such unit
+     */
+    List<OrgUnitVersion> versionsOf(String unitId) {
+        return versions.computeIfAbsent(unitId, store::versionsOf);
+    }
+
+    /**
+     * Returns a stored unit as it is on a date on which it exists, as {@link OrgUnitReadService#getOrgUnit} does. Its
+     * work location and its cost center are those of its own version, with none that apply from above.
+     *
+     * @param id the ID of the unit
+     * @param date the date
+     * @return the unit on the date
+     */
+    OrgUnitState stateOn(String id, LocalDate date) {
+        OrgUnit unit = findUnit(id).orElseThrow();
+        OrgUnitVersion version = versionsOf(id).stream()
+                .filter(v -> v.period().containsDate(date))
+                .findFirst()
+                .orElseThrow();
+        RefItem unitType = version.unitTypeId() == null ? null
+                : items.byId().apply(version.unitTypeId()).orElse(null);
+        String parentId = parents.computeIfAbsent(id, key -> store.parentLinks(hierarchyId(), key)).stream()
+                .filter(link -> link.period().containsDate(date))
+                .map(OrgUnitLink::parentId)
+                .findFirst()
+                .orElse(null);
+        Function<String, String> code = itemId -> itemId == null ? null
+                : items.byId().apply(itemId).map(RefItem::code).orElse(null);
+        return OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId).withPlaces(new LocationAndCost(
+                code.apply(version.workLocationId()), code.apply(version.costCenterId()), null, null));
+    }
+
+    /**
+     * Returns the ID of the default hierarchy, which the list reads once.
+     *
+     * @return the ID
+     */
+    String hierarchyId() {
+        if (hierarchyId == null) {
+            hierarchyId = store.defaultHierarchyId();
+        }
+        return hierarchyId;
+    }
+
+    /**
+     * Runs a write that changes a stored unit. The new units go to the database first, so that the checks of the
+     * write see them. A later question about the unit reads it again.
+     *
+     * @param <T> the type of the result
+     * @param id the ID of the unit
+     * @param write the write
+     * @return the result of the write
+     */
+    <T> T runWrite(String id, Supplier<T> write) {
+        insertNew();
+        try {
+            return write.get();
+        } finally {
+            units.remove(id);
+            versions.remove(id);
+            parents.remove(id);
+            holders.clear();
+        }
+    }
+
+    /**
+     * Checks a new unit as {@link OrgUnitService#createOrgUnit} does, and keeps it for {@link #insertNew}.
+     *
+     * @param request the values of the request
+     * @return the new unit on its first date, without the work location and the cost center that apply to it
+     */
+    OrgUnitState createOrgUnit(NewOrgUnit request) {
+        Checks.requiredValue("body", request);
+        LocalDate validFrom = Checks.requiredDate("validFrom", request.validFrom());
+        ValidPeriod period = ValidPeriod.startingAt(validFrom);
+        RefItem unitType = request.unitType() == null ? null : rules.activeUnitType(request.unitType());
+        ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
+        OrgUnit unit = new OrgUnit(newId(), Checks.optionalCode("source", request.source()), null);
+        String code = Checks.optionalCode("code", request.code());
+        if (code != null) {
+            requireFreeCode(holdersOf(code), code, unit.id(), period);
+        }
+        String parentId = request.parentId();
+        if (parentId != null) {
+            List<OrgUnitVersion> parent = versionsOf(parentId);
+            requireParentCovers(parentId, lifeOf(parent), period);
+            requireDefaultLink(unit.id(), List.of(OrgUnitRules.Nature.ofUnitType(period, unitType)), parentId,
+                    rules.naturesOf(parent), period);
+        }
+
+        OrgUnitVersion version = rules.buildVersion(newId(), unit.id(), period, new OrgUnitChange(request.validFrom(),
+                request.code(), request.primaryLanguage(), request.names(), request.unitType(),
+                request.workLocation(), request.costCenter(), request.displayOrder(), request.attributes()),
+                unitType, null);
+        units.put(unit.id(), Optional.of(unit));
+        versions.put(unit.id(), List.of(version));
+        if (code != null) {
+            holdersOf(code).add(version);
+        }
+        List<OrgUnitLink> link = parentId == null ? List.of()
+                : List.of(new OrgUnitLink(newId(), hierarchyId(), unit.id(), parentId, period));
+        parents.put(unit.id(), link);
+        links.addAll(link);
+        ids.forNew(unit.id(), externalId).ifPresent(rows::add);
+        OrgUnitState state = OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId);
+        made.add(state);
+        return state;
+    }
+
+    private List<OrgUnitVersion> holdersOf(String code) {
+        return holders.computeIfAbsent(code, key -> new ArrayList<>(store.versionsWithCodes(List.of(key))));
+    }
+
+    /**
+     * Stores the new units that are not stored yet, with their versions, their parents, and their IDs of other
+     * systems. Then reads the work location and the cost center that apply to each one on its first date.
+     */
+    void insertNew() {
+        store.insertUnits(made.stream().map(OrgUnitState::unit).toList());
+        made.forEach(state -> store.insertVersion(state.version()));
+        links.forEach(store::insertLink);
+        externalIdStore.insertAll(List.copyOf(rows));
+        Map<LocalDate, List<OrgUnitState>> byDate = new LinkedHashMap<>();
+        made.forEach(state -> byDate.computeIfAbsent(state.version().period().from(), date -> new ArrayList<>())
+                .add(state));
+        byDate.forEach((date, onDate) -> UnitPlaces.withPlacesOn(onDate, store, refItems, date)
+                .forEach(state -> states.put(state.unit().id(), state)));
+        made.clear();
+        links.clear();
+        rows.clear();
+    }
+
+    /**
+     * Returns a new unit that {@link #insertNew} stored, as it was on its first date.
+     *
+     * @param id the ID of the unit
+     * @return the unit
+     */
+    OrgUnitState firstState(String id) {
+        return states.get(id);
+    }
+}

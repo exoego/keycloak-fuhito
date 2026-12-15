@@ -239,7 +239,7 @@ final class RealmServices {
         var definitions = new JpaAttributeDefinitionStore(entityManager, realmId);
         return new Imports(importService, new CsvImportService(importService, refItemStore,
                 orgUnitService(), people, definitions::listByTarget),
-                new CsvExportService(refItemService(), () -> realmKinds().listKinds(), orgUnitService(),
+                new CsvExportService(refItemService(), () -> realmKinds().listKinds(), orgUnitService().readService(),
                         personService(), employmentService(), assignmentService(), newToday(),
                         hierarchyService(), organizations,
                         reportingLineService(), unitRoleService(), qualificationService(), externalIdService(),

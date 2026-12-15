@@ -31,6 +31,7 @@ class DerivedPlacesTest {
     private final MemoryPlaceStore places = new MemoryPlaceStore(store, assignments);
     private final OrgUnitService service = new OrgUnitService(store, new MemoryExternalIdStore(), assignments,
             refItems, Today.ofClock(CLOCK), AttributeRules.NONE, places);
+    private final OrgUnitReadService orgUnitReads = service.readService();
 
     // A hospital in Tokyo with a ward and a clinic in Osaka. A nurse is in the ward, and a doctor in the clinic.
     private final String hospital;
@@ -129,8 +130,9 @@ class DerivedPlacesTest {
     @Test
     void aReorganizationGivesTheStepThatChangedAReadItsPropagatedChange() {
         List<ReorganizationService.Result> results = new ReorganizationService(service).applySteps("2026-05-01",
-                List.of(new ReorganizationStep("change", null, hospital, null, service.versionOf(hospital), null, null,
-                        null, "ja", jaNames("Hospital"), null, "kyoto", null, null, null, null, null)), ids -> { });
+                List.of(new ReorganizationStep("change", null, hospital, null, orgUnitReads.versionOf(hospital), null,
+                        null, null, "ja", jaNames("Hospital"), null, "kyoto", null, null, null, null, null)),
+                ids -> { });
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ORG_UNIT_EFFECTIVE_WORK_LOCATION, ward),
                 new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "nurse")),
@@ -144,10 +146,10 @@ class DerivedPlacesTest {
 
     @Test
     void aChangeOfDetailsCanChangeOtherReadsWhenItGivesAnotherWorkLocationOrCostCenter() {
-        assertFalse(service.changesPlaces(hospital, "2026-05-01", "tokyo", null));
-        assertTrue(service.changesPlaces(hospital, "2026-05-01", "kyoto", null));
-        assertTrue(service.changesPlaces(hospital, "2026-05-01", "tokyo", "cc"));
-        assertTrue(service.changesPlaces(hospital, "2020-01-01", "tokyo", null));
+        assertFalse(orgUnitReads.changesPlaces(hospital, "2026-05-01", "tokyo", null));
+        assertTrue(orgUnitReads.changesPlaces(hospital, "2026-05-01", "kyoto", null));
+        assertTrue(orgUnitReads.changesPlaces(hospital, "2026-05-01", "tokyo", "cc"));
+        assertTrue(orgUnitReads.changesPlaces(hospital, "2020-01-01", "tokyo", null));
     }
 
     @Test
