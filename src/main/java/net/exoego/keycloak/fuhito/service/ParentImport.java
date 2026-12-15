@@ -9,9 +9,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.service.ImportDocument.OrgUnitParentRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
 /**
@@ -42,7 +40,7 @@ final class ParentImport {
         this.report = report;
     }
 
-    void applyRows(List<OrgUnitParentRow> rows) {
+    void applyRows(List<ImportOrgUnitParentRow> rows) {
         report.startList(ORG_UNIT_PARENTS);
         for (int i = 0; i < rows.size(); i++) {
             try {
@@ -54,7 +52,7 @@ final class ParentImport {
         }
     }
 
-    private Outcome applyRow(OrgUnitParentRow row) {
+    private Outcome applyRow(ImportOrgUnitParentRow row) {
         String hierarchy = Checks.requiredCode("hierarchy", row.hierarchy());
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
@@ -82,13 +80,13 @@ final class ParentImport {
         if (Objects.equals(before.parentId(), parentId)) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new Write.OfOrgUnit("/parent",
+        report.addWrite(new OrgUnitWrite("/parent",
                 orgUnitService.moveOrgUnit(unitId, parentId, effectiveDate, hierarchy)));
         return Outcome.CHANGED;
     }
 
     // Null for the parent takes the unit out of the hierarchy.
-    private String parentId(OrgUnitParentRow row, String source) {
+    private String parentId(ImportOrgUnitParentRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
                     Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));

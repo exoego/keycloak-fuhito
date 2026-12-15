@@ -15,9 +15,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonName;
-import net.exoego.keycloak.fuhito.service.ImportDocument.PersonRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
 /**
  * The list of people of one document.
@@ -42,13 +40,13 @@ final class PersonImport {
                 value));
     }
 
-    void applyRows(List<PersonRow> rows) {
+    void applyRows(List<ImportPersonRow> rows) {
         document.report.startList(PEOPLE);
         readAhead(rows);
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < rows.size(); i++) {
             try {
-                PersonRow row = EmptyValues.checkedRow(rows.get(i));
+                ImportPersonRow row = EmptyValues.checkedRow(rows.get(i));
                 document.requireFirst(seen, row.source(), row.externalId(), row.id());
                 document.report.countRow(PEOPLE, applyRow(row));
             } catch (FuhitoException e) {
@@ -61,14 +59,14 @@ final class PersonImport {
     }
 
     // The stored people that the rows name, and the people of the users that they name by ID.
-    private void readAhead(List<PersonRow> rows) {
-        List<PersonRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
+    private void readAhead(List<ImportPersonRow> rows) {
+        List<ImportPersonRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
         given.forEach(row -> ids.wantId(ExternalId.ResourceKind.PERSON, document.sourceOf(row.source()),
                 row.externalId()));
         ids.readWanted();
         Set<String> personIds = new HashSet<>();
         Set<String> userIds = new HashSet<>();
-        for (PersonRow row : given) {
+        for (ImportPersonRow row : given) {
             personIds.addAll(document.namedRecords(ids, row.id(), ExternalId.ResourceKind.PERSON, row.source(),
                     row.externalId()));
             if (row.userId() != null) {
@@ -84,7 +82,7 @@ final class PersonImport {
         return stored.computeIfAbsent(id, service::findPerson);
     }
 
-    private Outcome applyRow(PersonRow row) {
+    private Outcome applyRow(ImportPersonRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
@@ -105,7 +103,7 @@ final class PersonImport {
                     source);
             PersonView view = ids.createWithId(ExternalId.ResourceKind.PERSON, source, row.externalId(),
                     () -> created.createPerson(values), made -> made.person().id());
-            document.report.addWrite(new Write.OfPerson(view));
+            document.report.addWrite(new PersonWrite(view));
             return Outcome.CREATED;
         }
         Person person = before.get();
@@ -128,12 +126,12 @@ final class PersonImport {
         PersonService.Replaced changed = service.replacePerson(person.id(), wanted);
         stored.remove(person.id());
         created.forgetUsers(person.userId(), changed.view().person().userId());
-        document.report.addWrite(new Write.OfPerson(false, changed.view(), changed.propagated()));
+        document.report.addWrite(new PersonWrite(false, changed.view(), changed.propagated()));
         return Outcome.CHANGED;
     }
 
     // A row with an ID changes that person. An external ID beside it must be one of that person.
-    private Person byId(PersonRow row, String source) {
+    private Person byId(ImportPersonRow row, String source) {
         Person person = findPerson(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
         ImportMatch.checkSource(row.id(), person.source(), row.source(), row.externalId());

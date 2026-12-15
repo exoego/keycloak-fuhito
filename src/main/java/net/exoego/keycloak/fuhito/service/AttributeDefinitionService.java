@@ -22,7 +22,6 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.TextChecks;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 import net.exoego.keycloak.fuhito.store.AttributeValueStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -47,7 +46,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param definition the definition after the write
      * @param values a write of each resource whose rows got or lost a value, in the order of the IDs
      */
-    public record Written(AttributeDefinition definition, List<Write.OfAttributeValue> values) {
+    public record Written(AttributeDefinition definition, List<AttributeValueWrite> values) {
     }
 
     /**
@@ -183,14 +182,14 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when the definition does not exist, or a row has a value of the name and the delete
      *         does not remove it
      */
-    public List<Write.OfAttributeValue> deleteDefinition(String id, boolean clearValues) {
+    public List<AttributeValueWrite> deleteDefinition(String id, boolean clearValues) {
         AttributeDefinition definition = getDefinition(id);
         long used = values.countPresent(definition.target(), definition.name());
         if (used > 0 && !clearValues) {
             throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id, "target",
                     definition.target().name(), "name", definition.name(), "count", Long.toString(used)));
         }
-        List<Write.OfAttributeValue> cleared = used == 0 ? List.of()
+        List<AttributeValueWrite> cleared = used == 0 ? List.of()
                 : toWrites(definition, values.clearValues(definition.target(), definition.name()));
         store.deleteById(id);
         return cleared;
@@ -242,12 +241,12 @@ public class AttributeDefinitionService implements AttributeRules {
         return true;
     }
 
-    private List<Write.OfAttributeValue> fillMissing(AttributeDefinition definition, Object fillValue) {
+    private List<AttributeValueWrite> fillMissing(AttributeDefinition definition, Object fillValue) {
         return toWrites(definition, values.fillMissing(definition.target(), definition.name(), fillValue));
     }
 
-    private static List<Write.OfAttributeValue> toWrites(AttributeDefinition definition, List<String> resourceIds) {
-        return resourceIds.stream().map(id -> new Write.OfAttributeValue(definition.target(), id)).toList();
+    private static List<AttributeValueWrite> toWrites(AttributeDefinition definition, List<String> resourceIds) {
+        return resourceIds.stream().map(id -> new AttributeValueWrite(definition.target(), id)).toList();
     }
 
     private AttributeDefinition buildDefinition(String id, AttributeDefinition.Target target, String name,

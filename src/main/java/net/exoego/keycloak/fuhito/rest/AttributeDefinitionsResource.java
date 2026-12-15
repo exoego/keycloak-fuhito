@@ -20,9 +20,11 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService.Written;
+import net.exoego.keycloak.fuhito.service.AttributeDefinitionWrite;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
+import net.exoego.keycloak.fuhito.service.RemovalWrite;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -125,7 +127,7 @@ public class AttributeDefinitionsResource {
                     () -> service.createDefinition(body.target(), body.name(), body.type(), body.refKind(),
                             body.multiple(), body.required(), body.fillValue()),
                     each -> each.definition().id());
-            List<Write> writes = new ArrayList<>(List.of(new Write.OfAttributeDefinition(true, written.definition())));
+            List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(true, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);
             return Response.status(Response.Status.CREATED).entity(toRepresentation(written.definition())).build();
@@ -166,7 +168,7 @@ public class AttributeDefinitionsResource {
             Written written = externalIds.writeWithId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, id, body.source(),
                     body.externalId(), () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(),
                             body.required(), body.fillValue()));
-            List<Write> writes = new ArrayList<>(List.of(new Write.OfAttributeDefinition(false, written.definition())));
+            List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(false, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);
             return toRepresentation(written.definition());
@@ -202,7 +204,7 @@ public class AttributeDefinitionsResource {
         context.requireBulkWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             List<Write> writes = new ArrayList<>(service.deleteDefinition(id, clearValues));
-            writes.add(new Write.Removed(RESOURCE_TYPE, id, pathOf(id)));
+            writes.add(new RemovalWrite(RESOURCE_TYPE, id, pathOf(id)));
             Writes.recordAll(context, externalIds, writes);
             return Response.noContent().build();
         });

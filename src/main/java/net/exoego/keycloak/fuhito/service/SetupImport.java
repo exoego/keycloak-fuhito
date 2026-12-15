@@ -17,12 +17,7 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
-import net.exoego.keycloak.fuhito.service.ImportDocument.AttributeDefinitionRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.HierarchyRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.RefItemRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.RefKindRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 /**
@@ -59,23 +54,23 @@ final class SetupImport {
         this.report = report;
     }
 
-    void applyRefKinds(List<RefKindRow> rows) {
+    void applyRefKinds(List<ImportRefKindRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.REF_KIND);
         applyEach(REF_KINDS, rows, row -> applyRefKind(row, match));
     }
 
-    void applyAttributeDefinitions(List<AttributeDefinitionRow> rows) {
+    void applyAttributeDefinitions(List<ImportAttributeDefinitionRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.ATTRIBUTE_DEFINITION);
         applyEach(ATTRIBUTE_DEFINITIONS, rows, row -> applyAttributeDefinition(row, match));
     }
 
-    void applyRefItems(List<RefItemRow> rows) {
+    void applyRefItems(List<ImportRefItemRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.REF_ITEM);
         AttributeRules rules = refItemService.attributeRules().rememberingReads();
         applyEach(REF_ITEMS, rows, row -> applyRefItem(row, match, rules));
     }
 
-    void applyHierarchies(List<HierarchyRow> rows) {
+    void applyHierarchies(List<ImportHierarchyRow> rows) {
         ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.HIERARCHY);
         applyEach(HIERARCHIES, rows, row -> applyHierarchy(row, match));
     }
@@ -96,14 +91,14 @@ final class SetupImport {
         return Checks.requiredCode("source", source == null ? defaultSource : source);
     }
 
-    private Outcome applyRefKind(RefKindRow row, ImportMatch match) {
+    private Outcome applyRefKind(ImportRefKindRow row, ImportMatch match) {
         RealmKindService kinds = setup.kinds();
         String source = checkedSource(row.source());
         Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> kinds.codeOf(id).isPresent());
         if (stored.isEmpty()) {
             Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
-            report.addWrite(new Write.OfRefKind(true, match.createWithId(source, row.externalId(),
+            report.addWrite(new RefKindWrite(true, match.createWithId(source, row.externalId(),
                     () -> kinds.createKind(row.code(), row.primaryLanguage(), names), RealmKindService.View::id)));
             return Outcome.CREATED;
         }
@@ -116,11 +111,11 @@ final class SetupImport {
         if (RefKindName.checkedNames(primaryLanguage, names).equals(before)) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new Write.OfRefKind(false, kinds.renameKind(code, primaryLanguage, names)));
+        report.addWrite(new RefKindWrite(false, kinds.renameKind(code, primaryLanguage, names)));
         return Outcome.CHANGED;
     }
 
-    private Outcome applyAttributeDefinition(AttributeDefinitionRow row, ImportMatch match) {
+    private Outcome applyAttributeDefinition(ImportAttributeDefinitionRow row, ImportMatch match) {
         AttributeDefinitionService definitions = setup.definitions();
         String source = checkedSource(row.source());
         Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
@@ -129,7 +124,7 @@ final class SetupImport {
             AttributeDefinitionService.Written written = match.createWithId(source, row.externalId(),
                     () -> definitions.createDefinition(row.target(), row.name(), row.type(), row.refKind(),
                             row.multiple(), row.required(), row.fillValue()), each -> each.definition().id());
-            report.addWrite(new Write.OfAttributeDefinition(true, written.definition()));
+            report.addWrite(new AttributeDefinitionWrite(true, written.definition()));
             written.values().forEach(report::addWrite);
             return Outcome.CREATED;
         }
@@ -150,7 +145,7 @@ final class SetupImport {
         }
         AttributeDefinitionService.Written written = definitions.replaceDefinition(before.id(), null, null, null,
                 required, row.fillValue());
-        report.addWrite(new Write.OfAttributeDefinition(false, written.definition()));
+        report.addWrite(new AttributeDefinitionWrite(false, written.definition()));
         written.values().forEach(report::addWrite);
         return Outcome.CHANGED;
     }
@@ -161,13 +156,13 @@ final class SetupImport {
         }
     }
 
-    private Outcome applyHierarchy(HierarchyRow row, ImportMatch match) {
+    private Outcome applyHierarchy(ImportHierarchyRow row, ImportMatch match) {
         HierarchyService hierarchies = setup.hierarchies();
         String source = checkedSource(row.source());
         Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> hierarchies.findById(id).isPresent());
         if (stored.isEmpty()) {
-            report.addWrite(new Write.OfHierarchy(true, match.createWithId(source, row.externalId(),
+            report.addWrite(new HierarchyWrite(true, match.createWithId(source, row.externalId(),
                     () -> hierarchies.createHierarchy(row.code(), row.name()), Hierarchy::id)));
             return Outcome.CREATED;
         }
@@ -178,13 +173,13 @@ final class SetupImport {
         if (Checks.requiredName("name", name).equals(before.name())) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new Write.OfHierarchy(false, hierarchies.renameHierarchy(before.id(), name)));
+        report.addWrite(new HierarchyWrite(false, hierarchies.renameHierarchy(before.id(), name)));
         return Outcome.CHANGED;
     }
 
     // A row compares with the names of its date, so the same row on the same date changes nothing. Rows of one item
     // with other dates give the names of each date. A mark that the row clears is off.
-    private Outcome applyRefItem(RefItemRow row, ImportMatch match, AttributeRules rules) {
+    private Outcome applyRefItem(ImportRefItemRow row, ImportMatch match, AttributeRules rules) {
         String source = checkedSource(row.source());
         LocalDate validFrom = Checks.optionalDate("validFrom", row.validFrom());
         LocalDate date = validFrom == null ? effectiveDate : validFrom;
@@ -198,7 +193,7 @@ final class SetupImport {
                     Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM),
                     marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), RefItem::id);
-            report.addWrite(new Write.OfRefItem(true, item));
+            report.addWrite(new RefItemWrite(true, item));
             return Outcome.CREATED;
         }
         RefItem before = refItems.findById(stored.get(), date).orElseThrow();
@@ -227,7 +222,7 @@ final class SetupImport {
         RefItem item = refItemService.updateItem(before.id(), primaryLanguage, names, displayOrder, attributes, active,
                 new RefItemService.Marks(wanted.legalEntity(), wanted.actingHead(), wanted.lateral(),
                         wanted.rollup()), date.toString());
-        report.addWrite(new Write.OfRefItem(false, item));
+        report.addWrite(new RefItemWrite(false, item));
         return Outcome.CHANGED;
     }
 }

@@ -1053,7 +1053,7 @@ public class EmploymentService {
         for (UnitRole role : unitRoles.findByPeriodsOfService(ids)) {
             if (!role.period().from().isBefore(to)) {
                 removedRoles.add(role.id());
-                others.get(role.periodOfServiceId()).add(Write.Removed.ofUnitRole(role.id()));
+                others.get(role.periodOfServiceId()).add(RemovalWrite.ofUnitRole(role.id()));
             } else if (role.period().endsAfter(to)) {
                 endedRoles.add(role.withPeriod(role.period().endingAt(to)));
                 endedRoleIds.add(role.id());
@@ -1067,7 +1067,7 @@ public class EmploymentService {
                     .filter(role -> endedRoleIds.contains(role.id()))
                     .toList();
             Function<String, String> code = RefItemLookup.codeLookup(refItems, read.stream().map(UnitRole::roleId));
-            read.forEach(role -> others.get(role.periodOfServiceId()).add(new Write.OfUnitRole(false, "/end",
+            read.forEach(role -> others.get(role.periodOfServiceId()).add(new UnitRoleWrite(false, "/end",
                     new UnitRoleService.View(role, code.apply(role.roleId())))));
         }
         Map<String, List<Assignment>> rowsById = rows.stream()
@@ -1091,7 +1091,7 @@ public class EmploymentService {
         rowsById.forEach((assignmentId, ofAssignment) -> {
             String periodOfServiceId = ofAssignment.getFirst().periodOfServiceId();
             if (ofAssignment.stream().allMatch(row -> !row.period().from().isBefore(to))) {
-                others.get(periodOfServiceId).add(Write.Removed.ofAssignment(assignmentId));
+                others.get(periodOfServiceId).add(RemovalWrite.ofAssignment(assignmentId));
             } else if (ofAssignment.stream().anyMatch(row -> row.period().endsAfter(to))) {
                 cutAssignments.computeIfAbsent(periodOfServiceId, any -> new ArrayList<>()).add(assignmentId);
             }

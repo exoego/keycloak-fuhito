@@ -304,7 +304,7 @@ class AttributeSyncServiceTest {
         nextDay();
         attributes.clear();
         Transactions work = new Transactions();
-        work.rejected = write -> write instanceof ImportReport.Write.OfAssignment ended
+        work.rejected = write -> write instanceof AssignmentWrite ended
                 && "bob".equals(ended.state().userId());
 
         SyncReport report = new AttributeSyncService(work).runSync();
@@ -330,7 +330,7 @@ class AttributeSyncServiceTest {
         nextDay();
         attributes.clear();
         Transactions work = new Transactions();
-        work.rejected = write -> write instanceof ImportReport.Write.OfAssignment ended
+        work.rejected = write -> write instanceof AssignmentWrite ended
                 && "bob".equals(ended.state().userId());
         work.stopped = Optional.of("write.aborted");
 

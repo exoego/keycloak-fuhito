@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
-import net.exoego.keycloak.fuhito.service.ImportReport.Write;
+import net.exoego.keycloak.fuhito.service.ExternalIdsWrite;
 import net.exoego.keycloak.fuhito.service.OrgUnitService;
 import net.exoego.keycloak.fuhito.service.RealmKindService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -194,12 +194,12 @@ public class ExternalIdsResource {
         // The rows of a kind of reference data are locked by the code that its path names.
         List<String> ids = kind == ExternalId.ResourceKind.REF_KIND ? refKinds.codeOf(resourceId).stream().toList()
                 : List.of(resourceId);
-        context.lockRows(Map.of(Write.OfExternalIds.collectionOf(kind), ids));
+        context.lockRows(Map.of(ExternalIdsWrite.collectionOf(kind), ids));
     }
 
     // A write of an ID is a write of its resource, so both logs name the resource.
     private void recordOwner(ExternalIdService.View written) {
-        Writes.recordOne(context, service, Write.OfExternalIds.ofWritten(written, service, refKinds));
+        Writes.recordOne(context, service, ExternalIdsWrite.ofWritten(written, service, refKinds));
     }
 
     // A new ID needs no version. JPA checks the version of the row again when it writes it.

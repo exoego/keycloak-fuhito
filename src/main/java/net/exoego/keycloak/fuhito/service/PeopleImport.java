@@ -10,9 +10,6 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.service.ImportDocument.AssignmentRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.PeriodOfServiceRow;
-import net.exoego.keycloak.fuhito.service.ImportDocument.PersonRow;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
 /**
@@ -41,15 +38,15 @@ final class PeopleImport {
         this.report = report;
     }
 
-    void applyPeople(List<PersonRow> rows) {
+    void applyPeople(List<ImportPersonRow> rows) {
         new PersonImport(this).applyRows(rows);
     }
 
-    void applyPeriodsOfService(List<PeriodOfServiceRow> rows) {
+    void applyPeriodsOfService(List<ImportPeriodOfServiceRow> rows) {
         new PeriodOfServiceImport(this).applyRows(rows);
     }
 
-    void applyAssignments(List<AssignmentRow> rows) {
+    void applyAssignments(List<ImportAssignmentRow> rows) {
         new AssignmentImport(this).applyRows(rows);
     }
 

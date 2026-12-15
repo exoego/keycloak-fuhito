@@ -19,7 +19,6 @@ import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
-import net.exoego.keycloak.fuhito.service.ImportDocument.OrgUnitRow;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -40,7 +39,7 @@ final class OrgUnitImport {
     private final ImportService.Organizations organizations;
     private final String effectiveDate;
     private final String defaultSource;
-    private final List<OrgUnitRow> rows;
+    private final List<ImportOrgUnitRow> rows;
     private final ImportReport report;
     private final Map<String, Integer> rowByKey = new HashMap<>();
     private final Map<Integer, String> unitIdByRow = new HashMap<>();
@@ -52,12 +51,12 @@ final class OrgUnitImport {
     private final Runnable rowDone;
 
     // An end with successors waits for every row, because a successor can come later in the document.
-    private record Ending(int index, String unitId, String source, String validTo, OrgUnitRow row) {
+    private record Ending(int index, String unitId, String source, String validTo, ImportOrgUnitRow row) {
     }
 
     OrgUnitImport(OrgUnitService orgUnitService, ExternalIdService externalIds,
             ImportService.Organizations organizations, String effectiveDate, String defaultSource,
-            List<OrgUnitRow> rows, ImportReport report, Runnable rowDone) {
+            List<ImportOrgUnitRow> rows, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.orgUnitService = orgUnitService.rememberingReads();
         this.rules = this.orgUnitService.attributeRules();
@@ -74,7 +73,7 @@ final class OrgUnitImport {
     void applyRows() {
         report.startList(ORG_UNITS);
         for (int i = 0; i < rows.size(); i++) {
-            OrgUnitRow row = rows.get(i);
+            ImportOrgUnitRow row = rows.get(i);
             if (row == null || (row.externalId() == null && row.id() == null)) {
                 failRow(i, FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId")));
             } else if (rowByKey.putIfAbsent(keyOf(row), i) != null) {
@@ -112,7 +111,7 @@ final class OrgUnitImport {
     private void readAhead() {
         Set<String> named = new HashSet<>();
         Set<String> codes = new HashSet<>();
-        for (OrgUnitRow row : rows) {
+        for (ImportOrgUnitRow row : rows) {
             if (!EmptyValues.rowPasses(row)) {
                 continue;
             }
@@ -132,11 +131,11 @@ final class OrgUnitImport {
         units.readAhead(named, codes);
     }
 
-    private static List<String> successorExternalIds(OrgUnitRow row) {
+    private static List<String> successorExternalIds(ImportOrgUnitRow row) {
         return Optional.ofNullable(row.successorExternalIds()).orElse(List.of());
     }
 
-    private static boolean hasSuccessors(OrgUnitRow row) {
+    private static boolean hasSuccessors(ImportOrgUnitRow row) {
         return (row.successorExternalIds() != null && !row.successorExternalIds().isEmpty())
                 || (row.successorIds() != null && !row.successorIds().isEmpty());
     }
@@ -150,9 +149,9 @@ final class OrgUnitImport {
             List<String> successors = successorIds(ending.row(), ending.source());
             String end = lastDay(ending.unitId());
             if (end == null) {
-                report.addWrite(new Write.OfOrgUnit(false, "/end", units.runWrite(ending.unitId(),
+                report.addWrite(new OrgUnitWrite(false, "/end", units.runWrite(ending.unitId(),
                         () -> orgUnitService.succeedOrgUnit(ending.unitId(), ending.validTo(), successors))));
-                report.addWrite(new Write.OfSuccession(ending.unitId(), orgUnitService.successionsOf(ending.unitId())));
+                report.addWrite(new SuccessionWrite(ending.unitId(), orgUnitService.successionsOf(ending.unitId())));
                 return;
             }
             Set<String> stored = new HashSet<>();
@@ -168,7 +167,7 @@ final class OrgUnitImport {
         }
     }
 
-    private List<String> successorIds(OrgUnitRow row, String source) {
+    private List<String> successorIds(ImportOrgUnitRow row, String source) {
         List<String> found = new ArrayList<>();
         for (String externalId : successorExternalIds(row)) {
             found.add(ids.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source,
@@ -185,16 +184,16 @@ final class OrgUnitImport {
         return found;
     }
 
-    private String sourceOf(OrgUnitRow row) {
+    private String sourceOf(ImportOrgUnitRow row) {
         return row.source() == null ? defaultSource : row.source();
     }
 
     // A row with no external ID names a stored unit by its ID.
-    private String keyOf(OrgUnitRow row) {
+    private String keyOf(ImportOrgUnitRow row) {
         return row.externalId() == null ? "\\u0000id\\u0000" + row.id() : sourceOf(row) + "\\u0000" + row.externalId();
     }
 
-    private static String nameOf(OrgUnitRow row) {
+    private static String nameOf(ImportOrgUnitRow row) {
         return row.externalId() == null ? row.id() : row.externalId();
     }
 
@@ -213,7 +212,7 @@ final class OrgUnitImport {
                     Map.of("externalId", nameOf(rows.get(index))));
         }
         try {
-            OrgUnitRow row = rows.get(index);
+            ImportOrgUnitRow row = rows.get(index);
             // The parent of a row is in the default hierarchy. The list orgUnitParents gives the others.
             Checks.fixedValue("hierarchy", Hierarchy.DEFAULT_CODE, row.hierarchy());
             String source = Checks.requiredCode("source", sourceOf(row));
@@ -228,7 +227,7 @@ final class OrgUnitImport {
     }
 
     // Applies the parent row first when the parent is in the same document.
-    private String parentId(OrgUnitRow row, String source) {
+    private String parentId(ImportOrgUnitRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
                     Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
@@ -254,7 +253,7 @@ final class OrgUnitImport {
                         Map.of("parentExternalId", row.parentExternalId())));
     }
 
-    private Outcome applyRow(int index, OrgUnitRow row, String source, String parentId) {
+    private Outcome applyRow(int index, ImportOrgUnitRow row, String source, String parentId) {
         boolean succeeds = hasSuccessors(row);
         Optional<String> stored = findStored(row, source);
         if (stored.isEmpty()) {
@@ -269,7 +268,7 @@ final class OrgUnitImport {
             String id = ids.createWithId(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId(),
                     () -> units.createOrgUnit(request), state -> state.unit().id()).unit().id();
             unitIdByRow.put(index, id);
-            writes.add(() -> new Write.OfOrgUnit(true, "", units.firstState(id)));
+            writes.add(() -> new OrgUnitWrite(true, "", units.firstState(id)));
             applyOrganizationLink(id, row);
             applyTimeSettings(id, row);
             if (succeeds) {
@@ -325,7 +324,7 @@ final class OrgUnitImport {
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;
     }
 
-    private boolean applyDetailsAndParent(OrgUnitRow row, OrgUnitState before, String parent) {
+    private boolean applyDetailsAndParent(ImportOrgUnitRow row, OrgUnitState before, String parent) {
         String id = before.unit().id();
         boolean moves = !Objects.equals(parent, before.parentId());
         // A unit that becomes a rollup unit leaves its parent first. A rollup unit has no parent.
@@ -343,13 +342,13 @@ final class OrgUnitImport {
         return differs || moves;
     }
 
-    private static boolean clearsSuccessors(OrgUnitRow row) {
+    private static boolean clearsSuccessors(ImportOrgUnitRow row) {
         return row.givesKey("successorExternalIds", row.successorExternalIds())
                 || row.givesKey("successorIds", row.successorIds());
     }
 
     // A row with an ID changes that unit. An external ID beside it must be one of that unit.
-    private Optional<String> findStored(OrgUnitRow row, String source) {
+    private Optional<String> findStored(ImportOrgUnitRow row, String source) {
         if (row.id() == null) {
             return ids.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId());
         }
@@ -365,7 +364,7 @@ final class OrgUnitImport {
         return Optional.of(row.id());
     }
 
-    private boolean applyTimeSettings(String id, OrgUnitRow row) {
+    private boolean applyTimeSettings(String id, ImportOrgUnitRow row) {
         if (!row.givesKey("timeZone", row.timeZone()) && !row.givesKey("dayStart", row.dayStart())) {
             return false;
         }
@@ -376,13 +375,13 @@ final class OrgUnitImport {
             return false;
         }
         OrgUnit changed = units.runWrite(id, () -> orgUnitService.setTime(id, zone, start));
-        Write write = new Write.OfTimeSettings(id, changed.timeZone(), changed.dayStart(), changed.version());
+        Write write = new TimeSettingsWrite(id, changed.timeZone(), changed.dayStart(), changed.version());
         writes.add(() -> write);
         return true;
     }
 
     // A link decides who is a member of the organization, so the caller must manage the old and the new one.
-    private boolean applyOrganizationLink(String id, OrgUnitRow row) {
+    private boolean applyOrganizationLink(String id, ImportOrgUnitRow row) {
         String alias = row.organizationAlias();
         if (!row.givesKey("organizationAlias", alias)) {
             return false;
@@ -401,7 +400,7 @@ final class OrgUnitImport {
         }
         OrgUnit linked = units.runWrite(id, () -> wanted == null ? organizations.links().unlinkOrganization(id)
                 : organizations.links().linkOrganization(id, wanted));
-        Write write = new Write.OfOrganizationLink(id, wanted, linked.version());
+        Write write = new OrganizationLinkWrite(id, wanted, linked.version());
         writes.add(() -> write);
         return true;
     }
@@ -410,7 +409,7 @@ final class OrgUnitImport {
         return Objects.toString(units.versionsOf(id).getLast().period().to(), null);
     }
 
-    private OrgUnitChange mergeDetails(OrgUnitRow row, OrgUnitState stored) {
+    private OrgUnitChange mergeDetails(ImportOrgUnitRow row, OrgUnitState stored) {
         OrgUnitVersion version = stored.version();
         return new OrgUnitChange(effectiveDate, row.givenOr("code", row.code(), version.code()),
                 row.givenOr("primaryLanguage", row.primaryLanguage(), version.names().primaryLanguage()),
@@ -423,7 +422,7 @@ final class OrgUnitImport {
     }
 
     // A bad value is not the same as what is stored.
-    private boolean quietlySame(OrgUnitRow row, OrgUnitState stored) {
+    private boolean quietlySame(ImportOrgUnitRow row, OrgUnitState stored) {
         try {
             return sameDetails(mergeDetails(row, stored), stored);
         } catch (FuhitoException e) {
@@ -446,11 +445,11 @@ final class OrgUnitImport {
 
     private void recordWrite(String suffix, String id, Supplier<OrgUnitState> write) {
         OrgUnitState after = units.runWrite(id, write);
-        writes.add(() -> new Write.OfOrgUnit(false, suffix, after));
+        writes.add(() -> new OrgUnitWrite(false, suffix, after));
     }
 
     private void recordPropagatingWrite(String suffix, String id, Supplier<OrgUnitService.Written> write) {
         OrgUnitService.Written after = units.runWrite(id, write);
-        writes.add(() -> new Write.OfOrgUnit(suffix, after));
+        writes.add(() -> new OrgUnitWrite(suffix, after));
     }
 }

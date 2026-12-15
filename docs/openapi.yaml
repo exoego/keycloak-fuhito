@@ -1445,10 +1445,10 @@ components:
             \ write of a stored hierarchy with another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
     ImportAssignmentRow:
-      type: object
       description: "An assignment. It is matched by its ID in the system of `source`,\
         \ whichever system made it, or by `id`. A row needs one of them. A new assignment\
         \ names its period of service and its org unit."
+      type: object
       properties:
         source:
           type: string
@@ -1537,13 +1537,13 @@ components:
           description: "The code of the cost center. With none, the one of the org\
             \ unit applies."
     ImportAttributeDefinitionRow:
-      type: object
       description: "The definition of a free attribute. It is matched by its ID in\
         \ the system of `source`, or by `id`. A row needs one of them. A row of a\
         \ stored definition changes whether a value is required. The target, the name,\
         \ the type, the kind, and whether the value is a list do not change, and another\
         \ value fails the row with `import.value_fixed`. A new definition needs a\
         \ type."
+      type: object
       properties:
         id:
           type: string
@@ -1607,11 +1607,11 @@ components:
             \ type of the definition, and the cell of a list holds its items between\
             \ `|`."
     ImportChangeOrderRow:
-      type: object
       description: "A change order. It is matched by its ID in the system of `source`,\
         \ or by `id`. A row needs one of them. A row of a stored order changes the\
         \ values that it gives. The announcement is not part of a row. A new order\
         \ needs a title."
+      type: object
       properties:
         id:
           type: string
