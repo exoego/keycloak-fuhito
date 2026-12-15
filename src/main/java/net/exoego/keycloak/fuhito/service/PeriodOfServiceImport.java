@@ -36,7 +36,7 @@ final class PeriodOfServiceImport {
     // The rows change no org unit, so the employer of a date is the same for all of them.
     private final EmploymentService service;
     private final AttributeRules rules;
-    private final EmploymentService.NewPeriodsOfService started;
+    private final NewPeriodsOfService started;
     private final Map<String, Optional<PeriodOfServiceView>> stored = new HashMap<>();
     private final Map<String, Boolean> units = new HashMap<>();
     private final List<Supplier<Write>> writes = new ArrayList<>();
@@ -307,7 +307,7 @@ final class PeriodOfServiceImport {
         List<PeriodOfService> all = document.people.periodsOfService().findByPeople(written.stream()
                 .map(PeriodOfService::personId).distinct().toList());
         Map<Integer, FuhitoException> failed = new TreeMap<>();
-        written.forEach(periodOfService -> EmploymentService.findOverlap(all, periodOfService)
+        written.forEach(periodOfService -> EmploymentRules.findOverlap(all, periodOfService)
                 .ifPresent(e -> failed.putIfAbsent(dated.get(periodOfService.id()), e)));
         return failed;
     }
@@ -315,7 +315,7 @@ final class PeriodOfServiceImport {
     private static Optional<FuhitoException> previousStillHolds(Map<String, PeriodOfService> found,
             PeriodOfService next) {
         PeriodOfService previous = found.get(next.continuesPeriodOfServiceId());
-        return EmploymentService.stillHolds(previous.id(), previous.period(), next.period().from());
+        return EmploymentRules.stillHolds(previous.id(), previous.period(), next.period().from());
     }
 
     private void recordWrite(String suffix, String id, Supplier<PeriodOfServiceView> write) {

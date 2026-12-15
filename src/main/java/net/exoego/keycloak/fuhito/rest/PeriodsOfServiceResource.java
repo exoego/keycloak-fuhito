@@ -27,6 +27,7 @@ import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.CutRecords;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
+import net.exoego.keycloak.fuhito.service.PeriodOfServiceQuery;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -40,6 +41,7 @@ import net.exoego.keycloak.fuhito.service.PromotionService;
 import net.exoego.keycloak.fuhito.service.TermsChange;
 import net.exoego.keycloak.fuhito.service.Today;
 import net.exoego.keycloak.fuhito.service.RemovalService;
+import net.exoego.keycloak.fuhito.service.TransferService;
 import net.exoego.keycloak.fuhito.store.ResourceRemoval;
 import net.exoego.keycloak.fuhito.store.WriteScopes;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -147,7 +149,7 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            EmploymentService.PeriodOfServiceQuery search = new EmploymentService.PeriodOfServiceQuery(staffNumber,
+            PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber,
                     employerId, externalEmployer, asOf, contractEndFrom, contractEndTo, today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
@@ -184,7 +186,7 @@ public class PeriodsOfServiceResource {
             @QueryParam("contractEndTo") String contractEndTo) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countPeriodsOfService(new EmploymentService.PeriodOfServiceQuery(
+                () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(
                         staffNumber, employerId, externalEmployer, asOf, contractEndFrom, contractEndTo,
                         today.ofRealm()))));
     }
@@ -425,7 +427,7 @@ public class PeriodsOfServiceResource {
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.periodOfService(id), () -> {
             return Response.status(Response.Status.CREATED)
                     .entity(recordTransfers(List.of(Calls.staffNumberFree(context, body.staffNumber(),
-                            () -> service.transferPeriodOfService(id, body.toRequest())))).getFirst())
+                            () -> service.transferService().transferPeriodOfService(id, body.toRequest())))).getFirst())
                     .build();
         });
     }
@@ -458,7 +460,8 @@ public class PeriodsOfServiceResource {
                 changed.put("org-units", Set.of(body.fromEmployerId()));
             }
             context.lockRows(changed);
-            List<TransfersRepresentation.Moved> moved = recordTransfers(service.transferAll(body.toRequest())).stream()
+            List<TransfersRepresentation.Moved> moved = recordTransfers(service.transferService()
+                    .transferAll(body.toRequest())).stream()
                     .map(transfer -> new TransfersRepresentation.Moved(transfer.started().personId(),
                             transfer.ended().id(), transfer.started().id()))
                     .toList();
@@ -479,7 +482,7 @@ public class PeriodsOfServiceResource {
     }
 
     // Every part of a transfer gets its own entry in the admin events and in the change log.
-    private List<TransferRepresentation> recordTransfers(List<EmploymentService.Transfer> transfers) {
+    private List<TransferRepresentation> recordTransfers(List<TransferService.Transfer> transfers) {
         Iterator<PeriodOfServiceRepresentation> periodsOfService = toRepresentations(transfers.stream()
                 .flatMap(transfer -> Stream.of(transfer.ended(), transfer.started()))
                 .toList()).iterator();
@@ -491,13 +494,13 @@ public class PeriodsOfServiceResource {
         Iterator<UnitRoleRepresentation> newRoles = UnitRolesResource.toRepresentations(transfers.stream()
                 .flatMap(transfer -> transfer.unitRoles().stream()).toList(), externalIds).iterator();
         List<List<Write>> cuts = CutRecords.toWritesOfEach(
-                transfers.stream().map(EmploymentService.Transfer::cut).toList(), assignments);
+                transfers.stream().map(TransferService.Transfer::cut).toList(), assignments);
         Iterator<RequestContext.ChangeRecord> cutChanges = Writes.toChangeRecords(context, externalIds,
                 cuts.stream().flatMap(List::stream).toList()).iterator();
         Iterator<List<Write>> cutOfTransfer = cuts.iterator();
         List<RequestContext.ChangeRecord> changes = new ArrayList<>();
         List<TransferRepresentation> recorded = new ArrayList<>();
-        for (EmploymentService.Transfer transfer : transfers) {
+        for (TransferService.Transfer transfer : transfers) {
             var ended = periodsOfService.next();
             var started = periodsOfService.next();
             changes.add(new RequestContext.ChangeRecord(Change.UPDATE, RESOURCE_TYPE, ended.id(),

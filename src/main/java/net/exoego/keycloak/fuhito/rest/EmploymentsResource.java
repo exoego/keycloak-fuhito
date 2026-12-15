@@ -8,6 +8,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.service.Cursor;
+import net.exoego.keycloak.fuhito.service.EmploymentSearch;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
 import net.exoego.keycloak.fuhito.service.Page;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -70,7 +71,7 @@ public class EmploymentsResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            EmploymentService.EmploymentSearch search = new EmploymentService.EmploymentSearch(staffNumber,
+            EmploymentSearch search = new EmploymentSearch(staffNumber,
                     employerId, externalEmployer, personId);
             return Pages.ofEntries(context, service.listEmployments(search, Page.ofRequest(first, max), after).stream()
                             .map(EmploymentRepresentation::ofView).toList(), Page.ofRequest(first, max).max(),

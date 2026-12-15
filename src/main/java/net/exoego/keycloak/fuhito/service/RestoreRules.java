@@ -133,8 +133,8 @@ final class RestoreRules {
         if (e.continuesPeriodOfServiceId() != null) {
             RealmExport.PeriodOfServiceRow previous = periodsOfService.get(e.continuesPeriodOfServiceId());
             checkRule("periods-of-service", e.id(), "continuesPeriodOfServiceId",
-                    () -> EmploymentService.requireSamePerson(previous.id(), previous.personId(), e.personId()));
-            EmploymentService.stillHolds(previous.id(), parsePeriod(previous.validFrom(), previous.validTo()),
+                    () -> EmploymentRules.requireSamePerson(previous.id(), previous.personId(), e.personId()));
+            EmploymentRules.stillHolds(previous.id(), parsePeriod(previous.validFrom(), previous.validTo()),
                     period.from()).ifPresent(error -> {
                         throw brokenRule("periods-of-service", previous.id(), "validTo", error.errorCode())
                                 .causedBy(error);
@@ -166,8 +166,8 @@ final class RestoreRules {
         }
         for (RealmExport.Terms t : terms) {
             checkRule("employment-terms", t.id(), "leaveReasonId",
-                    () -> EmploymentService.requireLeave(EmploymentStatus.valueOf(t.status()), t.leaveReasonId()));
-            checkRule("employment-terms", t.id(), "contractEndDate", () -> EmploymentService.requireContractEnd(
+                    () -> EmploymentRules.requireLeave(EmploymentStatus.valueOf(t.status()), t.leaveReasonId()));
+            checkRule("employment-terms", t.id(), "contractEndDate", () -> EmploymentRules.requireContractEnd(
                     parseDate(t.contractEndDate()), LocalDate.parse(t.validFrom())));
         }
     }

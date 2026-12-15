@@ -236,8 +236,8 @@ class UnitRoleServiceTest {
         assertEquals(List.of("2026-10-01"), store.findByPeriodOfService(alice).stream()
                 .map(role -> role.period().to().toString()).toList());
 
-        EmploymentService.Transfer moved = periodsOfService.transferPeriodOfService(bob, new TransferRequest("other",
-                "2026-09-01", null, null));
+        TransferService.Transfer moved = periodsOfService.transferService().transferPeriodOfService(bob,
+                new TransferRequest("other", "2026-09-01", null, null));
         String next = moved.started().periodOfService().id();
         assertEquals("2026-09-01", store.findByPeriodOfService(bob).getFirst().period().to().toString());
         assertEquals(List.of("2026-09-01"), store.findByPeriodOfService(next).stream()
