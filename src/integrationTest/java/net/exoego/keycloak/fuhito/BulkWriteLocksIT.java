@@ -21,6 +21,7 @@ import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRealm;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRow;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.inBackground;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.lockOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.updateOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
@@ -279,7 +280,7 @@ class BulkWriteLocksIT {
         CompletableFuture<HttpResponse<String>> write;
         try (Connection first = KeycloakEnvironment.openConnection()) {
             first.setAutoCommit(false);
-            updateOne(first, "update fuhito_assignment_version set version = version where id = ?", assignment);
+            lockOne(first, "select id from fuhito_assignment_version where id = ? for no key update", assignment);
             // The piece of alice waits for her assignment, and holds the realm meanwhile.
             sync = waitingFor(first, () -> api.postJson("/attribute-sync/run", ""));
             write = waitingFor(waiterOf(first), () -> api.postJson("/org-units", UNIT.formatted("B")));

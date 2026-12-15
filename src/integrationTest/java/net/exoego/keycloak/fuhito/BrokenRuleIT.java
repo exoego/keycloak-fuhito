@@ -10,9 +10,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.lockOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.readUntil;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.updateOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,7 +32,7 @@ class BrokenRuleIT {
         CompletableFuture<HttpResponse<String>> two;
         try (Connection holder = KeycloakEnvironment.openConnection()) {
             holder.setAutoCommit(false);
-            updateOne(holder, "update fuhito_change_log_counter set last_sequence = last_sequence where realm_id = ?",
+            lockOne(holder, "select realm_id from fuhito_change_log_counter where realm_id = ? for no key update",
                     realm.realmId());
             one = waitingFor(holder, first);
             two = waitingFor(waiterOf(holder), second);

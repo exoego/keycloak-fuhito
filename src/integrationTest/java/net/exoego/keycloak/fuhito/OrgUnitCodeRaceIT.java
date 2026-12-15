@@ -7,7 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.updateOne;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.lockOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,7 +29,7 @@ class OrgUnitCodeRaceIT {
             holder.setAutoCommit(false);
             // A create stores the unit before it counts up. So the second one finds the code free, and then waits for
             // the first one. Two creates that store at once can also end in a deadlock, with write.aborted.
-            updateOne(holder, "update fuhito_change_log_counter set last_sequence = last_sequence where realm_id = ?",
+            lockOne(holder, "select realm_id from fuhito_change_log_counter where realm_id = ? for no key update",
                     realm.realmId());
             first = waitingFor(holder, () -> api.postJson("/org-units", unit));
             second = waitingFor(waiterOf(holder), () -> api.postJson("/org-units", unit));
