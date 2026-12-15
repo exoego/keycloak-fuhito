@@ -64,7 +64,7 @@ public class CsvExportService {
 
     private final RefItemService refItems;
     private final Supplier<List<RealmKindService.View>> kinds;
-    private final OrgUnitService orgUnits;
+    private final OrgUnitReadService orgUnits;
     private final PersonService people;
     private final EmploymentService periodsOfService;
     private final AssignmentService assignments;
@@ -84,7 +84,7 @@ public class CsvExportService {
      *
      * @param refItems the operations on reference items of the realm
      * @param kinds the kinds of reference items, the fixed ones and the ones of the realm
-     * @param orgUnits the operations on org units of the realm
+     * @param orgUnits the reads of the org units of the realm
      * @param people the operations on people of the realm
      * @param periodsOfService the operations on periods of service of the realm
      * @param assignments the operations on assignments of the realm
@@ -100,7 +100,7 @@ public class CsvExportService {
      * @param pages lets go of what the storage keeps for a page once its rows are written
      */
     public CsvExportService(RefItemService refItems, Supplier<List<RealmKindService.View>> kinds,
-            OrgUnitService orgUnits,
+            OrgUnitReadService orgUnits,
             PersonService people, EmploymentService periodsOfService, AssignmentService assignments, Today today,
             HierarchyService hierarchies, OrganizationDirectory organizations, ReportingLineService reportingLines,
             UnitRoleService unitRoles, QualificationService qualifications, ExternalIdService externalIds,
@@ -533,7 +533,7 @@ public class CsvExportService {
 
         writeHeader(csv, header);
         Function<String, List<OrgUnitState>> pageAfter = after -> orgUnits.listOrgUnits(
-                OrgUnitService.OrgUnitQuery.allOn(asOf), Page.ofRequest(0, ROWS_AT_A_TIME), after);
+                OrgUnitQuery.allOn(asOf), Page.ofRequest(0, ROWS_AT_A_TIME), after);
         Function<OrgUnitState, String> cursorOf = last -> Cursor.encodeValues(Cursor.ORG_UNITS, last.unit().id());
         eachPage(pageAfter, cursorOf, page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,

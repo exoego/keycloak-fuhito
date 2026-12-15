@@ -187,8 +187,8 @@ class UnitDaysTest {
         orgUnits.setTime(america, "America/New_York", null);
         String opensInApril = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("New Office"), null,
                 america, "2026-04-01", null, null, null, null)).unit().id();
-        OrgUnitService reads = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(), new MemoryRefItemStore(),
-                newDays());
+        OrgUnitReadService reads = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(),
+                new MemoryRefItemStore(), newDays()).readService();
 
         // The new office opens on April 1. America is still on March 31, and the realm is on April 1.
         assertEquals(1, reads.listSubtree(america, null, null, null, Page.ofRequest(null, null)).size());
@@ -196,7 +196,7 @@ class UnitDaysTest {
         assertEquals(2, reads.listSubtree(america, "2026-04-01", null, null, Page.ofRequest(null, null)).size());
         // The roots are a read about the realm, so they are on the date of the realm.
         assertEquals(List.of(america),
-                reads.listOrgUnits(new OrgUnitService.OrgUnitQuery(null, null, null, null, null, null, true, null,
+                reads.listOrgUnits(new OrgUnitQuery(null, null, null, null, null, null, true, null,
                         null), Page.ofRequest(null, null), null).stream().map(state -> state.unit().id()).toList());
         assertEquals("org_unit.not_valid_on",
                 assertThrows(FuhitoException.class, () -> reads.getOrgUnit(opensInApril, null)).errorCode());

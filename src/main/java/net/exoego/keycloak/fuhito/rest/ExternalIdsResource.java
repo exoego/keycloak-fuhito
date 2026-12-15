@@ -17,7 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ExternalIdsWrite;
-import net.exoego.keycloak.fuhito.service.OrgUnitService;
+import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
 import net.exoego.keycloak.fuhito.service.RealmKindService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -38,7 +38,7 @@ public class ExternalIdsResource {
 
     private final RequestContext context;
     private final ExternalIdService service;
-    private final OrgUnitService orgUnits;
+    private final OrgUnitReadService orgUnits;
     private final RealmKindService refKinds;
     private final StructureLimit limit;
 
@@ -51,7 +51,7 @@ public class ExternalIdsResource {
      * @param refKinds the kinds of reference data of the realm of the request
      * @param limit how far ahead a caller who may read only the structure may read it
      */
-    ExternalIdsResource(RequestContext context, ExternalIdService service, OrgUnitService orgUnits,
+    ExternalIdsResource(RequestContext context, ExternalIdService service, OrgUnitReadService orgUnits,
             RealmKindService refKinds, StructureLimit limit) {
         this.context = context;
         this.service = service;

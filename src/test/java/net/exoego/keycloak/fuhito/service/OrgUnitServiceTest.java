@@ -45,6 +45,7 @@ class OrgUnitServiceTest {
     private final MemoryAssignmentStore assignments = new MemoryAssignmentStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final OrgUnitService service = new OrgUnitService(store, externalIds, assignments, refItems, CLOCK);
+    private final OrgUnitReadService reads = service.readService();
 
     private static NewOrgUnit namedUnit(String name, String parentId, String validFrom) {
         return new NewOrgUnit(null, "ja", jaNames(name), null, parentId, validFrom, null, null, null, null);
@@ -54,16 +55,16 @@ class OrgUnitServiceTest {
         return assertThrows(FuhitoException.class, () -> service.createOrgUnit(request));
     }
 
-    private static OrgUnitService.OrgUnitQuery searchFor(String q, String code, String unitType, String asOf) {
-        return new OrgUnitService.OrgUnitQuery(q, code, unitType, null, null, null, false, null, asOf);
+    private static OrgUnitQuery searchFor(String q, String code, String unitType, String asOf) {
+        return new OrgUnitQuery(q, code, unitType, null, null, null, false, null, asOf);
     }
 
-    private static OrgUnitService.OrgUnitQuery rootsSearch(String asOf, String hierarchy, Boolean lateral) {
-        return new OrgUnitService.OrgUnitQuery(null, null, null, lateral, null, null, true, hierarchy, asOf);
+    private static OrgUnitQuery rootsSearch(String asOf, String hierarchy, Boolean lateral) {
+        return new OrgUnitQuery(null, null, null, lateral, null, null, true, hierarchy, asOf);
     }
 
-    private static OrgUnitService.OrgUnitQuery legalEntities(String asOf) {
-        return new OrgUnitService.OrgUnitQuery(null, null, null, null, null, true, false, null, asOf);
+    private static OrgUnitQuery legalEntities(String asOf) {
+        return new OrgUnitQuery(null, null, null, null, null, true, false, null, asOf);
     }
 
     private RefItem unitType(String code, boolean active) {
@@ -82,9 +83,9 @@ class OrgUnitServiceTest {
     void readsTheVersionOfAUnit() {
         String hospital = service.createOrgUnit(namedUnit("X病院", null, "2026-04-01")).unit().id();
 
-        assertEquals(service.historyOf(hospital).unit().version(), service.versionOf(hospital));
+        assertEquals(reads.historyOf(hospital).unit().version(), reads.versionOf(hospital));
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.versionOf("nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> reads.versionOf("nope")).errorCode());
     }
 
     @Test
@@ -99,22 +100,22 @@ class OrgUnitServiceTest {
         Page all = Page.ofRequest(null, null);
 
         assertEquals(List.of("1病棟", "2病棟"),
-                namesOf(service.listOrgUnits(searchFor("病棟", null, null, null), all, null)));
-        assertEquals(List.of("1病棟"), namesOf(service.listOrgUnits(searchFor("ward ONE", null, null, null), all, null)));
-        assertEquals(List.of("1病棟"), namesOf(service.listOrgUnits(searchFor("いち", null, null, null), all, null)));
-        assertEquals(List.of("2病棟"), namesOf(service.listOrgUnits(searchFor("二病", null, null, null), all, null)));
-        assertEquals(List.of("2病棟"), namesOf(service.listOrgUnits(searchFor(null, "W2", null, null), all, null)));
-        assertEquals(2, service.countOrgUnits(searchFor(null, null, "ward", null)));
-        assertEquals(3, service.countOrgUnits(searchFor(" ", null, null, null)));
+                namesOf(reads.listOrgUnits(searchFor("病棟", null, null, null), all, null)));
+        assertEquals(List.of("1病棟"), namesOf(reads.listOrgUnits(searchFor("ward ONE", null, null, null), all, null)));
+        assertEquals(List.of("1病棟"), namesOf(reads.listOrgUnits(searchFor("いち", null, null, null), all, null)));
+        assertEquals(List.of("2病棟"), namesOf(reads.listOrgUnits(searchFor("二病", null, null, null), all, null)));
+        assertEquals(List.of("2病棟"), namesOf(reads.listOrgUnits(searchFor(null, "W2", null, null), all, null)));
+        assertEquals(2, reads.countOrgUnits(searchFor(null, null, "ward", null)));
+        assertEquals(3, reads.countOrgUnits(searchFor(" ", null, null, null)));
         // A unit with a phonetic name comes before the units with none.
         assertEquals(List.of("1病棟"),
-                namesOf(service.listOrgUnits(searchFor(null, null, null, null), Page.ofRequest(0, 1), null)));
-        assertEquals(0, service.countOrgUnits(searchFor("病棟", null, null, "2026-03-31")));
-        assertEquals(ward.id(), store.versionsOf(service.listOrgUnits(searchFor(null, "W1", null, null), all, null)
+                namesOf(reads.listOrgUnits(searchFor(null, null, null, null), Page.ofRequest(0, 1), null)));
+        assertEquals(0, reads.countOrgUnits(searchFor("病棟", null, null, "2026-03-31")));
+        assertEquals(ward.id(), store.versionsOf(reads.listOrgUnits(searchFor(null, "W1", null, null), all, null)
                 .getFirst()
                 .unit().id()).getFirst().unitTypeId());
         assertEquals("org_unit.unit_type_unknown", assertThrows(FuhitoException.class,
-                () -> service.listOrgUnits(searchFor(null, null, "room", null), all, null)).errorCode());
+                () -> reads.listOrgUnits(searchFor(null, null, "room", null), all, null)).errorCode());
     }
 
     @Test
@@ -129,15 +130,15 @@ class OrgUnitServiceTest {
         String union = unitOfType("Union", "committee", null);
         Page all = Page.ofRequest(null, null);
 
-        assertTrue(service.getOrgUnit(committee, null).lateral());
-        assertFalse(service.getOrgUnit(hospital, null).lateral());
+        assertTrue(reads.getOrgUnit(committee, null).lateral());
+        assertFalse(reads.getOrgUnit(hospital, null).lateral());
         assertEquals(List.of("Hospital", "Union"),
-                namesOf(service.listOrgUnits(rootsSearch(null, null, null), all, null)));
-        assertEquals(List.of("Hospital"), namesOf(service.listOrgUnits(rootsSearch(null, null, false), all, null)));
-        assertEquals(List.of("Union"), namesOf(service.listOrgUnits(rootsSearch(null, null, true), all, null)));
-        assertEquals(List.of("Safety", "Drugs"), namesOf(service.listSubtree(hospital, null, null, true, all)));
-        assertEquals(List.of("Hospital"), namesOf(service.listSubtree(hospital, null, null, false, all)));
-        assertEquals(List.of(), namesOf(service.listChildren(hospital, null, null, false, all)));
+                namesOf(reads.listOrgUnits(rootsSearch(null, null, null), all, null)));
+        assertEquals(List.of("Hospital"), namesOf(reads.listOrgUnits(rootsSearch(null, null, false), all, null)));
+        assertEquals(List.of("Union"), namesOf(reads.listOrgUnits(rootsSearch(null, null, true), all, null)));
+        assertEquals(List.of("Safety", "Drugs"), namesOf(reads.listSubtree(hospital, null, null, true, all)));
+        assertEquals(List.of("Hospital"), namesOf(reads.listSubtree(hospital, null, null, false, all)));
+        assertEquals(List.of(), namesOf(reads.listChildren(hospital, null, null, false, all)));
 
         // A line unit is never below a lateral unit, whichever write would put it there.
         assertEquals("org_unit.line_below_lateral", failureOf(namedUnit("Ward", committee, "2026-05-01")).errorCode());
@@ -152,12 +153,12 @@ class OrgUnitServiceTest {
                 () -> service.changeDetails(sub, new OrgUnitChange("2026-08-01", null, "ja", jaNames("Drugs"),
                         "department", null, null))).errorCode());
         assertEquals(List.of("Hospital", "Union"),
-                namesOf(service.listOrgUnits(rootsSearch("2026-09-01", null, null), all, null)));
+                namesOf(reads.listOrgUnits(rootsSearch("2026-09-01", null, null), all, null)));
 
         // A lateral unit can go below a line unit or another lateral.
         service.moveOrgUnit(union, hospital, "2026-09-01");
         assertEquals(List.of("Hospital"),
-                namesOf(service.listOrgUnits(rootsSearch("2026-09-01", null, null), all, null)));
+                namesOf(reads.listOrgUnits(rootsSearch("2026-09-01", null, null), all, null)));
 
         // A unit that was a lateral unit before a date can take a line unit below it from that date.
         String board = unitOfType("Board", "committee", null);
@@ -173,8 +174,8 @@ class OrgUnitServiceTest {
         unitType("branch", true);
     }
 
-    private static OrgUnitService.OrgUnitQuery rollupsSearch(Boolean rollup, boolean roots) {
-        return new OrgUnitService.OrgUnitQuery(null, null, null, null, rollup, null, roots, null, null);
+    private static OrgUnitQuery rollupsSearch(Boolean rollup, boolean roots) {
+        return new OrgUnitQuery(null, null, null, null, rollup, null, roots, null, null);
     }
 
     @Test
@@ -187,34 +188,34 @@ class OrgUnitServiceTest {
         service.moveOrgUnit(tokyo, kanto, "2026-04-01", "region");
         Page all = Page.ofRequest(null, null);
 
-        OrgUnitState read = service.getOrgUnit(kanto, null);
+        OrgUnitState read = reads.getOrgUnit(kanto, null);
         assertTrue(read.rollup());
         assertFalse(read.lateral());
         assertNull(read.parentId());
-        assertFalse(service.getOrgUnit(tokyo, null).rollup());
+        assertFalse(reads.getOrgUnit(tokyo, null).rollup());
         // The reads of the default tree leave it out. The list of every unit has it.
-        assertEquals(List.of("Company"), namesOf(service.listOrgUnits(rootsSearch(null, null, null), all, null)));
-        assertEquals(1, service.countOrgUnits(rootsSearch(null, null, null)));
-        assertEquals(List.of(), namesOf(service.listOrgUnits(rollupsSearch(true, true), all, null)));
-        assertEquals(List.of("Company"), namesOf(service.listOrgUnits(rollupsSearch(false, true), all, null)));
+        assertEquals(List.of("Company"), namesOf(reads.listOrgUnits(rootsSearch(null, null, null), all, null)));
+        assertEquals(1, reads.countOrgUnits(rootsSearch(null, null, null)));
+        assertEquals(List.of(), namesOf(reads.listOrgUnits(rollupsSearch(true, true), all, null)));
+        assertEquals(List.of("Company"), namesOf(reads.listOrgUnits(rollupsSearch(false, true), all, null)));
         assertEquals(List.of("Company", "Kanto", "Tokyo"),
-                namesOf(service.listOrgUnits(rollupsSearch(null, false), all, null)));
-        assertEquals(List.of("Kanto"), namesOf(service.listOrgUnits(rollupsSearch(true, false), all, null)));
-        assertEquals(2, service.countOrgUnits(rollupsSearch(false, false)));
-        assertEquals(List.of(), service.listSubtree(kanto, null, null, null, all));
-        assertEquals(0, service.countSubtree(kanto, null, null, null));
-        assertEquals(0, service.countSubtree(kanto, null, "default", false));
-        assertEquals(List.of(), service.pathOf(kanto, null, null));
-        assertEquals(List.of(), service.pathOf(kanto, null, "default"));
-        assertEquals(List.of(), service.listChildren(kanto, null, null, null, all));
-        assertEquals(List.of("Company", "Tokyo"), namesOf(service.listSubtree(company, null, null, null, all)));
-        assertEquals(List.of("Company", "Tokyo"), namesOf(service.pathOf(tokyo, null, null)));
+                namesOf(reads.listOrgUnits(rollupsSearch(null, false), all, null)));
+        assertEquals(List.of("Kanto"), namesOf(reads.listOrgUnits(rollupsSearch(true, false), all, null)));
+        assertEquals(2, reads.countOrgUnits(rollupsSearch(false, false)));
+        assertEquals(List.of(), reads.listSubtree(kanto, null, null, null, all));
+        assertEquals(0, reads.countSubtree(kanto, null, null, null));
+        assertEquals(0, reads.countSubtree(kanto, null, "default", false));
+        assertEquals(List.of(), reads.pathOf(kanto, null, null));
+        assertEquals(List.of(), reads.pathOf(kanto, null, "default"));
+        assertEquals(List.of(), reads.listChildren(kanto, null, null, null, all));
+        assertEquals(List.of("Company", "Tokyo"), namesOf(reads.listSubtree(company, null, null, null, all)));
+        assertEquals(List.of("Company", "Tokyo"), namesOf(reads.pathOf(tokyo, null, null)));
         // In the other hierarchy, it is a root with its children.
-        assertEquals(List.of("Kanto"), namesOf(service.listOrgUnits(rootsSearch(null, "region", null), all, null)));
-        assertEquals(List.of("Kanto", "Tokyo"), namesOf(service.listSubtree(kanto, null, "region", null, all)));
-        assertEquals(2, service.countSubtree(kanto, null, "region", null));
-        assertEquals(List.of("Kanto", "Tokyo"), namesOf(service.pathOf(tokyo, null, "region")));
-        assertEquals(List.of("Kanto"), namesOf(service.pathOf(kanto, null, "region")));
+        assertEquals(List.of("Kanto"), namesOf(reads.listOrgUnits(rootsSearch(null, "region", null), all, null)));
+        assertEquals(List.of("Kanto", "Tokyo"), namesOf(reads.listSubtree(kanto, null, "region", null, all)));
+        assertEquals(2, reads.countSubtree(kanto, null, "region", null));
+        assertEquals(List.of("Kanto", "Tokyo"), namesOf(reads.pathOf(tokyo, null, "region")));
+        assertEquals(List.of("Kanto"), namesOf(reads.pathOf(kanto, null, "region")));
     }
 
     @Test
@@ -273,16 +274,16 @@ class OrgUnitServiceTest {
 
         assertFalse(left.rollup());
         assertEquals(List.of("Company"),
-                namesOf(service.listOrgUnits(rootsSearch("2026-09-30", null, null), all, null)));
+                namesOf(reads.listOrgUnits(rootsSearch("2026-09-30", null, null), all, null)));
         assertEquals(List.of("Company", "Kanto"),
-                namesOf(service.listOrgUnits(rootsSearch("2026-10-01", null, null), all, null)));
-        assertEquals(List.of("Kanto"), namesOf(service.pathOf(kanto, "2026-10-01", null)));
+                namesOf(reads.listOrgUnits(rootsSearch("2026-10-01", null, null), all, null)));
+        assertEquals(List.of("Kanto"), namesOf(reads.pathOf(kanto, "2026-10-01", null)));
         // From that date it can get a parent, but not before.
         assertEquals("org_unit.rollup_has_parent",
                 assertThrows(FuhitoException.class, () -> service.moveOrgUnit(kanto, company, "2026-09-01"))
                         .errorCode());
         assertEquals(company, service.moveOrgUnit(kanto, company, "2026-10-01").state().parentId());
-        assertEquals(List.of("Company", "Kanto"), namesOf(service.listSubtree(company, "2026-10-01", null, null, all)));
+        assertEquals(List.of("Company", "Kanto"), namesOf(reads.listSubtree(company, "2026-10-01", null, null, all)));
     }
 
     @Test
@@ -315,11 +316,11 @@ class OrgUnitServiceTest {
         service.moveOrgUnit(branch, kanto, "2026-04-01", "region");
         Page all = Page.ofRequest(null, null);
 
-        assertEquals("japan null japan null", placesOf(service.getOrgUnit(japan, null)));
-        assertEquals("null null null null", placesOf(service.getOrgUnit(kanto, null, "region")));
+        assertEquals("japan null japan null", placesOf(reads.getOrgUnit(japan, null)));
+        assertEquals("null null null null", placesOf(reads.getOrgUnit(kanto, null, "region")));
         // A unit that it gathers keeps the values that the default hierarchy gives.
         assertEquals(List.of("japan null japan null", "null null null null", "null null tokyo cc-hq"),
-                service.listSubtree(japan, null, "region", null, all).stream().map(OrgUnitServiceTest::placesOf)
+                reads.listSubtree(japan, null, "region", null, all).stream().map(OrgUnitServiceTest::placesOf)
                         .toList());
     }
 
@@ -407,7 +408,7 @@ class OrgUnitServiceTest {
                 null))).errorCode());
         assertEquals(old, store.findUnitByCode("A100", LocalDate.of(2027, 3, 31)).orElseThrow().id());
         assertEquals(next, store.findUnitByCode("A100", LocalDate.of(2027, 4, 1)).orElseThrow().id());
-        assertEquals("B100", service.getOrgUnit(old, "2027-04-01").version().code());
+        assertEquals("B100", reads.getOrgUnit(old, "2027-04-01").version().code());
     }
 
     @Test
@@ -421,7 +422,7 @@ class OrgUnitServiceTest {
         assertEquals("org_unit.code_taken", endFailure(old, "2027-05-01").errorCode());
         assertEquals("org_unit.code_taken",
                 assertThrows(FuhitoException.class, () -> service.removeEnd(old)).errorCode());
-        assertEquals("2027-04-01", service.getOrgUnit(old, "2027-03-31").version().period().to().toString());
+        assertEquals("2027-04-01", reads.getOrgUnit(old, "2027-03-31").version().period().to().toString());
     }
 
     @Test
@@ -509,10 +510,10 @@ class OrgUnitServiceTest {
         assertEquals(id, changed.unit().id());
         assertEquals("New", changed.version().names().primaryValue().name());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 10, 1)), changed.version().period());
-        assertEquals("Old", service.getOrgUnit(id, "2026-09-30").version().names().primaryValue().name());
+        assertEquals("Old", reads.getOrgUnit(id, "2026-09-30").version().names().primaryValue().name());
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)),
-                service.getOrgUnit(id, "2026-09-30").version().period());
-        assertEquals("New", service.getOrgUnit(id, "2026-10-01").version().names().primaryValue().name());
+                reads.getOrgUnit(id, "2026-09-30").version().period());
+        assertEquals("New", reads.getOrgUnit(id, "2026-10-01").version().names().primaryValue().name());
     }
 
     @Test
@@ -523,9 +524,9 @@ class OrgUnitServiceTest {
         OrgUnitState changed = service.changeDetails(id, renameChange("2026-10-01", "B")).state();
 
         assertEquals(new ValidPeriod(LocalDate.of(2026, 10, 1), LocalDate.of(2027, 4, 1)), changed.version().period());
-        assertEquals("A", service.getOrgUnit(id, "2026-09-30").version().names().primaryValue().name());
-        assertEquals("B", service.getOrgUnit(id, "2027-03-31").version().names().primaryValue().name());
-        assertEquals("C", service.getOrgUnit(id, "2027-04-01").version().names().primaryValue().name());
+        assertEquals("A", reads.getOrgUnit(id, "2026-09-30").version().names().primaryValue().name());
+        assertEquals("B", reads.getOrgUnit(id, "2027-03-31").version().names().primaryValue().name());
+        assertEquals("C", reads.getOrgUnit(id, "2027-04-01").version().names().primaryValue().name());
         assertEquals(3, store.versionsOf(id).size());
     }
 
@@ -557,13 +558,13 @@ class OrgUnitServiceTest {
         OrgUnitVersion v = changed.version();
         assertEquals(new Localized<>("ja", Map.of("en", new OrgUnitName("Clinic", "C", null),
                 "ja", new OrgUnitName("診療所", "診", "しんりょうじょ"))), v.names());
-        assertEquals("Ward", service.getOrgUnit(id, "2026-09-30").version().names().primaryValue().name());
+        assertEquals("Ward", reads.getOrgUnit(id, "2026-09-30").version().names().primaryValue().name());
         assertEquals(clinic.id(), v.unitTypeId());
         assertEquals("clinic", changed.unitType());
         assertEquals(2, v.displayOrder());
         assertEquals(Map.of("rooms", 3), v.attributes());
         assertEquals("c1", v.code());
-        assertEquals("w1", service.getOrgUnit(id, "2026-09-30").version().code());
+        assertEquals("w1", reads.getOrgUnit(id, "2026-09-30").version().code());
         // Not details, so they stay.
         assertEquals(Optional.of(id), externalIds.idOf(ExternalId.ResourceKind.ORG_UNIT, "hr", "X-1"));
         assertEquals("hr", changed.unit().source());
@@ -615,7 +616,7 @@ class OrgUnitServiceTest {
                 assertThrows(FuhitoException.class,
                         () -> service.changeDetails("nope", renameChange("2026-10-01", "x"))).errorCode());
         assertEquals(1, store.versionsOf(id).size());
-        assertEquals("A", service.getOrgUnit(id, "2026-10-01").version().names().primaryValue().name());
+        assertEquals("A", reads.getOrgUnit(id, "2026-10-01").version().names().primaryValue().name());
     }
 
     private String createRoot(String name) {
@@ -639,8 +640,8 @@ class OrgUnitServiceTest {
         OrgUnitState moved = service.moveOrgUnit(unit, b, "2026-10-01").state();
 
         assertEquals(b, moved.parentId());
-        assertEquals(a, service.getOrgUnit(unit, "2026-09-30").parentId());
-        assertEquals(b, service.getOrgUnit(unit, "2030-01-01").parentId());
+        assertEquals(a, reads.getOrgUnit(unit, "2026-09-30").parentId());
+        assertEquals(b, reads.getOrgUnit(unit, "2030-01-01").parentId());
         assertEquals(2, store.links.size());
     }
 
@@ -650,14 +651,14 @@ class OrgUnitServiceTest {
         String unit = createChild("Unit", a);
 
         assertNull(service.moveOrgUnit(unit, null, "2026-10-01").state().parentId());
-        assertEquals(a, service.getOrgUnit(unit, "2026-09-30").parentId());
+        assertEquals(a, reads.getOrgUnit(unit, "2026-09-30").parentId());
         assertEquals(1, store.links.size());
 
         assertNull(service.moveOrgUnit(unit, null, "2026-11-01").state().parentId());
         assertEquals(1, store.links.size());
 
         assertEquals(a, service.moveOrgUnit(unit, a, "2027-04-01").state().parentId());
-        assertNull(service.getOrgUnit(unit, "2027-03-31").parentId());
+        assertNull(reads.getOrgUnit(unit, "2027-03-31").parentId());
     }
 
     @Test
@@ -670,9 +671,9 @@ class OrgUnitServiceTest {
 
         service.moveOrgUnit(unit, b, "2026-10-01");
 
-        assertEquals(a, service.getOrgUnit(unit, "2026-09-30").parentId());
-        assertEquals(b, service.getOrgUnit(unit, "2027-03-31").parentId());
-        assertEquals(c, service.getOrgUnit(unit, "2027-04-01").parentId());
+        assertEquals(a, reads.getOrgUnit(unit, "2026-09-30").parentId());
+        assertEquals(b, reads.getOrgUnit(unit, "2027-03-31").parentId());
+        assertEquals(c, reads.getOrgUnit(unit, "2027-04-01").parentId());
     }
 
     @Test
@@ -684,9 +685,9 @@ class OrgUnitServiceTest {
 
         service.moveOrgUnit(unit, a, "2026-10-01");
 
-        assertNull(service.getOrgUnit(unit, "2026-09-30").parentId());
-        assertEquals(a, service.getOrgUnit(unit, "2027-03-31").parentId());
-        assertEquals(b, service.getOrgUnit(unit, "2027-04-01").parentId());
+        assertNull(reads.getOrgUnit(unit, "2026-09-30").parentId());
+        assertEquals(a, reads.getOrgUnit(unit, "2027-03-31").parentId());
+        assertEquals(b, reads.getOrgUnit(unit, "2027-04-01").parentId());
     }
 
     @Test
@@ -721,25 +722,25 @@ class OrgUnitServiceTest {
         String m = createRoot("M");
         service.moveOrgUnit(unit, m, "2026-04-01", "matrix");
 
-        assertEquals(new OrgUnitService.ReplacedDetails(Set.of(a, b), Set.of("tokyo", "osaka", "nagoya"),
-                Set.of("cc-a")), service.replacedDetails(unit, "2026-04-01", null));
-        assertEquals(new OrgUnitService.ReplacedDetails(Set.of(a, b), Set.of("osaka", "nagoya"), Set.of("cc-a")),
-                service.replacedDetails(unit, "2026-08-01", "default"));
-        assertEquals(new OrgUnitService.ReplacedDetails(Set.of(b), Set.of("nagoya"), Set.of()),
-                service.replacedDetails(unit, "2027-04-01", null));
-        assertEquals(new OrgUnitService.ReplacedDetails(Set.of(), Set.of("tokyo"), Set.of("cc-a")),
-                service.replacedDetails(a, "2026-04-01", null));
-        assertEquals(new OrgUnitService.ReplacedDetails(Set.of(m), Set.of("tokyo", "osaka", "nagoya"),
-                Set.of("cc-a")), service.replacedDetails(unit, "2026-04-01", "matrix"));
-        assertEquals(new OrgUnitService.ReplacedDetails(Set.of(), Set.of("tokyo"), Set.of("cc-a")),
-                service.replacedDetails(a, "2026-04-01", "matrix"));
+        assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(a, b), Set.of("tokyo", "osaka", "nagoya"),
+                Set.of("cc-a")), reads.replacedDetails(unit, "2026-04-01", null));
+        assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(a, b), Set.of("osaka", "nagoya"), Set.of("cc-a")),
+                reads.replacedDetails(unit, "2026-08-01", "default"));
+        assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(b), Set.of("nagoya"), Set.of()),
+                reads.replacedDetails(unit, "2027-04-01", null));
+        assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(), Set.of("tokyo"), Set.of("cc-a")),
+                reads.replacedDetails(a, "2026-04-01", null));
+        assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(m), Set.of("tokyo", "osaka", "nagoya"),
+                Set.of("cc-a")), reads.replacedDetails(unit, "2026-04-01", "matrix"));
+        assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(), Set.of("tokyo"), Set.of("cc-a")),
+                reads.replacedDetails(a, "2026-04-01", "matrix"));
         assertEquals("hierarchy.unknown", assertThrows(FuhitoException.class,
-                () -> service.replacedDetails(unit, "2026-04-01", "nope")).errorCode());
+                () -> reads.replacedDetails(unit, "2026-04-01", "nope")).errorCode());
         assertEquals("org_unit.not_valid_on",
                 assertThrows(FuhitoException.class,
-                        () -> service.replacedDetails(unit, "2026-03-31", null)).errorCode());
+                        () -> reads.replacedDetails(unit, "2026-03-31", null)).errorCode());
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.replacedDetails(unit, null, null)).errorCode());
+                assertThrows(FuhitoException.class, () -> reads.replacedDetails(unit, null, null)).errorCode());
     }
 
     @Test
@@ -754,7 +755,7 @@ class OrgUnitServiceTest {
             assertEquals("org_unit.cycle", e.errorCode());
             assertEquals(Map.of("id", a), e.messageParams());
         }
-        assertNull(service.getOrgUnit(a, "2026-10-01").parentId());
+        assertNull(reads.getOrgUnit(a, "2026-10-01").parentId());
     }
 
     @Test
@@ -781,7 +782,7 @@ class OrgUnitServiceTest {
         assertEquals("org_unit.not_valid_on", moveFailure(unit, a, "2026-03-31").errorCode());
         assertEquals("org_unit.parent_unknown", moveFailure(unit, "nope", "2026-10-01").errorCode());
         assertEquals("org_unit.parent_not_valid", moveFailure(unit, later, "2026-10-01").errorCode());
-        assertEquals(a, service.getOrgUnit(unit, "2030-01-01").parentId());
+        assertEquals(a, reads.getOrgUnit(unit, "2030-01-01").parentId());
         assertEquals(1, store.links.size());
     }
 
@@ -811,9 +812,9 @@ class OrgUnitServiceTest {
 
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), last.version().period());
         assertEquals(a, last.parentId());
-        assertEquals(last, service.getOrgUnit(unit, "2027-03-31"));
+        assertEquals(last, reads.getOrgUnit(unit, "2027-03-31"));
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.getOrgUnit(unit, "2027-04-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> reads.getOrgUnit(unit, "2027-04-01")).errorCode());
         assertEquals(LocalDate.of(2027, 4, 1), store.links.getFirst().period().to());
     }
 
@@ -824,8 +825,8 @@ class OrgUnitServiceTest {
 
         service.endOrgUnit(unit, "2027-04-01");
 
-        assertEquals("Old name", service.getOrgUnit(unit, "2026-09-30").version().names().primaryValue().name());
-        assertEquals("New name", service.getOrgUnit(unit, "2027-03-31").version().names().primaryValue().name());
+        assertEquals("Old name", reads.getOrgUnit(unit, "2026-09-30").version().names().primaryValue().name());
+        assertEquals("New name", reads.getOrgUnit(unit, "2027-03-31").version().names().primaryValue().name());
     }
 
     @Test
@@ -991,23 +992,23 @@ class OrgUnitServiceTest {
         assertEquals(List.of("X Hospital", "Medicine", "Nursing", "Ward 1", "Ward 2", "Y Hospital", "Admin"),
                 namesOf(Trees.allUnits(service, "2026-04-01", null)));
         assertEquals(List.of("X Hospital", "Y Hospital"),
-                namesOf(service.listOrgUnits(rootsSearch("2026-04-01", null, null), Page.ofRequest(null, null), null)));
+                namesOf(reads.listOrgUnits(rootsSearch("2026-04-01", null, null), Page.ofRequest(null, null), null)));
         assertEquals(List.of("Medicine", "Nursing"),
-                namesOf(service.listChildren(x, "2026-04-01", null, null, Page.ofRequest(null, null))));
+                namesOf(reads.listChildren(x, "2026-04-01", null, null, Page.ofRequest(null, null))));
         assertEquals(List.of("Admin"),
-                namesOf(service.listChildren(y, "2026-04-01", null, null, Page.ofRequest(null, null))));
+                namesOf(reads.listChildren(y, "2026-04-01", null, null, Page.ofRequest(null, null))));
         assertEquals(List.of("Nursing", "Ward 1", "Ward 2"),
-                namesOf(service.listSubtree(nursing, "2026-04-01", null, null, Page.ofRequest(null, null))));
+                namesOf(reads.listSubtree(nursing, "2026-04-01", null, null, Page.ofRequest(null, null))));
         assertEquals(nursing,
-                service.listSubtree(nursing, "2026-04-01", null, null, Page.ofRequest(null, null)).get(1).parentId());
+                reads.listSubtree(nursing, "2026-04-01", null, null, Page.ofRequest(null, null)).get(1).parentId());
         assertEquals(List.of("Nursing", "Ward 1"),
-                namesOf(service.listSubtree(x, "2026-04-01", null, null, Page.ofRequest(2, 2))));
+                namesOf(reads.listSubtree(x, "2026-04-01", null, null, Page.ofRequest(2, 2))));
         assertEquals(List.of("Y Hospital"),
-                namesOf(service.listOrgUnits(rootsSearch("2026-04-01", null, null), Page.ofRequest(1, 5), null)));
+                namesOf(reads.listOrgUnits(rootsSearch("2026-04-01", null, null), Page.ofRequest(1, 5), null)));
         assertEquals(List.of("Nursing"),
-                namesOf(service.listChildren(x, "2026-04-01", null, null, Page.ofRequest(1, 1))));
+                namesOf(reads.listChildren(x, "2026-04-01", null, null, Page.ofRequest(1, 1))));
         assertEquals(List.of("Ward 2"),
-                namesOf(service.listSubtree(nursing, "2026-04-01", null, null, Page.ofRequest(2, 1))));
+                namesOf(reads.listSubtree(nursing, "2026-04-01", null, null, Page.ofRequest(2, 1))));
     }
 
     @Test
@@ -1021,7 +1022,7 @@ class OrgUnitServiceTest {
         createUnit("総務", root, 0, "そうむ");
 
         assertEquals(List.of("総務", "眼科", "外科", "内科", "Alpha", "Zebra"),
-                namesOf(service.listChildren(root, "2026-04-01", null, null, Page.ofRequest(null, null))));
+                namesOf(reads.listChildren(root, "2026-04-01", null, null, Page.ofRequest(null, null))));
     }
 
     @Test
@@ -1034,29 +1035,29 @@ class OrgUnitServiceTest {
         createUnit("Alpha", root, 1, null);
         createUnit("総務", root, 0, "そうむ");
         String later = service.createOrgUnit(namedUnit("Later", root, "2026-05-01")).unit().id();
-        OrgUnitService.OrgUnitQuery on = OrgUnitService.OrgUnitQuery.allOn("2026-04-01");
+        OrgUnitQuery on = OrgUnitQuery.allOn("2026-04-01");
 
-        List<OrgUnitState> every = service.listOrgUnits(on, Page.ofRequest(null, null), null);
+        List<OrgUnitState> every = reads.listOrgUnits(on, Page.ofRequest(null, null), null);
         assertEquals(List.of("総務", "Root", "眼科", "外科", "内科", "Alpha", "Zebra"), namesOf(every));
         assertEquals(root, every.get(2).parentId());
-        assertEquals(7, service.countOrgUnits(on));
+        assertEquals(7, reads.countOrgUnits(on));
 
         // Pages of two that each go on after the last unit of the page before.
         List<OrgUnitState> paged = new ArrayList<>();
         String after = null;
         List<OrgUnitState> page;
         do {
-            page = service.listOrgUnits(on, Page.ofRequest(null, 2), after);
+            page = reads.listOrgUnits(on, Page.ofRequest(null, 2), after);
             paged.addAll(page);
             after = page.isEmpty() ? null : Cursor.encodeValues(Cursor.ORG_UNITS, page.getLast().unit().id());
         } while (page.size() == 2);
         assertEquals(namesOf(every), namesOf(paged));
 
         assertEquals("invalid.cursor", assertThrows(FuhitoException.class,
-                () -> service.listOrgUnits(on, Page.ofRequest(null, 2), Cursor.encodeValues(Cursor.PEOPLE, root)))
+                () -> reads.listOrgUnits(on, Page.ofRequest(null, 2), Cursor.encodeValues(Cursor.PEOPLE, root)))
                         .errorCode());
         FuhitoException gone = assertThrows(FuhitoException.class,
-                () -> service.listOrgUnits(on, Page.ofRequest(null, 2), Cursor.encodeValues(Cursor.ORG_UNITS, later)));
+                () -> reads.listOrgUnits(on, Page.ofRequest(null, 2), Cursor.encodeValues(Cursor.ORG_UNITS, later)));
         assertEquals("invalid.cursor_unit", gone.errorCode());
         assertEquals(Map.of("field", "after", "id", later, "date", "2026-04-01"), gone.messageParams());
     }
@@ -1077,18 +1078,18 @@ class OrgUnitServiceTest {
         Page all = Page.ofRequest(null, null);
 
         assertEquals(List.of("Branch", "Company", "Safety", "Sales", "Union"),
-                namesOf(service.listOrgUnits(OrgUnitService.OrgUnitQuery.allOn(null), all, null)));
-        assertEquals(List.of("Branch", "Company"), namesOf(service.listOrgUnits(legalEntities(null), all, null)));
-        assertEquals(List.of("Safety", "Sales", "Union"), namesOf(service.listOrgUnits(
-                new OrgUnitService.OrgUnitQuery(null, null, null, null, null, false, false, null, null), all, null)));
-        assertEquals(List.of("Union"), namesOf(service.listOrgUnits(
-                new OrgUnitService.OrgUnitQuery(null, null, null, null, null, false, true, null, null), all, null)));
-        assertEquals(List.of("Company"), namesOf(service.listOrgUnits(
-                new OrgUnitService.OrgUnitQuery(null, null, null, null, null, true, true, null, null), all, null)));
-        assertEquals(List.of("Safety"), namesOf(service.listOrgUnits(
-                new OrgUnitService.OrgUnitQuery("a", null, "committee", true, null, null, false, null, null), all,
+                namesOf(reads.listOrgUnits(OrgUnitQuery.allOn(null), all, null)));
+        assertEquals(List.of("Branch", "Company"), namesOf(reads.listOrgUnits(legalEntities(null), all, null)));
+        assertEquals(List.of("Safety", "Sales", "Union"), namesOf(reads.listOrgUnits(
+                new OrgUnitQuery(null, null, null, null, null, false, false, null, null), all, null)));
+        assertEquals(List.of("Union"), namesOf(reads.listOrgUnits(
+                new OrgUnitQuery(null, null, null, null, null, false, true, null, null), all, null)));
+        assertEquals(List.of("Company"), namesOf(reads.listOrgUnits(
+                new OrgUnitQuery(null, null, null, null, null, true, true, null, null), all, null)));
+        assertEquals(List.of("Safety"), namesOf(reads.listOrgUnits(
+                new OrgUnitQuery("a", null, "committee", true, null, null, false, null, null), all,
                 null)));
-        assertEquals(1, service.countOrgUnits(new OrgUnitService.OrgUnitQuery(null, null, null, false, null, null, true,
+        assertEquals(1, reads.countOrgUnits(new OrgUnitQuery(null, null, null, false, null, null, true,
                 null, null)));
     }
 
@@ -1098,8 +1099,8 @@ class OrgUnitServiceTest {
         String b = createChild("B", a);
         String c = createChild("C", b);
 
-        assertEquals(List.of("A", "B", "C"), namesOf(service.pathOf(c, "2026-04-01")));
-        assertEquals(List.of("A"), namesOf(service.pathOf(a, "2026-04-01")));
+        assertEquals(List.of("A", "B", "C"), namesOf(reads.pathOf(c, "2026-04-01")));
+        assertEquals(List.of("A"), namesOf(reads.pathOf(a, "2026-04-01")));
     }
 
     @Test
@@ -1116,7 +1117,7 @@ class OrgUnitServiceTest {
         assertEquals(List.of("A", "Ending", "Moving", "B"), namesOf(Trees.allUnits(service, "2027-03-31", null)));
         assertEquals(List.of("A", "B", "Moved", "New"), namesOf(Trees.allUnits(service, "2027-04-01", null)));
         assertEquals(List.of(), namesOf(Trees.allUnits(service, "2026-03-31", null)));
-        assertEquals(List.of("B", "Moved"), namesOf(service.pathOf(moving, "2027-04-01")));
+        assertEquals(List.of("B", "Moved"), namesOf(reads.pathOf(moving, "2027-04-01")));
         assertEquals(4, Trees.allUnits(service, null, null).size());
     }
 
@@ -1125,20 +1126,20 @@ class OrgUnitServiceTest {
         String a = createRoot("A");
 
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.listChildren("nope", "2026-04-01", null, null,
+                assertThrows(FuhitoException.class, () -> reads.listChildren("nope", "2026-04-01", null, null,
                         Page.ofRequest(null, null))).errorCode());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.listSubtree("nope", "2026-04-01", null, null,
+                assertThrows(FuhitoException.class, () -> reads.listSubtree("nope", "2026-04-01", null, null,
                         Page.ofRequest(null, null))).errorCode());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.pathOf("nope", "2026-04-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> reads.pathOf("nope", "2026-04-01")).errorCode());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.listChildren(a, "2026-03-31", null, null,
+                assertThrows(FuhitoException.class, () -> reads.listChildren(a, "2026-03-31", null, null,
                         Page.ofRequest(null, null))).errorCode());
         assertEquals("org_unit.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.listSubtree(a, "2026-03-31", null, null,
+                assertThrows(FuhitoException.class, () -> reads.listSubtree(a, "2026-03-31", null, null,
                         Page.ofRequest(null, null))).errorCode());
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.pathOf(a, "2026-03-31"));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> reads.pathOf(a, "2026-03-31"));
         assertEquals("org_unit.not_valid_on", e.errorCode());
         assertEquals(Map.of("id", a, "date", "2026-03-31"), e.messageParams());
         assertEquals("invalid.date",
@@ -1154,7 +1155,7 @@ class OrgUnitServiceTest {
 
         // B is the parent of the ward in the matrix, and A stays its parent in the default hierarchy.
         assertEquals("matrix", service.moveOrgUnit(ward, b, "2026-04-01", "matrix").state().hierarchy());
-        assertEquals(a, service.getOrgUnit(ward, "2026-04-01").parentId());
+        assertEquals(a, reads.getOrgUnit(ward, "2026-04-01").parentId());
         assertEquals(List.of("default-hierarchy", "matrix-id"),
                 store.links.stream().map(OrgUnitLink::hierarchyId).toList());
 
@@ -1164,7 +1165,7 @@ class OrgUnitServiceTest {
         assertEquals(ward, service.moveOrgUnit(b, ward, "2026-04-01").state().parentId());
         service.moveOrgUnit(b, null, "2026-04-01");
 
-        OrgUnitHistory history = service.historyOf(ward);
+        OrgUnitHistory history = reads.historyOf(ward);
         assertEquals(List.of("default " + a, "matrix " + b), history.parents().stream()
                 .map(link -> history.hierarchyCodes().get(link.hierarchyId()) + " " + link.parentId()).toList());
 
@@ -1224,36 +1225,36 @@ class OrgUnitServiceTest {
 
         // Only the units with a parent or a child in the matrix are in it.
         assertEquals(List.of("Project", "Team"), namesOf(Trees.allUnits(service, on, "matrix")));
-        assertEquals(List.of("Project"), namesOf(service.listOrgUnits(rootsSearch(on, "matrix", null), all, null)));
+        assertEquals(List.of("Project"), namesOf(reads.listOrgUnits(rootsSearch(on, "matrix", null), all, null)));
         assertEquals(List.of("Alone", "Line", "Team", "Squad", "Project"), namesOf(Trees.allUnits(service, on, null)));
         assertEquals(List.of("Alone", "Line", "Team", "Squad", "Project"),
                 namesOf(Trees.allUnits(service, on, "default")));
 
-        assertEquals(List.of("Team"), namesOf(service.listChildren(project, on, "matrix", null, all)));
-        assertEquals(List.of(), namesOf(service.listChildren(project, on, null, null, all)));
-        assertEquals(List.of("Project", "Team"), namesOf(service.listSubtree(project, on, "matrix", null, all)));
-        assertEquals(List.of("Team"), namesOf(service.listSubtree(team, on, "matrix", null, Page.ofRequest(0, 5))));
-        assertEquals(List.of("Project", "Team"), namesOf(service.pathOf(team, on, "matrix")));
-        assertEquals(List.of("Line", "Team"), namesOf(service.pathOf(team, on)));
-        assertEquals(project, service.getOrgUnit(team, on, "matrix").parentId());
-        assertEquals(line, service.getOrgUnit(team, on).parentId());
-        assertNull(service.getOrgUnit(squad, on, "matrix").parentId());
+        assertEquals(List.of("Team"), namesOf(reads.listChildren(project, on, "matrix", null, all)));
+        assertEquals(List.of(), namesOf(reads.listChildren(project, on, null, null, all)));
+        assertEquals(List.of("Project", "Team"), namesOf(reads.listSubtree(project, on, "matrix", null, all)));
+        assertEquals(List.of("Team"), namesOf(reads.listSubtree(team, on, "matrix", null, Page.ofRequest(0, 5))));
+        assertEquals(List.of("Project", "Team"), namesOf(reads.pathOf(team, on, "matrix")));
+        assertEquals(List.of("Line", "Team"), namesOf(reads.pathOf(team, on)));
+        assertEquals(project, reads.getOrgUnit(team, on, "matrix").parentId());
+        assertEquals(line, reads.getOrgUnit(team, on).parentId());
+        assertNull(reads.getOrgUnit(squad, on, "matrix").parentId());
         // Each read names the hierarchy of its parents. A history has no parent in its details.
-        assertEquals("matrix", service.getOrgUnit(squad, on, "matrix").hierarchy());
-        assertEquals("default", service.getOrgUnit(team, on).hierarchy());
-        assertEquals("default", service.getOrgUnit(team, on, "default").hierarchy());
-        assertEquals(Set.of("matrix"), hierarchiesOf(service.listChildren(project, on, "matrix", null, all)));
-        assertEquals(Set.of("matrix"), hierarchiesOf(service.listSubtree(project, on, "matrix", null, all)));
-        assertEquals(Set.of("matrix"), hierarchiesOf(service.pathOf(team, on, "matrix")));
-        assertEquals(Set.of("default"), hierarchiesOf(service.pathOf(team, on)));
-        assertEquals(Set.of("matrix"), hierarchiesOf(service.listOrgUnits(rootsSearch(on, "matrix", null), all, null)));
-        assertEquals(Set.of("default"), hierarchiesOf(service.listOrgUnits(rootsSearch(on, null, null), all, null)));
-        assertNull(service.historyOf(team).versions().getFirst().hierarchy());
+        assertEquals("matrix", reads.getOrgUnit(squad, on, "matrix").hierarchy());
+        assertEquals("default", reads.getOrgUnit(team, on).hierarchy());
+        assertEquals("default", reads.getOrgUnit(team, on, "default").hierarchy());
+        assertEquals(Set.of("matrix"), hierarchiesOf(reads.listChildren(project, on, "matrix", null, all)));
+        assertEquals(Set.of("matrix"), hierarchiesOf(reads.listSubtree(project, on, "matrix", null, all)));
+        assertEquals(Set.of("matrix"), hierarchiesOf(reads.pathOf(team, on, "matrix")));
+        assertEquals(Set.of("default"), hierarchiesOf(reads.pathOf(team, on)));
+        assertEquals(Set.of("matrix"), hierarchiesOf(reads.listOrgUnits(rootsSearch(on, "matrix", null), all, null)));
+        assertEquals(Set.of("default"), hierarchiesOf(reads.listOrgUnits(rootsSearch(on, null, null), all, null)));
+        assertNull(reads.historyOf(team).versions().getFirst().hierarchy());
 
         assertEquals("hierarchy.unknown",
                 assertThrows(FuhitoException.class, () -> Trees.allUnits(service, on, "nope")).errorCode());
         assertEquals("hierarchy.unknown",
-                assertThrows(FuhitoException.class, () -> service.pathOf(team, on, "nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> reads.pathOf(team, on, "nope")).errorCode());
     }
 
     @Test
@@ -1270,30 +1271,30 @@ class OrgUnitServiceTest {
                 "2026-04-01", null, null, null, null)).unit().id();
         createRoot("Untyped");
 
-        assertTrue(service.getOrgUnit(holding, "2026-04-01").legalEntity());
-        assertFalse(service.getOrgUnit(sales, "2026-04-01").legalEntity());
+        assertTrue(reads.getOrgUnit(holding, "2026-04-01").legalEntity());
+        assertFalse(reads.getOrgUnit(sales, "2026-04-01").legalEntity());
         // Untyped, then Holding with Sales and Subsidiary below it.
         assertEquals(List.of(false, true, false, true), Trees.allUnits(service, "2026-04-01", null)
                 .stream().map(OrgUnitState::legalEntity).toList());
         assertEquals(List.of(true),
-                service.historyOf(holding).versions().stream().map(OrgUnitState::legalEntity).toList());
+                reads.historyOf(holding).versions().stream().map(OrgUnitState::legalEntity).toList());
 
-        List<OrgUnitState> entities = service.listOrgUnits(legalEntities("2026-04-01"), Page.ofRequest(null, null),
+        List<OrgUnitState> entities = reads.listOrgUnits(legalEntities("2026-04-01"), Page.ofRequest(null, null),
                 null);
         assertEquals(List.of("Subsidiary", "Holding"), namesOf(entities));
         assertEquals(holding, entities.getFirst().parentId());
         assertEquals(List.of("Holding"),
-                namesOf(service.listOrgUnits(legalEntities("2026-04-01"), Page.ofRequest(1, 1), null)));
-        assertEquals(List.of(), service.listOrgUnits(legalEntities("2026-03-31"), Page.ofRequest(null, null), null));
+                namesOf(reads.listOrgUnits(legalEntities("2026-04-01"), Page.ofRequest(1, 1), null)));
+        assertEquals(List.of(), reads.listOrgUnits(legalEntities("2026-03-31"), Page.ofRequest(null, null), null));
 
         // The type of a unit is dated, so a unit becomes a legal entity on a date.
         service.changeDetails(sales, new OrgUnitChange("2027-04-01", null, "ja", jaNames("Sales Inc."), "company",
                 null, null));
-        assertFalse(service.getOrgUnit(sales, "2027-03-31").legalEntity());
-        assertTrue(service.getOrgUnit(sales, "2027-04-01").legalEntity());
+        assertFalse(reads.getOrgUnit(sales, "2027-03-31").legalEntity());
+        assertTrue(reads.getOrgUnit(sales, "2027-04-01").legalEntity());
         assertEquals(subsidiary,
-                service.listOrgUnits(legalEntities("2027-04-01"), Page.ofRequest(null, null), null).get(1).unit().id());
-        assertEquals(3, service.listOrgUnits(legalEntities("2027-04-01"), Page.ofRequest(null, null), null).size());
+                reads.listOrgUnits(legalEntities("2027-04-01"), Page.ofRequest(null, null), null).get(1).unit().id());
+        assertEquals(3, reads.listOrgUnits(legalEntities("2027-04-01"), Page.ofRequest(null, null), null).size());
     }
 
     @Test
@@ -1342,7 +1343,7 @@ class OrgUnitServiceTest {
         service.moveOrgUnit(id, null, "2027-04-01");
         service.moveOrgUnit(id, b, "2028-04-01");
 
-        OrgUnitHistory history = service.historyOf(id);
+        OrgUnitHistory history = reads.historyOf(id);
 
         assertEquals(Arrays.asList("w", null), history.versions().stream().map(v -> v.version().code()).toList());
         assertEquals(List.of("Ward", "Ward 2"), namesOf(history.versions()));
@@ -1353,7 +1354,7 @@ class OrgUnitServiceTest {
         assertEquals(List.of(a, b), history.parents().stream().map(OrgUnitLink::parentId).toList());
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), history.parents().getFirst().period());
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.historyOf("nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> reads.historyOf("nope")).errorCode());
     }
 
     @Test
@@ -1363,8 +1364,8 @@ class OrgUnitServiceTest {
         OrgUnitState created = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), "ward", parentId,
                 "2026-05-01", null, null, null, null));
 
-        assertEquals(created, service.getOrgUnit(created.unit().id(), "2026-05-01"));
-        assertEquals(created, service.getOrgUnit(created.unit().id(), "2030-01-01"));
+        assertEquals(created, reads.getOrgUnit(created.unit().id(), "2026-05-01"));
+        assertEquals(created, reads.getOrgUnit(created.unit().id(), "2030-01-01"));
     }
 
     @Test
@@ -1372,8 +1373,8 @@ class OrgUnitServiceTest {
         String startsToday = service.createOrgUnit(namedUnit("A", null, "2026-06-15")).unit().id();
         String startsTomorrow = service.createOrgUnit(namedUnit("B", null, "2026-06-16")).unit().id();
 
-        assertEquals("A", service.getOrgUnit(startsToday, null).version().names().primaryValue().name());
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.getOrgUnit(startsTomorrow, null));
+        assertEquals("A", reads.getOrgUnit(startsToday, null).version().names().primaryValue().name());
+        FuhitoException e = assertThrows(FuhitoException.class, () -> reads.getOrgUnit(startsTomorrow, null));
         assertEquals("org_unit.not_valid_on", e.errorCode());
         assertEquals(Map.of("id", startsTomorrow, "date", "2026-06-15"), e.messageParams());
     }
@@ -1382,16 +1383,16 @@ class OrgUnitServiceTest {
     void doesNotReadAUnitBeforeItStartsOrAnUnknownUnit() {
         String id = service.createOrgUnit(namedUnit("A", null, "2026-04-01")).unit().id();
 
-        FuhitoException early = assertThrows(FuhitoException.class, () -> service.getOrgUnit(id, "2026-03-31"));
+        FuhitoException early = assertThrows(FuhitoException.class, () -> reads.getOrgUnit(id, "2026-03-31"));
         assertEquals(FuhitoException.Reason.NOT_FOUND, early.failureReason());
         assertEquals("org_unit.not_valid_on", early.errorCode());
 
-        FuhitoException unknown = assertThrows(FuhitoException.class, () -> service.getOrgUnit("nope", "2026-04-01"));
+        FuhitoException unknown = assertThrows(FuhitoException.class, () -> reads.getOrgUnit("nope", "2026-04-01"));
         assertEquals(FuhitoException.Reason.NOT_FOUND, unknown.failureReason());
         assertEquals("org_unit.not_found", unknown.errorCode());
 
         assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.getOrgUnit(id, "x")).errorCode());
+                assertThrows(FuhitoException.class, () -> reads.getOrgUnit(id, "x")).errorCode());
     }
 
     @Test
@@ -1400,7 +1401,7 @@ class OrgUnitServiceTest {
         store.versions.add(new OrgUnitVersion("v1", "u1", ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), null,
                 Localized.ofLanguage("ja", new OrgUnitName("U", null, null)), "gone", null, null, 0, Map.of()));
 
-        assertNull(service.getOrgUnit("u1", "2026-04-01").unitType());
+        assertNull(reads.getOrgUnit("u1", "2026-04-01").unitType());
     }
 
     private void createPlace(RefKind kind, String code, boolean active) {
@@ -1430,16 +1431,16 @@ class OrgUnitServiceTest {
         String other = createPlaced("Other", null, null, null);
         Page all = Page.ofRequest(null, null);
 
-        assertEquals("tokyo cc-hq tokyo cc-hq", placesOf(service.getOrgUnit(company, null)));
-        assertEquals("null cc-sales tokyo cc-sales", placesOf(service.getOrgUnit(sales, null)));
-        assertEquals("null null tokyo cc-sales", placesOf(service.getOrgUnit(team, null)));
-        assertEquals("null null null null", placesOf(service.getOrgUnit(other, null)));
+        assertEquals("tokyo cc-hq tokyo cc-hq", placesOf(reads.getOrgUnit(company, null)));
+        assertEquals("null cc-sales tokyo cc-sales", placesOf(reads.getOrgUnit(sales, null)));
+        assertEquals("null null tokyo cc-sales", placesOf(reads.getOrgUnit(team, null)));
+        assertEquals("null null null null", placesOf(reads.getOrgUnit(other, null)));
         assertEquals(List.of("tokyo cc-hq tokyo cc-hq", "null cc-sales tokyo cc-sales", "null null tokyo cc-sales"),
-                service.listSubtree(company, null, null, null, all).stream().map(OrgUnitServiceTest::placesOf)
+                reads.listSubtree(company, null, null, null, all).stream().map(OrgUnitServiceTest::placesOf)
                         .toList());
         assertEquals(List.of("tokyo cc-hq tokyo cc-hq", "null cc-sales tokyo cc-sales", "null null tokyo cc-sales"),
-                service.pathOf(team, null, null).stream().map(OrgUnitServiceTest::placesOf).toList());
-        assertEquals(List.of(), service.listChildren(team, null, null, null, all));
+                reads.pathOf(team, null, null).stream().map(OrgUnitServiceTest::placesOf).toList());
+        assertEquals(List.of(), reads.listChildren(team, null, null, null, all));
         assertEquals("WORK_LOCATION-tokyo", store.versionsOf(company).getFirst().workLocationId());
     }
 
@@ -1455,12 +1456,12 @@ class OrgUnitServiceTest {
         String moved = createPlaced("Moved", null, null, null);
         service.moveOrgUnit(team, moved, "2027-10-01");
 
-        assertEquals("null null tokyo null", placesOf(service.getOrgUnit(team, "2027-03-31")));
-        assertEquals("null null osaka null", placesOf(service.getOrgUnit(team, "2027-04-01")));
-        assertEquals("null null null null", placesOf(service.getOrgUnit(team, "2027-10-01")));
+        assertEquals("null null tokyo null", placesOf(reads.getOrgUnit(team, "2027-03-31")));
+        assertEquals("null null osaka null", placesOf(reads.getOrgUnit(team, "2027-04-01")));
+        assertEquals("null null null null", placesOf(reads.getOrgUnit(team, "2027-10-01")));
         // A history has the values of each version, and not the ones that apply.
         assertEquals(List.of("tokyo null null null", "osaka null null null"),
-                service.historyOf(company).versions().stream().map(OrgUnitServiceTest::placesOf).toList());
+                reads.historyOf(company).versions().stream().map(OrgUnitServiceTest::placesOf).toList());
     }
 
     @Test

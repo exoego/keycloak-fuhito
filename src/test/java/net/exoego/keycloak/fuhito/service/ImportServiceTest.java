@@ -57,6 +57,7 @@ class ImportServiceTest {
     private final MemoryPlaceStore places = new MemoryPlaceStore(orgUnitStore, assignmentStore);
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIdStore, assignmentStore, refItems,
             Today.ofClock(Clock.systemUTC()), AttributeRules.NONE, places);
+    private final OrgUnitReadService orgUnitReads = orgUnits.readService();
     private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final Map<String, String> usernames = Map.of("nurse", "user-nurse", "doctor", "user-doctor");
     private final UserDirectory users = new UserDirectory() {
@@ -180,7 +181,7 @@ class ImportServiceTest {
     private List<String> treeOn(String asOf) {
         return Trees.allUnits(orgUnits, asOf, null).stream()
                 .map(s -> s.version().names().primaryValue().name() + (s.parentId() == null ? "" : " < "
-                        + orgUnits.getOrgUnit(s.parentId(), asOf).version().names().primaryValue().name()))
+                        + orgUnitReads.getOrgUnit(s.parentId(), asOf).version().names().primaryValue().name()))
                 .toList();
     }
 
@@ -417,7 +418,7 @@ class ImportServiceTest {
         assertEquals(Map.of("orgUnits", new Counts(0, 0, 2)), again.countsByList());
         String old = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "OLD");
         String successor = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "NEW");
-        assertEquals(successor, orgUnits.successionsOf(old).successors().getFirst().successorId());
+        assertEquals(successor, orgUnitReads.successionsOf(old).successors().getFirst().successorId());
         assertEquals("fuhito/org-units/" + old + "/succession", first.allWrites().getLast().resourcePath());
 
         ImportReport bad = service.applyDocument(documentOf("2020-04-01", false, null, null, List.of(
@@ -508,7 +509,7 @@ class ImportServiceTest {
                 "orgUnitParents[6] import.duplicate_row", "orgUnitParents[7] import.parent_twice",
                 "orgUnitParents[8] import.parent_id_unknown", "orgUnitParents[9] import.parent_unknown"),
                 errorsOf(report));
-        assertEquals(p, orgUnits.getOrgUnit(c, "2026-04-01").parentId());
+        assertEquals(p, orgUnitReads.getOrgUnit(c, "2026-04-01").parentId());
         assertEquals("fuhito/org-units/" + c + "/parent", report.allWrites().getFirst().resourcePath());
     }
 
@@ -538,8 +539,8 @@ class ImportServiceTest {
 
         assertEquals(List.of(), errorsOf(report));
         assertEquals(Map.of("orgUnits", new Counts(1, 0, 1)), report.countsByList());
-        assertEquals(p, orgUnits.getOrgUnit(c, "2026-04-01").parentId());
-        assertNull(orgUnits.getOrgUnit(c, "2026-04-01", "region").parentId());
+        assertEquals(p, orgUnitReads.getOrgUnit(c, "2026-04-01").parentId());
+        assertNull(orgUnitReads.getOrgUnit(c, "2026-04-01", "region").parentId());
     }
 
     private static ImportDocument hierarchiesDocument(List<ImportHierarchyRow> rows) {
@@ -780,7 +781,7 @@ class ImportServiceTest {
                 errorsOf(importUnits("2026-06-01", typedUnit("W", "Ward", "region", null))));
         assertEquals(List.of(), errorsOf(importUnits("2026-06-01",
                 ImportRows.clearingKeys(typedUnit("W", "Ward", "region", null), "parentExternalId"))));
-        assertTrue(orgUnits.getOrgUnit(ward, "2026-06-01").rollup());
+        assertTrue(orgUnitReads.getOrgUnit(ward, "2026-06-01").rollup());
         assertEquals(List.of("Hospital"), treeOn("2026-06-01"));
         assertEquals(List.of("orgUnits[0] org_unit.rollup_has_parent"),
                 errorsOf(importUnits("2026-07-01", typedUnit("W", "Ward", "region", "H"))));
@@ -888,7 +889,8 @@ class ImportServiceTest {
 
         assertEquals(List.of(), errorsOf(renamed));
         assertEquals(new Counts(0, 1, 0), renamed.countsByList().get("orgUnits"));
-        assertEquals("Main hospital", orgUnits.getOrgUnit(id, "2026-05-01").version().names().primaryValue().name());
+        assertEquals("Main hospital",
+                orgUnitReads.getOrgUnit(id, "2026-05-01").version().names().primaryValue().name());
         assertEquals(List.of("orgUnits[0] import.id_unknown", "orgUnits[1] import.id_mismatch"),
                 errorsOf(importUnits("2026-05-01",
                         new ImportOrgUnitRow(null, null, null, "ja", jaNames("X"), null, null, null, null, null,
@@ -1587,7 +1589,7 @@ class ImportServiceTest {
                 "invalid.surrounding_space successorExternalIds", "invalid.code source"), errorFields(units));
         assertEquals(List.of("invalid.surrounding_space externalId"), errorFields(orders));
         assertEquals(List.of("invalid.surrounding_space externalId"), errorFields(people));
-        assertEquals("Hospital", orgUnits.getOrgUnit(h, "2026-05-01").version().names().primaryValue().name());
+        assertEquals("Hospital", orgUnitReads.getOrgUnit(h, "2026-05-01").version().names().primaryValue().name());
     }
 
     @Test
@@ -2441,18 +2443,19 @@ class ImportServiceTest {
 
         assertEquals(new Counts(0, 0, 1), kept.countsByList().get("orgUnits"));
         assertEquals(new Counts(0, 1, 0), cleared.countsByList().get("orgUnits"));
-        OrgUnitState june = orgUnits.getOrgUnit(ward, "2026-06-01");
+        OrgUnitState june = orgUnitReads.getOrgUnit(ward, "2026-06-01");
         assertNull(june.version().code());
         assertEquals(0, june.version().displayOrder());
         assertEquals(new Localized<>("ja", Map.of("ja", new OrgUnitName("病棟", "病", null),
-                "en", new OrgUnitName("Ward", null, null))), orgUnits.getOrgUnit(ward, "2026-05-01").version().names());
+                "en", new OrgUnitName("Ward", null, null))),
+                orgUnitReads.getOrgUnit(ward, "2026-05-01").version().names());
         assertEquals(Localized.ofLanguage("ja", new OrgUnitName("病棟", null, null)), june.version().names());
         assertEquals(Map.of("beds", 12), june.version().attributes());
         assertEquals("ward", june.unitType());
         assertEquals(hospital, june.parentId());
         assertNull(orgUnitStore.findUnit(ward).orElseThrow().timeZone());
         assertEquals(List.of(), errorsOf(root));
-        OrgUnitState july = orgUnits.getOrgUnit(ward, "2026-07-01");
+        OrgUnitState july = orgUnitReads.getOrgUnit(ward, "2026-07-01");
         assertNull(july.parentId());
         assertNull(july.unitType());
         assertEquals(Map.of(), july.version().attributes());
@@ -2508,7 +2511,7 @@ class ImportServiceTest {
                 """);
 
         assertEquals(List.of(), errorsOf(report));
-        OrgUnitState state = orgUnits.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "N"),
+        OrgUnitState state = orgUnitReads.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "N"),
                 "2026-04-01");
         assertEquals(Localized.ofLanguage("ja", new OrgUnitName("新", null, null)), state.version().names());
         assertEquals(Map.of(), state.version().attributes());
@@ -2579,8 +2582,8 @@ class ImportServiceTest {
         assertEquals(new Counts(0, 0, 1), kept.countsByList().get("orgUnitParents"));
         assertEquals(new Counts(0, 1, 0), out.countsByList().get("orgUnitParents"));
         assertEquals(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "P"),
-                orgUnits.getOrgUnit(child, "2026-05-01", "project").parentId());
-        assertNull(orgUnits.getOrgUnit(child, "2026-06-01", "project").parentId());
+                orgUnitReads.getOrgUnit(child, "2026-05-01", "project").parentId());
+        assertNull(orgUnitReads.getOrgUnit(child, "2026-06-01", "project").parentId());
         assertEquals(List.of("invalid.blank parentId"), errorFields(blank));
     }
 

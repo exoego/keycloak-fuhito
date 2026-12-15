@@ -1,0 +1,458 @@
+package net.exoego.keycloak.fuhito.service;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
+import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UnitDefaults;
+import net.exoego.keycloak.fuhito.domain.ValidPeriod;
+import net.exoego.keycloak.fuhito.store.OrgUnitStore;
+import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
+import net.exoego.keycloak.fuhito.store.RefItemStore;
+
+/**
+ * Reads of the org units of one realm.
+ */
+public class OrgUnitReadService {
+
+    private final OrgUnitStore store;
+    private final RefItemStore refItems;
+    private final OrgUnitRules.Items items;
+    private final Today today;
+    private final OrgUnitRules rules;
+
+    OrgUnitReadService(OrgUnitStore store, RefItemStore refItems, OrgUnitRules.Items items, Today today,
+            OrgUnitRules rules) {
+        this.store = store;
+        this.refItems = refItems;
+        this.items = items;
+        this.today = today;
+        this.rules = rules;
+    }
+
+    /**
+     * Returns an org unit as it is on a date.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @return the unit on the date
+     * @throws FuhitoException when the unit does not exist, or does not exist on the date
+     */
+    public OrgUnitState getOrgUnit(String id, String asOf) {
+        return getOrgUnit(id, asOf, null);
+    }
+
+    /**
+     * Returns an org unit as it is on a date, with its parent in a hierarchy.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param hierarchy the code of the hierarchy, or null for the default one
+     * @return the unit on the date
+     * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
+     */
+    public OrgUnitState getOrgUnit(String id, String asOf, String hierarchy) {
+        return stateInHierarchy(id, dateOrToday(asOf, id), hierarchyId(hierarchy), hierarchy);
+    }
+
+    OrgUnitState stateInHierarchy(String id, LocalDate date, String hierarchyId, String hierarchy) {
+        OrgUnit unit = rules.requireUnit(id);
+        OrgUnitVersion version = rules.versionOn(id, date);
+        RefItem unitType = version.unitTypeId() == null ? null
+                : items.byId().apply(version.unitTypeId()).orElse(null);
+        String parentId = store.parentLinks(hierarchyId, id).stream()
+                .filter(link -> link.period().containsDate(date))
+                .map(OrgUnitLink::parentId)
+                .findFirst()
+                .orElse(null);
+        return UnitPlaces.withPlacesOn(List.of(OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId)
+                .withHierarchy(codeOf(hierarchy))), store, refItems, date).getFirst();
+    }
+
+    /**
+     * Lists a page of the direct children of an org unit on a date.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param hierarchy the code of the hierarchy, or null for the default one
+     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @param page the part of the list to return
+     * @return the children of the page on the date
+     * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
+     */
+    public List<OrgUnitState> listChildren(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
+        LocalDate date = dateOfUnit(id, asOf);
+        return toStates(store.treeStore().childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
+                page.max()), date, hierarchy);
+    }
+
+    /**
+     * Counts the direct children of an org unit on a date that {@link #listChildren} lists on all pages together.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param hierarchy the code of the hierarchy, or null for the default one
+     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @return the number of children
+     * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
+     */
+    public long countChildren(String id, String asOf, String hierarchy, Boolean lateral) {
+        LocalDate date = dateOfUnit(id, asOf);
+        return store.treeStore().countChildrenOn(hierarchyId(hierarchy), id, lateral, date);
+    }
+
+    /**
+     * Lists a page of an org unit and everything below it on a date. Each parent comes before its children.
+     * A rollup unit is not in the default hierarchy, so the list there is empty for it.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param hierarchy the code of the hierarchy, or null for the default one
+     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @param page the part of the list to return
+     * @return the units of the page on the date
+     * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
+     */
+    public List<OrgUnitState> listSubtree(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
+        LocalDate date = dateOfUnit(id, asOf);
+        List<OrgUnitState> units = toStates(store.treeStore().treeOn(hierarchyId(hierarchy), id, lateral, date,
+                page.first(), page.max()), date, hierarchy);
+        // A rollup unit is not in the default hierarchy. It can only be the unit of the read there, with no child.
+        return isDefault(hierarchy) ? units.stream().filter(unit -> !unit.rollup()).toList() : units;
+    }
+
+    /**
+     * Counts the units that {@link #listSubtree} lists on all pages together.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param hierarchy the code of the hierarchy, or null for the default one
+     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @return the number of units
+     * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
+     */
+    public long countSubtree(String id, String asOf, String hierarchy, Boolean lateral) {
+        LocalDate date = dateOfUnit(id, asOf);
+        long count = store.treeStore().countTreeOn(hierarchyId(hierarchy), id, lateral, date);
+        // A rollup unit has no child in the default hierarchy, so only a count of one can be the rollup unit.
+        return count == 1 && isDefault(hierarchy) && isRollup(rules.versionOn(id, date)) ? 0 : count;
+    }
+
+    /**
+     * Lists a page of the org units of a date that match a search, at any depth, each with its parent in the
+     * hierarchy of the search. They follow the display order, then the primary names, then the ID.
+     * Every unit but a rollup unit is in the default hierarchy. The roots of another hierarchy are the units with no
+     * parent and with a child in it.
+     *
+     * @param search what to keep, the hierarchy, and the date
+     * @param page the part of the list to return
+     * @param after the cursor after which the page starts, or null
+     * @return the units of the page
+     * @throws FuhitoException when a value is bad, the unit type or the hierarchy is unknown, or the unit of the
+     *         cursor does not exist on the date
+     */
+    public List<OrgUnitState> listOrgUnits(OrgUnitQuery search, Page page, String after) {
+        LocalDate date = dateOrToday(search.asOf(), null);
+        String hierarchyId = hierarchyId(search.hierarchy());
+        OrgUnitTreeStore.OrgUnitFilter filter = storeSearch(search, hierarchyId);
+        OrgUnitVersion last = after == null ? null : versionAfter(after, date);
+        return toStates(store.treeStore().searchOn(hierarchyId, filter, date, last, page.first(), page.max()), date,
+                search.hierarchy());
+    }
+
+    /**
+     * Lists the languages of the names of the org units on a date, other than the primary language of each unit.
+     *
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @return the languages
+     * @throws FuhitoException when the date is bad
+     */
+    public Set<String> otherLanguages(String asOf) {
+        return store.otherLanguagesOn(dateOrToday(asOf, null));
+    }
+
+    /**
+     * Counts the org units of a date that match a search.
+     *
+     * @param search what to keep, the hierarchy, and the date
+     * @return the number of units
+     * @throws FuhitoException when a value is bad, or the unit type or the hierarchy is unknown
+     */
+    public long countOrgUnits(OrgUnitQuery search) {
+        String hierarchyId = hierarchyId(search.hierarchy());
+        return store.treeStore().countSearchOn(hierarchyId, storeSearch(search, hierarchyId),
+                dateOrToday(search.asOf(), null));
+    }
+
+    private OrgUnitTreeStore.OrgUnitFilter storeSearch(OrgUnitQuery search, String hierarchyId) {
+        String unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
+                        search.unitType())
+                .map(RefItem::id)
+                .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
+                        Map.of("unitType", search.unitType())));
+        String text = search.q() == null || search.q().isBlank() ? null : search.q().strip();
+        OrgUnitTreeStore.Roots roots = !search.roots() ? null
+                : hierarchyId.equals(store.defaultHierarchyId()) ? OrgUnitTreeStore.Roots.DEFAULT
+                : OrgUnitTreeStore.Roots.LINKED;
+        return new OrgUnitTreeStore.OrgUnitFilter(text, search.code(), unitTypeId, search.lateral(), search.rollup(),
+                search.legalEntity(), roots);
+    }
+
+    // The cursor has only the ID. The details of the unit on the date give the other values of the order.
+    private OrgUnitVersion versionAfter(String after, LocalDate date) {
+        String id = Cursor.decodeValues(Cursor.ORG_UNITS, after).getFirst();
+        return store.versionsOf(id).stream()
+                .filter(version -> version.period().containsDate(date))
+                .findFirst()
+                .orElseThrow(() -> FuhitoException.invalidValue("invalid.cursor_unit",
+                        Map.of("field", "after", "id", id, "date", date.toString())));
+    }
+
+    private LocalDate dateOfUnit(String id, String asOf) {
+        rules.requireUnit(id);
+        LocalDate date = dateOrToday(asOf, id);
+        rules.versionOn(id, date);
+        return date;
+    }
+
+    // The code of the default hierarchy never changes.
+    private static boolean isDefault(String hierarchy) {
+        return hierarchy == null || hierarchy.equals(Hierarchy.DEFAULT_CODE);
+    }
+
+    private static String codeOf(String hierarchy) {
+        return hierarchy == null ? Hierarchy.DEFAULT_CODE : hierarchy;
+    }
+
+    private boolean isRollup(OrgUnitVersion version) {
+        return version.unitTypeId() != null
+                && items.byId().apply(version.unitTypeId()).map(RefItem::rollup).orElse(false);
+    }
+
+    private List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, LocalDate date, String hierarchy) {
+        return UnitPlaces.withPlacesOn(OrgUnitPaths.toStates(placed, refItems).stream()
+                .map(state -> state.withHierarchy(codeOf(hierarchy)))
+                .toList(), store, refItems, date);
+    }
+
+    /**
+     * Lists the units from the root down to an org unit on a date.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @return the path, with the root first and the unit last
+     * @throws FuhitoException when the unit does not exist, or does not exist on the date
+     */
+    public List<OrgUnitState> pathOf(String id, String asOf) {
+        return pathOf(id, asOf, null);
+    }
+
+    /**
+     * Lists the units from the root down to an org unit on a date, in a hierarchy.
+     * A rollup unit is not in the default hierarchy, so its path there is empty.
+     *
+     * @param id the ID
+     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param hierarchy the code of the hierarchy, or null for the default one
+     * @return the path, with the root first and the unit last
+     * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
+     */
+    public List<OrgUnitState> pathOf(String id, String asOf, String hierarchy) {
+        rules.requireUnit(id);
+        LocalDate date = dateOrToday(asOf, id);
+        List<OrgUnitState> path = OrgUnitPaths.pathOn(store, refItems, hierarchyId(hierarchy), id, date);
+        // A rollup unit is not in the default hierarchy.
+        if (path.getLast().rollup() && isDefault(hierarchy)) {
+            return List.of();
+        }
+        return UnitPlaces.withPlacesOn(path.stream().map(state -> state.withHierarchy(codeOf(hierarchy))).toList(),
+                store, refItems, date);
+    }
+
+    /**
+     * Returns everything that is stored about an org unit over time.
+     *
+     * @param id the ID
+     * @return the details of every period and the parent of every period
+     * @throws FuhitoException when the unit does not exist
+     */
+    public OrgUnitHistory historyOf(String id) {
+        OrgUnit unit = rules.requireUnit(id);
+        Map<String, RefItem> unitTypes = new HashMap<>();
+        refItems.listByKind(RefKind.UNIT_TYPE, true).forEach(item -> unitTypes.put(item.id(), item));
+        List<OrgUnitState> versions = UnitPlaces.withOwnPlaces(store.versionsOf(id).stream()
+                .map(version -> OrgUnitState.ofDefaultHierarchy(unit, version, unitTypes.get(version.unitTypeId()),
+                        null)
+                        .withHierarchy(null))
+                .toList(), refItems);
+        store.defaultHierarchyId();
+        return new OrgUnitHistory(unit, versions, store.parentLinks(id), store.hierarchyCodes());
+    }
+
+    /**
+     * Returns the version of an org unit.
+     *
+     * @param id the ID
+     * @return the number that each write of the unit counts up
+     * @throws FuhitoException when the unit does not exist
+     */
+    public long versionOf(String id) {
+        return rules.requireUnit(id).version();
+    }
+
+    /**
+     * Returns the name of the system that made an org unit.
+     *
+     * @param id the ID
+     * @return the name of the system, or null when no system made the unit
+     * @throws FuhitoException when the realm has no such unit
+     */
+    public String sourceOf(String id) {
+        return rules.requireUnit(id).source();
+    }
+
+    /**
+     * The values that a read of an org unit has on the dates of the details that a change of details replaces.
+     *
+     * @param parentIds the IDs of the parents in the hierarchy that the request names
+     * @param workLocations the codes of the work locations that apply
+     * @param costCenters the codes of the cost centers that apply
+     */
+    public record ReplacedDetails(Set<String> parentIds, Set<String> workLocations, Set<String> costCenters) {
+    }
+
+    /**
+     * Returns the values that a read of an org unit has on the dates of the details that a change of details from a
+     * date replaces. These dates run from that date to the end of the stored details of that date. The parent and the
+     * work location and cost center that apply can change inside them, when the unit moves or a unit above changes.
+     *
+     * @param id the ID
+     * @param validFrom the first date of the change, as {@code YYYY-MM-DD}
+     * @param hierarchy the code of the hierarchy of the parents, or null for the default one
+     * @return the values. A value that no date has, such as the parent of a root, is not there.
+     * @throws FuhitoException when the date is bad, the hierarchy does not exist, or the unit does not exist on the
+     *         date
+     */
+    public ReplacedDetails replacedDetails(String id, String validFrom, String hierarchy) {
+        LocalDate from = Checks.requiredDate("validFrom", validFrom);
+        String parentHierarchyId = hierarchyId(hierarchy);
+        rules.requireUnit(id);
+        ValidPeriod replaced = new ValidPeriod(from, rules.versionOn(id, from).period().to());
+        Set<String> parentIds = store.parentLinks(parentHierarchyId, id).stream()
+                .filter(link -> link.period().sharedPeriod(replaced).isPresent())
+                .map(OrgUnitLink::parentId)
+                .collect(Collectors.toUnmodifiableSet());
+        Collection<UnitDefaults> applyingOnDates = UnitPlaces.applyingTo(store, id, replaced).values();
+        Function<String, String> code = RefItemLookup.codeLookup(refItems, applyingOnDates.stream()
+                .flatMap(applying -> Stream.of(applying.workLocationId(), applying.costCenterId())));
+        Set<String> workLocations = new HashSet<>();
+        Set<String> costCenters = new HashSet<>();
+        for (UnitDefaults applying : applyingOnDates) {
+            Optional.ofNullable(code.apply(applying.workLocationId())).ifPresent(workLocations::add);
+            Optional.ofNullable(code.apply(applying.costCenterId())).ifPresent(costCenters::add);
+        }
+        return new ReplacedDetails(parentIds, Set.copyOf(workLocations), Set.copyOf(costCenters));
+    }
+
+    /**
+     * Returns the first date on which an org unit no longer exists.
+     *
+     * @param id the ID
+     * @return the date, or empty for a unit with no end
+     * @throws FuhitoException when the unit does not exist
+     */
+    public Optional<LocalDate> endOf(String id) {
+        rules.requireUnit(id);
+        return Optional.ofNullable(store.versionsOf(id).getLast().period().to());
+    }
+
+    /**
+     * Lists the parent links of some hierarchies on a date, with one read.
+     *
+     * @param hierarchies the hierarchies
+     * @param date the date
+     * @return the links by the ID of their hierarchy, each with the unit and its parent
+     */
+    public Map<String, List<OrgUnitLink>> parentLinks(Collection<Hierarchy> hierarchies, LocalDate date) {
+        return store.linksOn(hierarchies.stream().map(Hierarchy::id).toList(), date).stream()
+                .collect(Collectors.groupingBy(OrgUnitLink::hierarchyId));
+    }
+
+    /**
+     * Tells whether a change of the details can change what applies to other units or to assignments. It can when
+     * it gives the unit another work location or cost center than the details of its first date have. A request
+     * that cannot be read can, and then fails in the write.
+     *
+     * @param id the ID
+     * @param validFrom the first date of the change, as {@code YYYY-MM-DD}
+     * @param workLocation the code of the work location of the change, or null
+     * @param costCenter the code of the cost center of the change, or null
+     * @return true when the change can change other reads
+     */
+    public boolean changesPlaces(String id, String validFrom, String workLocation, String costCenter) {
+        try {
+            OrgUnitVersion current = rules.versionOn(id, Checks.requiredDate("validFrom", validFrom));
+            Function<String, String> code = RefItemLookup.codeLookup(refItems,
+                    Stream.of(current.workLocationId(), current.costCenterId()));
+            return !Objects.equals(code.apply(current.workLocationId()), workLocation)
+                    || !Objects.equals(code.apply(current.costCenterId()), costCenter);
+        } catch (FuhitoException e) {
+            return true;
+        }
+    }
+
+    /**
+     * Returns the first date of an org unit.
+     *
+     * @param id the ID
+     * @return the first date, or empty when the realm has no such unit
+     */
+    public Optional<LocalDate> firstDate(String id) {
+        return Optional.ofNullable(store.livesOf(List.of(id)).get(id)).map(ValidPeriod::from);
+    }
+
+    /**
+     * Returns the org units that an org unit follows, and the ones that follow it.
+     *
+     * @param id the ID
+     * @return the links before and after the unit, oldest first, and by the ID of the other unit for one date
+     * @throws FuhitoException when the unit does not exist
+     */
+    public OrgUnitSuccessions successionsOf(String id) {
+        rules.requireUnit(id);
+        List<OrgUnitSuccession> all = store.successionsOf(id);
+        return new OrgUnitSuccessions(all.stream().filter(link -> link.successorId().equals(id)).toList(),
+                all.stream().filter(link -> link.predecessorId().equals(id)).toList());
+    }
+
+    private String hierarchyId(String code) {
+        return HierarchyCodes.idOf(store, code);
+    }
+
+    // A read about one org unit uses the date of that unit. A read about the whole realm uses the date of the realm.
+    private LocalDate dateOrToday(String asOf, String orgUnitId) {
+        if (asOf != null) {
+            return Checks.optionalDate("asOf", asOf);
+        }
+        return orgUnitId == null ? today.ofRealm() : today.ofUnit(orgUnitId);
+    }
+}

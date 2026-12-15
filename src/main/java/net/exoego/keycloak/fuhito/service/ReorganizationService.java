@@ -118,7 +118,7 @@ public class ReorganizationService {
         lock.accept(stored.values().stream().map(ReorganizationStep::id).distinct().toList());
         // Every version is checked before the first step counts one up.
         stored.forEach((i, step) -> atStep(i, () -> {
-            Checks.currentVersion(step.version(), orgUnits.versionOf(step.id()));
+            Checks.currentVersion(step.version(), orgUnits.readService().versionOf(step.id()));
             return step;
         }));
         // Each step has an entry of its own write, so a step gives the units of the other steps no propagated change.
@@ -198,7 +198,7 @@ public class ReorganizationService {
                     step.successorRefs().forEach(ref -> successors.add(resolveId("successor", null, ref, created)));
                 }
                 OrgUnitState ended = orgUnits.succeedOrgUnit(id, date, successors);
-                yield new Result(op, ended, orgUnits.successionsOf(id), List.of());
+                yield new Result(op, ended, orgUnits.readService().successionsOf(id), List.of());
             }
             default -> throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "op", "value", op));
         };

@@ -12,7 +12,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
-import net.exoego.keycloak.fuhito.service.OrgUnitService.Nature;
+import net.exoego.keycloak.fuhito.service.OrgUnitRules.Nature;
 
 import static net.exoego.keycloak.fuhito.service.RestoreRules.brokenRule;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.checkRule;
@@ -109,13 +109,13 @@ final class RestoreUnits {
             }
             ValidPeriod parentLife = lifeOf(parent.parentId());
             checkRule("org-unit-parents", parent.id(), dateOutside(link, parentLife),
-                    () -> OrgUnitService.requireParentCovers(parent.parentId(), Optional.of(parentLife), link));
+                    () -> OrgUnitRules.requireParentCovers(parent.parentId(), Optional.of(parentLife), link));
             Map<String, List<OrgUnitLink>> ofHierarchy = links.get(parent.hierarchy());
-            checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitService.requireNoCycle(
+            checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireNoCycle(
                     id -> ofHierarchy.getOrDefault(id, List.of()), unit.id(), parent.parentId(), link,
                     new HashSet<>()));
             if (Hierarchy.DEFAULT_CODE.equals(parent.hierarchy())) {
-                checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitService.requireDefaultLink(
+                checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireDefaultLink(
                         unit.id(), naturesOf(unit.id()), parent.parentId(), naturesOf(parent.parentId()), link));
             }
         }
@@ -133,7 +133,7 @@ final class RestoreUnits {
             if (!life.to().equals(date)) {
                 throw brokenRule("org-unit-successions", succession.id(), "effectiveDate", "org_unit.has_successors");
             }
-            checkRule("org-unit-successions", succession.id(), "effectiveDate", () -> OrgUnitService.requireFollows(
+            checkRule("org-unit-successions", succession.id(), "effectiveDate", () -> OrgUnitRules.requireFollows(
                     succession.successorId(), lifeOf(succession.successorId()), date));
         }
     }

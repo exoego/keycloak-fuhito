@@ -17,7 +17,6 @@ log_callees = [
 # These rules have findings today, and nobody has looked at them yet.
 # A pull request for one rule fixes its findings and removes its line here.
 "agent/colocated-tests".level = "off"
-"agent/file-token-budget".level = "off"
 "agent/informative-assertions".level = "off"
 "agent/stringly-api".level = "off"
 "complexity/boolean-params".level = "off"

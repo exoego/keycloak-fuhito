@@ -10,7 +10,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
-import net.exoego.keycloak.fuhito.service.OrgUnitService;
+import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
 import net.exoego.keycloak.fuhito.service.Page;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
@@ -26,7 +26,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 public class OrgUnitChildrenResource {
 
     private final RequestContext context;
-    private final OrgUnitService service;
+    private final OrgUnitReadService service;
     private final ExternalIdService externalIds;
     private final StructureLimit limit;
 
@@ -38,7 +38,7 @@ public class OrgUnitChildrenResource {
      * @param externalIds the IDs that systems have for the resources of the realm
      * @param limit how far ahead a caller who may read only the structure may read it
      */
-    OrgUnitChildrenResource(RequestContext context, OrgUnitService service, ExternalIdService externalIds,
+    OrgUnitChildrenResource(RequestContext context, OrgUnitReadService service, ExternalIdService externalIds,
             StructureLimit limit) {
         this.context = context;
         this.service = service;

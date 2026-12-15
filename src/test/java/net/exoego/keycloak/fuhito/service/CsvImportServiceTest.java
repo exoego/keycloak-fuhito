@@ -52,6 +52,7 @@ class CsvImportServiceTest {
     };
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIdStore, assignmentStore, refItems,
             Clock.systemUTC());
+    private final OrgUnitReadService orgUnitReads = orgUnits.readService();
     private final MemoryPersonStore personStore = new MemoryPersonStore();
     private final EmploymentService periodsOfService =
             new EmploymentService(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
@@ -91,7 +92,7 @@ class CsvImportServiceTest {
     }
 
     private OrgUnitState unitOn(String externalId, String asOf) {
-        return orgUnits.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", externalId), asOf);
+        return orgUnitReads.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", externalId), asOf);
     }
 
     private void createItem(RefKind kind, String code) {
@@ -418,12 +419,12 @@ class CsvImportServiceTest {
                 "外部ID,名称,ソース\nW1,第1病棟,sheet\nW2,第2病棟,sheet\n");
 
         assertEquals(List.of(), errorsOf(renamed));
-        assertEquals(hospital, orgUnits.getOrgUnit(first, "2026-10-01").parentId());
-        assertEquals("第1病棟", orgUnits.getOrgUnit(first, "2026-10-01").version().names().primaryValue().name());
-        assertEquals(clinic, orgUnits.getOrgUnit(second, "2026-10-01").parentId());
+        assertEquals(hospital, orgUnitReads.getOrgUnit(first, "2026-10-01").parentId());
+        assertEquals("第1病棟", orgUnitReads.getOrgUnit(first, "2026-10-01").version().names().primaryValue().name());
+        assertEquals(clinic, orgUnitReads.getOrgUnit(second, "2026-10-01").parentId());
         // The cell #CLEAR still makes it a root.
         loadCsv("orgUnits", "2027-04-01", "外部ID,親の外部ID,ソース\nW1,#CLEAR,sheet\n");
-        assertNull(orgUnits.getOrgUnit(first, "2027-04-01").parentId());
+        assertNull(orgUnitReads.getOrgUnit(first, "2027-04-01").parentId());
     }
 
     @Test
@@ -670,7 +671,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "100|2024"),
                 storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "C:\\200")).stream().sorted().toList(),
-                orgUnits.successionsOf(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "OLD")).successors()
+                orgUnitReads.successionsOf(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "OLD")).successors()
                         .stream()
                         .map(OrgUnitSuccession::successorId).sorted().toList());
     }
@@ -842,7 +843,7 @@ class CsvImportServiceTest {
                 "EXTERNALID,PrimaryLanguage,Name,SOURCE\nH,ja,X,\nK,ja,Y,other\n", "2026-04-01", false, "sheet");
 
         assertEquals(List.of(), errorsOf(result));
-        assertEquals("X", orgUnits.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "sheet", "H"),
+        assertEquals("X", orgUnitReads.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "sheet", "H"),
                 "2026-04-01").version().names().primaryValue().name());
         assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.ORG_UNIT, "other", "K").isPresent());
     }

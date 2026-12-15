@@ -22,6 +22,8 @@ import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.OrgUnitHistory;
+import net.exoego.keycloak.fuhito.service.OrgUnitQuery;
+import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
 import net.exoego.keycloak.fuhito.service.OrgUnitService;
 import net.exoego.keycloak.fuhito.service.OrgUnitState;
 import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
@@ -53,6 +55,7 @@ public class OrgUnitsResource {
 
     private final RequestContext context;
     private final OrgUnitService service;
+    private final OrgUnitReadService reads;
     private final ExternalIdService externalIds;
     private final OrganizationLinkService organizationLinks;
     private final RemovalService removals;
@@ -76,6 +79,7 @@ public class OrgUnitsResource {
         this.organizationLinks = organizationLinks;
         this.context = context;
         this.service = service;
+        this.reads = service.readService();
     }
 
     @POST
@@ -137,10 +141,10 @@ public class OrgUnitsResource {
                     schema = @Schema(allOf = {OrgUnitRepresentation.class, VersionCheckRepresentation.class})))
             OrgUnitRepresentation body) {
         context.requireWrite(() -> body != null
-                && service.changesPlaces(id, body.validFrom(), body.workLocation(), body.costCenter()));
+                && reads.changesPlaces(id, body.validFrom(), body.workLocation(), body.costCenter()));
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            Writes.requireSource(service.sourceOf(id), body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(service.getOrgUnit(id,
+            Writes.requireSource(reads.sourceOf(id), body.source(), body.externalId());
+            Writes.requireRead(body, () -> toRepresentation(reads.getOrgUnit(id,
                     Checks.requiredDate("validFrom", body.validFrom()).toString(), body.hierarchy())),
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
@@ -299,10 +303,10 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            OrgUnitService.OrgUnitQuery search = new OrgUnitService.OrgUnitQuery(q, code, unitType, lateral, rollup,
+            OrgUnitQuery search = new OrgUnitQuery(q, code, unitType, lateral, rollup,
                     legalEntity, roots, hierarchy, limit.checkedDate(asOf));
             return Pages.ofEntries(context,
-                    toRepresentations(service.listOrgUnits(search, Page.ofRequest(first, max), after)),
+                    toRepresentations(reads.listOrgUnits(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
                     unit -> Cursor.encodeValues(Cursor.ORG_UNITS, unit.id()));
         });
@@ -346,7 +350,7 @@ public class OrgUnitsResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countOrgUnits(new OrgUnitService.OrgUnitQuery(q, code, unitType,
+                () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q, code, unitType,
                         lateral, rollup, legalEntity, roots, hierarchy, limit.checkedDate(asOf)))));
     }
 
@@ -366,7 +370,7 @@ public class OrgUnitsResource {
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentations(service.pathOf(id, readableDate(id, asOf), hierarchy)));
+                () -> toRepresentations(reads.pathOf(id, readableDate(id, asOf), hierarchy)));
     }
 
     @PUT
@@ -465,7 +469,7 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
-            return toHistoryRepresentation(service.historyOf(id));
+            return toHistoryRepresentation(reads.historyOf(id));
         });
     }
 
@@ -487,7 +491,7 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             readableDate(id, null);
-            return OrgUnitSuccessionsRepresentation.ofSuccessions(limit.withinLimit(service.successionsOf(id)));
+            return OrgUnitSuccessionsRepresentation.ofSuccessions(limit.withinLimit(reads.successionsOf(id)));
         });
     }
 
@@ -497,7 +501,7 @@ public class OrgUnitsResource {
         if (body.parentId() == null && body.effectiveWorkLocation() == null && body.effectiveCostCenter() == null) {
             return;
         }
-        OrgUnitService.ReplacedDetails replaced = service.replacedDetails(id, body.validFrom(), body.hierarchy());
+        OrgUnitReadService.ReplacedDetails replaced = reads.replacedDetails(id, body.validFrom(), body.hierarchy());
         Checks.fixedAmong("parentId", replaced.parentIds(), body.parentId());
         Checks.fixedAmong("effectiveWorkLocation", replaced.workLocations(), body.effectiveWorkLocation());
         Checks.fixedAmong("effectiveCostCenter", replaced.costCenters(), body.effectiveCostCenter());
@@ -558,14 +562,14 @@ public class OrgUnitsResource {
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentation(limit.withinLimit(service.getOrgUnit(id, readableDate(id, asOf), hierarchy))));
+                () -> toRepresentation(limit.withinLimit(reads.getOrgUnit(id, readableDate(id, asOf), hierarchy))));
     }
 
     private String readableDate(String id, String asOf) {
-        return limit.checkedDate(id, asOf, service::firstDate);
+        return limit.checkedDate(id, asOf, reads::firstDate);
     }
 
     private long currentVersion(String id) {
-        return service.versionOf(id);
+        return reads.versionOf(id);
     }
 }

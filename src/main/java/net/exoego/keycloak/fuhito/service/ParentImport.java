@@ -72,7 +72,7 @@ final class ParentImport {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.orgUnitExternalId(), unitId)));
         }
-        OrgUnitState before = orgUnitService.getOrgUnit(unitId, effectiveDate, hierarchy);
+        OrgUnitState before = orgUnitService.readService().getOrgUnit(unitId, effectiveDate, hierarchy);
         // A row that leaves out the parent keeps the stored one.
         boolean keeps = !row.givesKey("parentExternalId", row.parentExternalId())
                 && !row.givesKey("parentId", row.parentId());
