@@ -21,13 +21,10 @@ import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
-import net.exoego.keycloak.fuhito.service.MemberQuery;
-import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.OrgUnitHistory;
 import net.exoego.keycloak.fuhito.service.OrgUnitService;
 import net.exoego.keycloak.fuhito.service.OrgUnitState;
 import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
-import net.exoego.keycloak.fuhito.service.UnitRoleService;
 import net.exoego.keycloak.fuhito.service.Page;
 import net.exoego.keycloak.fuhito.service.RemovalService;
 import net.exoego.keycloak.fuhito.store.ResourceRemoval;
@@ -57,9 +54,7 @@ public class OrgUnitsResource {
     private final RequestContext context;
     private final OrgUnitService service;
     private final ExternalIdService externalIds;
-    private final MembershipService membership;
     private final OrganizationLinkService organizationLinks;
-    private final UnitRoleService unitRoles;
     private final RemovalService removals;
     private final StructureLimit limit;
 
@@ -69,23 +64,18 @@ public class OrgUnitsResource {
      * @param context the request and its caller
      * @param service the operations on the realm of the request
      * @param externalIds the IDs that systems have for the resources of the realm
-     * @param membership the reads of members on the realm of the request
      * @param organizationLinks the links to Keycloak organizations of the realm
-     * @param unitRoles the roles over org units of the realm
      * @param removals the removal of resources that were made by mistake
      * @param limit how far ahead a caller who may read only the structure may read it
      */
     OrgUnitsResource(RequestContext context, OrgUnitService service, ExternalIdService externalIds,
-            MembershipService membership, OrganizationLinkService organizationLinks, UnitRoleService unitRoles,
-            RemovalService removals, StructureLimit limit) {
+            OrganizationLinkService organizationLinks, RemovalService removals, StructureLimit limit) {
         this.externalIds = externalIds;
         this.limit = limit;
         this.removals = removals;
-        this.unitRoles = unitRoles;
         this.organizationLinks = organizationLinks;
         this.context = context;
         this.service = service;
-        this.membership = membership;
     }
 
     @POST
@@ -361,88 +351,6 @@ public class OrgUnitsResource {
     }
 
     @GET
-    @Path("{id}/children")
-    @Operation(operationId = "listOrgUnitChildren", summary = "Lists the direct children of an org unit on a date.")
-    @APIResponse(responseCode = "200", description = "The children on the date.")
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public List<OrgUnitRepresentation> listOrgUnitChildren(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
-            @Parameter(ref = "first") @QueryParam("first") Integer first,
-            @Parameter(ref = "max") @QueryParam("max") Integer max) {
-        context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.listChildren(id, readableDate(id, asOf),
-                hierarchy, lateral, Page.ofRequest(first, max))));
-    }
-
-    @GET
-    @Path("{id}/children/count")
-    @Operation(
-            operationId = "countOrgUnitChildren",
-            summary = "Counts the children that `GET /org-units/{id}/children` lists with the same filters.")
-    @APIResponse(responseCode = "200", description = "The number of children on all pages.")
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public CountRepresentation countOrgUnitChildren(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
-        context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id,
-                readableDate(id, asOf), hierarchy, lateral)));
-    }
-
-    @GET
-    @Path("{id}/subtree")
-    @Operation(
-            operationId = "listOrgUnitSubtree",
-            summary = "Lists an org unit and everything below it on a date.",
-            description = "Each parent comes before its children. A rollup unit is not in the default hierarchy, so "
-                    + "the list there is empty for it.")
-    @APIResponse(responseCode = "200", description = "The unit and its descendants on the date.")
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public List<OrgUnitRepresentation> listOrgUnitSubtree(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
-            @Parameter(ref = "first") @QueryParam("first") Integer first,
-            @Parameter(ref = "max") @QueryParam("max") Integer max) {
-        context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.listSubtree(id, readableDate(id, asOf),
-                hierarchy, lateral, Page.ofRequest(first, max))));
-    }
-
-    @GET
-    @Path("{id}/subtree/count")
-    @Operation(
-            operationId = "countOrgUnitSubtree",
-            summary = "Counts the units that `GET /org-units/{id}/subtree` lists with the same filters.",
-            description = "The org unit itself counts too, unless `lateral` leaves it out, or it is a rollup unit "
-                    + "and the hierarchy is the default one.")
-    @APIResponse(responseCode = "200", description = "The number of units on all pages.")
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public CountRepresentation countOrgUnitSubtree(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
-        context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id,
-                readableDate(id, asOf), hierarchy, lateral)));
-    }
-
-    @GET
     @Path("{id}/path")
     @Operation(
             operationId = "getOrgUnitPath",
@@ -542,117 +450,6 @@ public class OrgUnitsResource {
     }
 
     @GET
-    @Path("{id}/members")
-    @Operation(
-            operationId = "listOrgUnitMembers",
-            summary = "Lists the assignments to an org unit that hold on a date.",
-            description = "To read every member, follow the `Link` header of each response. A late page then "
-                    + "costs as much as the first one.")
-    @APIResponse(
-            responseCode = "200",
-            description = "The members on the date.",
-            headers = {
-                @Header(
-                        name = "Link",
-                        description = "The URL of the next page, with `rel=\"next\"`. It is there when the page "
-                                + "is full. A full page can be the last one, and the next page is then empty.",
-                        schema = @Schema(type = SchemaType.STRING))},
-            content = @Content(mediaType = "application/json",
-                    schema = @Schema(type = SchemaType.ARRAY, implementation = MemberRepresentation.class)))
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public Response listOrgUnitMembers(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "True to also list the members of every unit below.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
-            @Parameter(
-                    description = "An employment status to keep.",
-                    schema = @Schema(ref = "EmploymentStatus"))
-            @QueryParam("status") String status,
-            @Parameter(description = "True to keep only the people who work outside the legal entity that employs "
-                    + "them. The org unit then belongs to another legal entity, as `seconded` of a member says. False "
-                    + "to keep everyone else. The default is everyone.")
-            @QueryParam("seconded") Boolean seconded,
-            @Parameter(
-                    description = "The code of a work location to keep. It keeps the members whose work location "
-                            + "that applies on the date is this one. That is the one of the assignment, else the one "
-                            + "of its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("workLocation") String workLocation,
-            @Parameter(
-                    description = "The code of a cost center to keep. It keeps the members whose cost center that "
-                            + "applies on the date is this one. That is the one of the assignment, else the one of "
-                            + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("costCenter") String costCenter,
-            @Parameter(ref = "first") @QueryParam("first") Integer first,
-            @Parameter(ref = "max") @QueryParam("max") Integer max,
-            @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its format "
-                    + "and the values of the last row of that page. It cannot be used with `first`.")
-            @QueryParam("after") String after) {
-        context.requireRead();
-        return Calls.runOperation(context, () -> {
-            MemberQuery query = new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max,
-                    hierarchy, after, seconded, workLocation, costCenter);
-            String language = context.nameLanguage();
-            return Pages.ofEntries(context,
-                    MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
-                    Page.ofRequest(first, max).max(),
-                    // The values that the order of the list uses, as MembershipService reads them back.
-                    member -> Cursor.encodeValues(Cursor.MEMBERS, member.orgUnitId(),
-                            Integer.toString(member.displayOrder()), member.validFrom(), member.assignmentId()));
-        });
-    }
-
-    @GET
-    @Path("{id}/members/count")
-    @Operation(
-            operationId = "countOrgUnitMembers",
-            summary = "Counts the members that `GET /org-units/{id}/members` lists with the same filters.")
-    @APIResponse(responseCode = "200", description = "The number of members on all pages.")
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public CountRepresentation countOrgUnitMembers(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
-            @Parameter(
-                    description = "True to also count the members of every unit below.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
-            @Parameter(
-                    description = "An employment status to keep.",
-                    schema = @Schema(ref = "EmploymentStatus"))
-            @QueryParam("status") String status,
-            @Parameter(description = "True to keep only the people who work outside the legal entity that employs "
-                    + "them. The org unit then belongs to another legal entity, as `seconded` of a member says. False "
-                    + "to keep everyone else. The default is everyone.")
-            @QueryParam("seconded") Boolean seconded,
-            @Parameter(
-                    description = "The code of a work location to keep. It keeps the members whose work location "
-                            + "that applies on the date is this one. That is the one of the assignment, else the one "
-                            + "of its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("workLocation") String workLocation,
-            @Parameter(
-                    description = "The code of a cost center to keep. It keeps the members whose cost center that "
-                            + "applies on the date is this one. That is the one of the assignment, else the one of "
-                            + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("costCenter") String costCenter) {
-        context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
-                new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, null, null, hierarchy, null,
-                        seconded, workLocation, costCenter))));
-    }
-
-    @GET
     @Path("{id}/history")
     @Operation(
             operationId = "getOrgUnitHistory",
@@ -670,59 +467,6 @@ public class OrgUnitsResource {
             limit.requireEveryDate();
             return toHistoryRepresentation(service.historyOf(id));
         });
-    }
-
-    @GET
-    @Path("{id}/role-holders")
-    @Operation(
-            operationId = "listOrgUnitRoleHolders",
-            summary = "Lists who has a role over an org unit on a date.",
-            description = "These are the roles over the unit, and the roles over a unit above in the default "
-                    + "hierarchy that cover the units below. The nearest unit comes first, then the code of the "
-                    + "role. Nearness is the number of steps up the default hierarchy on the date. They name "
-                    + "people, so the read needs the full read permission.")
-    @APIResponse(responseCode = "200", description = "The roles.")
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public List<UnitRoleRepresentation> listOrgUnitRoleHolders(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "role") @QueryParam("role") String role,
-            @Parameter(
-                    description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
-                            + "a unit above is then left out when a nearer unit has a holder of the same role.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("nearest") boolean nearest,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
-            @Parameter(ref = "first") @QueryParam("first") Integer first,
-            @Parameter(ref = "max") @QueryParam("max") Integer max) {
-        context.requireRead();
-        return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
-                unitRoles.listHolders(id, role, nearest, asOf, Page.ofRequest(first, max)), externalIds));
-    }
-
-    @GET
-    @Path("{id}/role-holders/count")
-    @Operation(
-            operationId = "countOrgUnitRoleHolders",
-            summary = "Counts the roles that `GET /org-units/{id}/role-holders` lists with the same filters.",
-            description = "They name people, so the read needs the full read permission.")
-    @APIResponse(responseCode = "200", description = "The number of roles on all pages.")
-    @BadRequest
-    @NotFound
-    @ApiErrors
-    public CountRepresentation countOrgUnitRoleHolders(
-            @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "role") @QueryParam("role") String role,
-            @Parameter(
-                    description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
-                            + "a unit above is then left out when a nearer unit has a holder of the same role.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("nearest") boolean nearest,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf) {
-        context.requireRead();
-        return Calls.runOperation(context,
-                () -> new CountRepresentation(unitRoles.countHolders(id, role, nearest, asOf)));
     }
 
     @GET
@@ -775,8 +519,13 @@ public class OrgUnitsResource {
         return "fuhito/org-units/" + id;
     }
 
-    // The IDs of every unit of a list are read with one query.
     private List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states) {
+        return toRepresentations(states, context, externalIds, limit);
+    }
+
+    // The IDs of every unit of a list are read with one query.
+    static List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states, RequestContext context,
+            ExternalIdService externalIds, StructureLimit limit) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,
                 states.stream().map(state -> state.unit().id()).toList());
         String language = context.nameLanguage();
