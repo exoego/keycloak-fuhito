@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.LeaveService;
 import net.exoego.keycloak.fuhito.service.ReorganizationService;
 import net.exoego.keycloak.fuhito.service.SourceAccess;
+import net.exoego.keycloak.fuhito.service.SyncWork;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -343,9 +344,9 @@ public class FuhitoResource {
      */
     @Path("attribute-sync")
     public AttributeSyncResource attributeSyncResource() {
-        return new AttributeSyncResource(context, dryRun -> new AttributeSyncService(new AttributeSyncService.Work() {
+        return new AttributeSyncResource(context, dryRun -> new AttributeSyncService(new SyncWork() {
             @Override
-            public <T> T inNewTransaction(Function<AttributeSyncService.Parts, T> piece) {
+            public <T> T inNewTransaction(Function<SyncWork.Parts, T> piece) {
                 return pieces.inNewTransaction(dryRun, resource -> {
                     // The other writes of the realm wait for one piece at a time, not for the whole run.
                     resource.services.lockRealm(true);
@@ -354,7 +355,7 @@ public class FuhitoResource {
             }
 
             @Override
-            public <T> T readInNewTransaction(Function<AttributeSyncService.Parts, T> piece) {
+            public <T> T readInNewTransaction(Function<SyncWork.Parts, T> piece) {
                 return pieces.inNewTransaction(dryRun, resource -> {
                     // It shares the realm only so that it never reads during a bulk write.
                     resource.services.lockRealm(false);
@@ -379,9 +380,9 @@ public class FuhitoResource {
         }), services.jobRuns());
     }
 
-    private AttributeSyncService.Parts syncParts() {
+    private SyncWork.Parts syncParts() {
         ExternalIdService externalIds = services.externalIdService();
-        return new AttributeSyncService.Parts(services.syncSources(userAttributes), services.newToday(),
+        return new SyncWork.Parts(services.syncSources(userAttributes), services.newToday(),
                 write -> Writes.recordOne(context, externalIds, write));
     }
 

@@ -1,39 +1,24 @@
 package net.exoego.keycloak.fuhito.service;
 
-import java.math.BigDecimal;
-import java.math.BigInteger;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.Charset;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.MalformedInputException;
-import java.nio.charset.StandardCharsets;
-import java.nio.charset.UnmappableCharacterException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Csv;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.JsonNumbers;
 import net.exoego.keycloak.fuhito.domain.Localized;
-import net.exoego.keycloak.fuhito.domain.NumberText;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonName;
@@ -196,14 +181,10 @@ public class CsvImportService {
                     "costCenter", "head", "primary", "allocationPercent", "displayOrder", "validFrom", "validTo")));
 
     private static final Set<String> LOCALIZED = Set.of("name");
-    private static final List<String> UNIT_NAMES = List.of("name", "shortName", "phoneticName");
+    static final List<String> UNIT_NAMES = List.of("name", "shortName", "phoneticName");
     private static final List<String> PERSON_NAMES = List.of("name", "phoneticName");
     private static final List<String> NAME_ONLY = List.of("name");
     static final String ATTRIBUTE_COLUMN = "attributes.";
-    private static final Set<String> TRUE = Set.of("true", "1", "yes", "y", "はい", "○", "〇");
-    private static final Set<String> FALSE = Set.of("false", "0", "no", "n", "いいえ", "×");
-    private static final Pattern LINE_BREAK = Pattern.compile("\r\n?|\n");
-    private static final HexFormat HEX = HexFormat.ofDelimiter(" ").withUpperCase();
 
     private final Function<AttributeDefinition.Target, List<AttributeDefinition>> definitions;
     private final ImportService importService;
@@ -228,72 +209,6 @@ public class CsvImportService {
         this.refItems = refItems;
         this.orgUnitService = orgUnitService;
         this.people = people;
-    }
-
-    /**
-     * Reads the bytes of a file as text in its charset. fuhito does not guess the encoding.
-     * A byte order mark of UTF-8 stays at the start of the text.
-     *
-     * @param file the bytes of the file
-     * @param charset the name of the charset of the file, or null for UTF-8
-     * @return the text
-     * @throws FuhitoException with {@code csv.bad_charset} when the charset is unknown, and with
-     *         {@code csv.bad_encoding} when the bytes are not valid in the charset
-     */
-    public static String decodeFile(byte[] file, String charset) {
-        Charset decoding = charset == null ? StandardCharsets.UTF_8 : charsetNamed(charset);
-        if (asciiCompatible(decoding)) {
-            rejectUtf16(file, decoding);
-        }
-        ByteBuffer in = ByteBuffer.wrap(file);
-        try {
-            return decoding.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(in)
-                    .toString();
-        } catch (CharacterCodingException e) {
-            int length = switch (e) {
-                case MalformedInputException malformed -> malformed.getInputLength();
-                case UnmappableCharacterException unmappable -> unmappable.getInputLength();
-                default -> 1;
-            };
-            throw badEncoding(file, decoding, in.position(), length).causedBy(e);
-        }
-    }
-
-    private static Charset charsetNamed(String name) {
-        try {
-            return Charset.forName(name);
-        } catch (IllegalArgumentException e) {
-            throw FuhitoException.invalidValue("csv.bad_charset", Map.of("charset", name)).causedBy(e);
-        }
-    }
-
-    private static boolean asciiCompatible(Charset charset) {
-        return charset.canEncode() && Arrays.equals(",\n".getBytes(charset), new byte[] {',', '\n'});
-    }
-
-    // A UTF-16 file of ASCII text has 00 bytes, which such a charset reads as NUL with no error.
-    private static void rejectUtf16(byte[] file, Charset charset) {
-        int start = file.length < 2 ? 0 : ((file[0] & 0xFF) << 8) | (file[1] & 0xFF);
-        if (start == 0xFEFF || start == 0xFFFE) {
-            throw badEncoding(file, charset, 0, 2);
-        }
-        for (int i = 0; i < file.length && file[i] != '\n'; i++) {
-            if (file[i] == 0) {
-                throw badEncoding(file, charset, i, 1);
-            }
-        }
-    }
-
-    private static FuhitoException badEncoding(byte[] file, Charset charset, int offset, int length) {
-        String before = new String(file, 0, offset, charset);
-        return FuhitoException.invalidValue("csv.bad_encoding", Map.of(
-                "charset", charset.name(),
-                "line", Integer.toString(LINE_BREAK.split(before, -1).length),
-                "offset", Integer.toString(offset),
-                "bytes", HEX.formatHex(file, offset, Math.min(file.length, offset + length))));
     }
 
     /**
@@ -351,12 +266,12 @@ public class CsvImportService {
     }
 
     private <R> Result applyData(List<Csv.Row> data, Map<String, String> columns, List<AttributeDefinition> defined,
-            Function<Cells, R> parse, Function<List<?>, ImportDocument> document) {
+            Function<CsvRowCells, R> parse, Function<List<?>, ImportDocument> document) {
         Map<Integer, FuhitoException> conversionErrors = new HashMap<>();
         List<R> converted = new ArrayList<>();
         for (int i = 0; i < data.size(); i++) {
             try {
-                converted.add(parse.apply(Cells.ofCsvRow(columns, data.get(i).cells(), defined)));
+                converted.add(parse.apply(CsvRowCells.ofCsvRow(columns, data.get(i).cells(), defined)));
             } catch (FuhitoException e) {
                 // The row keeps its place as null. The import reports a missing row there, and the cause
                 // from here replaces that error below.
@@ -413,7 +328,7 @@ public class CsvImportService {
 
     // The stored thing that a row names, as the import finds it. The import reports a row that names nothing. A key
     // that a write never stores fails here with its own error, and not with an error about what the row lacks.
-    private Optional<String> storedId(ExternalId.ResourceKind kind, Cells cells, String defaultSource) {
+    private Optional<String> storedId(ExternalId.ResourceKind kind, CsvRowCells cells, String defaultSource) {
         String id = cells.textOf("id");
         String externalId = cells.textOf("externalId");
         if (id != null || externalId == null) {
@@ -423,7 +338,7 @@ public class CsvImportService {
                 ExternalIdService.checkedValue(externalId), defaultSource);
     }
 
-    private RefKindRow toRefKindRow(Cells cells, String defaultSource) {
+    private RefKindRow toRefKindRow(CsvRowCells cells, String defaultSource) {
         RealmKindService kinds = importService.setupServices().kinds();
         String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.REF_KIND, cells,
                 defaultSource)
@@ -435,7 +350,7 @@ public class CsvImportService {
                         (name, field, text) -> new RefKindName(text)), cells.nullKeys());
     }
 
-    private ChangeOrderRow toChangeOrderRow(Cells cells) {
+    private ChangeOrderRow toChangeOrderRow(CsvRowCells cells) {
         return new ChangeOrderRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
                 cells.textOf("number"), cells.textOf("kind"), cells.textOf("title"), cells.textOf("note"),
                 cells.textOf("orderDate"), cells.textOf("effectiveDate"), cells.textOf("approverUserId"),
@@ -443,19 +358,19 @@ public class CsvImportService {
                 cells.textOf("externalReference"), cells.nullKeys());
     }
 
-    private ExternalIdRow toExternalIdRow(Cells cells) {
+    private ExternalIdRow toExternalIdRow(CsvRowCells cells) {
         return new ExternalIdRow(cells.textOf("resourceType"), cells.textOf("resourceId"), cells.textOf("source"),
                 cells.textOf("externalId"), cells.nullKeys());
     }
 
-    private QualificationRow toQualificationRow(Cells cells) {
+    private QualificationRow toQualificationRow(CsvRowCells cells) {
         return new QualificationRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
                 cells.textOf("personExternalId"), cells.textOf("personId"), cells.textOf("username"),
                 cells.textOf("kind"), cells.textOf("number"), cells.textOf("validFrom"), cells.textOf("validTo"),
                 cells.readAttributes(), cells.nullKeys());
     }
 
-    private UnitRoleRow toUnitRoleRow(Cells cells) {
+    private UnitRoleRow toUnitRoleRow(CsvRowCells cells) {
         return new UnitRoleRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
                 cells.textOf("periodOfServiceExternalId"), cells.textOf("periodOfServiceId"), cells.textOf(
                 "orgUnitExternalId"), cells.textOf("orgUnitId"), cells.textOf("role"),
@@ -463,7 +378,7 @@ public class CsvImportService {
                 cells.nullKeys());
     }
 
-    private ReportingLineRow toReportingLineRow(Cells cells) {
+    private ReportingLineRow toReportingLineRow(CsvRowCells cells) {
         return new ReportingLineRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
                 cells.textOf("assignmentExternalId"), cells.textOf("assignmentId"),
                 cells.textOf("managerPersonExternalId"), cells.textOf("managerPersonId"),
@@ -471,20 +386,20 @@ public class CsvImportService {
                 cells.textOf("validFrom"), cells.textOf("validTo"), cells.nullKeys());
     }
 
-    private OrgUnitParentRow toOrgUnitParentRow(Cells cells) {
+    private OrgUnitParentRow toOrgUnitParentRow(CsvRowCells cells) {
         return new OrgUnitParentRow(cells.textOf("hierarchy"), cells.textOf("source"),
                 cells.textOf("orgUnitExternalId"), cells.textOf("orgUnitId"), cells.textOf("parentExternalId"),
                 cells.textOf("parentId"), cells.nullKeys());
     }
 
-    private HierarchyRow toHierarchyRow(Cells cells) {
+    private HierarchyRow toHierarchyRow(CsvRowCells cells) {
         return new HierarchyRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
                 cells.textOf("code"), cells.textOf("name"), cells.nullKeys());
     }
 
     // The cell of the value to fill is read by the type of the definition. A row of a stored definition that leaves
     // out the type or multiple has the stored one.
-    private AttributeDefinitionRow toAttributeDefinitionRow(Cells cells, String defaultSource) {
+    private AttributeDefinitionRow toAttributeDefinitionRow(CsvRowCells cells, String defaultSource) {
         String type = cells.textOf("type");
         Boolean multiple = cells.booleanOf("multiple");
         Object fillValue = null;
@@ -502,7 +417,7 @@ public class CsvImportService {
     }
 
     // The cells of the primary names need the primary language of the names of the date of the row.
-    private RefItemRow toRefItemRow(Cells cells, LocalDate effectiveDate, String defaultSource) {
+    private RefItemRow toRefItemRow(CsvRowCells cells, LocalDate effectiveDate, String defaultSource) {
         String validFrom = cells.textOf("validFrom");
         String primaryLanguage = cells.primaryLanguage(() -> {
             LocalDate date = validFrom == null ? effectiveDate : Checks.requiredDate("validFrom", validFrom);
@@ -519,7 +434,7 @@ public class CsvImportService {
                 cells.nullKeys());
     }
 
-    private OrgUnitRow toOrgUnitRow(Cells cells, LocalDate date, String defaultSource) {
+    private OrgUnitRow toOrgUnitRow(CsvRowCells cells, LocalDate date, String defaultSource) {
         String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.ORG_UNIT, cells,
                 defaultSource)
                 .flatMap(unit -> readQuietly(() -> orgUnitService.getOrgUnit(unit, date.toString())))
@@ -535,7 +450,7 @@ public class CsvImportService {
                 cells.nullKeys());
     }
 
-    private PersonRow toPersonRow(Cells cells, String defaultSource) {
+    private PersonRow toPersonRow(CsvRowCells cells, String defaultSource) {
         String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.PERSON, cells,
                 defaultSource)
                 .flatMap(people.personService()::findPerson)
@@ -547,7 +462,7 @@ public class CsvImportService {
                         cells.nullKeys());
     }
 
-    private PeriodOfServiceRow toPeriodOfServiceRow(Cells cells) {
+    private PeriodOfServiceRow toPeriodOfServiceRow(CsvRowCells cells) {
         return new PeriodOfServiceRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("username"),
                 cells.textOf("userId"), cells.textOf("staffNumber"), cells.textOf("employmentType"),
                 cells.textOf("grade"), cells.textOf("status"), cells.textOf("leaveReason"),
@@ -559,7 +474,7 @@ public class CsvImportService {
                 cells.textOf("externalEmployer"), cells.nullKeys());
     }
 
-    private AssignmentRow toAssignmentRow(Cells cells) {
+    private AssignmentRow toAssignmentRow(CsvRowCells cells) {
         return new AssignmentRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf(
                 "periodOfServiceExternalId"),
                 cells.textOf("orgUnitExternalId"), cells.textOf("jobTitle"), cells.textOf("occupation"),
@@ -586,12 +501,6 @@ public class CsvImportService {
         }
     }
 
-    // The names of one language with one field set. Null names stand for names with no field set.
-    @FunctionalInterface
-    private interface NameSetter<T> {
-        T withField(T names, String field, String text);
-    }
-
     private static OrgUnitName withUnitName(OrgUnitName names, String field, String text) {
         OrgUnitName base = names == null ? new OrgUnitName(null, null, null) : names;
         return switch (field) {
@@ -604,249 +513,5 @@ public class CsvImportService {
     private static PersonName withPersonName(PersonName names, String field, String text) {
         PersonName base = names == null ? new PersonName(null, null) : names;
         return field.equals("name") ? new PersonName(text, base.phoneticName()) : new PersonName(base.name(), text);
-    }
-
-    /**
-     * The cells of one row by column. An empty cell is a key that the row leaves out, and {@code #CLEAR} is a key
-     * with null, as in a JSON row. A cell of only spaces fails, as such a text in a JSON row does.
-     */
-    private record Cells(Map<String, String> values, Map<String, String> headers, List<AttributeDefinition> defined,
-            Set<String> cleared, Set<String> clears) {
-
-        // The key of the row for a column with another name.
-        private static final Map<String, String> KEYS = Map.of("assignmentKind", "kind");
-
-        static Cells ofCsvRow(Map<String, String> columns, List<String> cells, List<AttributeDefinition> defined) {
-            // A comma that should have been in quotes moves every later value one column to the right.
-            if (cells.subList(Math.min(columns.size(), cells.size()), cells.size()).stream()
-                    .anyMatch(cell -> !cell.isEmpty())) {
-                throw FuhitoException.invalidValue("csv.too_many_cells",
-                        Map.of("columns", Integer.toString(columns.size()), "cells", Integer.toString(cells.size())));
-            }
-            Map<String, String> values = new LinkedHashMap<>();
-            Set<String> cleared = new HashSet<>();
-            Set<String> clears = new HashSet<>();
-            int i = 0;
-            for (String column : columns.keySet()) {
-                // A row reads stored data by its cells, before the import checks the row.
-                String cell = Checks.storableText(column, i < cells.size() ? cells.get(i) : "");
-                String value = CsvCell.fromCellText(cell);
-                i++;
-                if (!value.isEmpty()) {
-                    Checks.optionalText(column, value);
-                }
-                values.put(column, value);
-                if (cell.equals(CLEAR)) {
-                    clears.add(column);
-                    if (column.indexOf(':') < 0 && !column.startsWith(ATTRIBUTE_COLUMN)) {
-                        cleared.add(KEYS.getOrDefault(column, column));
-                    }
-                }
-            }
-            return new Cells(values, columns, defined, cleared, clears);
-        }
-
-        Set<String> nullKeys() {
-            return Set.copyOf(cleared);
-        }
-
-        // A column of a defined attribute sets it, and #CLEAR removes it. A row with no such column keeps every
-        // stored attribute.
-        Map<String, Object> readAttributes() {
-            if (defined.stream().noneMatch(definition -> values.containsKey(ATTRIBUTE_COLUMN + definition.name()))) {
-                return null;
-            }
-            Map<String, Object> result = new LinkedHashMap<>();
-            for (AttributeDefinition definition : defined) {
-                String column = ATTRIBUTE_COLUMN + definition.name();
-                if (isClear(column)) {
-                    result.put(definition.name(), null);
-                } else if (definition.multiple()) {
-                    List<String> items = listOf(column);
-                    if (items != null) {
-                        result.put(definition.name(), items.stream().map(item -> toTypedValue(definition, column, item))
-                                .toList());
-                    }
-                } else {
-                    String text = textOf(column);
-                    if (text != null) {
-                        result.put(definition.name(), toTypedValue(definition, column, text));
-                    }
-                }
-            }
-            return result;
-        }
-
-        // A stored attribute reads back from JSON as Integer, Long, BigInteger, or Double. A value of the same
-        // type compares equal to it, so a row that matches what is stored changes nothing. A number must be one
-        // that a double gives back the same, as in a JSON row. So a cell such as 1e999999999 fails before its
-        // digits are made.
-        private static Object asJson(String column, String text) {
-            BigDecimal value = parseNumber(column, text);
-            if (!JsonNumbers.fitsDouble(value)) {
-                throw badNumber(column, text);
-            }
-            BigDecimal stripped = value.stripTrailingZeros();
-            if (stripped.scale() > 0) {
-                return value.doubleValue();
-            }
-            BigInteger whole = stripped.toBigIntegerExact();
-            if (whole.bitLength() < Integer.SIZE) {
-                return whole.intValue();
-            }
-            return whole.bitLength() < Long.SIZE ? (Object) whole.longValue() : whole;
-        }
-
-        // A cell of a value of a type that a row names, such as the value to fill of a definition. A type that is
-        // not one of the types keeps the text, and the import rejects the type.
-        Object valueOfType(String column, String type, boolean multiple) {
-            AttributeDefinition.Type of = Arrays.stream(AttributeDefinition.Type.values())
-                    .filter(each -> each.name().equals(type))
-                    .findFirst()
-                    .orElse(AttributeDefinition.Type.STRING);
-            if (multiple) {
-                List<String> items = listOf(column);
-                return items == null ? null : items.stream().map(item -> toTypedValue(of, column, item)).toList();
-            }
-            String text = textOf(column);
-            return text == null ? null : toTypedValue(of, column, text);
-        }
-
-        private static Object toTypedValue(AttributeDefinition definition, String column, String text) {
-            return toTypedValue(definition.type(), column, text);
-        }
-
-        // The definition checks a text later, as it does for a JSON import.
-        private static Object toTypedValue(AttributeDefinition.Type type, String column, String text) {
-            return switch (type) {
-                case NUMBER -> asJson(column, text);
-                case BOOLEAN -> parseBoolean(column, text);
-                case STRING, DATE, REF_ITEM -> text;
-            };
-        }
-
-        List<String> listOf(String field) {
-            return isClear(field) ? null : ListCell.readItems(field, values.getOrDefault(field, ""));
-        }
-
-        boolean isBlank(String field) {
-            return values.getOrDefault(field, "").isEmpty();
-        }
-
-        private boolean isClear(String field) {
-            return clears.contains(field);
-        }
-
-        String textOf(String field) {
-            String value = values.getOrDefault(field, "");
-            return value.isEmpty() || isClear(field) ? null : value;
-        }
-
-        // A number has the form of a number of JSON, as in a JSON row. Java would also read ５ and +5.
-        Integer integerOf(String field) {
-            return parseField(field, value -> (int) NumberText.wholeNumber(value, Integer.MIN_VALUE, Integer.MAX_VALUE)
-                    .orElseThrow(() -> badNumber(field, value)));
-        }
-
-        BigDecimal decimalOf(String field) {
-            return parseField(field, value -> parseNumber(field, value));
-        }
-
-        private static BigDecimal parseNumber(String field, String value) {
-            return NumberText.decimalNumber(value).orElseThrow(() -> badNumber(field, value));
-        }
-
-        private static FuhitoException badNumber(String field, String value) {
-            return FuhitoException.invalidValue("csv.bad_number", Map.of("field", field, "value", value));
-        }
-
-        Boolean booleanOf(String field) {
-            return parseField(field, value -> parseBoolean(field, value));
-        }
-
-        private static Boolean parseBoolean(String field, String value) {
-            String lower = value.toLowerCase(Locale.ROOT);
-            if (TRUE.contains(lower)) {
-                return true;
-            }
-            if (FALSE.contains(lower)) {
-                return false;
-            }
-            throw FuhitoException.invalidValue("csv.bad_boolean", Map.of("field", field, "value", value));
-        }
-
-        private <T> T parseField(String field, Function<String, T> parse) {
-            String value = textOf(field);
-            return value == null ? null : parse.apply(value);
-        }
-
-        // The primary language of the cell, or else the stored one, which places the cells of the primary names.
-        String primaryLanguage(Supplier<Optional<String>> stored) {
-            String language = textOf("primaryLanguage");
-            if (language == null && UNIT_NAMES.stream().anyMatch(field -> !isBlank(field))) {
-                language = stored.get().orElse(null);
-            }
-            return language == null ? null : Checks.languageTag("primaryLanguage", language);
-        }
-
-        // The columns with no language set the primary names. A column like "name:en" sets the names of one
-        // language, and "name:en" with #CLEAR removes them, so the other names of that language stay blank. The
-        // import keeps the other names that are stored. The cells of a row give each language in one text.
-        <T> Map<String, T> readNames(String primaryLanguage, List<String> fields, NameSetter<T> set) {
-            List<String> given = fields.stream().filter(field -> !isBlank(field)).toList();
-            Map<String, T> result = new LinkedHashMap<>();
-            Set<String> removed = new HashSet<>();
-            Map<String, String> others = new LinkedHashMap<>();
-            Map<String, String> texts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            if (!given.isEmpty() && primaryLanguage != null) {
-                texts.put(primaryLanguage, primaryLanguage);
-            }
-            values.forEach((column, value) -> {
-                int colon = column.indexOf(':');
-                if (colon < 0 || value.isEmpty() || column.startsWith(ATTRIBUTE_COLUMN)) {
-                    return;
-                }
-                String field = column.substring(0, colon);
-                String language = Checks.languageTag(column, column.substring(colon + 1));
-                if (!texts.computeIfAbsent(language, text -> language).equals(language)
-                        || (language.equals(primaryLanguage) && given.contains(field))) {
-                    throw FuhitoException.invalidValue("invalid.duplicate_language",
-                            Map.of("field", headers.get(column), "value", language));
-                }
-                if (field.equals("name") && isClear(column)) {
-                    removed.add(language);
-                    result.put(language, null);
-                } else {
-                    others.put(column, language);
-                    result.put(language, setName(result.get(language), language, field, column, set));
-                }
-            });
-            given.forEach(field -> others.put(field, primaryLanguage));
-            others.forEach((column, language) -> {
-                if (removed.contains(language)) {
-                    throw FuhitoException.invalidValue("csv.clear_conflict",
-                            Map.of("field", headers.get(column), "value", language));
-                }
-            });
-            if (given.isEmpty()) {
-                return result.isEmpty() ? null : result;
-            }
-            if (primaryLanguage == null) {
-                throw FuhitoException.invalidValue("invalid.required", Map.of("field", "primaryLanguage"));
-            }
-            T primary = result.get(primaryLanguage);
-            for (String field : given) {
-                primary = setName(primary, primaryLanguage, field, field, set);
-            }
-            result.put(primaryLanguage, primary);
-            return result;
-        }
-
-        private <T> T setName(T names, String language, String field, String column, NameSetter<T> set) {
-            if (isClear(column)) {
-                cleared.add("names." + language + "." + field);
-            }
-            return set.withField(names, field, textOf(column));
-        }
     }
 }

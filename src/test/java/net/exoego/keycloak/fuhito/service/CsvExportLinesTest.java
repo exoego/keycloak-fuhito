@@ -12,21 +12,21 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class CsvExportServiceTest {
+class CsvExportLinesTest {
 
     private static final OrgUnitName NAME = new OrgUnitName("病棟", null, null);
 
     @Test
     void aRowNeedsNoColumnsForThePrimaryLanguage() {
-        assertDoesNotThrow(() -> CsvExportService.requireInHeader("u-1",
+        assertDoesNotThrow(() -> CsvExportLines.requireInHeader("u-1",
                 new Localized<>("ja", Map.of("ja", NAME, "en", NAME)), Set.of("en")));
-        assertDoesNotThrow(() -> CsvExportService.requireInHeader("u-1",
+        assertDoesNotThrow(() -> CsvExportLines.requireInHeader("u-1",
                 new Localized<>("en", Map.of("en", NAME)), Set.of()));
     }
 
     @Test
     void aNameInALanguageThatTheHeaderLacksStopsTheExport() {
-        FuhitoException error = assertThrows(FuhitoException.class, () -> CsvExportService.requireInHeader("u-1",
+        FuhitoException error = assertThrows(FuhitoException.class, () -> CsvExportLines.requireInHeader("u-1",
                 new Localized<>("ja", Map.of("ja", NAME, "ko", NAME)), Set.of("en")));
         assertEquals(FuhitoException.Reason.CONFLICT, error.failureReason());
         assertEquals("csv.export_changed", error.errorCode());
