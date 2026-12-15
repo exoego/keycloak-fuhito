@@ -227,7 +227,7 @@ public class UnitRoleService {
         sources.refItems().listByKind(RefKind.UNIT_ROLE, true, filter.date())
                 .forEach(item -> items.put(item.id(), item));
         Map<String, Localized<OrgUnitName>> unitNames = new HashMap<>();
-        sources.orgUnits().placedOn(sources.orgUnits().defaultHierarchyId(),
+        sources.orgUnits().treeStore().placedOn(sources.orgUnits().defaultHierarchyId(),
                         roles.stream().map(UnitRole::orgUnitId).distinct().toList(), filter.date())
                 .forEach(placed -> unitNames.put(placed.unit().id(), placed.version().names()));
         return roles.stream().map(role -> {

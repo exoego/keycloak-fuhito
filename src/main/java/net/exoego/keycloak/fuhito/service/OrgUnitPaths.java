@@ -52,7 +52,7 @@ final class OrgUnitPaths {
      */
     static Map<String, List<OrgUnitState>> pathsOn(OrgUnitStore store, RefItemStore refItems, String hierarchyId,
             Collection<String> ids, LocalDate date) {
-        Map<String, List<PlacedOrgUnit>> paths = store.pathsOn(hierarchyId, ids, date);
+        Map<String, List<PlacedOrgUnit>> paths = store.treeStore().pathsOn(hierarchyId, ids, date);
         for (String id : ids) {
             if (!paths.containsKey(id)) {
                 throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", date.toString()));

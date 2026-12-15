@@ -23,14 +23,20 @@ import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
+import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
 
-final class MemoryOrgUnitStore implements OrgUnitStore {
+final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
 
     final Map<String, OrgUnit> units = new LinkedHashMap<>();
     final List<OrgUnitVersion> versions = new ArrayList<>();
     final List<OrgUnitLink> links = new ArrayList<>();
     final List<OrgUnitSuccession> successions = new ArrayList<>();
     final Map<String, String> hierarchyCodes = new LinkedHashMap<>(Map.of("default-hierarchy", "default"));
+
+    @Override
+    public OrgUnitTreeStore treeStore() {
+        return this;
+    }
 
     @Override
     public Map<String, String> hierarchyCodes() {

@@ -44,7 +44,8 @@ final class UnitPlaces {
         if (states.isEmpty()) {
             return states;
         }
-        Map<String, UnitDefaults> applying = store.defaultsOn(states.stream().map(s -> s.unit().id()).toList(), date);
+        Map<String, UnitDefaults> applying = store.treeStore().defaultsOn(
+                states.stream().map(s -> s.unit().id()).toList(), date);
         Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 states.stream().flatMap(state -> Stream.of(state.version().workLocationId(),
                         state.version().costCenterId())),
@@ -88,7 +89,7 @@ final class UnitPlaces {
         }
         NavigableMap<LocalDate, UnitDefaults> applying = new TreeMap<>();
         for (LocalDate date : changes) {
-            applying.put(date, store.defaultsOn(List.of(id), date).getOrDefault(id, UnitDefaults.NONE));
+            applying.put(date, store.treeStore().defaultsOn(List.of(id), date).getOrDefault(id, UnitDefaults.NONE));
         }
         return applying;
     }
@@ -131,7 +132,7 @@ final class UnitPlaces {
         rows.forEach(row -> unitsByDay.computeIfAbsent(row.period().nearestDate(dateOf.apply(row)),
                 day -> new HashSet<>()).add(row.orgUnitId()));
         Map<LocalDate, Map<String, UnitDefaults>> defaults = new HashMap<>();
-        unitsByDay.forEach((day, ids) -> defaults.put(day, store.defaultsOn(ids, day)));
+        unitsByDay.forEach((day, ids) -> defaults.put(day, store.treeStore().defaultsOn(ids, day)));
         Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 rows.stream().flatMap(row -> Stream.of(row.workLocationId(), row.costCenterId())),
                 defaults.values().stream().flatMap(units -> units.values().stream())
