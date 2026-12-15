@@ -57,7 +57,7 @@ public record ImportAttributeDefinitionRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportAttributeDefinitionRow(String id, String source, String externalId, String target, String name,
+    ImportAttributeDefinitionRow(String id, String source, String externalId, String target, String name,
             String type, String refKind, Boolean multiple, Boolean required) {
         this(id, source, externalId, target, name, type, refKind, multiple, required, null, Set.of());
     }

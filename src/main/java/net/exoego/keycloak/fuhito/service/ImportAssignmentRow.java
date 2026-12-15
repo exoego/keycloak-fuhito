@@ -80,7 +80,7 @@ public record ImportAssignmentRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
+    ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
             String orgUnitExternalId,
             String jobTitle, String occupation, String kind, Boolean head, Boolean primary,
             BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, String validFrom,
@@ -92,7 +92,7 @@ public record ImportAssignmentRow(
                 workLocation, costCenter, Set.of());
     }
 
-    public ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
+    ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
             String orgUnitExternalId, String jobTitle, String occupation, String kind, Boolean head,
             Boolean primary, BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes,
             String validFrom, String validTo, String periodOfServiceId, String orgUnitId, String id) {
@@ -119,7 +119,7 @@ public record ImportAssignmentRow(
      * @param validFrom the first date of the assignment, or null
      * @param validTo the first date on which the assignment no longer holds, or null
      */
-    public ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
+    ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
             String orgUnitExternalId, String jobTitle, String occupation, String kind, Boolean head,
             Boolean primary, BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes,
             String validFrom, String validTo) {

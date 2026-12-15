@@ -63,6 +63,7 @@ public class OrgUnitMembersResource {
     @BadRequest
     @NotFound
     @ApiErrors
+    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public Response listOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
@@ -119,6 +120,7 @@ public class OrgUnitMembersResource {
     @BadRequest
     @NotFound
     @ApiErrors
+    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public CountRepresentation countOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,

@@ -32,8 +32,7 @@ class LegalEntityEmployersTest {
 
     @BeforeEach
     void defineTheUnitTypes() {
-        refItems.insertItem(new RefItem("type-company", RefKind.UNIT_TYPE, "company",
-                ItemNames.localizedEnglish("Company"), 0, Map.of(), true, true));
+        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
         refItems.insertItem(new RefItem("type-ward", RefKind.UNIT_TYPE, "ward", ItemNames.localizedEnglish("Ward"), 0,
                 Map.of(), true));
         store.legalEntityTypes.add("type-company");

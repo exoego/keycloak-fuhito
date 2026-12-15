@@ -68,7 +68,7 @@ public record ImportRefItemRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportRefItemRow(String id, String source, String externalId, String kind, String code,
+    ImportRefItemRow(String id, String source, String externalId, String kind, String code,
             String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
             Map<String, Object> attributes, Boolean active,
             Boolean legalEntity, Boolean actingHead, Boolean lateral, Boolean rollup, String validFrom) {

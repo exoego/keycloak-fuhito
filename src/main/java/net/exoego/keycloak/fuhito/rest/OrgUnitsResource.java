@@ -268,6 +268,7 @@ public class OrgUnitsResource {
                     schema = @Schema(type = SchemaType.ARRAY, implementation = OrgUnitRepresentation.class)))
     @BadRequest
     @ApiErrors
+    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public Response listOrgUnits(
             @Parameter(
                     description = "A part of the name, of the short name, or of the phonetic name, in any language, "
@@ -320,6 +321,7 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The number of units on all pages.")
     @BadRequest
     @ApiErrors
+    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public CountRepresentation countOrgUnits(
             @Parameter(
                     description = "A part of the name, of the short name, or of the phonetic name, in any language, "
