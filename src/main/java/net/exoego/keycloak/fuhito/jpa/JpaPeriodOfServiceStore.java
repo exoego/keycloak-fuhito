@@ -373,6 +373,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     @Override
     public void insertAll(List<PeriodOfService> periodsOfService) {
         for (PeriodOfService periodOfService : periodsOfService) {
+            // sloplint-allow(complexity/mutable-span): each line sets another column of the new row
             PeriodOfServiceEntity entity = new PeriodOfServiceEntity();
             entity.id = periodOfService.id();
             entity.realmId = realmId;
