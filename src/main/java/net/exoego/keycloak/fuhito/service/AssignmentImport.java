@@ -34,7 +34,7 @@ final class AssignmentImport {
     private final ListIds ids;
     private final AssignmentService service;
     private final AttributeRules rules;
-    private final AssignmentService.NewAssignments added;
+    private final NewAssignments added;
     private final Map<String, Optional<AssignmentView>> stored = new HashMap<>();
     private final Map<String, Boolean> units = new HashMap<>();
     private final List<Supplier<Write>> writes = new ArrayList<>();

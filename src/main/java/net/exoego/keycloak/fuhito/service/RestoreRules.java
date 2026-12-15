@@ -196,10 +196,10 @@ final class RestoreRules {
             RealmExport.PeriodOfServiceRow e = periodsOfService.get(row.periodOfServiceId());
             ValidPeriod periodOfService = parsePeriod(e.validFrom(), e.validTo());
             checkRule("assignments", row.rowId(), dateOutside(period, periodOfService),
-                    () -> AssignmentService.requireInsidePeriodOfService(e.id(), periodOfService, period));
+                    () -> AssignmentRules.requireInsidePeriodOfService(e.id(), periodOfService, period));
             ValidPeriod life = units.lifeOf(row.orgUnitId());
             checkRule("assignments", row.rowId(), dateOutside(period, life),
-                    () -> AssignmentService.requireOrgUnitCovers(row.orgUnitId(), period, Optional.of(life)));
+                    () -> AssignmentRules.requireOrgUnitCovers(row.orgUnitId(), period, Optional.of(life)));
         }
     }
 

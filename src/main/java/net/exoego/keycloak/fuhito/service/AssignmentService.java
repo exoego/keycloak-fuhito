@@ -4,28 +4,20 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
-import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
-import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -35,6 +27,9 @@ import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
+
+import static net.exoego.keycloak.fuhito.service.AssignmentRules.newId;
+import static net.exoego.keycloak.fuhito.service.AssignmentRules.requireInsidePeriodOfService;
 
 /**
  * Operations on the assignments of one realm.
@@ -51,6 +46,7 @@ public class AssignmentService {
     private final Today today;
     private final AttributeRules attributeRules;
     private final Guards guards;
+    private final AssignmentRules rules;
 
     /**
      * Creates the service where today is the date in UTC.
@@ -100,6 +96,7 @@ public class AssignmentService {
         this.periodsOfService = periodsOfService;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
+        this.rules = new AssignmentRules(store, orgUnits, refItems, attributeRules);
     }
 
     /**
@@ -157,7 +154,7 @@ public class AssignmentService {
      *         the external ID belongs to another assignment
      */
     public Written addAssignment(AssignmentValues request) {
-        NewAssignments adds = new NewAssignments(externalIds);
+        NewAssignments adds = newAssignments(externalIds);
         String id = adds.addAssignment(request);
         adds.insertNew();
         return new Written(getAssignment(id), writesOfSwitched(adds.switched), adds.endings.changedOthers());
@@ -170,148 +167,11 @@ public class AssignmentService {
      * @return the new assignments
      */
     NewAssignments newAssignments(ExternalIdWrites.Lookup ids) {
-        return new NewAssignments(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.ASSIGNMENT, ids,
-                guards));
+        return newAssignments(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.ASSIGNMENT, ids, guards));
     }
 
-    /**
-     * The new assignments of one list of writes. Each one is checked against the stored assignments and the new
-     * ones before it. All of them are stored together.
-     */
-    final class NewAssignments {
-
-        private final ExternalIdWrites ids;
-        private final Map<String, Optional<PeriodOfService>> periodsOfServiceById = new HashMap<>();
-        private final Map<String, Optional<ValidPeriod>> lives = new HashMap<>();
-        private final Map<String, List<Assignment>> ofPeriodOfService = new HashMap<>();
-        private final Map<String, Assignment> added = new LinkedHashMap<>();
-        private final List<ExternalId> rows = new ArrayList<>();
-        private final List<String> inserted = new ArrayList<>();
-        private final Set<String> switched = new LinkedHashSet<>();
-        private final EndedOnStartChanges endings = new EndedOnStartChanges(store);
-
-        private NewAssignments(ExternalIdWrites ids) {
-            this.ids = ids;
-        }
-
-        /**
-         * Reads some periods of service with the rows of their assignments, and the lives of some org units, with one
-         * read for each.
-         *
-         * @param periodOfServiceIds the IDs of the periods of service
-         * @param orgUnitIds the IDs of the org units
-         */
-        void readAhead(Collection<String> periodOfServiceIds, Collection<String> orgUnitIds) {
-            List<String> unread = periodOfServiceIds.stream().distinct().filter(id -> !ofPeriodOfService.containsKey(
-                    id))
-                    .toList();
-            if (!unread.isEmpty()) {
-                unread.forEach(id -> {
-                    periodsOfServiceById.put(id, Optional.empty());
-                    ofPeriodOfService.put(id, new ArrayList<>());
-                });
-                periodsOfService.findAll(unread).forEach(e -> periodsOfServiceById.put(e.id(), Optional.of(e)));
-                store.rowsOfPeriodsOfService(unread).forEach(row -> ofPeriodOfService.get(row.periodOfServiceId()).add(
-                        row));
-            }
-            List<String> units = orgUnitIds.stream().distinct().filter(id -> !lives.containsKey(id)).toList();
-            units.forEach(id -> lives.put(id, Optional.empty()));
-            if (!units.isEmpty()) {
-                orgUnits.livesOf(units).forEach((id, life) -> lives.put(id, Optional.of(life)));
-            }
-        }
-
-        /**
-         * Finds a period of service.
-         *
-         * @param id the ID of the period of service
-         * @return the period of service, or empty when the realm has none with the ID
-         */
-        Optional<PeriodOfService> periodOfService(String id) {
-            return periodsOfServiceById.computeIfAbsent(id, periodsOfService::findById);
-        }
-
-        /**
-         * Lets the next new assignment of a period of service read its stored rows again, after a write of them.
-         *
-         * @param periodOfServiceId the ID of the period of service
-         */
-        void forgetStoredRows(String periodOfServiceId) {
-            ofPeriodOfService.remove(periodOfServiceId);
-        }
-
-        /**
-         * Checks a new assignment as {@link AssignmentService#addAssignment(AssignmentValues)} does, and keeps it for
-         * {@link #insertNew}.
-         *
-         * @param request the values of the request
-         * @return the ID of the new assignment
-         */
-        String addAssignment(AssignmentValues request) {
-            Checks.requiredValue("body", request);
-            String periodOfServiceId = Checks.requiredValue("periodOfServiceId", request.periodOfServiceId());
-            String orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
-            LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
-            LocalDate to = Checks.optionalDate("validTo", request.validTo());
-            PeriodOfService periodOfService = periodOfService(periodOfServiceId).orElseThrow(() -> FuhitoException
-                    .invalidValue("assignment.period_of_service_unknown",
-                            Map.of("periodOfServiceId", periodOfServiceId)));
-            ValidPeriod period = Checks.validPeriod(from, to == null ? periodOfService.period().to() : to);
-            requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
-            requireOrgUnitCovers(orgUnitId, period, lives.computeIfAbsent(orgUnitId, AssignmentService.this::lifeOf));
-            ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
-
-            String assignmentId = newId();
-            Assignment row = buildRow(newId(), assignmentId, periodOfServiceId, orgUnitId, period, request, null,
-                    Checks.optionalCode("source", request.source()));
-            guards.masked().requireNone(periodOfService.personId(), "attributes", row.attributes());
-            guards.masked().requireNone(periodOfService.personId(), "externalId", externalId);
-            List<String> holders = claimPrimary(row, request, rowsOf(periodOfServiceId), endings);
-            if (!holders.isEmpty()) {
-                switched.addAll(holders);
-                forgetStoredRows(periodOfServiceId);
-            }
-            rowsOf(periodOfServiceId).add(row);
-            added.put(assignmentId, row);
-            endings.noteNew(List.of(row));
-            ids.forNew(assignmentId, externalId).ifPresent(rows::add);
-            return assignmentId;
-        }
-
-        private List<Assignment> rowsOf(String periodOfServiceId) {
-            return ofPeriodOfService.computeIfAbsent(periodOfServiceId,
-                    id -> new ArrayList<>(store.rowsOfPeriodOfService(id)));
-        }
-
-        /**
-         * Stores the new assignments that are not stored yet, with their IDs of other systems.
-         */
-        void insertNew() {
-            store.insertAll(List.copyOf(added.values()));
-            externalIdStore.insertAll(List.copyOf(rows));
-            inserted.addAll(added.keySet());
-            added.clear();
-            rows.clear();
-        }
-
-        /**
-         * Reads the new assignments that {@link #insertNew} stored, with one read for each kind of record.
-         *
-         * @return the assignments, by ID
-         */
-        Map<String, AssignmentView> readViews() {
-            return findAll(inserted);
-        }
-
-        /**
-         * Finds the other assignments whose {@code endedOnStart} the new assignments that {@link #insertNew} stored
-         * changed, and counts up their versions.
-         *
-         * @return the propagated changes by the ID of the new assignment that caused them
-         */
-        Map<String, List<PropagatedChange>> changedBy() {
-            return endings.changedBy();
-        }
+    private NewAssignments newAssignments(ExternalIdWrites ids) {
+        return new NewAssignments(this, rules, ids, store, externalIdStore, periodsOfService, orgUnits, guards);
     }
 
     /**
@@ -340,18 +200,18 @@ public class AssignmentService {
 
         List<String> holders;
         if (current.period().from().equals(from)) {
-            Assignment corrected = buildRow(current.rowId(), id, current.periodOfServiceId(), current.orgUnitId(),
+            Assignment corrected = rules.buildRow(current.rowId(), id, current.periodOfServiceId(), current.orgUnitId(),
                     current.period(), request, current, current.source());
             guards.masked().requireNone(ExternalId.ResourceKind.ASSIGNMENT, id, "attributes", corrected.attributes());
-            holders = claimPrimary(corrected, request, endings);
+            holders = rules.claimPrimary(corrected, request, endings);
             store.updateExisting(corrected);
         } else {
             List<ValidPeriod> parts = current.period().splitAt(from);
             // Build the new row first, so that a bad value fails before anything is written.
-            Assignment next = buildRow(newId(), id, current.periodOfServiceId(), current.orgUnitId(), parts.get(1),
-                    request, current, current.source());
+            Assignment next = rules.buildRow(newId(), id, current.periodOfServiceId(), current.orgUnitId(),
+                    parts.get(1), request, current, current.source());
             guards.masked().requireNone(ExternalId.ResourceKind.ASSIGNMENT, id, "attributes", next.attributes());
-            holders = claimPrimary(next, request, endings);
+            holders = rules.claimPrimary(next, request, endings);
             store.updateExisting(current.withPeriod(parts.getFirst()));
             store.insertNew(next);
         }
@@ -445,12 +305,14 @@ public class AssignmentService {
             throw FuhitoException.invalidValue("assignment.same_org_unit", Map.of("orgUnitId", orgUnitId));
         }
         ValidPeriod period = new ValidPeriod(date, last.period().to());
-        requireOrgUnitCovers(orgUnitId, period);
+        rules.requireOrgUnitCovers(orgUnitId, period);
         String jobTitleId = request.jobTitle() == null ? last.jobTitleId()
-                : idOf(RefKind.JOB_TITLE, request.jobTitle(), last.jobTitleId());
+                : rules.usableItemId(RefKind.JOB_TITLE, request.jobTitle(), last.jobTitleId());
         Assignment next = new Assignment(newId(), newId(), last.periodOfServiceId(), orgUnitId, period, jobTitleId,
-                last.occupationId(), last.kindId(), idOf(RefKind.WORK_LOCATION, request.workLocation(), null),
-                idOf(RefKind.COST_CENTER, request.costCenter(), null), Boolean.TRUE.equals(request.head()),
+                last.occupationId(), last.kindId(),
+                rules.usableItemId(RefKind.WORK_LOCATION, request.workLocation(), null),
+                rules.usableItemId(RefKind.COST_CENTER, request.costCenter(), null),
+                Boolean.TRUE.equals(request.head()),
                 last.primary(), last.allocationPercent(), request.displayOrder() == null ? 0 : request.displayOrder(),
                 last.attributes(), null, 1);
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
@@ -497,9 +359,9 @@ public class AssignmentService {
         if (longer) {
             PeriodOfService periodOfService = periodsOfService.findById(last.periodOfServiceId()).orElseThrow();
             requireInsidePeriodOfService(periodOfService.id(), periodOfService.period(), changed.period());
-            requireOrgUnitCovers(last.orgUnitId(), changed.period());
+            rules.requireOrgUnitCovers(last.orgUnitId(), changed.period());
             if (changed.primary()) {
-                claimPrimary(changed, new AssignmentValues(null, null, null, null, null, null, null, null, true,
+                rules.claimPrimary(changed, new AssignmentValues(null, null, null, null, null, null, null, null, true,
                         false, null, null, null, null, null), endings);
             }
         }
@@ -633,136 +495,11 @@ public class AssignmentService {
         }).toList();
     }
 
-    // A period of service has at most one primary assignment on any date.
-    private List<String> claimPrimary(Assignment claimant, AssignmentValues request, EndedOnStartChanges endings) {
-        return claimPrimary(claimant, request, store.rowsOfPeriodOfService(claimant.periodOfServiceId()), endings);
-    }
-
-    // Gives the assignments whose rows held the flag and gave it to the claimant. Those rows changed.
-    private List<String> claimPrimary(Assignment claimant, AssignmentValues request,
-            List<Assignment> ofPeriodOfService, EndedOnStartChanges endings) {
-        if (!claimant.primary()) {
-            if (Boolean.TRUE.equals(request.switchPrimary())) {
-                throw FuhitoException.invalidValue("assignment.switch_primary_unused", Map.of());
-            }
-            return List.of();
-        }
-        List<Assignment> holders = ofPeriodOfService.stream()
-                .filter(other -> other.primary() && !other.assignmentId().equals(claimant.assignmentId())
-                        && other.period().overlapsPeriod(claimant.period()))
-                .sorted(Comparator.comparing((Assignment other) -> other.period().from())
-                        .thenComparing(Assignment::rowId))
-                .toList();
-        if (holders.isEmpty()) {
-            return List.of();
-        }
-        if (!Boolean.TRUE.equals(request.switchPrimary())) {
-            throw FuhitoException.dataConflict("assignment.primary_exists", Map.of("periodOfServiceId",
-                    claimant.periodOfServiceId(), "assignmentId", holders.getFirst().assignmentId(), "validFrom",
-                    claimant.period().from().toString()));
-        }
-        List<String> ids = holders.stream().map(Assignment::assignmentId).distinct().toList();
-        endings.noteRows(ofPeriodOfService.stream().filter(row -> ids.contains(row.assignmentId())).toList());
-        holders.forEach(holder -> releasePrimary(holder, claimant.period()));
-        return ids;
-    }
-
-    // Splits the holder so that it stays primary before and after the period, and is not primary inside it.
-    private void releasePrimary(Assignment holder, ValidPeriod period) {
-        ValidPeriod shared = holder.period().sharedPeriod(period).orElseThrow();
-        boolean startsBefore = holder.period().from().isBefore(shared.from());
-        boolean endsAfter = shared.to() != null
-                && holder.period().endsAfter(shared.to());
-        if (startsBefore) {
-            store.updateExisting(holder.withPeriod(new ValidPeriod(holder.period().from(), shared.from())));
-            store.insertNew(holder.copyForPeriod(newId(), shared, false));
-        } else {
-            store.updateExisting(holder.copyForPeriod(holder.rowId(), shared, false));
-        }
-        if (endsAfter) {
-            store.insertNew(holder.copyForPeriod(newId(), new ValidPeriod(shared.to(), holder.period().to()), true));
-        }
-    }
-
     private List<Assignment> requireRows(String id) {
         List<Assignment> rows = store.rowsOf(id);
         if (rows.isEmpty()) {
             throw FuhitoException.notFound("assignment.not_found", Map.of("id", id));
         }
         return rows;
-    }
-
-    // The org unit must exist on every date of the assignment.
-    private void requireOrgUnitCovers(String orgUnitId, ValidPeriod period) {
-        requireOrgUnitCovers(orgUnitId, period, lifeOf(orgUnitId));
-    }
-
-    private Optional<ValidPeriod> lifeOf(String orgUnitId) {
-        return Optional.ofNullable(orgUnits.livesOf(List.of(orgUnitId)).get(orgUnitId));
-    }
-
-    /**
-     * Requires that a row of an assignment lies inside its period of service.
-     *
-     * @param periodOfServiceId the ID of the period of service
-     * @param periodOfService the period of the period of service
-     * @param period the period of the row
-     * @throws FuhitoException when the row is not inside the period of service
-     */
-    static void requireInsidePeriodOfService(String periodOfServiceId, ValidPeriod periodOfService,
-            ValidPeriod period) {
-        if (!periodOfService.enclosesPeriod(period)) {
-            throw FuhitoException.dataConflict("assignment.outside_period_of_service", Map.of("periodOfServiceId",
-                    periodOfServiceId, "validFrom", period.from().toString()));
-        }
-    }
-
-    /**
-     * Requires that the org unit of a row of an assignment exists on every date of the row.
-     *
-     * @param orgUnitId the ID of the org unit
-     * @param period the period of the row
-     * @param unitLife the life of the org unit, or empty when the realm has no such unit
-     * @throws FuhitoException when the realm has no such unit, or it does not exist on a date of the row
-     */
-    static void requireOrgUnitCovers(String orgUnitId, ValidPeriod period, Optional<ValidPeriod> unitLife) {
-        ValidPeriod life = unitLife.orElseThrow(() -> FuhitoException.invalidValue("assignment.org_unit_unknown",
-                Map.of("orgUnitId", orgUnitId)));
-        if (!life.enclosesPeriod(period)) {
-            throw FuhitoException.dataConflict("assignment.org_unit_not_valid",
-                    Map.of("orgUnitId", orgUnitId, "validFrom", period.from().toString()));
-        }
-    }
-
-    // A row may keep a reference item that was deactivated after the row got it.
-    private Assignment buildRow(String rowId, String assignmentId, String periodOfServiceId, String orgUnitId,
-            ValidPeriod period, AssignmentValues values, Assignment current, String source) {
-        return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
-                idOf(RefKind.JOB_TITLE, values.jobTitle(), current == null ? null : current.jobTitleId()),
-                idOf(RefKind.OCCUPATION, values.occupation(), current == null ? null : current.occupationId()),
-                idOf(RefKind.ASSIGNMENT_KIND, values.kind(), current == null ? null : current.kindId()),
-                idOf(RefKind.WORK_LOCATION, values.workLocation(), current == null ? null : current.workLocationId()),
-                idOf(RefKind.COST_CENTER, values.costCenter(), current == null ? null : current.costCenterId()),
-                Boolean.TRUE.equals(values.head()),
-                Boolean.TRUE.equals(values.primary()),
-                Checks.optionalPercent("allocationPercent", values.allocationPercent()),
-                values.displayOrder() == null ? 0 : values.displayOrder(),
-                attributeRules.checkAttributes(AttributeDefinition.Target.ASSIGNMENT, values.attributes()),
-                source, current == null ? 1 : current.version());
-    }
-
-    private String idOf(RefKind kind, String code, String currentId) {
-        if (code == null) {
-            return null;
-        }
-        return refItems.findByCode(kind, code)
-                .filter(item -> item.active() || item.id().equals(currentId))
-                .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", kind.name(), "code", code)));
-    }
-
-    private static String newId() {
-        return UUID.randomUUID().toString();
     }
 }
