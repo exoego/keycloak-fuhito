@@ -3,7 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.util.List;
 import java.util.Objects;
 
-import net.exoego.keycloak.fuhito.service.EmploymentService;
+import net.exoego.keycloak.fuhito.service.EmploymentView;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
@@ -50,7 +50,7 @@ public record EmploymentRepresentation(
     public record Period(String id, String validFrom, String validTo) {
     }
 
-    static EmploymentRepresentation ofView(EmploymentService.EmploymentView view) {
+    static EmploymentRepresentation ofView(EmploymentView view) {
         var e = view.employment();
         return new EmploymentRepresentation(e.id(), e.personId(), view.userId(), e.employer().legalEntityId(),
                 view.externalEmployer(), e.staffNumber(), view.periodsOfService().stream()

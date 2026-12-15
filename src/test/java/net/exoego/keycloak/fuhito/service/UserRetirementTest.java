@@ -184,7 +184,7 @@ class UserRetirementTest {
                 1));
         externalIds.insertNew(new ExternalId("x-2", ExternalId.ResourceKind.ASSIGNMENT, assignment, "payroll", "A-1",
                 1));
-        String next = periodsOfService.transferPeriodOfService(joins,
+        String next = periodsOfService.transferService().transferPeriodOfService(joins,
                 new TransferRequest("other", "2026-10-01", null, null))
                 .started().periodOfService().id();
 

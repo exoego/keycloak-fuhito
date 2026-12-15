@@ -488,7 +488,7 @@ class AssignmentServiceTest {
     @Test
     void anAssignmentThatEndedWithItsPeriodOfServiceKeepsThatEndAfterATransfer() {
         String old = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
-        employmentService.transferPeriodOfService(periodOfService,
+        employmentService.transferService().transferPeriodOfService(periodOfService,
                 new TransferRequest("company-x", "2027-04-01", null, null));
 
         assertEquals(LocalDate.of(2027, 4, 1), service.removeEnd(old).view().period().to());

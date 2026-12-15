@@ -340,7 +340,7 @@ public class CsvExportService {
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         writeHeader(csv, header);
         Function<String, List<PeriodOfServiceView>> pageAfter = after -> periodsOfService.listPeriodsOfService(
-                new EmploymentService.PeriodOfServiceQuery(null, null, date.toString()),
+                new PeriodOfServiceQuery(null, null, date.toString()),
                 Page.ofRequest(0, ROWS_AT_A_TIME), after);
         Function<PeriodOfServiceView, String> cursorOf =
                 last -> Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, last.periodOfService().id());
