@@ -22,11 +22,11 @@ import org.keycloak.representations.userprofile.config.UPConfig;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRealm;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.holdingRow;
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.lockOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.logLength;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.openConnection;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.readUntil;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.runSql;
-import static net.exoego.keycloak.fuhito.KeycloakEnvironment.updateOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -259,8 +259,7 @@ class StoppedStatementsIT {
         HttpResponse<String> response;
         try (Connection other = neverLooksForADeadlock(); Connection first = holdingRow("fuhito_org_unit", unit)) {
             // The write takes the counter of the change log after the unit.
-            updateOne(other, "update fuhito_change_log_counter set last_sequence = last_sequence where realm_id = ?",
-                    realmId);
+            lockOne(other, "fuhito_change_log_counter", "realm_id", realmId);
             CompletableFuture<HttpResponse<String>> write = waitingFor(first,
                     () -> realm.api.putWithVersion("/org-units/" + unit, UNIT.formatted("B")));
             // The write holds the lock of the realm while it waits for the unit.
@@ -325,7 +324,7 @@ class StoppedStatementsIT {
         HttpResponse<String> response;
         try (Connection holder = openConnection()) {
             holder.setAutoCommit(false);
-            updateOne(holder, "update fuhito_assignment_version set version = version where id = ?", assignment);
+            lockOne(holder, "fuhito_assignment_version", "id", assignment);
             CompletableFuture<HttpResponse<String>> sync = waitingFor(holder,
                     () -> realm.api.postJson("/attribute-sync/run", ""));
             cancelWaitersOf(holder, 2);

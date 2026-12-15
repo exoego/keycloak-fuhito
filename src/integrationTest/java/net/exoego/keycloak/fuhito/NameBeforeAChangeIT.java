@@ -80,8 +80,7 @@ class NameBeforeAChangeIT {
             List<CompletableFuture<Boolean>> updates = new ArrayList<>();
             try (Connection bulkWrite = KeycloakEnvironment.openConnection(DATABASE)) {
                 bulkWrite.setAutoCommit(false);
-                KeycloakEnvironment.updateOne(bulkWrite,
-                        "update fuhito_realm_write set realm_id = realm_id where realm_id = ?", realmId);
+                KeycloakEnvironment.lockOne(bulkWrite, "fuhito_realm_write", "realm_id", realmId);
                 for (UserRepresentation user : all) {
                     user.setFirstName("Jiro");
                     updates.add(waitingFor(bulkWrite, () -> updateUser(users, user)));

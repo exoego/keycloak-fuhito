@@ -20,6 +20,7 @@ import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -150,7 +151,7 @@ final class KeycloakEnvironment {
     static Connection holdingRow(String table, String id) throws Exception {
         Connection connection = openConnection();
         connection.setAutoCommit(false);
-        updateOne(connection, "update " + table + " set version = version where id = ?", id);
+        lockOne(connection, table, "id", id);
         return connection;
     }
 
@@ -191,6 +192,19 @@ final class KeycloakEnvironment {
             try (ResultSet row = statement.executeQuery()) {
                 row.next();
                 return row.getLong(1);
+            }
+        }
+    }
+
+    // A lock and not an update. When an update ends, each write that waits for the row reads its new version again,
+    // and two such writes can then go on in either order.
+    static void lockOne(Connection connection, String table, String column, String value) throws Exception {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "select 1 from " + table + " where " + column + " = ? for no key update")) {
+            statement.setString(1, value);
+            try (ResultSet rows = statement.executeQuery()) {
+                assertTrue(rows.next());
+                assertFalse(rows.next());
             }
         }
     }

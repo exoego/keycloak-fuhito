@@ -202,7 +202,7 @@ class RestartIT {
     private static HttpResponse<String> waitingDelete(Api api, String unit) throws Exception {
         try (Connection holder = KeycloakEnvironment.openConnection(DATABASE)) {
             holder.setAutoCommit(false);
-            KeycloakEnvironment.updateOne(holder, "update fuhito_org_unit set version = version where id = ?", unit);
+            KeycloakEnvironment.lockOne(holder, "fuhito_org_unit", "id", unit);
             HttpResponse<String> response = KeycloakEnvironment
                     .inBackground(() -> api.sendDelete("/org-units/" + unit + "?version=1"))
                     .get(60, TimeUnit.SECONDS);

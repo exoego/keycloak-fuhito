@@ -12,6 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.KeycloakEnvironment.lockOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.updateOne;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waitingFor;
@@ -184,7 +185,7 @@ class WriteLocksIT {
         try (Connection first = KeycloakEnvironment.openConnection()) {
             first.setAutoCommit(false);
             // Another write holds the unit with the higher ID, and the first step names that unit.
-            updateOne(first, "update fuhito_org_unit set version = version where id = ?", high);
+            lockOne(first, "fuhito_org_unit", "id", high);
             reorganization = waitingFor(first, () -> api.postJson("/reorganizations", "{\"effectiveDate\": "
                     + "\"2027-04-01\", \"steps\": [" + change.formatted(high) + ", " + change.formatted(low) + "]}"));
             // The reorganization holds the unit with the lower ID already, though its step comes later.
