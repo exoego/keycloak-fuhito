@@ -57,8 +57,141 @@ tags:
   summary: Keycloak sync
   kind: nav
   description: The sync from user attributes.
-openapi: 3.2.0
 components:
+  parameters:
+    firstWithoutAfter:
+      name: first
+      in: query
+      description: The number of entries to skip. It cannot be used with `after`.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    orgUnitAsOf:
+      name: asOf
+      in: query
+      description: The date to read. The default is today for the org unit. It is
+        the date of the realm unless the unit or a unit above it sets its own time
+        zone or day start.
+      schema:
+        type: string
+        format: date
+    orgUnitVersion:
+      name: version
+      in: query
+      description: The version of the org unit that the caller read.
+      required: true
+      schema:
+        type: integer
+        format: int64
+    personVersion:
+      name: version
+      in: query
+      description: The version of the person that the caller read.
+      required: true
+      schema:
+        type: integer
+        format: int64
+    after:
+      description: The cursor from the `Link` header of the page before.
+      in: query
+      name: after
+      schema:
+        type: string
+    asOf:
+      description: The date to read. The default is today in the time zone of the
+        realm.
+      in: query
+      name: asOf
+      schema:
+        format: date
+        type: string
+    changeOrder:
+      description: |
+        The ID of the change order that the write belongs to.
+        A request that names an unknown change order gets 400 and writes nothing.
+      in: query
+      name: changeOrder
+      schema:
+        type: string
+    employerId:
+      description: "The ID of the org unit that employs, to keep."
+      in: query
+      name: employerId
+      schema:
+        type: string
+    externalEmployer:
+      description: "The code of the external employer that employs, to keep. An item\
+        \ that is no longer active can be named too."
+      in: query
+      name: externalEmployer
+      schema:
+        type: string
+    first:
+      description: The number of entries to skip.
+      in: query
+      name: first
+      schema:
+        minimum: 0
+        format: int32
+        type: integer
+        default: 0
+    hierarchy:
+      description: The code of the hierarchy. The default is the hierarchy `default`.
+      in: query
+      name: hierarchy
+      schema:
+        type: string
+    id:
+      description: The ID of the resource.
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+    jobTitle:
+      description: The code of a job title to keep.
+      in: query
+      name: jobTitle
+      schema:
+        type: string
+    lateral:
+      description: "True for lateral units only, such as committees. False for line\
+        \ units only. Leave it out for both."
+      in: query
+      name: lateral
+      schema:
+        type: boolean
+    max:
+      description: The largest number of entries to return.
+      in: query
+      name: max
+      schema:
+        maximum: 1000
+        minimum: 0
+        format: int32
+        type: integer
+        default: 100
+    occupation:
+      description: The code of an occupation to keep.
+      in: query
+      name: occupation
+      schema:
+        type: string
+    role:
+      description: The code of a role to keep.
+      in: query
+      name: role
+      schema:
+        type: string
+    userId:
+      description: The ID of the Keycloak user.
+      in: path
+      name: userId
+      required: true
+      schema:
+        type: string
   schemas:
     Assignment:
       required:
@@ -4585,15 +4718,6 @@ components:
           type: integer
           format: int64
           description: The version of the resource that the caller read.
-  parameters:
-    changeOrder:
-      description: |
-        The ID of the change order that the write belongs to.
-        A request that names an unknown change order gets 400 and writes nothing.
-      in: query
-      name: changeOrder
-      schema:
-        type: string
   responses:
     BadRequest:
       description: |
@@ -4697,6 +4821,7 @@ components:
       description: An access token for the admin API of Keycloak.
       scheme: bearer
       bearerFormat: JWT
+openapi: 3.2.0
 info:
   description: |
     The API has no release yet and can still change.
@@ -4930,47 +5055,8 @@ paths:
       tags:
       - assignments
       parameters:
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The code of a job title to keep.
-        name: jobTitle
-        in: query
-        schema:
-          type: string
       - description: The code of an assignment kind to keep.
         name: kind
-        in: query
-        schema:
-          type: string
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
-      - description: The code of an occupation to keep.
-        name: occupation
         in: query
         schema:
           type: string
@@ -4979,6 +5065,12 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/after"
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/firstWithoutAfter"
+      - $ref: "#/components/parameters/jobTitle"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/occupation"
       responses:
         "200":
           description: The assignments of the date.
@@ -5047,25 +5139,8 @@ paths:
       tags:
       - assignments
       parameters:
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The code of a job title to keep.
-        name: jobTitle
-        in: query
-        schema:
-          type: string
       - description: The code of an assignment kind to keep.
         name: kind
-        in: query
-        schema:
-          type: string
-      - description: The code of an occupation to keep.
-        name: occupation
         in: query
         schema:
           type: string
@@ -5074,6 +5149,9 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/jobTitle"
+      - $ref: "#/components/parameters/occupation"
       responses:
         "200":
           description: The number of assignments on all pages.
@@ -5098,12 +5176,7 @@ paths:
       tags:
       - assignments
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The assignment.
@@ -5131,12 +5204,6 @@ paths:
       tags:
       - assignments
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the assignment that the caller read.
         required: true
         name: version
@@ -5145,6 +5212,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The resource is gone.
@@ -5169,13 +5237,8 @@ paths:
       tags:
       - assignments
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -5213,12 +5276,6 @@ paths:
       tags:
       - assignments
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the assignment that the caller read.
         required: true
         name: version
@@ -5227,6 +5284,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The assignment with the details of every period.
@@ -5258,13 +5316,8 @@ paths:
       tags:
       - assignments
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -5443,13 +5496,8 @@ paths:
       tags:
       - ref-items
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -5485,12 +5533,7 @@ paths:
       tags:
       - ref-items
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The definition.
@@ -5525,12 +5568,6 @@ paths:
       tags:
       - ref-items
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: "True to remove the name from every row of the resource with\
           \ a value of it, then delete the definition."
         schema:
@@ -5546,6 +5583,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The definition is gone.
@@ -5649,14 +5687,6 @@ paths:
           default: 0
         name: after
         in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
       - description: "`WRITE` lists only the writes, and leaves out the propagated\
           \ changes. `PROPAGATED` lists only the propagated changes. Without it, both\
           \ are listed."
@@ -5666,15 +5696,6 @@ paths:
           - WRITE
           - PROPAGATED
         name: kind
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
         in: query
       - description: "The ID of the resource. Without it, the writes to every resource\
           \ are listed."
@@ -5704,6 +5725,8 @@ paths:
           - FUHITO_RESTORE
         name: resourceType
         in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/max"
       responses:
         "400":
           $ref: "#/components/responses/BadRequest"
@@ -5802,28 +5825,11 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
       - description: The first effective date to return.
         schema:
           type: string
           format: date
         name: from
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
         in: query
       - description: The first effective date not to return.
         schema:
@@ -5831,6 +5837,8 @@ paths:
           format: date
         name: to
         in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The orders.
@@ -5931,13 +5939,8 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -5973,12 +5976,7 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The order.
@@ -6005,12 +6003,6 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the order that the caller read.
         required: true
         name: version
@@ -6019,6 +6011,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The order was deleted.
@@ -6046,13 +6039,8 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -6087,29 +6075,9 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The entries.
@@ -6138,12 +6106,7 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The number of entries.
@@ -6177,29 +6140,12 @@ paths:
       tags:
       - change-orders
       parameters:
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
       - description: The first date of the range. The default is today in the time
           zone of the realm.
         schema:
           type: string
           format: date
         name: from
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
         in: query
       - description: The first date after the range. The default is the day after
           `from`.
@@ -6208,6 +6154,8 @@ paths:
           format: date
         name: to
         in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The entries.
@@ -6275,39 +6223,6 @@ paths:
       tags:
       - employments
       parameters:
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
-      - description: "The ID of the org unit that employs, to keep."
-        name: employerId
-        in: query
-        schema:
-          type: string
-      - description: "The code of the external employer that employs, to keep. An\
-          \ item that is no longer active can be named too."
-        name: externalEmployer
-        in: query
-        schema:
-          type: string
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
       - description: "The ID of the person, to keep."
         name: personId
         in: query
@@ -6319,6 +6234,11 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/after"
+      - $ref: "#/components/parameters/employerId"
+      - $ref: "#/components/parameters/externalEmployer"
+      - $ref: "#/components/parameters/firstWithoutAfter"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The employments.
@@ -6352,12 +6272,7 @@ paths:
       tags:
       - employments
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The employment.
@@ -6413,20 +6328,8 @@ paths:
         name: list
         in: path
         required: true
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/after"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The rows of the page.
@@ -6648,23 +6551,8 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The hierarchies.
@@ -6754,13 +6642,8 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -6796,12 +6679,7 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The hierarchy.
@@ -6829,12 +6707,6 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the hierarchy that the caller read.
         required: true
         name: version
@@ -6843,6 +6715,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The hierarchy was deleted.
@@ -7125,43 +6998,17 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
       - description: The code of the unit on the date.
         name: code
         in: query
         schema:
           type: string
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
       - description: The code of the hierarchy of the parents and of `roots`. The
           default is the hierarchy `default`.
         name: hierarchy
         in: query
         schema:
           type: string
-      - description: "True for lateral units only, such as committees. False for line\
-          \ units only. Leave it out for both."
-        name: lateral
-        in: query
-        schema:
-          type: boolean
       - description: "True for the units that are legal entities only, such as companies.\
           \ False for the other units only. Leave it out for both. A unit is one when\
           \ its unit type says so."
@@ -7169,15 +7016,6 @@ paths:
         in: query
         schema:
           type: boolean
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
       - description: "A part of the name, of the short name, or of the phonetic name,\
           \ in any language, with no regard to case."
         name: q
@@ -7204,6 +7042,11 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/after"
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/firstWithoutAfter"
+      - $ref: "#/components/parameters/lateral"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The units that match.
@@ -7274,13 +7117,6 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
       - description: The code of the unit on the date.
         name: code
         in: query
@@ -7292,12 +7128,6 @@ paths:
         in: query
         schema:
           type: string
-      - description: "True for lateral units only, such as committees. False for line\
-          \ units only. Leave it out for both."
-        name: lateral
-        in: query
-        schema:
-          type: boolean
       - description: "True for the units that are legal entities only, such as companies.\
           \ False for the other units only. Leave it out for both. A unit is one when\
           \ its unit type says so."
@@ -7331,6 +7161,8 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/lateral"
       responses:
         "200":
           description: The number of units on all pages.
@@ -7355,25 +7187,9 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
-        in: query
-        schema:
-          type: string
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: The unit on the date.
@@ -7403,20 +7219,9 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the org unit that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/orgUnitVersion"
       responses:
         "204":
           description: The resource is gone.
@@ -7452,13 +7257,8 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -7496,48 +7296,12 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
-        in: query
-        schema:
-          type: string
-      - description: "True for lateral units only, such as committees. False for line\
-          \ units only. Leave it out for both."
-        name: lateral
-        in: query
-        schema:
-          type: boolean
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/lateral"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: The children on the date.
@@ -7567,31 +7331,10 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
-        in: query
-        schema:
-          type: string
-      - description: "True for lateral units only, such as committees. False for line\
-          \ units only. Leave it out for both."
-        name: lateral
-        in: query
-        schema:
-          type: boolean
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/lateral"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: The number of children on all pages.
@@ -7620,20 +7363,9 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the org unit that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/orgUnitVersion"
       responses:
         "200":
           description: The unit as it is on the first date of its last details.
@@ -7662,13 +7394,8 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -7706,12 +7433,7 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The details of every period and the parent of every period.
@@ -7740,12 +7462,6 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The cursor from the `Link` header of the page before. It is the
           name of its format and the values of the last row of that page. It cannot
           be used with `first`.
@@ -7753,32 +7469,11 @@ paths:
         in: query
         schema:
           type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
       - description: "The code of a cost center to keep. It keeps the members whose\
           \ cost center that applies on the date is this one. That is the one of the\
           \ assignment, else the one of its org unit, else the one of the nearest\
           \ unit above it in the default hierarchy."
         name: costCenter
-        in: query
-        schema:
-          type: string
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
         in: query
         schema:
           type: string
@@ -7788,25 +7483,6 @@ paths:
           default: false
         name: includeDescendants
         in: query
-      - description: The code of a job title to keep.
-        name: jobTitle
-        in: query
-        schema:
-          type: string
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
-      - description: The code of an occupation to keep.
-        name: occupation
-        in: query
-        schema:
-          type: string
       - description: "True to keep only the people who work outside the legal entity\
           \ that employs them. The org unit then belongs to another legal entity,\
           \ as `seconded` of a member says. False to keep everyone else. The default\
@@ -7828,6 +7504,13 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/jobTitle"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/occupation"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: The members on the date.
@@ -7864,30 +7547,11 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
       - description: "The code of a cost center to keep. It keeps the members whose\
           \ cost center that applies on the date is this one. That is the one of the\
           \ assignment, else the one of its org unit, else the one of the nearest\
           \ unit above it in the default hierarchy."
         name: costCenter
-        in: query
-        schema:
-          type: string
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
         in: query
         schema:
           type: string
@@ -7897,16 +7561,6 @@ paths:
           default: false
         name: includeDescendants
         in: query
-      - description: The code of a job title to keep.
-        name: jobTitle
-        in: query
-        schema:
-          type: string
-      - description: The code of an occupation to keep.
-        name: occupation
-        in: query
-        schema:
-          type: string
       - description: "True to keep only the people who work outside the legal entity\
           \ that employs them. The org unit then belongs to another legal entity,\
           \ as `seconded` of a member says. False to keep everyone else. The default\
@@ -7928,6 +7582,11 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/jobTitle"
+      - $ref: "#/components/parameters/occupation"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: The number of members on all pages.
@@ -7954,20 +7613,9 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the org unit that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/orgUnitVersion"
       responses:
         "200":
           description: The org unit with no link.
@@ -7995,13 +7643,8 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -8042,18 +7685,9 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
-        in: query
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -8090,25 +7724,9 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
-        in: query
-        schema:
-          type: string
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: "The path, with the root first and the unit last."
@@ -8142,37 +7760,6 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
       - description: "True to keep, for each role, only the holders of the nearest\
           \ unit. A holder of a unit above is then left out when a nearer unit has\
           \ a holder of the same role."
@@ -8181,11 +7768,11 @@ paths:
           default: false
         name: nearest
         in: query
-      - description: The code of a role to keep.
-        name: role
-        in: query
-        schema:
-          type: string
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/role"
       responses:
         "200":
           description: The roles.
@@ -8216,20 +7803,6 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
       - description: "True to keep, for each role, only the holders of the nearest\
           \ unit. A holder of a unit above is then left out when a nearer unit has\
           \ a holder of the same role."
@@ -8238,11 +7811,9 @@ paths:
           default: false
         name: nearest
         in: query
-      - description: The code of a role to keep.
-        name: role
-        in: query
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/role"
       responses:
         "200":
           description: The number of roles on all pages.
@@ -8271,48 +7842,12 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
-        in: query
-        schema:
-          type: string
-      - description: "True for lateral units only, such as committees. False for line\
-          \ units only. Leave it out for both."
-        name: lateral
-        in: query
-        schema:
-          type: boolean
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/lateral"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: The unit and its descendants on the date.
@@ -8344,31 +7879,10 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today for the org unit. It is
-          the date of the realm unless the unit or a unit above it sets its own time
-          zone or day start.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The code of the hierarchy. The default is the hierarchy `default`.
-        name: hierarchy
-        in: query
-        schema:
-          type: string
-      - description: "True for lateral units only, such as committees. False for line\
-          \ units only. Leave it out for both."
-        name: lateral
-        in: query
-        schema:
-          type: boolean
+      - $ref: "#/components/parameters/hierarchy"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/lateral"
+      - $ref: "#/components/parameters/orgUnitAsOf"
       responses:
         "200":
           description: The number of units on all pages.
@@ -8400,12 +7914,7 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: "The units before and after, oldest first."
@@ -8435,13 +7944,8 @@ paths:
       tags:
       - org-units
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -8485,23 +7989,6 @@ paths:
         in: query
         schema:
           type: string
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
       - description: "A text that the name or the phonetic name of any language has,\
           \ in any case. For a person with a Keycloak user, also the first name or\
           \ the last name of the user. The username and the email of the user are\
@@ -8521,6 +8008,8 @@ paths:
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/firstWithoutAfter"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The people.
@@ -8638,13 +8127,8 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -8680,12 +8164,7 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The person.
@@ -8711,20 +8190,9 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the person that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/personVersion"
       responses:
         "204":
           description: The person was deleted.
@@ -8748,12 +8216,6 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The date to read. The default is today for the org unit of each
           assignment.
         schema:
@@ -8767,6 +8229,7 @@ paths:
           default: false
         name: includePath
         in: query
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The assignments of the person on the date.
@@ -8801,20 +8264,9 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the person that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/personVersion"
       responses:
         "204":
           description: The data was erased.
@@ -8838,12 +8290,7 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The history of the person.
@@ -8873,19 +8320,8 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The managers.
@@ -8917,20 +8353,9 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The version of the person that the caller read.
-        required: true
-        name: version
-        in: query
-        schema:
-          type: integer
-          format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/personVersion"
       responses:
         "204":
           description: The mask is gone.
@@ -8960,12 +8385,6 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: "True to also empty the first and the last name of the linked\
           \ Keycloak user. It also needs the permission of Keycloak to manage that\
           \ user. The username, the email, and the attributes stay. False leaves the\
@@ -8978,6 +8397,7 @@ paths:
         name: clearKeycloakName
         in: query
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -9012,12 +8432,6 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: "True to return every qualification, expired ones and future\
           \ ones included. It cannot be used with `asOf`. A request with both fails\
           \ with 400 and `invalid.not_together`."
@@ -9033,6 +8447,7 @@ paths:
           format: date
         name: asOf
         in: query
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The qualifications.
@@ -9061,36 +8476,10 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The direct reports.
@@ -9120,19 +8509,8 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The number of direct reports on all pages.
@@ -9159,36 +8537,10 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: "The roles, in the order of their start."
@@ -9218,19 +8570,8 @@ paths:
       tags:
       - people
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The number of roles on all pages.
@@ -9294,11 +8635,6 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
       - description: A date to keep the periods of service that hold on it. Leave
           it out for every date.
         schema:
@@ -9320,39 +8656,16 @@ paths:
           format: date
         name: contractEndTo
         in: query
-      - description: "The ID of the org unit that employs, to keep."
-        name: employerId
-        in: query
-        schema:
-          type: string
-      - description: "The code of the external employer that employs, to keep. An\
-          \ item that is no longer active can be named too."
-        name: externalEmployer
-        in: query
-        schema:
-          type: string
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
       - description: A staff number to keep.
         name: staffNumber
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/after"
+      - $ref: "#/components/parameters/employerId"
+      - $ref: "#/components/parameters/externalEmployer"
+      - $ref: "#/components/parameters/firstWithoutAfter"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The periods of service.
@@ -9408,22 +8721,13 @@ paths:
           format: date
         name: contractEndTo
         in: query
-      - description: "The ID of the org unit that employs, to keep."
-        name: employerId
-        in: query
-        schema:
-          type: string
-      - description: "The code of the external employer that employs, to keep. An\
-          \ item that is no longer active can be named too."
-        name: externalEmployer
-        in: query
-        schema:
-          type: string
       - description: A staff number to keep.
         name: staffNumber
         in: query
         schema:
           type: string
+      - $ref: "#/components/parameters/employerId"
+      - $ref: "#/components/parameters/externalEmployer"
       responses:
         "200":
           description: The number of periods of service on all pages.
@@ -9489,12 +8793,7 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The period of service.
@@ -9523,12 +8822,6 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the period of service that the caller read.
         required: true
         name: version
@@ -9537,6 +8830,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The resource is gone.
@@ -9564,12 +8858,6 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the period of service that the caller read.
         required: true
         name: version
@@ -9578,6 +8866,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The period of service with the terms of every period.
@@ -9610,13 +8899,8 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -9655,13 +8939,8 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -9700,13 +8979,8 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -9744,13 +9018,8 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -9789,13 +9058,8 @@ paths:
       tags:
       - periods-of-service
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -9887,11 +9151,6 @@ paths:
       tags:
       - qualifications
       parameters:
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
       - description: A date to keep the qualifications that hold on it. Leave it out
           for every date.
         schema:
@@ -9899,28 +9158,14 @@ paths:
           format: date
         name: asOf
         in: query
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
       - description: The code of a kind of qualification to keep.
         name: kind
         in: query
         schema:
           type: string
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/after"
+      - $ref: "#/components/parameters/firstWithoutAfter"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The qualifications.
@@ -10030,13 +9275,8 @@ paths:
       tags:
       - qualifications
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -10072,12 +9312,7 @@ paths:
       tags:
       - qualifications
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The qualification.
@@ -10103,12 +9338,6 @@ paths:
       tags:
       - qualifications
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the qualification that the caller read.
         required: true
         name: version
@@ -10117,6 +9346,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The qualification was deleted.
@@ -10148,14 +9378,6 @@ paths:
           format: date
         name: asOf
         in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
       - description: True to also return inactive items.
         schema:
           type: boolean
@@ -10169,15 +9391,8 @@ paths:
         in: query
         schema:
           type: string
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/max"
       responses:
         "200":
           description: The items.
@@ -10287,13 +9502,8 @@ paths:
       tags:
       - ref-items
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -10329,12 +9539,6 @@ paths:
       tags:
       - ref-items
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The date of the names. The default is today in the time zone
           of the realm.
         schema:
@@ -10342,6 +9546,7 @@ paths:
           format: date
         name: asOf
         in: query
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The item.
@@ -10372,12 +9577,6 @@ paths:
       tags:
       - ref-items
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the item that the caller read.
         required: true
         name: version
@@ -10386,6 +9585,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The item was deleted.
@@ -10411,12 +9611,7 @@ paths:
       tags:
       - ref-items
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: "The names of every period, oldest first."
@@ -10723,12 +9918,7 @@ paths:
       tags:
       - reporting-lines
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The line.
@@ -10754,12 +9944,6 @@ paths:
       tags:
       - reporting-lines
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the line that the caller read.
         required: true
         name: version
@@ -10768,6 +9952,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The line was deleted.
@@ -10790,13 +9975,8 @@ paths:
       tags:
       - reporting-lines
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -10974,45 +10154,16 @@ paths:
       tags:
       - unit-roles
       parameters:
-      - description: The cursor from the `Link` header of the page before.
-        name: after
-        in: query
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip. It cannot be used with `after`.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
       - description: The ID of an org unit to keep. The units above do not count.
         name: orgUnitId
         in: query
         schema:
           type: string
-      - description: The code of a role to keep.
-        name: role
-        in: query
-        schema:
-          type: string
+      - $ref: "#/components/parameters/after"
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/firstWithoutAfter"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/role"
       responses:
         "200":
           description: The roles of the date.
@@ -11080,23 +10231,13 @@ paths:
       tags:
       - unit-roles
       parameters:
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
       - description: The ID of an org unit to keep. The units above do not count.
         name: orgUnitId
         in: query
         schema:
           type: string
-      - description: The code of a role to keep.
-        name: role
-        in: query
-        schema:
-          type: string
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/role"
       responses:
         "200":
           description: The number of roles on all pages.
@@ -11121,12 +10262,7 @@ paths:
       tags:
       - unit-roles
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/id"
       responses:
         "200":
           description: The role.
@@ -11154,12 +10290,6 @@ paths:
       tags:
       - unit-roles
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The version of the role that the caller read.
         required: true
         name: version
@@ -11168,6 +10298,7 @@ paths:
           type: integer
           format: int64
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       responses:
         "204":
           description: The role is gone.
@@ -11190,13 +10321,8 @@ paths:
       tags:
       - unit-roles
       parameters:
-      - description: The ID of the resource.
-        name: id
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
       requestBody:
         content:
           application/json:
@@ -11232,12 +10358,6 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
       - description: The date to read. The default is today for the org unit of each
           assignment.
         schema:
@@ -11251,6 +10371,7 @@ paths:
           default: false
         name: includePath
         in: query
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The assignments of the user on the date.
@@ -11286,13 +10407,8 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/userId"
       responses:
         "204":
           description: The data was erased.
@@ -11316,12 +10432,7 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The history of the user.
@@ -11351,19 +10462,8 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The managers.
@@ -11395,13 +10495,8 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/userId"
       responses:
         "204":
           description: The mask is gone.
@@ -11431,12 +10526,6 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
       - description: "True to also empty the first and the last name of the linked\
           \ Keycloak user. It also needs the permission of Keycloak to manage that\
           \ user. The username, the email, and the attributes stay. False leaves the\
@@ -11449,6 +10538,7 @@ paths:
         name: clearKeycloakName
         in: query
       - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The person and the time of the masking.
@@ -11475,12 +10565,6 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
       - description: "True to return every qualification, expired ones and future\
           \ ones included. It cannot be used with `asOf`. A request with both fails\
           \ with 400 and `invalid.not_together`."
@@ -11496,6 +10580,7 @@ paths:
           format: date
         name: asOf
         in: query
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The qualifications.
@@ -11524,36 +10609,10 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The direct reports.
@@ -11583,19 +10642,8 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The number of direct reports on all pages.
@@ -11622,36 +10670,10 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
-      - description: The number of entries to skip.
-        schema:
-          type: integer
-          format: int32
-          minimum: 0
-          default: 0
-        name: first
-        in: query
-      - description: The largest number of entries to return.
-        schema:
-          type: integer
-          format: int32
-          maximum: 1000
-          minimum: 0
-          default: 100
-        name: max
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/first"
+      - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: "The roles, in the order of their start."
@@ -11681,19 +10703,8 @@ paths:
       tags:
       - users
       parameters:
-      - description: The ID of the Keycloak user.
-        name: userId
-        in: path
-        required: true
-        schema:
-          type: string
-      - description: The date to read. The default is today in the time zone of the
-          realm.
-        schema:
-          type: string
-          format: date
-        name: asOf
-        in: query
+      - $ref: "#/components/parameters/asOf"
+      - $ref: "#/components/parameters/userId"
       responses:
         "200":
           description: The number of roles on all pages.

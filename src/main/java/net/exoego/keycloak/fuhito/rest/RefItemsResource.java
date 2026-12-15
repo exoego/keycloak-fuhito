@@ -83,14 +83,8 @@ public class RefItemsResource {
                     description = "The date of the names. The default is today in the time zone of the realm.",
                     schema = @Schema(format = "date"))
             @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> toRepresentations(service.listItems(kind, includeInactive,
                 limit.checkedDate(asOf), Page.ofRequest(first, max)).stream().map(limit::withinLimit).toList()));
@@ -122,8 +116,7 @@ public class RefItemsResource {
     @BadRequest
     @ApiErrors
     public RefItemRepresentation getRefItem(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The date of the names. The default is today in the time zone of the realm.",
                     schema = @Schema(format = "date"))
@@ -145,8 +138,7 @@ public class RefItemsResource {
     @BadRequest
     @ApiErrors
     public RefItemHistoryRepresentation getRefItemHistory(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
@@ -206,8 +198,7 @@ public class RefItemsResource {
     @ContentTooLarge
     @ApiErrors
     public RefItemRepresentation updateRefItem(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {RefItemRepresentation.class, VersionCheckRepresentation.class})))
             RefItemRepresentation body) {
@@ -244,8 +235,7 @@ public class RefItemsResource {
     @NotFound
     @ApiErrors
     public Response deleteRefItem(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the item that the caller read.",
                     required = true)

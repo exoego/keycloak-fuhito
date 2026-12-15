@@ -100,8 +100,7 @@ public class ReportingLinesResource {
     @BadRequest
     @ApiErrors
     public ReportingLineRepresentation getReportingLine(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> toRepresentation(service.getReportingLine(id)));
     }
@@ -116,8 +115,7 @@ public class ReportingLinesResource {
     @ContentTooLarge
     @ApiErrors
     public ReportingLineRepresentation endReportingLine(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -138,8 +136,7 @@ public class ReportingLinesResource {
     @NotFound
     @ApiErrors
     public Response deleteReportingLine(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the line that the caller read.",
                     required = true)

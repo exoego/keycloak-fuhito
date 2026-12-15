@@ -72,12 +72,8 @@ public class ExportResource {
                         "org-units", "people", "periods-of-service", "assignments", "reporting-lines", "unit-roles",
                         "qualifications", "external-ids", "change-orders", "erasures"}))
             @PathParam("list") String list,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max,
-            @Parameter(description = "The cursor from the `Link` header of the page before.")
-            @QueryParam("after") String after) {
+            @Parameter(ref = "max") @QueryParam("max") Integer max,
+            @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             int size = Page.ofRequest(null, max).max();

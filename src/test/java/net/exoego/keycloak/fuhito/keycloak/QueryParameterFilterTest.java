@@ -236,17 +236,16 @@ class QueryParameterFilterTest {
     void theOpenApiDocumentListsEveryQueryParameterThatEachEndpointTakes() throws Exception {
         Map<String, Method> endpoints = resourceEndpoints();
         Map<String, JsonNode> operations = apiOperations();
+        JsonNode components = openApiDocument().get("components");
 
         for (Map.Entry<String, JsonNode> operation : operations.entrySet()) {
             String key = operation.getKey();
             Method method = endpoints.get(key);
             assertTrue(method != null, key);
             Set<String> query = new HashSet<>();
-            for (JsonNode parameter : operation.getValue().path("parameters")) {
-                if (parameter.has("$ref")) {
-                    String ref = parameter.get("$ref").asText();
-                    query.add(ref.substring(ref.lastIndexOf('/') + 1));
-                } else if (parameter.get("in").asText().equals("query")) {
+            for (JsonNode listed : operation.getValue().path("parameters")) {
+                JsonNode parameter = resolveParameter(components, listed);
+                if (parameter.get("in").asText().equals("query")) {
                     query.add(parameter.get("name").asText());
                 }
             }
@@ -261,11 +260,13 @@ class QueryParameterFilterTest {
     @Test
     void theOpenApiDocumentGivesTheLimitsOfEachWholeNumberThatTheFilterChecks() throws Exception {
         Map<String, Method> endpoints = resourceEndpoints();
+        JsonNode components = openApiDocument().get("components");
         Set<String> numbers = new HashSet<>();
 
         for (Map.Entry<String, JsonNode> operation : apiOperations().entrySet()) {
             Map<String, Class<?>> taken = QueryParameterFilter.takenParameters(endpoints.get(operation.getKey()));
-            for (JsonNode parameter : operation.getValue().path("parameters")) {
+            for (JsonNode listed : operation.getValue().path("parameters")) {
+                JsonNode parameter = resolveParameter(components, listed);
                 if (!parameter.path("in").asText().equals("query")) {
                     continue;
                 }
@@ -298,10 +299,8 @@ class QueryParameterFilterTest {
 
         for (Map.Entry<String, JsonNode> operation : apiOperations().entrySet()) {
             Map<String, Class<?>> taken = QueryParameterFilter.takenParameters(endpoints.get(operation.getKey()));
-            for (JsonNode parameter : operation.getValue().path("parameters")) {
-                if (parameter.has("$ref")) {
-                    parameter = components.get("parameters").get(schemaName(parameter));
-                }
+            for (JsonNode listed : operation.getValue().path("parameters")) {
+                JsonNode parameter = resolveParameter(components, listed);
                 if (!parameter.get("in").asText().equals("query")) {
                     continue;
                 }
@@ -320,6 +319,10 @@ class QueryParameterFilterTest {
         assertEquals(Set.of("dryRun", "roots", "nearest", "includePath", "includeInactive", "includeDescendants",
                 "clearKeycloakName", "all", "replace", "lateral", "seconded", "rollup", "legalEntity", "clearValues"),
                 booleans);
+    }
+
+    private static JsonNode resolveParameter(JsonNode components, JsonNode listed) {
+        return listed.has("$ref") ? components.get("parameters").get(schemaName(listed)) : listed;
     }
 
     private static String schemaName(JsonNode ref) {

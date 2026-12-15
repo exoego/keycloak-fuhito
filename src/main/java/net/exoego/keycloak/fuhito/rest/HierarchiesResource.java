@@ -66,14 +66,8 @@ public class HierarchiesResource {
     @BadRequest
     @ApiErrors
     public List<HierarchyRepresentation> listHierarchies(
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentations(service.listHierarchies(Page.ofRequest(first, max))));
@@ -98,8 +92,7 @@ public class HierarchiesResource {
     @BadRequest
     @ApiErrors
     public HierarchyRepresentation getHierarchy(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> toRepresentation(service.getHierarchy(id)));
     }
@@ -147,8 +140,7 @@ public class HierarchiesResource {
     @ContentTooLarge
     @ApiErrors
     public HierarchyRepresentation renameHierarchy(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {HierarchyRepresentation.class, VersionCheckRepresentation.class})))
             HierarchyRepresentation body) {
@@ -178,8 +170,7 @@ public class HierarchiesResource {
     @NotFound
     @ApiErrors
     public Response deleteHierarchy(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the hierarchy that the caller read.",
                     required = true)

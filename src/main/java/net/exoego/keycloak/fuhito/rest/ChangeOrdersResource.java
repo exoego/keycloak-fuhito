@@ -73,16 +73,9 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public List<ChangeLogRepresentation> listChangeOrderChanges(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> changeLog.ofChangeOrder(id, first, max).stream()
                 .map(ChangeLogRepresentation::ofEntry)
@@ -99,8 +92,7 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public CountRepresentation countChangeOrderChanges(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(changeLog.countOfChangeOrder(id)));
     }
@@ -117,14 +109,8 @@ public class ChangeOrdersResource {
             @QueryParam("from") String from,
             @Parameter(description = "The first effective date not to return.", schema = @Schema(format = "date"))
             @QueryParam("to") String to,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> toRepresentations(service.listChangeOrders(from, to, first, max)));
@@ -155,8 +141,7 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public ChangeOrderRepresentation getChangeOrder(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> toRepresentation(service.getChangeOrder(id)));
     }
@@ -201,8 +186,7 @@ public class ChangeOrdersResource {
     @ContentTooLarge
     @ApiErrors
     public ChangeOrderRepresentation updateChangeOrder(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {ChangeOrderRepresentation.class, VersionCheckRepresentation.class})))
             ChangeOrderRepresentation body) {
@@ -234,8 +218,7 @@ public class ChangeOrdersResource {
     @ContentTooLarge
     @ApiErrors
     public ChangeOrderRepresentation announceChangeOrder(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             VersionCheckRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -257,8 +240,7 @@ public class ChangeOrdersResource {
     @NotFound
     @ApiErrors
     public Response deleteChangeOrder(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the order that the caller read.",
                     required = true)

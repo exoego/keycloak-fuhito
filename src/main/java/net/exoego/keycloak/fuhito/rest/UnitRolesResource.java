@@ -82,24 +82,13 @@ public class UnitRolesResource {
     @BadRequest
     @ApiErrors
     public Response listUnitRoles(
-            @Parameter(description = "The code of a role to keep.")
-            @QueryParam("role") String role,
+            @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
             @QueryParam("orgUnitId") String orgUnitId,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip. It cannot be used with `after`.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max,
-            @Parameter(description = "The cursor from the `Link` header of the page before.")
-            @QueryParam("after") String after) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max,
+            @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
@@ -121,14 +110,10 @@ public class UnitRolesResource {
     @BadRequest
     @ApiErrors
     public CountRepresentation countUnitRoles(
-            @Parameter(description = "The code of a role to keep.")
-            @QueryParam("role") String role,
+            @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
             @QueryParam("orgUnitId") String orgUnitId,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.UnitRoleQuery(role, orgUnitId,
@@ -174,8 +159,7 @@ public class UnitRolesResource {
     @BadRequest
     @ApiErrors
     public UnitRoleRepresentation getUnitRole(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> toRepresentation(service.getUnitRole(id)));
     }
@@ -190,8 +174,7 @@ public class UnitRolesResource {
     @ContentTooLarge
     @ApiErrors
     public UnitRoleRepresentation endUnitRole(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
@@ -213,8 +196,7 @@ public class UnitRolesResource {
     @NotFound
     @ApiErrors
     public Response deleteUnitRole(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The version of the role that the caller read.",
                     required = true)

@@ -79,14 +79,8 @@ public class ChangeLogResource {
                             + "`PROPAGATED` lists only the propagated changes. Without it, both are listed.",
                     schema = @Schema(enumeration = {"WRITE", "PROPAGATED"}))
             @QueryParam("kind") String kind,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> service.listEntries(after, resourceType, resourceId, kind, first, max).stream()

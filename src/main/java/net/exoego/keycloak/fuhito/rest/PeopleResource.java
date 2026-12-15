@@ -84,14 +84,8 @@ public class PeopleResource {
             @QueryParam("q") String q,
             @Parameter(description = "A staff number that a period of service of the person has.")
             @QueryParam("staffNumber") String staffNumber,
-            @Parameter(
-                    description = "The number of entries to skip. It cannot be used with `after`.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max,
+            @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its format "
                     + "and the values of the last row of that page.")
             @QueryParam("after") String after) {
@@ -153,8 +147,7 @@ public class PeopleResource {
     @BadRequest
     @ApiErrors
     public PersonRepresentation getPerson(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> toRepresentation(service.getPerson(id)));
     }
@@ -177,8 +170,7 @@ public class PeopleResource {
     @ContentTooLarge
     @ApiErrors
     public PersonRepresentation replacePerson(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {PersonRepresentation.class, VersionCheckRepresentation.class})))
             PersonRepresentation body) {
@@ -204,12 +196,8 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public Response deletePerson(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The version of the person that the caller read.",
-                    required = true)
-            @QueryParam("version") Long version) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
             service.deletePerson(id);
@@ -229,8 +217,7 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public List<MemberRepresentation> listPersonAssignments(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The date to read. The default is today for the org unit of each assignment.",
                     schema = @Schema(format = "date"))
@@ -256,8 +243,7 @@ public class PeopleResource {
     @BadRequest
     @ApiErrors
     public UserHistoryRepresentation getPersonHistory(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> UserHistoryRepresentation.ofHistory(
                 reads.membership().historyOfPerson(service.getPerson(id).person(), reads.periodsOfService(),
@@ -273,20 +259,10 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public List<UnitRoleRepresentation> listPersonUnitRoles(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(reads.unitRoles()
                 .ofPerson(service.getPerson(id).person().id(), asOf, Page.ofRequest(first, max)), reads.externalIds()));
@@ -302,12 +278,8 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countPersonUnitRoles(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reads.unitRoles()
                 .countOfPerson(service.getPerson(id).person().id(), asOf)));
@@ -325,12 +297,8 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public List<ReportingRepresentation> listPersonManagers(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> reads.reportingLines()
                 .managersOfPerson(service.getPerson(id).person().id(), asOf).stream()
@@ -346,20 +314,10 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public List<ReportingRepresentation> listPersonReports(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
-            @Parameter(
-                    description = "The number of entries to skip.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "first") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> reads.reportingLines()
                 .reportsOfPerson(service.getPerson(id).person().id(), asOf, Page.ofRequest(first, max)).stream()
@@ -377,12 +335,8 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countPersonReports(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reads.reportingLines()
                 .countReportsOfPerson(service.getPerson(id).person().id(), asOf)));
@@ -398,8 +352,7 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public List<QualificationRepresentation> listPersonQualifications(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The date to read. The default is today in the time zone of the realm. It cannot be "
                             + "used with `all=true`.",
@@ -434,8 +387,7 @@ public class PeopleResource {
     @ContentTooLarge
     @ApiErrors
     public UsersResource.MaskRepresentation maskPerson(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = """
                             True to also empty the first and the last name of the linked Keycloak user. \
@@ -468,12 +420,8 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public Response unmaskPerson(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The version of the person that the caller read.",
-                    required = true)
-            @QueryParam("version") Long version) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
             data.unmaskPerson(service.getPerson(id).person().id());
@@ -497,12 +445,8 @@ public class PeopleResource {
     @NotFound
     @ApiErrors
     public Response erasePersonData(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id,
-            @Parameter(
-                    description = "The version of the person that the caller read.",
-                    required = true)
-            @QueryParam("version") Long version) {
+            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireErase();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
             data.erasePerson(service.getPerson(id).person().id());

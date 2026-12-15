@@ -60,23 +60,13 @@ public class EmploymentsResource {
             @Parameter(description = "A staff number to keep. With `employerId` or `externalEmployer`, it finds one "
                     + "employment at most.")
             @QueryParam("staffNumber") String staffNumber,
-            @Parameter(description = "The ID of the org unit that employs, to keep.")
-            @QueryParam("employerId") String employerId,
-            @Parameter(description = "The code of the external employer that employs, to keep. An item that is no "
-                    + "longer active can be named too.")
-            @QueryParam("externalEmployer") String externalEmployer,
+            @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
+            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(description = "The ID of the person, to keep.")
             @QueryParam("personId") String personId,
-            @Parameter(
-                    description = "The number of entries to skip. It cannot be used with `after`.",
-                    schema = @Schema(minimum = "0", defaultValue = "0"))
-            @QueryParam("first") Integer first,
-            @Parameter(
-                    description = "The largest number of entries to return.",
-                    schema = @Schema(minimum = "0", maximum = "1000", defaultValue = "100"))
-            @QueryParam("max") Integer max,
-            @Parameter(description = "The cursor from the `Link` header of the page before.")
-            @QueryParam("after") String after) {
+            @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
+            @Parameter(ref = "max") @QueryParam("max") Integer max,
+            @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
@@ -96,8 +86,7 @@ public class EmploymentsResource {
     @BadRequest
     @ApiErrors
     public EmploymentRepresentation getEmployment(
-            @Parameter(description = "The ID of the resource.")
-            @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") String id) {
         context.requireRead();
         return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.getEmployment(id)));
     }

@@ -321,12 +321,56 @@
                                     schema = @Schema(oneOf = {ImportReportRepresentation.class,
                                         ErrorRepresentation.class})))
                 },
-                parameters = @Parameter(name = "changeOrder", in = ParameterIn.QUERY,
-                        description = """
-                                The ID of the change order that the write belongs to.
-                                A request that names an unknown change order gets 400 and writes nothing.
-                                """,
-                        schema = @Schema(type = SchemaType.STRING))))
+                parameters = {
+                    @Parameter(name = "after", in = ParameterIn.QUERY,
+                            description = "The cursor from the `Link` header of the page before.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "asOf", in = ParameterIn.QUERY,
+                            description = "The date to read. The default is today in the time zone of the realm.",
+                            schema = @Schema(type = SchemaType.STRING, format = "date")),
+                    @Parameter(name = "changeOrder", in = ParameterIn.QUERY,
+                            description = """
+                                    The ID of the change order that the write belongs to.
+                                    A request that names an unknown change order gets 400 and writes nothing.
+                                    """,
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "employerId", in = ParameterIn.QUERY,
+                            description = "The ID of the org unit that employs, to keep.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "externalEmployer", in = ParameterIn.QUERY,
+                            description = "The code of the external employer that employs, to keep. An item that is "
+                                    + "no longer active can be named too.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "first", in = ParameterIn.QUERY,
+                            description = "The number of entries to skip.",
+                            schema = @Schema(type = SchemaType.INTEGER, format = "int32", minimum = "0", defaultValue = "0")),
+                    @Parameter(name = "hierarchy", in = ParameterIn.QUERY,
+                            description = "The code of the hierarchy. The default is the hierarchy `default`.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "id", in = ParameterIn.PATH, required = true,
+                            description = "The ID of the resource.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "jobTitle", in = ParameterIn.QUERY,
+                            description = "The code of a job title to keep.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "lateral", in = ParameterIn.QUERY,
+                            description = "True for lateral units only, such as committees. False for line units "
+                                    + "only. Leave it out for both.",
+                            schema = @Schema(type = SchemaType.BOOLEAN)),
+                    @Parameter(name = "max", in = ParameterIn.QUERY,
+                            description = "The largest number of entries to return.",
+                            schema = @Schema(type = SchemaType.INTEGER, format = "int32", minimum = "0", maximum = "1000",
+                                    defaultValue = "100")),
+                    @Parameter(name = "occupation", in = ParameterIn.QUERY,
+                            description = "The code of an occupation to keep.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "role", in = ParameterIn.QUERY,
+                            description = "The code of a role to keep.",
+                            schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "userId", in = ParameterIn.PATH, required = true,
+                            description = "The ID of the Keycloak user.",
+                            schema = @Schema(type = SchemaType.STRING))
+                }))
 package net.exoego.keycloak.fuhito.rest;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
