@@ -1,9 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.io.InputStream;
-import java.time.Clock;
-import java.util.Collection;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Consumer;
@@ -17,70 +14,14 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
-import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
-import net.exoego.keycloak.fuhito.jpa.JpaAttributeDefinitionStore;
-import net.exoego.keycloak.fuhito.jpa.JpaAttributeValues;
-import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
-import net.exoego.keycloak.fuhito.jpa.JpaChangeOrderStore;
-import net.exoego.keycloak.fuhito.jpa.JpaEffectiveChangeStore;
-import net.exoego.keycloak.fuhito.jpa.JpaPeriodOfServiceStore;
-import net.exoego.keycloak.fuhito.jpa.JpaExternalIdStore;
-import net.exoego.keycloak.fuhito.jpa.JpaHierarchyStore;
-import net.exoego.keycloak.fuhito.jpa.JpaJobRunStore;
-import net.exoego.keycloak.fuhito.jpa.JpaLongRead;
-import net.exoego.keycloak.fuhito.jpa.JpaLongWrite;
-import net.exoego.keycloak.fuhito.jpa.JpaMaskedPeople;
-import net.exoego.keycloak.fuhito.jpa.JpaOrgUnitStore;
-import net.exoego.keycloak.fuhito.jpa.JpaPersonStore;
-import net.exoego.keycloak.fuhito.jpa.JpaPlaceStore;
-import net.exoego.keycloak.fuhito.jpa.JpaRealmExportStore;
-import net.exoego.keycloak.fuhito.jpa.JpaRealmKindStore;
-import net.exoego.keycloak.fuhito.jpa.JpaQualificationStore;
-import net.exoego.keycloak.fuhito.jpa.JpaRefItemStore;
-import net.exoego.keycloak.fuhito.jpa.JpaRemovedIds;
-import net.exoego.keycloak.fuhito.jpa.JpaResourceRemoval;
-import net.exoego.keycloak.fuhito.jpa.JpaReportingLineStore;
-import net.exoego.keycloak.fuhito.jpa.JpaUnitRoleStore;
-import net.exoego.keycloak.fuhito.jpa.JpaUserDataMasker;
-import net.exoego.keycloak.fuhito.jpa.JpaWriteScopes;
-import net.exoego.keycloak.fuhito.jpa.RowLocks;
-import net.exoego.keycloak.fuhito.service.AssignmentService;
-import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
 import net.exoego.keycloak.fuhito.service.AttributeSyncService;
-import net.exoego.keycloak.fuhito.service.ChangeLogService;
-import net.exoego.keycloak.fuhito.service.ChangeOrderService;
-import net.exoego.keycloak.fuhito.service.EffectiveChangeService;
-import net.exoego.keycloak.fuhito.service.CsvExportService;
-import net.exoego.keycloak.fuhito.service.CsvImportService;
-import net.exoego.keycloak.fuhito.service.EmploymentService;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
-import net.exoego.keycloak.fuhito.service.Guards;
-import net.exoego.keycloak.fuhito.service.HierarchyService;
-import net.exoego.keycloak.fuhito.service.ImportService;
-import net.exoego.keycloak.fuhito.service.LegalEntityEmployers;
-import net.exoego.keycloak.fuhito.service.MembershipService;
-import net.exoego.keycloak.fuhito.service.OrgUnitService;
-import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
-import net.exoego.keycloak.fuhito.service.PersonService;
 import net.exoego.keycloak.fuhito.service.LeaveService;
-import net.exoego.keycloak.fuhito.service.PromotionService;
-import net.exoego.keycloak.fuhito.service.RealmExportService;
-import net.exoego.keycloak.fuhito.service.RealmKindService;
-import net.exoego.keycloak.fuhito.service.QualificationService;
-import net.exoego.keycloak.fuhito.service.RefItemService;
-import net.exoego.keycloak.fuhito.service.RemovalService;
-import net.exoego.keycloak.fuhito.service.RemovedIdService;
 import net.exoego.keycloak.fuhito.service.ReorganizationService;
-import net.exoego.keycloak.fuhito.service.ReportingLineService;
 import net.exoego.keycloak.fuhito.service.SourceAccess;
-import net.exoego.keycloak.fuhito.service.Today;
-import net.exoego.keycloak.fuhito.service.UnitRoleService;
-import net.exoego.keycloak.fuhito.service.UnitDays;
-import net.exoego.keycloak.fuhito.service.UserMaskingService;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
-import net.exoego.keycloak.fuhito.store.WriteScopes;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SecuritySchemeType;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
@@ -129,14 +70,7 @@ public class FuhitoResource {
 
     private final String realmId;
     private final RequestContext context;
-    private final SourceAccess sources;
-    private final Guards guards;
-    private final JpaRemovedIds removedIds;
-    private final EntityManager entityManager;
-    private final Clock clock;
-    private final BusinessDay.Rule rule;
-    private final UserDirectory users;
-    private final OrganizationDirectory organizations;
+    private final RealmServices services;
     private final UserAttributeSource userAttributes;
     private final Consumer<String> erasePerson;
     private final Pieces pieces;
@@ -162,60 +96,9 @@ public class FuhitoResource {
         this.pieces = pieces;
         this.userAttributes = userAttributes;
         this.erasePerson = erasePerson;
-        this.organizations = organizations;
         this.realmId = realmId;
         this.context = context;
-        this.sources = sources;
-        this.removedIds = new JpaRemovedIds(entityManager, realmId);
-        this.guards = new Guards(sources, new JpaMaskedPeople(entityManager, realmId), removedIds,
-                removedIds);
-        this.entityManager = entityManager;
-        this.rule = rule;
-        // The date of this clock is the date of the realm. Its instant is not a time stamp.
-        this.clock = rule.dateClock(Clock.systemUTC());
-        // A removed user who still has a person is known to the reads.
-        this.users = new UserDirectory() {
-            @Override
-            public boolean userExists(String userId) {
-                return users.userExists(userId);
-            }
-
-            @Override
-            public Optional<String> findIdByUsername(String username) {
-                return users.findIdByUsername(username);
-            }
-
-            @Override
-            public Optional<String> usernameOf(String userId) {
-                return users.usernameOf(userId);
-            }
-
-            @Override
-            public Optional<String> displayName(String userId) {
-                return users.displayName(userId);
-            }
-
-            @Override
-            public Map<String, String> usernamesOf(Collection<String> userIds) {
-                return users.usernamesOf(userIds);
-            }
-
-            @Override
-            public Map<String, String> displayNames(Collection<String> userIds) {
-                return users.displayNames(userIds);
-            }
-
-            @Override
-            public boolean clearName(String userId) {
-                return users.clearName(userId);
-            }
-
-            @Override
-            public boolean isKnown(String userId) {
-                return users.userExists(userId)
-                        || new JpaPersonStore(entityManager, realmId).findByUser(userId).isPresent();
-            }
-        };
+        this.services = new RealmServices(realmId, sources, entityManager, rule, users, organizations);
     }
 
     /**
@@ -225,8 +108,8 @@ public class FuhitoResource {
      */
     @Path("assignments")
     public AssignmentsResource assignmentsResource() {
-        return new AssignmentsResource(context, assignmentService(), externalIdService(), membershipService(),
-                removalService(), writeScopes());
+        return new AssignmentsResource(context, services.assignmentService(), services.externalIdService(),
+                services.membershipService(), services.removalService(), services.writeScopes());
     }
 
     /**
@@ -236,12 +119,8 @@ public class FuhitoResource {
      */
     @Path("change-orders")
     public ChangeOrdersResource changeOrdersResource() {
-        return new ChangeOrdersResource(context, changeOrderService(), changeLogService(), externalIdService());
-    }
-
-    private ChangeOrderService changeOrderService() {
-        return new ChangeOrderService(new JpaChangeOrderStore(entityManager, realmId),
-                new JpaChangeLogStore(entityManager, realmId), users, Clock.systemUTC());
+        return new ChangeOrdersResource(context, services.changeOrderService(), services.changeLogService(),
+                services.externalIdService());
     }
 
     /**
@@ -251,7 +130,7 @@ public class FuhitoResource {
      */
     @Path("change-log")
     public ChangeLogResource changeLogResource() {
-        return new ChangeLogResource(context, changeLogService());
+        return new ChangeLogResource(context, services.changeLogService());
     }
 
     /**
@@ -261,13 +140,7 @@ public class FuhitoResource {
      */
     @Path("effective-changes")
     public EffectiveChangesResource effectiveChangesResource() {
-        return new EffectiveChangesResource(context,
-                new EffectiveChangeService(new JpaEffectiveChangeStore(entityManager, realmId), clock));
-    }
-
-    private ChangeLogService changeLogService() {
-        return new ChangeLogService(new JpaChangeLogStore(entityManager, realmId),
-                new JpaChangeOrderStore(entityManager, realmId));
+        return new EffectiveChangesResource(context, services.effectiveChangeService());
     }
 
     /**
@@ -277,7 +150,7 @@ public class FuhitoResource {
      */
     @Path("employments")
     public EmploymentsResource employmentsResource() {
-        return new EmploymentsResource(context, employmentService());
+        return new EmploymentsResource(context, services.employmentService());
     }
 
     /**
@@ -287,11 +160,11 @@ public class FuhitoResource {
      */
     @Path("periods-of-service")
     public PeriodsOfServiceResource periodsOfServiceResource() {
-        return new PeriodsOfServiceResource(context, employmentService(), externalIdService(), personService(),
-                assignmentService(),
-                orgUnitService(), new PromotionService(employmentService(), assignmentService(),
-                        new JpaAssignmentStore(entityManager, realmId)), new LeaveService(employmentService()),
-                removalService(), newToday(), writeScopes());
+        return new PeriodsOfServiceResource(context, services.employmentService(), services.externalIdService(),
+                services.personService(), services.assignmentService(),
+                services.orgUnitService(), services.promotionService(),
+                new LeaveService(services.employmentService()), services.removalService(), services.newToday(),
+                services.writeScopes());
     }
 
     /**
@@ -301,8 +174,8 @@ public class FuhitoResource {
      */
     @Path("staff")
     public StaffResource staffResource() {
-        return new StaffResource(context, employmentService(), assignmentService(), personService(),
-                externalIdService(), writeScopes());
+        return new StaffResource(context, services.employmentService(), services.assignmentService(),
+                services.personService(), services.externalIdService(), services.writeScopes());
     }
 
     /**
@@ -312,13 +185,8 @@ public class FuhitoResource {
      */
     @Path("ref-items")
     public RefItemsResource refItemsResource() {
-        return new RefItemsResource(context, refItemService(), externalIdService(),
-                new StructureLimit(context, newToday()));
-    }
-
-    private RefItemService refItemService() {
-        return new RefItemService(new JpaRefItemStore(entityManager, realmId), attributeRules(),
-                realmKinds()::isKnown, newToday());
+        return new RefItemsResource(context, services.refItemService(), services.externalIdService(),
+                new StructureLimit(context, services.newToday()));
     }
 
     /**
@@ -328,12 +196,7 @@ public class FuhitoResource {
      */
     @Path("ref-kinds")
     public RefKindsResource refKindsResource() {
-        return new RefKindsResource(context, realmKinds(), externalIdService());
-    }
-
-    private RealmKindService realmKinds() {
-        return new RealmKindService(new JpaRealmKindStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), new JpaAttributeDefinitionStore(entityManager, realmId));
+        return new RefKindsResource(context, services.realmKinds(), services.externalIdService());
     }
 
     /**
@@ -343,7 +206,7 @@ public class FuhitoResource {
      */
     @Path("attribute-definitions")
     public AttributeDefinitionsResource attributeDefinitionsResource() {
-        return new AttributeDefinitionsResource(context, attributeRules(), externalIdService());
+        return new AttributeDefinitionsResource(context, services.attributeRules(), services.externalIdService());
     }
 
     /**
@@ -353,8 +216,8 @@ public class FuhitoResource {
      */
     @Path("external-ids")
     public ExternalIdsResource externalIdsResource() {
-        return new ExternalIdsResource(context, externalIdService(), orgUnitService(), realmKinds(),
-                new StructureLimit(context, newToday()));
+        return new ExternalIdsResource(context, services.externalIdService(), services.orgUnitService(),
+                services.realmKinds(), new StructureLimit(context, services.newToday()));
     }
 
     /**
@@ -364,11 +227,7 @@ public class FuhitoResource {
      */
     @Path("removed-ids")
     public RemovedIdsResource removedIdsResource() {
-        return new RemovedIdsResource(context, new RemovedIdService(removedIds, sources));
-    }
-
-    private ExternalIdService externalIdService() {
-        return new ExternalIdService(new JpaExternalIdStore(entityManager, realmId), guards);
+        return new RemovedIdsResource(context, services.removedIdService());
     }
 
     /**
@@ -378,7 +237,7 @@ public class FuhitoResource {
      */
     @Path("export")
     public ExportResource exportResource() {
-        return new ExportResource(context, realmExport());
+        return new ExportResource(context, services.realmExport());
     }
 
     /**
@@ -388,58 +247,7 @@ public class FuhitoResource {
      */
     @Path("restore")
     public RestoreResource restoreResource() {
-        return new RestoreResource(context, realmExport(), realmId);
-    }
-
-    private RealmExportService realmExport() {
-        return new RealmExportService(new RealmExportService.Stores(
-                new JpaRealmExportStore(entityManager, realmId), new JpaRealmKindStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), new JpaAttributeDefinitionStore(entityManager, realmId),
-                new JpaHierarchyStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
-                new JpaPersonStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
-                new JpaAssignmentStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
-                new JpaUnitRoleStore(entityManager, realmId), new JpaQualificationStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaChangeOrderStore(entityManager, realmId),
-                users, organizations), new JpaLongWrite(entityManager), Clock.systemUTC());
-    }
-
-    private WriteScopes writeScopes() {
-        return new JpaWriteScopes(entityManager, realmId);
-    }
-
-    private RemovalService removalService() {
-        return new RemovalService(new JpaResourceRemoval(entityManager, realmId));
-    }
-
-    private AttributeDefinitionService attributeRules() {
-        return new AttributeDefinitionService(new JpaAttributeDefinitionStore(entityManager, realmId),
-                new JpaAttributeValues(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
-                realmKinds()::isKnown);
-    }
-
-    private AssignmentService assignmentService() {
-        return assignmentService(guards);
-    }
-
-    private AssignmentService assignmentService(Guards checks) {
-        return new AssignmentService(new JpaAssignmentStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
-                new JpaOrgUnitStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
-                newToday(), attributeRules()).withGuards(checks);
-    }
-
-    private EmploymentService employmentService() {
-        return employmentService(guards);
-    }
-
-    private EmploymentService employmentService(Guards checks) {
-        return new EmploymentService(new JpaPeriodOfServiceStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
-                new JpaPersonStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
-                new JpaUnitRoleStore(entityManager, realmId),
-                new LegalEntityEmployers(new JpaOrgUnitStore(entityManager, realmId),
-                        new JpaRefItemStore(entityManager, realmId)), attributeRules()).withGuards(checks);
+        return new RestoreResource(context, services.realmExport(), realmId);
     }
 
     /**
@@ -449,7 +257,8 @@ public class FuhitoResource {
      */
     @Path("reporting-lines")
     public ReportingLinesResource reportingLinesResource() {
-        return new ReportingLinesResource(context, reportingLineService(), personService(), externalIdService());
+        return new ReportingLinesResource(context, services.reportingLineService(), services.personService(),
+                services.externalIdService());
     }
 
     /**
@@ -459,22 +268,7 @@ public class FuhitoResource {
      */
     @Path("unit-roles")
     public UnitRolesResource unitRolesResource() {
-        return new UnitRolesResource(context, unitRoleService(), externalIdService());
-    }
-
-    private UnitRoleService unitRoleService() {
-        return new UnitRoleService(new JpaUnitRoleStore(entityManager, realmId), new UnitRoleService.Sources(
-                new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId)), newToday());
-    }
-
-    private ReportingLineService reportingLineService() {
-        return new ReportingLineService(new JpaReportingLineStore(entityManager, realmId),
-                new ReportingLineService.Sources(new JpaAssignmentStore(entityManager, realmId),
-                        new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager,
-                        realmId), new JpaRefItemStore(entityManager, realmId), users,
-                        new JpaPersonStore(entityManager, realmId)),
-                clock);
+        return new UnitRolesResource(context, services.unitRoleService(), services.externalIdService());
     }
 
     /**
@@ -484,9 +278,51 @@ public class FuhitoResource {
      */
     @Path("org-units")
     public OrgUnitsResource orgUnitsResource() {
-        return new OrgUnitsResource(context, orgUnitService(), externalIdService(), membershipService(),
-                new OrganizationLinkService(new JpaOrgUnitStore(entityManager, realmId), organizations),
-                unitRoleService(), removalService(), new StructureLimit(context, newToday()));
+        return new OrgUnitsResource(context, services.orgUnitService(), services.externalIdService(),
+                services.organizationLinkService(), services.removalService(),
+                new StructureLimit(context, services.newToday()));
+    }
+
+    /**
+     * Returns the direct children of one org unit of the realm.
+     *
+     * @return the sub-resource
+     */
+    @Path("org-units/{id}/children")
+    public OrgUnitChildrenResource orgUnitChildrenResource() {
+        return new OrgUnitChildrenResource(context, services.orgUnitService(), services.externalIdService(),
+                new StructureLimit(context, services.newToday()));
+    }
+
+    /**
+     * Returns one org unit of the realm with everything below it.
+     *
+     * @return the sub-resource
+     */
+    @Path("org-units/{id}/subtree")
+    public OrgUnitSubtreeResource orgUnitSubtreeResource() {
+        return new OrgUnitSubtreeResource(context, services.orgUnitService(), services.externalIdService(),
+                new StructureLimit(context, services.newToday()));
+    }
+
+    /**
+     * Returns the members of one org unit of the realm.
+     *
+     * @return the sub-resource
+     */
+    @Path("org-units/{id}/members")
+    public OrgUnitMembersResource orgUnitMembersResource() {
+        return new OrgUnitMembersResource(context, services.membershipService());
+    }
+
+    /**
+     * Returns the people who have a role over one org unit of the realm.
+     *
+     * @return the sub-resource
+     */
+    @Path("org-units/{id}/role-holders")
+    public OrgUnitRoleHoldersResource orgUnitRoleHoldersResource() {
+        return new OrgUnitRoleHoldersResource(context, services.unitRoleService(), services.externalIdService());
     }
 
     /**
@@ -496,8 +332,8 @@ public class FuhitoResource {
      */
     @Path("reorganizations")
     public ReorganizationsResource reorganizationsResource() {
-        return new ReorganizationsResource(context, new ReorganizationService(orgUnitService()),
-                externalIdService());
+        return new ReorganizationsResource(context, new ReorganizationService(services.orgUnitService()),
+                services.externalIdService());
     }
 
     /**
@@ -512,7 +348,7 @@ public class FuhitoResource {
             public <T> T inNewTransaction(Function<AttributeSyncService.Parts, T> piece) {
                 return pieces.inNewTransaction(dryRun, resource -> {
                     // The other writes of the realm wait for one piece at a time, not for the whole run.
-                    RowLocks.lockRealm(resource.entityManager, realmId, true);
+                    resource.services.lockRealm(true);
                     return piece.apply(resource.syncParts());
                 });
             }
@@ -521,7 +357,7 @@ public class FuhitoResource {
             public <T> T readInNewTransaction(Function<AttributeSyncService.Parts, T> piece) {
                 return pieces.inNewTransaction(dryRun, resource -> {
                     // It shares the realm only so that it never reads during a bulk write.
-                    RowLocks.lockRealm(resource.entityManager, realmId, false);
+                    resource.services.lockRealm(false);
                     return piece.apply(resource.syncParts());
                 });
             }
@@ -540,20 +376,13 @@ public class FuhitoResource {
                     return stopped.code();
                 });
             }
-        }), new JpaJobRunStore(entityManager, realmId));
+        }), services.jobRuns());
     }
 
-    // The sync writes for its own system, whoever calls it.
     private AttributeSyncService.Parts syncParts() {
-        ExternalIdService externalIds = externalIdService();
-        Guards ofSync = guards.withCaller(SourceAccess.ANY);
-        return new AttributeSyncService.Parts(new AttributeSyncService.Sources(
-                userAttributes, users, new JpaOrgUnitStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
-                employmentService(ofSync), new JpaAssignmentStore(entityManager, realmId),
-                assignmentService(ofSync), new JpaReportingLineStore(entityManager, realmId),
-                reportingLineService(), personService(ofSync)),
-                newToday(), write -> Writes.recordOne(context, externalIds, write));
+        ExternalIdService externalIds = services.externalIdService();
+        return new AttributeSyncService.Parts(services.syncSources(userAttributes), services.newToday(),
+                write -> Writes.recordOne(context, externalIds, write));
     }
 
     /**
@@ -563,38 +392,9 @@ public class FuhitoResource {
      */
     @Path("imports")
     public ImportsResource importsResource() {
-        var refItemStore = new JpaRefItemStore(entityManager, realmId);
-        var orgUnitStore = new JpaOrgUnitStore(entityManager, realmId);
-        var people = new ImportService.People(employmentService(), new JpaPeriodOfServiceStore(entityManager, realmId),
-                assignmentService(), new JpaAssignmentStore(entityManager, realmId), users, personService());
-        var importService = new ImportService(refItemService(), refItemStore,
-                orgUnitService(), orgUnitStore, people, new ImportService.Setup(realmKinds(), attributeRules(),
-                        new HierarchyService(new JpaHierarchyStore(entityManager, realmId))),
-                new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, organizations),
-                        organizations, context::requireManageOrganization),
-                new ImportService.Records(reportingLineService(), unitRoleService(), qualificationService(),
-                        externalIdService(), changeOrderService()), new JpaLongWrite(entityManager));
-        var definitions = new JpaAttributeDefinitionStore(entityManager, realmId);
-        return new ImportsResource(context, importService, new CsvImportService(importService, refItemStore,
-                orgUnitService(), people, definitions::listByTarget),
-                new CsvExportService(refItemService(), () -> realmKinds().listKinds(), orgUnitService(),
-                        personService(), employmentService(), assignmentService(), newToday(),
-                        new HierarchyService(new JpaHierarchyStore(entityManager, realmId)), organizations,
-                        reportingLineService(), unitRoleService(), qualificationService(), externalIdService(),
-                        changeOrderService(), definitions::listByTarget, new JpaLongRead(entityManager)),
-                externalIdService());
-    }
-
-    private OrgUnitService orgUnitService() {
-        return new OrgUnitService(new JpaOrgUnitStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), newToday(), attributeRules(),
-                new JpaPlaceStore(entityManager, realmId)).withSourceAccess(sources);
-    }
-
-    // A new one for each service, so that none of them sees the tree as another one loaded it.
-    private Today newToday() {
-        return new UnitDays(new JpaOrgUnitStore(entityManager, realmId), rule, Clock.systemUTC());
+        RealmServices.Imports imports = services.importServices(context::requireManageOrganization);
+        return new ImportsResource(context, imports.importService(), imports.csvImport(), imports.csvExport(),
+                services.externalIdService());
     }
 
     /**
@@ -604,18 +404,19 @@ public class FuhitoResource {
      */
     @Path("users")
     public UsersResource usersResource() {
-        return new UsersResource(context, userReads(), users, personService(), personData());
+        return new UsersResource(context, userReads(), services.userDirectory(), services.personService(),
+                personData());
     }
 
     private UsersResource.Reads userReads() {
-        return new UsersResource.Reads(membershipService(), employmentService(), assignmentService(),
-                qualificationService(), reportingLineService(), unitRoleService(), externalIdService());
+        return new UsersResource.Reads(services.membershipService(), services.employmentService(),
+                services.assignmentService(), services.qualificationService(), services.reportingLineService(),
+                services.unitRoleService(), services.externalIdService());
     }
 
     private PersonData personData() {
-        return new PersonData(context, new UserMaskingService(new JpaUserDataMasker(entityManager, realmId),
-                new JpaPeriodOfServiceStore(entityManager, realmId), clock, Clock.systemUTC()), users, erasePerson,
-                personService(), writeScopes());
+        return new PersonData(context, services.userMaskingService(), services.userDirectory(), erasePerson,
+                services.personService(), services.writeScopes());
     }
 
     /**
@@ -625,20 +426,7 @@ public class FuhitoResource {
      */
     @Path("people")
     public PeopleResource peopleResource() {
-        return new PeopleResource(context, personService(), userReads(), personData());
-    }
-
-    private PersonService personService() {
-        return personService(guards);
-    }
-
-    private PersonService personService(Guards checks) {
-        return new PersonService(new JpaPersonStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), users,
-                personId -> !new JpaPeriodOfServiceStore(entityManager, realmId).findByPerson(personId).isEmpty()
-                        || !new JpaQualificationStore(entityManager, realmId).findByPerson(personId).isEmpty()
-                        || !new JpaReportingLineStore(entityManager, realmId).findByManager(personId).isEmpty(),
-                attributeRules()).withGuards(checks);
+        return new PeopleResource(context, services.personService(), userReads(), personData());
     }
 
     /**
@@ -648,19 +436,8 @@ public class FuhitoResource {
      */
     @Path("qualifications")
     public QualificationsResource qualificationsResource() {
-        return new QualificationsResource(context, qualificationService(), personService(), externalIdService());
-    }
-
-    private QualificationService qualificationService() {
-        return new QualificationService(new JpaQualificationStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId), new JpaPersonStore(entityManager, realmId), users,
-                clock, attributeRules()).withGuards(guards);
-    }
-
-    private MembershipService membershipService() {
-        return new MembershipService(new JpaAssignmentStore(entityManager, realmId),
-                new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), users, newToday());
+        return new QualificationsResource(context, services.qualificationService(), services.personService(),
+                services.externalIdService());
     }
 
     @GET
@@ -682,8 +459,7 @@ public class FuhitoResource {
      */
     @Path("hierarchies")
     public HierarchiesResource hierarchiesResource() {
-        return new HierarchiesResource(context,
-                new HierarchyService(new JpaHierarchyStore(entityManager, realmId)), externalIdService());
+        return new HierarchiesResource(context, services.hierarchyService(), services.externalIdService());
     }
 
     private static String loadVersion() {
