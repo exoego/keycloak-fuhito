@@ -42,6 +42,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
+import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
 import net.exoego.keycloak.fuhito.store.PlaceStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -912,8 +913,8 @@ public class OrgUnitService {
      */
     public List<OrgUnitState> listChildren(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
-        return toStates(store.childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(), page.max()), date,
-                hierarchy);
+        return toStates(store.treeStore().childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
+                page.max()), date, hierarchy);
     }
 
     /**
@@ -928,7 +929,7 @@ public class OrgUnitService {
      */
     public long countChildren(String id, String asOf, String hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
-        return store.countChildrenOn(hierarchyId(hierarchy), id, lateral, date);
+        return store.treeStore().countChildrenOn(hierarchyId(hierarchy), id, lateral, date);
     }
 
     /**
@@ -945,8 +946,8 @@ public class OrgUnitService {
      */
     public List<OrgUnitState> listSubtree(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
-        List<OrgUnitState> units = toStates(store.treeOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
-                page.max()), date, hierarchy);
+        List<OrgUnitState> units = toStates(store.treeStore().treeOn(hierarchyId(hierarchy), id, lateral, date,
+                page.first(), page.max()), date, hierarchy);
         // A rollup unit is not in the default hierarchy. It can only be the unit of the read there, with no child.
         return isDefault(hierarchy) ? units.stream().filter(unit -> !unit.rollup()).toList() : units;
     }
@@ -963,7 +964,7 @@ public class OrgUnitService {
      */
     public long countSubtree(String id, String asOf, String hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
-        long count = store.countTreeOn(hierarchyId(hierarchy), id, lateral, date);
+        long count = store.treeStore().countTreeOn(hierarchyId(hierarchy), id, lateral, date);
         // A rollup unit has no child in the default hierarchy, so only a count of one can be the rollup unit.
         return count == 1 && isDefault(hierarchy) && isRollup(versionOn(id, date)) ? 0 : count;
     }
@@ -1011,9 +1012,9 @@ public class OrgUnitService {
     public List<OrgUnitState> listOrgUnits(OrgUnitQuery search, Page page, String after) {
         LocalDate date = dateOrToday(search.asOf(), null);
         String hierarchyId = hierarchyId(search.hierarchy());
-        OrgUnitStore.OrgUnitFilter filter = storeSearch(search, hierarchyId);
+        OrgUnitTreeStore.OrgUnitFilter filter = storeSearch(search, hierarchyId);
         OrgUnitVersion last = after == null ? null : versionAfter(after, date);
-        return toStates(store.searchOn(hierarchyId, filter, date, last, page.first(), page.max()), date,
+        return toStates(store.treeStore().searchOn(hierarchyId, filter, date, last, page.first(), page.max()), date,
                 search.hierarchy());
     }
 
@@ -1037,20 +1038,21 @@ public class OrgUnitService {
      */
     public long countOrgUnits(OrgUnitQuery search) {
         String hierarchyId = hierarchyId(search.hierarchy());
-        return store.countSearchOn(hierarchyId, storeSearch(search, hierarchyId), dateOrToday(search.asOf(), null));
+        return store.treeStore().countSearchOn(hierarchyId, storeSearch(search, hierarchyId),
+                dateOrToday(search.asOf(), null));
     }
 
-    private OrgUnitStore.OrgUnitFilter storeSearch(OrgUnitQuery search, String hierarchyId) {
+    private OrgUnitTreeStore.OrgUnitFilter storeSearch(OrgUnitQuery search, String hierarchyId) {
         String unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
                         search.unitType())
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
                         Map.of("unitType", search.unitType())));
         String text = search.q() == null || search.q().isBlank() ? null : search.q().strip();
-        OrgUnitStore.Roots roots = !search.roots() ? null
-                : hierarchyId.equals(store.defaultHierarchyId()) ? OrgUnitStore.Roots.DEFAULT
-                : OrgUnitStore.Roots.LINKED;
-        return new OrgUnitStore.OrgUnitFilter(text, search.code(), unitTypeId, search.lateral(), search.rollup(),
+        OrgUnitTreeStore.Roots roots = !search.roots() ? null
+                : hierarchyId.equals(store.defaultHierarchyId()) ? OrgUnitTreeStore.Roots.DEFAULT
+                : OrgUnitTreeStore.Roots.LINKED;
+        return new OrgUnitTreeStore.OrgUnitFilter(text, search.code(), unitTypeId, search.lateral(), search.rollup(),
                 search.legalEntity(), roots);
     }
 

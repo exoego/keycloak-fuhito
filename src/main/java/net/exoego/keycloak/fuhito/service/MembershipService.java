@@ -113,8 +113,8 @@ public class MembershipService {
             return;
         }
         String id = after.orgUnitId();
-        if (!orgUnits.ancestorsOn(filter.hierarchyId(), List.of(id), filter.date()).getOrDefault(id, Set.of())
-                .contains(filter.orgUnitId())) {
+        if (!orgUnits.treeStore().ancestorsOn(filter.hierarchyId(), List.of(id), filter.date())
+                .getOrDefault(id, Set.of()).contains(filter.orgUnitId())) {
             throw FuhitoException.invalidValue("invalid.cursor_unit",
                     Map.of("field", "after", "id", id, "date", filter.date().toString()));
         }
@@ -139,7 +139,7 @@ public class MembershipService {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
         String hierarchy = HierarchyCodes.idOf(orgUnits, query.hierarchy());
-        if (orgUnits.placedOn(hierarchy, List.of(orgUnitId), date).isEmpty()) {
+        if (orgUnits.treeStore().placedOn(hierarchy, List.of(orgUnitId), date).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_valid_on",
                     Map.of("id", orgUnitId, "date", date.toString()));
         }
@@ -284,7 +284,7 @@ public class MembershipService {
         Map<String, EmploymentTerms> termsByPeriodOfService = periodsOfService.termsOn(periodOfServiceIds, date).stream(
                 )
                 .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
-        Map<String, String> legalEntities = orgUnits.legalEntitiesOn(
+        Map<String, String> legalEntities = orgUnits.treeStore().legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
         Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
@@ -375,8 +375,9 @@ public class MembershipService {
 
     private Map<String, OrgUnitState> unitsOn(String hierarchy, List<Assignment> rows, LocalDate date) {
         Map<String, OrgUnitState> units = new HashMap<>();
-        OrgUnitPaths.toStates(orgUnits.placedOn(hierarchy, rows.stream().map(Assignment::orgUnitId).distinct().toList(),
-                date), refItems).forEach(state -> units.put(state.unit().id(), state));
+        OrgUnitPaths.toStates(orgUnits.treeStore().placedOn(hierarchy,
+                rows.stream().map(Assignment::orgUnitId).distinct().toList(), date), refItems)
+                .forEach(state -> units.put(state.unit().id(), state));
         return units;
     }
 

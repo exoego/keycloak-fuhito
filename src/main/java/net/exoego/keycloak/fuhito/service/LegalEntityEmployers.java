@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
+import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 /**
@@ -22,8 +23,8 @@ import net.exoego.keycloak.fuhito.store.RefItemStore;
  */
 public class LegalEntityEmployers implements Employers {
 
-    private static final OrgUnitStore.OrgUnitFilter LEGAL_ENTITIES = new OrgUnitStore.OrgUnitFilter(null, null, null,
-            null, null, true, null);
+    private static final OrgUnitTreeStore.OrgUnitFilter LEGAL_ENTITIES = new OrgUnitTreeStore.OrgUnitFilter(null, null,
+            null, null, null, true, null);
 
     private final OrgUnitStore orgUnits;
     private final RefItemStore refItems;
@@ -62,7 +63,8 @@ public class LegalEntityEmployers implements Employers {
         String hierarchy = orgUnits.defaultHierarchyId();
         if (requestedId == null) {
             // Two are enough to know that there is more than one.
-            List<PlacedOrgUnit> entities = orgUnits.searchOn(hierarchy, LEGAL_ENTITIES, firstDate, null, 0, 2);
+            List<PlacedOrgUnit> entities = orgUnits.treeStore().searchOn(hierarchy, LEGAL_ENTITIES, firstDate, null,
+                    0, 2);
             if (entities.isEmpty()) {
                 throw FuhitoException.invalidValue("period_of_service.no_legal_entity",
                         Map.of("date", firstDate.toString()));
@@ -73,8 +75,8 @@ public class LegalEntityEmployers implements Employers {
             }
             return entities.getFirst().unit().id();
         }
-        Optional<PlacedOrgUnit> unit = orgUnits.placedOn(hierarchy, List.of(requestedId), firstDate).stream()
-                .findFirst();
+        Optional<PlacedOrgUnit> unit = orgUnits.treeStore().placedOn(hierarchy, List.of(requestedId), firstDate)
+                .stream().findFirst();
         String unitTypeId = unit.map(placed -> placed.version().unitTypeId()).orElse(null);
         requireLegalEntity(requestedId, firstDate, unit.isPresent(),
                 unitTypeId != null && refItems.findById(unitTypeId).map(RefItem::legalEntity).orElse(false),

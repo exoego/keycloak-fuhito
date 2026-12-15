@@ -63,7 +63,7 @@ public class UnitDays implements Today {
         }
         List<String> unknown = orgUnitIds.stream().distinct().filter(id -> !cache.containsKey(id)).toList();
         if (!unknown.isEmpty()) {
-            Map<String, List<String>> lines = store.linesOn(hierarchyId(), unknown, ofRealm());
+            Map<String, List<String>> lines = store.treeStore().linesOn(hierarchyId(), unknown, ofRealm());
             unknown.forEach(id -> cache.put(id, dateOf(lines.getOrDefault(id, List.of()))));
         }
         orgUnitIds.forEach(id -> dates.put(id, cache.get(id)));
@@ -87,7 +87,7 @@ public class UnitDays implements Today {
     }
 
     private LocalDate resolveDate(String orgUnitId) {
-        return dateOf(store.lineOn(hierarchyId(), orgUnitId, ofRealm()));
+        return dateOf(store.treeStore().lineOn(hierarchyId(), orgUnitId, ofRealm()));
     }
 
     private LocalDate dateOf(List<String> line) {
