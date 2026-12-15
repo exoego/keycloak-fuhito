@@ -37,7 +37,6 @@ import net.exoego.keycloak.fuhito.jpa.JpaWriteScopes;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
-import net.exoego.keycloak.fuhito.service.AttributeSyncService;
 import net.exoego.keycloak.fuhito.service.ChangeLogService;
 import net.exoego.keycloak.fuhito.service.ChangeOrderService;
 import net.exoego.keycloak.fuhito.service.CsvExportService;
@@ -62,6 +61,7 @@ import net.exoego.keycloak.fuhito.service.RemovalService;
 import net.exoego.keycloak.fuhito.service.RemovedIdService;
 import net.exoego.keycloak.fuhito.service.ReportingLineService;
 import net.exoego.keycloak.fuhito.service.SourceAccess;
+import net.exoego.keycloak.fuhito.service.SyncWork;
 import net.exoego.keycloak.fuhito.service.Today;
 import net.exoego.keycloak.fuhito.service.UnitDays;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
@@ -208,9 +208,9 @@ final class RealmServices {
     }
 
     // The sync writes for its own system, whoever calls it.
-    AttributeSyncService.Sources syncSources(UserAttributeSource userAttributes) {
+    SyncWork.Sources syncSources(UserAttributeSource userAttributes) {
         Guards ofSync = guards.withCaller(SourceAccess.ANY);
-        return new AttributeSyncService.Sources(
+        return new SyncWork.Sources(
                 userAttributes, users, new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
                 employmentService(ofSync), new JpaAssignmentStore(entityManager, realmId),

@@ -28,15 +28,11 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.service.SyncReport.Failed;
 import net.exoego.keycloak.fuhito.service.SyncReport.Unmatched;
-import net.exoego.keycloak.fuhito.store.AssignmentStore;
-import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
+import net.exoego.keycloak.fuhito.service.SyncWork.Parts;
+import net.exoego.keycloak.fuhito.service.SyncWork.Sources;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
-import net.exoego.keycloak.fuhito.store.RefItemStore;
-import net.exoego.keycloak.fuhito.store.ReportingLineStore;
-import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource.Settings;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource.Values;
-import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.jboss.logging.Logger;
 
 /**
@@ -50,88 +46,6 @@ public class AttributeSyncService {
      * The source of the periods of service and assignments that the sync makes.
      */
     public static final String SOURCE = "scim";
-
-    /**
-     * What the sync reads and writes.
-     *
-     * @param attributes the user attributes and the settings of the realm
-     * @param users the users of the realm
-     * @param orgUnits the storage of org units of the realm
-     * @param refItems the storage of reference items of the realm
-     * @param periodsOfService the storage of periods of service of the realm
-     * @param employmentService the operations on periods of service of the realm
-     * @param assignments the storage of assignments of the realm
-     * @param assignmentService the operations on assignments of the realm
-     * @param lines the storage of reporting lines of the realm
-     * @param lineService the operations on reporting lines of the realm
-     */
-    public record Sources(UserAttributeSource attributes, UserDirectory users, OrgUnitStore orgUnits,
-            RefItemStore refItems, PeriodOfServiceStore periodsOfService, EmploymentService employmentService,
-            AssignmentStore assignments, AssignmentService assignmentService, ReportingLineStore lines,
-            ReportingLineService lineService, PersonService personService) {
-    }
-
-    /**
-     * What one piece of a run works with. Every piece gets its own, bound to its own transaction.
-     *
-     * @param from what the sync reads and writes
-     * @param today what today is for the realm and for each org unit
-     * @param record takes each write of the piece, for the event log and the change log
-     */
-    public record Parts(Sources from, Today today, Consumer<Write> record) {
-    }
-
-    /**
-     * Runs the pieces of a run.
-     * A run for a large realm writes too much for one transaction. Keycloak ends a transaction after some
-     * minutes. A run can go again after a failure, so its pieces need not succeed or fail together.
-     */
-    public interface Work {
-
-        /**
-         * Runs one piece in a transaction of its own.
-         *
-         * @param <T> the type of the result
-         * @param piece the piece
-         * @return the result of the piece
-         */
-        <T> T inNewTransaction(Function<Parts, T> piece);
-
-        /**
-         * Runs one piece that writes nothing in a transaction of its own.
-         *
-         * @param <T> the type of the result
-         * @param piece the piece
-         * @return the result of the piece
-         */
-        default <T> T readInNewTransaction(Function<Parts, T> piece) {
-            return inNewTransaction(piece);
-        }
-
-        /**
-         * Runs a whole run, unless another run for the realm is going on.
-         *
-         * @param <T> the type of the result
-         * @param run the run
-         * @return the result of the run
-         * @throws FuhitoException when another run is going on
-         */
-        default <T> T runAlone(Supplier<T> run) {
-            return run.get();
-        }
-
-        /**
-         * Gives the error code of a user whose statement the database stopped, as a request would get it, and logs
-         * the stop.
-         *
-         * @param userId the ID of the user
-         * @param error the error of the user, which has no code of its own
-         * @return the code, or empty when the database stopped no statement
-         */
-        default Optional<String> codeOfStopped(String userId, RuntimeException error) {
-            return Optional.empty();
-        }
-    }
 
     private record Plan(Matcher matcher, Map<String, Assignment> owned, List<Values> users) {
     }
@@ -166,7 +80,7 @@ public class AttributeSyncService {
     private static final String REALM_GONE = "realm.not_found";
     private static final String USER_ERASED = "person.user_erased";
 
-    private final Work work;
+    private final SyncWork work;
     // The parts of the piece that runs now.
     private Sources from;
     private Today today;
@@ -188,7 +102,7 @@ public class AttributeSyncService {
      *
      * @param work runs each piece in a transaction of its own
      */
-    public AttributeSyncService(Work work) {
+    public AttributeSyncService(SyncWork work) {
         this.work = work;
     }
 
@@ -201,7 +115,7 @@ public class AttributeSyncService {
      */
     public AttributeSyncService(Sources from, Today today) {
         Parts parts = new Parts(from, today, writes::add);
-        this.work = new Work() {
+        this.work = new SyncWork() {
             @Override
             public <T> T inNewTransaction(Function<Parts, T> piece) {
                 return piece.apply(parts);

@@ -1,6 +1,5 @@
 package net.exoego.keycloak.fuhito.service;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,28 +24,36 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
-import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItem;
-import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RefKind;
-import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.store.LongRead;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
+
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.addOtherLanguages;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.headerOf;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.headersOf;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.nameCell;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.nameCells;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.otherLanguage;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.plainNumber;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.requireInHeader;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.textOf;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.withIds;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.writeHeader;
+import static net.exoego.keycloak.fuhito.service.CsvExportLines.writeLine;
 
 /**
  * Writes a list of the realm on a date as a CSV that the CSV import loads again with no change.
  */
 public class CsvExportService {
 
-    // The mark that tells a spreadsheet that the file is UTF-8.
-    private static final String BYTE_ORDER_MARK = "﻿";
     private static final int ROWS_AT_A_TIME = 1000;
     /** The lists, as the paths of the CSV export name them. */
     public static final List<String> LISTS = List.of("ref-kinds", "attribute-definitions", "ref-items",
@@ -559,113 +566,5 @@ public class CsvExportService {
                 writeLine(csv, cells);
             }
         });
-    }
-
-    /**
-     * Requires that the header has every other language of the names of a unit.
-     *
-     * @param unitId the ID of the unit
-     * @param names the names of the unit on the date of the file
-     * @param languages the other languages that the header has
-     * @throws FuhitoException when another write gave the unit a name in a new language after the header was written,
-     *         as the row would leave that name out
-     */
-    static void requireInHeader(String unitId, Localized<?> names, Set<String> languages) {
-        names.byLanguage().keySet().stream()
-                .filter(language -> !language.equals(names.primaryLanguage()) && !languages.contains(language))
-                .findFirst()
-                .ifPresent(language -> {
-                    throw FuhitoException.dataConflict("csv.export_changed",
-                            Map.of("id", unitId, "language", language));
-                });
-    }
-
-    // These kinds keep no system that made them, so a row has the first of their IDs by system. Any ID of the
-    // thing loads again, as the file has its own ID too.
-    private static List<String> withIds(ExternalIdLists ids, String id, String... cells) {
-        List<String> row = new ArrayList<>(List.of(id));
-        row.addAll(firstExternalId(ids, id));
-        row.addAll(List.of(cells));
-        return row;
-    }
-
-    private static List<String> firstExternalId(ExternalIdLists ids, String id) {
-        return ids.ofResource(id, null).stream()
-                .findFirst()
-                .map(row -> List.of(row.externalId(), row.source()))
-                .orElse(List.of("", ""));
-    }
-
-    // The columns with no language have the primary names. The other languages have columns of their own.
-    private static void addOtherLanguages(Localized<?> names, Set<String> languages) {
-        names.byLanguage().keySet().stream()
-                .filter(language -> !language.equals(names.primaryLanguage()))
-                .forEach(languages::add);
-    }
-
-    // A file leaves the columns of a language empty for a resource whose primary language it is.
-    private static <T> T otherLanguage(Localized<T> names, String language) {
-        return language.equals(names.primaryLanguage()) ? null : names.byLanguage().get(language);
-    }
-
-    private static List<String> nameCells(OrgUnitName names) {
-        return names == null ? List.of("", "", "")
-                : List.of(names.name(), textOf(names.shortName()), textOf(names.phoneticName()));
-    }
-
-    private static List<String> nameCells(PersonName names) {
-        return names == null ? List.of("", "") : List.of(names.name(), textOf(names.phoneticName()));
-    }
-
-    private static String nameCell(RefItemName name) {
-        return name == null ? "" : name.name();
-    }
-
-    private static String nameCell(RefKindName name) {
-        return name == null ? "" : name.name();
-    }
-
-    private static List<String> headersOf(List<String> fields, boolean japanese) {
-        List<String> header = new ArrayList<>();
-        fields.forEach(field -> header.add(headerOf(field, japanese)));
-        return header;
-    }
-
-    private static void writeHeader(Consumer<String> csv, List<String> header) {
-        csv.accept(BYTE_ORDER_MARK);
-        writeLine(csv, header);
-    }
-
-    private static String headerOf(String field, boolean japanese) {
-        return japanese ? CsvImportService.HEADERS.getOrDefault(field, field) : field;
-    }
-
-    // The database keeps two decimals, so 80.5 reads as 80.50.
-    private static String plainNumber(BigDecimal value) {
-        return value == null ? "" : value.stripTrailingZeros().toPlainString();
-    }
-
-    private static String textOf(Object value) {
-        if (value instanceof List<?> list) {
-            return ListCell.writeItems(list);
-        }
-        return Objects.toString(value, "");
-    }
-
-    // A cell with a comma, a quote, or a line break is in quotes, with each quote doubled.
-    private static void writeLine(Consumer<String> csv, List<String> cells) {
-        StringBuilder line = new StringBuilder();
-        for (int i = 0; i < cells.size(); i++) {
-            if (i > 0) {
-                line.append(',');
-            }
-            String cell = CsvCell.toCellText(cells.get(i));
-            if (cell.contains(",") || cell.contains("\"") || cell.contains("\n") || cell.contains("\r")) {
-                line.append('"').append(cell.replace("\"", "\"\"")).append('"');
-            } else {
-                line.append(cell);
-            }
-        }
-        csv.accept(line.append("\r\n").toString());
     }
 }

@@ -140,10 +140,10 @@ class AttributeSyncServiceTest {
         return attributes.containsKey(userId) || federated.contains(userId);
     }
 
-    private AttributeSyncService.Sources newSources() {
+    private SyncWork.Sources newSources() {
         ReportingLineService lineService = new ReportingLineService(lineStore, new ReportingLineService.Sources(
                 assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::isKnown, people), clock);
-        return new AttributeSyncService.Sources(source, this::isKnown,
+        return new SyncWork.Sources(source, this::isKnown,
                 orgUnitStore, refItems, periodOfServiceStore, periodsOfService(), assignmentStore, assignmentService(),
                 lineStore,
                 lineService,
@@ -156,11 +156,11 @@ class AttributeSyncServiceTest {
             setAttributes("user-" + i, "med", null, null, null);
         }
         List<Integer> writesOfPieces = new ArrayList<>();
-        AttributeSyncService.Work work = new AttributeSyncService.Work() {
+        SyncWork work = new SyncWork() {
             @Override
-            public <T> T inNewTransaction(Function<AttributeSyncService.Parts, T> piece) {
+            public <T> T inNewTransaction(Function<SyncWork.Parts, T> piece) {
                 List<ImportReport.Write> writes = new ArrayList<>();
-                T result = piece.apply(new AttributeSyncService.Parts(newSources(), todayRule(), writes::add));
+                T result = piece.apply(new SyncWork.Parts(newSources(), todayRule(), writes::add));
                 writesOfPieces.add(writes.size());
                 return result;
             }
@@ -186,7 +186,7 @@ class AttributeSyncServiceTest {
     }
 
     // Runs each piece as a database would run a transaction. A piece that fails leaves no write behind.
-    private final class Transactions implements AttributeSyncService.Work {
+    private final class Transactions implements SyncWork {
 
         private int count;
         private int realmGoneAfter = Integer.MAX_VALUE;
@@ -199,7 +199,7 @@ class AttributeSyncServiceTest {
         }
 
         @Override
-        public <T> T inNewTransaction(Function<AttributeSyncService.Parts, T> piece) {
+        public <T> T inNewTransaction(Function<SyncWork.Parts, T> piece) {
             count++;
             if (count > realmGoneAfter) {
                 throw FuhitoException.notFound("realm.not_found", Map.of("id", "removed"));
@@ -208,7 +208,7 @@ class AttributeSyncServiceTest {
             List<Assignment> rows = List.copyOf(assignmentStore.rows);
             List<ReportingLine> lines = List.copyOf(lineStore.lines);
             try {
-                return piece.apply(new AttributeSyncService.Parts(newSources(), todayRule(), write -> {
+                return piece.apply(new SyncWork.Parts(newSources(), todayRule(), write -> {
                     if (rejected.test(write)) {
                         throw new IllegalStateException("The database rejected the write.");
                     }
