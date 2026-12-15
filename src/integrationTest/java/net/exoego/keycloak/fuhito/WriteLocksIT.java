@@ -185,7 +185,7 @@ class WriteLocksIT {
         try (Connection first = KeycloakEnvironment.openConnection()) {
             first.setAutoCommit(false);
             // Another write holds the unit with the higher ID, and the first step names that unit.
-            lockOne(first, "fuhito_org_unit", "id", high);
+            lockOne(first, "select id from fuhito_org_unit where id = ? for no key update", high);
             reorganization = waitingFor(first, () -> api.postJson("/reorganizations", "{\"effectiveDate\": "
                     + "\"2027-04-01\", \"steps\": [" + change.formatted(high) + ", " + change.formatted(low) + "]}"));
             // The reorganization holds the unit with the lower ID already, though its step comes later.

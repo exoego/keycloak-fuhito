@@ -259,7 +259,8 @@ class StoppedStatementsIT {
         HttpResponse<String> response;
         try (Connection other = neverLooksForADeadlock(); Connection first = holdingRow("fuhito_org_unit", unit)) {
             // The write takes the counter of the change log after the unit.
-            lockOne(other, "fuhito_change_log_counter", "realm_id", realmId);
+            lockOne(other, "select realm_id from fuhito_change_log_counter where realm_id = ? for no key update",
+                    realmId);
             CompletableFuture<HttpResponse<String>> write = waitingFor(first,
                     () -> realm.api.putWithVersion("/org-units/" + unit, UNIT.formatted("B")));
             // The write holds the lock of the realm while it waits for the unit.
@@ -324,7 +325,7 @@ class StoppedStatementsIT {
         HttpResponse<String> response;
         try (Connection holder = openConnection()) {
             holder.setAutoCommit(false);
-            lockOne(holder, "fuhito_assignment_version", "id", assignment);
+            lockOne(holder, "select id from fuhito_assignment_version where id = ? for no key update", assignment);
             CompletableFuture<HttpResponse<String>> sync = waitingFor(holder,
                     () -> realm.api.postJson("/attribute-sync/run", ""));
             cancelWaitersOf(holder, 2);

@@ -32,7 +32,8 @@ class BrokenRuleIT {
         CompletableFuture<HttpResponse<String>> two;
         try (Connection holder = KeycloakEnvironment.openConnection()) {
             holder.setAutoCommit(false);
-            lockOne(holder, "fuhito_change_log_counter", "realm_id", realm.realmId());
+            lockOne(holder, "select realm_id from fuhito_change_log_counter where realm_id = ? for no key update",
+                    realm.realmId());
             one = waitingFor(holder, first);
             two = waitingFor(waiterOf(holder), second);
             holder.commit();

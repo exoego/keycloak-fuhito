@@ -280,7 +280,7 @@ class BulkWriteLocksIT {
         CompletableFuture<HttpResponse<String>> write;
         try (Connection first = KeycloakEnvironment.openConnection()) {
             first.setAutoCommit(false);
-            lockOne(first, "fuhito_assignment_version", "id", assignment);
+            lockOne(first, "select id from fuhito_assignment_version where id = ? for no key update", assignment);
             // The piece of alice waits for her assignment, and holds the realm meanwhile.
             sync = waitingFor(first, () -> api.postJson("/attribute-sync/run", ""));
             write = waitingFor(waiterOf(first), () -> api.postJson("/org-units", UNIT.formatted("B")));
