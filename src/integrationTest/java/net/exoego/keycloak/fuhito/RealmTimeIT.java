@@ -21,14 +21,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class RealmTimeIT {
 
-    // At any moment, at least one of these two zones is on another date than UTC.
-    static String zoneOnAnotherDate() {
+    // These two zones are 26 hours apart. So at any moment, at least one of them is on another date than the date
+    // in any other zone.
+    static String zoneOnAnotherDateThan(LocalDate date) {
         for (String zone : List.of("Pacific/Kiritimati", "Etc/GMT+12")) {
-            if (!LocalDate.now(ZoneId.of(zone)).equals(LocalDate.now(ZoneOffset.UTC))) {
+            if (!LocalDate.now(ZoneId.of(zone)).equals(date)) {
                 return zone;
             }
         }
-        throw new AssertionError("no zone is on another date than UTC");
+        throw new AssertionError("no zone is on another date than " + date);
     }
 
     // Hires a user in the past and removes the user. Returns the end date of the period of service, which is today.
@@ -49,10 +50,10 @@ class RealmTimeIT {
 
     @Test
     void todayIsTheDateOfTheRealmNotOfTheServer() throws Exception {
-        String zone = zoneOnAnotherDate();
-        TestRealm realm = TestRealm.newRealm("realm-time", Map.of("fuhito.timeZone", zone));
         LocalDate serverToday = LocalDate.now(ZoneOffset.UTC);
+        String zone = zoneOnAnotherDateThan(serverToday);
         LocalDate realmToday = LocalDate.now(ZoneId.of(zone));
+        TestRealm realm = TestRealm.newRealm("realm-time", Map.of("fuhito.timeZone", zone));
         assertNotEquals(serverToday, realmToday);
         // A unit that starts on the later of the two dates exists today for only one of them.
         LocalDate later = realmToday.isAfter(serverToday) ? realmToday : serverToday;
@@ -78,7 +79,7 @@ class RealmTimeIT {
         // The minute may change between the two lines above, so either date is right.
         assertTrue(List.of(before.toString(), after.toString()).contains(ended), ended);
         TestRealm plain = TestRealm.newRealm("realm-day-start-default");
-        assertEquals(LocalDate.now(ZoneOffset.UTC).toString(), endedOn(plain));
+        assertEquals(TestRealm.realmToday().toString(), endedOn(plain));
     }
 
     @Test

@@ -1,8 +1,6 @@
 package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -128,8 +126,7 @@ class AttributeSyncIT {
         assertEquals("director", ofBoss.get("jobTitle").asText());
         assertEquals("E-001", ofBoss.get("staffNumber").asText());
         assertTrue(ofBoss.get("primary").asBoolean());
-        // The sync uses the date of the server. The container runs in UTC, whatever the zone of this test is.
-        assertEquals(LocalDate.now(ZoneOffset.UTC).toString(), ofBoss.get("validFrom").asText());
+        assertEquals(TestRealm.realmToday().toString(), ofBoss.get("validFrom").asText());
         assertEquals(medicine, assignmentsOf(alice).get(0).get("orgUnitId").asText());
         JsonNode managers = Api.jsonBody(api.sendGet("/users/" + alice + "/managers"));
         assertEquals(List.of(boss), managers.findValuesAsText("userId"));
@@ -190,7 +187,7 @@ class AttributeSyncIT {
                 "{\"userId\": \"" + alice + "\", \"validFrom\": "
                 + "\"2020-04-01\", \"validTo\": \"2025-04-01\", \"source\": \"scim\", \"externalId\": \"" + alice + "\"}");
         assertEquals(201, earlier.statusCode(), earlier.body());
-        String today = LocalDate.now(ZoneOffset.UTC).toString();
+        String today = TestRealm.realmToday().toString();
 
         assertEquals(2, runSync("").get("periodsOfServiceStarted").asInt());
 
@@ -353,7 +350,7 @@ class AttributeSyncIT {
     void placesAUserInAnOrgUnitThatClosesLater() throws Exception {
         createRealm(Map.of("fuhito.sync.enabled", "true"));
         String clinic = createUnit("診療所", "clinic", null);
-        String end = LocalDate.now(ZoneOffset.UTC).plusMonths(3).toString();
+        String end = TestRealm.realmToday().plusMonths(3).toString();
         HttpResponse<String> ended = api.putWithVersion("/org-units/" + clinic + "/end", "{\"validTo\": \"" + end + "\"}");
         assertEquals(200, ended.statusCode(), ended.body());
         String alice = createUser("alice", Map.of("department", "clinic"));
@@ -380,7 +377,7 @@ class AttributeSyncIT {
         assertEquals(1, runSync("").get("assignmentsAdded").asInt());
         String synced = assignmentsOf(alice).get(0).get("assignmentId").asText();
         // An administrator moves alice from tomorrow.
-        String tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1).toString();
+        String tomorrow = TestRealm.realmToday().plusDays(1).toString();
         HttpResponse<String> move = api.postWithVersion("/assignments/" + synced + "/move", "{\"orgUnitId\": \""
                 + surgery + "\", \"validFrom\": \"" + tomorrow + "\"}");
         assertEquals(201, move.statusCode(), move.body());

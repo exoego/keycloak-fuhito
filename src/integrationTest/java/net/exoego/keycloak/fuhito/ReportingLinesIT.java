@@ -1,8 +1,6 @@
 package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -200,7 +198,7 @@ class ReportingLinesIT {
     void removingAManagerOrAReportEndsTheirLinesAndKeepsThem() throws Exception {
         TestRealm scratch = TestRealm.withEmployer("reporting-removal");
         Api scratchApi = scratch.api;
-        String today = LocalDate.now(ZoneOffset.UTC).toString();
+        String today = TestRealm.realmToday().toString();
         String unit = Api.jsonBody(scratchApi.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"課\"}}, \"validFrom\": \"2025-04-01\"}")).get("id").asText();
         String manager = scratch.createUser("manager");
         String keptManager = scratch.createUser("kept-manager");
@@ -223,7 +221,7 @@ class ReportingLinesIT {
         assertEquals(today, Api.jsonBody(scratchApi.sendGet("/reporting-lines/" + toManager)).get("validTo").asText());
         assertEquals(today, Api.jsonBody(scratchApi.sendGet("/reporting-lines/" + ofReport)).get("validTo").asText());
         assertFalse(Api.jsonBody(scratchApi.sendGet("/reporting-lines/" + untouched)).has("validTo"));
-        String tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1).toString();
+        String tomorrow = TestRealm.realmToday().plusDays(1).toString();
         assertEquals(List.of(kept), Api.jsonBody(scratchApi.sendGet("/users/" + keptManager + "/reports?asOf=" + tomorrow)).findValuesAsText("userId"));
         assertEquals(List.of(keptManager), Api.jsonBody(scratchApi.sendGet("/users/" + kept + "/managers?asOf=" + tomorrow)).findValuesAsText("userId"));
     }

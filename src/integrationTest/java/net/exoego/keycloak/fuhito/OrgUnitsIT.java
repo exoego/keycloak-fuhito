@@ -3,8 +3,6 @@ package net.exoego.keycloak.fuhito;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -212,7 +210,7 @@ class OrgUnitsIT {
 
     @Test
     void readsAUnitOnlyFromItsFirstDate() throws Exception {
-        String future = LocalDate.now(ZoneOffset.UTC).plusYears(1).toString();
+        String future = TestRealm.realmToday().plusYears(1).toString();
         String id = createdBody(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Next year\"}}, \"validFrom\": \"" + future + "\"}"))
                 .get("id").asText();
 

@@ -2,7 +2,6 @@ package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -256,7 +255,7 @@ class PermissionsIT {
             Api limited = administratorApi(admin, realm.name, "realm-management", "limited", "fuhito-view-structure");
             Api everything = administratorApi(admin, realm.name, "realm-management", "everything",
                     "fuhito-view-people");
-            LocalDate lastDay = LocalDate.now(ZoneOffset.UTC).plusDays(30);
+            LocalDate lastDay = TestRealm.realmToday().plusDays(30);
             String before = createUnit(realm.api, "Before");
             String unit = createUnit(realm.api, "Now");
             String after = createUnit(realm.api, "After");
