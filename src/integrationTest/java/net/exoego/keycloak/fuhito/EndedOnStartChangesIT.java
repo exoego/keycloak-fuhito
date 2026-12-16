@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,8 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  */
 class EndedOnStartChangesIT {
 
-    // The server decides what today is. The container runs in UTC.
-    private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
+    private static final LocalDate TODAY = TestRealm.realmToday();
 
     private record Ward(TestRealm realm, Api api, String ward, String clinic, String lab) {
 

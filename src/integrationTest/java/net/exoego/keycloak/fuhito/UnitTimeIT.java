@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
@@ -14,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A realm in UTC with a branch in a time zone that is on another date.
+ * A realm with a branch in a time zone that is on another date.
  */
 class UnitTimeIT {
 
@@ -34,10 +33,10 @@ class UnitTimeIT {
 
     @Test
     void aBranchInAnotherTimeZoneIsOnItsOwnDate() throws Exception {
-        String zone = RealmTimeIT.zoneOnAnotherDate();
-        TestRealm realm = TestRealm.withEmployer("unit-time");
-        LocalDate realmToday = LocalDate.now(ZoneOffset.UTC);
+        LocalDate realmToday = TestRealm.realmToday();
+        String zone = RealmTimeIT.zoneOnAnotherDateThan(realmToday);
         LocalDate branchToday = LocalDate.now(ZoneId.of(zone));
+        TestRealm realm = TestRealm.withEmployer("unit-time");
         assertNotEquals(realmToday, branchToday);
         LocalDate earlier = realmToday.isBefore(branchToday) ? realmToday : branchToday;
         LocalDate later = realmToday.isBefore(branchToday) ? branchToday : realmToday;

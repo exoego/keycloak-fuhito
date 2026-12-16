@@ -2,7 +2,6 @@ package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,7 +40,7 @@ class StructureLimitIT {
                 "fuhito-view-structure");
         Api everything = PermissionsIT.administratorApi(admin, realm.name, "realm-management", "everything",
                 "fuhito-view-people");
-        LocalDate lastDay = LocalDate.now(ZoneOffset.UTC).plusDays(30);
+        LocalDate lastDay = TestRealm.realmToday().plusDays(30);
         String later = createUnit(realm.api, "Later", lastDay.plusDays(1),
                 ", \"externalId\": \"L-1\", \"source\": \"hr\"");
         String soon = createUnit(realm.api, "Soon", lastDay, ", \"externalId\": \"S-1\", \"source\": \"hr\"");
@@ -89,7 +88,7 @@ class StructureLimitIT {
 
         HttpResponse<String> renamed = realm.api.putWithVersion("/org-units/" + unit, "{\"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"Later\"}}, \"validFrom\": \""
-                + LocalDate.now(ZoneOffset.UTC).plusDays(31) + "\"}");
+                + TestRealm.realmToday().plusDays(31) + "\"}");
         assertEquals(200, renamed.statusCode(), renamed.body());
         JsonNode after = Api.jsonBody(limited.sendGet("/org-units/" + unit));
 
@@ -102,7 +101,7 @@ class StructureLimitIT {
         JsonNode titleBefore = Api.jsonBody(limited.sendGet("/ref-items/" + title));
         assertEquals(200, realm.api.putWithVersion("/ref-items/" + title, "{\"primaryLanguage\": \"ja\", "
                 + "\"names\": {\"ja\": {\"name\": \"主任補佐\"}}, \"validFrom\": \""
-                + LocalDate.now(ZoneOffset.UTC).plusDays(31) + "\"}").statusCode());
+                + TestRealm.realmToday().plusDays(31) + "\"}").statusCode());
         JsonNode titleAfter = Api.jsonBody(limited.sendGet("/ref-items/" + title));
         assertNotEquals(titleBefore.get("version").asLong(), titleAfter.get("version").asLong());
         assertEquals(titleBefore.toString().replace("\"version\":" + titleBefore.get("version"),

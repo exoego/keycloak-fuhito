@@ -3,6 +3,9 @@ package net.exoego.keycloak.fuhito;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -30,6 +33,9 @@ final class TestRealm {
     // Keycloak makes two new RSA keys for each new realm, which is slow. So the run makes one key,
     // and every realm gets it.
     private static final String PRIVATE_KEY = privateKey();
+
+    // The run starts at about noon in this zone, so the date of a realm in it does not change while the run lasts.
+    private static final ZoneOffset TIME_ZONE = ZoneOffset.ofHours(12 - OffsetDateTime.now(ZoneOffset.UTC).getHour());
 
     final String name;
     final Api api;
@@ -114,18 +120,20 @@ final class TestRealm {
         return key;
     }
 
-    /**
-     * Gives a realm the time zone that the extension requires, unless the test set one.
-     * UTC is the zone of the Keycloak container, so tests can compute the date of the realm.
-     */
+    /** Gives a realm the time zone of the tests, unless the test set one. The extension requires a time zone. */
     static void withTimeZone(RealmRepresentation realm) {
         Map<String, String> attributes = new HashMap<>();
         if (realm.getAttributes() != null) {
             attributes.putAll(realm.getAttributes());
         }
-        attributes.putIfAbsent("fuhito.timeZone", "UTC");
+        attributes.putIfAbsent("fuhito.timeZone", TIME_ZONE.getId());
         attributes.values().removeIf(String::isEmpty);
         realm.setAttributes(attributes);
+    }
+
+    /** Returns the date of a realm in the time zone of the tests. */
+    static LocalDate realmToday() {
+        return LocalDate.now(TIME_ZONE);
     }
 
     String realmId() {

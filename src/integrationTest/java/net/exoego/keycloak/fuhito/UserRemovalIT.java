@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito;
 import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -26,10 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class UserRemovalIT {
 
-    // The server decides what today is. The container runs in UTC.
-    private static final String TODAY = LocalDate.now(ZoneOffset.UTC).toString();
-    private static final String TOMORROW = LocalDate.now(ZoneOffset.UTC).plusDays(1).toString();
-    private static final String YESTERDAY = LocalDate.now(ZoneOffset.UTC).minusDays(1).toString();
+    private static final String TODAY = TestRealm.realmToday().toString();
+    private static final String TOMORROW = TestRealm.realmToday().plusDays(1).toString();
+    private static final String YESTERDAY = TestRealm.realmToday().minusDays(1).toString();
 
     @Test
     void removingAUserKeepsTheirHistoryAndEndsWhatIsOpen() throws Exception {
