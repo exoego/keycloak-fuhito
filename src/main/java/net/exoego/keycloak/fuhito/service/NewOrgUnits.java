@@ -235,6 +235,7 @@ final class NewOrgUnits {
      * @param id the ID of the unit
      * @return the unit
      */
+    // sloplint-allow(slop/passthrough-wrapper): the map of states stays private
     OrgUnitState firstState(String id) {
         return states.get(id);
     }

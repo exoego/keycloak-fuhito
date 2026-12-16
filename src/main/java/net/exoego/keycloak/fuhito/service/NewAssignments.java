@@ -107,6 +107,7 @@ final class NewAssignments {
      *
      * @param periodOfServiceId the ID of the period of service
      */
+    // sloplint-allow(slop/passthrough-wrapper): the map of stored rows stays private
     void forgetStoredRows(String periodOfServiceId) {
         ofPeriodOfService.remove(periodOfServiceId);
     }

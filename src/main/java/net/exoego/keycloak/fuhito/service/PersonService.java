@@ -154,6 +154,7 @@ public class PersonService {
      * @param id the ID of the person
      * @return the person, or empty when the realm has none with the ID
      */
+    // sloplint-allow(slop/passthrough-wrapper): the store stays inside the service
     public Optional<Person> findPerson(String id) {
         return store.findById(id);
     }

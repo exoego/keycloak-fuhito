@@ -29,6 +29,7 @@ final class UserNames {
                 .collect(Collectors.joining(" "));
     }
 
+    // sloplint-allow(slop/passthrough-wrapper): the value of the attribute stays private
     static boolean familyFirst(String order) {
         return FAMILY_FIRST.equals(order);
     }

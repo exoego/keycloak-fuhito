@@ -107,6 +107,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param id the ID
      * @return the definition, or empty when the realm has no such definition
      */
+    // sloplint-allow(slop/passthrough-wrapper): the store stays inside the service
     public Optional<AttributeDefinition> findDefinition(String id) {
         return store.findById(id);
     }

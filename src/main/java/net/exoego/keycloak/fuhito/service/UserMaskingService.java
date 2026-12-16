@@ -77,6 +77,7 @@ public class UserMaskingService {
      * @param personId the ID of the person
      * @return the time of the masking, or empty when the data was never masked
      */
+    // sloplint-allow(slop/passthrough-wrapper): the store stays inside the service
     public Optional<Instant> maskedAt(String personId) {
         return masker.maskedAt(personId);
     }

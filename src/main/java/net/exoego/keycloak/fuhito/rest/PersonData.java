@@ -42,10 +42,12 @@ final class PersonData {
     }
 
     // A mask and an erase change the person and the records of the person.
+    // sloplint-allow(slop/passthrough-wrapper): the resources reach the data of a person only through this class
     Map<String, Set<String>> ofPerson(String personId) {
         return scopes.personData(personId);
     }
 
+    // sloplint-allow(slop/passthrough-wrapper): the resources reach the data of a person only through this class
     Map<String, Set<String>> ofUser(String userId) {
         return scopes.userData(userId);
     }
@@ -84,6 +86,7 @@ final class PersonData {
         context.recordChange(Change.DELETE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/data", null);
     }
 
+    // sloplint-allow(slop/passthrough-wrapper): the resources reach the data of a person only through this class
     Optional<Instant> maskedAt(String personId) {
         return masking.maskedAt(personId);
     }

@@ -82,7 +82,7 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
         Map<String, Object> result = new LinkedHashMap<>();
         for (AttributeDefinition definition : defined) {
             String column = CsvImportService.ATTRIBUTE_COLUMN + definition.name();
-            if (isClear(column)) {
+            if (clears.contains(column)) {
                 result.put(definition.name(), null);
             } else if (definition.multiple()) {
                 List<String> items = listOf(column);
@@ -149,20 +149,16 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
     }
 
     List<String> listOf(String field) {
-        return isClear(field) ? null : ListCell.readItems(field, values.getOrDefault(field, ""));
+        return clears.contains(field) ? null : ListCell.readItems(field, values.getOrDefault(field, ""));
     }
 
     boolean isBlank(String field) {
         return values.getOrDefault(field, "").isEmpty();
     }
 
-    private boolean isClear(String field) {
-        return clears.contains(field);
-    }
-
     String textOf(String field) {
         String value = values.getOrDefault(field, "");
-        return value.isEmpty() || isClear(field) ? null : value;
+        return value.isEmpty() || clears.contains(field) ? null : value;
     }
 
     // A number has the form of a number of JSON, as in a JSON row. Java would also read ５ and +5.
@@ -236,7 +232,7 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
                 throw FuhitoException.invalidValue("invalid.duplicate_language",
                         Map.of("field", headers.get(column), "value", language));
             }
-            if (field.equals("name") && isClear(column)) {
+            if (field.equals("name") && clears.contains(column)) {
                 removed.add(language);
                 result.put(language, null);
             } else {
@@ -266,7 +262,7 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
     }
 
     private <T> T setName(T names, String language, String field, String column, NameSetter<T> set) {
-        if (isClear(column)) {
+        if (clears.contains(column)) {
             cleared.add("names." + language + "." + field);
         }
         return set.withField(names, field, textOf(column));

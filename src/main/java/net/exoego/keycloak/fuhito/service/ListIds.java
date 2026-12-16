@@ -90,6 +90,7 @@ final class ListIds {
      *
      * @param source the name of the system
      */
+    // sloplint-allow(slop/passthrough-wrapper): the imports reach the IDs of systems only through this class
     void requireSource(String source) {
         externalIds.requireSource(source);
     }

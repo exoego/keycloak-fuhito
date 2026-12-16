@@ -125,6 +125,7 @@ public final class ImportReport {
         errors.add(new RowError(list, row, error));
     }
 
+    // sloplint-allow(slop/passthrough-wrapper): the list of writes stays private
     void addWrite(Write write) {
         writes.add(write);
     }

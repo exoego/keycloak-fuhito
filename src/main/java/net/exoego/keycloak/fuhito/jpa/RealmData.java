@@ -266,6 +266,7 @@ public final class RealmData {
      * @param personId the ID of the person
      * @throws ArithmeticException when the person has the largest version
      */
+    // sloplint-allow(slop/passthrough-wrapper): the class Versions stays inside this package
     public static void countUpPerson(EntityManager em, String realmId, String personId) {
         Versions.countUpPerson(em, realmId, personId);
     }
