@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
+
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -66,7 +68,7 @@ public class OrgUnitMembersResource {
     // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public Response listOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(
                     description = "True to also list the members of every unit below.",
@@ -123,7 +125,7 @@ public class OrgUnitMembersResource {
     // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public CountRepresentation countOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(
                     description = "True to also count the members of every unit below.",

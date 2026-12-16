@@ -17,7 +17,6 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -142,21 +141,21 @@ public class CsvExportService {
      * Checks a request for a list on a date, and returns its rows.
      *
      * @param list the list, as the path of the CSV import names it, for example {@code org-units}
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today. For the qualifications, null is every date. A
-     *        list with no date takes no date.
+     * @param asOf the date, or null for today. For the qualifications, null is every date. A list with no date
+     *        takes no date.
      * @param header {@code en} or null for the English names of the columns, or {@code ja} for the Japanese ones
      * @return the rows. Nothing is read before they are written.
-     * @throws FuhitoException when the list or the header is unknown, the date is bad, or the list has no date and
-     *         the request gives one
+     * @throws FuhitoException when the list or the header is unknown, or the list has no date and the request
+     *         gives one
      */
-    public Rows rowsOfList(String list, String asOf, String header) {
+    public Rows rowsOfList(String list, LocalDate asOf, String header) {
         boolean japanese = switch (Objects.requireNonNullElse(header, "en")) {
             case "en" -> false;
             case "ja" -> true;
             default -> throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "header", "value", header));
         };
         String name = String.valueOf(list);
-        if (Checks.optionalDate("asOf", asOf) != null && UNDATED.contains(name)) {
+        if (asOf != null && UNDATED.contains(name)) {
             throw FuhitoException.invalidValue("csv.export_no_date", Map.of("field", "asOf", "list", name));
         }
         return switch (name) {
@@ -212,8 +211,8 @@ public class CsvExportService {
     }
 
     // The parents of the default hierarchy are in the list of org units.
-    private void writeOrgUnitParents(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
+    private void writeOrgUnitParents(Consumer<String> csv, LocalDate asOf, boolean japanese) {
+        LocalDate date = asOf == null ? today.ofRealm() : asOf;
         List<Hierarchy> all = new ArrayList<>();
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<Hierarchy> page = hierarchies.listHierarchies(Page.ofRequest(first, ROWS_AT_A_TIME));
@@ -251,7 +250,7 @@ public class CsvExportService {
     // A mark is left blank for a kind that cannot have it, as a blank cell means no mark for a new item.
     // The file has the names of the date and no validFrom, so that a changed name loads as names from the
     // effective date of the import.
-    private void writeRefItems(Consumer<String> csv, String asOf, boolean japanese) {
+    private void writeRefItems(Consumer<String> csv, LocalDate asOf, boolean japanese) {
         List<RefItem> items = new ArrayList<>();
         for (String kind : kinds.get().stream().map(RealmKindService.View::code).toList()) {
             for (int first = 0;; first += ROWS_AT_A_TIME) {
@@ -329,8 +328,8 @@ public class CsvExportService {
 
     // The periods of service that hold on the date, with the terms of that date. The person and the employer are named
     // by ID, as many have no external ID of the source of the row. An external employer is named by its code.
-    private void writePeriodsOfService(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
+    private void writePeriodsOfService(Consumer<String> csv, LocalDate asOf, boolean japanese) {
+        LocalDate date = asOf == null ? today.ofRealm() : asOf;
         List<String> attributes = definitions.apply(AttributeDefinition.Target.EMPLOYMENT_TERMS).stream()
                 .map(AttributeDefinition::name)
                 .toList();
@@ -340,7 +339,7 @@ public class CsvExportService {
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         writeHeader(csv, header);
         Function<String, List<PeriodOfServiceView>> pageAfter = after -> periodsOfService.listPeriodsOfService(
-                new PeriodOfServiceQuery(null, null, date.toString()),
+                new PeriodOfServiceQuery(null, null, date),
                 Page.ofRequest(0, ROWS_AT_A_TIME), after);
         Function<PeriodOfServiceView, String> cursorOf =
                 last -> Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, last.periodOfService().id());
@@ -374,8 +373,8 @@ public class CsvExportService {
     }
 
     // The assignments that hold on the date, with the details of that date and the dates of the whole assignment.
-    private void writeAssignments(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
+    private void writeAssignments(Consumer<String> csv, LocalDate asOf, boolean japanese) {
+        LocalDate date = asOf == null ? today.ofRealm() : asOf;
         List<String> attributes = definitions.apply(AttributeDefinition.Target.ASSIGNMENT).stream()
                 .map(AttributeDefinition::name)
                 .toList();
@@ -408,8 +407,8 @@ public class CsvExportService {
         });
     }
 
-    private void writeReportingLines(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
+    private void writeReportingLines(Consumer<String> csv, LocalDate asOf, boolean japanese) {
+        LocalDate date = asOf == null ? today.ofRealm() : asOf;
         List<String> header = headersOf(List.of("id", "externalId", "source", "assignmentId", "managerPersonId", "kind",
                 "validFrom", "validTo"), japanese);
         writeHeader(csv, header);
@@ -452,7 +451,7 @@ public class CsvExportService {
     }
 
     // A qualification has dates of its own, so the file has all of them, unless a date is given.
-    private void writeQualifications(Consumer<String> csv, String asOf, boolean japanese) {
+    private void writeQualifications(Consumer<String> csv, LocalDate asOf, boolean japanese) {
         List<String> attributes = definitions.apply(AttributeDefinition.Target.QUALIFICATION).stream()
                 .map(AttributeDefinition::name)
                 .toList();
@@ -480,8 +479,8 @@ public class CsvExportService {
         });
     }
 
-    private void writeUnitRoles(Consumer<String> csv, String asOf, boolean japanese) {
-        LocalDate date = asOf == null ? today.ofRealm() : Checks.requiredDate("asOf", asOf);
+    private void writeUnitRoles(Consumer<String> csv, LocalDate asOf, boolean japanese) {
+        LocalDate date = asOf == null ? today.ofRealm() : asOf;
         List<String> header = headersOf(List.of("id", "externalId", "source", "periodOfServiceId", "orgUnitId", "role",
                 "includesDescendants", "validFrom", "validTo"), japanese);
         writeHeader(csv, header);
@@ -515,7 +514,7 @@ public class CsvExportService {
         }
     }
 
-    private void writeOrgUnits(Consumer<String> csv, String asOf, boolean japanese) {
+    private void writeOrgUnits(Consumer<String> csv, LocalDate asOf, boolean japanese) {
         // The header comes before the first row, so the languages of all units are read first.
         SortedSet<String> languages = new TreeSet<>(orgUnits.otherLanguages(asOf));
         List<String> nameFields = List.of("name", "shortName", "phoneticName");

@@ -2567,6 +2567,11 @@ components:
         reason:
           type: string
           description: The code of the leave reason.
+    LocalDate:
+      type: string
+      format: date
+      examples:
+      - 2022-03-10
     Mask:
       required:
       - personId
@@ -5826,17 +5831,15 @@ paths:
       - change-orders
       parameters:
       - description: The first effective date to return.
-        schema:
-          type: string
-          format: date
         name: from
         in: query
-      - description: The first effective date not to return.
         schema:
-          type: string
-          format: date
+          $ref: "#/components/schemas/LocalDate"
+      - description: The first effective date not to return.
         name: to
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/max"
       responses:
@@ -5899,17 +5902,15 @@ paths:
       - change-orders
       parameters:
       - description: The first effective date to count.
-        schema:
-          type: string
-          format: date
         name: from
         in: query
-      - description: The first effective date not to count.
         schema:
-          type: string
-          format: date
+          $ref: "#/components/schemas/LocalDate"
+      - description: The first effective date not to count.
         name: to
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       responses:
         "200":
           description: The number of orders on all pages.
@@ -6142,18 +6143,16 @@ paths:
       parameters:
       - description: The first date of the range. The default is today in the time
           zone of the realm.
-        schema:
-          type: string
-          format: date
         name: from
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: The first date after the range. The default is the day after
           `from`.
-        schema:
-          type: string
-          format: date
         name: to
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/max"
       responses:
@@ -6185,18 +6184,16 @@ paths:
       parameters:
       - description: The first date of the range. The default is today in the time
           zone of the realm.
-        schema:
-          type: string
-          format: date
         name: from
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: The first date after the range. The default is the day after
           `from`.
-        schema:
-          type: string
-          format: date
         name: to
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       responses:
         "200":
           description: The number of entries on all pages.
@@ -6854,11 +6851,10 @@ paths:
           \ `ref-kinds`, `attribute-definitions`, `hierarchies`, `people`, `external-ids`,\
           \ and `change-orders` have no date. A date with one of them fails with 400\
           \ and `csv.export_no_date`."
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: "`en` for the English names of the columns, and `ja` for the\
           \ Japanese ones. Another value, such as `JA`, fails with 400 and `invalid.choice`."
         schema:
@@ -6946,11 +6942,10 @@ paths:
         in: query
       - description: The date of the state.
         required: true
-        schema:
-          type: string
-          format: date
         name: effectiveDate
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: The name of the system that the rows come from.
         schema:
           type: string
@@ -8218,11 +8213,10 @@ paths:
       parameters:
       - description: The date to read. The default is today for the org unit of each
           assignment.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: True to return each org unit with its path from the root.
         schema:
           type: boolean
@@ -8442,11 +8436,10 @@ paths:
         in: query
       - description: The date to read. The default is today in the time zone of the
           realm. It cannot be used with `all=true`.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - $ref: "#/components/parameters/id"
       responses:
         "200":
@@ -8637,25 +8630,22 @@ paths:
       parameters:
       - description: A date to keep the periods of service that hold on it. Leave
           it out for every date.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: "The earliest contract end to keep. It is the `contractEndDate`\
           \ of the terms on `asOf`, or on today in the time zone of the realm when\
           \ `asOf` is left out."
-        schema:
-          type: string
-          format: date
         name: contractEndFrom
         in: query
-      - description: The first date after the latest contract end to keep.
         schema:
-          type: string
-          format: date
+          $ref: "#/components/schemas/LocalDate"
+      - description: The first date after the latest contract end to keep.
         name: contractEndTo
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: A staff number to keep.
         name: staffNumber
         in: query
@@ -8702,25 +8692,22 @@ paths:
       parameters:
       - description: A date to keep the periods of service that hold on it. Leave
           it out for every date.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: "The earliest contract end to keep. It is the `contractEndDate`\
           \ of the terms on `asOf`, or on today in the time zone of the realm when\
           \ `asOf` is left out."
-        schema:
-          type: string
-          format: date
         name: contractEndFrom
         in: query
-      - description: The first date after the latest contract end to keep.
         schema:
-          type: string
-          format: date
+          $ref: "#/components/schemas/LocalDate"
+      - description: The first date after the latest contract end to keep.
         name: contractEndTo
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: A staff number to keep.
         name: staffNumber
         in: query
@@ -9153,11 +9140,10 @@ paths:
       parameters:
       - description: A date to keep the qualifications that hold on it. Leave it out
           for every date.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: The code of a kind of qualification to keep.
         name: kind
         in: query
@@ -9237,11 +9223,10 @@ paths:
       parameters:
       - description: A date to keep the qualifications that hold on it. Leave it out
           for every date.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: The code of a kind of qualification to keep.
         name: kind
         in: query
@@ -9373,11 +9358,10 @@ paths:
       parameters:
       - description: The date of the names. The default is today in the time zone
           of the realm.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: True to also return inactive items.
         schema:
           type: boolean
@@ -9541,11 +9525,10 @@ paths:
       parameters:
       - description: The date of the names. The default is today in the time zone
           of the realm.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - $ref: "#/components/parameters/id"
       responses:
         "200":
@@ -10360,11 +10343,10 @@ paths:
       parameters:
       - description: The date to read. The default is today for the org unit of each
           assignment.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - description: True to return each org unit with its path from the root.
         schema:
           type: boolean
@@ -10575,11 +10557,10 @@ paths:
         in: query
       - description: The date to read. The default is today in the time zone of the
           realm. It cannot be used with `all=true`.
-        schema:
-          type: string
-          format: date
         name: asOf
         in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - $ref: "#/components/parameters/userId"
       responses:
         "200":

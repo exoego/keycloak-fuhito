@@ -53,11 +53,11 @@ public class OrgUnitReadService {
      * Returns an org unit as it is on a date.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the unit on the date
      * @throws FuhitoException when the unit does not exist, or does not exist on the date
      */
-    public OrgUnitState getOrgUnit(String id, String asOf) {
+    public OrgUnitState getOrgUnit(String id, LocalDate asOf) {
         return getOrgUnit(id, asOf, null);
     }
 
@@ -65,12 +65,12 @@ public class OrgUnitReadService {
      * Returns an org unit as it is on a date, with its parent in a hierarchy.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param hierarchy the code of the hierarchy, or null for the default one
      * @return the unit on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public OrgUnitState getOrgUnit(String id, String asOf, String hierarchy) {
+    public OrgUnitState getOrgUnit(String id, LocalDate asOf, String hierarchy) {
         return stateInHierarchy(id, dateOrToday(asOf, id), hierarchyId(hierarchy), hierarchy);
     }
 
@@ -92,14 +92,14 @@ public class OrgUnitReadService {
      * Lists a page of the direct children of an org unit on a date.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param hierarchy the code of the hierarchy, or null for the default one
      * @param lateral true for lateral units only, false for line units only, or null for both
      * @param page the part of the list to return
      * @return the children of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> listChildren(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listChildren(String id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
         return toStates(store.treeStore().childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
                 page.max()), date, hierarchy);
@@ -109,13 +109,13 @@ public class OrgUnitReadService {
      * Counts the direct children of an org unit on a date that {@link #listChildren} lists on all pages together.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param hierarchy the code of the hierarchy, or null for the default one
      * @param lateral true for lateral units only, false for line units only, or null for both
      * @return the number of children
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public long countChildren(String id, String asOf, String hierarchy, Boolean lateral) {
+    public long countChildren(String id, LocalDate asOf, String hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
         return store.treeStore().countChildrenOn(hierarchyId(hierarchy), id, lateral, date);
     }
@@ -125,14 +125,14 @@ public class OrgUnitReadService {
      * A rollup unit is not in the default hierarchy, so the list there is empty for it.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param hierarchy the code of the hierarchy, or null for the default one
      * @param lateral true for lateral units only, false for line units only, or null for both
      * @param page the part of the list to return
      * @return the units of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> listSubtree(String id, String asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listSubtree(String id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
         List<OrgUnitState> units = toStates(store.treeStore().treeOn(hierarchyId(hierarchy), id, lateral, date,
                 page.first(), page.max()), date, hierarchy);
@@ -144,13 +144,13 @@ public class OrgUnitReadService {
      * Counts the units that {@link #listSubtree} lists on all pages together.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param hierarchy the code of the hierarchy, or null for the default one
      * @param lateral true for lateral units only, false for line units only, or null for both
      * @return the number of units
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public long countSubtree(String id, String asOf, String hierarchy, Boolean lateral) {
+    public long countSubtree(String id, LocalDate asOf, String hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
         long count = store.treeStore().countTreeOn(hierarchyId(hierarchy), id, lateral, date);
         // A rollup unit has no child in the default hierarchy, so only a count of one can be the rollup unit.
@@ -182,11 +182,10 @@ public class OrgUnitReadService {
     /**
      * Lists the languages of the names of the org units on a date, other than the primary language of each unit.
      *
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the languages
-     * @throws FuhitoException when the date is bad
      */
-    public Set<String> otherLanguages(String asOf) {
+    public Set<String> otherLanguages(LocalDate asOf) {
         return store.otherLanguagesOn(dateOrToday(asOf, null));
     }
 
@@ -227,7 +226,7 @@ public class OrgUnitReadService {
                         Map.of("field", "after", "id", id, "date", date.toString())));
     }
 
-    private LocalDate dateOfUnit(String id, String asOf) {
+    private LocalDate dateOfUnit(String id, LocalDate asOf) {
         rules.requireUnit(id);
         LocalDate date = dateOrToday(asOf, id);
         rules.versionOn(id, date);
@@ -258,11 +257,11 @@ public class OrgUnitReadService {
      * Lists the units from the root down to an org unit on a date.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit does not exist, or does not exist on the date
      */
-    public List<OrgUnitState> pathOf(String id, String asOf) {
+    public List<OrgUnitState> pathOf(String id, LocalDate asOf) {
         return pathOf(id, asOf, null);
     }
 
@@ -271,12 +270,12 @@ public class OrgUnitReadService {
      * A rollup unit is not in the default hierarchy, so its path there is empty.
      *
      * @param id the ID
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param hierarchy the code of the hierarchy, or null for the default one
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> pathOf(String id, String asOf, String hierarchy) {
+    public List<OrgUnitState> pathOf(String id, LocalDate asOf, String hierarchy) {
         rules.requireUnit(id);
         LocalDate date = dateOrToday(asOf, id);
         List<OrgUnitState> path = OrgUnitPaths.pathOn(store, refItems, hierarchyId(hierarchy), id, date);
@@ -449,9 +448,9 @@ public class OrgUnitReadService {
     }
 
     // A read about one org unit uses the date of that unit. A read about the whole realm uses the date of the realm.
-    private LocalDate dateOrToday(String asOf, String orgUnitId) {
+    private LocalDate dateOrToday(LocalDate asOf, String orgUnitId) {
         if (asOf != null) {
-            return Checks.optionalDate("asOf", asOf);
+            return asOf;
         }
         return orgUnitId == null ? today.ofRealm() : today.ofUnit(orgUnitId);
     }

@@ -129,13 +129,15 @@ class ReportingLineServiceTest {
         assertEquals(ReportingLine.LineKind.SOLID, line.kind());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 10, 1)), line.period());
         assertEquals(line, service.getReportingLine(line.id()));
-        assertEquals(List.of("head-nurse SOLID derived"), summaryOf(service.managersOf("nurse-a", "2026-09-30")));
-        assertEquals(List.of("director SOLID stored"), summaryOf(service.managersOf("nurse-a", "2026-10-01")));
+        assertEquals(List.of("head-nurse SOLID derived"), summaryOf(service.managersOf("nurse-a",
+                LocalDate.parse("2026-09-30"))));
+        assertEquals(List.of("director SOLID stored"), summaryOf(service.managersOf("nurse-a",
+                LocalDate.parse("2026-10-01"))));
         assertEquals(List.of("nurse-b SOLID derived"),
-                summaryOf(service.reportsOf("head-nurse", "2026-10-01", Page.ofRequest(null, null))));
+                summaryOf(service.reportsOf("head-nurse", LocalDate.parse("2026-10-01"), Page.ofRequest(null, null))));
         assertEquals(List.of("head-nurse SOLID derived", "nurse-a SOLID stored"),
-                summaryOf(service.reportsOf("director", "2026-10-01", Page.ofRequest(null, null))));
-        assertEquals(line.id(), service.managersOf("nurse-a", "2026-10-01").getFirst().lineId());
+                summaryOf(service.reportsOf("director", LocalDate.parse("2026-10-01"), Page.ofRequest(null, null))));
+        assertEquals(line.id(), service.managersOf("nurse-a", LocalDate.parse("2026-10-01")).getFirst().lineId());
     }
 
     @Test
@@ -146,7 +148,7 @@ class ReportingLineServiceTest {
         assertEquals(List.of("director DOTTED stored", "head-nurse SOLID derived", "project-lead DOTTED stored"),
                 summaryOf(service.managersOf("nurse-a", null)));
         assertEquals(List.of("director DOTTED stored", "head-nurse SOLID derived"),
-                summaryOf(service.managersOf("nurse-a", "2027-04-01")));
+                summaryOf(service.managersOf("nurse-a", LocalDate.parse("2027-04-01"))));
         assertEquals(List.of("nurse-a DOTTED stored"),
                 summaryOf(service.reportsOf("project-lead", null, Page.ofRequest(null, null))));
         assertEquals(List.of("nurse-a SOLID derived", "nurse-b SOLID derived"),
@@ -283,8 +285,6 @@ class ReportingLineServiceTest {
         assertEquals("user.not_found",
                 assertThrows(FuhitoException.class, () -> service.reportsOf("nobody", null, Page.ofRequest(null, null)))
                         .errorCode());
-        assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.managersOf("nurse-a", "x")).errorCode());
     }
 
     @Test
@@ -338,7 +338,7 @@ class ReportingLineServiceTest {
         assertEquals(LocalDate.of(2027, 4, 1), service.getReportingLine(open.id()).period().to());
         assertEquals(LocalDate.of(2026, 10, 1), service.getReportingLine(past.id()).period().to());
         assertNull(service.getReportingLine(other.id()).period().to());
-        assertEquals(List.of(), summaryOf(service.managersOf("nurse-a", "2027-04-01")));
+        assertEquals(List.of(), summaryOf(service.managersOf("nurse-a", LocalDate.parse("2027-04-01"))));
     }
 
     @Test

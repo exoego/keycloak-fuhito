@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.GET;
@@ -10,7 +11,6 @@ import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.service.EffectiveChangeService;
 import net.exoego.keycloak.fuhito.service.Page;
 import org.eclipse.microprofile.openapi.annotations.Operation;
-import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
@@ -49,14 +49,10 @@ public class EffectiveChangesResource {
     @BadRequest
     @ApiErrors
     public List<EffectiveChangeRepresentation> listEffectiveChanges(
-            @Parameter(
-                    description = "The first date of the range. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("from") String from,
-            @Parameter(
-                    description = "The first date after the range. The default is the day after `from`.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("to") String to,
+            @Parameter(description = "The first date of the range. The default is today in the time zone of the realm.")
+            @QueryParam("from") LocalDate from,
+            @Parameter(description = "The first date after the range. The default is the day after `from`.")
+            @QueryParam("to") LocalDate to,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
@@ -74,14 +70,10 @@ public class EffectiveChangesResource {
     @BadRequest
     @ApiErrors
     public CountRepresentation countEffectiveChanges(
-            @Parameter(
-                    description = "The first date of the range. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("from") String from,
-            @Parameter(
-                    description = "The first date after the range. The default is the day after `from`.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("to") String to) {
+            @Parameter(description = "The first date of the range. The default is today in the time zone of the realm.")
+            @QueryParam("from") LocalDate from,
+            @Parameter(description = "The first date after the range. The default is the day after `from`.")
+            @QueryParam("to") LocalDate to) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countChanges(from, to)));
     }

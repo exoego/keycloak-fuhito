@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.Consumes;
@@ -145,7 +146,7 @@ public class OrgUnitsResource {
         return Calls.runGuarded(context, body, () -> reads.versionOf(id), () -> {
             Writes.requireSource(reads.sourceOf(id), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(reads.getOrgUnit(id,
-                    Checks.requiredDate("validFrom", body.validFrom()).toString(), body.hierarchy())),
+                    Checks.requiredDate("validFrom", body.validFrom()), body.hierarchy())),
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
             return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id,
@@ -297,7 +298,7 @@ public class OrgUnitsResource {
                     description = "The code of the hierarchy of the parents and of `roots`. The default is the "
                             + "hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
@@ -349,7 +350,7 @@ public class OrgUnitsResource {
             @Parameter(
                     description = "The code of the hierarchy of `roots`. The default is the hierarchy `default`.")
             @QueryParam("hierarchy") String hierarchy,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q, code, unitType,
@@ -368,7 +369,7 @@ public class OrgUnitsResource {
     @ApiErrors
     public List<OrgUnitRepresentation> getOrgUnitPath(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
@@ -560,14 +561,14 @@ public class OrgUnitsResource {
     @ApiErrors
     public OrgUnitRepresentation getOrgUnit(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentation(limit.withinLimit(reads.getOrgUnit(id, readableDate(id, asOf), hierarchy))));
     }
 
-    private String readableDate(String id, String asOf) {
+    private LocalDate readableDate(String id, LocalDate asOf) {
         return limit.checkedDate(id, asOf, reads::firstDate);
     }
 }

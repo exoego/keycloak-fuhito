@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,14 +24,14 @@ final class ParentImport {
     private final OrgUnitService orgUnitService;
     private final OrgUnitStore orgUnits;
     private final ExternalIdService externalIds;
-    private final String effectiveDate;
+    private final LocalDate effectiveDate;
     private final String defaultSource;
     private final ImportReport report;
     private final Set<String> seen = new HashSet<>();
     private final Runnable rowDone;
 
     ParentImport(OrgUnitService orgUnitService, OrgUnitStore orgUnits, ExternalIdService externalIds,
-            String effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.orgUnitService = orgUnitService;
         this.orgUnits = orgUnits;
@@ -81,7 +82,7 @@ final class ParentImport {
             return Outcome.UNCHANGED;
         }
         report.addWrite(new OrgUnitWrite("/parent",
-                orgUnitService.moveOrgUnit(unitId, parentId, effectiveDate, hierarchy)));
+                orgUnitService.moveOrgUnit(unitId, parentId, effectiveDate.toString(), hierarchy)));
         return Outcome.CHANGED;
     }
 

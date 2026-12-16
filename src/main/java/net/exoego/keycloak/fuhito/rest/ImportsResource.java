@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.Map;
 
 import jakarta.ws.rs.Consumes;
@@ -104,9 +105,8 @@ public class ImportsResource {
                             For `qualifications`, the default is every date. \
                             The lists `ref-kinds`, `attribute-definitions`, `hierarchies`, `people`, `external-ids`, \
                             and `change-orders` have no date. \
-                            A date with one of them fails with 400 and `csv.export_no_date`.""",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+                            A date with one of them fails with 400 and `csv.export_no_date`.""")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "`en` for the English names of the columns, and `ja` for the Japanese ones. "
                             + "Another value, such as `JA`, fails with 400 and `invalid.choice`.",
@@ -163,8 +163,8 @@ public class ImportsResource {
                         "org-units", "org-unit-parents", "people", "periods-of-service", "assignments",
                         "reporting-lines", "unit-roles", "qualifications", "external-ids", "change-orders"}))
             @PathParam("list") String list,
-            @Parameter(description = "The date of the state.", required = true, schema = @Schema(format = "date"))
-            @QueryParam("effectiveDate") String effectiveDate,
+            @Parameter(description = "The date of the state.", required = true)
+            @QueryParam("effectiveDate") LocalDate effectiveDate,
             @Parameter(
                     description = "True to do all checks and write nothing.",
                     schema = @Schema(defaultValue = "false"))

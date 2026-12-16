@@ -1,9 +1,11 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
+
 /**
  * The options of a request to list the members of an org unit. They are not checked yet.
  *
- * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+ * @param asOf the date, or null for today
  * @param includeDescendants true to also list the members of every unit below
  * @param occupation the code of an occupation to keep, or null for all
  * @param jobTitle the code of a job title to keep, or null for all
@@ -16,14 +18,14 @@ package net.exoego.keycloak.fuhito.service;
  * @param workLocation the code of a work location that applies to the members to keep, or null for all
  * @param costCenter the code of a cost center that applies to the members to keep, or null for all
  */
-public record MemberQuery(String asOf, boolean includeDescendants, String occupation, String jobTitle,
+public record MemberQuery(LocalDate asOf, boolean includeDescendants, String occupation, String jobTitle,
         String status, Integer first, Integer max, String hierarchy, String after, Boolean seconded,
         String workLocation, String costCenter) {
 
     /**
      * Makes the options of a request that uses the default hierarchy.
      *
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param includeDescendants true to also list the members of every unit below
      * @param occupation the code of an occupation to keep, or null for all
      * @param jobTitle the code of a job title to keep, or null for all
@@ -31,7 +33,7 @@ public record MemberQuery(String asOf, boolean includeDescendants, String occupa
      * @param first the number of members to skip, or null for 0
      * @param max the largest number of members to return, or null for 100
      */
-    public MemberQuery(String asOf, boolean includeDescendants, String occupation, String jobTitle, String status,
+    public MemberQuery(LocalDate asOf, boolean includeDescendants, String occupation, String jobTitle, String status,
             Integer first, Integer max) {
         this(asOf, includeDescendants, occupation, jobTitle, status, first, max, null, null, null, null, null);
     }

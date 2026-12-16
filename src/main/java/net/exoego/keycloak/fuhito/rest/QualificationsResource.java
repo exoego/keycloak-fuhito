@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.Consumes;
@@ -90,10 +91,8 @@ public class QualificationsResource {
     public Response listQualifications(
             @Parameter(description = "The code of a kind of qualification to keep.")
             @QueryParam("kind") String kind,
-            @Parameter(
-                    description = "A date to keep the qualifications that hold on it. Leave it out for every date.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+            @Parameter(description = "A date to keep the qualifications that hold on it. Leave it out for every date.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
@@ -119,10 +118,8 @@ public class QualificationsResource {
     public CountRepresentation countQualifications(
             @Parameter(description = "The code of a kind of qualification to keep.")
             @QueryParam("kind") String kind,
-            @Parameter(
-                    description = "A date to keep the qualifications that hold on it. Leave it out for every date.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(description = "A date to keep the qualifications that hold on it. Leave it out for every date.")
+            @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countQualifications(kind, asOf)));
     }

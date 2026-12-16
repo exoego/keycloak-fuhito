@@ -62,9 +62,10 @@ class QualificationServiceTest {
         service.addQualification(valuesOf("nurse", "course", "3", "2021-05-01", null));
 
         assertEquals(2, service.countQualifications("license", null));
-        assertEquals(1, service.countQualifications("license", "2026-01-01"));
+        assertEquals(1, service.countQualifications("license", LocalDate.parse("2026-01-01")));
         assertEquals(List.of("course"),
-                service.listQualifications(null, "2026-01-01", Page.ofRequest(null, null), null).stream()
+                service.listQualifications(null, LocalDate.parse("2026-01-01"), Page.ofRequest(null, null),
+                null).stream()
                 .map(QualificationView::kind).filter("course"::equals).toList());
         assertEquals(1, service.listQualifications(null, null, Page.ofRequest(0, 1), null).size());
         assertEquals("ref_item.unknown",
@@ -101,14 +102,15 @@ class QualificationServiceTest {
         // Today is 2026-06-15 in Tokyo.
         assertEquals(List.of("physician-license", "specialist"), kindsOf(service.ofUser("doctor", null, false)));
         assertEquals(List.of("physician-license", "specialist"),
-                kindsOf(service.ofUser("doctor", "2020-01-01", false)));
+                kindsOf(service.ofUser("doctor", LocalDate.parse("2020-01-01"), false)));
         assertEquals(List.of("physician-license", "specialist", "narcotics-license"),
-                kindsOf(service.ofUser("doctor", "2027-06-01", false)));
+                kindsOf(service.ofUser("doctor", LocalDate.parse("2027-06-01"), false)));
         assertEquals(List.of("physician-license", "specialist", "specialist", "narcotics-license"),
                 kindsOf(service.ofUser("doctor", null, true)));
         assertEquals("123", service.ofUser("doctor", null, false).getFirst().qualification().number());
         // The same list is read by person.
-        assertEquals(service.ofUser("doctor", "2027-06-01", false), service.ofPerson("doctor", "2027-06-01", false));
+        assertEquals(service.ofUser("doctor", LocalDate.parse("2027-06-01"), false), service.ofPerson("doctor",
+                LocalDate.parse("2027-06-01"), false));
         assertEquals(service.ofUser("doctor", null, true), service.ofPerson("doctor", null, true));
         assertEquals(service.ofUser("doctor", null, false), service.ofPerson("doctor", null, false));
     }
@@ -116,13 +118,13 @@ class QualificationServiceTest {
     @Test
     void aReadOfEveryQualificationTakesNoDate() {
         for (FuhitoException e : List.of(
-                assertThrows(FuhitoException.class, () -> service.ofUser("doctor", "2020-01-01", true)),
-                assertThrows(FuhitoException.class, () -> service.ofPerson("doctor", "2020-01-01", true)))) {
+                assertThrows(FuhitoException.class, () -> service.ofUser("doctor", LocalDate.parse("2020-01-01"),
+                true)),
+                assertThrows(FuhitoException.class, () -> service.ofPerson("doctor", LocalDate.parse("2020-01-01"),
+                true)))) {
             assertEquals("invalid.not_together", e.errorCode());
             assertEquals(Map.of("field", "asOf", "otherField", "all"), e.messageParams());
         }
-        assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.ofPerson("doctor", "2020-02-30", true)).errorCode());
     }
 
     private static List<String> kindsOf(List<QualificationView> views) {
@@ -216,8 +218,6 @@ class QualificationServiceTest {
                 () -> service.ofUser("nobody", null, false));
         assertEquals(FuhitoException.Reason.NOT_FOUND, unknownUser.failureReason());
         assertEquals("user.not_found", unknownUser.errorCode());
-        assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.ofUser("doctor", "x", false)).errorCode());
     }
 
     @Test

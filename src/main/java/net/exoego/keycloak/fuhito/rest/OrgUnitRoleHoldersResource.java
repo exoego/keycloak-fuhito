@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.Consumes;
@@ -63,7 +64,7 @@ public class OrgUnitRoleHoldersResource {
                             + "a unit above is then left out when a nearer unit has a holder of the same role.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("nearest") boolean nearest,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
@@ -89,7 +90,7 @@ public class OrgUnitRoleHoldersResource {
                             + "a unit above is then left out when a nearer unit has a holder of the same role.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("nearest") boolean nearest,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(unitRoles.countHolders(id, role, nearest, asOf)));

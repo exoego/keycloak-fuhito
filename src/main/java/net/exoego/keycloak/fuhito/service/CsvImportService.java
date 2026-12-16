@@ -202,15 +202,15 @@ public class CsvImportService {
      *
      * @param list the list that the file holds, such as {@code refKinds}, {@code refItems}, or {@code orgUnits}
      * @param csv the text of the file
-     * @param effectiveDate the date of the state, as {@code YYYY-MM-DD}
+     * @param effectiveDate the date of the state
      * @param dryRun true to do all checks and write nothing
      * @param source the name of the system that the rows come from, or null for "import"
      * @return the counts, the writes, and the bad rows with their lines
      * @throws FuhitoException when the file as a whole is bad, for example with an unknown column
      */
-    public Result applyCsv(String list, String csv, String effectiveDate, boolean dryRun, String source) {
+    public Result applyCsv(String list, String csv, LocalDate effectiveDate, boolean dryRun, String source) {
         Kind kind = Kind.ofList(Checks.requiredValue("list", list));
-        LocalDate date = Checks.requiredDate("effectiveDate", effectiveDate);
+        LocalDate date = Checks.requiredValue("effectiveDate", effectiveDate);
         String defaultSource = Checks.optionalCode("source", source) == null ? ImportService.DEFAULT_SOURCE : source;
         List<Csv.Row> rows = Csv.parseRows(Checks.requiredValue("body", csv));
         if (rows.isEmpty()) {
@@ -228,7 +228,7 @@ public class CsvImportService {
         List<Csv.Row> data = rows.subList(1, rows.size());
 
         // Each list has its own type of row, so the rows keep that type from the cells to the import.
-        Function<List<?>, ImportDocument> document = typed -> ImportDocument.ofList(effectiveDate, dryRun,
+        Function<List<?>, ImportDocument> document = typed -> ImportDocument.ofList(date.toString(), dryRun,
                 defaultSource, kind.list, typed);
         return switch (kind) {
             case REF_KINDS -> applyData(data, columns, defined, cells -> toRefKindRow(cells, defaultSource), document);
@@ -423,7 +423,7 @@ public class CsvImportService {
     private ImportOrgUnitRow toOrgUnitRow(CsvRowCells cells, LocalDate date, String defaultSource) {
         String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.ORG_UNIT, cells,
                 defaultSource)
-                .flatMap(unit -> readQuietly(() -> orgUnitService.readService().getOrgUnit(unit, date.toString())))
+                .flatMap(unit -> readQuietly(() -> orgUnitService.readService().getOrgUnit(unit, date)))
                 .map(state -> state.version().names().primaryLanguage()));
         return new ImportOrgUnitRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("code"),
                 cells.textOf("primaryLanguage"),

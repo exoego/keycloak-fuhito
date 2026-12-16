@@ -184,13 +184,12 @@ public class QualificationService {
      * Lists the qualifications of a user, oldest first.
      *
      * @param userId the ID of the user
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today. It must be null when {@code all} is true.
+     * @param asOf the date, or null for today. It must be null when {@code all} is true.
      * @param all true to return every qualification, expired ones and future ones included
      * @return the qualifications
-     * @throws FuhitoException when the date is bad, the request gives a date and {@code all}, or the user does not
-     *         exist
+     * @throws FuhitoException when the request gives a date and {@code all}, or the user does not exist
      */
-    public List<QualificationView> ofUser(String userId, String asOf, boolean all) {
+    public List<QualificationView> ofUser(String userId, LocalDate asOf, boolean all) {
         LocalDate date = dateOrToday(asOf, all);
         if (!users.isKnown(userId)) {
             throw FuhitoException.notFound("user.not_found", Map.of("userId", userId));
@@ -204,12 +203,12 @@ public class QualificationService {
      * Lists the qualifications of a person, oldest first.
      *
      * @param personId the ID of the person
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today. It must be null when {@code all} is true.
+     * @param asOf the date, or null for today. It must be null when {@code all} is true.
      * @param all true to return every qualification, expired ones and future ones included
      * @return the qualifications
-     * @throws FuhitoException when the date is bad, or the request gives a date and {@code all}
+     * @throws FuhitoException when the request gives a date and {@code all}
      */
-    public List<QualificationView> ofPerson(String personId, String asOf, boolean all) {
+    public List<QualificationView> ofPerson(String personId, LocalDate asOf, boolean all) {
         LocalDate date = dateOrToday(asOf, all);
         return toViews(store.findByPerson(personId).stream()
                 .filter(qualification -> all || qualification.period().containsDate(date))
@@ -217,12 +216,11 @@ public class QualificationService {
     }
 
     // With all, every date counts, so a date of the request would be dropped.
-    private LocalDate dateOrToday(String asOf, boolean all) {
-        LocalDate date = Checks.optionalDate("asOf", asOf);
-        if (date != null && all) {
+    private LocalDate dateOrToday(LocalDate asOf, boolean all) {
+        if (asOf != null && all) {
             throw FuhitoException.invalidValue("invalid.not_together", Map.of("field", "asOf", "otherField", "all"));
         }
-        return date == null ? LocalDate.now(clock) : date;
+        return asOf == null ? LocalDate.now(clock) : asOf;
     }
 
     private Qualification checkedQualification(String id, Person person, QualificationValues request,
@@ -249,13 +247,13 @@ public class QualificationService {
      * Lists a page of the qualifications of a kind or of a date, by ID.
      *
      * @param kind the code of the kind to keep, or null for every kind
-     * @param asOf a date as {@code YYYY-MM-DD} on which the qualification holds, or null for every date
+     * @param asOf a date on which the qualification holds, or null for every date
      * @param page the part of the list to return
      * @param after the cursor after which the page starts, or null
      * @return the qualifications of the page
      * @throws FuhitoException when a value is bad or the kind is unknown
      */
-    public List<QualificationView> listQualifications(String kind, String asOf, Page page, String after) {
+    public List<QualificationView> listQualifications(String kind, LocalDate asOf, Page page, String after) {
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.QUALIFICATIONS, after).getFirst();
         return toViews(store.searchPage(toSearch(kind, asOf), afterId, page.first(), page.max()));
     }
@@ -264,20 +262,20 @@ public class QualificationService {
      * Counts the qualifications of a kind or of a date.
      *
      * @param kind the code of the kind to keep, or null for every kind
-     * @param asOf a date as {@code YYYY-MM-DD} on which the qualification holds, or null for every date
+     * @param asOf a date on which the qualification holds, or null for every date
      * @return the number of qualifications
      * @throws FuhitoException when a value is bad or the kind is unknown
      */
-    public long countQualifications(String kind, String asOf) {
+    public long countQualifications(String kind, LocalDate asOf) {
         return store.countMatching(toSearch(kind, asOf));
     }
 
-    private QualificationStore.QualificationFilter toSearch(String kind, String asOf) {
+    private QualificationStore.QualificationFilter toSearch(String kind, LocalDate asOf) {
         String kindId = kind == null ? null : refItems.findByCode(RefKind.QUALIFICATION, kind)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
-        return new QualificationStore.QualificationFilter(kindId, Checks.optionalDate("asOf", asOf));
+        return new QualificationStore.QualificationFilter(kindId, asOf);
     }
 
     private QualificationView toView(Qualification qualification) {

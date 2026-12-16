@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.Consumes;
@@ -102,7 +103,7 @@ public class AssignmentsResource {
             @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
             @Parameter(description = "The code of an assignment kind to keep.")
             @QueryParam("kind") String kind,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
@@ -135,7 +136,7 @@ public class AssignmentsResource {
             @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
             @Parameter(description = "The code of an assignment kind to keep.")
             @QueryParam("kind") String kind,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(members.countAssignments(
                 new MembershipService.AssignmentQuery(orgUnitId, jobTitle, occupation, kind, asOf))));

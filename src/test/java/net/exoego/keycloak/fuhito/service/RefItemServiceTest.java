@@ -324,7 +324,7 @@ class RefItemServiceTest {
 
         assertNull(item.validFrom());
         assertNull(item.validTo());
-        assertEquals("Chief", nameOf(dated.getItem(item.id(), "1900-01-01")));
+        assertEquals("Chief", nameOf(dated.getItem(item.id(), LocalDate.parse("1900-01-01"))));
         assertEquals(List.of("null..null Chief"), periodsOf(item));
     }
 
@@ -336,16 +336,18 @@ class RefItemServiceTest {
 
         assertEquals("Senior Chief", nameOf(renamed));
         assertEquals(LocalDate.of(2027, 4, 1), renamed.validFrom());
-        assertEquals("Chief", nameOf(dated.getItem(item.id(), "2027-03-31")));
-        assertEquals("主任", dated.getItem(item.id(), "2027-03-31").names().valueIn("ja").name());
-        assertEquals("Senior Chief", nameOf(dated.getItem(item.id(), "2027-04-01")));
-        assertEquals(ItemNames.localizedEnglish("Senior Chief"), dated.getItem(item.id(), "2027-04-01").names());
+        assertEquals("Chief", nameOf(dated.getItem(item.id(), LocalDate.parse("2027-03-31"))));
+        assertEquals("主任", dated.getItem(item.id(), LocalDate.parse("2027-03-31")).names().valueIn("ja").name());
+        assertEquals("Senior Chief", nameOf(dated.getItem(item.id(), LocalDate.parse("2027-04-01"))));
+        assertEquals(ItemNames.localizedEnglish("Senior Chief"), dated.getItem(item.id(),
+                LocalDate.parse("2027-04-01")).names());
         assertEquals("Chief", nameOf(dated.getItem(item.id())));
         assertEquals(LocalDate.of(2027, 4, 1), dated.getItem(item.id()).validTo());
-        assertEquals(List.of("Chief"), dated.listItems("JOB_TITLE", false, "2027-03-31", Page.ofRequest(null, null))
+        assertEquals(List.of("Chief"), dated.listItems("JOB_TITLE", false, LocalDate.parse("2027-03-31"),
+                Page.ofRequest(null, null))
                 .stream().map(RefItemServiceTest::nameOf).toList());
         assertEquals(List.of("Senior Chief"),
-                dated.listItems("JOB_TITLE", false, "2027-04-01", Page.ofRequest(null, null))
+                dated.listItems("JOB_TITLE", false, LocalDate.parse("2027-04-01"), Page.ofRequest(null, null))
                 .stream().map(RefItemServiceTest::nameOf).toList());
         assertEquals(List.of("null..2027-04-01 Chief", "2027-04-01..null Senior Chief"), periodsOf(item));
     }
@@ -388,7 +390,7 @@ class RefItemServiceTest {
 
         assertEquals(LocalDate.of(2026, 4, 1), item.validFrom());
         // The item has no dates of its own, so an earlier date gets the first names.
-        assertEquals("Chief", nameOf(dated.getItem(item.id(), "2020-01-01")));
+        assertEquals("Chief", nameOf(dated.getItem(item.id(), LocalDate.parse("2020-01-01"))));
         assertEquals(List.of("2026-04-01..null Chief"), periodsOf(item));
     }
 
@@ -399,7 +401,7 @@ class RefItemServiceTest {
         renameItem(item, "Assistant", "2020-04-01");
 
         assertEquals(List.of("2020-04-01..2026-04-01 Assistant", "2026-04-01..null Chief"), periodsOf(item));
-        assertEquals("Assistant", nameOf(dated.getItem(item.id(), "2019-01-01")));
+        assertEquals("Assistant", nameOf(dated.getItem(item.id(), LocalDate.parse("2019-01-01"))));
     }
 
     @Test
@@ -430,10 +432,6 @@ class RefItemServiceTest {
         assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> createTitle("tomorrow")).errorCode());
         assertEquals("invalid.date", assertThrows(FuhitoException.class,
                 () -> renameItem(item, "X", "2027-13-01")).errorCode());
-        assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> dated.getItem(item.id(), "x")).errorCode());
-        assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> dated.listItems("JOB_TITLE", false, "x", Page.ofRequest(null, null))).errorCode());
         assertEquals(List.of("null..null Chief"), periodsOf(item));
     }
 

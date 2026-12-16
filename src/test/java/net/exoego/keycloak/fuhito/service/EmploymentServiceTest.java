@@ -148,22 +148,20 @@ class EmploymentServiceTest {
                         .stream()
                         .map(view -> view.periodOfService().id()).toList());
         assertEquals(List.of(b), service.listPeriodsOfService(new PeriodOfServiceQuery(null,
-                "company-a", "2025-06-01"), all, null).stream().map(view -> view.periodOfService().id()).toList());
+                "company-a", LocalDate.parse("2025-06-01")), all,
+                null).stream().map(view -> view.periodOfService().id()).toList());
         assertEquals(2,
-                service.countPeriodsOfService(new PeriodOfServiceQuery(null, null, "2025-06-01")));
+                service.countPeriodsOfService(new PeriodOfServiceQuery(null, null, LocalDate.parse("2025-06-01"))));
         PeriodOfServiceView first = service.listPeriodsOfService(new PeriodOfServiceQuery(null, null,
                 null), Page.ofRequest(null, 1), null)
                 .getFirst();
         assertEquals(1, first.terms().size());
         assertEquals(2, service.listPeriodsOfService(new PeriodOfServiceQuery(null, null, null), all,
                 Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, first.periodOfService().id())).size());
-        assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> service.countPeriodsOfService(new PeriodOfServiceQuery(null, null, "soon")))
-                        .errorCode());
         createItem(RefKind.GRADE, "g9", true);
         service.changeTerms(b, new TermsChange("2025-04-01", null, "g9", null, null, null));
         assertEquals(List.of("g9"), service.listPeriodsOfService(new PeriodOfServiceQuery(null,
-                "company-a", "2025-06-01"), all, null).getFirst().terms().stream()
+                "company-a", LocalDate.parse("2025-06-01")), all, null).getFirst().terms().stream()
                         .map(PeriodOfServiceView.TermsView::grade)
                         .filter(g -> g != null)
                 .toList());
@@ -220,23 +218,19 @@ class EmploymentServiceTest {
         Page all = Page.ofRequest(null, null);
 
         assertEquals(List.of(a), listIds(new PeriodOfServiceQuery(null, null, null, null,
-                "2026-03-01", "2026-04-01", today), all));
+                LocalDate.parse("2026-03-01"), LocalDate.parse("2026-04-01"), today), all));
         assertEquals(List.of(b), listIds(new PeriodOfServiceQuery(null, null, null, null,
-                "2026-04-01", null, today), all));
+                LocalDate.parse("2026-04-01"), null, today), all));
         assertEquals(List.of(a), listIds(new PeriodOfServiceQuery(null, null, null, null, null,
-                "2026-04-01", today), all));
+                LocalDate.parse("2026-04-01"), today), all));
         // The terms of asOf decide. The renewal of the first one ends in 2027, and the second one has passed.
-        assertEquals(List.of(a), listIds(new PeriodOfServiceQuery(null, null, null, "2026-06-01",
-                "2027-01-01", null, today), all));
+        assertEquals(List.of(a), listIds(new PeriodOfServiceQuery(null, null, null, LocalDate.parse("2026-06-01"),
+                LocalDate.parse("2027-01-01"), null, today), all));
         assertEquals(2, service.countPeriodsOfService(new PeriodOfServiceQuery(null, null, null, null,
-                "2026-01-01", "2027-01-01", today)));
+                LocalDate.parse("2026-01-01"), LocalDate.parse("2027-01-01"), today)));
         assertEquals("invalid.period", assertThrows(FuhitoException.class,
                 () -> service.countPeriodsOfService(new PeriodOfServiceQuery(null, null, null, null,
-                        "2026-04-01", "2026-04-01", today))).errorCode());
-        assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> service.countPeriodsOfService(new PeriodOfServiceQuery(null, null, null, null,
-                        null, "later", today)))
-                .errorCode());
+                        LocalDate.parse("2026-04-01"), LocalDate.parse("2026-04-01"), today))).errorCode());
     }
 
     private List<String> listIds(PeriodOfServiceQuery search, Page page) {

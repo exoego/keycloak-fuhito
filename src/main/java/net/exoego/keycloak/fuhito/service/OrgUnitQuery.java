@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
+
 
 /**
  * The values of a list of org units. They are not checked yet. A value that is null keeps everything.
@@ -12,18 +14,18 @@ package net.exoego.keycloak.fuhito.service;
  * @param legalEntity true for legal entities only, false for the other units
  * @param roots true for the roots of the hierarchy only, false for every unit
  * @param hierarchy the code of the hierarchy of the parents and of the roots, or null for the default one
- * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
+ * @param asOf the date, or null for today of the realm
  */
 public record OrgUnitQuery(String q, String code, String unitType, Boolean lateral, Boolean rollup,
-        Boolean legalEntity, boolean roots, String hierarchy, String asOf) {
+        Boolean legalEntity, boolean roots, String hierarchy, LocalDate asOf) {
 
     /**
      * Makes a search that keeps every unit of a date.
      *
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
+     * @param asOf the date, or null for today of the realm
      * @return the search
      */
-    public static OrgUnitQuery allOn(String asOf) {
+    public static OrgUnitQuery allOn(LocalDate asOf) {
         return new OrgUnitQuery(null, null, null, null, null, null, false, null, asOf);
     }
 }

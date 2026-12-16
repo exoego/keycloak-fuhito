@@ -193,7 +193,8 @@ class UnitDaysTest {
         // The new office opens on April 1. America is still on March 31, and the realm is on April 1.
         assertEquals(1, reads.listSubtree(america, null, null, null, Page.ofRequest(null, null)).size());
         assertEquals(0, reads.listChildren(america, null, null, null, Page.ofRequest(null, null)).size());
-        assertEquals(2, reads.listSubtree(america, "2026-04-01", null, null, Page.ofRequest(null, null)).size());
+        assertEquals(2, reads.listSubtree(america, LocalDate.parse("2026-04-01"), null, null, Page.ofRequest(null,
+                null)).size());
         // The roots are a read about the realm, so they are on the date of the realm.
         assertEquals(List.of(america),
                 reads.listOrgUnits(new OrgUnitQuery(null, null, null, null, null, null, true, null,

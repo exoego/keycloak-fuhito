@@ -396,7 +396,7 @@ public class OrgUnitService {
             throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", to.toString()));
         }
         if (to.equals(current)) {
-            return reads.getOrgUnit(id, to.minusDays(1).toString());
+            return reads.getOrgUnit(id, to.minusDays(1));
         }
         rules.requireLaterThanPredecessors(id, new ValidPeriod(versions.getFirst().period().from(), to));
         if (current != null) {
@@ -404,7 +404,7 @@ public class OrgUnitService {
         }
         if (current != null && to.isAfter(current)) {
             lengthenParentLinks(id, last, to);
-            return reads.getOrgUnit(id, to.minusDays(1).toString());
+            return reads.getOrgUnit(id, to.minusDays(1));
         }
         List<OrgUnitLink> parentLinks = store.parentLinks(id);
         // A parent link that ends later means the unit becomes a root on that date. That is a later change too.
@@ -444,7 +444,7 @@ public class OrgUnitService {
                 .filter(l -> l.period().isOpenEnded() || l.period().to().equals(current))
                 .forEach(l -> store.updateLink(new OrgUnitLink(l.id(), l.hierarchyId(), l.childId(), l.parentId(),
                         l.period().endingAt(to))));
-        return reads.getOrgUnit(id, to.minusDays(1).toString());
+        return reads.getOrgUnit(id, to.minusDays(1));
     }
 
     /**
@@ -462,7 +462,7 @@ public class OrgUnitService {
             rules.requireNoSuccessors(id);
             lengthenParentLinks(id, last, null);
         }
-        return reads.getOrgUnit(id, last.period().from().toString());
+        return reads.getOrgUnit(id, last.period().from());
     }
 
     // The parents that ended with the unit go on with it, so each must exist on the new dates.
@@ -509,7 +509,7 @@ public class OrgUnitService {
             if (successorId.equals(id)) {
                 throw FuhitoException.invalidValue("org_unit.successor_self", Map.of("id", id));
             }
-            reads.getOrgUnit(successorId, validTo);
+            reads.getOrgUnit(successorId, to);
         }
         OrgUnitVersion last = store.versionsOf(id).getLast();
         if (last.period().to() != null) {

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.Consumes;
@@ -58,7 +59,7 @@ public class OrgUnitSubtreeResource {
     @ApiErrors
     public List<OrgUnitRepresentation> listOrgUnitSubtree(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
@@ -83,7 +84,7 @@ public class OrgUnitSubtreeResource {
     @ApiErrors
     public CountRepresentation countOrgUnitSubtree(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();

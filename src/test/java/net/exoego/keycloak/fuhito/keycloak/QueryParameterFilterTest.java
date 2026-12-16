@@ -36,7 +36,7 @@ class QueryParameterFilterTest {
     static class Endpoints {
 
         @GET
-        public String readOne(@PathParam("id") String id, @QueryParam("asOf") String asOf,
+        public String readOne(@PathParam("id") String id, @QueryParam("asOf") LocalDate asOf,
                 @QueryParam("max") Integer max) {
             return id + asOf + max;
         }
@@ -75,7 +75,7 @@ class QueryParameterFilterTest {
 
     @Test
     void aMethodTakesItsQueryParametersAndAWriteAlsoTheChangeOrder() throws Exception {
-        assertEquals(Map.of("asOf", String.class, "max", Integer.class),
+        assertEquals(Map.of("asOf", LocalDate.class, "max", Integer.class),
                 QueryParameterFilter.takenParameters(endpointNamed("readOne")));
         assertEquals(Map.of("dryRun", boolean.class, "changeOrder", String.class),
                 QueryParameterFilter.takenParameters(endpointNamed("writeBody")));
@@ -171,9 +171,14 @@ class QueryParameterFilterTest {
         for (String text : List.of("", " ", "   ", "\t", "\n", "\r\n", "\u3000", "\u2003", " \t\u3000", "\u00A0",
                 "\u2007", "\u202F", "x", " x ", "2026-04-01", "MONDAY")) {
             boolean blankInABody = blankInABody(text);
-            for (String name : List.of("q", "on", "day")) {
+            for (String name : List.of("q", "day")) {
                 assertEquals(blankInABody ? fieldProblem(QueryParameterFilter.BLANK, name) : Optional.empty(),
                         QueryParameterFilter.firstProblem(search, Map.of(name, List.of(text))), name + " " + text);
+            }
+            // Any other text is a bad date.
+            if (blankInABody) {
+                assertEquals(fieldProblem(QueryParameterFilter.BLANK, "on"),
+                        QueryParameterFilter.firstProblem(search, Map.of("on", List.of(text))), text);
             }
             assertEquals(blankInABody ? fieldProblem(QueryParameterFilter.BLANK, "changeOrder") : Optional.empty(),
                     QueryParameterFilter.firstProblem(endpointNamed("writeBody"), Map.of("changeOrder", List.of(text))),
@@ -190,6 +195,24 @@ class QueryParameterFilterTest {
             return false;
         } catch (FuhitoException e) {
             return e.errorCode().equals("invalid.blank");
+        }
+    }
+
+    // A date of a body fails the same way.
+    @Test
+    void aDateIsADayOfTheCalendarInTheFormAndTheRangeOfABody() throws Exception {
+        Method read = endpointNamed("readOne");
+        Method search = endpointNamed("searchText");
+
+        for (String bad : List.of("x", "2026-13-01", "2026-02-29", "2026-4-1", "20260401", "2026/04/01",
+                "2026-04-01T00:00", " 2026-04-01", "2026-04-01 ", "+2026-04-01", "２０２６-04-01",
+                "0000-12-31", "10000-01-01", "+10000-01-01", "-0001-01-01")) {
+            assertEquals(Optional.of(new QueryParameterFilter.Problem("invalid.date", Map.of("field", "on",
+                    "value", bad))), QueryParameterFilter.firstProblem(search, Map.of("on", List.of(bad))), bad);
+        }
+        for (String good : List.of("0001-01-01", "2028-02-29", "9999-12-31")) {
+            assertEquals(Optional.empty(), QueryParameterFilter.firstProblem(read, Map.of("asOf", List.of(good))),
+                    good);
         }
     }
 
@@ -296,6 +319,7 @@ class QueryParameterFilterTest {
         Map<String, Method> endpoints = resourceEndpoints();
         JsonNode components = openApiDocument().get("components");
         Set<String> booleans = new HashSet<>();
+        Set<String> dates = new HashSet<>();
 
         for (Map.Entry<String, JsonNode> operation : apiOperations().entrySet()) {
             Map<String, Class<?>> taken = QueryParameterFilter.takenParameters(endpoints.get(operation.getKey()));
@@ -314,8 +338,14 @@ class QueryParameterFilterTest {
                 if (schema.get("type").asText().equals("boolean")) {
                     booleans.add(name);
                 }
+                boolean date = schema.path("format").asText().equals("date");
+                assertEquals(date, taken.get(name) == LocalDate.class, operation.getKey() + " " + name);
+                if (date) {
+                    dates.add(name);
+                }
             }
         }
+        assertEquals(Set.of("asOf", "from", "to", "contractEndFrom", "contractEndTo", "effectiveDate"), dates);
         assertEquals(Set.of("dryRun", "roots", "nearest", "includePath", "includeInactive", "includeDescendants",
                 "clearKeycloakName", "all", "replace", "lateral", "seconded", "rollup", "legalEntity", "clearValues"),
                 booleans);
