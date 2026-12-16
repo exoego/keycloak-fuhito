@@ -235,6 +235,7 @@ final class NewOrgUnits {
      * @param id the ID of the unit
      * @return the unit
      */
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the whole map, not only this read
     OrgUnitState firstState(String id) {
         return states.get(id);
     }

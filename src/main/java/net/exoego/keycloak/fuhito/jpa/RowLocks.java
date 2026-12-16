@@ -209,6 +209,7 @@ public final class RowLocks {
      * @param collection the first part of the path, for example {@code org-units}
      * @return true for a known kind
      */
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the whole map, not only this check
     public static boolean knowsCollection(String collection) {
         return ROWS.containsKey(collection);
     }

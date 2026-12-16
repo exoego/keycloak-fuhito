@@ -23,7 +23,7 @@ final class NameOrderChangeHandler {
     }
 
     static void recordOrderChange(KeycloakSession session, String realmId, String order) {
-        boolean familyFirst = UserNames.familyFirst(order);
+        boolean familyFirst = UserNames.FAMILY_FIRST.equals(order);
         KeycloakSessionFactory factory = session.getKeycloakSessionFactory();
         if (!changesOrder(factory, realmId, familyFirst)) {
             return;
@@ -43,7 +43,7 @@ final class NameOrderChangeHandler {
     private static boolean changesOrder(KeycloakSessionFactory factory, String realmId, boolean familyFirst) {
         return KeycloakModelUtils.runJobInTransactionWithResult(factory, own -> {
             RealmModel realm = own.realms().getRealm(realmId);
-            return realm != null && UserNames.familyFirst(realm.getAttribute(UserNames.ORDER_ATTRIBUTE)) != familyFirst;
+            return realm != null && UserNames.FAMILY_FIRST.equals(realm.getAttribute(UserNames.ORDER_ATTRIBUTE)) != familyFirst;
         });
     }
 }

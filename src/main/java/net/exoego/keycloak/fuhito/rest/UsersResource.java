@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.service.QualificationService;
 import net.exoego.keycloak.fuhito.service.ReportingLineService;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
+import net.exoego.keycloak.fuhito.store.WriteScopes;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
@@ -49,6 +50,7 @@ public class UsersResource {
     private final UserDirectory users;
     private final PersonService people;
     private final PersonData data;
+    private final WriteScopes scopes;
 
     /**
      * The services that read what is stored about a person.
@@ -66,7 +68,8 @@ public class UsersResource {
             ExternalIdService externalIds) {
     }
 
-    UsersResource(RequestContext context, Reads reads, UserDirectory users, PersonService people, PersonData data) {
+    UsersResource(RequestContext context, Reads reads, UserDirectory users, PersonService people, PersonData data,
+            WriteScopes scopes) {
         this.context = context;
         this.membership = reads.membership();
         this.periodsOfService = reads.periodsOfService();
@@ -78,6 +81,7 @@ public class UsersResource {
         this.users = users;
         this.people = people;
         this.data = data;
+        this.scopes = scopes;
     }
 
     @POST
@@ -113,7 +117,7 @@ public class UsersResource {
                 () -> clearKeycloakName && Calls.storableId(context) ? userId : null);
         return Calls.runOperation(context, () -> {
             // The check reads the person, so the lock comes first.
-            context.lockRows(data.ofUser(userId));
+            context.lockRows(scopes.userData(userId));
             requireKnown(userId);
             if (clearKeycloakName) {
                 context.requireManageUser(userId);
@@ -162,7 +166,7 @@ public class UsersResource {
             @Parameter(ref = "userId") @PathParam("userId") String userId) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
-            context.lockRows(data.ofUser(userId));
+            context.lockRows(scopes.userData(userId));
             requireKnown(userId);
             data.unmaskPerson(people.ofUser(userId).map(person -> person.id()).orElseThrow(
                     () -> FuhitoException.notFound("person.not_masked", Map.of("id", userId))));
@@ -190,7 +194,7 @@ public class UsersResource {
             @Parameter(ref = "userId") @PathParam("userId") String userId) {
         context.requireErase();
         return Calls.runOperation(context, () -> {
-            context.lockRows(data.ofUser(userId));
+            context.lockRows(scopes.userData(userId));
             requireKnown(userId);
             people.ofUser(userId).ifPresent(person -> data.erasePerson(person.id()));
             return Response.noContent().build();

@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.Page;
 import net.exoego.keycloak.fuhito.service.PersonService;
 import net.exoego.keycloak.fuhito.service.PersonView;
+import net.exoego.keycloak.fuhito.store.WriteScopes;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.headers.Header;
@@ -48,12 +49,15 @@ public class PeopleResource {
     private final PersonService service;
     private final UsersResource.Reads reads;
     private final PersonData data;
+    private final WriteScopes scopes;
 
-    PeopleResource(RequestContext context, PersonService service, UsersResource.Reads reads, PersonData data) {
+    PeopleResource(RequestContext context, PersonService service, UsersResource.Reads reads, PersonData data,
+            WriteScopes scopes) {
         this.context = context;
         this.service = service;
         this.reads = reads;
         this.data = data;
+        this.scopes = scopes;
     }
 
     @GET
@@ -176,7 +180,7 @@ public class PeopleResource {
             PersonRepresentation body) {
         context.requireWrite();
         // A change of the user writes the versions of the records of the person too.
-        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.personData(id), () -> {
             PersonView stored = service.getPerson(id);
             Writes.requireSource(stored.person().source(), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), PersonRepresentation.READ_ONLY);
@@ -402,7 +406,7 @@ public class PeopleResource {
             VersionCheckRepresentation body) {
         String user = context.requireWriteOfUser(
                 () -> clearKeycloakName && Calls.storableId(context) ? data.userOf(id) : null);
-        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> data.ofPerson(id),
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.personData(id),
                 () -> data.maskPerson(service.getPerson(id).person(), clearKeycloakName, user));
     }
 
@@ -423,7 +427,7 @@ public class PeopleResource {
             @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> scopes.personData(id), () -> {
             data.unmaskPerson(service.getPerson(id).person().id());
             return Response.noContent().build();
         });
@@ -448,7 +452,7 @@ public class PeopleResource {
             @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireErase();
-        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> data.ofPerson(id), () -> {
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> scopes.personData(id), () -> {
             data.erasePerson(service.getPerson(id).person().id());
             return Response.noContent().build();
         });

@@ -107,6 +107,7 @@ final class NewAssignments {
      *
      * @param periodOfServiceId the ID of the period of service
      */
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the whole map, not only this removal
     void forgetStoredRows(String periodOfServiceId) {
         ofPeriodOfService.remove(periodOfServiceId);
     }

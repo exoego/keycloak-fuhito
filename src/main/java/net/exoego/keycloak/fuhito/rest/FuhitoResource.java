@@ -406,7 +406,7 @@ public class FuhitoResource {
     @Path("users")
     public UsersResource usersResource() {
         return new UsersResource(context, userReads(), services.userDirectory(), services.personService(),
-                personData());
+                personData(), services.writeScopes());
     }
 
     private UsersResource.Reads userReads() {
@@ -427,7 +427,8 @@ public class FuhitoResource {
      */
     @Path("people")
     public PeopleResource peopleResource() {
-        return new PeopleResource(context, services.personService(), userReads(), personData());
+        return new PeopleResource(context, services.personService(), userReads(), personData(),
+                services.writeScopes());
     }
 
     /**

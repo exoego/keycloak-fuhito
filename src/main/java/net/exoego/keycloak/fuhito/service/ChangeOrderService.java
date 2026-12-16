@@ -145,6 +145,7 @@ public class ChangeOrderService {
      * @param id the ID
      * @return the order, or empty when the realm has no such order
      */
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
     public Optional<ChangeOrder> findChangeOrder(String id) {
         return store.findById(id);
     }

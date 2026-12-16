@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
+import net.exoego.keycloak.fuhito.jpa.Versions;
 import org.jboss.logging.Logger;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.KeycloakSession;
@@ -44,7 +45,7 @@ final class UserNameChangeHandler {
         if (person.equals(RealmData.personNamedByUser(em, realmId, userId))
                 && !committedName(session.getKeycloakSessionFactory(), realmId, userId)
                         .equals(Optional.of(UserNames.fullName(realm, session.users().getUserById(realm, userId))))) {
-            RealmData.countUpPerson(em, realmId, person.get());
+            Versions.countUpPerson(em, realmId, person.get());
             new JpaChangeLogStore(em, realmId).appendEntry(ChangeLogEntry.ofPropagatedChange(
                     UUID.randomUUID().toString(), Instant.now().truncatedTo(ChronoUnit.MILLIS),
                     DerivedValue.PERSON_NAME, person.get(), ChangeLogEntry.Cause.KEYCLOAK_USER_NAME_CHANGED, null,

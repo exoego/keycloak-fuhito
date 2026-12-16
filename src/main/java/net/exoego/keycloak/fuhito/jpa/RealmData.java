@@ -256,17 +256,4 @@ public final class RealmData {
                 .getResultList().stream()
                 .findFirst();
     }
-
-    /**
-     * Counts up the version of a person whose read changed with no write of it. The caller locked the person, and
-     * records a propagated change of it.
-     *
-     * @param em the entity manager
-     * @param realmId the ID of the realm
-     * @param personId the ID of the person
-     * @throws ArithmeticException when the person has the largest version
-     */
-    public static void countUpPerson(EntityManager em, String realmId, String personId) {
-        Versions.countUpPerson(em, realmId, personId);
-    }
 }
