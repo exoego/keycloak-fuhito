@@ -214,13 +214,13 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         @Override
         public LocalDate deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
             if (!p.hasToken(JsonToken.VALUE_STRING)) {
-                return (LocalDate) ctxt.handleUnexpectedToken(LocalDate.class, p);
+                throw ctxt.wrongTokenException(p, LocalDate.class, JsonToken.VALUE_STRING, "A date is a text.");
             }
             String text = p.getText();
             try {
                 return Checks.inRange(LocalDate.parse(text));
             } catch (DateTimeException e) {
-                return (LocalDate) ctxt.handleWeirdStringValue(LocalDate.class, text, e.getMessage());
+                throw ctxt.weirdStringException(text, LocalDate.class, e.getMessage());
             }
         }
     }
