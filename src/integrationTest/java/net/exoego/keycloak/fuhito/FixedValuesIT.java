@@ -306,10 +306,11 @@ class FixedValuesIT {
                 unitRead.get("keycloakOrganizationId").asText(), unitRead.get("timeZone").asText()));
         String other = "\"" + stored.parent() + "\"";
         List<Case> cases = new ArrayList<>();
-        for (String field : List.of("id", "name", "shortName", "phoneticName", "validTo", "keycloakOrganizationId",
-                "timeZone", "dayStart")) {
+        for (String field : List.of("id", "name", "shortName", "phoneticName", "keycloakOrganizationId", "timeZone",
+                "dayStart")) {
             cases.add(new Case(ofUnit, unitRead, field, other));
         }
+        cases.add(new Case(ofUnit, unitRead, "validTo", "\"2025-05-01\""));
         for (String field : List.of("legalEntity", "lateral", "rollup")) {
             cases.add(new Case(ofUnit, unitRead, field, "true"));
         }

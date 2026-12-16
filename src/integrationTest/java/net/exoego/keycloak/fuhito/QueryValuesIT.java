@@ -276,13 +276,12 @@ class QueryValuesIT {
 
         for (String spaces : List.of(" ", "   ", "\t", "\n", "\u3000", " \t\u3000")) {
             assertEquals("400 invalid.blank title", failureOf(api.postJson("/change-orders",
-                    "{\"title\": \"" + spaces.replace("\t", "\\t").replace("\n", "\\n") + "\", "
-                            + "\"effectiveDate\": \"bad\"}")), spaces);
+                    "{\"title\": \"" + spaces.replace("\t", "\\t").replace("\n", "\\n") + "\"}")), spaces);
             assertEquals("400 invalid.blank q", failureOf(api.sendGet("/people?q=" + urlEncoded(spaces))), spaces);
         }
         for (String text : List.of("\u00A0", "a b")) {
-            assertEquals("400 invalid.date effectiveDate", failureOf(api.postJson("/change-orders",
-                    "{\"title\": \"" + text + "\", \"effectiveDate\": \"bad\"}")), text);
+            assertEquals("400 invalid.required effectiveDate", failureOf(api.postJson("/change-orders",
+                    "{\"title\": \"" + text + "\"}")), text);
         }
         // A search keeps no text, so it takes the spaces around a text.
         for (String text : List.of("\u00A0", " a ")) {

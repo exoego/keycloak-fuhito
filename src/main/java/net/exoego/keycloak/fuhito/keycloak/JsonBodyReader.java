@@ -5,6 +5,8 @@ import java.io.InputStream;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,7 @@ import com.fasterxml.jackson.databind.deser.BeanDeserializerModifier;
 import com.fasterxml.jackson.databind.deser.std.DelegatingDeserializer;
 import com.fasterxml.jackson.databind.deser.std.StdScalarDeserializer;
 import com.fasterxml.jackson.databind.exc.InvalidDefinitionException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import com.fasterxml.jackson.databind.module.SimpleModule;
@@ -46,7 +49,9 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.MessageBodyReader;
 import jakarta.ws.rs.ext.Provider;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
+import net.exoego.keycloak.fuhito.domain.Unchecked;
 import org.keycloak.services.ErrorResponseException;
 import org.keycloak.services.util.ObjectMapperResolver;
 import org.keycloak.utils.KeycloakSessionUtil;
@@ -62,7 +67,11 @@ import org.keycloak.utils.KeycloakSessionUtil;
  * {@code invalid.too_long}. A decimal number with an exponent that Jackson cannot read, such as
  * {@code 1e9999999999}, fails with 400 and {@code invalid.number}. Keycloak would answer these with an error that
  * names no field. A decimal number is read as it is written, also in a row of an import. Keycloak would read it as a
- * double, which can give another number, such as {@code 50} for {@code 50.000000000000001}. Every body of the
+ * double, which can give another number, such as {@code 50} for {@code 50.000000000000001}. A date is a text that
+ * {@link Checks#optionalDate(String, String)} takes. An empty text or one of only spaces fails with 400 and
+ * {@code invalid.blank}, as such a text of another field does, and another text fails with 400 and
+ * {@code invalid.date}. Keycloak would also take a date and time, a year with a sign, an array of numbers, and an
+ * empty text. Every body of the
  * extension is a record of the extension, and only such a record is read here. So the endpoints of Keycloak read
  * their bodies as before.
  */
@@ -76,6 +85,8 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
     private static final String OUT_OF_RANGE = "invalid.out_of_range";
     private static final String TOO_LONG = "invalid.too_long";
     private static final String NUMBER = "invalid.number";
+    private static final String DATE = "invalid.date";
+    private static final String BLANK = "invalid.blank";
     private static final String EXTENSION = "net.exoego.keycloak.fuhito.";
 
     static final ObjectReader READER = strictReader(new ObjectMapperResolver().getContext(Record.class))
@@ -113,29 +124,9 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
                 if (e.getCause() instanceof ErrorResponseException refused) {
                     throw refused;
                 }
-                Optional<String> key = duplicateKey(parser, e);
-                if (key.isPresent()) {
-                    throw badRequest(DUPLICATE_KEY, Map.of("field", key.get()));
-                }
-                if (e instanceof UnrecognizedPropertyException unknown) {
-                    throw badRequest(UNKNOWN_KEY, Map.of("field", pathOf(unknown.getPath())));
-                }
-                Optional<Map<String, String>> wrongType = wrongType(e);
-                if (wrongType.isPresent()) {
-                    throw badRequest(TYPE, wrongType.get());
-                }
-                Optional<Map<String, String>> outOfRange = outOfRange(e);
-                if (outOfRange.isPresent()) {
-                    throw badRequest(OUT_OF_RANGE, outOfRange.get());
-                }
-                Optional<String> longNumber = longNumber(parser, e);
-                if (longNumber.isPresent()) {
-                    throw badRequest(TOO_LONG, Map.of("field", longNumber.get(),
-                            "max", Integer.toString(parser.streamReadConstraints().getMaxNumberLength())));
-                }
-                Optional<String> unreadable = unreadableNumber(parser, e);
-                if (unreadable.isPresent()) {
-                    throw badRequest(NUMBER, Map.of("field", unreadable.get(), "value", parser.getText()));
+                Optional<ErrorResponseException> answer = answerOf(parser, e);
+                if (answer.isPresent()) {
+                    throw answer.get();
                 }
                 // As Keycloak reads a body, so that its error handlers answer as before.
                 if (e instanceof MismatchedInputException || e instanceof InvalidDefinitionException) {
@@ -144,6 +135,22 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
                 throw new WebApplicationException(e, Response.Status.BAD_REQUEST);
             }
         }
+    }
+
+    // The answer of the extension to each error of Jackson that it tells apart, in this order.
+    private static Optional<ErrorResponseException> answerOf(JsonParser parser, JsonProcessingException e) {
+        return duplicateKey(parser, e).map(key -> badRequest(DUPLICATE_KEY, Map.of("field", key)))
+                .or(() -> e instanceof UnrecognizedPropertyException unknown
+                        ? Optional.of(badRequest(UNKNOWN_KEY, Map.of("field", pathOf(unknown.getPath()))))
+                        : Optional.empty())
+                .or(() -> blankDate(e).map(params -> badRequest(BLANK, params)))
+                .or(() -> badDate(e).map(params -> badRequest(DATE, params)))
+                .or(() -> wrongType(e).map(params -> badRequest(TYPE, params)))
+                .or(() -> outOfRange(e).map(params -> badRequest(OUT_OF_RANGE, params)))
+                .or(() -> longNumber(parser, e).map(field -> badRequest(TOO_LONG, Map.of("field", field,
+                        "max", Integer.toString(parser.streamReadConstraints().getMaxNumberLength())))))
+                .or(() -> unreadableNumber(parser, e).map(field -> badRequest(NUMBER, Map.of("field", field,
+                        "value", Unchecked.runIo(parser::getText)))));
     }
 
     private static ErrorResponseException badRequest(String code, Map<String, String> params) {
@@ -159,7 +166,8 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
                 .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
                 .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
                 .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail);
-        SimpleModule module = new SimpleModule().addDeserializer(Number.class, new ExactNumber());
+        SimpleModule module = new SimpleModule().addDeserializer(Number.class, new ExactNumber())
+                .addDeserializer(LocalDate.class, new StrictDate());
         module.setDeserializerModifier(new BeanDeserializerModifier() {
             @Override
             public JsonDeserializer<?> modifyDeserializer(DeserializationConfig config, BeanDescription description,
@@ -195,6 +203,28 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         }
     }
 
+    private static final class StrictDate extends StdScalarDeserializer<LocalDate> {
+
+        private static final long serialVersionUID = 1L;
+
+        StrictDate() {
+            super(LocalDate.class);
+        }
+
+        @Override
+        public LocalDate deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+            if (!p.hasToken(JsonToken.VALUE_STRING)) {
+                throw ctxt.wrongTokenException(p, LocalDate.class, JsonToken.VALUE_STRING, "A date is a text.");
+            }
+            String text = p.getText();
+            try {
+                return Checks.inRange(LocalDate.parse(text));
+            } catch (DateTimeException e) {
+                throw ctxt.weirdStringException(text, LocalDate.class, e.getMessage());
+            }
+        }
+    }
+
     // FAIL_ON_NULL_FOR_PRIMITIVES would also reject a primitive that a body leaves out, such as dryRun of an import.
     private static final class NotNull extends DelegatingDeserializer {
 
@@ -213,6 +243,36 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         public Object getNullValue(DeserializationContext ctxt) throws JsonMappingException {
             return ctxt.reportInputMismatch(this, "Cannot map `null` into type %s", handledType().getName());
         }
+    }
+
+    // The path and the text of a date that the reader of dates did not take.
+    private static Optional<Map.Entry<String, String>> rejectedDate(JsonProcessingException error) {
+        if (error instanceof InvalidFormatException format && format.getTargetType() == LocalDate.class) {
+            return Optional.of(Map.entry(pathOf(format.getPath()), String.valueOf(format.getValue())));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The field of a date that is an empty text or a text of only spaces, as {@link String#isBlank()} says.
+     *
+     * @param error an error of Jackson
+     * @return the params of {@code invalid.blank}, or empty for another error
+     */
+    static Optional<Map<String, String>> blankDate(JsonProcessingException error) {
+        return rejectedDate(error).filter(date -> date.getValue().isBlank())
+                .map(date -> Map.of("field", date.getKey()));
+    }
+
+    /**
+     * The field and the text of a date that is not blank and not in the form or the range of a date.
+     *
+     * @param error an error of Jackson
+     * @return the params of {@code invalid.date}, or empty for another error
+     */
+    static Optional<Map<String, String>> badDate(JsonProcessingException error) {
+        return rejectedDate(error).filter(date -> !date.getValue().isBlank())
+                .map(date -> Map.of("field", date.getKey(), "value", date.getValue()));
     }
 
     /**
@@ -244,7 +304,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         if (Number.class.isAssignableFrom(type)) {
             return Optional.of("number");
         }
-        if (type == String.class) {
+        if (type == String.class || type == LocalDate.class) {
             return Optional.of("string");
         }
         if (Collection.class.isAssignableFrom(type)) {

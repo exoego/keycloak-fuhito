@@ -109,15 +109,14 @@ public class TransferService {
      */
     public Transfer transferPeriodOfService(String id, TransferRequest request) {
         Checks.requiredValue("body", request);
-        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         PeriodOfService old = periodsOfService.getPeriodOfService(id).periodOfService();
         // A move from an agency to direct employment is the end of one period of service and the start of another.
         if (old.employer().isExternal()) {
             throw FuhitoException.invalidValue("period_of_service.transfer_external", Map.of("id", id));
         }
         if (!old.period().containsDate(date) || date.equals(old.period().from())) {
-            throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", request.validFrom(
-                    )));
+            throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", date.toString()));
         }
         Employer employer = employers.employerOf(Checks.requiredValue("employerId", request.employerId()), null, date);
         return transferMoves(List.of(new Move(old, request.staffNumber())), employer, date, request.endReason())
@@ -140,7 +139,7 @@ public class TransferService {
         Checks.requiredValue("body", request);
         String fromEmployerId = Checks.requiredValue("fromEmployerId", request.fromEmployerId());
         String toEmployerId = Checks.requiredValue("toEmployerId", request.toEmployerId());
-        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         Employer from = employers.employerOf(fromEmployerId, null, date);
         Employer to = employers.employerOf(toEmployerId, null, date);
         if (from.equals(to)) {
@@ -154,7 +153,7 @@ public class TransferService {
         for (String id : staffNumbers.keySet()) {
             if (!movingIds.contains(id)) {
                 throw FuhitoException.invalidValue("period_of_service.not_transferred",
-                        Map.of("id", id, "date", request.validFrom()));
+                        Map.of("id", id, "date", date.toString()));
             }
         }
         if (moving.isEmpty()) {

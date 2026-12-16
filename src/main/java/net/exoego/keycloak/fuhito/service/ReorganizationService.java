@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.lang.reflect.RecordComponent;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -91,7 +92,7 @@ public class ReorganizationService {
      * field that the operation of the step does not read, a version of a step with no {@code id}, and a step that
      * names its unit or its parent both by ID and by {@code ref}.
      *
-     * @param effectiveDate the date of every step, as {@code YYYY-MM-DD}
+     * @param effectiveDate the date of every step
      * @param steps the steps
      * @param lock locks the stored units until the end of the transaction, before their versions are read
      * @return what each step did, in the same order
@@ -99,9 +100,9 @@ public class ReorganizationService {
      *         in two ways, or names no version or an old one. Its values hold the position of the step, counted
      *         from 0, under the key "step".
      */
-    public List<Result> applySteps(String effectiveDate, List<ReorganizationStep> steps,
+    public List<Result> applySteps(LocalDate effectiveDate, List<ReorganizationStep> steps,
             Consumer<Collection<String>> lock) {
-        Checks.requiredDate("effectiveDate", Checks.optionalText("effectiveDate", effectiveDate));
+        Checks.requiredValue("effectiveDate", effectiveDate);
         Checks.optionalList("steps", Checks.requiredValue("steps", steps));
         Map<Integer, ReorganizationStep> stored = new LinkedHashMap<>();
         for (int i = 0; i < steps.size(); i++) {
@@ -167,7 +168,7 @@ public class ReorganizationService {
         }
     }
 
-    private static Result applyStep(OrgUnitService orgUnits, String date, ReorganizationStep step,
+    private static Result applyStep(OrgUnitService orgUnits, LocalDate date, ReorganizationStep step,
             Map<String, String> created) {
         Checks.requiredValue("step", step);
         String op = Checks.requiredValue("op", step.op());

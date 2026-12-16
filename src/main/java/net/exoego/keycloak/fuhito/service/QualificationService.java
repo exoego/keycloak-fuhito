@@ -232,8 +232,8 @@ public class QualificationService {
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
-        ValidPeriod period = Checks.validPeriod(Checks.requiredDate("validFrom", request.validFrom()),
-                Checks.optionalDate("validTo", request.validTo()));
+        ValidPeriod period = Checks.validPeriod(Checks.requiredValue("validFrom", request.validFrom()),
+                request.validTo());
         Qualification qualification = new Qualification(id, person.id(), person.userId(), kindId,
                 Checks.optionalName("number", request.number()), period,
                 attributeRules.checkAttributes(AttributeDefinition.Target.QUALIFICATION, request.attributes()), source,

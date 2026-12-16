@@ -64,12 +64,14 @@ class UnitRoleServiceTest {
     }
 
     private String createUnit(String name, String parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId, "2026-04-01", null,
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
+                LocalDate.parse("2026-04-01"), null,
                 null, null, null)).unit().id();
     }
 
     private String employUser(String userId) {
-        return periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, "2026-04-01", null, null, null,
+        return periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, LocalDate.parse("2026-04-01"),
+                null, null, null,
                 null, null, null, null, null, null)).periodOfService().id();
     }
 
@@ -83,9 +85,10 @@ class UnitRoleServiceTest {
 
     @Test
     void aRoleOverADivisionCoversTheWardsBelowOnlyWhenItSaysSo() {
-        UnitRoleService.View hr = service.addUnitRole(alice, division, "hr-contact", true, "2026-04-01", null);
-        service.addUnitRole(bob, division, "approver", null, "2026-04-01", null);
-        service.addUnitRole(bob, ward, "hr-contact", null, "2026-05-01", null);
+        UnitRoleService.View hr = service.addUnitRole(alice, division, "hr-contact", true,
+                LocalDate.parse("2026-04-01"), null);
+        service.addUnitRole(bob, division, "approver", null, LocalDate.parse("2026-04-01"), null);
+        service.addUnitRole(bob, ward, "hr-contact", null, LocalDate.parse("2026-05-01"), null);
 
         assertEquals("hr-contact", hr.code());
         assertTrue(hr.role().includesDescendants());
@@ -122,9 +125,12 @@ class UnitRoleServiceTest {
     void listsTheRolesOfADateAcrossTheRealmByIdWithTheirNames() {
         refItems.insertItem(new RefItem("safety", RefKind.UNIT_ROLE, "safety-officer",
                 ItemNames.localizedEnglish("Safety officer"), 0, Map.of(), true));
-        String contact = service.addUnitRole(alice, division, "hr-contact", true, "2026-04-01", null).role().id();
-        String officer = service.addUnitRole(bob, ward, "safety-officer", null, "2026-04-01", null).role().id();
-        String approver = service.addUnitRole(bob, division, "approver", null, "2026-07-01", null).role().id();
+        String contact = service.addUnitRole(alice, division, "hr-contact", true, LocalDate.parse("2026-04-01"),
+                null).role().id();
+        String officer = service.addUnitRole(bob, ward, "safety-officer", null, LocalDate.parse("2026-04-01"),
+                null).role().id();
+        String approver = service.addUnitRole(bob, division, "approver", null, LocalDate.parse("2026-07-01"),
+                null).role().id();
         UnitRoleService.UnitRoleQuery today = new UnitRoleService.UnitRoleQuery(null, null, null);
         UnitRoleService.UnitRoleQuery july = new UnitRoleService.UnitRoleQuery(null, null,
                 LocalDate.parse("2026-07-01"));
@@ -139,7 +145,7 @@ class UnitRoleServiceTest {
         assertEquals(2, service.countUnitRoles(today));
         assertEquals(sortedIds(contact, officer, approver),
                 idsOf(service.listUnitRoles(july, Page.ofRequest(null, null), null)));
-        service.endUnitRole(officer, "2026-09-01");
+        service.endUnitRole(officer, LocalDate.parse("2026-09-01"));
         assertEquals(sortedIds(contact, approver), idsOf(service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null,
                 null, LocalDate.parse("2026-09-01")), Page.ofRequest(null, null), null)));
 
@@ -169,10 +175,11 @@ class UnitRoleServiceTest {
 
     @Test
     void theNameOfARoleIsTheNameOfTheDate() {
-        String role = service.addUnitRole(alice, division, "approver", null, "2026-04-01", null).role().id();
+        String role = service.addUnitRole(alice, division, "approver", null, LocalDate.parse("2026-04-01"),
+                null).role().id();
         RefItem approver = refItems.findByCode(RefKind.UNIT_ROLE, "approver").orElseThrow();
         new RefItemService(refItems).updateItem(approver.id(), "en", ItemNames.englishNames("Head approver"), null,
-                null, null, RefItemService.Marks.NONE, "2026-07-01");
+                null, null, RefItemService.Marks.NONE, LocalDate.parse("2026-07-01"));
 
         assertEquals(List.of("approver"), service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null, null,
                 LocalDate.parse("2026-06-30")), Page.ofRequest(null, null),
@@ -198,23 +205,25 @@ class UnitRoleServiceTest {
     @Test
     void rejectsARoleThatDoesNotFit() {
         assertEquals("unit_role.period_of_service_unknown", errorCodeOf(() -> service.addUnitRole("nope", division,
-                "approver", null, "2026-04-01", null)));
+                "approver", null, LocalDate.parse("2026-04-01"), null)));
         assertEquals("unit_role.outside_period_of_service", errorCodeOf(() -> service.addUnitRole(alice, division,
-                "approver", null, "2026-03-01", null)));
+                "approver", null, LocalDate.parse("2026-03-01"), null)));
         assertEquals("unit_role.org_unit_unknown", errorCodeOf(() -> service.addUnitRole(alice, "nope", "approver",
-                null, "2026-04-01", null)));
+                null, LocalDate.parse("2026-04-01"), null)));
         assertEquals("ref_item.unknown", errorCodeOf(() -> service.addUnitRole(alice, division, "nurse", null,
-                "2026-04-01", null)));
+                LocalDate.parse("2026-04-01"), null)));
         assertEquals("invalid.period", errorCodeOf(() -> service.addUnitRole(alice, division, "approver", null,
-                "2026-04-01", "2026-04-01")));
-        service.addUnitRole(alice, division, "approver", null, "2026-04-01", "2026-10-01");
+                LocalDate.parse("2026-04-01"), LocalDate.parse("2026-04-01"))));
+        service.addUnitRole(alice, division, "approver", null, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2026-10-01"));
         assertEquals("unit_role.overlap", errorCodeOf(() -> service.addUnitRole(alice, division, "approver", null,
-                "2026-09-01", null)));
-        service.addUnitRole(alice, division, "approver", null, "2026-10-01", null);
-        String later = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null, "2026-07-01",
+                LocalDate.parse("2026-09-01"), null)));
+        service.addUnitRole(alice, division, "approver", null, LocalDate.parse("2026-10-01"), null);
+        String later = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
+                LocalDate.parse("2026-07-01"),
                 null, null, null, null)).unit().id();
         assertEquals("unit_role.org_unit_not_valid", errorCodeOf(() -> service.addUnitRole(alice, later, "approver",
-                null, "2026-04-01", null)));
+                null, LocalDate.parse("2026-04-01"), null)));
         assertEquals("ref_item.unknown",
                 errorCodeOf(() -> service.listHolders(ward, "nurse", false, null, Page.ofRequest(null, null))));
         assertEquals("unit_role.not_found", errorCodeOf(() -> service.getUnitRole("nope")));
@@ -224,27 +233,30 @@ class UnitRoleServiceTest {
 
     @Test
     void endsAndDeletesARole() {
-        String id = service.addUnitRole(alice, ward, "approver", null, "2026-04-01", null).role().id();
+        String id = service.addUnitRole(alice, ward, "approver", null, LocalDate.parse("2026-04-01"), null).role().id();
 
-        assertEquals("unit_role.end_outside", errorCodeOf(() -> service.endUnitRole(id, "2026-04-01")));
-        assertEquals("2026-09-01", service.endUnitRole(id, "2026-09-01").role().period().to().toString());
-        assertEquals("org_unit.has_unit_roles", errorCodeOf(() -> orgUnits.endOrgUnit(ward, "2026-08-01")));
+        assertEquals("unit_role.end_outside", errorCodeOf(() -> service.endUnitRole(id,
+                LocalDate.parse("2026-04-01"))));
+        assertEquals("2026-09-01", service.endUnitRole(id,
+                LocalDate.parse("2026-09-01")).role().period().to().toString());
+        assertEquals("org_unit.has_unit_roles", errorCodeOf(() -> orgUnits.endOrgUnit(ward,
+                LocalDate.parse("2026-08-01"))));
         service.deleteUnitRole(id);
         assertEquals("unit_role.not_found", errorCodeOf(() -> service.getUnitRole(id)));
     }
 
     @Test
     void theEndOfThePeriodOfServiceEndsTheRoleAndATransferCarriesIt() {
-        service.addUnitRole(alice, division, "approver", null, "2026-04-01", null);
-        service.addUnitRole(alice, ward, "approver", null, "2027-01-01", null);
-        service.addUnitRole(bob, division, "approver", null, "2026-04-01", null);
+        service.addUnitRole(alice, division, "approver", null, LocalDate.parse("2026-04-01"), null);
+        service.addUnitRole(alice, ward, "approver", null, LocalDate.parse("2027-01-01"), null);
+        service.addUnitRole(bob, division, "approver", null, LocalDate.parse("2026-04-01"), null);
 
-        periodsOfService.endPeriodOfService(alice, "2026-10-01", null);
+        periodsOfService.endPeriodOfService(alice, LocalDate.parse("2026-10-01"), null);
         assertEquals(List.of("2026-10-01"), store.findByPeriodOfService(alice).stream()
                 .map(role -> role.period().to().toString()).toList());
 
         TransferService.Transfer moved = periodsOfService.transferService().transferPeriodOfService(bob,
-                new TransferRequest("other", "2026-09-01", null, null));
+                new TransferRequest("other", LocalDate.parse("2026-09-01"), null, null));
         String next = moved.started().periodOfService().id();
         assertEquals("2026-09-01", store.findByPeriodOfService(bob).getFirst().period().to().toString());
         assertEquals(List.of("2026-09-01"), store.findByPeriodOfService(next).stream()

@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
+
 import net.exoego.keycloak.fuhito.service.MoveRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -12,8 +14,8 @@ public record MoveRepresentation(
         Long version,
         @Schema(description = "The ID of the org unit where the person works from the date.", writeOnly = true)
         String orgUnitId,
-        @Schema(description = "The first date in the new org unit.", format = "date", writeOnly = true)
-        String validFrom,
+        @Schema(description = "The first date in the new org unit.", writeOnly = true)
+        LocalDate validFrom,
         @Schema(
                 description = "The code of the job title in the new org unit. Leave it out to keep the job title.",
                 writeOnly = true)

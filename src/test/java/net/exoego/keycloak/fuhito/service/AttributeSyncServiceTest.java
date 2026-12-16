@@ -99,7 +99,8 @@ class AttributeSyncServiceTest {
     }
 
     private static NewOrgUnit newUnit(String code, String name, String parentId) {
-        return new NewOrgUnit(code, "ja", jaNames(name), null, parentId, "2020-04-01", null, null, null,
+        return new NewOrgUnit(code, "ja", jaNames(name), null, parentId, LocalDate.parse("2020-04-01"), null, null,
+                null,
                 null);
     }
 
@@ -234,7 +235,8 @@ class AttributeSyncServiceTest {
         String ofBob = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("bob").getFirst().id())
                 .getFirst().assignmentId();
         // Someone plans a new title for bob from July. The sync cannot end the assignment before that change.
-        assignmentService().changeDetails(ofBob, new AssignmentValues(null, null, "2026-07-01", null, "director", null,
+        assignmentService().changeDetails(ofBob, new AssignmentValues(null, null, LocalDate.parse("2026-07-01"), null,
+                "director", null,
                 null, null, true, false, null, null, null, null, null));
         List<String> bobBefore = assignmentsOf("bob");
         nextDay();
@@ -415,7 +417,7 @@ class AttributeSyncServiceTest {
         PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
         // Alice leaves on June 16 and comes back on June 17.
         nextDay();
-        periodsOfService().endPeriodOfService(first.id(), "2026-06-16", null);
+        periodsOfService().endPeriodOfService(first.id(), LocalDate.parse("2026-06-16"), null);
         nextDay();
 
         SyncReport back = runSync();
@@ -504,7 +506,7 @@ class AttributeSyncServiceTest {
         Assignment row = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("boss").getFirst().id())
                 .getFirst();
         assignmentService().changeDetails(row.assignmentId(), new AssignmentValues(null, null,
-                row.period().from().toString(), null, null, null, null, "home", "cc", row.head(), row.primary(), false,
+                row.period().from(), null, null, null, null, "home", "cc", row.head(), row.primary(), false,
                 null, null, null, null, null));
         nextDay();
         setAttributes("boss", "med", "director", null, null);
@@ -612,14 +614,16 @@ class AttributeSyncServiceTest {
     void anOrgUnitThatClosesLaterEndsTheAssignmentOnTheSameDate() {
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
         String clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
-        orgUnits.endOrgUnit(clinic, "2026-07-01");
+        orgUnits.endOrgUnit(clinic, LocalDate.parse("2026-07-01"));
         setAttributes("alice", "clinic", null, "bob", null);
         setAttributes("bob", "med", null, null, null);
         setAttributes("carol", "clinic", null, null, null);
         setAttributes("dave", "clinic", null, null, null);
-        periodsOfService().startPeriodOfService(new NewPeriodOfService("carol", "2020-04-01", "2026-06-20", null, null,
+        periodsOfService().startPeriodOfService(new NewPeriodOfService("carol", LocalDate.parse("2020-04-01"),
+                LocalDate.parse("2026-06-20"), null, null,
                 null, null, null, null, null, null));
-        periodsOfService().startPeriodOfService(new NewPeriodOfService("dave", "2020-04-01", "2027-04-01", null, null,
+        periodsOfService().startPeriodOfService(new NewPeriodOfService("dave", LocalDate.parse("2020-04-01"),
+                LocalDate.parse("2027-04-01"), null, null,
                 null, null, null, null, null, null));
         runSync();
         nextDay();
@@ -658,9 +662,11 @@ class AttributeSyncServiceTest {
     @Test
     void usesAPeriodOfServiceThatExistsAndLeavesOtherAssignmentsAlone() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01",
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice",
+                LocalDate.parse("2020-04-01"),
                 null, "OLD-1", null, null, null, null, null, null, null)).periodOfService().id();
-        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null,
+        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
+                null, null, null,
                 null, null, true, null, null, null, null, null, null));
 
         SyncReport report = runSync();
@@ -756,7 +762,7 @@ class AttributeSyncServiceTest {
     void aUnitThatDoesNotExistOnItsOwnDateMatchesNothing() {
         putSurgeryOnTheNextDate();
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        orgUnits.endOrgUnit(surgery, "2026-06-15");
+        orgUnits.endOrgUnit(surgery, LocalDate.parse("2026-06-15"));
         setAttributes("alice", "Surgery", null, null, null);
         setAttributes("carol", "med", null, null, null);
 
@@ -770,7 +776,8 @@ class AttributeSyncServiceTest {
 
         // 1:00 on June 15 in New York. The lab opens that day in Los Angeles, where it is still June 14.
         clock = Clock.offset(clock, Duration.ofHours(2));
-        String lab = orgUnits.createOrgUnit(new NewOrgUnit("lab", "ja", jaNames("Lab"), null, null, "2026-06-15",
+        String lab = orgUnits.createOrgUnit(new NewOrgUnit("lab", "ja", jaNames("Lab"), null, null,
+                LocalDate.parse("2026-06-15"),
                 null, null, null, null)).unit().id();
         orgUnits.setTime(lab, "America/Los_Angeles", null);
         attributes.remove("alice");
@@ -819,7 +826,7 @@ class AttributeSyncServiceTest {
         putSurgeryOnTheNextDate();
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
         String clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
-        orgUnits.endOrgUnit(clinic, "2026-06-15");
+        orgUnits.endOrgUnit(clinic, LocalDate.parse("2026-06-15"));
         setAttributes("alice", "Surgery", null, null, null);
         runSync();
 
@@ -915,7 +922,8 @@ class AttributeSyncServiceTest {
         String assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 14)).getFirst()
                 .assignmentId();
         // Someone plans a new title from the next day. That day already started for Surgery, not for this unit.
-        assignmentService().changeDetails(assignment, new AssignmentValues(null, null, "2026-06-15", null, "director",
+        assignmentService().changeDetails(assignment, new AssignmentValues(null, null, LocalDate.parse("2026-06-15"),
+                null, "director",
                 null, null, null, true, false, null, null, null, null, null));
 
         assertEquals(new SyncReport(1, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());
@@ -927,7 +935,8 @@ class AttributeSyncServiceTest {
         runSync();
         nextDay();
         // An older period of service that was entered later. It is the first one of the user now.
-        periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01", null, "OLD-1", null, null,
+        periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", LocalDate.parse("2020-04-01"), null,
+                "OLD-1", null, null,
                 null, null, null, null, null));
 
         SyncReport report = runSync();
@@ -941,9 +950,11 @@ class AttributeSyncServiceTest {
     @Test
     void aPrimaryAssignmentThatEndedDoesNotKeepTheFlag() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01",
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice",
+                LocalDate.parse("2020-04-01"),
                 null, null, null, null, null, null, null, null, null)).periodOfService().id();
-        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, "2020-04-01", "2026-01-01",
+        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
+                LocalDate.parse("2026-01-01"),
                 null, null, null, null, true, null, null, null, null, null, null));
 
         runSync();
@@ -977,9 +988,11 @@ class AttributeSyncServiceTest {
     @Test
     void anAssignmentByHandThatIsNotPrimaryLeavesTheFlagToTheSync() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", "2020-04-01",
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice",
+                LocalDate.parse("2020-04-01"),
                 null, null, null, null, null, null, null, null, null)).periodOfService().id();
-        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, "2020-04-01", null, null, null,
+        assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
+                null, null, null,
                 null, null, false, null, null, null, null, null, null));
 
         runSync();

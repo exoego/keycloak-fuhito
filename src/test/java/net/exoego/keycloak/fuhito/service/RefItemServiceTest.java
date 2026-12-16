@@ -301,13 +301,13 @@ class RefItemServiceTest {
     private final RefItemService dated = new RefItemService(store, AttributeRules.NONE, kind -> true,
             Today.ofClock(Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneOffset.UTC)));
 
-    private RefItem createTitle(String validFrom) {
+    private RefItem createTitle(LocalDate validFrom) {
         return dated.createItem("JOB_TITLE", "chief", "en",
                 Map.of("en", new RefItemName("Chief"), "ja", new RefItemName("主任")), null, null,
                 RefItemService.Marks.NONE, true, validFrom);
     }
 
-    private RefItem renameItem(RefItem item, String name, String validFrom) {
+    private RefItem renameItem(RefItem item, String name, LocalDate validFrom) {
         return dated.updateItem(item.id(), "en", englishNames(name), null, null, null, RefItemService.Marks.NONE,
                 validFrom);
     }
@@ -332,7 +332,7 @@ class RefItemServiceTest {
     void aRenameFromADateKeepsTheOldNameForTheDatesBefore() {
         RefItem item = createTitle(null);
 
-        RefItem renamed = renameItem(item, "Senior Chief", "2027-04-01");
+        RefItem renamed = renameItem(item, "Senior Chief", LocalDate.parse("2027-04-01"));
 
         assertEquals("Senior Chief", nameOf(renamed));
         assertEquals(LocalDate.of(2027, 4, 1), renamed.validFrom());
@@ -355,9 +355,9 @@ class RefItemServiceTest {
     @Test
     void aRenameInsideAPastPeriodLastsUntilTheNextStoredNames() {
         RefItem item = createTitle(null);
-        renameItem(item, "C", "2027-04-01");
+        renameItem(item, "C", LocalDate.parse("2027-04-01"));
 
-        renameItem(item, "B", "2026-10-01");
+        renameItem(item, "B", LocalDate.parse("2026-10-01"));
 
         assertEquals(List.of("null..2026-10-01 Chief", "2026-10-01..2027-04-01 B", "2027-04-01..null C"),
                 periodsOf(item));
@@ -366,9 +366,9 @@ class RefItemServiceTest {
     @Test
     void aRenameOnTheFirstDateOfStoredNamesCorrectsThem() {
         RefItem item = createTitle(null);
-        renameItem(item, "C", "2027-04-01");
+        renameItem(item, "C", LocalDate.parse("2027-04-01"));
 
-        renameItem(item, "D", "2027-04-01");
+        renameItem(item, "D", LocalDate.parse("2027-04-01"));
 
         assertEquals(List.of("null..2027-04-01 Chief", "2027-04-01..null D"), periodsOf(item));
     }
@@ -376,7 +376,7 @@ class RefItemServiceTest {
     @Test
     void aRenameWithoutADateChangesTheNamesOfToday() {
         RefItem item = createTitle(null);
-        renameItem(item, "C", "2027-04-01");
+        renameItem(item, "C", LocalDate.parse("2027-04-01"));
 
         RefItem renamed = renameItem(item, "Head", null);
 
@@ -386,7 +386,7 @@ class RefItemServiceTest {
 
     @Test
     void namesFromADateStartThere() {
-        RefItem item = createTitle("2026-04-01");
+        RefItem item = createTitle(LocalDate.parse("2026-04-01"));
 
         assertEquals(LocalDate.of(2026, 4, 1), item.validFrom());
         // The item has no dates of its own, so an earlier date gets the first names.
@@ -396,9 +396,9 @@ class RefItemServiceTest {
 
     @Test
     void aRenameBeforeTheFirstNamesLastsUntilThem() {
-        RefItem item = createTitle("2026-04-01");
+        RefItem item = createTitle(LocalDate.parse("2026-04-01"));
 
-        renameItem(item, "Assistant", "2020-04-01");
+        renameItem(item, "Assistant", LocalDate.parse("2020-04-01"));
 
         assertEquals(List.of("2020-04-01..2026-04-01 Assistant", "2026-04-01..null Chief"), periodsOf(item));
         assertEquals("Assistant", nameOf(dated.getItem(item.id(), LocalDate.parse("2019-01-01"))));
@@ -409,7 +409,7 @@ class RefItemServiceTest {
         RefItem item = createTitle(null);
 
         dated.updateItem(item.id(), "en", Map.of("ja", new RefItemName("主任"), "en", new RefItemName("Chief")), 3, null,
-                null, RefItemService.Marks.NONE, "2027-04-01");
+                null, RefItemService.Marks.NONE, LocalDate.parse("2027-04-01"));
 
         assertEquals(List.of("null..null Chief"), periodsOf(item));
         assertEquals(3, dated.getItem(item.id()).displayOrder());
@@ -420,19 +420,9 @@ class RefItemServiceTest {
         RefItem item = createTitle(null);
 
         dated.updateItem(item.id(), "ja", Map.of("ja", new RefItemName("主任"), "en", new RefItemName("Chief")), null,
-                null, null, RefItemService.Marks.NONE, "2027-04-01");
+                null, null, RefItemService.Marks.NONE, LocalDate.parse("2027-04-01"));
 
         assertEquals(List.of("null..2027-04-01 Chief", "2027-04-01..null 主任"), periodsOf(item));
-    }
-
-    @Test
-    void rejectsABadDate() {
-        RefItem item = createTitle(null);
-
-        assertEquals("invalid.date", assertThrows(FuhitoException.class, () -> createTitle("tomorrow")).errorCode());
-        assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> renameItem(item, "X", "2027-13-01")).errorCode());
-        assertEquals(List.of("null..null Chief"), periodsOf(item));
     }
 
     @Test

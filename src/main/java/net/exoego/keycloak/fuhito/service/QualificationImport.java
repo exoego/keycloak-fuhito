@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,21 +28,21 @@ final class QualificationImport {
     private final AttributeRules rules;
     private final ImportService.People people;
     private final ExternalIdService externalIds;
-    private final String effectiveDate;
+    private final LocalDate effectiveDate;
     private final String defaultSource;
     private final ImportReport report;
     private final Set<String> seen = new HashSet<>();
     private final Runnable rowDone;
 
     QualificationImport(QualificationService qualifications, ImportService.People people,
-            ExternalIdService externalIds, String effectiveDate, String defaultSource, ImportReport report,
+            ExternalIdService externalIds, LocalDate effectiveDate, String defaultSource, ImportReport report,
             Runnable rowDone) {
         this.rowDone = rowDone;
         this.qualifications = qualifications;
         this.rules = qualifications.attributeRules().rememberingReads();
         this.people = people;
         this.externalIds = externalIds;
-        this.effectiveDate = Checks.requiredDate("effectiveDate", effectiveDate).toString();
+        this.effectiveDate = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
     }
@@ -70,10 +71,12 @@ final class QualificationImport {
         Optional<QualificationView> stored = findStored(row, source);
         String personId = personId(row, source, stored);
         if (stored.isEmpty()) {
+            LocalDate from = row.validFrom() == null ? effectiveDate
+                    : Checks.optionalDate("validFrom", row.validFrom());
             report.addWrite(new QualificationWrite(true,
-                    qualifications.addQualification(new QualificationValues(personId, row.kind(), row.number(),
-                            row.validFrom() == null ? effectiveDate : row.validFrom(),
-                    row.validTo(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
+                    qualifications.addQualification(new QualificationValues(personId, row.kind(), row.number(), from,
+                    Checks.optionalDate("validTo", row.validTo()),
+                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
                     row.externalId(), source))));
             return Outcome.CREATED;
         }
@@ -87,14 +90,16 @@ final class QualificationImport {
         QualificationValues values = new QualificationValues(personId,
                 row.givenOr("kind", row.kind(), stored.get().kind()),
                 row.givenOr("number", row.number(), before.number()),
-                row.givenOr("validFrom", row.validFrom(), before.period().from().toString()),
-                row.givenOr("validTo", row.validTo(), Objects.toString(before.period().to(), null)),
+                Checks.optionalDate("validFrom",
+                        row.givenOr("validFrom", row.validFrom(), before.period().from().toString())),
+                Checks.optionalDate("validTo",
+                        row.givenOr("validTo", row.validTo(), Objects.toString(before.period().to(), null))),
                 Merged.mergeAttributes(row, row.attributes(), before.attributes(), rules, Target.QUALIFICATION),
                 row.externalId(), source);
         boolean same = Objects.equals(stored.get().kind(), values.kind())
                 && Objects.equals(before.number(), Checks.optionalName("number", values.number()))
-                && before.period().from().toString().equals(values.validFrom())
-                && Objects.equals(Objects.toString(before.period().to(), null), values.validTo())
+                && before.period().from().equals(values.validFrom())
+                && Objects.equals(before.period().to(), values.validTo())
                 && values.attributes().equals(before.attributes());
         if (same) {
             return Outcome.UNCHANGED;

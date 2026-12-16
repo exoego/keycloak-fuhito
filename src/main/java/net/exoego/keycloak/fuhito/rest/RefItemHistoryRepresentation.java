@@ -1,8 +1,8 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -29,10 +29,10 @@ public record RefItemHistoryRepresentation(
             description = "The names of a reference item for a period.",
             requiredProperties = {"name", "primaryLanguage", "names"})
     public record Names(
-            @Schema(description = "The first date. It is missing for names that hold from the start.", format = "date")
-            String validFrom,
-            @Schema(description = "The first date after the period. It is missing for no end.", format = "date")
-            String validTo,
+            @Schema(description = "The first date. It is missing for names that hold from the start.")
+            LocalDate validFrom,
+            @Schema(description = "The first date after the period. It is missing for no end.")
+            LocalDate validTo,
             @Schema(description = "The name in the language of the request, as `GET /ref-items/{id}` gives it.")
             String name,
             @Schema(description = "The language tag of the primary name. It is a key of `names`.")
@@ -47,8 +47,8 @@ public record RefItemHistoryRepresentation(
         return new RefItemHistoryRepresentation(item.id(), item.version(), item.kind(), item.code(),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)),
                 history.names().stream()
-                        .map(period -> new Names(Objects.toString(period.validFrom(), null),
-                                Objects.toString(period.validTo(), null), period.names().valueIn(language).name(),
+                        .map(period -> new Names(period.validFrom(),
+                                period.validTo(), period.names().valueIn(language).name(),
                                 period.names().primaryLanguage(), period.names().byLanguage()))
                         .toList());
     }

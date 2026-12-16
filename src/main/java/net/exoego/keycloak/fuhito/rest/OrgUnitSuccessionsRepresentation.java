@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.service.OrgUnitSuccessions;
@@ -22,17 +23,17 @@ public record OrgUnitSuccessionsRepresentation(
     public record Link(
             @Schema(description = "The ID of the other org unit.")
             String orgUnitId,
-            @Schema(description = "The first date on which the old unit no longer exists.", format = "date")
-            String effectiveDate) {
+            @Schema(description = "The first date on which the old unit no longer exists.")
+            LocalDate effectiveDate) {
     }
 
     static OrgUnitSuccessionsRepresentation ofSuccessions(OrgUnitSuccessions successions) {
         return new OrgUnitSuccessionsRepresentation(
                 successions.predecessors().stream()
-                        .map(link -> new Link(link.predecessorId(), link.effectiveDate().toString()))
+                        .map(link -> new Link(link.predecessorId(), link.effectiveDate()))
                         .toList(),
                 successions.successors().stream()
-                        .map(link -> new Link(link.successorId(), link.effectiveDate().toString()))
+                        .map(link -> new Link(link.successorId(), link.effectiveDate()))
                         .toList());
     }
 }

@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -22,13 +23,13 @@ final class PeopleImport {
     final ImportService.People people;
     final ExternalIdService externalIds;
     final OrgUnitStore orgUnits;
-    final String effectiveDate;
+    final LocalDate effectiveDate;
     final String defaultSource;
     final ImportReport report;
     final Runnable rowDone;
 
     PeopleImport(ImportService.People people, ExternalIdService externalIds, OrgUnitStore orgUnits,
-            String effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.people = people;
         this.externalIds = externalIds;

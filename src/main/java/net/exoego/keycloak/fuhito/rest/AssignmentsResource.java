@@ -229,7 +229,7 @@ public class AssignmentsResource {
         return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> scopes.assignmentsBeside(id), () -> {
             Writes.requireRead(body, () -> Writes.periodOn(toRepresentation(service.getAssignment(id)).periods(),
                     AssignmentRepresentation.Details::validFrom, AssignmentRepresentation.Details::validTo,
-                    Checks.requiredDate("validFrom", body.validFrom())), AssignmentRepresentation.Details.READ_ONLY);
+                    Checks.requiredValue("validFrom", body.validFrom())), AssignmentRepresentation.Details.READ_ONLY);
             AssignmentService.Written changed = service.changeDetails(id, body.toValues());
             var assignment = toRepresentation(changed.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,

@@ -304,17 +304,16 @@ public class RefItemService {
      * @param attributes free values, or null
      * @param marks the marks
      * @param active false for an item that must not be used for new data
-     * @param validFrom the first date of the names as {@code YYYY-MM-DD}, or null for names that hold for every
-     *        date
+     * @param validFrom the first date of the names, or null for names that hold for every date
      * @return the new item with its names
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
     public RefItem createItem(String kind, String code, String primaryLanguage, Map<String, RefItemName> names,
-            Integer displayOrder, Map<String, Object> attributes, Marks marks, boolean active, String validFrom) {
+            Integer displayOrder, Map<String, Object> attributes, Marks marks, boolean active, LocalDate validFrom) {
         knownKind(kind, knownKinds);
         Checks.requiredCode("code", code);
-        LocalDate from = Checks.optionalDate("validFrom", validFrom);
+        LocalDate from = validFrom;
         if (store.findByCode(kind, code).isPresent()) {
             throw FuhitoException.dataConflict("ref_item.code_taken", Map.of("kind", kind, "code", code));
         }
@@ -356,14 +355,14 @@ public class RefItemService {
      * @param attributes free values, or null for none
      * @param active false to stop the use of the item for new data, or null for true
      * @param marks the marks
-     * @param validFrom the first date of the names as {@code YYYY-MM-DD}, or null to change the names of today
+     * @param validFrom the first date of the names, or null to change the names of today
      * @return the changed item with the names of that date
      * @throws FuhitoException when the item does not exist, a value is bad, the kind cannot have a mark, or a mark
      *         that cannot change is in use
      */
     public RefItem updateItem(String id, String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
-            Map<String, Object> attributes, Boolean active, Marks marks, String validFrom) {
-        LocalDate from = Checks.optionalDate("validFrom", validFrom);
+            Map<String, Object> attributes, Boolean active, Marks marks, LocalDate validFrom) {
+        LocalDate from = validFrom;
         RefItem current = requireStored(id);
         if (current.legalEntity() && !Boolean.TRUE.equals(marks.legalEntity()) && store.isTypeOfAnEmployer(id)) {
             throw FuhitoException.dataConflict("ref_item.legal_entity_in_use",

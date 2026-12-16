@@ -188,7 +188,7 @@ public class AssignmentService {
      */
     public Written changeDetails(String id, AssignmentValues request) {
         Checks.requiredValue("body", request);
-        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         List<Assignment> rows = requireRows(id);
         Assignment current = rows.stream()
                 .filter(r -> r.period().containsDate(from))
@@ -235,26 +235,27 @@ public class AssignmentService {
      * start on it or later.
      *
      * @param id the ID of the assignment
-     * @param validTo the first date on which the assignment no longer holds, as {@code YYYY-MM-DD}
+     * @param validTo the first date on which the assignment no longer holds
      * @return the assignment with all its details, and the reporting lines that the end ended or removed
      * @throws FuhitoException when the date would cut off a stored change, or the new period is not covered
      */
-    public Written endAssignment(String id, String validTo) {
+    public Written endAssignment(String id, LocalDate validTo) {
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
         List<Write> lines = endRows(id, validTo, endings);
         return new Written(getAssignment(id), lines, endings.changedOthers());
     }
 
     // Gives the writes of the reporting lines that the end ended or removed.
-    private List<Write> endRows(String id, String validTo, EndedOnStartChanges endings) {
-        LocalDate to = Checks.requiredDate("validTo", validTo);
+    private List<Write> endRows(String id, LocalDate validTo, EndedOnStartChanges endings) {
+        LocalDate to = Checks.requiredValue("validTo", validTo);
         List<Assignment> rows = requireRows(id);
         if (!to.isAfter(rows.getFirst().period().from())) {
-            throw FuhitoException.notFound("assignment.not_valid_on", Map.of("id", id, "date", validTo));
+            throw FuhitoException.notFound("assignment.not_valid_on", Map.of("id", id, "date", to.toString()));
         }
         Assignment last = rows.getLast();
         if (!to.isAfter(last.period().from())) {
-            throw FuhitoException.dataConflict("assignment.later_changes_exist", Map.of("id", id, "validTo", validTo));
+            throw FuhitoException.dataConflict("assignment.later_changes_exist",
+                    Map.of("id", id, "validTo", to.toString()));
         }
         endings.noteRows(rows);
         setEnd(last, to, endings);
@@ -295,11 +296,11 @@ public class AssignmentService {
     public Move moveAssignment(String id, MoveRequest request) {
         Checks.requiredValue("body", request);
         String orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
-        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         List<Assignment> rows = requireRows(id);
         Assignment last = rows.getLast();
         if (!date.isAfter(rows.getFirst().period().from()) || !last.period().endsAfter(date)) {
-            throw FuhitoException.notFound("assignment.not_valid_on", Map.of("id", id, "date", request.validFrom()));
+            throw FuhitoException.notFound("assignment.not_valid_on", Map.of("id", id, "date", date.toString()));
         }
         if (orgUnitId.equals(last.orgUnitId())) {
             throw FuhitoException.invalidValue("assignment.same_org_unit", Map.of("orgUnitId", orgUnitId));

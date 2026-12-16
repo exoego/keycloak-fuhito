@@ -36,7 +36,8 @@ class UnitDaysTest {
             new MemoryRefItemStore(), Today.ofClock(BASE));
 
     private String createUnit(String name, String parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId, "2020-04-01", null,
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
+                LocalDate.parse("2020-04-01"), null,
                 null, null, null)).unit().id();
     }
 
@@ -130,7 +131,7 @@ class UnitDaysTest {
         assertEquals(MARCH_31, newDays().ofUnit(office));
 
         // The move starts on April 1, which is today for the realm.
-        orgUnits.moveOrgUnit(office, japan, "2026-04-01");
+        orgUnits.moveOrgUnit(office, japan, LocalDate.parse("2026-04-01"));
 
         assertEquals(APRIL_1, newDays().ofUnit(office));
     }
@@ -186,7 +187,7 @@ class UnitDaysTest {
         String america = createUnit("America", null);
         orgUnits.setTime(america, "America/New_York", null);
         String opensInApril = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("New Office"), null,
-                america, "2026-04-01", null, null, null, null)).unit().id();
+                america, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         OrgUnitReadService reads = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(),
                 new MemoryRefItemStore(), newDays()).readService();
 

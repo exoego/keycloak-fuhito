@@ -8,7 +8,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -139,10 +138,9 @@ final class Writes {
      * @param date the date
      * @return the period, or null when none holds on the date
      */
-    static <P> P periodOn(List<P> periods, Function<P, String> from, Function<P, String> to, LocalDate date) {
+    static <P> P periodOn(List<P> periods, Function<P, LocalDate> from, Function<P, LocalDate> to, LocalDate date) {
         return periods.stream()
-                .filter(period -> new ValidPeriod(LocalDate.parse(from.apply(period)),
-                        Optional.ofNullable(to.apply(period)).map(LocalDate::parse).orElse(null)).containsDate(date))
+                .filter(period -> new ValidPeriod(from.apply(period), to.apply(period)).containsDate(date))
                 .findFirst()
                 .orElse(null);
     }

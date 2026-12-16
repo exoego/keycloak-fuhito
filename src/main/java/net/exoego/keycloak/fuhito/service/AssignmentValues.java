@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 
 /**
@@ -9,7 +10,7 @@ import java.util.Map;
  *
  * @param periodOfServiceId the ID of the period of service. Only a new assignment uses it.
  * @param orgUnitId the ID of the org unit. Only a new assignment uses it.
- * @param validFrom the first date of the assignment or of the new details, as {@code YYYY-MM-DD}
+ * @param validFrom the first date of the assignment or of the new details
  * @param validTo the first date after the assignment, or null. Only a new assignment uses it.
  * @param jobTitle the code of the job title, or null
  * @param occupation the code of the occupation, or null
@@ -26,7 +27,7 @@ import java.util.Map;
  * @param externalId the ID in the system that the source names, or null. Only a new assignment uses it.
  * @param source the name of the system, or null. A new assignment keeps it as the system that made it.
  */
-public record AssignmentValues(String periodOfServiceId, String orgUnitId, String validFrom, String validTo,
+public record AssignmentValues(String periodOfServiceId, String orgUnitId, LocalDate validFrom, LocalDate validTo,
         String jobTitle, String occupation, String kind, String workLocation, String costCenter, Boolean head,
         Boolean primary, Boolean switchPrimary, BigDecimal allocationPercent, Integer displayOrder,
         Map<String, Object> attributes, String externalId, String source) {
@@ -36,7 +37,7 @@ public record AssignmentValues(String periodOfServiceId, String orgUnitId, Strin
      *
      * @param periodOfServiceId the ID of the period of service. Only a new assignment uses it.
      * @param orgUnitId the ID of the org unit. Only a new assignment uses it.
-     * @param validFrom the first date of the assignment or of the new details, as {@code YYYY-MM-DD}
+     * @param validFrom the first date of the assignment or of the new details
      * @param validTo the first date after the assignment, or null. Only a new assignment uses it.
      * @param jobTitle the code of the job title, or null
      * @param occupation the code of the occupation, or null
@@ -51,7 +52,7 @@ public record AssignmentValues(String periodOfServiceId, String orgUnitId, Strin
      * @param externalId the ID in the system that the source names, or null. Only a new assignment uses it.
      * @param source the name of the system, or null. A new assignment keeps it as the system that made it.
      */
-    AssignmentValues(String periodOfServiceId, String orgUnitId, String validFrom, String validTo,
+    AssignmentValues(String periodOfServiceId, String orgUnitId, LocalDate validFrom, LocalDate validTo,
             String jobTitle, String occupation, String kind, Boolean head, Boolean primary, Boolean switchPrimary,
             BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, String externalId,
             String source) {

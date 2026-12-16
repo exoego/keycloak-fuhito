@@ -382,7 +382,8 @@ final class KeycloakRequestContext implements RequestContext {
             adminEvent.operation(OperationType.valueOf(change.change().name()))
                     .resource(change.resourceType().name())
                     .resourcePath(change.resourcePath())
-                    .representation(change.representation())
+                    // Keycloak would write a date of the representation as an array of numbers.
+                    .representation(JsonBodyWriter.MAPPER.valueToTree(change.representation()))
                     .success();
             entries.add(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), actorUserId, change.resourceType(),

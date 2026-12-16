@@ -45,10 +45,10 @@ final class EmploymentRules {
         RefItem leaveReason = usableItem(RefKind.LEAVE_REASON, values.leaveReason(),
                 current == null ? null : current.leaveReasonId());
         requireLeave(status, leaveReason == null ? null : values.leaveReason());
-        LocalDate contractEnd = Checks.optionalDate("contractEndDate", values.contractEndDate());
-        requireContractEnd(contractEnd, period.from());
+        requireContractEnd(values.contractEndDate(), period.from());
         return new EmploymentTerms(termsId, periodOfServiceId, period, idOf(employmentType), idOf(grade), status,
-                idOf(leaveReason), Checks.optionalPercent("workPercent", values.workPercent()), contractEnd,
+                idOf(leaveReason), Checks.optionalPercent("workPercent", values.workPercent()),
+                values.contractEndDate(),
                 attributeRules.checkAttributes(AttributeDefinition.Target.EMPLOYMENT_TERMS, values.attributes()));
     }
 

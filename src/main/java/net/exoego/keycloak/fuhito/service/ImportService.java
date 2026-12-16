@@ -138,7 +138,7 @@ public class ImportService {
         ImportReport report = new ImportReport();
         if (document.changeOrders() != null) {
             new ChangeOrderImport(records.changeOrders(), people.users(), records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.changeOrders());
+                    effectiveDate, defaultSource, report, rowDone).applyRows(document.changeOrders());
         }
         SetupImport setupImport = new SetupImport(setup, refItemService, refItems, records.externalIds(),
                 effectiveDate, defaultSource, report, rowDone);
@@ -156,21 +156,21 @@ public class ImportService {
         }
         if (document.orgUnits() != null) {
             new OrgUnitImport(orgUnitService, records.externalIds(), organizations,
-                    document.effectiveDate(), defaultSource, document.orgUnits(), report, rowDone).applyRows();
+                    effectiveDate, defaultSource, document.orgUnits(), report, rowDone).applyRows();
         }
         if (document.orgUnitParents() != null) {
             new ParentImport(orgUnitService, orgUnits, records.externalIds(), effectiveDate,
                     defaultSource, report, rowDone).applyRows(document.orgUnitParents());
         }
         PeopleImport peopleImport =
-                new PeopleImport(people, records.externalIds(), orgUnits, document.effectiveDate(), defaultSource,
+                new PeopleImport(people, records.externalIds(), orgUnits, effectiveDate, defaultSource,
                         report, rowDone);
         if (document.people() != null) {
             peopleImport.applyPeople(document.people());
         }
         if (document.qualifications() != null) {
             new QualificationImport(records.qualifications(), people, records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.qualifications());
+                    effectiveDate, defaultSource, report, rowDone).applyRows(document.qualifications());
         }
         if (document.periodsOfService() != null) {
             peopleImport.applyPeriodsOfService(document.periodsOfService());
@@ -180,11 +180,11 @@ public class ImportService {
         }
         if (document.unitRoles() != null) {
             new UnitRoleImport(records.unitRoles(), people.periodsOfService(), records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.unitRoles());
+                    effectiveDate, defaultSource, report, rowDone).applyRows(document.unitRoles());
         }
         if (document.reportingLines() != null) {
             new ReportingLineImport(records.reportingLines(), people, records.externalIds(),
-                    document.effectiveDate(), defaultSource, report, rowDone).applyRows(document.reportingLines());
+                    effectiveDate, defaultSource, report, rowDone).applyRows(document.reportingLines());
         }
         if (document.externalIds() != null) {
             new ExternalIdImport(records.externalIds(), setup.kinds(), defaultSource, report, rowDone)

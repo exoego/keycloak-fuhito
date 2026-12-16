@@ -69,19 +69,19 @@ public class ReportingLineService {
      * @param assignmentId the ID of the assignment of the person who reports
      * @param managerPersonId the ID of the person who is the manager
      * @param kind {@code SOLID} or {@code DOTTED}, or null for {@code SOLID}
-     * @param validFrom the first date of the line, as {@code YYYY-MM-DD}
+     * @param validFrom the first date of the line
      * @param validTo the first date after the line, or null
      * @return the new line
      * @throws FuhitoException when a value is bad, the line is not inside the assignment, the manager is the
      *         person, or the assignment has a solid line on the same dates already
      */
-    public ReportingLine addReportingLine(String assignmentId, String managerPersonId, String kind, String validFrom,
-            String validTo) {
+    public ReportingLine addReportingLine(String assignmentId, String managerPersonId, String kind, LocalDate validFrom,
+            LocalDate validTo) {
         Checks.requiredValue("assignmentId", assignmentId);
         Checks.requiredValue("managerPersonId", managerPersonId);
         LineKind lineKind = Checks.optionalEnum("kind", LineKind.class, kind, LineKind.SOLID);
-        LocalDate from = Checks.requiredDate("validFrom", validFrom);
-        LocalDate to = Checks.optionalDate("validTo", validTo);
+        LocalDate from = Checks.requiredValue("validFrom", validFrom);
+        LocalDate to = validTo;
         List<Assignment> rows = sources.assignments().rowsOf(assignmentId);
         if (rows.isEmpty()) {
             throw FuhitoException.invalidValue("reporting_line.assignment_unknown",
@@ -158,18 +158,18 @@ public class ReportingLineService {
      * Ends a reporting line earlier.
      *
      * @param id the ID
-     * @param validTo the first date on which the line no longer holds, as {@code YYYY-MM-DD}
+     * @param validTo the first date on which the line no longer holds
      * @return the changed line
      * @throws FuhitoException when the date is not inside the line
      */
-    public ReportingLine endReportingLine(String id, String validTo) {
-        LocalDate to = Checks.requiredDate("validTo", validTo);
+    public ReportingLine endReportingLine(String id, LocalDate validTo) {
+        LocalDate to = Checks.requiredValue("validTo", validTo);
         ReportingLine line = getReportingLine(id);
         boolean inside = to.isAfter(line.period().from())
                 && (line.period().to() == null || !to.isAfter(line.period().to()));
         if (!inside) {
             throw FuhitoException.invalidValue("invalid.period",
-                    Map.of("validFrom", line.period().from().toString(), "validTo", validTo));
+                    Map.of("validFrom", line.period().from().toString(), "validTo", to.toString()));
         }
         store.updateExisting(line.withPeriod(line.period().endingAt(to)));
         return getReportingLine(id);

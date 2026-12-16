@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
@@ -38,12 +38,11 @@ public record UnitRoleRepresentation(
                 description = "True when the role also covers every unit below in the default hierarchy.",
                 defaultValue = "false")
         Boolean includesDescendants,
-        @Schema(description = "The first date of the role.", format = "date")
-        String validFrom,
+        @Schema(description = "The first date of the role.")
+        LocalDate validFrom,
         @Schema(
-                description = "The first date after the role. Leave it out to last as long as the period of service.",
-                format = "date")
-        String validTo,
+                description = "The first date after the role. Leave it out to last as long as the period of service.")
+        LocalDate validTo,
         @Schema(
                 description = "The ID of the role in the system that `source` names. Only a create reads it. "
                         + "A read gives every ID in `externalIds`.",
@@ -65,7 +64,7 @@ public record UnitRoleRepresentation(
         var role = view.role();
         return new UnitRoleRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
                 role.userId(), role.orgUnitId(), view.code(), role.includesDescendants(),
-                role.period().from().toString(), Objects.toString(role.period().to(), null), null, null,
+                role.period().from(), role.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id(), null)));
     }
 }

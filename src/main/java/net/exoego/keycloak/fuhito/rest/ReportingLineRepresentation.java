@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -34,12 +34,11 @@ public record ReportingLineRepresentation(
         String managerUserId,
         @Schema(ref = "ReportingKind", defaultValue = "SOLID")
         String kind,
-        @Schema(description = "The first date of the line.", format = "date")
-        String validFrom,
+        @Schema(description = "The first date of the line.")
+        LocalDate validFrom,
         @Schema(
-                description = "The first date after the line. Leave it out to last as long as the assignment.",
-                format = "date")
-        String validTo,
+                description = "The first date after the line. Leave it out to last as long as the assignment.")
+        LocalDate validTo,
         @Schema(
                 description = "The ID of the line in the system that `source` names. Only a create reads it. "
                         + "A read gives every ID in `externalIds`.",
@@ -67,8 +66,7 @@ public record ReportingLineRepresentation(
     public static ReportingLineRepresentation ofLine(ReportingLine line, ExternalIdLists ids) {
         return new ReportingLineRepresentation(line.id(), line.version(), line.assignmentId(), line.managerPersonId(),
                 line.managerUserId(),
-                line.kind().name(), line.period().from().toString(),
-                Objects.toString(line.period().to(), null), null, null,
+                line.kind().name(), line.period().from(), line.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id(), null)));
     }
 }

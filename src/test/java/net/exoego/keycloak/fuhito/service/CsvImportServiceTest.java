@@ -413,17 +413,18 @@ class CsvImportServiceTest {
     @Test
     void aBlankParentKeepsAParentThatHasNoExternalIdOfTheSource() {
         String hospital = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Hospital"), null, null,
-                "2026-04-01", null, null, null, null)).unit().id();
+                LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         // A parent with an ID of another system, which a unit of the source has too.
         String clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Clinic"), null, null,
-                "2026-04-01", null, null, "X", "hr")).unit().id();
-        orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Not the parent"), null, null, "2026-04-01",
+                LocalDate.parse("2026-04-01"), null, null, "X", "hr")).unit().id();
+        orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Not the parent"), null, null,
+                LocalDate.parse("2026-04-01"),
                 null, null, "X", "sheet"));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称,ソース\nW1,ja,1病棟,sheet\nW2,ja,2病棟,sheet\n");
         String first = storedId(ExternalId.ResourceKind.ORG_UNIT, "sheet", "W1");
         String second = storedId(ExternalId.ResourceKind.ORG_UNIT, "sheet", "W2");
-        orgUnits.moveOrgUnit(first, hospital, "2026-04-01");
-        orgUnits.moveOrgUnit(second, clinic, "2026-04-01");
+        orgUnits.moveOrgUnit(first, hospital, LocalDate.parse("2026-04-01"));
+        orgUnits.moveOrgUnit(second, clinic, LocalDate.parse("2026-04-01"));
 
         CsvImportService.Result renamed = loadCsv("orgUnits", LocalDate.parse("2026-10-01"),
                 "外部ID,名称,ソース\nW1,第1病棟,sheet\nW2,第2病棟,sheet\n");
@@ -547,7 +548,8 @@ class CsvImportServiceTest {
                 .createDefinition("ORG_UNIT", "beds", "NUMBER", null, null, null, null);
         new AttributeDefinitionService(definitions, values, refItems).createDefinition("ORG_UNIT", "open", "BOOLEAN",
                 null, null, null, null);
-        orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("1病棟"), null, null, "2026-04-01", null,
+        orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("1病棟"), null, null, LocalDate.parse("2026-04-01"),
+                null,
                 Map.of("note", "kept"), "W", "import"));
 
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2026-05-01"), """

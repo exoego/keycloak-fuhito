@@ -1,9 +1,9 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.service.Member;
@@ -44,10 +44,10 @@ public record MemberRepresentation(
         String orgUnitName,
         @Schema(description = "The units from the root down to the org unit. Only present when asked for.")
         List<PathEntry> orgUnitPath,
-        @Schema(description = "The first date of these details of the assignment.", format = "date")
-        String validFrom,
-        @Schema(description = "The first date after these details. It is missing for no end.", format = "date")
-        String validTo,
+        @Schema(description = "The first date of these details of the assignment.")
+        LocalDate validFrom,
+        @Schema(description = "The first date after these details. It is missing for no end.")
+        LocalDate validTo,
         @Schema(description = "The code of the job title.")
         String jobTitle,
         @Schema(description = "The code of the occupation.")
@@ -131,7 +131,7 @@ public record MemberRepresentation(
                 member.periodOfService().staffNumber(), row.orgUnitId(),
                 member.orgUnit().version().names().valueIn(language).name(), member.orgUnitPath() == null ? null
                         : member.orgUnitPath().stream().map(unit -> PathEntry.ofState(unit, language)).toList(),
-                row.period().from().toString(), Objects.toString(row.period().to(), null),
+                row.period().from(), row.period().to(),
                 member.jobTitle(), member.occupation(), member.kind(), member.places().workLocation(),
                 member.places().costCenter(), member.places().effectiveWorkLocation(),
                 member.places().effectiveCostCenter(), row.head(), row.primary(),

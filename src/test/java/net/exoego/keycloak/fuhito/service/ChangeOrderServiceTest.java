@@ -77,7 +77,7 @@ class ChangeOrderServiceTest {
     private final ChangeOrderService service = new ChangeOrderService(store, changeLog,
             Set.of("director", "hr")::contains, Clock.fixed(NOW, ZoneOffset.UTC));
 
-    private static ChangeOrderValues titledOrder(String title, String effectiveDate) {
+    private static ChangeOrderValues titledOrder(String title, LocalDate effectiveDate) {
         return new ChangeOrderValues(null, null, title, null, null, effectiveDate, null, null, null);
     }
 
@@ -87,7 +87,7 @@ class ChangeOrderServiceTest {
 
     @Test
     void createsAnOrderWithOnlyATitleAndAnEffectiveDate() {
-        ChangeOrder order = service.createChangeOrder(titledOrder("April transfers", "2026-04-01"));
+        ChangeOrder order = service.createChangeOrder(titledOrder("April transfers", LocalDate.parse("2026-04-01")));
 
         assertEquals(36, order.id().length());
         assertEquals("April transfers", order.title());
@@ -106,7 +106,8 @@ class ChangeOrderServiceTest {
     @Test
     void createsAnOrderWithEveryValue() {
         ChangeOrder order = service.createChangeOrder(new ChangeOrderValues("2026-0042", "reorganization",
-                "Merge of two wards", "Board decision of March.", "2026-03-15", "2026-04-01", "director", "hr",
+                "Merge of two wards", "Board decision of March.", LocalDate.parse("2026-03-15"),
+                LocalDate.parse("2026-04-01"), "director", "hr",
                 "DOC-9"));
 
         assertEquals("2026-0042", order.number());
@@ -121,10 +122,10 @@ class ChangeOrderServiceTest {
     @Test
     void updatesEverythingButTheTimeOfCreation() {
         ChangeOrder created = service.createChangeOrder(new ChangeOrderValues("N-1", "personnel", "Old", "note",
-                "2026-03-15", "2026-04-01", "director", "hr", "DOC-1"));
+                LocalDate.parse("2026-03-15"), LocalDate.parse("2026-04-01"), "director", "hr", "DOC-1"));
 
         ChangeOrder changed = service.updateChangeOrder(created.id(), new ChangeOrderValues("N-1", null, "New", null,
-                null, "2026-05-01", null, null, null));
+                null, LocalDate.parse("2026-05-01"), null, null, null));
 
         assertEquals(created.id(), changed.id());
         assertEquals("New", changed.title());
@@ -137,7 +138,7 @@ class ChangeOrderServiceTest {
 
     @Test
     void anAnnouncementIsRecordedOnceAndAReplaceKeepsIt() {
-        ChangeOrder created = service.createChangeOrder(titledOrder("Order", "2026-04-01"));
+        ChangeOrder created = service.createChangeOrder(titledOrder("Order", LocalDate.parse("2026-04-01")));
         assertNull(created.announcedAt());
         assertNull(created.announcedByUserId());
 
@@ -148,7 +149,8 @@ class ChangeOrderServiceTest {
         assertEquals(created.createdAt(), announced.createdAt());
         assertEquals(announced, service.getChangeOrder(created.id()));
 
-        ChangeOrder changed = service.updateChangeOrder(created.id(), titledOrder("New title", "2026-04-01"));
+        ChangeOrder changed = service.updateChangeOrder(created.id(), titledOrder("New title",
+                LocalDate.parse("2026-04-01")));
         assertEquals(announced.announcedAt(), changed.announcedAt());
         assertEquals("hr", changed.announcedByUserId());
 
@@ -163,21 +165,25 @@ class ChangeOrderServiceTest {
 
     @Test
     void anOrderThatWasAnnouncedOrHasWritesKeepsItsDateItsApproverAndItsRequester() {
-        ChangeOrderValues values = new ChangeOrderValues("N-1", "personnel", "Old", "note", "2026-03-15",
-                "2026-04-01", "director", "hr", "DOC-1");
+        ChangeOrderValues values = new ChangeOrderValues("N-1", "personnel", "Old", "note",
+                LocalDate.parse("2026-03-15"),
+                LocalDate.parse("2026-04-01"), "director", "hr", "DOC-1");
         ChangeOrder announced = service.createChangeOrder(values);
         ChangeOrder written = service.createChangeOrder(new ChangeOrderValues("N-2", "personnel", "Old", "note",
-                "2026-03-15", "2026-04-01", "director", "hr", "DOC-1"));
-        ChangeOrder unused = service.createChangeOrder(titledOrder("Draft", "2026-04-01"));
+                LocalDate.parse("2026-03-15"), LocalDate.parse("2026-04-01"), "director", "hr", "DOC-1"));
+        ChangeOrder unused = service.createChangeOrder(titledOrder("Draft", LocalDate.parse("2026-04-01")));
         service.announceChangeOrder(announced.id(), "hr");
         ordersWithWrites.add(written.id());
 
         Map<String, ChangeOrderValues> changes = Map.of(
-                "effectiveDate", new ChangeOrderValues(null, null, "Old", null, null, "2026-05-01", "director", "hr",
+                "effectiveDate", new ChangeOrderValues(null, null, "Old", null, null, LocalDate.parse("2026-05-01"),
+                "director", "hr",
                         null),
-                "approverUserId", new ChangeOrderValues(null, null, "Old", null, null, "2026-04-01", "hr", "hr",
+                "approverUserId", new ChangeOrderValues(null, null, "Old", null, null, LocalDate.parse("2026-04-01"),
+                "hr", "hr",
                         null),
-                "requesterUserId", new ChangeOrderValues(null, null, "Old", null, null, "2026-04-01", "director",
+                "requesterUserId", new ChangeOrderValues(null, null, "Old", null, null, LocalDate.parse("2026-04-01"),
+                "director",
                         null, null));
         for (ChangeOrder order : List.of(announced, written)) {
             changes.forEach((field, change) -> {
@@ -189,13 +195,14 @@ class ChangeOrderServiceTest {
             });
             // Every other value still changes.
             ChangeOrder changed = service.updateChangeOrder(order.id(), new ChangeOrderValues("N-9" + order.number(),
-                    "other", "New", null, "2026-03-16", "2026-04-01", "director", "hr", "DOC-2"));
+                    "other", "New", null, LocalDate.parse("2026-03-16"), LocalDate.parse("2026-04-01"), "director",
+                    "hr", "DOC-2"));
             assertEquals(List.of("other", "New", LocalDate.of(2026, 3, 16), "DOC-2"),
                     List.of(changed.kind(), changed.title(), changed.orderDate(), changed.externalReference()));
             assertNull(changed.note());
         }
         ChangeOrder changed = service.updateChangeOrder(unused.id(), new ChangeOrderValues(null, null, "Draft", null,
-                null, "2026-05-01", "director", "hr", null));
+                null, LocalDate.parse("2026-05-01"), "director", "hr", null));
         assertEquals(List.of(LocalDate.of(2026, 5, 1), "director", "hr"),
                 List.of(changed.effectiveDate(), changed.approverUserId(), changed.requesterUserId()));
     }
@@ -205,18 +212,19 @@ class ChangeOrderServiceTest {
         Set<String> users = new HashSet<>(Set.of("director", "hr"));
         ChangeOrderService own = new ChangeOrderService(store, changeLog, users::contains,
                 Clock.fixed(NOW, ZoneOffset.UTC));
-        ChangeOrder order = own.createChangeOrder(new ChangeOrderValues(null, null, "Old", null, null, "2026-04-01",
+        ChangeOrder order = own.createChangeOrder(new ChangeOrderValues(null, null, "Old", null, null,
+                LocalDate.parse("2026-04-01"),
                 "director", "hr", null));
         users.clear();
 
         ChangeOrder changed = own.updateChangeOrder(order.id(), new ChangeOrderValues(null, null, "New", null, null,
-                "2026-04-01", "director", "hr", null));
+                LocalDate.parse("2026-04-01"), "director", "hr", null));
 
         assertEquals(List.of("New", "director", "hr"),
                 List.of(changed.title(), changed.approverUserId(), changed.requesterUserId()));
         // A user that the order does not have yet is looked up, also the other user of the order.
         FuhitoException swapped = assertThrows(FuhitoException.class, () -> own.updateChangeOrder(order.id(),
-                new ChangeOrderValues(null, null, "New", null, null, "2026-04-01", "hr", "hr", null)));
+                new ChangeOrderValues(null, null, "New", null, null, LocalDate.parse("2026-04-01"), "hr", "hr", null)));
         assertEquals("change_order.user_unknown", swapped.errorCode());
         assertEquals(Map.of("field", "approverUserId", "userId", "hr"), swapped.messageParams());
     }
@@ -224,30 +232,35 @@ class ChangeOrderServiceTest {
     @Test
     void aNoteHasAtMost4000Characters() {
         String fits = "😀".repeat(4000);
-        ChangeOrder order = service.createChangeOrder(new ChangeOrderValues(null, null, "x", fits, null, "2026-04-01",
+        ChangeOrder order = service.createChangeOrder(new ChangeOrderValues(null, null, "x", fits, null,
+                LocalDate.parse("2026-04-01"),
                 null, null, null));
         assertEquals(fits, order.note());
 
         for (String tooLong : List.of("😀".repeat(4001), "x".repeat(4001))) {
-            FuhitoException failed = failureOf(new ChangeOrderValues(null, null, "x", tooLong, null, "2026-04-01", null,
+            FuhitoException failed = failureOf(new ChangeOrderValues(null, null, "x", tooLong, null,
+                    LocalDate.parse("2026-04-01"), null,
                     null, null));
             assertEquals("invalid.too_long", failed.errorCode());
             assertEquals(Map.of("field", "note", "max", "4000"), failed.messageParams());
             assertEquals("invalid.too_long", assertThrows(FuhitoException.class,
                     () -> service.updateChangeOrder(order.id(),
-                            new ChangeOrderValues(null, null, "x", tooLong, null, "2026-04-01", null, null, null)))
+                            new ChangeOrderValues(null, null, "x", tooLong, null, LocalDate.parse("2026-04-01"), null,
+                            null, null)))
                     .errorCode());
         }
-        assertEquals("invalid.blank", failureOf(new ChangeOrderValues(null, null, "x", " ", null, "2026-04-01", null,
+        assertEquals("invalid.blank", failureOf(new ChangeOrderValues(null, null, "x", " ", null,
+                LocalDate.parse("2026-04-01"), null,
                 null, null)).errorCode());
     }
 
     @Test
     void theNumberIsUniqueInTheRealm() {
         ChangeOrder first = service.createChangeOrder(new ChangeOrderValues("N-1", null, "First", null, null,
-                "2026-04-01", null, null, null));
-        ChangeOrder second = service.createChangeOrder(titledOrder("Second", "2026-04-01"));
-        ChangeOrderValues taken = new ChangeOrderValues("N-1", null, "Other", null, null, "2026-04-01", null, null,
+                LocalDate.parse("2026-04-01"), null, null, null));
+        ChangeOrder second = service.createChangeOrder(titledOrder("Second", LocalDate.parse("2026-04-01")));
+        ChangeOrderValues taken = new ChangeOrderValues("N-1", null, "Other", null, null,
+                LocalDate.parse("2026-04-01"), null, null,
                 null);
 
         FuhitoException e = failureOf(taken);
@@ -262,9 +275,9 @@ class ChangeOrderServiceTest {
 
     @Test
     void listsByEffectiveDateNewestFirst() {
-        service.createChangeOrder(titledOrder("April", "2026-04-01"));
-        service.createChangeOrder(titledOrder("October", "2026-10-01"));
-        service.createChangeOrder(titledOrder("Next April", "2027-04-01"));
+        service.createChangeOrder(titledOrder("April", LocalDate.parse("2026-04-01")));
+        service.createChangeOrder(titledOrder("October", LocalDate.parse("2026-10-01")));
+        service.createChangeOrder(titledOrder("Next April", LocalDate.parse("2027-04-01")));
 
         assertEquals(List.of("Next April", "October", "April"),
                 titlesOf(service.listChangeOrders(null, null, null, null)));
@@ -283,7 +296,7 @@ class ChangeOrderServiceTest {
 
     @Test
     void deletesAnOrder() {
-        ChangeOrder order = service.createChangeOrder(titledOrder("Gone", "2026-04-01"));
+        ChangeOrder order = service.createChangeOrder(titledOrder("Gone", LocalDate.parse("2026-04-01")));
 
         service.deleteChangeOrder(order.id());
 
@@ -293,12 +306,13 @@ class ChangeOrderServiceTest {
         assertEquals("change_order.not_found",
                 assertThrows(FuhitoException.class, () -> service.deleteChangeOrder(order.id())).errorCode());
         assertEquals("change_order.not_found", assertThrows(FuhitoException.class,
-                () -> service.updateChangeOrder(order.id(), titledOrder("x", "2026-04-01"))).errorCode());
+                () -> service.updateChangeOrder(order.id(), titledOrder("x",
+                LocalDate.parse("2026-04-01")))).errorCode());
     }
 
     @Test
     void doesNotDeleteAnOrderWithWrites() {
-        ChangeOrder order = service.createChangeOrder(titledOrder("Used", "2026-04-01"));
+        ChangeOrder order = service.createChangeOrder(titledOrder("Used", LocalDate.parse("2026-04-01")));
         ordersWithWrites.add(order.id());
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.deleteChangeOrder(order.id()));
@@ -312,21 +326,22 @@ class ChangeOrderServiceTest {
     void rejectsBadValues() {
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.createChangeOrder(null)).errorCode());
-        assertEquals("invalid.required", failureOf(titledOrder(null, "2026-04-01")).errorCode());
-        assertEquals("invalid.name", failureOf(titledOrder(" ", "2026-04-01")).errorCode());
+        assertEquals("invalid.required", failureOf(titledOrder(null, LocalDate.parse("2026-04-01"))).errorCode());
+        assertEquals("invalid.name", failureOf(titledOrder(" ", LocalDate.parse("2026-04-01"))).errorCode());
         assertEquals("invalid.required", failureOf(titledOrder("x", null)).errorCode());
-        assertEquals("invalid.date", failureOf(titledOrder("x", "April")).errorCode());
-        assertEquals("invalid.date", failureOf(new ChangeOrderValues(null, null, "x", null, "soon", "2026-04-01", null,
-                null, null)).errorCode());
-        assertEquals("invalid.code", failureOf(new ChangeOrderValues("no spaces", null, "x", null, null, "2026-04-01",
+        assertEquals("invalid.code", failureOf(new ChangeOrderValues("no spaces", null, "x", null, null,
+                LocalDate.parse("2026-04-01"),
                 null, null, null)).errorCode());
-        assertEquals("invalid.code", failureOf(new ChangeOrderValues(null, "bad kind", "x", null, null, "2026-04-01",
+        assertEquals("invalid.code", failureOf(new ChangeOrderValues(null, "bad kind", "x", null, null,
+                LocalDate.parse("2026-04-01"),
                 null, null, null)).errorCode());
-        FuhitoException approver = failureOf(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01", "nobody",
+        FuhitoException approver = failureOf(new ChangeOrderValues(null, null, "x", null, null,
+                LocalDate.parse("2026-04-01"), "nobody",
                 null, null));
         assertEquals("change_order.user_unknown", approver.errorCode());
         assertEquals(Map.of("field", "approverUserId", "userId", "nobody"), approver.messageParams());
-        assertEquals("requesterUserId", failureOf(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01",
+        assertEquals("requesterUserId", failureOf(new ChangeOrderValues(null, null, "x", null, null,
+                LocalDate.parse("2026-04-01"),
                 "director", "nobody", null)).messageParams().get("field"));
         assertTrue(store.orders.isEmpty());
     }
@@ -334,26 +349,30 @@ class ChangeOrderServiceTest {
     @Test
     void rejectsATitleOrAReferenceWithSpacesAroundIt() {
         for (String padded : List.of(" April transfers", "異動　", "line 1\nline 2\n")) {
-            FuhitoException title = failureOf(titledOrder(padded, "2026-04-01"));
+            FuhitoException title = failureOf(titledOrder(padded, LocalDate.parse("2026-04-01")));
             assertEquals("invalid.surrounding_space", title.errorCode());
             assertEquals(Map.of("field", "title"), title.messageParams());
-            FuhitoException reference = failureOf(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01",
+            FuhitoException reference = failureOf(new ChangeOrderValues(null, null, "x", null, null,
+                    LocalDate.parse("2026-04-01"),
                     null, null, padded));
             assertEquals("invalid.surrounding_space", reference.errorCode());
             assertEquals(Map.of("field", "externalReference"), reference.messageParams());
         }
         assertTrue(store.orders.isEmpty());
-        assertEquals("DOC 9", service.createChangeOrder(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01",
+        assertEquals("DOC 9", service.createChangeOrder(new ChangeOrderValues(null, null, "x", null, null,
+                LocalDate.parse("2026-04-01"),
                 null, null, "DOC 9")).externalReference());
     }
 
     @Test
     void anExternalReferenceFitsItsColumnByCharacters() {
         String fits = "😀".repeat(255);
-        assertEquals(fits, service.createChangeOrder(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01",
+        assertEquals(fits, service.createChangeOrder(new ChangeOrderValues(null, null, "x", null, null,
+                LocalDate.parse("2026-04-01"),
                 null, null, fits)).externalReference());
 
-        FuhitoException tooLong = failureOf(new ChangeOrderValues(null, null, "x", null, null, "2026-04-01", null, null,
+        FuhitoException tooLong = failureOf(new ChangeOrderValues(null, null, "x", null, null,
+                LocalDate.parse("2026-04-01"), null, null,
                 "😀".repeat(256)));
         assertEquals("invalid.too_long", tooLong.errorCode());
         assertEquals(Map.of("field", "externalReference", "max", "255"), tooLong.messageParams());

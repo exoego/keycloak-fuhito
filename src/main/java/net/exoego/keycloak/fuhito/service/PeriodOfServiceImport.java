@@ -137,10 +137,12 @@ final class PeriodOfServiceImport {
         String continues = continuedId(row, source);
         if (before.isEmpty()) {
             requireEnd(row.validTo(), row.endReason());
-            NewPeriodOfService request = new NewPeriodOfService(personId,
-                    row.validFrom() == null ? document.effectiveDate : row.validFrom(), row.validTo(),
-                    row.staffNumber(), row.employmentType(), row.grade(), row.status(), row.leaveReason(),
-                    row.workPercent(), row.contractEndDate(),
+            LocalDate from = row.validFrom() == null ? document.effectiveDate
+                    : Checks.optionalDate("validFrom", row.validFrom());
+            NewPeriodOfService request = new NewPeriodOfService(personId, from,
+                    Checks.optionalDate("validTo", row.validTo()), row.staffNumber(), row.employmentType(),
+                    row.grade(), row.status(), row.leaveReason(), row.workPercent(),
+                    Checks.optionalDate("contractEndDate", row.contractEndDate()),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
                     row.externalId(), source, employerId, row.externalEmployer());
             PeriodOfService periodOfService = ids.createWithId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source,
@@ -200,7 +202,8 @@ final class PeriodOfServiceImport {
             changed = true;
         } else if (validTo != null && (!validTo.equals(storedEnd) || !Objects.equals(endReason, before.endReason()))) {
             started.insertNew();
-            EmploymentService.Ended ended = service.endPeriodOfService(id, validTo, endReason, false);
+            EmploymentService.Ended ended = service.endPeriodOfService(id, Checks.optionalDate("validTo", validTo),
+                    endReason, false);
             stored.remove(id);
             writes.add(() -> new PeriodOfServiceWrite(false, "/end", ended.view(), ended.cut().propagated()));
             ended.cut().toWrites(document.people.assignmentService()).forEach(write -> writes.add(() -> write));
@@ -231,7 +234,7 @@ final class PeriodOfServiceImport {
         String id = periodOfService.id();
         // A period of service that ended by the effective date has no terms to compare. One that starts later can only
         // come again as it is, for example in the document that made it.
-        LocalDate date = Checks.requiredDate("effectiveDate", document.effectiveDate);
+        LocalDate date = document.effectiveDate;
         if (periodOfService.period().to() != null && !periodOfService.period().to().isAfter(date)) {
             return false;
         }
@@ -241,14 +244,14 @@ final class PeriodOfServiceImport {
                 .filter(t -> t.terms().period().containsDate(on))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
-                        Map.of("id", id, "date", document.effectiveDate)));
+                        Map.of("id", id, "date", date.toString())));
         TermsChange wanted = mergeTerms(row, terms);
         if (sameTerms(wanted, terms)) {
             return false;
         }
         if (later) {
             throw FuhitoException.notFound("period_of_service.not_valid_on",
-                    Map.of("id", id, "date", document.effectiveDate));
+                    Map.of("id", id, "date", date.toString()));
         }
         recordWrite("/terms", id, () -> service.changeTerms(id, wanted));
         return true;
@@ -265,7 +268,8 @@ final class PeriodOfServiceImport {
                 row.givenOr("employmentType", row.employmentType(), terms.employmentType()),
                 row.givenOr("grade", row.grade(), terms.grade()), status, leaveReason,
                 row.givenOr("workPercent", row.workPercent(), stored.workPercent()),
-                row.givenOr("contractEndDate", row.contractEndDate(), Objects.toString(stored.contractEndDate(), null)),
+                Checks.optionalDate("contractEndDate", row.givenOr("contractEndDate", row.contractEndDate(),
+                        Objects.toString(stored.contractEndDate(), null))),
                 Merged.mergeAttributes(row, row.attributes(), stored.attributes(), rules, Target.EMPLOYMENT_TERMS));
     }
 
@@ -421,7 +425,7 @@ final class PeriodOfServiceImport {
                 && Objects.equals(wanted.grade(), terms.grade()) && status.equals(stored.status().name())
                 && Objects.equals(wanted.leaveReason(), terms.leaveReason())
                 && PeopleImport.sameNumber(wanted.workPercent(), stored.workPercent())
-                && Objects.equals(wanted.contractEndDate(), Objects.toString(stored.contractEndDate(), null))
+                && Objects.equals(wanted.contractEndDate(), stored.contractEndDate())
                 && (wanted.attributes() == null ? Map.of() : wanted.attributes()).equals(stored.attributes());
     }
 }

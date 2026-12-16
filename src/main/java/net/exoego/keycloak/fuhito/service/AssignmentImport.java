@@ -131,8 +131,10 @@ final class AssignmentImport {
         String periodOfServiceId = periodOfServiceId(row, source, firstRow);
         String orgUnitId = orgUnitId(row, source, firstRow);
         if (storedId.isEmpty()) {
-            AssignmentValues values = new AssignmentValues(periodOfServiceId, orgUnitId,
-                    row.validFrom() == null ? document.effectiveDate : row.validFrom(), row.validTo(), row.jobTitle(),
+            LocalDate from = row.validFrom() == null ? document.effectiveDate
+                    : Checks.optionalDate("validFrom", row.validFrom());
+            AssignmentValues values = new AssignmentValues(periodOfServiceId, orgUnitId, from,
+                    Checks.optionalDate("validTo", row.validTo()), row.jobTitle(),
                     row.occupation(), row.kind(), row.workLocation(), row.costCenter(), row.head(), row.primary(),
                     false, row.allocationPercent(), row.displayOrder(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ASSIGNMENT), row.externalId(),
@@ -151,7 +153,7 @@ final class AssignmentImport {
         }
         ImportMatch.checkStart(row, id, before.period().from(), row.validFrom());
         boolean changed = false;
-        LocalDate date = Checks.requiredDate("effectiveDate", document.effectiveDate);
+        LocalDate date = document.effectiveDate;
         boolean endsBefore = !before.period().endsAfter(date);
         if (!endsBefore) {
             boolean later = before.period().from().isAfter(date);
@@ -160,12 +162,12 @@ final class AssignmentImport {
                     .filter(r -> r.row().period().containsDate(on))
                     .findFirst()
                     .orElseThrow(() -> FuhitoException.notFound("assignment.not_valid_on",
-                            Map.of("id", id, "date", document.effectiveDate)));
+                            Map.of("id", id, "date", date.toString())));
             AssignmentValues wanted = mergeDetails(row, current);
             if (!sameDetails(wanted, current)) {
                 if (later) {
                     throw FuhitoException.notFound("assignment.not_valid_on",
-                            Map.of("id", id, "date", document.effectiveDate));
+                            Map.of("id", id, "date", date.toString()));
                 }
                 recordWrite("/details", first, () -> service.changeDetails(id, wanted));
                 changed = true;
@@ -179,7 +181,7 @@ final class AssignmentImport {
             recordWrite("/end", first, () -> service.removeEnd(id));
             changed = true;
         } else if (validTo != null && !validTo.equals(storedEnd)) {
-            recordWrite("/end", first, () -> service.endAssignment(id, validTo));
+            recordWrite("/end", first, () -> service.endAssignment(id, Checks.optionalDate("validTo", validTo)));
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;

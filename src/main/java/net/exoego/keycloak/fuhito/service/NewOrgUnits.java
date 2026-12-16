@@ -170,7 +170,7 @@ final class NewOrgUnits {
      */
     OrgUnitState createOrgUnit(NewOrgUnit request) {
         Checks.requiredValue("body", request);
-        LocalDate validFrom = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate validFrom = Checks.requiredValue("validFrom", request.validFrom());
         ValidPeriod period = ValidPeriod.startingAt(validFrom);
         RefItem unitType = request.unitType() == null ? null : rules.activeUnitType(request.unitType());
         ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());

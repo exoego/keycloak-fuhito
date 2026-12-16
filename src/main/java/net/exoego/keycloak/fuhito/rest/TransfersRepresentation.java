@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -22,8 +23,8 @@ public record TransfersRepresentation(
                         + "that date.",
                 writeOnly = true)
         String toEmployerId,
-        @Schema(description = "The first date at the new employer.", format = "date", writeOnly = true)
-        String validFrom,
+        @Schema(description = "The first date at the new employer.", writeOnly = true)
+        LocalDate validFrom,
         @Schema(description = "The code of the end reason of the old periods of service.", writeOnly = true)
         String endReason,
         @Schema(

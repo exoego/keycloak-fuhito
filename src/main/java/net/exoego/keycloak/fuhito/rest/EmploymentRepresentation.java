@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.service.EmploymentView;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -47,15 +47,14 @@ public record EmploymentRepresentation(
      * @param validTo the date after the last one, or null
      */
     @Schema(name = "EmploymentPeriodOfService")
-    public record Period(String id, String validFrom, String validTo) {
+    public record Period(String id, LocalDate validFrom, LocalDate validTo) {
     }
 
     static EmploymentRepresentation ofView(EmploymentView view) {
         var e = view.employment();
         return new EmploymentRepresentation(e.id(), e.personId(), view.userId(), e.employer().legalEntityId(),
                 view.externalEmployer(), e.staffNumber(), view.periodsOfService().stream()
-                        .map(p -> new Period(p.id(), p.period().from().toString(),
-                                Objects.toString(p.period().to(), null)))
+                        .map(p -> new Period(p.id(), p.period().from(), p.period().to()))
                         .toList());
     }
 }

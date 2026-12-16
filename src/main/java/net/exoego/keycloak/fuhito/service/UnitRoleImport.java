@@ -38,12 +38,12 @@ final class UnitRoleImport {
     private final Runnable rowDone;
 
     UnitRoleImport(UnitRoleService roles, PeriodOfServiceStore periodsOfService, ExternalIdService externalIds,
-            String effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.roles = roles;
         this.periodsOfService = periodsOfService;
         this.externalIds = externalIds;
-        this.date = Checks.requiredDate("effectiveDate", effectiveDate);
+        this.date = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
         this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.UNIT_ROLE);
@@ -113,7 +113,8 @@ final class UnitRoleImport {
         if (validTo.equals(Objects.toString(end, null))) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new UnitRoleWrite(false, "/end", roles.endUnitRole(before.id(), validTo)));
+        LocalDate to = Checks.optionalDate("validTo", validTo);
+        report.addWrite(new UnitRoleWrite(false, "/end", roles.endUnitRole(before.id(), to)));
         return Outcome.CHANGED;
     }
 
@@ -121,7 +122,8 @@ final class UnitRoleImport {
         ImportUnitRoleRow row = role.row();
         report.addWrite(new UnitRoleWrite(true, "", match.createWithId(role.source(), row.externalId(),
                 () -> roles.addUnitRole(role.periodOfServiceId(), role.orgUnitId(), role.code(), role.below(),
-                        row.validFrom() == null ? date.toString() : row.validFrom(), row.validTo()),
+                        row.validFrom() == null ? date : Checks.optionalDate("validFrom", row.validFrom()),
+                        Checks.optionalDate("validTo", row.validTo())),
                 view -> view.role().id())));
         return Outcome.CREATED;
     }
