@@ -30,8 +30,9 @@ class UserNamesTest {
     // A change from no value to given-first or to any other text changes no read.
     @Test
     void onlyFamilyFirstPutsTheFamilyNameFirst() {
-        assertEquals(List.of(true, false, false, false, false), Stream.of("family-first", "given-first", null, "",
-                "Family-First").map(UserNames::familyFirst).toList());
+        assertEquals(List.of("山田 太郎", "太郎 山田", "太郎 山田", "太郎 山田", "太郎 山田"),
+                Stream.of("family-first", "given-first", null, "", "Family-First")
+                        .map(order -> UserNames.fullName("太郎", "山田", order)).toList());
     }
 
     @Test

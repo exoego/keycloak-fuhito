@@ -126,7 +126,7 @@ public class RealmKindService {
      * @param id the ID
      * @return the code, or empty when the realm added no kind with the ID
      */
-    // sloplint-allow(slop/passthrough-wrapper): the store stays inside the service
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
     public Optional<String> codeOf(String id) {
         return store.codeOf(id);
     }

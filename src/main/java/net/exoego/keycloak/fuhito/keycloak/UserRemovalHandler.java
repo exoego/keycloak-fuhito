@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.jpa.JpaReportingLineStore;
 import net.exoego.keycloak.fuhito.jpa.JpaWriteScopes;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
+import net.exoego.keycloak.fuhito.jpa.Versions;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.AttributeRules;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
@@ -70,7 +71,7 @@ final class UserRemovalHandler {
         // A person with no names reads the name of the user, which goes with the user.
         RealmData.personNamedByUser(em, realmId, userId).filter(person -> !UserNames.fullName(realm, user).isEmpty())
                 .ifPresent(person -> {
-                    RealmData.countUpPerson(em, realmId, person);
+                    Versions.countUpPerson(em, realmId, person);
                     changeLog.appendEntry(ChangeLogEntry.ofPropagatedChange(UUID.randomUUID().toString(),
                             Instant.now().truncatedTo(ChronoUnit.MILLIS), DerivedValue.PERSON_NAME, person,
                             ChangeLogEntry.Cause.KEYCLOAK_USER_REMOVED, null, null));

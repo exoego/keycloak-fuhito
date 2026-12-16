@@ -15,7 +15,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
  * and its parents, a reference item with its names, or any resource with its IDs of other systems. Each write counts
  * it up once, however many rows it changes.
  */
-final class Versions {
+public final class Versions {
 
     private Versions() {
     }
@@ -40,7 +40,16 @@ final class Versions {
         Rows.requireInRealm(em, RefItemEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpPerson(EntityManager em, String realmId, String id) {
+    /**
+     * Counts up the version of a person whose read changed with no write of it. The caller locked the person, and
+     * records a propagated change of it.
+     *
+     * @param em the entity manager
+     * @param realmId the ID of the realm
+     * @param id the ID of the person
+     * @throws ArithmeticException when the person has the largest version
+     */
+    public static void countUpPerson(EntityManager em, String realmId, String id) {
         Rows.requireInRealm(em, PersonEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 

@@ -17,21 +17,16 @@ final class UserNames {
     static final String ORDER_ATTRIBUTE = "fuhito.nameOrder";
 
     // In Japan and some other countries the family name comes first.
-    private static final String FAMILY_FIRST = "family-first";
+    static final String FAMILY_FIRST = "family-first";
 
     private UserNames() {
     }
 
     static String fullName(String firstName, String lastName, String order) {
-        Stream<String> parts = familyFirst(order) ? Stream.of(lastName, firstName) : Stream.of(firstName, lastName);
+        Stream<String> parts = FAMILY_FIRST.equals(order) ? Stream.of(lastName, firstName) : Stream.of(firstName, lastName);
         return parts.filter(part -> part != null && !part.isBlank())
                 .map(String::strip)
                 .collect(Collectors.joining(" "));
-    }
-
-    // sloplint-allow(slop/passthrough-wrapper): the value of the attribute stays private
-    static boolean familyFirst(String order) {
-        return FAMILY_FIRST.equals(order);
     }
 
     static String fullName(RealmModel realm, UserModel user) {

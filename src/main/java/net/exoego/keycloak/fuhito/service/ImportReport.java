@@ -125,7 +125,7 @@ public final class ImportReport {
         errors.add(new RowError(list, row, error));
     }
 
-    // sloplint-allow(slop/passthrough-wrapper): the list of writes stays private
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the whole list, not only this add
     void addWrite(Write write) {
         writes.add(write);
     }

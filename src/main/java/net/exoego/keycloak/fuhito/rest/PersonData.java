@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -41,17 +40,6 @@ final class PersonData {
         this.people = people;
     }
 
-    // A mask and an erase change the person and the records of the person.
-    // sloplint-allow(slop/passthrough-wrapper): the resources reach the data of a person only through this class
-    Map<String, Set<String>> ofPerson(String personId) {
-        return scopes.personData(personId);
-    }
-
-    // sloplint-allow(slop/passthrough-wrapper): the resources reach the data of a person only through this class
-    Map<String, Set<String>> ofUser(String userId) {
-        return scopes.userData(userId);
-    }
-
     String userOf(String personId) {
         return scopes.userOfPerson(personId).orElse(null);
     }
@@ -86,7 +74,7 @@ final class PersonData {
         context.recordChange(Change.DELETE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/data", null);
     }
 
-    // sloplint-allow(slop/passthrough-wrapper): the resources reach the data of a person only through this class
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get mask writes that skip the change record
     Optional<Instant> maskedAt(String personId) {
         return masking.maskedAt(personId);
     }

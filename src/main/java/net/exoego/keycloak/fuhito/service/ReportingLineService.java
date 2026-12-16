@@ -136,7 +136,7 @@ public class ReportingLineService {
      * @param id the ID
      * @return the line, or empty when the realm has no such line
      */
-    // sloplint-allow(slop/passthrough-wrapper): the store stays inside the service
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
     public Optional<ReportingLine> findReportingLine(String id) {
         return store.findById(id);
     }
@@ -149,7 +149,7 @@ public class ReportingLineService {
      * @param max the largest number of lines
      * @return the lines
      */
-    // sloplint-allow(slop/passthrough-wrapper): the store stays inside the service
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
     public List<ReportingLine> listOn(LocalDate date, String afterId, int max) {
         return store.listOn(date, afterId, max);
     }
