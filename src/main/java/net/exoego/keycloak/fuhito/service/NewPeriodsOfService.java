@@ -96,8 +96,8 @@ final class NewPeriodsOfService {
     PeriodOfService startPeriodOfService(NewPeriodOfService request, String continuesPeriodOfServiceId) {
         Checks.requiredValue("body", request);
         String personId = Checks.requiredValue("personId", request.personId());
-        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
-        ValidPeriod period = Checks.validPeriod(from, Checks.optionalDate("validTo", request.validTo()));
+        LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
+        ValidPeriod period = Checks.validPeriod(from, request.validTo());
         String staffNumber = Checks.optionalCode("staffNumber", request.staffNumber());
         TermsChange firstTerms = new TermsChange(request.validFrom(), request.employmentType(), request.grade(),
                 request.status(), request.leaveReason(), request.workPercent(), request.contractEndDate(),

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
@@ -8,7 +9,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
  * The values of a request to change the details of an org unit from a date. They are not checked yet.
  * The values replace all details. A missing optional value clears it.
  *
- * @param validFrom the first date of the new details, as {@code YYYY-MM-DD}
+ * @param validFrom the first date of the new details
  * @param code the code, or null
  * @param primaryLanguage the language tag of the primary names
  * @param names the names by language tag
@@ -18,14 +19,14 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
  * @param displayOrder the position among siblings, or null for 0
  * @param attributes free values, or null
  */
-public record OrgUnitChange(String validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
+public record OrgUnitChange(LocalDate validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
         String unitType, String workLocation, String costCenter, Integer displayOrder,
         Map<String, Object> attributes) {
 
     /**
      * Creates the values with no work location and no cost center.
      *
-     * @param validFrom the first date of the new details, as {@code YYYY-MM-DD}
+     * @param validFrom the first date of the new details
      * @param code the code, or null
      * @param primaryLanguage the language tag of the primary names
      * @param names the names by language tag
@@ -33,7 +34,7 @@ public record OrgUnitChange(String validFrom, String code, String primaryLanguag
      * @param displayOrder the position among siblings, or null for 0
      * @param attributes free values, or null
      */
-    public OrgUnitChange(String validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
+    public OrgUnitChange(LocalDate validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
             String unitType, Integer displayOrder, Map<String, Object> attributes) {
         this(validFrom, code, primaryLanguage, names, unitType, null, null, displayOrder, attributes);
     }

@@ -37,7 +37,7 @@ final class OrgUnitImport {
     private final NewOrgUnits units;
     private final ListIds ids;
     private final ImportService.Organizations organizations;
-    private final String effectiveDate;
+    private final LocalDate effectiveDate;
     private final String defaultSource;
     private final List<ImportOrgUnitRow> rows;
     private final ImportReport report;
@@ -55,7 +55,7 @@ final class OrgUnitImport {
     }
 
     OrgUnitImport(OrgUnitService orgUnitService, ExternalIdService externalIds,
-            ImportService.Organizations organizations, String effectiveDate, String defaultSource,
+            ImportService.Organizations organizations, LocalDate effectiveDate, String defaultSource,
             List<ImportOrgUnitRow> rows, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.orgUnitService = orgUnitService.rememberingReads();
@@ -149,8 +149,9 @@ final class OrgUnitImport {
             List<String> successors = successorIds(ending.row(), ending.source());
             String end = lastDay(ending.unitId());
             if (end == null) {
+                LocalDate to = Checks.optionalDate("validTo", ending.validTo());
                 report.addWrite(new OrgUnitWrite(false, "/end", units.runWrite(ending.unitId(),
-                        () -> orgUnitService.succeedOrgUnit(ending.unitId(), ending.validTo(), successors))));
+                        () -> orgUnitService.succeedOrgUnit(ending.unitId(), to, successors))));
                 report.addWrite(new SuccessionWrite(ending.unitId(),
                         orgUnitService.readService().successionsOf(ending.unitId())));
                 return;
@@ -263,7 +264,8 @@ final class OrgUnitImport {
             }
             NewOrgUnit request = new NewOrgUnit(row.code(), row.primaryLanguage(),
                     Merged.mergeNames(row, row.names(), null, Merged.UNIT_NAMES), row.unitType(), row.workLocation(),
-                    row.costCenter(), parentId, row.validFrom() == null ? effectiveDate : row.validFrom(),
+                    row.costCenter(), parentId,
+                    row.validFrom() == null ? effectiveDate : Checks.optionalDate("validFrom", row.validFrom()),
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ORG_UNIT),
                     row.externalId(), source);
             String id = ids.createWithId(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId(),
@@ -275,14 +277,14 @@ final class OrgUnitImport {
             if (succeeds) {
                 endings.add(new Ending(index, id, source, row.validTo(), row));
             } else if (row.validTo() != null) {
-                recordWrite("/end", id, () -> orgUnitService.endOrgUnit(id, row.validTo()));
+                recordWrite("/end", id,
+                        () -> orgUnitService.endOrgUnit(id, Checks.optionalDate("validTo", row.validTo())));
             }
             return Outcome.CREATED;
         }
         String id = stored.get();
         unitIdByRow.put(index, id);
         List<OrgUnitVersion> versions = units.versionsOf(id);
-        LocalDate date = Checks.requiredDate("effectiveDate", effectiveDate);
         LocalDate end = versions.getLast().period().to();
         LocalDate first = versions.getFirst().period().from();
         ImportMatch.checkStart(row, id, first, row.validFrom());
@@ -300,14 +302,15 @@ final class OrgUnitImport {
         boolean changed = false;
         // A unit that ended by the effective date keeps its details. One that starts later can only come again as
         // it is, for example in the document that made it.
-        if (first.isAfter(date)) {
+        if (first.isAfter(effectiveDate)) {
             OrgUnitState onFirst = units.stateOn(id, first);
             String parent = keepsParent ? onFirst.parentId() : parentId;
             if (!quietlySame(row, onFirst) || !Objects.equals(parent, onFirst.parentId())) {
-                throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", effectiveDate));
+                throw FuhitoException.notFound("org_unit.not_valid_on",
+                        Map.of("id", id, "date", effectiveDate.toString()));
             }
-        } else if (end == null || end.isAfter(date)) {
-            OrgUnitState before = units.stateOn(id, date);
+        } else if (end == null || end.isAfter(effectiveDate)) {
+            OrgUnitState before = units.stateOn(id, effectiveDate);
             changed = applyDetailsAndParent(row, before, keepsParent ? before.parentId() : parentId);
         }
         changed |= applyOrganizationLink(id, row);
@@ -319,7 +322,7 @@ final class OrgUnitImport {
             recordWrite("/end", id, () -> orgUnitService.removeEnd(id));
             changed = true;
         } else if (validTo != null && !validTo.equals(lastDay(id))) {
-            recordWrite("/end", id, () -> orgUnitService.endOrgUnit(id, validTo));
+            recordWrite("/end", id, () -> orgUnitService.endOrgUnit(id, Checks.optionalDate("validTo", validTo)));
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;

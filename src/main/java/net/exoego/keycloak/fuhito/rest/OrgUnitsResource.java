@@ -146,7 +146,7 @@ public class OrgUnitsResource {
         return Calls.runGuarded(context, body, () -> reads.versionOf(id), () -> {
             Writes.requireSource(reads.sourceOf(id), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(reads.getOrgUnit(id,
-                    Checks.requiredDate("validFrom", body.validFrom()), body.hierarchy())),
+                    Checks.requiredValue("validFrom", body.validFrom()), body.hierarchy())),
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
             return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id,

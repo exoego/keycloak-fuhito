@@ -1,8 +1,8 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -84,16 +84,14 @@ public record RefItemRepresentation(
         @Schema(
                 description = "The first date of the names. A create without it gives names that hold for every "
                         + "date. A change without it changes the names of today. A change with it keeps the old "
-                        + "names for the dates before. A read leaves it out for names that hold from the start.",
-                format = "date")
-        String validFrom,
+                        + "names for the dates before. A read leaves it out for names that hold from the start.")
+        LocalDate validFrom,
         @Schema(
                 description = "The first date after the names. It is missing for no end. A write of a stored item with "
                         + "another value than the end of the names that it changes fails with 400 and "
                         + "`invalid.value_fixed`.",
-                format = "date",
                 readOnly = true)
-        String validTo,
+        LocalDate validTo,
         @Schema(
                 description = "The ID of the item in the system that `source` names. A write stores it as the ID of "
                         + "that system, in place of the one that the system had. A read gives every ID in "
@@ -128,8 +126,7 @@ public record RefItemRepresentation(
                 item.displayOrder(), item.attributes(), item.active(),
                 item.legalEntity() ? Boolean.TRUE : null, item.actingHead() ? Boolean.TRUE : null,
                 item.lateral() ? Boolean.TRUE : null, item.rollup() ? Boolean.TRUE : null,
-                Objects.toString(item.validFrom(), null),
-                Objects.toString(item.validTo(), null), null, null,
+                item.validFrom(), item.validTo(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)));
     }
 }

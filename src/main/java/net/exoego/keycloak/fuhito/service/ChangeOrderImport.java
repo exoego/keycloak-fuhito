@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,14 +23,14 @@ final class ChangeOrderImport {
 
     private final ChangeOrderService orders;
     private final UserDirectory users;
-    private final String effectiveDate;
+    private final LocalDate effectiveDate;
     private final String defaultSource;
     private final ImportReport report;
     private final ImportMatch match;
     private final Runnable rowDone;
 
     ChangeOrderImport(ChangeOrderService orders, UserDirectory users, ExternalIdService externalIds,
-            String effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.orders = orders;
         this.users = users;
@@ -59,8 +60,9 @@ final class ChangeOrderImport {
         String requester = userId(row.requesterUserId(), row.requesterUsername(), "requesterUserId");
         if (stored.isEmpty()) {
             ChangeOrderValues values = new ChangeOrderValues(row.number(), row.kind(), row.title(), row.note(),
-                    row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
-                    requester, row.externalReference());
+                    Checks.optionalDate("orderDate", row.orderDate()), row.effectiveDate() == null ? effectiveDate
+                            : Checks.optionalDate("effectiveDate", row.effectiveDate()),
+                    approver, requester, row.externalReference());
             report.addWrite(new ChangeOrderWrite(true, match.createWithId(source, row.externalId(),
                     () -> orders.createChangeOrder(values), ChangeOrder::id)));
             return Outcome.CREATED;
@@ -77,8 +79,9 @@ final class ChangeOrderImport {
         ChangeOrderValues values = new ChangeOrderValues(row.givenOr("number", row.number(), before.number()),
                 row.givenOr("kind", row.kind(), before.kind()), row.givenOr("title", row.title(), before.title()),
                 row.givenOr("note", row.note(), before.note()),
-                row.givenOr("orderDate", row.orderDate(), Objects.toString(before.orderDate(), null)),
-                date == null ? effectiveDate : date,
+                Checks.optionalDate("orderDate",
+                        row.givenOr("orderDate", row.orderDate(), Objects.toString(before.orderDate(), null))),
+                date == null ? effectiveDate : Checks.optionalDate("effectiveDate", date),
                 keepsApprover ? before.approverUserId() : approver,
                 keepsRequester ? before.requesterUserId() : requester,
                 row.givenOr("externalReference", row.externalReference(), before.externalReference()));
@@ -86,8 +89,8 @@ final class ChangeOrderImport {
                 && Objects.equals(before.kind(), values.kind())
                 && before.title().equals(Checks.requiredName("title", values.title()))
                 && Objects.equals(before.note(), values.note())
-                && Objects.equals(Objects.toString(before.orderDate(), null), values.orderDate())
-                && before.effectiveDate().toString().equals(values.effectiveDate())
+                && Objects.equals(before.orderDate(), values.orderDate())
+                && before.effectiveDate().equals(values.effectiveDate())
                 && Objects.equals(before.approverUserId(), values.approverUserId())
                 && Objects.equals(before.requesterUserId(), values.requesterUserId())
                 && Objects.equals(before.externalReference(), values.externalReference());

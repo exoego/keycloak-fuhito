@@ -213,7 +213,7 @@ public class EmploymentService {
      */
     public PeriodOfServiceView changeTerms(String id, TermsChange request) {
         Checks.requiredValue("body", request);
-        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         String personId = getPeriodOfService(id).periodOfService().personId();
         EmploymentTerms current = store.termsOf(id).stream()
                 .filter(t -> t.period().containsDate(from))
@@ -271,7 +271,7 @@ public class EmploymentService {
      * A later end cannot pass the start of a period of service that continues this one.
      *
      * @param id the ID of the period of service
-     * @param validTo the first date on which the period of service no longer holds, as {@code YYYY-MM-DD}
+     * @param validTo the first date on which the period of service no longer holds
      * @param endReason the code of the end reason, or null
      * @return the period of service with all its terms, and the records of it that the end changed
      * @throws FuhitoException when the date is not after the start of the period of service, a value is bad, the period
@@ -279,26 +279,26 @@ public class EmploymentService {
      *         another period of service of the person at the same employer, or the request gives a masked person a
      *         reason
      */
-    public Ended endPeriodOfService(String id, String validTo, String endReason) {
+    public Ended endPeriodOfService(String id, LocalDate validTo, String endReason) {
         return endPeriodOfService(id, validTo, endReason, true);
     }
 
     /**
-     * Sets the end of a period of service, as {@link #endPeriodOfService(String, String, String)} does.
+     * Sets the end of a period of service, as {@link #endPeriodOfService(String, LocalDate, String)} does.
      *
      * @param id the ID of the period of service
-     * @param validTo the first date on which the period of service no longer holds, as {@code YYYY-MM-DD}
+     * @param validTo the first date on which the period of service no longer holds
      * @param endReason the code of the end reason, or null
      * @param checkOthers false when the caller checks the other periods of service of the person itself, those that
      *        continue this one and those at the same employer
      * @return the period of service with all its terms, and the records of it that the end changed
-     * @throws FuhitoException as {@link #endPeriodOfService(String, String, String)} does
+     * @throws FuhitoException as {@link #endPeriodOfService(String, LocalDate, String)} does
      */
-    Ended endPeriodOfService(String id, String validTo, String endReason, boolean checkOthers) {
-        LocalDate to = Checks.requiredDate("validTo", validTo);
+    Ended endPeriodOfService(String id, LocalDate validTo, String endReason, boolean checkOthers) {
+        LocalDate to = Checks.requiredValue("validTo", validTo);
         PeriodOfService periodOfService = getPeriodOfService(id).periodOfService();
         if (!to.isAfter(periodOfService.period().from())) {
-            throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", validTo));
+            throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", to.toString()));
         }
         RefItem reason = rules.usableItem(RefKind.END_REASON, endReason, periodOfService.endReasonId());
         guards.masked().requireNone(periodOfService.personId(), "endReason", reason);
@@ -312,7 +312,7 @@ public class EmploymentService {
 
     /**
      * Ends some periods of service on one date in one write, as
-     * {@link #endPeriodOfService(String, String, String)} does for each. Each keeps its end reason.
+     * {@link #endPeriodOfService(String, LocalDate, String)} does for each. Each keeps its end reason.
      *
      * @param ids the IDs of periods of service that start before the date and hold on it
      * @param to the date

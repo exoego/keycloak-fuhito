@@ -330,7 +330,7 @@ public class AttributeSyncService {
             String jobTitle = titleCode(user, title, current.jobTitleId());
             if (!Objects.equals(jobTitle, codeOf(current.jobTitleId()))) {
                 recordWrite(from.assignmentService().changeDetails(assignmentId, new AssignmentValues(null, null,
-                        today.toString(), null, jobTitle, codeOf(current.occupationId()), codeOf(current.kindId()),
+                        today, null, jobTitle, codeOf(current.occupationId()), codeOf(current.kindId()),
                         codeOf(current.workLocationId()), codeOf(current.costCenterId()), current.head(),
                         current.primary(), false, current.allocationPercent(), current.displayOrder(),
                         current.attributes(), null, null)), false, "/details");
@@ -398,7 +398,7 @@ public class AttributeSyncService {
     // The sync finds a period of service by its user, so it needs no external ID. An ID would block a user who comes
     // back, because the old period of service keeps it.
     private PeriodOfServiceView startPeriodOfService(String personId, String staffNumber, LocalDate today) {
-        return from.employmentService().startPeriodOfService(new NewPeriodOfService(personId, today.toString(), null,
+        return from.employmentService().startPeriodOfService(new NewPeriodOfService(personId, today, null,
                 staffNumber, null, null, null, null, null, null, null, SOURCE, employerId));
     }
 
@@ -409,7 +409,7 @@ public class AttributeSyncService {
                 .anyMatch(row -> row.primary() && row.period().overlapsPeriod(ValidPeriod.startingAt(today)));
         LocalDate end = firstEnd(lifeOf(orgUnitId).to(), periodOfService.period().to());
         AssignmentService.Written added = from.assignmentService().addAssignment(new AssignmentValues(
-                periodOfService.id(), orgUnitId, today.toString(), Objects.toString(end, null), jobTitle, null, null,
+                periodOfService.id(), orgUnitId, today, end, jobTitle, null, null,
                 null, !hasPrimary, false, null, null, null, null, SOURCE));
         recordWrite(added, true, "");
         return added.view().assignmentId();
@@ -441,7 +441,7 @@ public class AttributeSyncService {
             record.accept(RemovalWrite.ofAssignment(row.assignmentId(), endings.changedOthers()));
             return;
         }
-        AssignmentService.Written ended = from.assignmentService().endAssignment(row.assignmentId(), today.toString());
+        AssignmentService.Written ended = from.assignmentService().endAssignment(row.assignmentId(), today);
         recordWrite(ended, false, "/end");
         ended.others().forEach(record);
     }
@@ -467,13 +467,13 @@ public class AttributeSyncService {
                 record.accept(RemovalWrite.ofLine(id));
             } else {
                 record.accept(new ReportingLineWrite(false, "/end",
-                        from.lineService().endReportingLine(id, today.toString())));
+                        from.lineService().endReportingLine(id, today)));
             }
         }
         if (wanted != null) {
             record.accept(new ReportingLineWrite(true, "",
                     from.lineService()
-                            .addReportingLine(assignmentId, managerPersonId, "SOLID", today.toString(), null)));
+                            .addReportingLine(assignmentId, managerPersonId, "SOLID", today, null)));
         }
         tally.reportingLinesChanged++;
     }

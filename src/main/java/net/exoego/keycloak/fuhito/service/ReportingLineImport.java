@@ -38,12 +38,12 @@ final class ReportingLineImport {
     private final Runnable rowDone;
 
     ReportingLineImport(ReportingLineService lines, ImportService.People people, ExternalIdService externalIds,
-            String effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.lines = lines;
         this.people = people;
         this.externalIds = externalIds;
-        this.date = Checks.requiredDate("effectiveDate", effectiveDate);
+        this.date = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
         this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.REPORTING_LINE);
@@ -107,7 +107,8 @@ final class ReportingLineImport {
         if (validTo.equals(Objects.toString(end, null))) {
             return Outcome.UNCHANGED;
         }
-        report.addWrite(new ReportingLineWrite(false, "/end", lines.endReportingLine(line.id(), validTo)));
+        LocalDate to = Checks.optionalDate("validTo", validTo);
+        report.addWrite(new ReportingLineWrite(false, "/end", lines.endReportingLine(line.id(), to)));
         return Outcome.CHANGED;
     }
 
@@ -115,7 +116,8 @@ final class ReportingLineImport {
         ImportReportingLineRow row = line.row();
         report.addWrite(new ReportingLineWrite(true, "", match.createWithId(line.source(), row.externalId(),
                 () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
-                        row.validFrom() == null ? date.toString() : row.validFrom(), row.validTo()),
+                        row.validFrom() == null ? date : Checks.optionalDate("validFrom", row.validFrom()),
+                        Checks.optionalDate("validTo", row.validTo())),
                 ReportingLine::id)));
         return Outcome.CREATED;
     }

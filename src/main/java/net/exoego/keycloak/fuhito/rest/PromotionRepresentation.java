@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
+
 import net.exoego.keycloak.fuhito.service.PromotionRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -14,8 +16,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public record PromotionRepresentation(
         @Schema(description = "The version of the period of service that the caller read.", writeOnly = true)
         Long version,
-        @Schema(description = "The first date of the new values.", format = "date", writeOnly = true)
-        String validFrom,
+        @Schema(description = "The first date of the new values.", writeOnly = true)
+        LocalDate validFrom,
         @Schema(description = "The code of the new grade. Leave it out to keep the grade.", writeOnly = true)
         String grade,
         @Schema(description = "The code of the new job title. Leave it out to keep the job title.", writeOnly = true)

@@ -2,7 +2,6 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
@@ -58,7 +57,7 @@ public class PromotionService {
      */
     public Promotion promotePeriodOfService(String periodOfServiceId, PromotionRequest request) {
         Checks.requiredValue("body", request);
-        LocalDate date = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         boolean changesAssignment = request.jobTitle() != null || request.head() != null;
         if (request.assignmentId() != null && !changesAssignment) {
             throw FuhitoException.invalidValue("period_of_service.promotion_assignment_unused",
@@ -71,7 +70,7 @@ public class PromotionService {
                 .filter(terms -> terms.terms().period().containsDate(date))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
-                        Map.of("id", periodOfServiceId, "date", request.validFrom())));
+                        Map.of("id", periodOfServiceId, "date", date.toString())));
         // The assignment is found first, so that a bad request fails before anything is written.
         String assignmentId = changesAssignment ? assignmentOf(periodOfServiceId, request, date) : null;
 
@@ -79,7 +78,7 @@ public class PromotionService {
             EmploymentTerms terms = current.terms();
             periodsOfService.changeTerms(periodOfServiceId, new TermsChange(request.validFrom(), current.employmentType(
                     ), request.grade(), terms.status().name(), current.leaveReason(), terms.workPercent(),
-                    Objects.toString(terms.contractEndDate(), null), terms.attributes()));
+                    terms.contractEndDate(), terms.attributes()));
         }
         AssignmentView assignment = null;
         if (assignmentId != null) {
@@ -107,9 +106,9 @@ public class PromotionService {
                 .findFirst()
                 .orElseThrow(() -> request.assignmentId() == null
                         ? FuhitoException.invalidValue("period_of_service.no_primary_assignment",
-                                Map.of("id", periodOfServiceId, "date", request.validFrom()))
+                                Map.of("id", periodOfServiceId, "date", date.toString()))
                         : FuhitoException.invalidValue("period_of_service.assignment_not_on",
                                 Map.of("id", periodOfServiceId, "assignmentId", request.assignmentId(), "date",
-                                        request.validFrom())));
+                                        date.toString())));
     }
 }

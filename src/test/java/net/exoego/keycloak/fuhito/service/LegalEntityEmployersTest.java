@@ -38,7 +38,7 @@ class LegalEntityEmployersTest {
         store.legalEntityTypes.add("type-company");
     }
 
-    private String createUnit(String name, String unitType, String validFrom) {
+    private String createUnit(String name, String unitType, LocalDate validFrom) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), unitType, null, validFrom, null,
                 null, null, null)).unit().id();
     }
@@ -60,10 +60,10 @@ class LegalEntityEmployersTest {
 
     @Test
     void aPeriodOfServiceEndsByTheEndOfItsEmployer() {
-        Employer open = Employer.legalEntity(createUnit("Open", "company", "2020-04-01"));
-        String closingId = createUnit("Closing", "company", "2020-04-01");
+        Employer open = Employer.legalEntity(createUnit("Open", "company", LocalDate.parse("2020-04-01")));
+        String closingId = createUnit("Closing", "company", LocalDate.parse("2020-04-01"));
         Employer closing = Employer.legalEntity(closingId);
-        orgUnits.endOrgUnit(closingId, "2027-04-01");
+        orgUnits.endOrgUnit(closingId, LocalDate.parse("2027-04-01"));
 
         employers.requireCovers(open, ValidPeriod.startingAt(DAY));
         employers.requireCovers(closing, new ValidPeriod(DAY, LocalDate.of(2027, 4, 1)));
@@ -76,26 +76,26 @@ class LegalEntityEmployersTest {
 
     @Test
     void aRequestThatNamesNoEmployerGetsTheOnlyLegalEntity() {
-        createUnit("Ward", "ward", "2020-04-01");
-        createUnit("Untyped", null, "2020-04-01");
+        createUnit("Ward", "ward", LocalDate.parse("2020-04-01"));
+        createUnit("Untyped", null, LocalDate.parse("2020-04-01"));
         assertEquals("period_of_service.no_legal_entity", rejectionOf(null, DAY).errorCode());
 
-        String company = createUnit("Company", "company", "2020-04-01");
+        String company = createUnit("Company", "company", LocalDate.parse("2020-04-01"));
         assertEquals(company, legalEntityOf(null, DAY));
         // The company does not exist yet on this date.
         assertEquals("period_of_service.no_legal_entity", rejectionOf(null, LocalDate.of(2019, 4, 1)).errorCode());
 
-        createUnit("Second", "company", "2027-04-01");
+        createUnit("Second", "company", LocalDate.parse("2027-04-01"));
         assertEquals(company, legalEntityOf(null, DAY));
         assertEquals("period_of_service.employer_required", rejectionOf(null, LocalDate.of(2027, 4, 1)).errorCode());
     }
 
     @Test
     void aNamedEmployerMustBeALegalEntityOnTheDate() {
-        String company = createUnit("Company", "company", "2020-04-01");
-        String second = createUnit("Second", "company", "2020-04-01");
-        String ward = createUnit("Ward", "ward", "2020-04-01");
-        String untyped = createUnit("Untyped", null, "2020-04-01");
+        String company = createUnit("Company", "company", LocalDate.parse("2020-04-01"));
+        String second = createUnit("Second", "company", LocalDate.parse("2020-04-01"));
+        String ward = createUnit("Ward", "ward", LocalDate.parse("2020-04-01"));
+        String untyped = createUnit("Untyped", null, LocalDate.parse("2020-04-01"));
 
         assertEquals(company, legalEntityOf(company, DAY));
         assertEquals(second, legalEntityOf(second, DAY));
@@ -107,7 +107,8 @@ class LegalEntityEmployersTest {
         assertEquals("period_of_service.employer_unknown", rejectionOf(company, LocalDate.of(2019, 4, 1)).errorCode());
 
         // The ward becomes a company of its own in 2027.
-        orgUnits.changeDetails(ward, new OrgUnitChange("2027-04-01", null, "ja", jaNames("Ward Inc."), "company",
+        orgUnits.changeDetails(ward, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, "ja", jaNames("Ward Inc."),
+                "company",
                 null, null));
         assertEquals(ward, legalEntityOf(ward, LocalDate.of(2027, 4, 1)));
         assertEquals("period_of_service.employer_not_legal_entity",

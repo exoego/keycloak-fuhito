@@ -95,19 +95,19 @@ public class UnitRoleService {
      * @param orgUnitId the ID of the org unit
      * @param role the code of the role
      * @param includesDescendants true when the role also covers the units below, or null for false
-     * @param validFrom the first date of the role, as {@code YYYY-MM-DD}
+     * @param validFrom the first date of the role
      * @param validTo the first date after the role, or null
      * @return the new role
      * @throws FuhitoException when a value is bad, the role is not inside the period of service or the life of the org
      *         unit, or the period of service holds the same role over the unit on the same dates already
      */
     public View addUnitRole(String periodOfServiceId, String orgUnitId, String role, Boolean includesDescendants,
-            String validFrom, String validTo) {
+            LocalDate validFrom, LocalDate validTo) {
         Checks.requiredValue("periodOfServiceId", periodOfServiceId);
         Checks.requiredValue("orgUnitId", orgUnitId);
         Checks.requiredValue("role", role);
-        LocalDate from = Checks.requiredDate("validFrom", validFrom);
-        LocalDate to = Checks.optionalDate("validTo", validTo);
+        LocalDate from = Checks.requiredValue("validFrom", validFrom);
+        LocalDate to = validTo;
         PeriodOfService periodOfService = sources.periodsOfService().findById(periodOfServiceId).orElseThrow((
                 ) -> FuhitoException.invalidValue(
                 "unit_role.period_of_service_unknown", Map.of("periodOfServiceId", periodOfServiceId)));
@@ -268,16 +268,16 @@ public class UnitRoleService {
      * Ends a role earlier.
      *
      * @param id the ID
-     * @param validTo the first date on which the role no longer holds, as {@code YYYY-MM-DD}
+     * @param validTo the first date on which the role no longer holds
      * @return the changed role
      * @throws FuhitoException when the role does not exist or the date is not inside it
      */
-    public View endUnitRole(String id, String validTo) {
-        LocalDate to = Checks.requiredDate("validTo", validTo);
+    public View endUnitRole(String id, LocalDate validTo) {
+        LocalDate to = Checks.requiredValue("validTo", validTo);
         UnitRole role = getUnitRole(id).role();
         if (!to.isAfter(role.period().from()) || (role.period().to() != null && to.isAfter(role.period().to()))) {
             throw FuhitoException.dataConflict("unit_role.end_outside",
-                    Map.of("validFrom", role.period().from().toString(), "validTo", validTo));
+                    Map.of("validFrom", role.period().from().toString(), "validTo", to.toString()));
         }
         UnitRole changed = role.withPeriod(role.period().endingAt(to));
         store.updateExisting(changed);

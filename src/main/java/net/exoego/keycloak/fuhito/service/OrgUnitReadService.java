@@ -345,14 +345,14 @@ public class OrgUnitReadService {
      * work location and cost center that apply can change inside them, when the unit moves or a unit above changes.
      *
      * @param id the ID
-     * @param validFrom the first date of the change, as {@code YYYY-MM-DD}
+     * @param validFrom the first date of the change
      * @param hierarchy the code of the hierarchy of the parents, or null for the default one
      * @return the values. A value that no date has, such as the parent of a root, is not there.
-     * @throws FuhitoException when the date is bad, the hierarchy does not exist, or the unit does not exist on the
-     *         date
+     * @throws FuhitoException when the date is missing, the hierarchy does not exist, or the unit does not exist on
+     *         the date
      */
-    public ReplacedDetails replacedDetails(String id, String validFrom, String hierarchy) {
-        LocalDate from = Checks.requiredDate("validFrom", validFrom);
+    public ReplacedDetails replacedDetails(String id, LocalDate validFrom, String hierarchy) {
+        LocalDate from = Checks.requiredValue("validFrom", validFrom);
         String parentHierarchyId = hierarchyId(hierarchy);
         rules.requireUnit(id);
         ValidPeriod replaced = new ValidPeriod(from, rules.versionOn(id, from).period().to());
@@ -402,14 +402,14 @@ public class OrgUnitReadService {
      * that cannot be read can, and then fails in the write.
      *
      * @param id the ID
-     * @param validFrom the first date of the change, as {@code YYYY-MM-DD}
+     * @param validFrom the first date of the change
      * @param workLocation the code of the work location of the change, or null
      * @param costCenter the code of the cost center of the change, or null
      * @return true when the change can change other reads
      */
-    public boolean changesPlaces(String id, String validFrom, String workLocation, String costCenter) {
+    public boolean changesPlaces(String id, LocalDate validFrom, String workLocation, String costCenter) {
         try {
-            OrgUnitVersion current = rules.versionOn(id, Checks.requiredDate("validFrom", validFrom));
+            OrgUnitVersion current = rules.versionOn(id, Checks.requiredValue("validFrom", validFrom));
             Function<String, String> code = RefItemLookup.codeLookup(refItems,
                     Stream.of(current.workLocationId(), current.costCenterId()));
             return !Objects.equals(code.apply(current.workLocationId()), workLocation)

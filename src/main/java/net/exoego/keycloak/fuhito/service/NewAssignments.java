@@ -123,12 +123,12 @@ final class NewAssignments {
         Checks.requiredValue("body", request);
         String periodOfServiceId = Checks.requiredValue("periodOfServiceId", request.periodOfServiceId());
         String orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
-        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
-        LocalDate to = Checks.optionalDate("validTo", request.validTo());
+        LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         PeriodOfService periodOfService = periodOfService(periodOfServiceId).orElseThrow(() -> FuhitoException
                 .invalidValue("assignment.period_of_service_unknown",
                         Map.of("periodOfServiceId", periodOfServiceId)));
-        ValidPeriod period = Checks.validPeriod(from, to == null ? periodOfService.period().to() : to);
+        ValidPeriod period = Checks.validPeriod(from,
+                request.validTo() == null ? periodOfService.period().to() : request.validTo());
         requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
         requireOrgUnitCovers(orgUnitId, period, lives.computeIfAbsent(orgUnitId, rules::lifeOf));
         ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());

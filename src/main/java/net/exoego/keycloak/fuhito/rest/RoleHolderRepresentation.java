@@ -1,6 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
-import java.util.Objects;
+import java.time.LocalDate;
 
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -37,10 +37,10 @@ public record RoleHolderRepresentation(
         String roleName,
         @Schema(description = "True when the role also covers every unit below in the default hierarchy.")
         boolean includesDescendants,
-        @Schema(description = "The first date of the role.", format = "date")
-        String validFrom,
-        @Schema(description = "The first date after the role. It is missing for no end.", format = "date")
-        String validTo) {
+        @Schema(description = "The first date of the role.")
+        LocalDate validFrom,
+        @Schema(description = "The first date after the role. It is missing for no end.")
+        LocalDate validTo) {
 
     static RoleHolderRepresentation ofHolder(UnitRoleService.Holder holder, String language) {
         var role = holder.view().role();
@@ -48,7 +48,6 @@ public record RoleHolderRepresentation(
         String roleName = holder.roleNames() == null ? null : holder.roleNames().valueIn(language).name();
         return new RoleHolderRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
                 role.userId(), role.orgUnitId(), orgUnitName, holder.view().code(), roleName,
-                role.includesDescendants(), role.period().from().toString(),
-                Objects.toString(role.period().to(), null));
+                role.includesDescendants(), role.period().from(), role.period().to());
     }
 }

@@ -1,9 +1,9 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -50,10 +50,10 @@ public record PeriodOfServiceRepresentation(
                         + "changes. A request gives this or `employerId`, not both. A new period of service needs an "
                         + "active " + "item.")
         String externalEmployer,
-        @Schema(description = "The first date of the period of service.", format = "date")
-        String validFrom,
-        @Schema(description = "The first date after the period of service. It is missing for no end.", format = "date")
-        String validTo,
+        @Schema(description = "The first date of the period of service.")
+        LocalDate validFrom,
+        @Schema(description = "The first date after the period of service. It is missing for no end.")
+        LocalDate validTo,
         @Schema(
                 description = "The number that the employer gives to the person. It is the number of the "
                         + "employment. A new period of service joins the employment of the person with the number at "
@@ -101,8 +101,8 @@ public record PeriodOfServiceRepresentation(
         @Schema(
                 description = "The last day of the first fixed-term contract. Leave it out for an indefinite "
                         + "contract.",
-                format = "date", writeOnly = true)
-        String contractEndDate,
+                writeOnly = true)
+        LocalDate contractEndDate,
         @Schema(description = "The first free values.", writeOnly = true)
         Map<String, Object> attributes,
         @Schema(description = "The terms of each period, oldest first.", readOnly = true)
@@ -114,14 +114,14 @@ public record PeriodOfServiceRepresentation(
     public record Terms(
             @Schema(description = "The version of the period of service that the caller read.", writeOnly = true)
             Long version,
-            @Schema(description = "The first date of these conditions.", format = "date")
-            String validFrom,
+            @Schema(description = "The first date of these conditions.")
+            LocalDate validFrom,
             @Schema(
                     description = "The first date after these conditions. It is missing for no end. A change of the "
                             + "terms with another value than the end of the terms on its `validFrom` fails with 400 "
                             + "and `invalid.value_fixed`.",
-                    format = "date", readOnly = true)
-            String validTo,
+                    readOnly = true)
+            LocalDate validTo,
             @Schema(description = "The code of the employment type.")
             String employmentType,
             @Schema(description = "The code of the grade.")
@@ -137,9 +137,8 @@ public record PeriodOfServiceRepresentation(
             @Schema(
                     description = "The last day of the fixed-term contract in force. It is missing for an "
                             + "indefinite contract. A renewal is new terms with a later date. It does not end the "
-                            + "period of service.",
-                    format = "date")
-            String contractEndDate,
+                            + "period of service.")
+            LocalDate contractEndDate,
             @Schema(description = "Free values that the realm defines.")
             Map<String, Object> attributes) implements Versioned {
 
@@ -157,13 +156,13 @@ public record PeriodOfServiceRepresentation(
     public static PeriodOfServiceRepresentation ofView(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
         return new PeriodOfServiceRepresentation(e.id(), e.version(), e.employmentId(), e.personId(), e.userId(),
-                e.employer().legalEntityId(), view.externalEmployer(), e.period().from().toString(),
-                textOf(e.period().to()), e.staffNumber(), view.endReason(), null, e.source(),
+                e.employer().legalEntityId(), view.externalEmployer(), e.period().from(),
+                e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())), e.continuesPeriodOfServiceId(),
                 null, null, null, null, null, null, null, view.terms().stream()
-                        .map(t -> new Terms(null, t.terms().period().from().toString(), textOf(t.terms().period().to()),
+                        .map(t -> new Terms(null, t.terms().period().from(), t.terms().period().to(),
                                 t.employmentType(), t.grade(), t.terms().status().name(), t.leaveReason(),
-                                Numbers.plainDecimal(t.terms().workPercent()), textOf(t.terms().contractEndDate()),
+                                Numbers.plainDecimal(t.terms().workPercent()), t.terms().contractEndDate(),
                                 t.terms().attributes()))
                         .toList());
     }
@@ -174,7 +173,4 @@ public record PeriodOfServiceRepresentation(
                 workPercent, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
     }
 
-    private static String textOf(Object value) {
-        return Objects.toString(value, null);
-    }
 }

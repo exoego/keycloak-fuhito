@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
@@ -37,11 +38,10 @@ public record StaffRepresentation(
         String orgUnitId,
         @Schema(
                 description = "The first date of the period of service and of the assignment.",
-                format = "date",
                 writeOnly = true)
-        String validFrom,
-        @Schema(description = "The first date after both.", format = "date", writeOnly = true)
-        String validTo,
+        LocalDate validFrom,
+        @Schema(description = "The first date after both.", writeOnly = true)
+        LocalDate validTo,
         @Schema(
                 description = "The number that the employer gives to the person.",
                 maxLength = 64,
@@ -61,9 +61,8 @@ public record StaffRepresentation(
         BigDecimal workPercent,
         @Schema(
                 description = "The last day of the fixed-term contract. Leave it out for an indefinite contract.",
-                format = "date",
                 writeOnly = true)
-        String contractEndDate,
+        LocalDate contractEndDate,
         @Schema(description = "The code of the job title.", writeOnly = true)
         String jobTitle,
         @Schema(description = "The code of the occupation.", writeOnly = true)

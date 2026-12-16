@@ -82,7 +82,7 @@ final class ParentImport {
             return Outcome.UNCHANGED;
         }
         report.addWrite(new OrgUnitWrite("/parent",
-                orgUnitService.moveOrgUnit(unitId, parentId, effectiveDate.toString(), hierarchy)));
+                orgUnitService.moveOrgUnit(unitId, parentId, effectiveDate, hierarchy)));
         return Outcome.CHANGED;
     }
 

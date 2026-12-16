@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -36,14 +37,13 @@ public record ChangeOrderRepresentation(
         String title,
         @Schema(description = "A longer text.", maxLength = 4000)
         String note,
-        @Schema(description = "The date when the order was issued.", format = "date")
-        String orderDate,
+        @Schema(description = "The date when the order was issued.")
+        LocalDate orderDate,
         @Schema(
                 description = "The date from which the changes are true. Once the order is announced or an entry of "
                         + "the change log names it, a write with another value fails with 409 and "
-                        + "`change_order.value_fixed`.",
-                format = "date")
-        String effectiveDate,
+                        + "`change_order.value_fixed`.")
+        LocalDate effectiveDate,
         @Schema(description = "The ID of the Keycloak user who approved the order. The extension checks only that "
                 + "the realm has the user. It does not ask the user. Once the order is announced or an entry of the "
                 + "change log names it, a write with another value fails with 409 and `change_order.value_fixed`.")
@@ -100,7 +100,7 @@ public record ChangeOrderRepresentation(
 
     static ChangeOrderRepresentation ofOrder(ChangeOrder order, ExternalIdLists ids) {
         return new ChangeOrderRepresentation(order.id(), order.version(), order.number(), order.kind(), order.title(),
-                order.note(), Objects.toString(order.orderDate(), null), order.effectiveDate().toString(),
+                order.note(), order.orderDate(), order.effectiveDate(),
                 order.approverUserId(), order.requesterUserId(), order.externalReference(),
                 order.createdAt().toString(), Objects.toString(order.announcedAt(), null),
                 order.announcedByUserId(), null, null,

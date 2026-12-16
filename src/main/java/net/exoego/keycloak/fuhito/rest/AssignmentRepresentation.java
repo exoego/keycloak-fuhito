@@ -1,9 +1,9 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.AssignmentView;
@@ -27,10 +27,10 @@ public record AssignmentRepresentation(
         @Schema(description = "The ID of the Keycloak user of the period of service.", readOnly = true)
         String userId,
         String orgUnitId,
-        @Schema(description = "The first date of the assignment.", format = "date")
-        String validFrom,
-        @Schema(description = "The first date after the assignment. It is missing for no end.", format = "date")
-        String validTo,
+        @Schema(description = "The first date of the assignment.")
+        LocalDate validFrom,
+        @Schema(description = "The first date after the assignment. It is missing for no end.")
+        LocalDate validTo,
         @Schema(
                 description = "The ID of the assignment in the system that `source` names. A write stores it as the "
                         + "ID of that system, in place of the one that the system had. A read gives every ID in "
@@ -106,15 +106,14 @@ public record AssignmentRepresentation(
     public record Details(
             @Schema(description = "The version of the assignment that the caller read.", writeOnly = true)
             Long version,
-            @Schema(description = "The first date of these details.", format = "date")
-            String validFrom,
+            @Schema(description = "The first date of these details.")
+            LocalDate validFrom,
             @Schema(
                     description = "The first date after these details. It is missing for no end. A change of the "
                             + "details with another value than the end of the details on its `validFrom` fails with "
                             + "400 and `invalid.value_fixed`.",
-                    format = "date",
                     readOnly = true)
-            String validTo,
+            LocalDate validTo,
             @Schema(description = "The code of the job title.")
             String jobTitle,
             @Schema(description = "The code of the occupation.")
@@ -181,11 +180,11 @@ public record AssignmentRepresentation(
     static AssignmentRepresentation ofView(AssignmentView view, ExternalIdLists ids) {
         var first = view.rows().getFirst().row();
         return new AssignmentRepresentation(view.assignmentId(), first.version(), first.periodOfServiceId(),
-                view.userId(), first.orgUnitId(), view.period().from().toString(), textOf(view.period().to()), null,
+                view.userId(), first.orgUnitId(), view.period().from(), view.period().to(), null,
                 first.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId(), first.source())),
                 EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
                 null, null, null, null, view.rows().stream()
-                        .map(r -> new Details(null, r.row().period().from().toString(), textOf(r.row().period().to()),
+                        .map(r -> new Details(null, r.row().period().from(), r.row().period().to(),
                                 r.jobTitle(), r.occupation(), r.kind(), r.places().workLocation(),
                                 r.places().costCenter(), r.places().effectiveWorkLocation(),
                                 r.places().effectiveCostCenter(), r.row().head(), r.row().primary(), null,
@@ -200,7 +199,4 @@ public record AssignmentRepresentation(
                 externalId, source);
     }
 
-    private static String textOf(Object value) {
-        return Objects.toString(value, null);
-    }
 }

@@ -1,8 +1,8 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.QualificationValues;
@@ -41,12 +41,11 @@ public record QualificationRepresentation(
         String kind,
         @Schema(description = "The number of the license or certificate.", maxLength = 255)
         String number,
-        @Schema(description = "The first date on which the qualification is valid.", format = "date")
-        String validFrom,
+        @Schema(description = "The first date on which the qualification is valid.")
+        LocalDate validFrom,
         @Schema(
-                description = "The first date on which it is no longer valid. It is missing for no end.",
-                format = "date")
-        String validTo,
+                description = "The first date on which it is no longer valid. It is missing for no end.")
+        LocalDate validTo,
         @Schema(description = "Free values that the realm defines.")
         Map<String, Object> attributes,
         @Schema(
@@ -76,7 +75,7 @@ public record QualificationRepresentation(
     static QualificationRepresentation ofView(QualificationView view, ExternalIdLists ids) {
         var q = view.qualification();
         return new QualificationRepresentation(q.id(), q.version(), q.personId(), q.userId(), view.kind(), q.number(),
-                q.period().from().toString(), Objects.toString(q.period().to(), null),
+                q.period().from(), q.period().to(),
                 q.attributes(), null, q.source(),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
     }

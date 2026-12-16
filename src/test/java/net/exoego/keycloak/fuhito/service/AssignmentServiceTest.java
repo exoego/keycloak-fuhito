@@ -52,7 +52,8 @@ class AssignmentServiceTest {
 
     @BeforeEach
     void createAPeriodOfServiceAndUnits() {
-        periodOfService = employmentService.startPeriodOfService(new NewPeriodOfService("alice", "2026-04-01", null,
+        periodOfService = employmentService.startPeriodOfService(new NewPeriodOfService("alice",
+                LocalDate.parse("2026-04-01"), null,
                 null, null, null, null, null, null, null, null)).periodOfService().id();
         xHospital = createUnit("X Hospital", null);
         yHospital = createUnit("Y Hospital", null);
@@ -60,7 +61,8 @@ class AssignmentServiceTest {
     }
 
     private String createUnit(String name, String parentId) {
-        return orgUnitService.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId, "2026-04-01",
+        return orgUnitService.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
+                LocalDate.parse("2026-04-01"),
                 null, null, null, null)).unit().id();
     }
 
@@ -71,12 +73,12 @@ class AssignmentServiceTest {
         return item;
     }
 
-    private AssignmentValues assignmentTo(String orgUnitId, String validFrom) {
+    private AssignmentValues assignmentTo(String orgUnitId, LocalDate validFrom) {
         return new AssignmentValues(periodOfService, orgUnitId, validFrom, null, null, null, null, null, null, null,
                 null, null, null, null, null);
     }
 
-    private static AssignmentValues detailsFrom(String validFrom, String jobTitle, Boolean head) {
+    private static AssignmentValues detailsFrom(LocalDate validFrom, String jobTitle, Boolean head) {
         return new AssignmentValues(null, null, validFrom, null, jobTitle, null, null, head, null, null, null, null, null,
                 null, null);
     }
@@ -93,7 +95,7 @@ class AssignmentServiceTest {
 
     @Test
     void addsAnAssignmentWithOnlyAPeriodOfServiceAUnitAndADate() {
-        AssignmentView view = service.addAssignment(assignmentTo(ward, "2026-04-01")).view();
+        AssignmentView view = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view();
 
         assertEquals(36, view.assignmentId().length());
         assertEquals("alice", view.userId());
@@ -121,7 +123,8 @@ class AssignmentServiceTest {
         createItem(RefKind.JOB_TITLE, "head-nurse", true);
         createItem(RefKind.JOB_TITLE, "staff", true);
         RefItem occupation = createItem(RefKind.OCCUPATION, "nurse", true);
-        String old = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", "2030-04-01",
+        String old = service.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2030-04-01"),
                 "head-nurse", "nurse", null, true, true, null, new BigDecimal("60"), 3, Map.of("shift", "night"), "A-1",
                 "hr"))
                 .view().assignmentId();
@@ -129,7 +132,7 @@ class AssignmentServiceTest {
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
 
         AssignmentService.Move move = service.moveAssignment(old,
-                new MoveRequest(yHospital, "2027-04-01", null, null, null));
+                new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), null, null, null));
 
         assertEquals(old, move.ended().assignmentId());
         assertEquals(LocalDate.of(2027, 4, 1), move.ended().period().to());
@@ -157,7 +160,7 @@ class AssignmentServiceTest {
 
         // A second move gives a new job title, and the person leads the new org unit.
         AssignmentService.Move back = service.moveAssignment(started.assignmentId(),
-                new MoveRequest(ward, "2028-04-01", "staff", true, 7));
+                new MoveRequest(ward, LocalDate.parse("2028-04-01"), "staff", true, 7));
         Assignment again = back.started().rows().getFirst().row();
         assertEquals("staff", back.started().rows().getFirst().jobTitle());
         assertTrue(again.head());
@@ -167,35 +170,44 @@ class AssignmentServiceTest {
 
     @Test
     void aMoveIsRejectedWhenItCannotHappen() {
-        String old = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", "2030-04-01", null,
+        String old = service.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2030-04-01"), null,
                 null, null, null, null, null, null, null, null, null, null)).view().assignmentId();
         String late = orgUnitService.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Late"), null, null,
-                "2029-04-01", null, null, null, null)).unit().id();
+                LocalDate.parse("2029-04-01"), null, null, null, null)).unit().id();
 
         assertEquals("assignment.same_org_unit", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment(old, new MoveRequest(ward, "2027-04-01", null, null, null))).errorCode());
-        for (String date : List.of("2026-04-01", "2025-04-01", "2030-04-01")) {
+                () -> service.moveAssignment(old, new MoveRequest(ward, LocalDate.parse("2027-04-01"), null, null,
+                null))).errorCode());
+        for (LocalDate date : List.of(LocalDate.parse("2026-04-01"), LocalDate.parse("2025-04-01"),
+                LocalDate.parse("2030-04-01"))) {
             assertEquals("assignment.not_valid_on", assertThrows(FuhitoException.class,
                     () -> service.moveAssignment(old, new MoveRequest(yHospital, date, null, null, null))).errorCode(),
-                    date);
+                    date.toString());
         }
         assertEquals("assignment.org_unit_not_valid", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment(old, new MoveRequest(late, "2027-04-01", null, null, null))).errorCode());
+                () -> service.moveAssignment(old, new MoveRequest(late, LocalDate.parse("2027-04-01"), null, null,
+                null))).errorCode());
         assertEquals("assignment.org_unit_unknown", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment(old, new MoveRequest("nope", "2027-04-01", null, null, null)))
+                () -> service.moveAssignment(old, new MoveRequest("nope", LocalDate.parse("2027-04-01"), null, null,
+                null)))
                         .errorCode());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment(old, new MoveRequest(yHospital, "2027-04-01", "nope", null, null)))
+                () -> service.moveAssignment(old, new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), "nope",
+                null, null)))
                         .errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment(old, new MoveRequest(null, "2027-04-01", null, null, null))).errorCode());
+                () -> service.moveAssignment(old, new MoveRequest(null, LocalDate.parse("2027-04-01"), null, null,
+                null))).errorCode());
         assertEquals("assignment.not_found", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment("nope", new MoveRequest(yHospital, "2027-04-01", null, null, null)))
+                () -> service.moveAssignment("nope", new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), null,
+                null, null)))
                         .errorCode());
         // A change that is stored for a later date would be cut off.
-        service.changeDetails(old, detailsFrom("2028-04-01", null, true));
+        service.changeDetails(old, detailsFrom(LocalDate.parse("2028-04-01"), null, true));
         assertEquals("assignment.later_changes_exist", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment(old, new MoveRequest(yHospital, "2027-04-01", null, null, null)))
+                () -> service.moveAssignment(old, new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), null, null,
+                null)))
                         .errorCode());
         assertEquals(1, store.rows.stream().map(Assignment::assignmentId).distinct().count());
     }
@@ -206,8 +218,10 @@ class AssignmentServiceTest {
         RefItem occupation = createItem(RefKind.OCCUPATION, "nurse", true);
         RefItem kind = createItem(RefKind.ASSIGNMENT_KIND, "acting", true);
 
-        AssignmentView view = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01",
-                "2027-04-01", "head-nurse", "nurse", "acting", true, true, null, new BigDecimal("60"), 3,
+        AssignmentView view = service.addAssignment(new AssignmentValues(periodOfService, ward,
+                LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01"), "head-nurse", "nurse", "acting", true, true, null, new BigDecimal("60"),
+                3,
                 Map.of("shift", "night"), "A-1", "hr")).view();
 
         AssignmentView.Row row = view.rows().getFirst();
@@ -232,11 +246,11 @@ class AssignmentServiceTest {
     void onePeriodOfServiceHoldsManyAssignmentsAtOnceAcrossRoots() {
         String committee = createUnit("Committee", yHospital);
 
-        service.addAssignment(assignmentTo(ward, "2026-04-01"));
-        service.addAssignment(assignmentTo(xHospital, "2026-04-01"));
-        service.addAssignment(assignmentTo(yHospital, "2026-04-01"));
-        service.addAssignment(assignmentTo(committee, "2026-04-01"));
-        service.addAssignment(assignmentTo(ward, "2026-04-01"));
+        service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01")));
+        service.addAssignment(assignmentTo(xHospital, LocalDate.parse("2026-04-01")));
+        service.addAssignment(assignmentTo(yHospital, LocalDate.parse("2026-04-01")));
+        service.addAssignment(assignmentTo(committee, LocalDate.parse("2026-04-01")));
+        service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01")));
 
         assertEquals(5, store.rowsOfPeriodOfService(periodOfService).size());
         assertEquals(5, store.rowsOfPeriodOfService(periodOfService).stream().map(Assignment::assignmentId).distinct()
@@ -245,10 +259,12 @@ class AssignmentServiceTest {
 
     @Test
     void anAssignmentLastsAsLongAsAFixedTermPeriodOfService() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob", "2026-04-01", "2027-04-01",
+        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+                LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
 
-        AssignmentView view = service.addAssignment(new AssignmentValues(fixed, ward, "2026-10-01", null, null, null,
+        AssignmentView view = service.addAssignment(new AssignmentValues(fixed, ward, LocalDate.parse("2026-10-01"),
+                null, null, null,
                 null, null, null, null, null, null, null, null, null)).view();
 
         assertEquals(new ValidPeriod(LocalDate.of(2026, 10, 1), LocalDate.of(2027, 4, 1)), view.period());
@@ -257,16 +273,19 @@ class AssignmentServiceTest {
 
     @Test
     void rejectsAnAssignmentOutsideItsPeriodOfService() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob", "2026-04-01", "2027-04-01",
+        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+                LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
 
-        for (String[] dates : new String[][] {{"2026-03-31", null}, {"2026-10-01", "2027-04-02"}, {"2027-04-01", null}}) {
+        for (LocalDate[] dates : new LocalDate[][] {{LocalDate.parse("2026-03-31"), null},
+                {LocalDate.parse("2026-10-01"), LocalDate.parse("2027-04-02")}, {LocalDate.parse("2027-04-01"),
+                null}}) {
             FuhitoException e = addFailure(new AssignmentValues(fixed, ward, dates[0], dates[1], null, null, null,
                     null, null, null, null, null, null, null, null));
-            assertEquals(dates[0].equals("2027-04-01") ? "invalid.period" : "assignment.outside_period_of_service", e
-                    .errorCode());
+            assertEquals(dates[0].equals(LocalDate.parse("2027-04-01")) ? "invalid.period"
+                    : "assignment.outside_period_of_service", e.errorCode());
         }
-        FuhitoException e = addFailure(assignmentTo(ward, "2026-03-31"));
+        FuhitoException e = addFailure(assignmentTo(ward, LocalDate.parse("2026-03-31")));
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals(Map.of("periodOfServiceId", periodOfService, "validFrom", "2026-03-31"), e.messageParams());
     }
@@ -274,19 +293,22 @@ class AssignmentServiceTest {
     @Test
     void rejectsAnOrgUnitThatDoesNotCoverThePeriod() {
         String later = orgUnitService.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
-                "2027-04-01", null, null, null, null)).unit().id();
+                LocalDate.parse("2027-04-01"), null, null, null, null)).unit().id();
         String ending = createUnit("Ending", null);
-        orgUnitService.endOrgUnit(ending, "2027-04-01");
+        orgUnitService.endOrgUnit(ending, LocalDate.parse("2027-04-01"));
 
-        assertEquals("assignment.org_unit_not_valid", addFailure(assignmentTo(later, "2026-10-01")).errorCode());
-        FuhitoException e = addFailure(assignmentTo(ending, "2026-10-01"));
+        assertEquals("assignment.org_unit_not_valid", addFailure(assignmentTo(later,
+                LocalDate.parse("2026-10-01"))).errorCode());
+        FuhitoException e = addFailure(assignmentTo(ending, LocalDate.parse("2026-10-01")));
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("assignment.org_unit_not_valid", e.errorCode());
         assertEquals(Map.of("orgUnitId", ending, "validFrom", "2026-10-01"), e.messageParams());
         // An assignment that ends with the unit is fine.
-        service.addAssignment(new AssignmentValues(periodOfService, ending, "2026-10-01", "2027-04-01", null, null,
+        service.addAssignment(new AssignmentValues(periodOfService, ending, LocalDate.parse("2026-10-01"),
+                LocalDate.parse("2027-04-01"), null, null,
                 null, null, null, null, null, null, null, null, null));
-        assertEquals("assignment.org_unit_unknown", addFailure(assignmentTo("nope", "2026-10-01")).errorCode());
+        assertEquals("assignment.org_unit_unknown", addFailure(assignmentTo("nope",
+                LocalDate.parse("2026-10-01"))).errorCode());
     }
 
     @Test
@@ -296,18 +318,22 @@ class AssignmentServiceTest {
 
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.addAssignment(null)).errorCode());
-        assertEquals("invalid.required", addFailure(new AssignmentValues(null, ward, "2026-04-01", null, null, null,
+        assertEquals("invalid.required", addFailure(new AssignmentValues(null, ward, LocalDate.parse("2026-04-01"),
+                null, null, null,
                 null, null, null, null, null, null, null, null, null)).errorCode());
-        assertEquals("invalid.required", addFailure(assignmentTo(null, "2026-04-01")).errorCode());
+        assertEquals("invalid.required", addFailure(assignmentTo(null, LocalDate.parse("2026-04-01"))).errorCode());
         assertEquals("invalid.required", addFailure(assignmentTo(ward, null)).errorCode());
-        assertEquals("assignment.period_of_service_unknown", addFailure(new AssignmentValues("nope", ward, "2026-04-01",
+        assertEquals("assignment.period_of_service_unknown", addFailure(new AssignmentValues("nope", ward,
+                LocalDate.parse("2026-04-01"),
                 null, null, null, null, null, null, null, null, null, null, null, null)).errorCode());
         for (String[] codes : new String[][] {{"retired", null, null}, {"nurse", null, null}, {null, "nope", null},
                 {null, null, "nope"}}) {
-            assertEquals("ref_item.unknown", addFailure(new AssignmentValues(periodOfService, ward, "2026-04-01", null,
+            assertEquals("ref_item.unknown", addFailure(new AssignmentValues(periodOfService, ward,
+                    LocalDate.parse("2026-04-01"), null,
                     codes[0], codes[1], codes[2], null, null, null, null, null, null, null, null)).errorCode());
         }
-        assertEquals("invalid.percent", addFailure(new AssignmentValues(periodOfService, ward, "2026-04-01", null, null,
+        assertEquals("invalid.percent", addFailure(new AssignmentValues(periodOfService, ward,
+                LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, new BigDecimal("101"), null, null, null, null)).errorCode());
         assertTrue(store.rows.isEmpty());
     }
@@ -317,11 +343,13 @@ class AssignmentServiceTest {
         createItem(RefKind.JOB_TITLE, "staff", true);
         createItem(RefKind.JOB_TITLE, "chief", true);
         createItem(RefKind.JOB_TITLE, "director", true);
-        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "staff", null,
+        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"),
+                null, "staff", null,
                 null, null, null, null, null, null, null, "A-1", "hr")).view().assignmentId();
-        service.changeDetails(id, detailsFrom("2028-04-01", "director", true));
+        service.changeDetails(id, detailsFrom(LocalDate.parse("2028-04-01"), "director", true));
 
-        AssignmentView view = service.changeDetails(id, detailsFrom("2027-04-01", "chief", null)).view();
+        AssignmentView view = service.changeDetails(id, detailsFrom(LocalDate.parse("2027-04-01"), "chief",
+                null)).view();
 
         assertEquals(id, view.assignmentId());
         assertEquals(List.of("2026-04-01 2027-04-01 staff", "2027-04-01 2028-04-01 chief", "2028-04-01 null director"),
@@ -336,12 +364,13 @@ class AssignmentServiceTest {
     void aChangeOnTheFirstDateCorrectsAndReplacesAllDetails() {
         createItem(RefKind.JOB_TITLE, "staff", true);
         createItem(RefKind.OCCUPATION, "nurse", true);
-        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "staff",
+        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"),
+                null, "staff",
                 "nurse", null, true, true, null, new BigDecimal("50"), 4, Map.of("k", "v"), null, null)).view()
                         .assignmentId();
         String rowId = store.rowsOf(id).getFirst().rowId();
 
-        AssignmentView view = service.changeDetails(id, detailsFrom("2026-04-01", null, null)).view();
+        AssignmentView view = service.changeDetails(id, detailsFrom(LocalDate.parse("2026-04-01"), null, null)).view();
 
         assertEquals(1, view.rows().size());
         Assignment row = view.rows().getFirst().row();
@@ -359,44 +388,48 @@ class AssignmentServiceTest {
     void aChangeMayKeepADeactivatedItemButNotTakeANewOne() {
         RefItem old = createItem(RefKind.JOB_TITLE, "old-title", true);
         createItem(RefKind.OCCUPATION, "retired", false);
-        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "old-title",
+        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"),
+                null, "old-title",
                 null, null, null, null, null, null, null, null, null, null)).view().assignmentId();
         refItems.updateExisting(
                 new RefItem(old.id(), RefKind.JOB_TITLE, "old-title", ItemNames.localizedEnglish("old"), 0, Map.of(),
                         false));
 
         assertEquals("old-title",
-                service.changeDetails(id, detailsFrom("2026-10-01", "old-title", true)).view().rows().get(1)
+                service.changeDetails(id, detailsFrom(LocalDate.parse("2026-10-01"), "old-title",
+                true)).view().rows().get(1)
                 .jobTitle());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.changeDetails(id,
-                new AssignmentValues(null, null, "2027-04-01", null, null, "retired", null, null, null, null, null, null,
+                new AssignmentValues(null, null, LocalDate.parse("2027-04-01"), null, null, "retired", null, null,
+                null, null, null, null,
                         null, null, null))).errorCode());
         assertEquals(2, store.rowsOf(id).size());
     }
 
     @Test
     void rejectsABadChange() {
-        String id = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
+        String id = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
 
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.changeDetails(id, null)).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
                 () -> service.changeDetails(id, detailsFrom(null, null, null))).errorCode());
         assertEquals("assignment.not_found", assertThrows(FuhitoException.class,
-                () -> service.changeDetails("nope", detailsFrom("2026-10-01", null, null))).errorCode());
+                () -> service.changeDetails("nope", detailsFrom(LocalDate.parse("2026-10-01"), null,
+                null))).errorCode());
         FuhitoException e = assertThrows(FuhitoException.class,
-                () -> service.changeDetails(id, detailsFrom("2026-03-31", null, null)));
+                () -> service.changeDetails(id, detailsFrom(LocalDate.parse("2026-03-31"), null, null)));
         assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
         assertEquals("assignment.not_valid_on", e.errorCode());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class,
-                () -> service.changeDetails(id, detailsFrom("2026-10-01", "nope", null))).errorCode());
+                () -> service.changeDetails(id, detailsFrom(LocalDate.parse("2026-10-01"), "nope", null))).errorCode());
         assertEquals(1, store.rowsOf(id).size());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), store.rowsOf(id).getFirst().period());
     }
 
     @Test
     void readsTheVersionOfAnAssignment() {
-        String id = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
+        String id = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
 
         assertEquals(service.getAssignment(id).rows().getFirst().row().version(), service.versionOf(id));
         assertEquals("assignment.not_found",
@@ -405,11 +438,14 @@ class AssignmentServiceTest {
 
     @Test
     void movesTheEndOfAnAssignmentEarlierAndLaterAndRemovesIt() {
-        String id = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
+        String id = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
 
-        assertEquals(LocalDate.of(2027, 4, 1), service.endAssignment(id, "2027-04-01").view().period().to());
-        assertEquals(LocalDate.of(2026, 10, 1), service.endAssignment(id, "2026-10-01").view().period().to());
-        assertEquals(LocalDate.of(2028, 4, 1), service.endAssignment(id, "2028-04-01").view().period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), service.endAssignment(id,
+                LocalDate.parse("2027-04-01")).view().period().to());
+        assertEquals(LocalDate.of(2026, 10, 1), service.endAssignment(id,
+                LocalDate.parse("2026-10-01")).view().period().to());
+        assertEquals(LocalDate.of(2028, 4, 1), service.endAssignment(id,
+                LocalDate.parse("2028-04-01")).view().period().to());
         assertNull(service.removeEnd(id).view().period().to());
         assertEquals("assignment.not_found",
                 assertThrows(FuhitoException.class, () -> service.removeEnd("nope")).errorCode());
@@ -427,7 +463,7 @@ class AssignmentServiceTest {
 
     @Test
     void anEarlierEndEndsTheLinesOfTheAssignmentAndRemovesTheOnesThatStartLater() {
-        String id = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
+        String id = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
         lines.insertNew(new ReportingLine("held", id, "boss", "boss", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
         lines.insertNew(new ReportingLine("planned", id, "boss", "boss", ReportingLine.LineKind.DOTTED,
@@ -435,24 +471,26 @@ class AssignmentServiceTest {
         lines.insertNew(new ReportingLine("past", id, "boss", "boss", ReportingLine.LineKind.DOTTED,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
-        AssignmentService.Written ended = service.endAssignment(id, "2027-04-01");
+        AssignmentService.Written ended = service.endAssignment(id, LocalDate.parse("2027-04-01"));
 
         assertEquals(List.of("DELETE fuhito/reporting-lines/planned", "UPDATE fuhito/reporting-lines/held/end"),
                 describeWrites(ended.others()));
         assertEquals(List.of("held 2027-04-01", "past 2026-10-01"), lines.findByAssignment(id).stream()
                 .map(line -> line.id() + " " + line.period().to()).sorted().toList());
         // A later end changes no line.
-        assertEquals(List.of(), service.endAssignment(id, "2028-04-01").others());
+        assertEquals(List.of(), service.endAssignment(id, LocalDate.parse("2028-04-01")).others());
     }
 
     @Test
     void aLaterEndOfAPrimaryAssignmentDoesNotPassTheStartOfTheNextPrimaryOne() {
-        String old = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", null, null, null,
+        String old = service.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"),
+                null, null, null,
                 null, null, true, null, null, null, null, null, null)).view().assignmentId();
-        String next = service.moveAssignment(old, new MoveRequest(yHospital, "2027-04-01", null, null, null)).started()
+        String next = service.moveAssignment(old, new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), null, null,
+                null)).started()
                 .assignmentId();
 
-        for (String date : List.of("2027-04-02", "2028-04-01")) {
+        for (LocalDate date : List.of(LocalDate.parse("2027-04-02"), LocalDate.parse("2028-04-01"))) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> service.endAssignment(old, date));
             assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
             assertEquals("assignment.primary_exists", e.errorCode());
@@ -465,18 +503,22 @@ class AssignmentServiceTest {
         assertEquals(List.of(old), endedOnStartOf(service.getAssignment(next)));
 
         // An end before the start of the next one leaves a gap, and the next one then lists none.
-        assertEquals(LocalDate.of(2027, 3, 1), service.endAssignment(old, "2027-03-01").view().period().to());
+        assertEquals(LocalDate.of(2027, 3, 1), service.endAssignment(old,
+                LocalDate.parse("2027-03-01")).view().period().to());
         assertEquals(List.of(), endedOnStartOf(service.getAssignment(next)));
-        assertEquals(LocalDate.of(2027, 4, 1), service.endAssignment(old, "2027-04-01").view().period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), service.endAssignment(old,
+                LocalDate.parse("2027-04-01")).view().period().to());
         assertEquals(List.of(old), endedOnStartOf(service.getAssignment(next)));
-        assertEquals(LocalDate.of(2030, 4, 1), service.endAssignment(next, "2030-04-01").view().period().to());
+        assertEquals(LocalDate.of(2030, 4, 1), service.endAssignment(next,
+                LocalDate.parse("2030-04-01")).view().period().to());
         assertNull(service.removeEnd(next).view().period().to());
     }
 
     @Test
     void anAssignmentThatIsNotPrimaryMayGoOnAfterAMove() {
-        String old = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
-        String next = service.moveAssignment(old, new MoveRequest(yHospital, "2027-04-01", null, null, null)).started()
+        String old = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
+        String next = service.moveAssignment(old, new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), null, null,
+                null)).started()
                 .assignmentId();
         assertEquals(List.of(old), endedOnStartOf(service.getAssignment(next)));
 
@@ -487,66 +529,81 @@ class AssignmentServiceTest {
 
     @Test
     void anAssignmentThatEndedWithItsPeriodOfServiceKeepsThatEndAfterATransfer() {
-        String old = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
+        String old = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
         employmentService.transferService().transferPeriodOfService(periodOfService,
-                new TransferRequest("company-x", "2027-04-01", null, null));
+                new TransferRequest("company-x", LocalDate.parse("2027-04-01"), null, null));
 
         assertEquals(LocalDate.of(2027, 4, 1), service.removeEnd(old).view().period().to());
     }
 
     @Test
     void aLaterEndMustStayInsideThePeriodOfServiceAndTheOrgUnit() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob", "2026-04-01", "2027-04-01",
+        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+                LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
         String ending = createUnit("Ending", null);
-        orgUnitService.endOrgUnit(ending, "2027-10-01");
-        String inFixed = service.addAssignment(new AssignmentValues(fixed, ward, "2026-04-01", "2026-10-01", null, null,
+        orgUnitService.endOrgUnit(ending, LocalDate.parse("2027-10-01"));
+        String inFixed = service.addAssignment(new AssignmentValues(fixed, ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2026-10-01"), null, null,
                 null, null, null, null, null, null, null, null, null)).view().assignmentId();
-        String inEnding = service.addAssignment(new AssignmentValues(periodOfService, ending, "2026-04-01",
-                "2026-10-01", null, null, null, null, null, null, null, null, null, null, null)).view().assignmentId();
+        String inEnding = service.addAssignment(new AssignmentValues(periodOfService, ending,
+                LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2026-10-01"), null, null, null, null, null, null, null, null, null, null,
+                null)).view().assignmentId();
 
         assertEquals("assignment.outside_period_of_service",
-                assertThrows(FuhitoException.class, () -> service.endAssignment(inFixed, "2027-04-02")).errorCode());
-        assertEquals(LocalDate.of(2027, 4, 1), service.endAssignment(inFixed, "2027-04-01").view().period().to());
+                assertThrows(FuhitoException.class, () -> service.endAssignment(inFixed,
+                LocalDate.parse("2027-04-02"))).errorCode());
+        assertEquals(LocalDate.of(2027, 4, 1), service.endAssignment(inFixed,
+                LocalDate.parse("2027-04-01")).view().period().to());
         assertEquals(LocalDate.of(2027, 4, 1), service.removeEnd(inFixed).view().period().to());
 
         assertEquals("assignment.org_unit_not_valid",
-                assertThrows(FuhitoException.class, () -> service.endAssignment(inEnding, "2027-10-02")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.endAssignment(inEnding,
+                LocalDate.parse("2027-10-02"))).errorCode());
         assertEquals("assignment.org_unit_not_valid",
                 assertThrows(FuhitoException.class, () -> service.removeEnd(inEnding)).errorCode());
-        assertEquals(LocalDate.of(2027, 10, 1), service.endAssignment(inEnding, "2027-10-01").view().period().to());
+        assertEquals(LocalDate.of(2027, 10, 1), service.endAssignment(inEnding,
+                LocalDate.parse("2027-10-01")).view().period().to());
     }
 
     @Test
     void aLaterEndOfAPrimaryAssignmentMustNotMeetAnotherPrimary() {
-        String first = service.addAssignment(primaryAssignment(ward, "2026-04-01", "2027-04-01", null)).view()
+        String first = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01"), null)).view()
                 .assignmentId();
-        service.addAssignment(primaryAssignment(xHospital, "2027-04-01", null, null));
+        service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"), null, null));
 
         assertEquals("assignment.primary_exists",
-                assertThrows(FuhitoException.class, () -> service.endAssignment(first, "2027-10-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.endAssignment(first,
+                LocalDate.parse("2027-10-01"))).errorCode());
         assertEquals(LocalDate.of(2027, 4, 1), store.rowsOf(first).getFirst().period().to());
     }
 
     @Test
     void rejectsABadEnd() {
-        String id = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
-        service.changeDetails(id, detailsFrom("2027-04-01", null, true));
+        String id = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
+        service.changeDetails(id, detailsFrom(LocalDate.parse("2027-04-01"), null, true));
 
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.endAssignment(id, null)).errorCode());
         assertEquals("assignment.not_found",
-                assertThrows(FuhitoException.class, () -> service.endAssignment("nope", "2028-04-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.endAssignment("nope",
+                LocalDate.parse("2028-04-01"))).errorCode());
         assertEquals("assignment.not_valid_on",
-                assertThrows(FuhitoException.class, () -> service.endAssignment(id, "2026-04-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.endAssignment(id,
+                LocalDate.parse("2026-04-01"))).errorCode());
         assertEquals("assignment.later_changes_exist",
-                assertThrows(FuhitoException.class, () -> service.endAssignment(id, "2026-10-01")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.endAssignment(id,
+                LocalDate.parse("2026-10-01"))).errorCode());
         assertEquals("assignment.later_changes_exist",
-                assertThrows(FuhitoException.class, () -> service.endAssignment(id, "2027-04-01")).errorCode());
-        assertEquals(LocalDate.of(2027, 4, 2), service.endAssignment(id, "2027-04-02").view().period().to());
+                assertThrows(FuhitoException.class, () -> service.endAssignment(id,
+                LocalDate.parse("2027-04-01"))).errorCode());
+        assertEquals(LocalDate.of(2027, 4, 2), service.endAssignment(id,
+                LocalDate.parse("2027-04-02")).view().period().to());
     }
 
-    private AssignmentValues primaryAssignment(String orgUnitId, String validFrom, String validTo,
+    private AssignmentValues primaryAssignment(String orgUnitId, LocalDate validFrom, LocalDate validTo,
             Boolean switchPrimary) {
         return new AssignmentValues(periodOfService, orgUnitId, validFrom, validTo, null, null, null, null, true,
                 switchPrimary, null, null, null, null, null);
@@ -560,9 +617,10 @@ class AssignmentServiceTest {
 
     @Test
     void rejectsASecondPrimaryAssignmentOnTheSameDates() {
-        String first = service.addAssignment(primaryAssignment(ward, "2026-04-01", null, null)).view().assignmentId();
+        String first = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), null,
+                null)).view().assignmentId();
 
-        FuhitoException e = addFailure(primaryAssignment(xHospital, "2027-04-01", null, false));
+        FuhitoException e = addFailure(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"), null, false));
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("assignment.primary_exists", e.errorCode());
@@ -573,24 +631,29 @@ class AssignmentServiceTest {
 
     @Test
     void primaryAssignmentsMayFollowEachOtherAndBelongToOtherPeriodsOfService() {
-        service.addAssignment(primaryAssignment(ward, "2026-04-01", "2027-04-01", null));
-        service.addAssignment(primaryAssignment(xHospital, "2027-04-01", null, null));
-        String other = employmentService.startPeriodOfService(new NewPeriodOfService("bob", "2026-04-01", null, null,
+        service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
+                null));
+        service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"), null, null));
+        String other = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+                LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null)).periodOfService().id();
 
-        service.addAssignment(new AssignmentValues(other, ward, "2026-04-01", null, null, null, null, null, true, null,
+        service.addAssignment(new AssignmentValues(other, ward, LocalDate.parse("2026-04-01"), null, null, null, null,
+                null, true, null,
                 null, null, null, null, null));
         // An assignment that is not primary never conflicts.
-        service.addAssignment(assignmentTo(yHospital, "2026-04-01"));
+        service.addAssignment(assignmentTo(yHospital, LocalDate.parse("2026-04-01")));
 
         assertEquals(4, store.rows.size());
     }
 
     @Test
     void switchingTakesThePrimaryFlagFromTheDate() {
-        String old = service.addAssignment(primaryAssignment(ward, "2026-04-01", null, null)).view().assignmentId();
+        String old = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), null,
+                null)).view().assignmentId();
 
-        String now = service.addAssignment(primaryAssignment(xHospital, "2027-04-01", null, true)).view()
+        String now = service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"), null,
+                true)).view()
                 .assignmentId();
 
         assertEquals(List.of("2026-04-01 2027-04-01 true", "2027-04-01 null false"), primaryPeriods(old));
@@ -599,9 +662,11 @@ class AssignmentServiceTest {
 
     @Test
     void switchingForABoundedPeriodGivesTheFlagBackAfterIt() {
-        String old = service.addAssignment(primaryAssignment(ward, "2026-04-01", null, null)).view().assignmentId();
+        String old = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), null,
+                null)).view().assignmentId();
 
-        service.addAssignment(primaryAssignment(xHospital, "2027-04-01", "2028-04-01", true));
+        service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"),
+                LocalDate.parse("2028-04-01"), true));
 
         assertEquals(List.of("2026-04-01 2027-04-01 true", "2027-04-01 2028-04-01 false", "2028-04-01 null true"),
                 primaryPeriods(old));
@@ -609,10 +674,12 @@ class AssignmentServiceTest {
 
     @Test
     void switchingFromTheFirstDateOfTheHolderChangesItInPlace() {
-        String old = service.addAssignment(primaryAssignment(ward, "2026-04-01", null, null)).view().assignmentId();
+        String old = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), null,
+                null)).view().assignmentId();
         String rowId = store.rowsOf(old).getFirst().rowId();
 
-        service.addAssignment(primaryAssignment(xHospital, "2026-04-01", "2027-04-01", true));
+        service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01"), true));
 
         assertEquals(List.of("2026-04-01 2027-04-01 false", "2027-04-01 null true"), primaryPeriods(old));
         assertEquals(rowId, store.rowsOf(old).getFirst().rowId());
@@ -620,12 +687,15 @@ class AssignmentServiceTest {
 
     @Test
     void switchingTakesTheFlagFromEveryHolderInThePeriod() {
-        String first = service.addAssignment(primaryAssignment(ward, "2026-04-01", "2027-04-01", null)).view()
+        String first = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01"), null)).view()
                 .assignmentId();
-        String second = service.addAssignment(primaryAssignment(xHospital, "2027-04-01", "2028-04-01", null)).view()
+        String second = service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"),
+                LocalDate.parse("2028-04-01"), null)).view()
                 .assignmentId();
 
-        AssignmentService.Written added = service.addAssignment(primaryAssignment(yHospital, "2026-10-01", "2027-10-01",
+        AssignmentService.Written added = service.addAssignment(primaryAssignment(yHospital,
+                LocalDate.parse("2026-10-01"), LocalDate.parse("2027-10-01"),
                 true));
 
         assertEquals(List.of("2026-04-01 2026-10-01 true", "2026-10-01 2027-04-01 false"), primaryPeriods(first));
@@ -637,11 +707,15 @@ class AssignmentServiceTest {
 
     @Test
     void aChangeOfDetailsCanClaimAndKeepThePrimaryFlag() {
-        String old = service.addAssignment(primaryAssignment(ward, "2026-04-01", null, null)).view().assignmentId();
-        String other = service.addAssignment(assignmentTo(xHospital, "2026-04-01")).view().assignmentId();
-        AssignmentValues claim = new AssignmentValues(null, null, "2027-04-01", null, null, null, null, null, true,
+        String old = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), null,
+                null)).view().assignmentId();
+        String other = service.addAssignment(assignmentTo(xHospital,
+                LocalDate.parse("2026-04-01"))).view().assignmentId();
+        AssignmentValues claim = new AssignmentValues(null, null, LocalDate.parse("2027-04-01"), null, null, null,
+                null, null, true,
                 null, null, null, null, null, null);
-        AssignmentValues claimAndSwitch = new AssignmentValues(null, null, "2027-04-01", null, null, null, null, null,
+        AssignmentValues claimAndSwitch = new AssignmentValues(null, null, LocalDate.parse("2027-04-01"), null, null,
+                null, null, null,
                 true, true, null, null, null, null, null);
 
         assertEquals("assignment.primary_exists",
@@ -654,7 +728,8 @@ class AssignmentServiceTest {
         assertEquals(List.of("2026-04-01 2027-04-01 true", "2027-04-01 null false"), primaryPeriods(old));
 
         // The holder may change its own details and stay primary. A correction on the first date works too.
-        assertEquals(List.of(), service.changeDetails(other, new AssignmentValues(null, null, "2028-04-01", null,
+        assertEquals(List.of(), service.changeDetails(other, new AssignmentValues(null, null,
+                LocalDate.parse("2028-04-01"), null,
                 null, null, null, true, true, null, null, null, null, null, null)).others());
         service.changeDetails(other, claim);
         assertEquals(List.of("2026-04-01 2027-04-01 false", "2027-04-01 2028-04-01 true", "2028-04-01 null true"),
@@ -663,17 +738,21 @@ class AssignmentServiceTest {
 
     @Test
     void aSwitchOfAnAssignmentThatIsNotPrimaryFailsAndWritesNothing() {
-        String old = service.addAssignment(primaryAssignment(ward, "2026-04-01", null, null)).view().assignmentId();
-        String other = service.addAssignment(assignmentTo(xHospital, "2026-04-01")).view().assignmentId();
+        String old = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), null,
+                null)).view().assignmentId();
+        String other = service.addAssignment(assignmentTo(xHospital,
+                LocalDate.parse("2026-04-01"))).view().assignmentId();
 
         for (Boolean flag : new Boolean[] {null, false}) {
-            FuhitoException added = addFailure(new AssignmentValues(periodOfService, yHospital, "2027-04-01", null,
+            FuhitoException added = addFailure(new AssignmentValues(periodOfService, yHospital,
+                    LocalDate.parse("2027-04-01"), null,
                     null, null, null, null, flag, true, null, null, null, null, null));
             assertEquals(FuhitoException.Reason.INVALID, added.failureReason());
             assertEquals("assignment.switch_primary_unused", added.errorCode());
             assertEquals(Map.of(), added.messageParams());
             FuhitoException changed = assertThrows(FuhitoException.class, () -> service.changeDetails(other,
-                    new AssignmentValues(null, null, "2027-04-01", null, null, null, null, null, flag, true, null,
+                    new AssignmentValues(null, null, LocalDate.parse("2027-04-01"), null, null, null, null, null, flag,
+                    true, null,
                             null, null, null, null)));
             assertEquals("assignment.switch_primary_unused", changed.errorCode());
         }
@@ -686,7 +765,8 @@ class AssignmentServiceTest {
     @Test
     void readsAnAssignmentWhosePeriodOfServiceOrItemIsGone() {
         RefItem title = createItem(RefKind.JOB_TITLE, "staff", true);
-        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", null, "staff", null,
+        String id = service.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"),
+                null, "staff", null,
                 null, null, null, null, null, null, null, null, null)).view().assignmentId();
         refItems.deleteById(title.id());
         periodsOfService.periodsOfService.clear();
@@ -711,13 +791,14 @@ class AssignmentServiceTest {
         createItem(RefKind.COST_CENTER, "cc-x", true);
     }
 
-    private void giveUnit(String id, String name, String validFrom, String workLocation, String costCenter) {
+    private void giveUnit(String id, String name, LocalDate validFrom, String workLocation, String costCenter) {
         orgUnitService.changeDetails(id, new OrgUnitChange(validFrom, null, "ja", jaNames(name), null,
                 workLocation, costCenter, null, null));
     }
 
     private AssignmentValues placedIn(String orgUnitId, String workLocation, String costCenter) {
-        return new AssignmentValues(periodOfService, orgUnitId, "2026-04-01", null, null, null, null, workLocation,
+        return new AssignmentValues(periodOfService, orgUnitId, LocalDate.parse("2026-04-01"), null, null, null, null,
+                workLocation,
                 costCenter, null, null, null, null, null, null, null, null);
     }
 
@@ -729,8 +810,8 @@ class AssignmentServiceTest {
     @Test
     void anAssignmentTakesWhatItsUnitOrAUnitAboveGivesUnlessItHasItsOwn() {
         placeItems();
-        giveUnit(xHospital, "X Hospital", "2026-04-01", "tokyo", "cc-hq");
-        giveUnit(ward, "Ward", "2026-04-01", null, "cc-x");
+        giveUnit(xHospital, "X Hospital", LocalDate.parse("2026-04-01"), "tokyo", "cc-hq");
+        giveUnit(ward, "Ward", LocalDate.parse("2026-04-01"), null, "cc-x");
 
         assertEquals(List.of("null null tokyo cc-hq"),
                 placesOf(service.addAssignment(placedIn(xHospital, null, null)).view()));
@@ -743,7 +824,7 @@ class AssignmentServiceTest {
                 placesOf(service.addAssignment(placedIn(yHospital, null, null)).view()));
         // A change of details replaces the values, so one that leaves them out takes the ones of the unit again.
         assertEquals(List.of("null null tokyo cc-x"), placesOf(service.changeDetails(home.assignmentId(),
-                detailsFrom("2026-04-01", null, null)).view()));
+                detailsFrom(LocalDate.parse("2026-04-01"), null, null)).view()));
         // A read of a page of many assignments gives only the values of the records.
         assertEquals(List.of("null null null null"), placesOf(service.listOn(LocalDate.of(2026, 4, 1), null, 1)
                 .getFirst()));
@@ -754,12 +835,12 @@ class AssignmentServiceTest {
         placeItems();
         AssignmentService inJune = new AssignmentService(store, externalIds, periodsOfService, orgUnits, refItems,
                 lines, Today.ofClock(JUNE_2027), AttributeRules.NONE);
-        giveUnit(xHospital, "X Hospital", "2026-04-01", "tokyo", null);
-        giveUnit(xHospital, "X Hospital", "2027-04-01", "osaka", null);
-        giveUnit(xHospital, "X Hospital", "2028-04-01", "nagoya", null);
-        String id = inJune.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
-        inJune.changeDetails(id, detailsFrom("2027-01-01", null, true));
-        inJune.changeDetails(id, detailsFrom("2028-06-01", null, false));
+        giveUnit(xHospital, "X Hospital", LocalDate.parse("2026-04-01"), "tokyo", null);
+        giveUnit(xHospital, "X Hospital", LocalDate.parse("2027-04-01"), "osaka", null);
+        giveUnit(xHospital, "X Hospital", LocalDate.parse("2028-04-01"), "nagoya", null);
+        String id = inJune.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
+        inJune.changeDetails(id, detailsFrom(LocalDate.parse("2027-01-01"), null, true));
+        inJune.changeDetails(id, detailsFrom(LocalDate.parse("2028-06-01"), null, false));
         int reads = orgUnits.defaultsReads;
 
         AssignmentView view = inJune.getAssignment(id);
@@ -772,19 +853,21 @@ class AssignmentServiceTest {
     @Test
     void aMoveDropsTheValuesOfTheOldAssignmentAndCanGiveNewOnes() {
         placeItems();
-        giveUnit(yHospital, "Y Hospital", "2026-04-01", "osaka", null);
+        giveUnit(yHospital, "Y Hospital", LocalDate.parse("2026-04-01"), "osaka", null);
         String id = service.addAssignment(placedIn(ward, "home", "cc-x")).view().assignmentId();
 
         AssignmentService.Move move = service.moveAssignment(id,
-                new MoveRequest(yHospital, "2027-04-01", null, null, null));
+                new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), null, null, null));
         assertEquals(List.of("null null osaka null"), placesOf(move.started()));
 
         String other = service.addAssignment(placedIn(ward, "home", "cc-x")).view().assignmentId();
-        AssignmentService.Move kept = service.moveAssignment(other, new MoveRequest(yHospital, "2027-04-01", null, null,
+        AssignmentService.Move kept = service.moveAssignment(other, new MoveRequest(yHospital,
+                LocalDate.parse("2027-04-01"), null, null,
                 null, "home", "cc-hq"));
         assertEquals(List.of("home cc-hq home cc-hq"), placesOf(kept.started()));
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.moveAssignment(kept.started()
-                .assignmentId(), new MoveRequest(ward, "2028-04-01", null, null, null, "cc-hq", null))).errorCode());
+                .assignmentId(), new MoveRequest(ward, LocalDate.parse("2028-04-01"), null, null, null, "cc-hq",
+                null))).errorCode());
     }
 
     @Test
@@ -799,7 +882,7 @@ class AssignmentServiceTest {
                 .messageParams());
     }
 
-    private AssignmentValues datedAssignment(String orgUnitId, String validFrom, String validTo) {
+    private AssignmentValues datedAssignment(String orgUnitId, LocalDate validFrom, LocalDate validTo) {
         return new AssignmentValues(periodOfService, orgUnitId, validFrom, validTo, null, null, null, null, null, null,
                 null, null, null, null, null);
     }
@@ -817,13 +900,15 @@ class AssignmentServiceTest {
     // The case of #721. A holds until September and C starts then. A move of A in June gives C the new assignment.
     @Test
     void aMoveBeforeALaterAssignmentChangesTheListOfThatOneAndCountsUpItsVersion() {
-        String a = service.addAssignment(primaryAssignment(ward, "2026-04-01", "2027-09-01", null)).view()
+        String a = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-09-01"), null)).view()
                 .assignmentId();
-        String c = service.addAssignment(primaryAssignment(yHospital, "2027-09-01", null, null)).view().assignmentId();
+        String c = service.addAssignment(primaryAssignment(yHospital, LocalDate.parse("2027-09-01"), null,
+                null)).view().assignmentId();
         long version = service.versionOf(c);
 
         AssignmentService.Move move = service.moveAssignment(a,
-                new MoveRequest(xHospital, "2027-06-01", null, null, null));
+                new MoveRequest(xHospital, LocalDate.parse("2027-06-01"), null, null, null));
 
         assertEquals(List.of(c), propagatedIds(move.propagated()));
         assertEquals(List.of(move.started().assignmentId()), endedOnStartOf(service.getAssignment(c)));
@@ -832,11 +917,15 @@ class AssignmentServiceTest {
 
     @Test
     void anEndChangesTheListsOfTheAssignmentsThatStartOnTheOldAndOnTheNewEnd() {
-        String a = service.addAssignment(datedAssignment(ward, "2026-04-01", "2027-10-01")).view().assignmentId();
-        String onOld = service.addAssignment(datedAssignment(xHospital, "2027-10-01", null)).view().assignmentId();
-        String onNew = service.addAssignment(datedAssignment(yHospital, "2027-07-01", null)).view().assignmentId();
+        String a = service.addAssignment(datedAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-10-01"))).view().assignmentId();
+        String onOld = service.addAssignment(datedAssignment(xHospital, LocalDate.parse("2027-10-01"),
+                null)).view().assignmentId();
+        String onNew = service.addAssignment(datedAssignment(yHospital, LocalDate.parse("2027-07-01"),
+                null)).view().assignmentId();
 
-        assertEquals(sortedIds(onOld, onNew), propagatedIds(service.endAssignment(a, "2027-07-01").propagated()));
+        assertEquals(sortedIds(onOld, onNew), propagatedIds(service.endAssignment(a,
+                LocalDate.parse("2027-07-01")).propagated()));
         assertEquals(List.of(a), endedOnStartOf(service.getAssignment(onNew)));
         assertEquals(List.of(), endedOnStartOf(service.getAssignment(onOld)));
 
@@ -848,12 +937,16 @@ class AssignmentServiceTest {
     @Test
     void aChangeOfDetailsChangesAnotherListOnlyThroughTheFlagOfTheLastPeriod() {
         createItem(RefKind.JOB_TITLE, "staff", true);
-        String a = service.addAssignment(datedAssignment(ward, "2026-04-01", "2027-04-01")).view().assignmentId();
-        String next = service.addAssignment(datedAssignment(xHospital, "2027-04-01", null)).view().assignmentId();
+        String a = service.addAssignment(datedAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01"))).view().assignmentId();
+        String next = service.addAssignment(datedAssignment(xHospital, LocalDate.parse("2027-04-01"),
+                null)).view().assignmentId();
 
-        assertEquals(List.of(), service.changeDetails(a, detailsFrom("2026-10-01", "staff", null)).propagated());
+        assertEquals(List.of(), service.changeDetails(a, detailsFrom(LocalDate.parse("2026-10-01"), "staff",
+                null)).propagated());
 
-        AssignmentService.Written flagged = service.changeDetails(a, new AssignmentValues(null, null, "2026-10-01",
+        AssignmentService.Written flagged = service.changeDetails(a, new AssignmentValues(null, null,
+                LocalDate.parse("2026-10-01"),
                 null, null, null, null, null, true, null, null, null, null, null, null));
         assertEquals(List.of(next), propagatedIds(flagged.propagated()));
         assertEquals(List.of(), endedOnStartOf(service.getAssignment(next)));
@@ -861,13 +954,16 @@ class AssignmentServiceTest {
 
     @Test
     void aSwitchOfThePrimaryFlagChangesTheListOfTheAssignmentThatStartsOnTheEndOfTheHolder() {
-        String holder = service.addAssignment(primaryAssignment(ward, "2026-04-01", "2027-04-01", null)).view()
+        String holder = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01"), null)).view()
                 .assignmentId();
-        String next = service.addAssignment(primaryAssignment(xHospital, "2027-04-01", null, null)).view()
+        String next = service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"), null,
+                null)).view()
                 .assignmentId();
         assertEquals(List.of(holder), endedOnStartOf(service.getAssignment(next)));
 
-        AssignmentService.Written added = service.addAssignment(primaryAssignment(yHospital, "2026-10-01", "2027-04-01",
+        AssignmentService.Written added = service.addAssignment(primaryAssignment(yHospital,
+                LocalDate.parse("2026-10-01"), LocalDate.parse("2027-04-01"),
                 true));
 
         // The holder is not primary on its last day any more, and the new assignment ends on the start of the next.
@@ -877,8 +973,10 @@ class AssignmentServiceTest {
 
     @Test
     void aRemovalChangesTheListOfTheAssignmentThatStartsOnItsEnd() {
-        String a = service.addAssignment(datedAssignment(ward, "2026-04-01", "2027-04-01")).view().assignmentId();
-        String next = service.addAssignment(datedAssignment(xHospital, "2027-04-01", null)).view().assignmentId();
+        String a = service.addAssignment(datedAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01"))).view().assignmentId();
+        String next = service.addAssignment(datedAssignment(xHospital, LocalDate.parse("2027-04-01"),
+                null)).view().assignmentId();
         EndedOnStartChanges endings = service.watchAssignment(a);
 
         store.deleteAll(store.rowsOf(a).stream().map(Assignment::rowId).toList());
@@ -889,21 +987,27 @@ class AssignmentServiceTest {
     @Test
     void aNewAssignmentChangesTheListOfAnotherPeriodOfServiceOfThePersonAndNotOfAnotherPerson() {
         store.periodsOfService = periodsOfService;
-        String second = employmentService.startPeriodOfService(new NewPeriodOfService("alice", "2026-04-01", null, null,
+        String second = employmentService.startPeriodOfService(new NewPeriodOfService("alice",
+                LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, "company-b")).periodOfService().id();
-        String ofBob = employmentService.startPeriodOfService(new NewPeriodOfService("bob", "2026-04-01", null, null,
+        String ofBob = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+                LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null)).periodOfService().id();
-        String next = service.addAssignment(new AssignmentValues(second, xHospital, "2027-04-01", null, null, null,
+        String next = service.addAssignment(new AssignmentValues(second, xHospital, LocalDate.parse("2027-04-01"),
+                null, null, null,
                 null, null, null, null, null, null, null, null, null)).view().assignmentId();
-        service.addAssignment(new AssignmentValues(ofBob, xHospital, "2027-04-01", null, null, null, null, null, null,
+        service.addAssignment(new AssignmentValues(ofBob, xHospital, LocalDate.parse("2027-04-01"), null, null, null,
+                null, null, null,
                 null, null, null, null, null, null));
 
-        AssignmentService.Written added = service.addAssignment(datedAssignment(ward, "2026-04-01", "2027-04-01"));
+        AssignmentService.Written added = service.addAssignment(datedAssignment(ward, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2027-04-01")));
 
         assertEquals(List.of(next), propagatedIds(added.propagated()));
         // An assignment with no end ends on no start, so its create reads nothing more.
         int countedUp = store.countedUp.size();
-        assertEquals(List.of(), service.addAssignment(datedAssignment(yHospital, "2026-04-01", null)).propagated());
+        assertEquals(List.of(), service.addAssignment(datedAssignment(yHospital, LocalDate.parse("2026-04-01"),
+                null)).propagated());
         assertEquals(countedUp, store.countedUp.size());
     }
 
@@ -912,41 +1016,49 @@ class AssignmentServiceTest {
         List<String> asked = new ArrayList<>();
         AssignmentService checking = service.withGuards(Guards.NONE.withCaller(asked::add));
 
-        checking.addAssignment(new AssignmentValues(periodOfService, ward, "2026-04-01", null, null, null, null, null,
+        checking.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"), null, null,
+                null, null, null,
                 null, null, null, null, null, "A-1", "hr"));
-        checking.rememberingReads().addAssignment(new AssignmentValues(periodOfService, xHospital, "2026-04-01", null,
+        checking.rememberingReads().addAssignment(new AssignmentValues(periodOfService, xHospital,
+                LocalDate.parse("2026-04-01"), null,
                 null, null, null, null, null, null, null, null, null, null, "sheet"));
-        checking.addAssignment(assignmentTo(yHospital, "2026-04-01"));
+        checking.addAssignment(assignmentTo(yHospital, LocalDate.parse("2026-04-01")));
 
         assertEquals(List.of("hr", "sheet"), asked);
     }
 
     @Test
     void aMaskedPersonTakesNoAttributeAndNoIdOfAnAssignment() {
-        String stored = service.addAssignment(assignmentTo(ward, "2026-04-01")).view().assignmentId();
+        String stored = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
         AssignmentService guarding = service.withGuards(
                 new MaskedOnly("alice").withRecord(ExternalId.ResourceKind.ASSIGNMENT, stored, "alice").toGuards());
         Map<String, Object> desk = Map.of("desk", "3F");
 
         assertEquals("alice attributes",
                 MaskedOnly.refusedField(() -> guarding.addAssignment(new AssignmentValues(periodOfService, xHospital,
-                        "2026-04-01", null, null, null, null, null, null, null, null, null, desk, null, null))));
+                        LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null, desk,
+                        null, null))));
         assertEquals("alice externalId",
                 MaskedOnly.refusedField(() -> guarding.addAssignment(new AssignmentValues(periodOfService, xHospital,
-                        "2026-04-01", null, null, null, null, null, null, null, null, null, null, "A-1", "hr"))));
+                        LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null, null,
+                        "A-1", "hr"))));
         // A change of the first date of the details, and one of a later date.
         assertEquals("alice attributes", MaskedOnly.refusedField(() -> guarding.changeDetails(stored,
-                new AssignmentValues(null, null, "2026-04-01", null, null, null, null, null, null, null, null, null,
+                new AssignmentValues(null, null, LocalDate.parse("2026-04-01"), null, null, null, null, null, null,
+                null, null, null,
                         desk, null, null))));
         assertEquals("alice attributes", MaskedOnly.refusedField(() -> guarding.changeDetails(stored,
-                new AssignmentValues(null, null, "2027-04-01", null, null, null, null, null, null, null, null, null,
+                new AssignmentValues(null, null, LocalDate.parse("2027-04-01"), null, null, null, null, null, null,
+                null, null, null,
                         desk, null, null))));
 
         // A write that gives none of them passes, and so does a write of an assignment of another person.
-        guarding.addAssignment(assignmentTo(xHospital, "2026-04-01"));
-        guarding.changeDetails(stored, detailsFrom("2027-04-01", null, true));
-        String other = service.addAssignment(assignmentTo(yHospital, "2026-04-01")).view().assignmentId();
-        guarding.changeDetails(other, new AssignmentValues(null, null, "2026-04-01", null, null, null, null, null,
+        guarding.addAssignment(assignmentTo(xHospital, LocalDate.parse("2026-04-01")));
+        guarding.changeDetails(stored, detailsFrom(LocalDate.parse("2027-04-01"), null, true));
+        String other = service.addAssignment(assignmentTo(yHospital,
+                LocalDate.parse("2026-04-01"))).view().assignmentId();
+        guarding.changeDetails(other, new AssignmentValues(null, null, LocalDate.parse("2026-04-01"), null, null, null,
+                null, null,
                 null, null, null, null, desk, null, null));
         assertEquals(desk, store.rowsOf(List.of(other)).getFirst().attributes());
     }

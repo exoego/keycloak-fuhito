@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
+
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
@@ -12,6 +14,6 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public record ReturnRepresentation(
         @Schema(description = "The version of the period of service that the caller read.")
         Long version,
-        @Schema(description = "The first date back at work.", format = "date")
-        String validFrom) implements Versioned {
+        @Schema(description = "The first date back at work.")
+        LocalDate validFrom) implements Versioned {
 }

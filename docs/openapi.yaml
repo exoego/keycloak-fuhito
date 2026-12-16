@@ -223,12 +223,16 @@ components:
           type: string
         validFrom:
           type: string
-          description: The first date of the assignment.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the assignment.
         validTo:
           type: string
-          description: The first date after the assignment. It is missing for no end.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date after the assignment. It is missing for no end.
         externalId:
           type: string
           maxLength: 255
@@ -340,14 +344,18 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date of these details.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of these details.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date after these details. It is missing for no end.
             A change of the details with another value than the end of the details
             on its `validFrom` fails with 400 and `invalid.value_fixed`.
-          format: date
           readOnly: true
         jobTitle:
           type: string
@@ -634,14 +642,18 @@ components:
           description: A longer text.
         orderDate:
           type: string
-          description: The date when the order was issued.
           format: date
+          examples:
+          - 2022-03-10
+          description: The date when the order was issued.
         effectiveDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: "The date from which the changes are true. Once the order is\
             \ announced or an entry of the change log names it, a write with another\
             \ value fails with 409 and `change_order.value_fixed`."
-          format: date
         approverUserId:
           type: string
           description: "The ID of the Keycloak user who approved the order. The extension\
@@ -723,8 +735,10 @@ components:
       properties:
         effectiveDate:
           type: string
-          description: The date that a period of the resource starts or ends on.
           format: date
+          examples:
+          - 2022-03-10
+          description: The date that a period of the resource starts or ends on.
         resourceType:
           type: string
           enum:
@@ -779,8 +793,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
     EmploymentStatus:
       type: string
       enum:
@@ -802,14 +822,18 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date of these conditions.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of these conditions.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date after these conditions. It is missing for no
             end. A change of the terms with another value than the end of the terms
             on its `validFrom` fails with 400 and `invalid.value_fixed`.
-          format: date
           readOnly: true
         employmentType:
           type: string
@@ -831,10 +855,12 @@ components:
           description: The share of full-time work in percent.
         contractEndDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The last day of the fixed-term contract in force. It is missing
             for an indefinite contract. A renewal is new terms with a later date.
             It does not end the period of service.
-          format: date
         attributes:
           type: object
           additionalProperties: {}
@@ -853,8 +879,10 @@ components:
           description: The version of the resource that the caller read.
         validTo:
           type: string
-          description: The first date on which it no longer exists.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date on which it no longer exists.
     EndedAssignment:
       type: object
       required:
@@ -2557,13 +2585,17 @@ components:
           description: The version of the period of service that the caller read.
         validFrom:
           type: string
-          description: The first date of the leave.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the leave.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date back at work. Leave it out when it is not known
             yet. On that date the status of before the leave comes back.
-          format: date
         reason:
           type: string
           description: The code of the leave reason.
@@ -2663,12 +2695,16 @@ components:
             when asked for.
         validFrom:
           type: string
-          description: The first date of these details of the assignment.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of these details of the assignment.
         validTo:
           type: string
-          description: The first date after these details. It is missing for no end.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date after these details. It is missing for no end.
         jobTitle:
           type: string
           description: The code of the job title.
@@ -2755,8 +2791,10 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date in the new org unit.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date in the new org unit.
           writeOnly: true
         jobTitle:
           type: string
@@ -2947,14 +2985,18 @@ components:
             \ those dates, it must be null or left out."
         validFrom:
           type: string
-          description: The first date of these details.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of these details.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date after these details. It is missing for no end.
             A write of a stored unit with another value than the end of the details
             on its `validFrom` fails with 400 and `invalid.value_fixed`.
-          format: date
           readOnly: true
         displayOrder:
           type: integer
@@ -3072,8 +3114,10 @@ components:
           description: The ID of the other org unit.
         effectiveDate:
           type: string
-          description: The first date on which the old unit no longer exists.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date on which the old unit no longer exists.
     OrgUnitSuccessions:
       required:
       - predecessors
@@ -3127,8 +3171,10 @@ components:
           description: The ID of the new parent. Leave it out to make the unit a root.
         validFrom:
           type: string
-          description: The first date under the new parent.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date under the new parent.
     ParentPeriod:
       type: object
       required:
@@ -3145,10 +3191,14 @@ components:
         validFrom:
           type: string
           format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
-          description: The first date after the period. It is missing for no end.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date after the period. It is missing for no end.
     PathEntry:
       type: object
       required:
@@ -3212,13 +3262,17 @@ components:
             \ A new period of service needs an active item."
         validFrom:
           type: string
-          description: The first date of the period of service.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the period of service.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date after the period of service. It is missing for
             no end.
-          format: date
         staffNumber:
           type: string
           maxLength: 64
@@ -3283,9 +3337,11 @@ components:
           writeOnly: true
         contractEndDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The last day of the first fixed-term contract. Leave it out
             for an indefinite contract.
-          format: date
           writeOnly: true
         attributes:
           type: object
@@ -3311,8 +3367,10 @@ components:
           description: The version of the period of service that the caller read.
         validTo:
           type: string
-          description: The first date on which the period of service no longer holds.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date on which the period of service no longer holds.
         endReason:
           type: string
           description: The code of the end reason. A request without it removes a
@@ -3436,8 +3494,10 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date of the new values.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the new values.
           writeOnly: true
         grade:
           type: string
@@ -3514,13 +3574,17 @@ components:
           description: The number of the license or certificate.
         validFrom:
           type: string
-          description: The first date on which the qualification is valid.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date on which the qualification is valid.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date on which it is no longer valid. It is missing
             for no end.
-          format: date
         attributes:
           type: object
           additionalProperties: {}
@@ -3710,17 +3774,21 @@ components:
           default: false
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date of the names. A create without it gives names
             that hold for every date. A change without it changes the names of today.
             A change with it keeps the old names for the dates before. A read leaves
             it out for names that hold from the start.
-          format: date
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date after the names. It is missing for no end. A
             write of a stored item with another value than the end of the names that
             it changes fails with 400 and `invalid.value_fixed`.
-          format: date
           readOnly: true
         externalId:
           type: string
@@ -3795,13 +3863,17 @@ components:
       properties:
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date. It is missing for names that hold from the
             start.
-          format: date
         validTo:
           type: string
-          description: The first date after the period. It is missing for no end.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date after the period. It is missing for no end.
         name:
           type: string
           description: "The name in the language of the request, as `GET /ref-items/{id}`\
@@ -3926,8 +3998,10 @@ components:
       properties:
         effectiveDate:
           type: string
-          description: The date of every step.
           format: date
+          examples:
+          - 2022-03-10
+          description: The date of every step.
           writeOnly: true
         steps:
           type: array
@@ -4145,13 +4219,17 @@ components:
           default: SOLID
         validFrom:
           type: string
-          description: The first date of the line.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the line.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date after the line. Leave it out to last as long
             as the assignment.
-          format: date
         externalId:
           type: string
           maxLength: 255
@@ -4185,8 +4263,10 @@ components:
           description: The version of the period of service that the caller read.
         validFrom:
           type: string
-          description: The first date back at work.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date back at work.
     RoleHolder:
       required:
       - id
@@ -4240,12 +4320,16 @@ components:
             hierarchy.
         validFrom:
           type: string
-          description: The first date of the role.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the role.
         validTo:
           type: string
-          description: The first date after the role. It is missing for no end.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date after the role. It is missing for no end.
     Staff:
       required:
       - orgUnitId
@@ -4280,13 +4364,17 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date of the period of service and of the assignment.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the period of service and of the assignment.
           writeOnly: true
         validTo:
           type: string
-          description: The first date after both.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date after both.
           writeOnly: true
         staffNumber:
           type: string
@@ -4310,9 +4398,11 @@ components:
           writeOnly: true
         contractEndDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The last day of the fixed-term contract. Leave it out for an
             indefinite contract.
-          format: date
           writeOnly: true
         jobTitle:
           type: string
@@ -4501,8 +4591,10 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date at the new employer.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date at the new employer.
           writeOnly: true
         staffNumber:
           type: string
@@ -4563,8 +4655,10 @@ components:
           writeOnly: true
         validFrom:
           type: string
-          description: The first date at the new employer.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date at the new employer.
           writeOnly: true
         endReason:
           type: string
@@ -4650,13 +4744,17 @@ components:
           default: false
         validFrom:
           type: string
-          description: The first date of the role.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the role.
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date after the role. Leave it out to last as long
             as the period of service.
-          format: date
         externalId:
           type: string
           maxLength: 255

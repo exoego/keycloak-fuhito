@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.service.TransferRequest;
@@ -18,8 +19,8 @@ public record TransferRepresentation(
                         + "on that date, and not the employer of today.",
                 writeOnly = true)
         String employerId,
-        @Schema(description = "The first date at the new employer.", format = "date", writeOnly = true)
-        String validFrom,
+        @Schema(description = "The first date at the new employer.", writeOnly = true)
+        LocalDate validFrom,
         @Schema(
                 description = "The number that the new employer gives to the person.",
                 maxLength = 64,

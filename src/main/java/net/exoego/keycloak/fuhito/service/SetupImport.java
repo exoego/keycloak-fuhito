@@ -192,7 +192,7 @@ final class SetupImport {
             RefItem item = match.createWithId(source, row.externalId(), () -> refItemService.createItem(
                     Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM),
-                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), RefItem::id);
+                    marks, !Boolean.FALSE.equals(row.active()), validFrom), RefItem::id);
             report.addWrite(new RefItemWrite(true, item));
             return Outcome.CREATED;
         }
@@ -221,7 +221,7 @@ final class SetupImport {
         }
         RefItem item = refItemService.updateItem(before.id(), primaryLanguage, names, displayOrder, attributes, active,
                 new RefItemService.Marks(wanted.legalEntity(), wanted.actingHead(), wanted.lateral(),
-                        wanted.rollup()), date.toString());
+                        wanted.rollup()), date);
         report.addWrite(new RefItemWrite(false, item));
         return Outcome.CHANGED;
     }

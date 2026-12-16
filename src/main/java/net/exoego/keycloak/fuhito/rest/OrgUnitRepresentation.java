@@ -1,8 +1,8 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -123,15 +123,14 @@ public record OrgUnitRepresentation(
                         + "date. Another value fails with 400 and `invalid.value_fixed`. So for a unit with no parent "
                         + "there on those dates, it must be null or left out.")
         String parentId,
-        @Schema(description = "The first date of these details.", format = "date")
-        String validFrom,
+        @Schema(description = "The first date of these details.")
+        LocalDate validFrom,
         @Schema(
                 description = "The first date after these details. It is missing for no end. A write of a stored unit "
                         + "with another value than the end of the details on its `validFrom` fails with 400 and "
                         + "`invalid.value_fixed`.",
-                format = "date",
                 readOnly = true)
-        String validTo,
+        LocalDate validTo,
         @Schema(description = "The position among siblings, lowest first.", defaultValue = "0")
         Integer displayOrder,
         @Schema(description = "Free values that the realm defines.")
@@ -190,8 +189,7 @@ public record OrgUnitRepresentation(
                 state.unitType(), places.workLocation(), places.costCenter(), places.effectiveWorkLocation(),
                 places.effectiveCostCenter(), state.legalEntity() ? Boolean.TRUE : null,
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
-                state.parentId(), period.from().toString(),
-                Objects.toString(period.to(), null), version.displayOrder(), version.attributes(), null,
+                state.parentId(), period.from(), period.to(), version.displayOrder(), version.attributes(), null,
                 unit.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
                 unit.keycloakOrganizationId(), unit.timeZone(), unit.dayStart());
     }

@@ -263,7 +263,7 @@ public class OrgUnitService {
     private Written changeDetails(String id, OrgUnitChange request, String parentHierarchyId,
             String hierarchy) {
         Checks.requiredValue("body", request);
-        LocalDate from = Checks.requiredDate("validFrom", request.validFrom());
+        LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         rules.requireUnit(id);
         OrgUnitVersion current = rules.versionOn(id, from);
         RefItem unitType = request.unitType() == null ? null : rules.unitTypeForChange(request.unitType(), current);
@@ -272,7 +272,7 @@ public class OrgUnitService {
             long periodsOfService = store.periodsOfServiceStartingIn(id, from, current.period().to());
             if (periodsOfService > 0) {
                 throw FuhitoException.dataConflict("org_unit.is_employer",
-                        Map.of("id", id, "validFrom", request.validFrom(), "count", Long.toString(periodsOfService)));
+                        Map.of("id", id, "validFrom", from.toString(), "count", Long.toString(periodsOfService)));
             }
         }
 
@@ -310,11 +310,11 @@ public class OrgUnitService {
      *
      * @param id the ID
      * @param parentId the ID of the new parent, or null to make the unit a root
-     * @param validFrom the first date under the new parent, as {@code YYYY-MM-DD}
+     * @param validFrom the first date under the new parent
      * @return the unit as it is on that date
      * @throws FuhitoException when the unit or the parent is not valid, or the move would make a cycle
      */
-    public Written moveOrgUnit(String id, String parentId, String validFrom) {
+    public Written moveOrgUnit(String id, String parentId, LocalDate validFrom) {
         return moveOrgUnit(id, parentId, validFrom, null);
     }
 
@@ -325,14 +325,14 @@ public class OrgUnitService {
      *
      * @param id the ID
      * @param parentId the ID of the new parent, or null for no parent
-     * @param validFrom the first date under the new parent, as {@code YYYY-MM-DD}
+     * @param validFrom the first date under the new parent
      * @param hierarchy the code of the hierarchy, or null for the default one
      * @return the unit as it is on that date, with its parent in that hierarchy, and the reads that the move changed
      * @throws FuhitoException when the unit, the parent, or the hierarchy is not valid, or the move would make a
      *         cycle
      */
-    public Written moveOrgUnit(String id, String parentId, String validFrom, String hierarchy) {
-        LocalDate from = Checks.requiredDate("validFrom", validFrom);
+    public Written moveOrgUnit(String id, String parentId, LocalDate validFrom, String hierarchy) {
+        LocalDate from = Checks.requiredValue("validFrom", validFrom);
         rules.requireUnit(id);
         rules.versionOn(id, from);
         String hierarchyId = HierarchyCodes.idOf(store, hierarchy);
@@ -381,13 +381,13 @@ public class OrgUnitService {
      * ended with the unit, and each parent must exist on the new dates.
      *
      * @param id the ID
-     * @param validTo the first date on which the unit no longer exists, as {@code YYYY-MM-DD}
+     * @param validTo the first date on which the unit no longer exists
      * @return the unit as it is on its last date
      * @throws FuhitoException when the unit has changes, children, assignments, or roles on or after the date, does
      *         not exist before the date, has units that follow it, or a parent does not exist on the new dates
      */
-    public OrgUnitState endOrgUnit(String id, String validTo) {
-        LocalDate to = Checks.requiredDate("validTo", validTo);
+    public OrgUnitState endOrgUnit(String id, LocalDate validTo) {
+        LocalDate to = Checks.requiredValue("validTo", validTo);
         rules.requireUnit(id);
         List<OrgUnitVersion> versions = store.versionsOf(id);
         OrgUnitVersion last = versions.getLast();
@@ -413,30 +413,31 @@ public class OrgUnitService {
                 || parentLinks.stream().anyMatch(l -> !l.period().from().isBefore(to)
                         || (l.period().to() != null && l.period().to().isAfter(to) && !l.period().to().equals(current)));
         if (laterChange) {
-            throw FuhitoException.dataConflict("org_unit.later_changes_exist", Map.of("id", id, "validTo", validTo));
+            throw FuhitoException.dataConflict("org_unit.later_changes_exist",
+                    Map.of("id", id, "validTo", to.toString()));
         }
         long children = store.childrenHoldingFrom(id, to);
         if (children > 0) {
             throw FuhitoException.dataConflict("org_unit.has_children",
-                    Map.of("id", id, "validTo", validTo, "count", Long.toString(children)));
+                    Map.of("id", id, "validTo", to.toString(), "count", Long.toString(children)));
         }
 
         long employed = store.periodsOfServiceHoldingFrom(id, to);
         if (employed > 0) {
             throw FuhitoException.dataConflict("org_unit.has_periods_of_service",
-                    Map.of("id", id, "validTo", validTo, "count", Long.toString(employed)));
+                    Map.of("id", id, "validTo", to.toString(), "count", Long.toString(employed)));
         }
 
         long staffed = assignments.assignmentsHoldingFrom(id, to);
         if (staffed > 0) {
             throw FuhitoException.dataConflict("org_unit.has_assignments",
-                    Map.of("id", id, "validTo", validTo, "count", Long.toString(staffed)));
+                    Map.of("id", id, "validTo", to.toString(), "count", Long.toString(staffed)));
         }
 
         long roles = store.unitRolesHoldingFrom(id, to);
         if (roles > 0) {
             throw FuhitoException.dataConflict("org_unit.has_unit_roles",
-                    Map.of("id", id, "validTo", validTo, "count", Long.toString(roles)));
+                    Map.of("id", id, "validTo", to.toString(), "count", Long.toString(roles)));
         }
 
         store.updateVersion(last.withPeriod(last.period().endingAt(to)));
@@ -491,14 +492,14 @@ public class OrgUnitService {
      * The people and the units below must move first, the same as for an end.
      *
      * @param id the ID of the unit that ends
-     * @param validTo the first date on which the unit no longer exists, as {@code YYYY-MM-DD}
+     * @param validTo the first date on which the unit no longer exists
      * @param successorIds the IDs of the units that follow it. Each must exist on the date.
      * @return the unit as it is on its last date
      * @throws FuhitoException when no unit follows, a unit that follows is the unit itself or does not exist on the
      *         date, or the unit cannot end
      */
-    public OrgUnitState succeedOrgUnit(String id, String validTo, List<String> successorIds) {
-        LocalDate to = Checks.requiredDate("validTo", validTo);
+    public OrgUnitState succeedOrgUnit(String id, LocalDate validTo, List<String> successorIds) {
+        LocalDate to = Checks.requiredValue("validTo", validTo);
         if (successorIds == null || successorIds.isEmpty()) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "successorIds"));
         }

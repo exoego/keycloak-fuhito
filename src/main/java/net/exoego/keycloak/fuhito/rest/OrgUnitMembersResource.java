@@ -109,7 +109,8 @@ public class OrgUnitMembersResource {
                     Page.ofRequest(first, max).max(),
                     // The values that the order of the list uses, as MembershipService reads them back.
                     member -> Cursor.encodeValues(Cursor.MEMBERS, member.orgUnitId(),
-                            Integer.toString(member.displayOrder()), member.validFrom(), member.assignmentId()));
+                            Integer.toString(member.displayOrder()), member.validFrom().toString(),
+                            member.assignmentId()));
         });
     }
 

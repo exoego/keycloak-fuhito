@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -49,15 +50,15 @@ class UserMaskingServiceTest {
         return new UserMaskingService(masker, periodOfServiceStore, clock, clock);
     }
 
-    private void employUser(String userId, String from, String to) {
+    private void employUser(String userId, LocalDate from, LocalDate to) {
         periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, from, to, null, null, null, null, null,
                 null, null, null));
     }
 
     @Test
     void masksAUserWhoLeftAndKeepsTheFirstTime() {
-        employUser("left", "2020-04-01", "2024-04-01");
-        employUser("left", "2025-04-01", "2026-06-15");
+        employUser("left", LocalDate.parse("2020-04-01"), LocalDate.parse("2024-04-01"));
+        employUser("left", LocalDate.parse("2025-04-01"), LocalDate.parse("2026-06-15"));
 
         Instant first = newService().maskPerson("left");
 
@@ -77,9 +78,9 @@ class UserMaskingServiceTest {
 
     @Test
     void rejectsAUserWhoIsStillEmployedOrWillBe() {
-        employUser("open", "2020-04-01", null);
-        employUser("ends-tomorrow", "2020-04-01", "2026-06-16");
-        employUser("future", "2027-04-01", null);
+        employUser("open", LocalDate.parse("2020-04-01"), null);
+        employUser("ends-tomorrow", LocalDate.parse("2020-04-01"), LocalDate.parse("2026-06-16"));
+        employUser("future", LocalDate.parse("2027-04-01"), null);
 
         for (String userId : List.of("open", "ends-tomorrow", "future")) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> newService().maskPerson(userId));
@@ -92,7 +93,7 @@ class UserMaskingServiceTest {
 
     @Test
     void aMaskIsTakenAwayOnceAndAPersonWithNoneFails() {
-        employUser("left", "2020-04-01", "2024-04-01");
+        employUser("left", LocalDate.parse("2020-04-01"), LocalDate.parse("2024-04-01"));
         newService().maskPerson("left");
 
         newService().unmaskPerson("left");

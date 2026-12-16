@@ -204,8 +204,7 @@ public class RefItemsResource {
             Checks.fixedValue("kind", stored.kind(), body.kind());
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(service.getItem(id,
-                    Checks.optionalDate("validFrom", body.validFrom()))),
+            Writes.requireRead(body, () -> toRepresentation(service.getItem(id, body.validFrom())),
                     RefItemRepresentation.READ_ONLY);
             var item = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.REF_ITEM, id, body.source(),
                     body.externalId(),

@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.OrgUnitHistory;
@@ -37,10 +37,9 @@ public record OrgUnitHistoryRepresentation(
             @Schema(description = "The code of the hierarchy that the parent belongs to.")
             String hierarchy,
             String parentId,
-            @Schema(format = "date")
-            String validFrom,
-            @Schema(description = "The first date after the period. It is missing for no end.", format = "date")
-            String validTo) {
+            LocalDate validFrom,
+            @Schema(description = "The first date after the period. It is missing for no end.")
+            LocalDate validTo) {
     }
 
     static OrgUnitHistoryRepresentation ofHistory(OrgUnitHistory history, ExternalIdLists ids, String language) {
@@ -51,8 +50,7 @@ public record OrgUnitHistoryRepresentation(
                         .toList(),
                 history.parents().stream()
                         .map(link -> new ParentPeriod(history.hierarchyCodes().get(link.hierarchyId()),
-                                link.parentId(), link.period().from().toString(),
-                                Objects.toString(link.period().to(), null)))
+                                link.parentId(), link.period().from(), link.period().to()))
                         .toList());
     }
 }

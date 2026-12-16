@@ -4,12 +4,15 @@ import java.io.ByteArrayInputStream;
 import java.lang.annotation.Annotation;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.exc.InputCoercionException;
 import jakarta.ws.rs.core.MediaType;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.service.ImportDocument;
 import org.junit.jupiter.api.Test;
 import org.keycloak.representations.idm.RealmRepresentation;
@@ -174,6 +177,58 @@ class JsonBodyReaderTest {
         assertEquals(new Values(null, null, 0, false, null, null, null, null, null), readValues("{}"));
         assertEquals(new Values(null, null, 0, false, null, null, null, null, null),
                 readValues("{\"code\": null, \"displayOrder\": null, \"active\": null, \"ids\": null}"));
+    }
+
+    record Dates(LocalDate validFrom, List<LocalDate> dates, Map<String, Dates> rows) {
+    }
+
+    private static Dates readDates(String json) throws Exception {
+        return JsonBodyReader.READER.forType(Dates.class).readValue(json);
+    }
+
+    private static Map<String, String> badDate(String json) {
+        JsonProcessingException error = assertThrows(JsonProcessingException.class, () -> readDates(json));
+        return JsonBodyReader.badDate(error).orElseThrow(() -> new AssertionError(error));
+    }
+
+    @Test
+    void aDateIsADayOfTheCalendarInTheFormAndTheRangeOfAQuery() throws Exception {
+        for (String bad : List.of("x", "2026-13-01", "2026-02-29", "2026-4-1", "20260401", "2026/04/01",
+                "2026-04-01T00:00", "2026-04-01T10:00:00Z", " 2026-04-01", "2026-04-01 ", "+2026-04-01",
+                "２０２６-04-01", "0000-12-31", "10000-01-01", "+10000-01-01", "-0001-01-01")) {
+            assertEquals(Map.of("field", "validFrom", "value", bad), badDate("{\"validFrom\": \"" + bad + "\"}"), bad);
+        }
+        assertEquals(Map.of("field", "dates[1]", "value", "x"), badDate("{\"dates\": [\"2026-04-01\", \"x\"]}"));
+        assertEquals(Map.of("field", "rows.r.validFrom", "value", "x"),
+                badDate("{\"rows\": {\"r\": {\"validFrom\": \"x\"}}}"));
+        assertEquals(new Dates(Checks.FIRST_DATE, List.of(LocalDate.of(2028, 2, 29), Checks.LAST_DATE), null),
+                readDates("{\"validFrom\": \"0001-01-01\", \"dates\": [\"2028-02-29\", \"9999-12-31\"]}"));
+        assertEquals(new Dates(null, null, null), readDates("{\"validFrom\": null}"));
+    }
+
+    // As a text of another field, and as a date of a query.
+    @Test
+    void aDateOfOnlySpacesIsBlank() {
+        for (String blank : List.of("", " ", "\\t", "\u3000")) {
+            JsonProcessingException error = assertThrows(JsonProcessingException.class,
+                    () -> readDates("{\"rows\": {\"r\": {\"validFrom\": \"" + blank + "\"}}}"));
+            assertEquals(Optional.of(Map.of("field", "rows.r.validFrom")), JsonBodyReader.blankDate(error), blank);
+            assertEquals(Optional.empty(), JsonBodyReader.badDate(error), blank);
+        }
+        JsonProcessingException spaced = assertThrows(JsonProcessingException.class,
+                () -> readDates("{\"validFrom\": \" 2026-04-01\"}"));
+        assertEquals(Optional.empty(), JsonBodyReader.blankDate(spaced));
+    }
+
+    @Test
+    void aDateOfAnotherJsonTypeFails() {
+        for (String value : List.of("[2026, 4, 1]", "20260401", "true", "{}")) {
+            JsonProcessingException error = assertThrows(JsonProcessingException.class,
+                    () -> readDates("{\"validFrom\": " + value + "}"));
+            assertEquals(Optional.of(expectedType("validFrom", "string")), JsonBodyReader.wrongType(error), value);
+            assertEquals(Optional.empty(), JsonBodyReader.badDate(error), value);
+            assertEquals(Optional.empty(), JsonBodyReader.blankDate(error), value);
+        }
     }
 
     // A decimal that a double gives back the same is a Double, as Keycloak reads it. Another one stays as written.

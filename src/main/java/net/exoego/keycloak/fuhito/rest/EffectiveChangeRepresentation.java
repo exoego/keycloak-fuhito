@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
+
 import net.exoego.keycloak.fuhito.domain.EffectiveChange;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -9,8 +11,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         description = "The fact that something about a resource starts, changes, or ends on a date.",
         requiredProperties = {"effectiveDate", "resourceType", "resourceId", "resourcePath"})
 public record EffectiveChangeRepresentation(
-        @Schema(description = "The date that a period of the resource starts or ends on.", format = "date")
-        String effectiveDate,
+        @Schema(description = "The date that a period of the resource starts or ends on.")
+        LocalDate effectiveDate,
         @Schema(enumeration = {"FUHITO_ORG_UNIT", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT",
         "FUHITO_REPORTING_LINE",
                 "FUHITO_QUALIFICATION", "FUHITO_UNIT_ROLE"})
@@ -36,7 +38,7 @@ public record EffectiveChangeRepresentation(
             case QUALIFICATION -> "qualifications";
             case UNIT_ROLE -> "unit-roles";
         };
-        return new EffectiveChangeRepresentation(change.date().toString(), type.name(), change.resourceId(),
+        return new EffectiveChangeRepresentation(change.date(), type.name(), change.resourceId(),
                 "fuhito/" + collection + "/" + change.resourceId());
     }
 }

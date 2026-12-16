@@ -198,8 +198,8 @@ public class ChangeOrderService {
         String number = Checks.optionalCode("number", request.number());
         ChangeOrder order = new ChangeOrder(id, number, Checks.optionalCode("kind", request.kind()),
                 Checks.requiredName("title", request.title()), checkedNote(request.note()),
-                Checks.optionalDate("orderDate", request.orderDate()),
-                Checks.requiredDate("effectiveDate", request.effectiveDate()),
+                request.orderDate(),
+                Checks.requiredValue("effectiveDate", request.effectiveDate()),
                 knownUser("approverUserId", request.approverUserId(), before == null ? null : before.approverUserId()),
                 knownUser("requesterUserId", request.requesterUserId(),
                         before == null ? null : before.requesterUserId()),
