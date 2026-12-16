@@ -76,7 +76,7 @@ class ReorganizationServiceTest {
         return orgUnitReads.successionsOf(id).successors().stream().map(OrgUnitSuccession::successorId).toList();
     }
 
-    private List<String> treeOn(String asOf) {
+    private List<String> treeOn(LocalDate asOf) {
         return Trees.allUnits(orgUnits, asOf, null).stream()
                 .map(s -> s.version().names().primaryValue().name() + (s.parentId() == null ? "" : " < "
                         + orgUnitReads.getOrgUnit(s.parentId(), asOf).version().names().primaryValue().name()))
@@ -110,10 +110,10 @@ class ReorganizationServiceTest {
         assertEquals(results.get(1).unit().unit().id(), results.get(2).unit().parentId());
         assertEquals("Old Office", results.get(5).unit().version().names().primaryValue().name());
         assertEquals(List.of("Hospital", "Medicine < Hospital", "Old Office < Hospital", "Surgery < Hospital"),
-                treeOn("2027-03-31"));
+                treeOn(LocalDate.parse("2027-03-31")));
         assertEquals(List.of("General Hospital", "Clinical Division < General Hospital",
                 "Medicine < Clinical Division", "Outpatient < Clinical Division", "Surgery < Clinical Division"),
-                treeOn("2027-04-01"));
+                treeOn(LocalDate.parse("2027-04-01")));
     }
 
     @Test
@@ -135,7 +135,7 @@ class ReorganizationServiceTest {
         assertNull(ward.workLocation());
         assertEquals("cc", ward.costCenter());
         assertEquals("tokyo", ward.effectiveWorkLocation());
-        assertNull(orgUnitReads.getOrgUnit(hospital, "2027-03-31").places().effectiveWorkLocation());
+        assertNull(orgUnitReads.getOrgUnit(hospital, LocalDate.parse("2027-03-31")).places().effectiveWorkLocation());
     }
 
     @Test
@@ -164,7 +164,7 @@ class ReorganizationServiceTest {
                 .map(OrgUnitSuccession::successorId).toList());
         assertNull(results.getFirst().successions());
         assertEquals(List.of("Hospital", "Ward AB < Hospital", "Ward C1 < Hospital", "Ward C2 < Hospital"),
-                treeOn("2027-04-01"));
+                treeOn(LocalDate.parse("2027-04-01")));
         assertEquals(List.of(a, b).stream().sorted().toList(), predecessorsOf(ab));
         assertEquals(List.of(), successorsOf(ab));
         assertEquals(List.of(c1, c2).stream().sorted().toList(), successorsOf(c));
@@ -201,7 +201,8 @@ class ReorganizationServiceTest {
         assertEquals("org_unit.has_children",
                 failureOf("2027-04-01", List.of(succeedStep(a, List.of(b), null))).errorCode());
         assertEquals(List.of(), store.successions);
-        assertEquals(List.of(child), List.of(orgUnitReads.getOrgUnit(child, "2027-04-01").unit().id()));
+        assertEquals(List.of(child), List.of(orgUnitReads.getOrgUnit(child,
+                LocalDate.parse("2027-04-01")).unit().id()));
     }
 
     @Test
@@ -212,7 +213,7 @@ class ReorganizationServiceTest {
                 new ReorganizationStep("change", null, null, "b", null, null, null, null, "ja", jaNames("B2"), null,
                         null, null, null, null, null, null)));
 
-        assertEquals(List.of("A", "B2 < A"), treeOn("2027-04-01"));
+        assertEquals(List.of("A", "B2 < A"), treeOn(LocalDate.parse("2027-04-01")));
     }
 
     @Test
@@ -226,7 +227,7 @@ class ReorganizationServiceTest {
 
         // The units are locked at once before the first check, and the new parent does not change.
         assertEquals(List.of(List.of(a)), locked);
-        assertEquals(List.of("B", "A2 < B"), treeOn("2027-04-01"));
+        assertEquals(List.of("B", "A2 < B"), treeOn(LocalDate.parse("2027-04-01")));
         FuhitoException none = failureOf("2028-04-01", List.of(changeStep(b, "B2"), new ReorganizationStep("end", null,
                 a, null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
         assertEquals(FuhitoException.Reason.INVALID, none.failureReason());
@@ -237,7 +238,7 @@ class ReorganizationServiceTest {
         assertEquals(FuhitoException.Reason.CONFLICT, old.failureReason());
         assertEquals(Map.of("version", Long.toString(current), "step", "0"), old.messageParams());
         // The check comes before every step, so the change of the first step was not written.
-        assertEquals(List.of("B", "A2 < B"), treeOn("2028-04-01"));
+        assertEquals(List.of("B", "A2 < B"), treeOn(LocalDate.parse("2028-04-01")));
     }
 
     @Test
@@ -262,7 +263,8 @@ class ReorganizationServiceTest {
 
         assertEquals("invalid.blank", e.errorCode());
         assertEquals(Map.of("field", "names.ja.name", "step", "1"), e.messageParams());
-        assertEquals("A", orgUnitReads.getOrgUnit(a, "2027-04-01").version().names().primaryValue().name());
+        assertEquals("A", orgUnitReads.getOrgUnit(a,
+                LocalDate.parse("2027-04-01")).version().names().primaryValue().name());
         assertEquals(Map.of("field", "effectiveDate"), failureOf(" ", List.of(endStep(a))).messageParams());
     }
 
@@ -272,7 +274,7 @@ class ReorganizationServiceTest {
         String b = createUnit("B", null);
         Long v = versionOf(b);
         List<String> successors = List.of(a);
-        List<String> before = treeOn("2027-04-01");
+        List<String> before = treeOn(LocalDate.parse("2027-04-01"));
         Map<String, ReorganizationStep> steps = Map.of(
                 "create id", new ReorganizationStep("create", null, b, null, null, null, null, null, "ja", jaNames("C"),
                         null, null, null, null, null, null, null),
@@ -306,14 +308,14 @@ class ReorganizationServiceTest {
 
         // The check comes before the lock, so no step ran.
         assertEquals(List.of(), locked);
-        assertEquals(before, treeOn("2027-04-01"));
+        assertEquals(before, treeOn(LocalDate.parse("2027-04-01")));
     }
 
     @Test
     void aStepThatNamesAUnitInTwoWaysFailsBeforeAnyStepRuns() {
         String a = createUnit("A", null);
         String b = createUnit("B", null);
-        List<String> before = treeOn("2027-04-01");
+        List<String> before = treeOn(LocalDate.parse("2027-04-01"));
         Map<String, ReorganizationStep> steps = Map.of(
                 "id unitRef", moveStep(b, "new", a, null),
                 "parentId parentRef", createStep(null, "C", a, "new"),
@@ -329,7 +331,7 @@ class ReorganizationServiceTest {
         });
 
         assertEquals(List.of(), locked);
-        assertEquals(before, treeOn("2027-04-01"));
+        assertEquals(before, treeOn(LocalDate.parse("2027-04-01")));
     }
 
     @Test

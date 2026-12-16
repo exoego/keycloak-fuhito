@@ -28,6 +28,7 @@ import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -85,7 +86,7 @@ public class UnitRolesResource {
             @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
             @QueryParam("orgUnitId") String orgUnitId,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
@@ -113,7 +114,7 @@ public class UnitRolesResource {
             @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
             @QueryParam("orgUnitId") String orgUnitId,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.UnitRoleQuery(role, orgUnitId,

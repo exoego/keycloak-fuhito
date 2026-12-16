@@ -55,9 +55,9 @@ public class UnitRoleService {
      *
      * @param role the code of the role
      * @param orgUnitId the ID of the org unit that the role is over. A unit above does not count.
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
+     * @param asOf the date, or null for today of the realm
      */
-    public record UnitRoleQuery(String role, String orgUnitId, String asOf) {
+    public record UnitRoleQuery(String role, String orgUnitId, LocalDate asOf) {
     }
 
     /**
@@ -252,8 +252,8 @@ public class UnitRoleService {
         return new UnitRoleStore.UnitRoleFilter(roleId(search.role()), search.orgUnitId(), dateOfRealm(search.asOf()));
     }
 
-    private LocalDate dateOfRealm(String asOf) {
-        return asOf == null ? today.ofRealm() : Checks.optionalDate("asOf", asOf);
+    private LocalDate dateOfRealm(LocalDate asOf) {
+        return asOf == null ? today.ofRealm() : asOf;
     }
 
     // A filter may name a role that is no longer active, because old rows may still use it.
@@ -302,12 +302,12 @@ public class UnitRoleService {
      * @param orgUnitId the ID of the org unit
      * @param role the code of the role to keep, or null for every role
      * @param nearest true to keep, for each role, only the holders of the nearest unit
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the org unit
+     * @param asOf the date, or null for today of the org unit
      * @param page the part of the list to return
      * @return the roles of the page
-     * @throws FuhitoException when the org unit does not exist, the role is unknown, or the date is bad
+     * @throws FuhitoException when the org unit does not exist or the role is unknown
      */
-    public List<View> listHolders(String orgUnitId, String role, boolean nearest, String asOf, Page page) {
+    public List<View> listHolders(String orgUnitId, String role, boolean nearest, LocalDate asOf, Page page) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
         return toViews(store.holdersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
                 read.date(), page.first(), page.max()));
@@ -319,11 +319,11 @@ public class UnitRoleService {
      * @param orgUnitId the ID of the org unit
      * @param role the code of the role to keep, or null for every role
      * @param nearest true to keep, for each role, only the holders of the nearest unit
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the org unit
+     * @param asOf the date, or null for today of the org unit
      * @return the number of roles
-     * @throws FuhitoException when the org unit does not exist, the role is unknown, or the date is bad
+     * @throws FuhitoException when the org unit does not exist or the role is unknown
      */
-    public long countHolders(String orgUnitId, String role, boolean nearest, String asOf) {
+    public long countHolders(String orgUnitId, String role, boolean nearest, LocalDate asOf) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
         return store.countHoldersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
                 read.date());
@@ -332,24 +332,23 @@ public class UnitRoleService {
     private record OverUnit(String roleId, LocalDate date) {
     }
 
-    private OverUnit overUnit(String orgUnitId, String role, String asOf) {
+    private OverUnit overUnit(String orgUnitId, String role, LocalDate asOf) {
         if (sources.orgUnits().findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
         String roleId = roleId(role);
-        return new OverUnit(roleId, asOf == null ? today.ofUnit(orgUnitId) : Checks.optionalDate("asOf", asOf));
+        return new OverUnit(roleId, asOf == null ? today.ofUnit(orgUnitId) : asOf);
     }
 
     /**
      * Lists a page of the roles of a person on a date.
      *
      * @param personId the ID of the person
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
+     * @param asOf the date, or null for today of the realm
      * @param page the part of the list to return
      * @return the roles of the page, in the order of their start
-     * @throws FuhitoException when the date is bad
      */
-    public List<View> ofPerson(String personId, String asOf, Page page) {
+    public List<View> ofPerson(String personId, LocalDate asOf, Page page) {
         return toViews(store.ofPersonOn(personId, dateOfRealm(asOf), page.first(), page.max()));
     }
 
@@ -357,11 +356,10 @@ public class UnitRoleService {
      * Counts the roles that {@link #ofPerson} lists on all pages together.
      *
      * @param personId the ID of the person
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
+     * @param asOf the date, or null for today of the realm
      * @return the number of roles
-     * @throws FuhitoException when the date is bad
      */
-    public long countOfPerson(String personId, String asOf) {
+    public long countOfPerson(String personId, LocalDate asOf) {
         return store.countOfPersonOn(personId, dateOfRealm(asOf));
     }
 

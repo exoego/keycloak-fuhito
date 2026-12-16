@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -131,18 +132,14 @@ public class PeriodsOfServiceResource {
             @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
             @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
-                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "The earliest contract end to keep. It is the `contractEndDate` of the terms on "
-                            + "`asOf`, or on today in the time zone of the realm when `asOf` is left out.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("contractEndFrom") String contractEndFrom,
-            @Parameter(
-                    description = "The first date after the latest contract end to keep.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("contractEndTo") String contractEndTo,
+                            + "`asOf`, or on today in the time zone of the realm when `asOf` is left out.")
+            @QueryParam("contractEndFrom") LocalDate contractEndFrom,
+            @Parameter(description = "The first date after the latest contract end to keep.")
+            @QueryParam("contractEndTo") LocalDate contractEndTo,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
@@ -172,18 +169,14 @@ public class PeriodsOfServiceResource {
             @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
             @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
-                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "The earliest contract end to keep. It is the `contractEndDate` of the terms on "
-                            + "`asOf`, or on today in the time zone of the realm when `asOf` is left out.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("contractEndFrom") String contractEndFrom,
-            @Parameter(
-                    description = "The first date after the latest contract end to keep.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("contractEndTo") String contractEndTo) {
+                            + "`asOf`, or on today in the time zone of the realm when `asOf` is left out.")
+            @QueryParam("contractEndFrom") LocalDate contractEndFrom,
+            @Parameter(description = "The first date after the latest contract end to keep.")
+            @QueryParam("contractEndTo") LocalDate contractEndTo) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(

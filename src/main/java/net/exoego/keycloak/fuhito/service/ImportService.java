@@ -159,7 +159,7 @@ public class ImportService {
                     document.effectiveDate(), defaultSource, document.orgUnits(), report, rowDone).applyRows();
         }
         if (document.orgUnitParents() != null) {
-            new ParentImport(orgUnitService, orgUnits, records.externalIds(), document.effectiveDate(),
+            new ParentImport(orgUnitService, orgUnits, records.externalIds(), effectiveDate,
                     defaultSource, report, rowDone).applyRows(document.orgUnitParents());
         }
         PeopleImport peopleImport =

@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -79,10 +79,8 @@ public class RefItemsResource {
             @QueryParam("kind") String kind,
             @Parameter(description = "True to also return inactive items.", schema = @Schema(defaultValue = "false"))
             @QueryParam("includeInactive") boolean includeInactive,
-            @Parameter(
-                    description = "The date of the names. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+            @Parameter(description = "The date of the names. The default is today in the time zone of the realm.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
@@ -117,10 +115,8 @@ public class RefItemsResource {
     @ApiErrors
     public RefItemRepresentation getRefItem(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(
-                    description = "The date of the names. The default is today in the time zone of the realm.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf) {
+            @Parameter(description = "The date of the names. The default is today in the time zone of the realm.")
+            @QueryParam("asOf") LocalDate asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentation(limit.withinLimit(service.getItem(id, limit.checkedDate(asOf)))));
@@ -209,7 +205,7 @@ public class RefItemsResource {
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(service.getItem(id,
-                    Objects.toString(Checks.optionalDate("validFrom", body.validFrom()), null))),
+                    Checks.optionalDate("validFrom", body.validFrom()))),
                     RefItemRepresentation.READ_ONLY);
             var item = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.REF_ITEM, id, body.source(),
                     body.externalId(),

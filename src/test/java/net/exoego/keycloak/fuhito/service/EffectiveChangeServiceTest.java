@@ -46,8 +46,8 @@ class EffectiveChangeServiceTest {
 
     @Test
     void asksForTheRangeAndThePageOfTheRequest() {
-        service.listChanges("2026-04-01", "2026-05-01", Page.ofRequest(20, 10));
-        service.listChanges("2026-06-30", null, Page.ofRequest(null, null));
+        service.listChanges(LocalDate.parse("2026-04-01"), LocalDate.parse("2026-05-01"), Page.ofRequest(20, 10));
+        service.listChanges(LocalDate.parse("2026-06-30"), null, Page.ofRequest(null, null));
 
         assertEquals(List.of("2026-04-01 2026-05-01 20 10", "2026-06-30 2026-07-01 0 100"), asked);
     }
@@ -55,24 +55,20 @@ class EffectiveChangeServiceTest {
     @Test
     void countsTheSameRangeAsTheList() {
         assertEquals(1, service.countChanges(null, null));
-        assertEquals(1, service.countChanges("2026-04-01", "2026-05-01"));
+        assertEquals(1, service.countChanges(LocalDate.parse("2026-04-01"), LocalDate.parse("2026-05-01")));
 
         assertEquals(List.of("2026-04-01 2026-04-02", "2026-04-01 2026-05-01"), asked);
         assertEquals("invalid.period",
-                assertThrows(FuhitoException.class, () -> service.countChanges("2026-04-01", "2026-04-01"))
+                assertThrows(FuhitoException.class, () -> service.countChanges(LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2026-04-01")))
                         .errorCode());
     }
 
     @Test
-    void rejectsABadDateAndAnEmptyRange() {
-        assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.listChanges("x", null, Page.ofRequest(null, null)))
-                        .errorCode());
-        assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.listChanges(null, "x", Page.ofRequest(null, null)))
-                        .errorCode());
+    void rejectsAnEmptyRange() {
         assertEquals("invalid.period", assertThrows(FuhitoException.class,
-                () -> service.listChanges("2026-04-01", "2026-04-01", Page.ofRequest(null, null))).errorCode());
+                () -> service.listChanges(LocalDate.parse("2026-04-01"), LocalDate.parse("2026-04-01"),
+                Page.ofRequest(null, null))).errorCode());
         assertEquals(List.of(), asked);
     }
 }

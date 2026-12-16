@@ -32,13 +32,13 @@ public class EffectiveChangeService {
     /**
      * Lists a page of the resources with a period that starts or ends in a range of dates.
      *
-     * @param from the first date of the range as {@code YYYY-MM-DD}, or null for today
-     * @param to the first date after the range as {@code YYYY-MM-DD}, or null for the day after {@code from}
+     * @param from the first date of the range, or null for today
+     * @param to the first date after the range, or null for the day after {@code from}
      * @param page the part of the list to return
      * @return the entries of the page, ordered by date, then kind, then ID
-     * @throws FuhitoException when a date is bad or the range is empty
+     * @throws FuhitoException when the range is empty
      */
-    public List<EffectiveChange> listChanges(String from, String to, Page page) {
+    public List<EffectiveChange> listChanges(LocalDate from, LocalDate to, Page page) {
         ValidPeriod range = checkedRange(from, to);
         return store.listPage(range.from(), range.to(), page.first(), page.max());
     }
@@ -46,19 +46,19 @@ public class EffectiveChangeService {
     /**
      * Counts the entries that {@link #listChanges} lists on all pages together.
      *
-     * @param from the first date of the range as {@code YYYY-MM-DD}, or null for today
-     * @param to the first date after the range as {@code YYYY-MM-DD}, or null for the day after {@code from}
+     * @param from the first date of the range, or null for today
+     * @param to the first date after the range, or null for the day after {@code from}
      * @return the number of entries
-     * @throws FuhitoException when a date is bad or the range is empty
+     * @throws FuhitoException when the range is empty
      */
-    public long countChanges(String from, String to) {
+    public long countChanges(LocalDate from, LocalDate to) {
         ValidPeriod range = checkedRange(from, to);
         return store.countMatching(range.from(), range.to());
     }
 
-    private ValidPeriod checkedRange(String from, String to) {
-        LocalDate first = from == null ? LocalDate.now(clock) : Checks.requiredDate("from", from);
-        LocalDate after = to == null ? first.plusDays(1) : Checks.requiredDate("to", to);
+    private ValidPeriod checkedRange(LocalDate from, LocalDate to) {
+        LocalDate first = from == null ? LocalDate.now(clock) : from;
+        LocalDate after = to == null ? first.plusDays(1) : to;
         return Checks.validPeriod(first, after);
     }
 }

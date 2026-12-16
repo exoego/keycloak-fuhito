@@ -268,12 +268,13 @@ class ChangeOrderServiceTest {
 
         assertEquals(List.of("Next April", "October", "April"),
                 titlesOf(service.listChangeOrders(null, null, null, null)));
-        assertEquals(List.of("October"), titlesOf(service.listChangeOrders("2026-04-02", "2027-04-01", null, null)));
-        assertEquals(List.of("October", "April"), titlesOf(service.listChangeOrders(null, "2027-04-01", null, null)));
-        assertEquals(List.of("Next April"), titlesOf(service.listChangeOrders("2027-04-01", null, null, null)));
+        assertEquals(List.of("October"), titlesOf(service.listChangeOrders(LocalDate.parse("2026-04-02"),
+                LocalDate.parse("2027-04-01"), null, null)));
+        assertEquals(List.of("October", "April"), titlesOf(service.listChangeOrders(null,
+                LocalDate.parse("2027-04-01"), null, null)));
+        assertEquals(List.of("Next April"), titlesOf(service.listChangeOrders(LocalDate.parse("2027-04-01"), null,
+                null, null)));
         assertEquals(List.of("October"), titlesOf(service.listChangeOrders(null, null, 1, 1)));
-        assertEquals("invalid.date",
-                assertThrows(FuhitoException.class, () -> service.listChangeOrders("x", null, null, null)).errorCode());
     }
 
     private static List<String> titlesOf(List<ChangeOrder> orders) {

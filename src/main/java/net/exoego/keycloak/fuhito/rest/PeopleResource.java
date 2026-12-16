@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.Consumes;
@@ -222,10 +223,8 @@ public class PeopleResource {
     @ApiErrors
     public List<MemberRepresentation> listPersonAssignments(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit of each assignment.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+            @Parameter(description = "The date to read. The default is today for the org unit of each assignment.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "True to return each org unit with its path from the root.",
                     schema = @Schema(defaultValue = "false"))
@@ -264,7 +263,7 @@ public class PeopleResource {
     @ApiErrors
     public List<UnitRoleRepresentation> listPersonUnitRoles(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
@@ -283,7 +282,7 @@ public class PeopleResource {
     @ApiErrors
     public CountRepresentation countPersonUnitRoles(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reads.unitRoles()
                 .countOfPerson(service.getPerson(id).person().id(), asOf)));
@@ -302,7 +301,7 @@ public class PeopleResource {
     @ApiErrors
     public List<ReportingRepresentation> listPersonManagers(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> reads.reportingLines()
                 .managersOfPerson(service.getPerson(id).person().id(), asOf).stream()
@@ -319,7 +318,7 @@ public class PeopleResource {
     @ApiErrors
     public List<ReportingRepresentation> listPersonReports(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
@@ -340,7 +339,7 @@ public class PeopleResource {
     @ApiErrors
     public CountRepresentation countPersonReports(
             @Parameter(ref = "id") @PathParam("id") String id,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reads.reportingLines()
                 .countReportsOfPerson(service.getPerson(id).person().id(), asOf)));
@@ -359,9 +358,8 @@ public class PeopleResource {
             @Parameter(ref = "id") @PathParam("id") String id,
             @Parameter(
                     description = "The date to read. The default is today in the time zone of the realm. It cannot be "
-                            + "used with `all=true`.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+                            + "used with `all=true`.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "True to return every qualification, expired ones and future ones included. It "
                             + "cannot be used with `asOf`. A request with both fails with 400 and "

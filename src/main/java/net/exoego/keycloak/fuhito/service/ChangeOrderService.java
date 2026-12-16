@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -153,28 +154,28 @@ public class ChangeOrderService {
     /**
      * Lists the change orders with an effective date in a range, newest effective date first.
      *
-     * @param from the first effective date to return, as {@code YYYY-MM-DD}, or null
-     * @param to the first effective date not to return, as {@code YYYY-MM-DD}, or null
+     * @param from the first effective date to return, or null
+     * @param to the first effective date not to return, or null
      * @param first the number of orders to skip, or null for 0
      * @param max the largest number of orders to return, or null for 100. At most 1000 are returned.
      * @return the orders
      */
-    public List<ChangeOrder> listChangeOrders(String from, String to, Integer first, Integer max) {
+    public List<ChangeOrder> listChangeOrders(LocalDate from, LocalDate to, Integer first, Integer max) {
         Page page = Page.ofRequest(first, max);
-        return store.listPage(Checks.optionalDate("from", from), Checks.optionalDate("to", to), page.first(),
+        return store.listPage(from, to, page.first(),
                 page.max());
     }
 
     /**
      * Counts the change orders that {@link #listChangeOrders} lists on all pages together.
      *
-     * @param from the first effective date to count, as {@code YYYY-MM-DD}, or null
-     * @param to the first effective date not to count, as {@code YYYY-MM-DD}, or null
+     * @param from the first effective date to count, or null
+     * @param to the first effective date not to count, or null
      * @return the number of orders
-     * @throws FuhitoException when a date is bad
      */
-    public long countChangeOrders(String from, String to) {
-        return store.countMatching(Checks.optionalDate("from", from), Checks.optionalDate("to", to));
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
+    public long countChangeOrders(LocalDate from, LocalDate to) {
+        return store.countMatching(from, to);
     }
 
     /**

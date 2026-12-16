@@ -197,11 +197,11 @@ public class ReportingLineService {
      * present heads lead.
      *
      * @param userId the ID of the user
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the managers
      * @throws FuhitoException when the user does not exist
      */
-    public List<Reporting> managersOf(String userId, String asOf) {
+    public List<Reporting> managersOf(String userId, LocalDate asOf) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
         return personOf(userId).map(personId -> managersOn(personId, date)).orElse(List.of());
@@ -211,11 +211,10 @@ public class ReportingLineService {
      * Lists the managers of a person on a date, for each assignment of the person.
      *
      * @param personId the ID of the person
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the managers
-     * @throws FuhitoException when the date is bad
      */
-    public List<Reporting> managersOfPerson(String personId, String asOf) {
+    public List<Reporting> managersOfPerson(String personId, LocalDate asOf) {
         return managersOn(personId, dateOrToday(asOf));
     }
 
@@ -241,12 +240,12 @@ public class ReportingLineService {
      * unit, and the assignment.
      *
      * @param userId the ID of the user
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param page the part of the list to return
      * @return the direct reports of the page
      * @throws FuhitoException when the user does not exist
      */
-    public List<Reporting> reportsOf(String userId, String asOf, Page page) {
+    public List<Reporting> reportsOf(String userId, LocalDate asOf, Page page) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
         return personOf(userId).map(personId -> reportsOn(personId, date, page)).orElse(List.of());
@@ -256,12 +255,11 @@ public class ReportingLineService {
      * Lists a page of the direct reports of a person on a date.
      *
      * @param personId the ID of the person
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param page the part of the list to return
      * @return the direct reports of the page
-     * @throws FuhitoException when the date is bad
      */
-    public List<Reporting> reportsOfPerson(String personId, String asOf, Page page) {
+    public List<Reporting> reportsOfPerson(String personId, LocalDate asOf, Page page) {
         return reportsOn(personId, dateOrToday(asOf), page);
     }
 
@@ -269,11 +267,11 @@ public class ReportingLineService {
      * Counts the direct reports that {@link #reportsOf} lists on all pages together.
      *
      * @param userId the ID of the user
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the number of direct reports
      * @throws FuhitoException when the user does not exist
      */
-    public long countReportsOf(String userId, String asOf) {
+    public long countReportsOf(String userId, LocalDate asOf) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
         return personOf(userId).map(personId -> countReports(personId, date)).orElse(0L);
@@ -283,11 +281,10 @@ public class ReportingLineService {
      * Counts the direct reports that {@link #reportsOfPerson} lists on all pages together.
      *
      * @param personId the ID of the person
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the number of direct reports
-     * @throws FuhitoException when the date is bad
      */
-    public long countReportsOfPerson(String personId, String asOf) {
+    public long countReportsOfPerson(String personId, LocalDate asOf) {
         return countReports(personId, dateOrToday(asOf));
     }
 
@@ -318,8 +315,8 @@ public class ReportingLineService {
         }
     }
 
-    private LocalDate dateOrToday(String asOf) {
-        return asOf == null ? LocalDate.now(clock) : Checks.optionalDate("asOf", asOf);
+    private LocalDate dateOrToday(LocalDate asOf) {
+        return asOf == null ? LocalDate.now(clock) : asOf;
     }
 
     /**

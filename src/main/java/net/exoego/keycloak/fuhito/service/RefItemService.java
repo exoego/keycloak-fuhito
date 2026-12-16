@@ -110,19 +110,19 @@ public class RefItemService {
      *
      * @param kind the code of the kind
      * @param includeInactive true to also return inactive items
-     * @param asOf the date of the names as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date of the names, or null for today
      * @param page the part of the list to return
      * @return the items of the page, ordered by display order and then by code
-     * @throws FuhitoException when the kind is unknown or the date is bad
+     * @throws FuhitoException when the kind is unknown
      */
-    public List<RefItem> listItems(String kind, boolean includeInactive, String asOf, Page page) {
+    public List<RefItem> listItems(String kind, boolean includeInactive, LocalDate asOf, Page page) {
         return store.listPage(knownKind(kind, knownKinds), includeInactive, dateOrToday(asOf), page.first(),
                 page.max());
     }
 
     /**
-     * Counts the items that {@link #listItems(String, boolean, String, Page)} lists on all pages together. Every item
-     * has names on every date, so the count is the same for every date.
+     * Counts the items that {@link #listItems(String, boolean, LocalDate, Page)} lists on all pages together. Every
+     * item has names on every date, so the count is the same for every date.
      *
      * @param kind the code of the kind
      * @param includeInactive true to also count inactive items
@@ -149,8 +149,8 @@ public class RefItemService {
         return kind;
     }
 
-    private LocalDate dateOrToday(String asOf) {
-        return asOf == null ? today.ofRealm() : Checks.optionalDate("asOf", asOf);
+    private LocalDate dateOrToday(LocalDate asOf) {
+        return asOf == null ? today.ofRealm() : asOf;
     }
 
     /**
@@ -168,11 +168,11 @@ public class RefItemService {
      * Returns an item with the names of a date. A date before the first names gets the first names.
      *
      * @param id the ID
-     * @param asOf the date of the names as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date of the names, or null for today
      * @return the item
-     * @throws FuhitoException when the date is bad or the realm has no such item
+     * @throws FuhitoException when the realm has no such item
      */
-    public RefItem getItem(String id, String asOf) {
+    public RefItem getItem(String id, LocalDate asOf) {
         LocalDate date = dateOrToday(asOf);
         return store.findById(id, date).orElseThrow(() -> notFound(id));
     }

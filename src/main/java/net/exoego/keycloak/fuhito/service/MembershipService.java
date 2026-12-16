@@ -133,8 +133,7 @@ public class MembershipService {
     }
 
     private MemberFilter toFilter(String orgUnitId, MemberQuery query) {
-        LocalDate date = query.asOf() == null ? today.ofUnit(orgUnitId)
-                : Checks.optionalDate("asOf", query.asOf());
+        LocalDate date = query.asOf() == null ? today.ofUnit(orgUnitId) : query.asOf();
         if (orgUnits.findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
@@ -160,28 +159,26 @@ public class MembershipService {
      * that started first come first.
      *
      * @param userId the ID of the user
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param includePath true to return each org unit with its path from the root
      * @return the assignments of the user on the date
      * @throws FuhitoException when the user does not exist
      */
-    public List<Member> assignmentsOf(String userId, String asOf, boolean includePath) {
-        LocalDate asked = Checks.optionalDate("asOf", asOf);
+    public List<Member> assignmentsOf(String userId, LocalDate asOf, boolean includePath) {
         requireUser(userId);
-        return assignmentsOf(periodsOfService.findByUser(userId), asked, includePath);
+        return assignmentsOf(periodsOfService.findByUser(userId), asOf, includePath);
     }
 
     /**
      * Lists the assignments of a person that hold on a date. The primary assignment comes first.
      *
      * @param personId the ID of the person
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param includePath true to return each org unit with its path from the root
      * @return the assignments of the person on the date
-     * @throws FuhitoException when the date is bad
      */
-    public List<Member> assignmentsOfPerson(String personId, String asOf, boolean includePath) {
-        return assignmentsOf(periodsOfService.findByPerson(personId), Checks.optionalDate("asOf", asOf), includePath);
+    public List<Member> assignmentsOfPerson(String personId, LocalDate asOf, boolean includePath) {
+        return assignmentsOf(periodsOfService.findByPerson(personId), asOf, includePath);
     }
 
     private List<Member> assignmentsOf(List<PeriodOfService> ofOne, LocalDate asked, boolean includePath) {
@@ -339,9 +336,9 @@ public class MembershipService {
      * @param jobTitle the code of the job title
      * @param occupation the code of the occupation
      * @param kind the code of the assignment kind
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today of the realm
+     * @param asOf the date, or null for today of the realm
      */
-    public record AssignmentQuery(String orgUnitId, String jobTitle, String occupation, String kind, String asOf) {
+    public record AssignmentQuery(String orgUnitId, String jobTitle, String occupation, String kind, LocalDate asOf) {
     }
 
     /**
@@ -382,7 +379,7 @@ public class MembershipService {
     }
 
     private AssignmentStore.AssignmentFilter toFilter(AssignmentQuery search) {
-        LocalDate date = search.asOf() == null ? today.ofRealm() : Checks.optionalDate("asOf", search.asOf());
+        LocalDate date = search.asOf() == null ? today.ofRealm() : search.asOf();
         return new AssignmentStore.AssignmentFilter(search.orgUnitId(), filterId(RefKind.JOB_TITLE, search.jobTitle()),
                 filterId(RefKind.OCCUPATION, search.occupation()), filterId(RefKind.ASSIGNMENT_KIND, search.kind()),
                 date);

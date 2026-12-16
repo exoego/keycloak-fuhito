@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -12,7 +13,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
@@ -214,7 +214,7 @@ public class UsersResource {
     @ApiErrors
     public List<ReportingRepresentation> listUserManagers(
             @Parameter(ref = "userId") @PathParam("userId") String userId,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> reportingLines.managersOf(userId, asOf).stream()
                 .map(ReportingRepresentation::ofReporting)
@@ -230,7 +230,7 @@ public class UsersResource {
     @ApiErrors
     public List<ReportingRepresentation> listUserReports(
             @Parameter(ref = "userId") @PathParam("userId") String userId,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
@@ -251,7 +251,7 @@ public class UsersResource {
     @ApiErrors
     public CountRepresentation countUserReports(
             @Parameter(ref = "userId") @PathParam("userId") String userId,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reportingLines.countReportsOf(userId, asOf)));
     }
@@ -267,9 +267,8 @@ public class UsersResource {
             @Parameter(ref = "userId") @PathParam("userId") String userId,
             @Parameter(
                     description = "The date to read. The default is today in the time zone of the realm. It cannot be "
-                            + "used with `all=true`.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+                            + "used with `all=true`.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "True to return every qualification, expired ones and future ones included. It "
                             + "cannot be used with `asOf`. A request with both fails with 400 and "
@@ -293,10 +292,8 @@ public class UsersResource {
     @ApiErrors
     public List<MemberRepresentation> listUserAssignments(
             @Parameter(ref = "userId") @PathParam("userId") String userId,
-            @Parameter(
-                    description = "The date to read. The default is today for the org unit of each assignment.",
-                    schema = @Schema(format = "date"))
-            @QueryParam("asOf") String asOf,
+            @Parameter(description = "The date to read. The default is today for the org unit of each assignment.")
+            @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "True to return each org unit with its path from the root.",
                     schema = @Schema(defaultValue = "false"))
@@ -334,13 +331,11 @@ public class UsersResource {
     @ApiErrors
     public List<UnitRoleRepresentation> listUserUnitRoles(
             @Parameter(ref = "userId") @PathParam("userId") String userId,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf,
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
-            // A user with no person has no roles, but a bad date fails all the same.
-            Checks.optionalDate("asOf", asOf);
             requireKnown(userId);
             return people.ofUser(userId)
                     .map(person -> UnitRolesResource.toRepresentations(
@@ -360,10 +355,9 @@ public class UsersResource {
     @ApiErrors
     public CountRepresentation countUserUnitRoles(
             @Parameter(ref = "userId") @PathParam("userId") String userId,
-            @Parameter(ref = "asOf") @QueryParam("asOf") String asOf) {
+            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
-            Checks.optionalDate("asOf", asOf);
             requireKnown(userId);
             return new CountRepresentation(people.ofUser(userId)
                     .map(person -> unitRoles.countOfPerson(person.id(), asOf))

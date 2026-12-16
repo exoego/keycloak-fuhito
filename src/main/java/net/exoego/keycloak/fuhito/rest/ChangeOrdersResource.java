@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.ws.rs.Consumes;
@@ -105,10 +106,10 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public List<ChangeOrderRepresentation> listChangeOrders(
-            @Parameter(description = "The first effective date to return.", schema = @Schema(format = "date"))
-            @QueryParam("from") String from,
-            @Parameter(description = "The first effective date not to return.", schema = @Schema(format = "date"))
-            @QueryParam("to") String to,
+            @Parameter(description = "The first effective date to return.")
+            @QueryParam("from") LocalDate from,
+            @Parameter(description = "The first effective date not to return.")
+            @QueryParam("to") LocalDate to,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
@@ -125,10 +126,10 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public CountRepresentation countChangeOrders(
-            @Parameter(description = "The first effective date to count.", schema = @Schema(format = "date"))
-            @QueryParam("from") String from,
-            @Parameter(description = "The first effective date not to count.", schema = @Schema(format = "date"))
-            @QueryParam("to") String to) {
+            @Parameter(description = "The first effective date to count.")
+            @QueryParam("from") LocalDate from,
+            @Parameter(description = "The first effective date not to count.")
+            @QueryParam("to") LocalDate to) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countChangeOrders(from, to)));
     }

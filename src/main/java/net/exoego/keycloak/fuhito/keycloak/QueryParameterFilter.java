@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.keycloak;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,8 @@ import jakarta.ws.rs.container.ResourceInfo;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.NumberText;
 import net.exoego.keycloak.fuhito.service.Page;
 import org.keycloak.services.ErrorResponseException;
@@ -27,8 +30,9 @@ import org.keycloak.utils.KeycloakSessionUtil;
  * parameter twice. JAX-RS would drop such a value with no error. It also rejects a whole number that is not in the
  * form of JSON or is outside its limits. JAX-RS would answer 404 or take {@code ５}, {@code +5}, and an empty value.
  * It rejects a boolean other than {@code true} or {@code false}, which JAX-RS would read as false or as no value. It
- * rejects a text that is empty or only spaces, which JAX-RS would read as no value or take. Only an endpoint of the
- * extension is checked, so every endpoint of Keycloak takes its query as before.
+ * rejects a text that is empty or only spaces, which JAX-RS would read as no value or take. It rejects a date that
+ * {@link Checks#optionalDate(String, String)} does not take. Only an endpoint of the extension is checked, so every
+ * endpoint of Keycloak takes its query as before.
  */
 @Provider
 public class QueryParameterFilter implements ContainerRequestFilter {
@@ -132,8 +136,24 @@ public class QueryParameterFilter implements ContainerRequestFilter {
             if (jsonType(type).equals("string") && value.isBlank()) {
                 return Optional.of(new Problem(BLANK, Map.of("field", name)));
             }
+            Optional<Problem> date = dateProblem(type, name, value);
+            if (date.isPresent()) {
+                return date;
+            }
         }
         return Optional.empty();
+    }
+
+    private static Optional<Problem> dateProblem(Class<?> type, String name, String value) {
+        if (type != LocalDate.class) {
+            return Optional.empty();
+        }
+        try {
+            Checks.optionalDate(name, value);
+            return Optional.empty();
+        } catch (FuhitoException e) {
+            return Optional.of(new Problem(e.errorCode(), e.messageParams()));
+        }
     }
 
     /**

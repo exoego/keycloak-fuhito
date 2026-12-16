@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -10,7 +11,7 @@ final class Trees {
     private Trees() {
     }
 
-    static List<OrgUnitState> allUnits(OrgUnitService service, String asOf, String hierarchy) {
+    static List<OrgUnitState> allUnits(OrgUnitService service, LocalDate asOf, String hierarchy) {
         Page page = Page.ofRequest(null, 1000);
         OrgUnitReadService reads = service.readService();
         return reads.listOrgUnits(new OrgUnitQuery(null, null, null, null, null, null, true, hierarchy,

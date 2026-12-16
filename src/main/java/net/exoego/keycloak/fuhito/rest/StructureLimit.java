@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Function;
 
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -41,12 +40,12 @@ final class StructureLimit {
     /**
      * Requires that the caller may read the structure on a date.
      *
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @return the same date
      */
-    String checkedDate(String asOf) {
+    LocalDate checkedDate(LocalDate asOf) {
         Optional<LocalDate> lastDay = lastDay();
-        if (asOf != null && lastDay.isPresent() && Checks.optionalDate("asOf", asOf).isAfter(lastDay.get())) {
+        if (asOf != null && lastDay.isPresent() && asOf.isAfter(lastDay.get())) {
             throw tooFarAhead(lastDay.get());
         }
         return asOf;
@@ -58,12 +57,12 @@ final class StructureLimit {
      * that the unit exists, with {@code org_unit.not_valid_on}.
      *
      * @param id the ID of the org unit
-     * @param asOf the date as {@code YYYY-MM-DD}, or null for today
+     * @param asOf the date, or null for today
      * @param firstDate reads the first date of an org unit, or empty when the realm has no such unit
      * @return the same date
      */
-    String checkedDate(String id, String asOf, Function<String, Optional<LocalDate>> firstDate) {
-        String date = checkedDate(asOf);
+    LocalDate checkedDate(String id, LocalDate asOf, Function<String, Optional<LocalDate>> firstDate) {
+        LocalDate date = checkedDate(asOf);
         if (hidesUnit(id, firstDate)) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", id));
         }
