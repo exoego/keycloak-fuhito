@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.ImportIT.okBody;
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -27,8 +28,8 @@ class QueryValuesIT {
 
     private static final byte[] NO_ROWS = new byte[0];
 
-    // Each endpoint with its text parameters, as the OpenAPI document lists them. An ID in the path names nothing,
-    // as the check comes before the endpoint reads an ID.
+    // Each endpoint with its text parameters, as the OpenAPI document lists them. An ID in the path has the form of
+    // an ID and names nothing, as the check comes before the endpoint reads an ID.
     private static final Map<String, List<String>> TEXTS = Map.ofEntries(
             Map.entry("DELETE /external-ids", List.of("resourceId", "resourceType", "source")),
             Map.entry("GET /assignments", List.of("after", "asOf", "jobTitle", "kind", "occupation", "orgUnitId")),
@@ -125,7 +126,9 @@ class QueryValuesIT {
             Map.entry("asOf", "2026-04-01"), Map.entry("from", "2026-04-01"), Map.entry("to", "2026-04-01"),
             Map.entry("contractEndFrom", "2026-04-01"), Map.entry("contractEndTo", "2026-04-01"),
             Map.entry("effectiveDate", "2026-04-01"), Map.entry("status", "ACTIVE"), Map.entry("target", "ORG_UNIT"),
-            Map.entry("resourceType", "ORG_UNIT"), Map.entry("header", "ja"));
+            Map.entry("resourceType", "ORG_UNIT"), Map.entry("header", "ja"), Map.entry("orgUnitId", uuidOf("x")),
+            Map.entry("employerId", uuidOf("x")), Map.entry("personId", uuidOf("x")),
+            Map.entry("resourceId", uuidOf("x")));
 
     private static final String SETUP = """
             {"effectiveDate": "2026-04-01",
@@ -164,7 +167,7 @@ class QueryValuesIT {
 
     private static HttpResponse<String> sendTo(Api api, String endpoint, String query) throws Exception {
         int space = endpoint.indexOf(' ');
-        String path = endpoint.substring(space + 1).replace("{id}", "x").replace("{userId}", "x")
+        String path = endpoint.substring(space + 1).replace("{id}", uuidOf("x")).replace("{userId}", "x")
                 .replace("{list}", "org-units") + "?" + query;
         return switch (endpoint.substring(0, space)) {
             case "GET" -> api.sendGet(path);

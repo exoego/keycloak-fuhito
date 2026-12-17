@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.lang.annotation.Annotation;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -10,8 +11,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.exc.InputCoercionException;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -282,6 +290,34 @@ class JsonBodyReaderTest {
             assertEquals(Optional.empty(), JsonBodyReader.badId(error), value);
             assertEquals(Optional.empty(), JsonBodyReader.blankText(error), value);
         }
+    }
+
+    // Jackson can give an error of a format that names no type. It is no error of a date or an ID.
+    @Test
+    void anErrorOfAFormatWithNoTypeIsNoBadDateOrId() {
+        InvalidFormatException error = new InvalidFormatException(null, "bad", "x", null);
+
+        assertEquals(Optional.empty(), JsonBodyReader.blankText(error));
+        assertEquals(Optional.empty(), JsonBodyReader.badDate(error));
+        assertEquals(Optional.empty(), JsonBodyReader.badId(error));
+    }
+
+    // Jackson makes a copy of a reader for a property when the property needs one of its own. The copy keeps the check.
+    @Test
+    @SuppressWarnings("unchecked")
+    void aCopyOfTheReaderOfAnIdChecksTheFormToo() throws Exception {
+        JsonDeserializer<OrgUnitId> plain = new StdDeserializer<>(OrgUnitId.class) {
+            @Override
+            public OrgUnitId deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+                return new OrgUnitId(p.getText());
+            }
+        };
+        var copy = (JsonDeserializer<OrgUnitId>) new StrictIdDeserializer(plain).newDelegatingInstance(plain);
+        ObjectMapper mapper = new ObjectMapper().registerModule(new SimpleModule().addDeserializer(OrgUnitId.class,
+                copy));
+
+        assertEquals(new OrgUnitId(ID), mapper.readValue('"' + ID + '"', OrgUnitId.class));
+        assertThrows(InvalidFormatException.class, () -> mapper.readValue("\"nope\"", OrgUnitId.class));
     }
 
     // A decimal that a double gives back the same is a Double, as Keycloak reads it. Another one stays as written.

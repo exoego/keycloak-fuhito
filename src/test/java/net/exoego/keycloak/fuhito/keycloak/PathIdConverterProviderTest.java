@@ -59,6 +59,7 @@ class PathIdConverterProviderTest {
         // The filter of the query checks an ID of a query, and Keycloak checks the ID of a user.
         assertNull(provider.getConverter(OrgUnitId.class, OrgUnitId.class, annotationsOf(1)));
         assertNull(provider.getConverter(String.class, String.class, annotationsOf(2)));
+        assertNull(provider.getConverter(OrgUnitId.class, OrgUnitId.class, null));
     }
 
     // Every ID in a path has a type of its own, so the provider checks it and knows the error of its kind.
