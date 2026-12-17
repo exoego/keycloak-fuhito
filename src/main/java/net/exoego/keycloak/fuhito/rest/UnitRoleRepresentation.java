@@ -3,6 +3,10 @@ package net.exoego.keycloak.fuhito.rest;
 import java.time.LocalDate;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -18,20 +22,20 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         requiredProperties = {"periodOfServiceId", "orgUnitId", "role", "validFrom"})
 public record UnitRoleRepresentation(
         @Schema(readOnly = true)
-        String id,
+        UnitRoleId id,
         @Schema(
                 description = "The version of the role. A new role has 1. Each write counts it up by one, also a "
                         + "change of an ID of another system.",
                 readOnly = true)
         Long version,
         @Schema(description = "The ID of the period of service that holds the role.")
-        String periodOfServiceId,
+        PeriodOfServiceId periodOfServiceId,
         @Schema(description = "The ID of the person of the period of service.", readOnly = true)
-        String personId,
+        PersonId personId,
         @Schema(description = "The ID of the Keycloak user of the person.", readOnly = true)
         String userId,
         @Schema(description = "The ID of the org unit.")
-        String orgUnitId,
+        OrgUnitId orgUnitId,
         @Schema(description = "The code of a reference item of the kind `UNIT_ROLE`.")
         String role,
         @Schema(
@@ -62,8 +66,9 @@ public record UnitRoleRepresentation(
 
     static UnitRoleRepresentation ofView(UnitRoleService.View view, ExternalIdLists ids) {
         var role = view.role();
-        return new UnitRoleRepresentation(role.id(), role.version(), role.periodOfServiceId(), role.personId(),
-                role.userId(), role.orgUnitId(), view.code(), role.includesDescendants(),
+        return new UnitRoleRepresentation(new UnitRoleId(role.id()), role.version(),
+                new PeriodOfServiceId(role.periodOfServiceId()), new PersonId(role.personId()), role.userId(),
+                new OrgUnitId(role.orgUnitId()), view.code(), role.includesDescendants(),
                 role.period().from(), role.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id(), null)));
     }

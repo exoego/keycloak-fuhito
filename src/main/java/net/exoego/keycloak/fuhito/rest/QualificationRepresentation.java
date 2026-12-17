@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.QualificationValues;
 import net.exoego.keycloak.fuhito.service.QualificationView;
@@ -18,7 +20,7 @@ public record QualificationRepresentation(
                 description = "The ID of the qualification. A write of a stored qualification with another ID fails "
                         + "with 400 and `invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        QualificationId id,
         @Schema(description = "The version of the qualification. A new qualification has 1. Each write counts it up "
                 + "by one, also a change of an ID of another system. A write of a stored qualification sends the "
                 + "version that the caller read. A create needs none.")
@@ -28,7 +30,7 @@ public record QualificationRepresentation(
                         + "the same person, or the request fails with 400 and `invalid.mismatch`. The person never "
                         + "changes. A write of a stored qualification with another person fails with 400 and "
                         + "`invalid.value_fixed`.")
-        String personId,
+        PersonId personId,
         @Schema(
                 description = "The ID of the Keycloak user that the person is linked to. A request to add can give "
                         + "it in place of `personId`. The person of the user is then used, and created when the user "
@@ -74,10 +76,9 @@ public record QualificationRepresentation(
 
     static QualificationRepresentation ofView(QualificationView view, ExternalIdLists ids) {
         var q = view.qualification();
-        return new QualificationRepresentation(q.id(), q.version(), q.personId(), q.userId(), view.kind(), q.number(),
-                q.period().from(), q.period().to(),
-                q.attributes(), null, q.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
+        return new QualificationRepresentation(new QualificationId(q.id()), q.version(), new PersonId(q.personId()),
+                q.userId(), view.kind(), q.number(), q.period().from(), q.period().to(), q.attributes(), null,
+                q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
     }
 
     QualificationValues toValues(String person) {

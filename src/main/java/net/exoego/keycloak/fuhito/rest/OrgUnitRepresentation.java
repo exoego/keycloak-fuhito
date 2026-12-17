@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.NewOrgUnit;
@@ -20,7 +22,7 @@ public record OrgUnitRepresentation(
                 description = "The ID of the unit. A write of a stored unit with another ID fails with 400 and "
                         + "`invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        OrgUnitId id,
         @Schema(description = "The version of the unit. A new unit has 1. Each write counts it up by one, also a "
                 + "change of a period, of a parent, or of an ID of another system. A write of a stored unit sends "
                 + "the version that the caller read. A create needs none.")
@@ -122,7 +124,7 @@ public record OrgUnitRepresentation(
                         + "hierarchy has it. These dates run from `validFrom` to the end of the stored details of that "
                         + "date. Another value fails with 400 and `invalid.value_fixed`. So for a unit with no parent "
                         + "there on those dates, it must be null or left out.")
-        String parentId,
+        OrgUnitId parentId,
         @Schema(description = "The first date of these details.")
         LocalDate validFrom,
         @Schema(
@@ -184,13 +186,14 @@ public record OrgUnitRepresentation(
         var period = version.period();
         var places = state.places();
         OrgUnitName read = version.names().valueIn(language);
-        return new OrgUnitRepresentation(unit.id(), unit.version(), version.code(), read.name(), read.shortName(),
-                read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
+        return new OrgUnitRepresentation(new OrgUnitId(unit.id()), unit.version(), version.code(), read.name(),
+                read.shortName(), read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
                 state.unitType(), places.workLocation(), places.costCenter(), places.effectiveWorkLocation(),
                 places.effectiveCostCenter(), state.legalEntity() ? Boolean.TRUE : null,
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
-                state.parentId(), period.from(), period.to(), version.displayOrder(), version.attributes(), null,
-                unit.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
+                ExtensionId.ofText(state.parentId(), OrgUnitId::new), period.from(), period.to(),
+                version.displayOrder(), version.attributes(), null, unit.source(),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
                 unit.keycloakOrganizationId(), unit.timeZone(), unit.dayStart());
     }
 
@@ -200,7 +203,7 @@ public record OrgUnitRepresentation(
     }
 
     NewOrgUnit toNewOrgUnit() {
-        return new NewOrgUnit(code, primaryLanguage, names, unitType, workLocation, costCenter, parentId,
-                validFrom, displayOrder, attributes, externalId, source);
+        return new NewOrgUnit(code, primaryLanguage, names, unitType, workLocation, costCenter,
+                ExtensionId.textOf(parentId), validFrom, displayOrder, attributes, externalId, source);
     }
 }

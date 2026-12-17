@@ -1,18 +1,29 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.lang.annotation.Annotation;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.exc.InputCoercionException;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.ImportDocument;
 import org.junit.jupiter.api.Test;
 import org.keycloak.representations.idm.RealmRepresentation;
@@ -212,12 +223,12 @@ class JsonBodyReaderTest {
         for (String blank : List.of("", " ", "\\t", "\u3000")) {
             JsonProcessingException error = assertThrows(JsonProcessingException.class,
                     () -> readDates("{\"rows\": {\"r\": {\"validFrom\": \"" + blank + "\"}}}"));
-            assertEquals(Optional.of(Map.of("field", "rows.r.validFrom")), JsonBodyReader.blankDate(error), blank);
+            assertEquals(Optional.of(Map.of("field", "rows.r.validFrom")), JsonBodyReader.blankText(error), blank);
             assertEquals(Optional.empty(), JsonBodyReader.badDate(error), blank);
         }
         JsonProcessingException spaced = assertThrows(JsonProcessingException.class,
                 () -> readDates("{\"validFrom\": \" 2026-04-01\"}"));
-        assertEquals(Optional.empty(), JsonBodyReader.blankDate(spaced));
+        assertEquals(Optional.empty(), JsonBodyReader.blankText(spaced));
     }
 
     @Test
@@ -227,8 +238,86 @@ class JsonBodyReaderTest {
                     () -> readDates("{\"validFrom\": " + value + "}"));
             assertEquals(Optional.of(expectedType("validFrom", "string")), JsonBodyReader.wrongType(error), value);
             assertEquals(Optional.empty(), JsonBodyReader.badDate(error), value);
-            assertEquals(Optional.empty(), JsonBodyReader.blankDate(error), value);
+            assertEquals(Optional.empty(), JsonBodyReader.blankText(error), value);
         }
+    }
+
+    record Ids(OrgUnitId orgUnitId, List<PersonId> people, Map<String, Ids> rows) {
+    }
+
+    private static final String ID = "9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e";
+
+    private static Ids readIds(String json) throws Exception {
+        return JsonBodyReader.READER.forType(Ids.class).readValue(json);
+    }
+
+    private static JsonProcessingException idFailure(String json) {
+        return assertThrows(JsonProcessingException.class, () -> readIds(json));
+    }
+
+    @Test
+    void anIdIsTheTextOfAUuidInLowerCase() throws Exception {
+        for (String bad : List.of("x", ID.toUpperCase(Locale.ROOT), "{" + ID + "}", ID.replace("-", ""), " " + ID,
+                ID + " ", "1-2-3-4-5", ID.substring(1), ID + "0", ID.replace('-', '_'), ID.replace('e', 'g'),
+                "９" + ID.substring(1))) {
+            assertEquals(Optional.of(Map.of("field", "orgUnitId", "value", bad)),
+                    JsonBodyReader.badId(idFailure("{\"orgUnitId\": \"" + bad + "\"}")), bad);
+        }
+        assertEquals(Optional.of(Map.of("field", "people[1]", "value", "x")),
+                JsonBodyReader.badId(idFailure("{\"people\": [\"" + ID + "\", \"x\"]}")));
+        assertEquals(Optional.of(Map.of("field", "rows.r.orgUnitId", "value", "x")),
+                JsonBodyReader.badId(idFailure("{\"rows\": {\"r\": {\"orgUnitId\": \"x\"}}}")));
+        assertEquals(new Ids(new OrgUnitId(ID), List.of(new PersonId(ID)), null),
+                readIds("{\"orgUnitId\": \"" + ID + "\", \"people\": [\"" + ID + "\"]}"));
+        assertEquals(new Ids(null, null, null), readIds("{\"orgUnitId\": null}"));
+    }
+
+    // As a text of another field, and as an ID of a query.
+    @Test
+    void anIdOfOnlySpacesIsBlank() {
+        for (String blank : List.of("", " ", "\\t", "\u3000")) {
+            JsonProcessingException error = idFailure("{\"rows\": {\"r\": {\"orgUnitId\": \"" + blank + "\"}}}");
+            assertEquals(Optional.of(Map.of("field", "rows.r.orgUnitId")), JsonBodyReader.blankText(error), blank);
+            assertEquals(Optional.empty(), JsonBodyReader.badId(error), blank);
+        }
+    }
+
+    @Test
+    void anIdOfAnotherJsonTypeFails() {
+        for (String value : List.of("[\"" + ID + "\"]", "5", "true", "{\"value\": \"" + ID + "\"}")) {
+            JsonProcessingException error = idFailure("{\"orgUnitId\": " + value + "}");
+            assertEquals(Optional.of(expectedType("orgUnitId", "string")), JsonBodyReader.wrongType(error), value);
+            assertEquals(Optional.empty(), JsonBodyReader.badId(error), value);
+            assertEquals(Optional.empty(), JsonBodyReader.blankText(error), value);
+        }
+    }
+
+    // Jackson can give an error of a format that names no type. It is no error of a date or an ID.
+    @Test
+    void anErrorOfAFormatWithNoTypeIsNoBadDateOrId() {
+        InvalidFormatException error = new InvalidFormatException(null, "bad", "x", null);
+
+        assertEquals(Optional.empty(), JsonBodyReader.blankText(error));
+        assertEquals(Optional.empty(), JsonBodyReader.badDate(error));
+        assertEquals(Optional.empty(), JsonBodyReader.badId(error));
+    }
+
+    // Jackson makes a copy of a reader for a property when the property needs one of its own. The copy keeps the check.
+    @Test
+    @SuppressWarnings("unchecked")
+    void aCopyOfTheReaderOfAnIdChecksTheFormToo() throws Exception {
+        JsonDeserializer<OrgUnitId> plain = new StdDeserializer<>(OrgUnitId.class) {
+            @Override
+            public OrgUnitId deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+                return new OrgUnitId(p.getText());
+            }
+        };
+        var copy = (JsonDeserializer<OrgUnitId>) new StrictIdDeserializer(plain).newDelegatingInstance(plain);
+        ObjectMapper mapper = new ObjectMapper().registerModule(new SimpleModule().addDeserializer(OrgUnitId.class,
+                copy));
+
+        assertEquals(new OrgUnitId(ID), mapper.readValue('"' + ID + '"', OrgUnitId.class));
+        assertThrows(InvalidFormatException.class, () -> mapper.readValue("\"nope\"", OrgUnitId.class));
     }
 
     // A decimal that a double gives back the same is a Double, as Keycloak reads it. Another one stays as written.

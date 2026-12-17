@@ -10,6 +10,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.rest.RequestContext.ChangeRecord;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -80,7 +81,7 @@ public class ReorganizationsResource {
             for (ReorganizationService.Result result : applied) {
                 var unit = OrgUnitRepresentation.ofState(result.unit(), ids, language);
                 String path = "fuhito/org-units/" + unit.id();
-                List<String> successorIds = null;
+                List<OrgUnitId> successorIds = null;
                 switch (result.op()) {
                     case "create" -> records.add(toChangeRecord(Change.CREATE, path, unit, result));
                     case "move" -> records.add(toChangeRecord(Change.UPDATE, path + "/parent", unit, result));
@@ -88,10 +89,10 @@ public class ReorganizationsResource {
                     case "succeed" -> {
                         records.add(toChangeRecord(Change.UPDATE, path + "/end", unit, result));
                         var successions = OrgUnitSuccessionsRepresentation.ofSuccessions(result.successions());
-                        records.add(new ChangeRecord(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, unit.id(),
+                        records.add(new ChangeRecord(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, unit.id().value(),
                                 path + "/succession", successions));
                         successorIds = successions.successors().stream()
-                                .map(OrgUnitSuccessionsRepresentation.Link::orgUnitId)
+                                .map(link -> new OrgUnitId(link.orgUnitId()))
                                 .toList();
                     }
                     default -> records.add(toChangeRecord(Change.UPDATE, path, unit, result));
@@ -106,6 +107,7 @@ public class ReorganizationsResource {
 
     private static ChangeRecord toChangeRecord(Change change, String path, OrgUnitRepresentation unit,
             ReorganizationService.Result result) {
-        return new ChangeRecord(change, OrgUnitsResource.RESOURCE_TYPE, unit.id(), path, unit, result.propagated());
+        return new ChangeRecord(change, OrgUnitsResource.RESOURCE_TYPE, unit.id().value(), path, unit,
+                result.propagated());
     }
 }

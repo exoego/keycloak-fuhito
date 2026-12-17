@@ -10,6 +10,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
@@ -82,7 +83,8 @@ public class StaffResource {
             Calls.checkedBody(body);
             // The org unit is checked first, so that a request without it does not get as far as the period of service.
             Checks.requiredValue("orgUnitId", body.orgUnitId());
-            String personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
+            String personId = Writes.personId(context, people, "personId", ExtensionId.textOf(body.personId()),
+                    "userId", body.userId());
             // The new period of service is checked against the others of the person, so the write locks the person.
             context.lockRows(Map.of("people", Set.of(personId)));
             PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
@@ -90,12 +92,13 @@ public class StaffResource {
             var periodOfService = PeriodOfServiceRepresentation.ofView(started, externalIds.readLists(
                     ExternalId.ResourceKind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id())));
             // A person who comes back has the assignments of the old periods of service.
-            context.lockRows(scopes.assignmentsOfPerson(periodOfService.id()));
-            AssignmentService.Written added = assignments.addAssignment(body.toAssignment(periodOfService.id()));
+            context.lockRows(scopes.assignmentsOfPerson(periodOfService.id().value()));
+            AssignmentService.Written added =
+                    assignments.addAssignment(body.toAssignment(periodOfService.id().value()));
             var assignment = AssignmentsResource.toRepresentations(List.of(added.view()), externalIds).getFirst();
-            context.recordChange(Change.CREATE, PeriodsOfServiceResource.RESOURCE_TYPE, periodOfService.id(),
+            context.recordChange(Change.CREATE, PeriodsOfServiceResource.RESOURCE_TYPE, periodOfService.id().value(),
                     "fuhito/periods-of-service/" + periodOfService.id(), periodOfService);
-            context.recordChange(Change.CREATE, AssignmentsResource.RESOURCE_TYPE, assignment.id(),
+            context.recordChange(Change.CREATE, AssignmentsResource.RESOURCE_TYPE, assignment.id().value(),
                     "fuhito/assignments/" + assignment.id(), assignment, added.propagated());
             return Response.status(Response.Status.CREATED)
                     .entity(StaffRepresentation.ofParts(periodOfService, assignment))

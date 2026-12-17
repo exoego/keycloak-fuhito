@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.PersonValues;
@@ -18,7 +19,7 @@ public record PersonRepresentation(
                 description = "The ID of the person. A write of a stored person with another ID fails with 400 and "
                         + "`invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        PersonId id,
         @Schema(description = "The version of the person. A new person has 1. Each write counts it up by one, also a "
                 + "mask or a change of an ID of another system. A change of the name of the linked user in Keycloak, "
                 + "its removal, or a change of the realm attribute `fuhito.nameOrder` counts it up too, when the "
@@ -90,7 +91,8 @@ public record PersonRepresentation(
     static PersonRepresentation ofView(PersonView view, ExternalIdLists ids, String language) {
         var p = view.person();
         PersonName read = view.namesFor(language);
-        return new PersonRepresentation(p.id(), p.version(), p.userId(), read == null ? null : read.name(),
+        return new PersonRepresentation(new PersonId(p.id()), p.version(), p.userId(),
+                read == null ? null : read.name(),
                 view.nameSource() == null ? null : view.nameSource().name(),
                 read == null ? null : read.phoneticName(),
                 p.names() == null ? null : p.names().primaryLanguage(),

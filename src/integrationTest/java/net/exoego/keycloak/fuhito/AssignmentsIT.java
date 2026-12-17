@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -241,10 +242,12 @@ class AssignmentsIT {
         assertEquals(200, api.putWithVersion("/org-units/" + closing + "/end", "{\"validTo\": \"2027-04-01\"}").statusCode());
 
         assertEquals("assignment.period_of_service_unknown", errorOf(400, api.postJson("/assignments",
-                "{\"periodOfServiceId\": \"nope\", \"orgUnitId\": \"" + xMedicine
+                "{\"periodOfServiceId\": \"" + uuidOf("nope") + "\", \"orgUnitId\": \"" + xMedicine
                 + "\", \"validFrom\": \"2026-04-01\"}")));
         assertEquals("assignment.org_unit_unknown",
-                errorOf(400, api.postJson("/assignments", assignmentBody("nope", ""))));
+                errorOf(400, api.postJson("/assignments", assignmentBody(uuidOf("nope"), ""))));
+        // An ID in another form than the extension makes names nothing, and the body is not read.
+        assertEquals("invalid.id", errorOf(400, api.postJson("/assignments", assignmentBody("nope", ""))));
         assertEquals("assignment.org_unit_not_valid",
                 errorOf(409, api.postJson("/assignments", assignmentBody(closing, ""))));
         assertEquals(201,

@@ -12,6 +12,7 @@ import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.RealmRepresentation;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -229,7 +230,8 @@ class OrgUnitsIT {
         assertEquals("org_unit.unit_type_unknown", errorOf(400, api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"unitType\": \"nope\", \"validFrom\": \"2026-04-01\"}")));
         assertEquals("org_unit.parent_unknown", errorOf(400, api.postJson("/org-units",
-                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"parentId\": \"nope\", \"validFrom\": \"2026-04-01\"}")));
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"parentId\": \"" + uuidOf("nope")
+                        + "\", \"validFrom\": \"2026-04-01\"}")));
         assertEquals("org_unit.parent_not_valid", errorOf(409, api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"parentId\": \"" + hospitalId + "\", \"validFrom\": \"2026-03-31\"}")));
         assertEquals("org_unit.code_taken", errorOf(409, api.postJson("/org-units",
@@ -436,7 +438,8 @@ class OrgUnitsIT {
 
         assertEquals("org_unit.cycle", errorOf(409, api.putWithVersion("/org-units/" + a + "/parent", moveBody(c, "2026-10-01"))));
         assertEquals("org_unit.cycle", errorOf(409, api.putWithVersion("/org-units/" + a + "/parent", moveBody(a, "2026-10-01"))));
-        assertEquals("org_unit.parent_unknown", errorOf(400, api.putWithVersion("/org-units/" + c + "/parent", moveBody("nope", "2026-10-01"))));
+        assertEquals("org_unit.parent_unknown", errorOf(400, api.putWithVersion("/org-units/" + c + "/parent",
+                moveBody(uuidOf("nope"), "2026-10-01"))));
         assertEquals("org_unit.not_valid_on", errorOf(404, api.putWithVersion("/org-units/" + c + "/parent", moveBody(a, "2026-03-31"))));
         assertEquals("invalid.required", errorOf(400, api.putWithVersion("/org-units/" + c + "/parent", "{\"parentId\": \"" + a + "\"}")));
         assertEquals("org_unit.not_found", errorOf(404, otherRealmApi.putWithVersion("/org-units/" + c + "/parent", moveBody(null, "2026-10-01"))));

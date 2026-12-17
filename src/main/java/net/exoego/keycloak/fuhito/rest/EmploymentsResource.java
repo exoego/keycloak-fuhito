@@ -7,6 +7,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.EmploymentSearch;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
@@ -61,10 +65,10 @@ public class EmploymentsResource {
             @Parameter(description = "A staff number to keep. With `employerId` or `externalEmployer`, it finds one "
                     + "employment at most.")
             @QueryParam("staffNumber") String staffNumber,
-            @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
+            @Parameter(ref = "employerId") @QueryParam("employerId") OrgUnitId employerId,
             @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(description = "The ID of the person, to keep.")
-            @QueryParam("personId") String personId,
+            @QueryParam("personId") PersonId personId,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
@@ -72,7 +76,7 @@ public class EmploymentsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             EmploymentSearch search = new EmploymentSearch(staffNumber,
-                    employerId, externalEmployer, personId);
+                    ExtensionId.textOf(employerId), externalEmployer, ExtensionId.textOf(personId));
             return Pages.ofEntries(context, service.listEmployments(search, Page.ofRequest(first, max), after).stream()
                             .map(EmploymentRepresentation::ofView).toList(), Page.ofRequest(first, max).max(),
                     employment -> Cursor.encodeValues(Cursor.EMPLOYMENTS, employment.id()));
@@ -87,8 +91,8 @@ public class EmploymentsResource {
     @BadRequest
     @ApiErrors
     public EmploymentRepresentation getEmployment(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") EmploymentId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.getEmployment(id)));
+        return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.getEmployment(id.value())));
     }
 }

@@ -509,6 +509,15 @@ A decimal number whose exponent is beyond what a `BigDecimal` holds, such as `1e
 It fails with 400 and `invalid.number`, which names the field with its path and the number in `value`, whatever the field.
 The parser is still at the number, which gives the path.
 
+An ID that the extension makes is the text of a UUID in lower case, such as `9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e`.
+Each kind of ID has a Java type of its own, such as `OrgUnitId`, and the reader takes only that form for it.
+Another text fails with 400 and `invalid.id`, which names the field with its path and the text in `value`.
+So `nope`, a UUID in upper case, a UUID in braces, and `1-2-3-4-5`, which Java reads as a UUID, fail.
+An empty text or one of only spaces fails with `invalid.blank`, and a value of another JSON type fails with `invalid.type`, as for a text.
+A write used to look such a text up and fail with the error of a missing resource of its field, such as `assignment.org_unit_unknown`.
+The ID of a Keycloak user, organization, or realm can have another form, so the reader takes it as a text.
+An import and a restore read their IDs as texts, and answer a bad one with errors of their own.
+
 Other bad JSON fails as it does in Keycloak.
 
 ### Query parameters
@@ -527,6 +536,7 @@ So every endpoint of Keycloak takes its query as before.
 - A whole number outside its limits fails with 400 and `invalid.out_of_range`, which names the parameter in `field` and the limits in `min` and `max`. The limits are the `minimum` and the `maximum` of [openapi.yaml](openapi.yaml), or else those of the type. `first` takes a number from 0 to 2147483647, `max` from 0 to 1000, the `after` of the change log from 0 to 9223372036854775807, and `version` from -9223372036854775808 to 9223372036854775807. A page used to read a larger `max` as 1000, and a negative `first` or `max` as 0. A test checks that the filter and the document give the same limits.
 - A parameter of the type `boolean` or `Boolean` takes only `true` or `false`, as a boolean of JSON does. JSON has them only in lower case, so `True` and `TRUE` fail too. Another value fails with 400 and `invalid.type`, which names the parameter in `field` and has `boolean` in `type`. So `abc`, `1`, `yes`, a value with a space around it, an empty value, and a name with no value, such as `?dryRun`, fail. Quarkus REST would read such a value of a `boolean` as false, so a typo in `dryRun` wrote the import. It would read such a value of a `Boolean`, such as `lateral`, as no value. The parameters of these types are `dryRun`, `roots`, `nearest`, `includePath`, `includeInactive`, `includeDescendants`, `clearKeycloakName`, `all`, `replace`, `lateral`, `seconded`, `rollup`, and `legalEntity`.
 - A parameter of any other type, such as `String`, is a text. This holds for a date such as `asOf` or `effectiveDate`, for a value of a fixed set such as `status`, for a cursor such as `after`, and for `changeOrder`. An empty value, a name with no value, such as `?q`, and a value of only spaces fail with 400 and `invalid.blank`, which names the parameter in `field`. A space is a character for which `String.isBlank` is true, as for a text in a JSON body, so a no-break space is no space. Quarkus REST would read an empty value as no value. So `asOf=` read today, `q=` kept every person, and `effectiveDate=` failed with `invalid.required`, which said that the parameter was missing. A parameter that is left out has no value as before.
+- A parameter of the type of an ID that the extension makes, such as `orgUnitId`, `personId`, and `employerId`, takes only the text of a UUID in lower case, as a JSON body does. Another value fails with 400 and `invalid.id`, which names the parameter in `field` and the value in `value`. Quarkus REST would pass any text to the endpoint, and the list was empty. The `resourceId` of `GET /change-log` can name a realm, so it is a text.
 - A test checks that the filter checks each parameter by the type that [openapi.yaml](openapi.yaml) gives it.
 - A JSON body gives the same errors for the same faults.
 - The check reads no data, and the request fails before the method runs. So nothing is written.
@@ -535,6 +545,13 @@ The filter runs after Keycloak checked the token and the realm of the caller, an
 A request with no token still gets 401.
 A caller without the role gets 400 for a query that the endpoint does not take or a value that its schema does not allow, and 403 for any other query.
 The 400 tells such a caller nothing that the OpenAPI document does not.
+
+A JAX-RS `ParamConverterProvider` in the provider jar reads each ID of the path of a request to the extension, such as `{id}` of `GET /org-units/{id}`.
+An ID in another form than the text of a UUID in lower case gets 404 with the error of a missing resource of its kind, such as `org_unit.not_found`, as an ID that names nothing does.
+Quarkus REST would answer 404 with no error code, because the type of the ID does not take the text.
+Quarkus REST reads the path after the request filters, so a bad query fails first.
+A caller without the role gets this 404 for a read. A write checks its role in a filter, so such a caller gets 403.
+The ID of a Keycloak user in a path, such as `{userId}`, can have another form, and is not checked.
 
 The `Link` header of a list is the URL of the request without `first` and with `after`.
 Every list that has the header takes `after`, so the next page passes the check too.

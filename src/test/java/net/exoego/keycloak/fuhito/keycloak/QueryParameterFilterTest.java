@@ -24,7 +24,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.rest.FuhitoResource;
 import org.junit.jupiter.api.Test;
 
@@ -61,6 +63,11 @@ class QueryParameterFilterTest {
         @DELETE
         public String removeVersion(@QueryParam("version") Long version) {
             return String.valueOf(version);
+        }
+
+        @GET
+        public String listOfUnit(@QueryParam("orgUnitId") OrgUnitId orgUnitId) {
+            return String.valueOf(orgUnitId);
         }
     }
 
@@ -216,6 +223,22 @@ class QueryParameterFilterTest {
         }
     }
 
+    // An ID of a body fails the same way.
+    @Test
+    void anIdIsTheTextOfAUuidInLowerCase() throws Exception {
+        Method list = endpointNamed("listOfUnit");
+        String id = "9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e";
+
+        for (String bad : List.of("x", id.toUpperCase(Locale.ROOT), "{" + id + "}", id.replace("-", ""), " " + id,
+                "1-2-3-4-5", id + "0", "\u0000")) {
+            assertEquals(Optional.of(new QueryParameterFilter.Problem("invalid.id", Map.of("field", "orgUnitId",
+                    "value", bad))), QueryParameterFilter.firstProblem(list, Map.of("orgUnitId", List.of(bad))), bad);
+        }
+        assertEquals(Optional.of(new QueryParameterFilter.Problem("invalid.blank", Map.of("field", "orgUnitId"))),
+                QueryParameterFilter.firstProblem(list, Map.of("orgUnitId", List.of(" "))));
+        assertEquals(Optional.empty(), QueryParameterFilter.firstProblem(list, Map.of("orgUnitId", List.of(id))));
+    }
+
     @Test
     void aWholeNumberIsInsideTheLimitsOfTheDocument() throws Exception {
         Method read = endpointNamed("readOne");
@@ -320,6 +343,7 @@ class QueryParameterFilterTest {
         JsonNode components = openApiDocument().get("components");
         Set<String> booleans = new HashSet<>();
         Set<String> dates = new HashSet<>();
+        Set<String> ids = new HashSet<>();
 
         for (Map.Entry<String, JsonNode> operation : apiOperations().entrySet()) {
             Map<String, Class<?>> taken = QueryParameterFilter.takenParameters(endpoints.get(operation.getKey()));
@@ -343,9 +367,15 @@ class QueryParameterFilterTest {
                 if (date) {
                     dates.add(name);
                 }
+                boolean id = schema.path("format").asText().equals("uuid");
+                assertEquals(id, ExtensionId.class.isAssignableFrom(taken.get(name)), operation.getKey() + " " + name);
+                if (id) {
+                    ids.add(name);
+                }
             }
         }
         assertEquals(Set.of("asOf", "from", "to", "contractEndFrom", "contractEndTo", "effectiveDate"), dates);
+        assertEquals(Set.of("orgUnitId", "personId", "employerId", "resourceId"), ids);
         assertEquals(Set.of("dryRun", "roots", "nearest", "includePath", "includeInactive", "includeDescendants",
                 "clearKeycloakName", "all", "replace", "lateral", "seconded", "rollup", "legalEntity", "clearValues"),
                 booleans);

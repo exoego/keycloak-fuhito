@@ -5,6 +5,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
@@ -19,7 +24,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         requiredProperties = {"validFrom"})
 public record PeriodOfServiceRepresentation(
         @Schema(readOnly = true)
-        String id,
+        PeriodOfServiceId id,
         @Schema(
                 description = "The version of the period of service. A new period of service has 1. Each write counts "
                         + "it up by one, " + "also a change of the terms or of an ID of another system.",
@@ -27,11 +32,11 @@ public record PeriodOfServiceRepresentation(
         Long version,
         @Schema(description = "The ID of the employment that holds the period of service. `GET /employments/{id}` "
                 + "reads it with every period of service of the person at the employer.", readOnly = true)
-        String employmentId,
+        EmploymentId employmentId,
         @Schema(
                 description = "The ID of the person. A request gives this, `userId`, or both. Both must name the "
                         + "same person, or the request fails with 400 and `invalid.mismatch`.")
-        String personId,
+        PersonId personId,
         @Schema(
                 description = "The ID of the Keycloak user that the person is linked to. A request can give it in "
                         + "place of `personId`. The person of the user is then used, and created when the user has "
@@ -43,7 +48,7 @@ public record PeriodOfServiceRepresentation(
                         + "date of the period of service, and it never changes. A request can leave it out when the "
                         + "realm has exactly one legal entity on that date. It is missing for an external "
                         + "employer.")
-        String employerId,
+        OrgUnitId employerId,
         @Schema(
                 description = "The code of the employer outside the realm, such as a staffing agency or a "
                         + "contractor. It is a reference item of the kind `EXTERNAL_EMPLOYER`, and it never "
@@ -84,7 +89,7 @@ public record PeriodOfServiceRepresentation(
                 description = "The ID of the period of service that this one continues after a transfer to another "
                         + "employer.",
                 readOnly = true)
-        String continuesPeriodOfServiceId,
+        PeriodOfServiceId continuesPeriodOfServiceId,
         @Schema(description = "The code of the first employment type.", writeOnly = true)
         String employmentType,
         @Schema(description = "The code of the first grade.", writeOnly = true)
@@ -155,10 +160,12 @@ public record PeriodOfServiceRepresentation(
      */
     public static PeriodOfServiceRepresentation ofView(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
-        return new PeriodOfServiceRepresentation(e.id(), e.version(), e.employmentId(), e.personId(), e.userId(),
-                e.employer().legalEntityId(), view.externalEmployer(), e.period().from(),
-                e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())), e.continuesPeriodOfServiceId(),
+        return new PeriodOfServiceRepresentation(new PeriodOfServiceId(e.id()), e.version(),
+                new EmploymentId(e.employmentId()), new PersonId(e.personId()), e.userId(),
+                ExtensionId.ofText(e.employer().legalEntityId(), OrgUnitId::new), view.externalEmployer(),
+                e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
+                ExtensionId.ofText(e.continuesPeriodOfServiceId(), PeriodOfServiceId::new),
                 null, null, null, null, null, null, null, view.terms().stream()
                         .map(t -> new Terms(null, t.terms().period().from(), t.terms().period().to(),
                                 t.employmentType(), t.grade(), t.terms().status().name(), t.leaveReason(),
@@ -170,7 +177,8 @@ public record PeriodOfServiceRepresentation(
     NewPeriodOfService toNewPeriodOfService(String person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, status,
                 leaveReason,
-                workPercent, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
+                workPercent, contractEndDate, attributes, externalId, source, ExtensionId.textOf(employerId),
+                externalEmployer);
     }
 
 }

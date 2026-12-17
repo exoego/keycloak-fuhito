@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -26,7 +27,7 @@ public record ReorganizationStep(
         String ref,
         @Schema(description = "The ID of the unit to change, move, end, or succeed. A step gives this or `unitRef`. A "
                 + "step with both fails with 400 and `invalid.twice` before any step runs.")
-        String id,
+        OrgUnitId id,
         @Schema(description = "The `ref` of an earlier create step, in place of `id`, not with it.")
         String unitRef,
         @Schema(description = "The version of the unit of `id` that the caller read. A change, move, end, or "
@@ -35,7 +36,7 @@ public record ReorganizationStep(
         Long version,
         @Schema(description = "The ID of the parent for a create or a move. A step gives this or `parentRef`. A step "
                 + "with both fails with 400 and `invalid.twice` before any step runs.")
-        String parentId,
+        OrgUnitId parentId,
         @Schema(description = "The `ref` of an earlier create step, in place of `parentId`, not with it.")
         String parentRef,
         @Schema(
@@ -63,7 +64,7 @@ public record ReorganizationStep(
         @Schema(description = "Free values that the realm defines, for a create or a change.")
         Map<String, Object> attributes,
         @Schema(description = "For a succeed step, the IDs of the units that follow the unit that ends.")
-        List<String> successorIds,
+        List<OrgUnitId> successorIds,
         @Schema(description = "For a succeed step, the `ref` of earlier create steps. A step can give it with "
                 + "`successorIds`, and the units of both lists follow.")
         List<String> successorRefs) {

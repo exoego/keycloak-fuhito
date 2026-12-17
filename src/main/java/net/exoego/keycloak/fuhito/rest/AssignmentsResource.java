@@ -14,8 +14,11 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
@@ -98,7 +101,7 @@ public class AssignmentsResource {
     @ApiErrors
     public Response listAssignments(
             @Parameter(description = "The ID of an org unit to keep. The units below do not count.")
-            @QueryParam("orgUnitId") String orgUnitId,
+            @QueryParam("orgUnitId") OrgUnitId orgUnitId,
             @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
             @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
             @Parameter(description = "The code of an assignment kind to keep.")
@@ -110,8 +113,8 @@ public class AssignmentsResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            MembershipService.AssignmentQuery search = new MembershipService.AssignmentQuery(orgUnitId, jobTitle,
-                    occupation, kind, asOf);
+            MembershipService.AssignmentQuery search = new MembershipService.AssignmentQuery(
+                    ExtensionId.textOf(orgUnitId), jobTitle, occupation, kind, asOf);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(members.searchAssignments(search, Page.ofRequest(first, max), after),
@@ -131,7 +134,7 @@ public class AssignmentsResource {
     @ApiErrors
     public CountRepresentation countAssignments(
             @Parameter(description = "The ID of an org unit to keep. The units below do not count.")
-            @QueryParam("orgUnitId") String orgUnitId,
+            @QueryParam("orgUnitId") OrgUnitId orgUnitId,
             @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
             @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
             @Parameter(description = "The code of an assignment kind to keep.")
@@ -139,7 +142,8 @@ public class AssignmentsResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(members.countAssignments(
-                new MembershipService.AssignmentQuery(orgUnitId, jobTitle, occupation, kind, asOf))));
+                new MembershipService.AssignmentQuery(ExtensionId.textOf(orgUnitId), jobTitle, occupation, kind,
+                        asOf))));
     }
 
     @POST
@@ -158,13 +162,13 @@ public class AssignmentsResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            context.lockRows(scopes.assignmentsOfPerson(body.periodOfServiceId()));
+            context.lockRows(scopes.assignmentsOfPerson(ExtensionId.textOf(body.periodOfServiceId())));
             AssignmentService.Written added = service.addAssignment(body.toValues());
             var assignment = toRepresentation(added.view());
             // The list is known only once the assignment is there. A failure rolls the write back.
             Checks.fixedValue("endedOnStart", assignment.endedOnStart(), body.endedOnStart());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.CREATE,
-                    RESOURCE_TYPE, assignment.id(), pathOf(assignment.id()), assignment, added.propagated())),
+                    RESOURCE_TYPE, assignment.id().value(), pathOf(assignment.id()), assignment, added.propagated())),
                     added.others());
             return Response.status(Response.Status.CREATED).entity(assignment).build();
         });
@@ -178,9 +182,9 @@ public class AssignmentsResource {
     @BadRequest
     @ApiErrors
     public AssignmentRepresentation getAssignment(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") AssignmentId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getAssignment(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getAssignment(id.value())));
     }
 
     @DELETE
@@ -195,16 +199,17 @@ public class AssignmentsResource {
     @NotFound
     @ApiErrors
     public Response deleteAssignment(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") AssignmentId id,
             @Parameter(
                     description = "The version of the assignment that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> service.versionOf(id), () -> scopes.assignmentsBeside(id), () -> {
-            EndedOnStartChanges endings = service.watchAssignment(id);
-            removals.removeResource(ResourceRemoval.RemovableResource.ASSIGNMENT, id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, "fuhito/assignments/" + id, null,
+        return Calls.runGuarded(context, version, () -> service.versionOf(id.value()),
+                () -> scopes.assignmentsBeside(id.value()), () -> {
+            EndedOnStartChanges endings = service.watchAssignment(id.value());
+            removals.removeResource(ResourceRemoval.RemovableResource.ASSIGNMENT, id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), "fuhito/assignments/" + id, null,
                     endings.changedOthers());
             return Response.noContent().build();
         });
@@ -223,17 +228,20 @@ public class AssignmentsResource {
     @ContentTooLarge
     @ApiErrors
     public AssignmentRepresentation changeAssignmentDetails(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") AssignmentId id,
             AssignmentRepresentation.Details body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> scopes.assignmentsBeside(id), () -> {
-            Writes.requireRead(body, () -> Writes.periodOn(toRepresentation(service.getAssignment(id)).periods(),
+        return Calls.runGuarded(context, body, () -> service.versionOf(id.value()),
+                () -> scopes.assignmentsBeside(id.value()), () -> {
+            Writes.requireRead(body, () -> Writes.periodOn(
+                    toRepresentation(service.getAssignment(id.value())).periods(),
                     AssignmentRepresentation.Details::validFrom, AssignmentRepresentation.Details::validTo,
                     Checks.requiredValue("validFrom", body.validFrom())), AssignmentRepresentation.Details.READ_ONLY);
-            AssignmentService.Written changed = service.changeDetails(id, body.toValues());
+            AssignmentService.Written changed = service.changeDetails(id.value(), body.toValues());
             var assignment = toRepresentation(changed.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,
-                    RESOURCE_TYPE, id, pathOf(id) + "/details", assignment, changed.propagated())), changed.others());
+                    RESOURCE_TYPE, id.value(), pathOf(id) + "/details", assignment, changed.propagated())),
+                    changed.others());
             return assignment;
         });
     }
@@ -255,14 +263,15 @@ public class AssignmentsResource {
     @ContentTooLarge
     @ApiErrors
     public AssignmentRepresentation endAssignment(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") AssignmentId id,
             EndRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> scopes.assignmentsBeside(id), () -> {
-            AssignmentService.Written ended = service.endAssignment(id, body.validTo());
+        return Calls.runGuarded(context, body, () -> service.versionOf(id.value()),
+                () -> scopes.assignmentsBeside(id.value()), () -> {
+            AssignmentService.Written ended = service.endAssignment(id.value(), body.validTo());
             var assignment = toRepresentation(ended.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,
-                    RESOURCE_TYPE, id, pathOf(id) + "/end", assignment, ended.propagated())), ended.others());
+                    RESOURCE_TYPE, id.value(), pathOf(id) + "/end", assignment, ended.propagated())), ended.others());
             return assignment;
         });
     }
@@ -291,18 +300,19 @@ public class AssignmentsResource {
     @ApiErrors
     public Response moveAssignment(
             @Parameter(description = "The ID of the assignment to the old org unit.")
-            @PathParam("id") String id,
+            @PathParam("id") AssignmentId id,
             MoveRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> scopes.assignmentsBeside(id), () -> {
-            AssignmentService.Move move = service.moveAssignment(id, body.toRequest());
+        return Calls.runGuarded(context, body, () -> service.versionOf(id.value()),
+                () -> scopes.assignmentsBeside(id.value()), () -> {
+            AssignmentService.Move move = service.moveAssignment(id.value(), body.toRequest());
             var ended = toRepresentation(move.ended());
             var started = toRepresentation(move.started());
             Writes.recordAll(context, externalIds, List.of(
-                    new RequestContext.ChangeRecord(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/move", ended,
-                            move.propagated()),
-                    new RequestContext.ChangeRecord(Change.CREATE, RESOURCE_TYPE, started.id(), pathOf(started.id()),
-                            started)), move.lines());
+                    new RequestContext.ChangeRecord(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/move",
+                            ended, move.propagated()),
+                    new RequestContext.ChangeRecord(Change.CREATE, RESOURCE_TYPE, started.id().value(),
+                            pathOf(started.id()), started)), move.lines());
             return Response.status(Response.Status.CREATED).entity(MoveRepresentation.ofParts(ended, started)).build();
         });
     }
@@ -321,22 +331,23 @@ public class AssignmentsResource {
     @NotFound
     @ApiErrors
     public AssignmentRepresentation removeAssignmentEnd(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") AssignmentId id,
             @Parameter(
                     description = "The version of the assignment that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> service.versionOf(id), () -> scopes.assignmentsBeside(id), () -> {
-            AssignmentService.Written opened = service.removeEnd(id);
+        return Calls.runGuarded(context, version, () -> service.versionOf(id.value()),
+                () -> scopes.assignmentsBeside(id.value()), () -> {
+            AssignmentService.Written opened = service.removeEnd(id.value());
             var assignment = toRepresentation(opened.view());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/end", assignment,
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", assignment,
                     opened.propagated());
             return assignment;
         });
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(AssignmentId id) {
         return "fuhito/assignments/" + id;
     }
 

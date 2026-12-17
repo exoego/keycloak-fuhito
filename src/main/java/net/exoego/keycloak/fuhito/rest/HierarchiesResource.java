@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -92,9 +93,9 @@ public class HierarchiesResource {
     @BadRequest
     @ApiErrors
     public HierarchyRepresentation getHierarchy(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") HierarchyId id) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentation(service.getHierarchy(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getHierarchy(id.value())));
     }
 
     @POST
@@ -119,7 +120,8 @@ public class HierarchiesResource {
             Writes.requireNoSource(body.source(), body.externalId());
             var hierarchy = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.HIERARCHY, body.source(),
                     body.externalId(), () -> service.createHierarchy(body.code(), body.name()), Hierarchy::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id(), pathOf(hierarchy.id()), hierarchy);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id().value(), pathOf(hierarchy.id()),
+                    hierarchy);
             return Response.status(Response.Status.CREATED).entity(hierarchy).build();
         });
     }
@@ -140,19 +142,19 @@ public class HierarchiesResource {
     @ContentTooLarge
     @ApiErrors
     public HierarchyRepresentation renameHierarchy(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") HierarchyId id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {HierarchyRepresentation.class, VersionCheckRepresentation.class})))
             HierarchyRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            Hierarchy stored = service.getHierarchy(id);
+            Hierarchy stored = service.getHierarchy(id.value());
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), HierarchyRepresentation.READ_ONLY);
-            var hierarchy = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.HIERARCHY, id,
-                    body.source(), body.externalId(), () -> service.renameHierarchy(id, body.name())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), hierarchy);
+            var hierarchy = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.HIERARCHY, id.value(),
+                    body.source(), body.externalId(), () -> service.renameHierarchy(id.value(), body.name())));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), hierarchy);
             return hierarchy;
         });
     }
@@ -170,20 +172,20 @@ public class HierarchiesResource {
     @NotFound
     @ApiErrors
     public Response deleteHierarchy(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") HierarchyId id,
             @Parameter(
                     description = "The version of the hierarchy that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteHierarchy(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
+            service.deleteHierarchy(id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(HierarchyId id) {
         return "fuhito/hierarchies/" + id;
     }
 
@@ -198,7 +200,7 @@ public class HierarchiesResource {
         return toRepresentations(List.of(hierarchy)).getFirst();
     }
 
-    private long currentVersion(String id) {
-        return service.getHierarchy(id).version();
+    private long currentVersion(HierarchyId id) {
+        return service.getHierarchy(id.value()).version();
     }
 }

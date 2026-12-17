@@ -15,6 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -95,9 +96,9 @@ public class AttributeDefinitionsResource {
     @BadRequest
     @ApiErrors
     public AttributeDefinitionRepresentation getAttributeDefinition(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") AttributeDefinitionId id) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentation(service.getDefinition(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getDefinition(id.value())));
     }
 
     @POST
@@ -154,20 +155,20 @@ public class AttributeDefinitionsResource {
     @ContentTooLarge
     @ApiErrors
     public AttributeDefinitionRepresentation replaceAttributeDefinition(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") AttributeDefinitionId id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {AttributeDefinitionRepresentation.class, VersionCheckRepresentation.class})))
             AttributeDefinitionRepresentation body) {
         requireWrite(body != null && Boolean.TRUE.equals(body.required()));
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            AttributeDefinition stored = service.getDefinition(id);
+            AttributeDefinition stored = service.getDefinition(id.value());
             Checks.fixedValue("target", stored.target().name(), body.target());
             Checks.fixedValue("name", stored.name(), body.name());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), AttributeDefinitionRepresentation.READ_ONLY);
-            Written written = externalIds.writeWithId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, id, body.source(),
-                    body.externalId(), () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(),
-                            body.required(), body.fillValue()));
+            Written written = externalIds.writeWithId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, id.value(),
+                    body.source(), body.externalId(), () -> service.replaceDefinition(id.value(), body.type(),
+                            body.refKind(), body.multiple(), body.required(), body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(false, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);
@@ -190,7 +191,7 @@ public class AttributeDefinitionsResource {
     @NotFound
     @ApiErrors
     public Response deleteAttributeDefinition(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") AttributeDefinitionId id,
             @Parameter(
                     description = "The version of the definition that the caller read.",
                     required = true)
@@ -203,8 +204,8 @@ public class AttributeDefinitionsResource {
         // Without the lock alone, a write that runs at the same time could store a value of the name.
         context.requireBulkWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            List<Write> writes = new ArrayList<>(service.deleteDefinition(id, clearValues));
-            writes.add(new RemovalWrite(RESOURCE_TYPE, id, pathOf(id)));
+            List<Write> writes = new ArrayList<>(service.deleteDefinition(id.value(), clearValues));
+            writes.add(new RemovalWrite(RESOURCE_TYPE, id.value(), pathOf(id)));
             Writes.recordAll(context, externalIds, writes);
             return Response.noContent().build();
         });
@@ -220,7 +221,7 @@ public class AttributeDefinitionsResource {
         }
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(AttributeDefinitionId id) {
         return "fuhito/attribute-definitions/" + id;
     }
 
@@ -236,7 +237,7 @@ public class AttributeDefinitionsResource {
         return toRepresentations(List.of(definition)).getFirst();
     }
 
-    private long currentVersion(String id) {
-        return service.getDefinition(id).version();
+    private long currentVersion(AttributeDefinitionId id) {
+        return service.getDefinition(id.value()).version();
     }
 }

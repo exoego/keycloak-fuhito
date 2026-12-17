@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.RealmKindService;
@@ -18,7 +19,7 @@ public record RefKindRepresentation(
                 description = "The ID of a kind that the realm added. A fixed kind has none. A write of a stored kind "
                         + "with another ID fails with 400 and `invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        RefKindId id,
         @Schema(
                 description = "The code that items name as their kind. It never changes. A write of a stored kind "
                         + "with another code fails with 400 and `invalid.value_fixed`.",
@@ -83,7 +84,7 @@ public record RefKindRepresentation(
             return new RefKindRepresentation(null, view.code(), null, null, null, view.fixed(), view.version(), null,
                     null, null);
         }
-        return new RefKindRepresentation(view.id(), view.code(), view.names().valueIn(language).name(),
+        return new RefKindRepresentation(new RefKindId(view.id()), view.code(), view.names().valueIn(language).name(),
                 view.names().primaryLanguage(), view.names().byLanguage(), view.fixed(), view.version(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(view.id(), null)));
     }

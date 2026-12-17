@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -12,7 +13,7 @@ public record HierarchyRepresentation(
                 description = "The ID of the hierarchy. A write of a stored hierarchy with another ID fails with 400 "
                         + "and `invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        HierarchyId id,
         @Schema(description = "The version of the hierarchy. A new hierarchy has 1. Each write counts it up by one, "
                 + "also a change of an ID of another system. A write of a stored hierarchy sends the version that the "
                 + "caller read. A create needs none.")
@@ -51,7 +52,7 @@ public record HierarchyRepresentation(
     static final List<String> READ_ONLY = List.of("id", "externalIds");
 
     static HierarchyRepresentation ofHierarchy(Hierarchy hierarchy, ExternalIdLists ids) {
-        return new HierarchyRepresentation(hierarchy.id(), hierarchy.version(), hierarchy.code(), hierarchy.name(),
-                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(hierarchy.id(), null)));
+        return new HierarchyRepresentation(new HierarchyId(hierarchy.id()), hierarchy.version(), hierarchy.code(),
+                hierarchy.name(), null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(hierarchy.id(), null)));
     }
 }

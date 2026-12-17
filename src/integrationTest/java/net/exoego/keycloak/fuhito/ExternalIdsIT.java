@@ -8,6 +8,7 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -265,7 +266,7 @@ class ExternalIdsIT {
                     + "&source=payroll").statusCode(), type);
             assertEquals(3, readResource(api, path).get("version").asLong(), type);
             assertEquals("external_id.resource_unknown", errorOf(404, api.putWithVersion("/external-ids",
-                    payroll.replace(id, "nope"))), type);
+                    payroll.replace(id, uuidOf("nope")))), type);
         }
 
         // A list reads the IDs of every entry at once.

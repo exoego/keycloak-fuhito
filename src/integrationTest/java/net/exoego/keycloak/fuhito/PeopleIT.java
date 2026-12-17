@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -495,12 +496,12 @@ class PeopleIT {
         assertFalse(managers.get(0).get("derived").asBoolean());
 
         assertEquals("reporting_line.manager_unknown", errorOf(400, scratchApi.postJson("/reporting-lines",
-                "{\"assignmentId\": \"" + assignment + "\", \"managerPersonId\": \"nobody\", "
+                "{\"assignmentId\": \"" + assignment + "\", \"managerPersonId\": \"" + uuidOf("nobody") + "\", "
                         + "\"validFrom\": \"2020-04-01\"}")));
         assertEquals("invalid.required", errorOf(400, scratchApi.postJson("/reporting-lines",
                 "{\"assignmentId\": \"" + assignment + "\", \"validFrom\": \"2020-04-01\"}")));
         assertEquals("qualification.person_unknown", errorOf(400, scratchApi.postJson("/qualifications",
-                "{\"personId\": \"nobody\", \"kind\": \"license\", \"validFrom\": \"2010-05-01\"}")));
+                "{\"personId\": \"" + uuidOf("nobody") + "\", \"kind\": \"license\", \"validFrom\": \"2010-05-01\"}")));
     }
 
     @Test
@@ -525,7 +526,7 @@ class PeopleIT {
                 + personId)).findValuesAsText("operation"));
 
         assertEquals("period_of_service.person_unknown", errorOf(400, scratchApi.postJson("/periods-of-service",
-                "{\"personId\": \"nobody\", \"validFrom\": \"2020-04-01\"}")));
+                "{\"personId\": \"" + uuidOf("nobody") + "\", \"validFrom\": \"2020-04-01\"}")));
         assertEquals("invalid.required", errorOf(400, scratchApi.postJson("/periods-of-service",
                 "{\"validFrom\": \"2020-04-01\"}")));
         assertEquals("period_of_service.person_unknown", errorOf(400, otherRealm.api.postJson("/periods-of-service",

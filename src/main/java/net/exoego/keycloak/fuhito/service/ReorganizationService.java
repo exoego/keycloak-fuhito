@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 
@@ -116,14 +117,14 @@ public class ReorganizationService {
             }
         }
         // All units are locked at once, so that two reorganizations of the same units lock them in the same order.
-        lock.accept(stored.values().stream().map(ReorganizationStep::id).distinct().toList());
+        lock.accept(stored.values().stream().map(step -> step.id().value()).distinct().toList());
         // Every version is checked before the first step counts one up.
         stored.forEach((i, step) -> atStep(i, () -> {
-            Checks.currentVersion(step.version(), orgUnits.readService().versionOf(step.id()));
+            Checks.currentVersion(step.version(), orgUnits.readService().versionOf(step.id().value()));
             return step;
         }));
         // Each step has an entry of its own write, so a step gives the units of the other steps no propagated change.
-        OrgUnitService units = orgUnits.alsoWriting(stored.values().stream().map(ReorganizationStep::id).toList());
+        OrgUnitService units = orgUnits.alsoWriting(stored.values().stream().map(step -> step.id().value()).toList());
         Map<String, String> created = new HashMap<>();
         List<Result> results = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
@@ -176,8 +177,8 @@ public class ReorganizationService {
             case "create" -> {
                 OrgUnitState unit = orgUnits.createOrgUnit(new NewOrgUnit(step.code(), step.primaryLanguage(),
                         step.names(), step.unitType(), step.workLocation(), step.costCenter(),
-                        resolveId("parent", step.parentId(), step.parentRef(), created), date, step.displayOrder(),
-                        step.attributes(), null, null));
+                        resolveId("parent", ExtensionId.textOf(step.parentId()), step.parentRef(), created), date,
+                        step.displayOrder(), step.attributes(), null, null));
                 if (step.ref() != null && created.put(step.ref(), unit.unit().id()) != null) {
                     throw FuhitoException.invalidValue("reorganization.ref_taken", Map.of("ref", step.ref()));
                 }
@@ -187,13 +188,13 @@ public class ReorganizationService {
                     step.code(), step.primaryLanguage(), step.names(), step.unitType(), step.workLocation(),
                     step.costCenter(), step.displayOrder(), step.attributes())));
             case "move" -> new Result(op, orgUnits.moveOrgUnit(targetOf(step, created),
-                    resolveId("parent", step.parentId(), step.parentRef(), created), date));
+                    resolveId("parent", ExtensionId.textOf(step.parentId()), step.parentRef(), created), date));
             case "end" -> new Result(op, orgUnits.endOrgUnit(targetOf(step, created), date));
             case "succeed" -> {
                 String id = targetOf(step, created);
                 List<String> successors = new ArrayList<>();
                 if (step.successorIds() != null) {
-                    successors.addAll(step.successorIds());
+                    step.successorIds().forEach(successor -> successors.add(successor.value()));
                 }
                 if (step.successorRefs() != null) {
                     step.successorRefs().forEach(ref -> successors.add(resolveId("successor", null, ref, created)));
@@ -206,7 +207,7 @@ public class ReorganizationService {
     }
 
     private static String targetOf(ReorganizationStep step, Map<String, String> created) {
-        String id = resolveId("unit", step.id(), step.unitRef(), created);
+        String id = resolveId("unit", ExtensionId.textOf(step.id()), step.unitRef(), created);
         if (id == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "id"));
         }

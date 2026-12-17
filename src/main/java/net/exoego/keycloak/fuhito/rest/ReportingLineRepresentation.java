@@ -3,7 +3,10 @@ package net.exoego.keycloak.fuhito.rest;
 import java.time.LocalDate;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -13,19 +16,19 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @Schema(name = "ReportingLine", requiredProperties = {"assignmentId", "validFrom"})
 public record ReportingLineRepresentation(
         @Schema(readOnly = true)
-        String id,
+        ReportingLineId id,
         @Schema(
                 description = "The version of the line. A new line has 1. Each write counts it up by one, also a "
                         + "change of an ID of another system.",
                 readOnly = true)
         Long version,
         @Schema(description = "The ID of the assignment of the person who reports.")
-        String assignmentId,
+        AssignmentId assignmentId,
         @Schema(
                 description = "The ID of the person who is the manager. A request gives this, `managerUserId`, or "
                         + "both. Both must name the same person, or the request fails with 400 and "
                         + "`invalid.mismatch`.")
-        String managerPersonId,
+        PersonId managerPersonId,
         @Schema(
                 description = "The ID of the Keycloak user that the manager is linked to. A request can give it in "
                         + "place of `managerPersonId`. The person of the user is then used, and created when the user "
@@ -64,8 +67,8 @@ public record ReportingLineRepresentation(
      * @return the representation
      */
     public static ReportingLineRepresentation ofLine(ReportingLine line, ExternalIdLists ids) {
-        return new ReportingLineRepresentation(line.id(), line.version(), line.assignmentId(), line.managerPersonId(),
-                line.managerUserId(),
+        return new ReportingLineRepresentation(new ReportingLineId(line.id()), line.version(),
+                new AssignmentId(line.assignmentId()), new PersonId(line.managerPersonId()), line.managerUserId(),
                 line.kind().name(), line.period().from(), line.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id(), null)));
     }

@@ -13,8 +13,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -79,15 +81,16 @@ public class ReportingLinesResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.lockParent(context, "assignments", body.assignmentId());
-            String manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
-                    "managerUserId", body.managerUserId());
+            String assignmentId = ExtensionId.textOf(body.assignmentId());
+            Writes.lockParent(context, "assignments", assignmentId);
+            String manager = Writes.personId(context, people, "managerPersonId",
+                    ExtensionId.textOf(body.managerPersonId()), "managerUserId", body.managerUserId());
             var line = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.REPORTING_LINE, body.source(),
                     body.externalId(),
-                    () -> service.addReportingLine(body.assignmentId(), manager, body.kind(), body.validFrom(),
+                    () -> service.addReportingLine(assignmentId, manager, body.kind(), body.validFrom(),
                             body.validTo()),
                     ReportingLine::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id(), pathOf(line.id()), line);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id().value(), pathOf(line.id()), line);
             return Response.status(Response.Status.CREATED).entity(line).build();
         });
     }
@@ -100,9 +103,9 @@ public class ReportingLinesResource {
     @BadRequest
     @ApiErrors
     public ReportingLineRepresentation getReportingLine(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") ReportingLineId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getReportingLine(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getReportingLine(id.value())));
     }
 
     @PUT
@@ -115,12 +118,12 @@ public class ReportingLinesResource {
     @ContentTooLarge
     @ApiErrors
     public ReportingLineRepresentation endReportingLine(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") ReportingLineId id,
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var line = toRepresentation(service.endReportingLine(id, body.validTo()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/end", line);
+            var line = toRepresentation(service.endReportingLine(id.value(), body.validTo()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", line);
             return line;
         });
     }
@@ -136,20 +139,20 @@ public class ReportingLinesResource {
     @NotFound
     @ApiErrors
     public Response deleteReportingLine(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") ReportingLineId id,
             @Parameter(
                     description = "The version of the line that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteReportingLine(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
+            service.deleteReportingLine(id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(ReportingLineId id) {
         return "fuhito/reporting-lines/" + id;
     }
 
@@ -165,7 +168,7 @@ public class ReportingLinesResource {
         return toRepresentations(List.of(line), externalIds).getFirst();
     }
 
-    private long currentVersion(String id) {
-        return service.getReportingLine(id).version();
+    private long currentVersion(ReportingLineId id) {
+        return service.getReportingLine(id.value()).version();
     }
 }

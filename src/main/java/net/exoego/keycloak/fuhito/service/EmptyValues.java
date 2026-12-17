@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 
 /**
@@ -98,6 +99,9 @@ public final class EmptyValues {
                 Checks.storableText(named, String.valueOf(key));
                 rejectEmptyValues(named, item);
             });
+            // An ID has the form that its type takes, so it is no empty text.
+            case ExtensionId id -> {
+            }
             case Record names -> {
                 for (RecordComponent component : names.getClass().getRecordComponents()) {
                     rejectEmptyValues(field + "." + component.getName(), valueOf(component, names));

@@ -4,6 +4,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -11,6 +12,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.ImportIT.okBody;
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -26,8 +28,8 @@ class QueryValuesIT {
 
     private static final byte[] NO_ROWS = new byte[0];
 
-    // Each endpoint with its text parameters, as the OpenAPI document lists them. An ID in the path names nothing,
-    // as the check comes before the endpoint reads an ID.
+    // Each endpoint with its text parameters, as the OpenAPI document lists them. An ID in the path has the form of
+    // an ID and names nothing, as the check comes before the endpoint reads an ID.
     private static final Map<String, List<String>> TEXTS = Map.ofEntries(
             Map.entry("DELETE /external-ids", List.of("resourceId", "resourceType", "source")),
             Map.entry("GET /assignments", List.of("after", "asOf", "jobTitle", "kind", "occupation", "orgUnitId")),
@@ -124,7 +126,9 @@ class QueryValuesIT {
             Map.entry("asOf", "2026-04-01"), Map.entry("from", "2026-04-01"), Map.entry("to", "2026-04-01"),
             Map.entry("contractEndFrom", "2026-04-01"), Map.entry("contractEndTo", "2026-04-01"),
             Map.entry("effectiveDate", "2026-04-01"), Map.entry("status", "ACTIVE"), Map.entry("target", "ORG_UNIT"),
-            Map.entry("resourceType", "ORG_UNIT"), Map.entry("header", "ja"));
+            Map.entry("resourceType", "ORG_UNIT"), Map.entry("header", "ja"), Map.entry("orgUnitId", uuidOf("x")),
+            Map.entry("employerId", uuidOf("x")), Map.entry("personId", uuidOf("x")),
+            Map.entry("resourceId", uuidOf("x")));
 
     private static final String SETUP = """
             {"effectiveDate": "2026-04-01",
@@ -163,7 +167,7 @@ class QueryValuesIT {
 
     private static HttpResponse<String> sendTo(Api api, String endpoint, String query) throws Exception {
         int space = endpoint.indexOf(' ');
-        String path = endpoint.substring(space + 1).replace("{id}", "x").replace("{userId}", "x")
+        String path = endpoint.substring(space + 1).replace("{id}", uuidOf("x")).replace("{userId}", "x")
                 .replace("{list}", "org-units") + "?" + query;
         return switch (endpoint.substring(0, space)) {
             case "GET" -> api.sendGet(path);
@@ -287,6 +291,35 @@ class QueryValuesIT {
         for (String text : List.of("\u00A0", " a ")) {
             assertEquals("200", failureOf(api.sendGet("/people?q=" + urlEncoded(text))), text);
         }
+    }
+
+    // An ID that the extension makes is the text of a UUID in lower case, in a query and in a body.
+    @Test
+    void anIdInAnotherFormFailsAsInABody() throws Exception {
+        Api api = TestRealm.withEmployer("query-ids").api;
+        String unit = createdId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", "
+                + "\"names\": {\"ja\": {\"name\": \"x\"}}, \"validFrom\": \"2026-04-01\"}"));
+
+        for (String bad : List.of("nope", unit.toUpperCase(Locale.ROOT), "{" + unit + "}")) {
+            String query = urlEncoded(bad);
+            assertEquals("400 invalid.id orgUnitId", failureOf(api.sendGet("/assignments?orgUnitId=" + query)), bad);
+            assertEquals("400 invalid.id employerId",
+                    failureOf(api.sendGet("/periods-of-service?employerId=" + query)), bad);
+            assertEquals("400 invalid.id personId", failureOf(api.sendGet("/employments?personId=" + query)), bad);
+            assertEquals("400 invalid.id resourceId",
+                    failureOf(api.sendGet("/external-ids?resourceType=ORG_UNIT&resourceId=" + query)), bad);
+            assertEquals("400 invalid.id parentId", failureOf(api.postJson("/org-units", "{\"primaryLanguage\": "
+                    + "\"ja\", \"names\": {\"ja\": {\"name\": \"y\"}}, \"validFrom\": \"2026-04-01\", \"parentId\": \""
+                    + bad + "\"}")), bad);
+        }
+        assertEquals("200", failureOf(api.sendGet("/assignments?orgUnitId=" + unit)));
+        // The change log also names a realm, whose ID Keycloak lets an administrator choose.
+        assertEquals("200", failureOf(api.sendGet("/change-log?resourceId=nope")));
+    }
+
+    private static String createdId(HttpResponse<String> response) throws Exception {
+        assertEquals(201, response.statusCode(), response.body());
+        return Api.jsonBody(response).get("id").asText();
     }
 
     // The check of a value is the same for every endpoint, and the other tests have each form of a bad value. Only

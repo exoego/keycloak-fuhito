@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -62,7 +63,7 @@ class TransferChecksIT {
     private static Map<String, String> badValues(String from) {
         Map<String, String> requests = new HashMap<>();
         for (boolean endEmployer : List.of(false, true)) {
-            requests.put(mergerBody(from, "nope", "merger", endEmployer), "period_of_service.employer_unknown");
+            requests.put(mergerBody(from, uuidOf("nope"), "merger", endEmployer), "period_of_service.employer_unknown");
             requests.put(mergerBody(from, later, "merger", endEmployer), "period_of_service.employer_unknown");
             requests.put(mergerBody(from, ward, "merger", endEmployer), "period_of_service.employer_not_legal_entity");
             requests.put(mergerBody(from, from, "merger", endEmployer), "period_of_service.same_employer");
@@ -89,7 +90,8 @@ class TransferChecksIT {
     void aMergerThatMovesNobodyFailsOnABadValueAndWritesNothing() throws Exception {
         Map<String, String> requests = badValues(dormant);
         for (boolean endEmployer : List.of(false, true)) {
-            requests.put(mergerBody("nope", corporation, "merger", endEmployer), "period_of_service.employer_unknown");
+            requests.put(mergerBody(uuidOf("nope"), corporation, "merger", endEmployer),
+                    "period_of_service.employer_unknown");
             requests.put(mergerBody(later, corporation, "merger", endEmployer), "period_of_service.employer_unknown");
             requests.put(mergerBody(ward, corporation, "merger", endEmployer),
                     "period_of_service.employer_not_legal_entity");

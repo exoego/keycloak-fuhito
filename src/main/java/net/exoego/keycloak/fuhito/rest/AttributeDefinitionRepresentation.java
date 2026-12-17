@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -18,7 +19,7 @@ public record AttributeDefinitionRepresentation(
                 description = "The ID of the definition. A write of a stored definition with another ID fails with 400 "
                         + "and `invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        AttributeDefinitionId id,
         @Schema(description = "The version of the definition. A new definition has 1. Each write counts it up by "
                 + "one, also a change of an ID of another system. A write of a stored definition sends the version "
                 + "that the caller read. A create needs none.")
@@ -95,7 +96,7 @@ public record AttributeDefinitionRepresentation(
     static final List<String> READ_ONLY = List.of("id", "externalIds");
 
     static AttributeDefinitionRepresentation ofDefinition(AttributeDefinition definition, ExternalIdLists ids) {
-        return new AttributeDefinitionRepresentation(definition.id(), definition.version(),
+        return new AttributeDefinitionRepresentation(new AttributeDefinitionId(definition.id()), definition.version(),
                 definition.target().name(), definition.name(), definition.type().name(), definition.refKind(),
                 definition.multiple(), definition.required(), null, null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(definition.id(), null)));

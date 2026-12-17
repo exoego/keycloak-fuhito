@@ -13,8 +13,10 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ExternalIdsWrite;
 import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
@@ -76,16 +78,17 @@ public class ExternalIdsResource {
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
             @QueryParam("resourceType") String resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
-            @QueryParam("resourceId") String resourceId) {
+            @QueryParam("resourceId") ResourceId resourceId) {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
+            String resource = ExtensionId.textOf(resourceId);
             // A unit that starts after the last date that a limited caller may read stays unknown to it.
-            if (ExternalId.ResourceKind.ORG_UNIT.name().equals(resourceType) && resourceId != null
-                    && limit.hidesUnit(resourceId, orgUnits::firstDate)) {
+            if (ExternalId.ResourceKind.ORG_UNIT.name().equals(resourceType) && resource != null
+                    && limit.hidesUnit(resource, orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.resource_unknown",
-                        Map.of("resourceType", resourceType, "resourceId", resourceId));
+                        Map.of("resourceType", resourceType, "resourceId", resource));
             }
-            return service.listOfResource(resourceType, resourceId).stream().map(ExternalIdRepresentation::ofView)
+            return service.listOfResource(resourceType, resource).stream().map(ExternalIdRepresentation::ofView)
                     .toList();
         });
     }
@@ -141,9 +144,10 @@ public class ExternalIdsResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            lockOwner(body.resourceType(), body.resourceId());
-            requireVersion(body.resourceType(), body.resourceId(), body.source(), body.version());
-            ExternalIdService.View view = service.putExternalId(body.resourceType(), body.resourceId(), body.source(),
+            String resource = ExtensionId.textOf(body.resourceId());
+            lockOwner(body.resourceType(), resource);
+            requireVersion(body.resourceType(), resource, body.source(), body.version());
+            ExternalIdService.View view = service.putExternalId(body.resourceType(), resource, body.source(),
                     body.externalId()).view();
             // Whether the system made the resource does not depend on the ID, so the response has the value of a read.
             Checks.fixedValue("own", view.own(), body.own());
@@ -168,7 +172,7 @@ public class ExternalIdsResource {
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
             @QueryParam("resourceType") String resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
-            @QueryParam("resourceId") String resourceId,
+            @QueryParam("resourceId") ResourceId resourceId,
             @Parameter(description = "The name of the system.", required = true, schema = @Schema(maxLength = 64))
             @QueryParam("source") String source,
             @Parameter(
@@ -177,9 +181,10 @@ public class ExternalIdsResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
-            lockOwner(resourceType, resourceId);
-            requireVersion(resourceType, resourceId, source, version);
-            recordOwner(service.removeExternalId(resourceType, resourceId, source));
+            String resource = ExtensionId.textOf(resourceId);
+            lockOwner(resourceType, resource);
+            requireVersion(resourceType, resource, source, version);
+            recordOwner(service.removeExternalId(resourceType, resource, source));
             return Response.noContent().build();
         });
     }
