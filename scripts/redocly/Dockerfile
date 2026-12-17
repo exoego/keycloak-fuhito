@@ -3,7 +3,7 @@
 
 FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 # renovate: datasource=npm depName=@redocly/cli
-ARG REDOCLY_VERSION=2.89.0
+ARG REDOCLY_VERSION=2.90.0
 RUN npm install --prefix /opt/redocly --ignore-scripts --no-audit --no-fund --loglevel=error \
         "@redocly/cli@${REDOCLY_VERSION}" \
     && npm cache clean --force
