@@ -60,9 +60,8 @@ final class ChangeOrderImport {
         String requester = userId(row.requesterUserId(), row.requesterUsername(), "requesterUserId");
         if (stored.isEmpty()) {
             ChangeOrderValues values = new ChangeOrderValues(row.number(), row.kind(), row.title(), row.note(),
-                    Checks.optionalDate("orderDate", row.orderDate()), row.effectiveDate() == null ? effectiveDate
-                            : Checks.optionalDate("effectiveDate", row.effectiveDate()),
-                    approver, requester, row.externalReference());
+                    row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
+                    requester, row.externalReference());
             report.addWrite(new ChangeOrderWrite(true, match.createWithId(source, row.externalId(),
                     () -> orders.createChangeOrder(values), ChangeOrder::id)));
             return Outcome.CREATED;
@@ -75,13 +74,11 @@ final class ChangeOrderImport {
                 && !row.givesKey("approverUsername", row.approverUsername());
         boolean keepsRequester = !row.givesKey("requesterUserId", row.requesterUserId())
                 && !row.givesKey("requesterUsername", row.requesterUsername());
-        String date = row.givenOr("effectiveDate", row.effectiveDate(), before.effectiveDate().toString());
+        LocalDate date = row.givenOr("effectiveDate", row.effectiveDate(), before.effectiveDate());
         ChangeOrderValues values = new ChangeOrderValues(row.givenOr("number", row.number(), before.number()),
                 row.givenOr("kind", row.kind(), before.kind()), row.givenOr("title", row.title(), before.title()),
                 row.givenOr("note", row.note(), before.note()),
-                Checks.optionalDate("orderDate",
-                        row.givenOr("orderDate", row.orderDate(), Objects.toString(before.orderDate(), null))),
-                date == null ? effectiveDate : Checks.optionalDate("effectiveDate", date),
+                row.givenOr("orderDate", row.orderDate(), before.orderDate()), date == null ? effectiveDate : date,
                 keepsApprover ? before.approverUserId() : approver,
                 keepsRequester ? before.requesterUserId() : requester,
                 row.givenOr("externalReference", row.externalReference(), before.externalReference()));

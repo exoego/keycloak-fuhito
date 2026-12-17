@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -177,6 +178,11 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
 
     private static FuhitoException badNumber(String field, String value) {
         return FuhitoException.invalidValue("csv.bad_number", Map.of("field", field, "value", value));
+    }
+
+    // A cell of only spaces is blank, as in a JSON row.
+    LocalDate dateOf(String field) {
+        return parseField(field, value -> Checks.optionalDate(field, Checks.optionalText(field, value)));
     }
 
     Boolean booleanOf(String field) {

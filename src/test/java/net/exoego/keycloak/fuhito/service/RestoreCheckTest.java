@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,16 +62,18 @@ class RestoreCheckTest {
 
     private static RealmExport linkExport(String id, String parentId) {
         return exportOf(null, List.of(new RealmExport.Unit(CHILD, 1L, null, null, null, List.of(),
-                List.of(new RealmExport.Parent(id, "default", parentId, "2020-04-01", null)), List.of(), null)), null,
+                List.of(new RealmExport.Parent(id, "default", parentId, LocalDate.parse("2020-04-01"), null)),
+                List.of(), null)), null,
                 null, null);
     }
 
     private static RealmExport termsOf(String id, String periodOfServiceId) {
-        RealmExport.Terms terms = new RealmExport.Terms(id, "2020-04-01", null, null, null, "ACTIVE", null, null,
+        RealmExport.Terms terms = new RealmExport.Terms(id, LocalDate.parse("2020-04-01"), null, null, null, "ACTIVE",
+                null, null,
                 null, Map.of());
         return exportOf(null, null, List.of(new RealmExport.PeriodOfServiceRow(periodOfServiceId, 1L, periodOfServiceId,
                 PERSON, UNIT, null,
-                "2020-04-01", null, null, null, null, null, List.of(terms))), null, null);
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, List.of(terms))), null, null);
     }
 
     private static RealmExport resourceExport(String resourceId) {
@@ -84,34 +87,36 @@ class RestoreCheckTest {
     }
 
     private static RealmExport workPercent(String percent) {
-        RealmExport.Terms terms = new RealmExport.Terms(TERMS, "2020-04-01", null, null, null, "ACTIVE", null,
+        RealmExport.Terms terms = new RealmExport.Terms(TERMS, LocalDate.parse("2020-04-01"), null, null, null,
+                "ACTIVE", null,
                 new BigDecimal(percent), null, Map.of());
         return exportOf(null, null, List.of(new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERIOD_OF_SERVICE,
                 PERSON, UNIT, null,
-                "2020-04-01", null, null, null, null, null, List.of(terms))), null, null);
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, List.of(terms))), null, null);
     }
 
-    private static RealmExport termsExport(String validFrom, String contractEndDate) {
+    private static RealmExport termsExport(LocalDate validFrom, LocalDate contractEndDate) {
         return termsExport(validFrom, null, contractEndDate);
     }
 
-    private static RealmExport termsExport(String validFrom, String validTo, String contractEndDate) {
+    private static RealmExport termsExport(LocalDate validFrom, LocalDate validTo, LocalDate contractEndDate) {
         return termsExport(validFrom, validTo, contractEndDate, "ACTIVE");
     }
 
-    private static RealmExport termsExport(String validFrom, String validTo, String contractEndDate, String status) {
+    private static RealmExport termsExport(LocalDate validFrom, LocalDate validTo, LocalDate contractEndDate,
+            String status) {
         RealmExport.Terms terms = new RealmExport.Terms(TERMS, validFrom, validTo, null, null, status, null, null,
                 contractEndDate, Map.of());
         return exportOf(null, null, List.of(new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERIOD_OF_SERVICE,
                 PERSON, UNIT, null,
-                "2020-04-01", null, null, null, null, null, List.of(terms))), null, null);
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, List.of(terms))), null, null);
     }
 
-    private static RealmExport namesExport(String validFrom, String validTo) {
+    private static RealmExport namesExport(LocalDate validFrom, LocalDate validTo) {
         return namesExport(validFrom, validTo, "ja");
     }
 
-    private static RealmExport namesExport(String validFrom, String validTo, String primaryLanguage) {
+    private static RealmExport namesExport(LocalDate validFrom, LocalDate validTo, String primaryLanguage) {
         return new RealmExport(RealmExport.FORMAT, null, List.of(new RealmExport.Item(ITEM, 1L, "JOB_TITLE", "chief",
                 0, Map.of(), true, false, false, false, false, List.of(new RealmExport.ItemNames(ITEM_NAMES, validFrom,
                         validTo, primaryLanguage, Map.of("ja", new RefItemName("Chief")))))), null, null, null, null,
@@ -131,13 +136,15 @@ class RestoreCheckTest {
 
     private static RealmExport unitVersion(String id) {
         return exportOf(null, List.of(new RealmExport.Unit(UNIT, 1L, null, null, null,
-                List.of(new RealmExport.Version(id, "2020-04-01", null, null, null, null, null, null, null, 0,
+                List.of(new RealmExport.Version(id, LocalDate.parse("2020-04-01"), null, null, null, null, null, null,
+                null, 0,
                         Map.of())), List.of(), List.of(), null)),
                 null, null, null);
     }
 
     private static RealmExport assignmentExport(String assignmentId, String rowId) {
-        RealmExport.Period period = new RealmExport.Period(rowId, PERIOD_OF_SERVICE, UNIT, "2020-04-01", null, null,
+        RealmExport.Period period = new RealmExport.Period(rowId, PERIOD_OF_SERVICE, UNIT,
+                LocalDate.parse("2020-04-01"), null, null,
                 null, null, null, null, false, true, null, 0, Map.of(), null);
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null,
                 List.of(new RealmExport.AssignmentRows(assignmentId, 1L, List.of(period))), null, null, null, null,
@@ -173,7 +180,8 @@ class RestoreCheckTest {
     private static RealmExport orderExport(String note, String externalReference, String createdAt,
             String announcedAt) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
-                null, List.of(new RealmExport.Order(ORDER, 1L, null, null, "April", note, null, "2024-04-01", null,
+                null, List.of(new RealmExport.Order(ORDER, 1L, null, null, "April", note, null,
+                LocalDate.parse("2024-04-01"), null,
                         null, externalReference, createdAt, announcedAt, null)), null);
     }
 
@@ -192,7 +200,7 @@ class RestoreCheckTest {
         return exportOf(List.of(new RealmExport.HierarchyRow(HIERARCHY, 1L, "project", "Project")), List.of(
                 new RealmExport.Unit(UNIT, 1L, null, null, null, List.of(), List.of(), List.of(), null),
                 new RealmExport.Unit(CHILD, 1L, null, null, null, List.of(), List.of(new RealmExport.Parent(LINK,
-                        hierarchy, UNIT, "2020-04-01", null)), List.of(), null)), null, null, null);
+                        hierarchy, UNIT, LocalDate.parse("2020-04-01"), null)), List.of(), null)), null, null, null);
     }
 
     private static void checkDocument(RealmExport document) {
@@ -237,14 +245,14 @@ class RestoreCheckTest {
         assertBadValue(notedOrderExport("😀".repeat(4001)), "change-orders", ORDER, "note");
     }
 
+    // The reader of the document takes only a date that a write takes.
     @Test
-    void aDateOrATimeIsOneThatAWriteTakes() {
+    void aTimeIsOneThatAWriteTakes() {
         for (String date : List.of("-5000-01-01", "+10000-01-01", "0000-12-31", "someday")) {
-            assertBadValue(termsExport(date, null), "employment-terms", TERMS, "validFrom");
-            assertBadValue(termsExport("2020-04-01", date), "employment-terms", TERMS, "contractEndDate");
             assertBadValue(erasureExport(date + "T00:00:00Z"), "erasures", PERSON, "erasedAt");
         }
-        assertDoesNotThrow(() -> checkDocument(termsExport("0001-01-01", "9999-12-31")));
+        assertDoesNotThrow(() -> checkDocument(termsExport(LocalDate.parse("0001-01-01"),
+                LocalDate.parse("9999-12-31"))));
         assertDoesNotThrow(() -> checkDocument(erasureExport("0001-01-01T00:00:00Z")));
         assertDoesNotThrow(() -> RestoreCheck.requireValues(erasureExport("9999-12-31T23:59:59.999999Z"),
                 list -> LENGTHS, Instant.MAX));
@@ -283,18 +291,23 @@ class RestoreCheckTest {
 
     @Test
     void aPeriodEndsAfterItStarts() {
-        assertBadValue(termsExport("2021-04-01", "2020-04-01", null), "employment-terms", TERMS, "validTo");
-        assertBadValue(termsExport("2020-04-01", "2020-04-01", null), "employment-terms", TERMS, "validTo");
-        assertDoesNotThrow(() -> checkDocument(termsExport("2020-04-01", "2020-04-02", null)));
-        assertBadValue(namesExport("2020-04-01", "2020-04-01"), "ref-item-names", ITEM_NAMES, "validTo");
-        assertDoesNotThrow(() -> checkDocument(namesExport(null, "0001-01-01")));
+        assertBadValue(termsExport(LocalDate.parse("2021-04-01"), LocalDate.parse("2020-04-01"), null),
+                "employment-terms", TERMS, "validTo");
+        assertBadValue(termsExport(LocalDate.parse("2020-04-01"), LocalDate.parse("2020-04-01"), null),
+                "employment-terms", TERMS, "validTo");
+        assertDoesNotThrow(() -> checkDocument(termsExport(LocalDate.parse("2020-04-01"),
+                LocalDate.parse("2020-04-02"), null)));
+        assertBadValue(namesExport(LocalDate.parse("2020-04-01"), LocalDate.parse("2020-04-01")), "ref-item-names",
+                ITEM_NAMES, "validTo");
+        assertDoesNotThrow(() -> checkDocument(namesExport(null, LocalDate.parse("0001-01-01"))));
     }
 
     @Test
     void aChoiceIsOneThatAWriteTakes() {
-        assertBroken(termsExport("2020-04-01", null, null, "RETIRED"), "employment-terms", TERMS, "status",
+        assertBroken(termsExport(LocalDate.parse("2020-04-01"), null, null, "RETIRED"), "employment-terms", TERMS,
+                "status",
                 "invalid.choice");
-        assertDoesNotThrow(() -> checkDocument(termsExport("2020-04-01", null, null, "ON_LEAVE")));
+        assertDoesNotThrow(() -> checkDocument(termsExport(LocalDate.parse("2020-04-01"), null, null, "ON_LEAVE")));
     }
 
     @Test
@@ -378,7 +391,7 @@ class RestoreCheckTest {
         RealmExport document = new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(
                 new RealmExport.PersonRow(PERSON, 1L, null, null, null, Map.of(), null, null)), List.of(
                 new RealmExport.PeriodOfServiceRow(PERIOD_OF_SERVICE, 1L, PERIOD_OF_SERVICE, PERSON, UNIT, "agency",
-                "2020-04-01", null,
+                LocalDate.parse("2020-04-01"), null,
                 null, null,
                         null, null, List.of())), null, null, null, null, null, null, null);
 

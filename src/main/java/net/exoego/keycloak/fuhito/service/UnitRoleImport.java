@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
@@ -96,7 +95,7 @@ final class UnitRoleImport {
             ImportMatch.checkFixed(id, "orgUnitId", view.role().orgUnitId(), orgUnitId);
             ImportMatch.checkFixed(id, "role", view.code(), role);
             ImportMatch.checkFixed(id, "includesDescendants", view.role().includesDescendants(), below);
-            ImportMatch.checkStart(row, id, view.role().period().from(), row.validFrom());
+            ImportMatch.checkFixed(row, id, "validFrom", view.role().period().from(), row.validFrom());
         });
         return new Role(row, source, periodOfServiceId, orgUnitId, role, below, stored.map(UnitRoleService.View::role));
     }
@@ -104,17 +103,16 @@ final class UnitRoleImport {
     // With no end of its own, a role ends with its period of service. A role can only end earlier.
     private Outcome changeStored(UnitRole before, ImportUnitRoleRow row) {
         LocalDate end = before.period().to();
-        String validTo = row.givenOr("validTo", row.validTo(), Objects.toString(end, null));
+        LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
             ImportMatch.clearedEnd(before.id(), end,
                     periodsOfService.findById(before.periodOfServiceId()).orElseThrow().period().to());
             return Outcome.UNCHANGED;
         }
-        if (validTo.equals(Objects.toString(end, null))) {
+        if (validTo.equals(end)) {
             return Outcome.UNCHANGED;
         }
-        LocalDate to = Checks.optionalDate("validTo", validTo);
-        report.addWrite(new UnitRoleWrite(false, "/end", roles.endUnitRole(before.id(), to)));
+        report.addWrite(new UnitRoleWrite(false, "/end", roles.endUnitRole(before.id(), validTo)));
         return Outcome.CHANGED;
     }
 
@@ -122,8 +120,7 @@ final class UnitRoleImport {
         ImportUnitRoleRow row = role.row();
         report.addWrite(new UnitRoleWrite(true, "", match.createWithId(role.source(), row.externalId(),
                 () -> roles.addUnitRole(role.periodOfServiceId(), role.orgUnitId(), role.code(), role.below(),
-                        row.validFrom() == null ? date : Checks.optionalDate("validFrom", row.validFrom()),
-                        Checks.optionalDate("validTo", row.validTo())),
+                        row.validFrom() == null ? date : row.validFrom(), row.validTo()),
                 view -> view.role().id())));
         return Outcome.CREATED;
     }

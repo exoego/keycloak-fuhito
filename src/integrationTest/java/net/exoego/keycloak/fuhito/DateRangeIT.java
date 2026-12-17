@@ -141,7 +141,8 @@ class DateRangeIT {
     void anImportTakesOnlyADateInTheRange() throws Exception {
         for (String date : OUTSIDE) {
             assertInvalidDate(api.postJson("/imports", "{\"effectiveDate\": \"" + date + "\"}"), "effectiveDate", date);
-            assertInvalidRow(api.postJson("/imports", importDocument("2026-04-01", "bad", date)), "validFrom");
+            assertInvalidDate(api.postJson("/imports", importDocument("2026-04-01", "bad", date)),
+                    "orgUnits[0].validFrom", date);
         }
         for (String date : EDGES) {
             HttpResponse<String> response = api.postJson("/imports", importDocument(date, "edge-" + date, date));
@@ -179,12 +180,12 @@ class DateRangeIT {
     void aRestoreTakesOnlyADateInTheRange() throws Exception {
         TestRealm target = TestRealm.newRealm("date-range-restore");
         for (String date : OUTSIDE) {
-            assertBadValue(target.api, restoreDocument(date, "2026-04-01T00:00:00Z", "2026-04-01"),
-                    Map.of("list", "change-orders", "id", uuidOf("dates-o"), "field", "effectiveDate"));
+            assertInvalidDate(target.api.postJson("/restore", JSON.writeValueAsString(restoreDocument(date,
+                    "2026-04-01T00:00:00Z", "2026-04-01"))), "changeOrders[0].effectiveDate", date);
             assertBadValue(target.api, restoreDocument("2026-04-01", date + "T00:00:00Z", "2026-04-01"),
                     Map.of("list", "change-orders", "id", uuidOf("dates-o"), "field", "createdAt"));
-            assertBadValue(target.api, restoreDocument("2026-04-01", "2026-04-01T00:00:00Z", date),
-                    Map.of("list", "org-unit-versions", "id", uuidOf("dates-v"), "field", "validFrom"));
+            assertInvalidDate(target.api.postJson("/restore", JSON.writeValueAsString(restoreDocument("2026-04-01",
+                    "2026-04-01T00:00:00Z", date))), "orgUnits[0].versions[0].validFrom", date);
         }
         assertEquals(0, Api.jsonBody(target.api.sendGet("/export/change-orders")).size());
 

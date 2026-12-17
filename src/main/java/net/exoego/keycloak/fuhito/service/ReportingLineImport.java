@@ -90,7 +90,7 @@ final class ReportingLineImport {
             ImportMatch.checkFixed(line.id(), "assignmentId", line.assignmentId(), assignmentId);
             ImportMatch.checkFixed(line.id(), "managerPersonId", line.managerPersonId(), managerId);
             ImportMatch.checkFixed(line.id(), "kind", line.kind(), kind);
-            ImportMatch.checkStart(row, line.id(), line.period().from(), row.validFrom());
+            ImportMatch.checkFixed(row, line.id(), "validFrom", line.period().from(), row.validFrom());
         });
         return new Line(row, source, assignmentId, managerId, kind, stored);
     }
@@ -98,17 +98,16 @@ final class ReportingLineImport {
     // With no end of its own, a line ends with its assignment. A line can only end earlier.
     private Outcome changeStored(ReportingLine line, ImportReportingLineRow row) {
         LocalDate end = line.period().to();
-        String validTo = row.givenOr("validTo", row.validTo(), Objects.toString(end, null));
+        LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
             ImportMatch.clearedEnd(line.id(), end,
                     people.assignments().rowsOf(line.assignmentId()).getLast().period().to());
             return Outcome.UNCHANGED;
         }
-        if (validTo.equals(Objects.toString(end, null))) {
+        if (validTo.equals(end)) {
             return Outcome.UNCHANGED;
         }
-        LocalDate to = Checks.optionalDate("validTo", validTo);
-        report.addWrite(new ReportingLineWrite(false, "/end", lines.endReportingLine(line.id(), to)));
+        report.addWrite(new ReportingLineWrite(false, "/end", lines.endReportingLine(line.id(), validTo)));
         return Outcome.CHANGED;
     }
 
@@ -116,8 +115,7 @@ final class ReportingLineImport {
         ImportReportingLineRow row = line.row();
         report.addWrite(new ReportingLineWrite(true, "", match.createWithId(line.source(), row.externalId(),
                 () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
-                        row.validFrom() == null ? date : Checks.optionalDate("validFrom", row.validFrom()),
-                        Checks.optionalDate("validTo", row.validTo())),
+                        row.validFrom() == null ? date : row.validFrom(), row.validTo()),
                 ReportingLine::id)));
         return Outcome.CREATED;
     }

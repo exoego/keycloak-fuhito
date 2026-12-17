@@ -71,12 +71,10 @@ final class QualificationImport {
         Optional<QualificationView> stored = findStored(row, source);
         String personId = personId(row, source, stored);
         if (stored.isEmpty()) {
-            LocalDate from = row.validFrom() == null ? effectiveDate
-                    : Checks.optionalDate("validFrom", row.validFrom());
+            LocalDate from = row.validFrom() == null ? effectiveDate : row.validFrom();
             report.addWrite(new QualificationWrite(true,
                     qualifications.addQualification(new QualificationValues(personId, row.kind(), row.number(), from,
-                    Checks.optionalDate("validTo", row.validTo()),
-                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
+                    row.validTo(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
                     row.externalId(), source))));
             return Outcome.CREATED;
         }
@@ -90,10 +88,8 @@ final class QualificationImport {
         QualificationValues values = new QualificationValues(personId,
                 row.givenOr("kind", row.kind(), stored.get().kind()),
                 row.givenOr("number", row.number(), before.number()),
-                Checks.optionalDate("validFrom",
-                        row.givenOr("validFrom", row.validFrom(), before.period().from().toString())),
-                Checks.optionalDate("validTo",
-                        row.givenOr("validTo", row.validTo(), Objects.toString(before.period().to(), null))),
+                row.givenOr("validFrom", row.validFrom(), before.period().from()),
+                row.givenOr("validTo", row.validTo(), before.period().to()),
                 Merged.mergeAttributes(row, row.attributes(), before.attributes(), rules, Target.QUALIFICATION),
                 row.externalId(), source);
         boolean same = Objects.equals(stored.get().kind(), values.kind())

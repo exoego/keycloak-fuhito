@@ -164,7 +164,7 @@ class ImportServiceTest {
         return externalIdStore.idOf(kind, source, externalId).orElseThrow();
     }
 
-    private static ImportDocument documentOf(String effectiveDate, boolean dryRun, String source,
+    private static ImportDocument documentOf(LocalDate effectiveDate, boolean dryRun, String source,
             List<ImportRefItemRow> refItems, List<ImportOrgUnitRow> orgUnits) {
         return new ImportDocument(effectiveDate, dryRun, source, refItems, orgUnits, null, null);
     }
@@ -174,7 +174,7 @@ class ImportServiceTest {
                 null, null, null, null);
     }
 
-    private ImportReport importUnits(String effectiveDate, ImportOrgUnitRow... rows) {
+    private ImportReport importUnits(LocalDate effectiveDate, ImportOrgUnitRow... rows) {
         return service.applyDocument(documentOf(effectiveDate, false, null, null, List.of(rows)));
     }
 
@@ -198,8 +198,8 @@ class ImportServiceTest {
                 new ImportRefItemRow("nurse", "OCCUPATION", "nurse", "ja", ItemNames.japaneseNames("看護師"), null, null,
                         false));
 
-        ImportReport first = service.applyDocument(documentOf("2026-04-01", false, null, rows, null));
-        ImportReport second = service.applyDocument(documentOf("2026-04-01", false, null, rows, null));
+        ImportReport first = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, rows, null));
+        ImportReport second = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, rows, null));
 
         assertEquals(Map.of("refItems", new Counts(2, 0, 0)), first.countsByList());
         assertEquals(Map.of("refItems", new Counts(0, 0, 2)), second.countsByList());
@@ -319,7 +319,7 @@ class ImportServiceTest {
     }
 
     private static ImportDocument kindsDocument(List<ImportRefKindRow> rows) {
-        return ImportDocument.ofList("2026-04-01", false, null, "refKinds", rows);
+        return ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null, "refKinds", rows);
     }
 
     @Test
@@ -354,7 +354,7 @@ class ImportServiceTest {
     }
 
     private static ImportDocument definitionsDocument(List<ImportAttributeDefinitionRow> rows) {
-        return ImportDocument.ofList("2026-04-01", false, null, "attributeDefinitions", rows);
+        return ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null, "attributeDefinitions", rows);
     }
 
     @Test
@@ -381,23 +381,25 @@ class ImportServiceTest {
                 "hierarchies[2] invalid.required"), errorsOf(bad));
     }
 
-    private static ImportOrgUnitRow endingUnit(String externalId, String validTo, List<String> successorExternalIds,
+    private static ImportOrgUnitRow endingUnit(String externalId, LocalDate validTo, List<String> successorExternalIds,
             List<String> successorIds) {
         return new ImportOrgUnitRow(null, externalId, null, "ja", jaNames(externalId), null, null, null, null,
-                null, "2020-04-01", validTo, null, successorExternalIds, successorIds, null, null, null, null, null);
+                null, LocalDate.parse("2020-04-01"), validTo, null, successorExternalIds, successorIds, null, null,
+                null, null, null);
     }
 
-    private static ImportOrgUnitRow startingUnit(String externalId, String validFrom) {
+    private static ImportOrgUnitRow startingUnit(String externalId, LocalDate validFrom) {
         return new ImportOrgUnitRow(null, externalId, null, "ja", jaNames(externalId), null, null, null, null,
                 null, validFrom, null, null);
     }
 
     @Test
     void tellsTheStorageWhenEachRowIsDone() {
-        List<ImportOrgUnitRow> units = List.of(endingUnit("OLD", "2026-04-01", List.of("NEW"), null),
-                startingUnit("NEW", "2026-04-01"), unitRow("BAD", "部", "NONE"));
+        List<ImportOrgUnitRow> units = List.of(endingUnit("OLD", LocalDate.parse("2026-04-01"), List.of("NEW"), null),
+                startingUnit("NEW", LocalDate.parse("2026-04-01")), unitRow("BAD", "部", "NONE"));
 
-        ImportReport report = service.applyDocument(documentOf("2026-04-01", false, null, null, units));
+        ImportReport report = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, null,
+                units));
 
         assertEquals(List.of("orgUnits[2] import.parent_unknown"), errorsOf(report));
         // One for each row, one for the new units, and one for the end of the unit with successors.
@@ -407,11 +409,11 @@ class ImportServiceTest {
 
     @Test
     void endsAUnitWithSuccessorsThatComeLaterInTheDocument() {
-        List<ImportOrgUnitRow> rows = List.of(endingUnit("OLD", "2026-04-01", List.of("NEW"), null),
-                startingUnit("NEW", "2026-04-01"));
+        List<ImportOrgUnitRow> rows = List.of(endingUnit("OLD", LocalDate.parse("2026-04-01"), List.of("NEW"), null),
+                startingUnit("NEW", LocalDate.parse("2026-04-01")));
 
-        ImportReport first = service.applyDocument(documentOf("2020-04-01", false, null, null, rows));
-        ImportReport again = service.applyDocument(documentOf("2020-04-01", false, null, null, rows));
+        ImportReport first = service.applyDocument(documentOf(LocalDate.parse("2020-04-01"), false, null, null, rows));
+        ImportReport again = service.applyDocument(documentOf(LocalDate.parse("2020-04-01"), false, null, null, rows));
 
         assertEquals(List.of(), errorsOf(first));
         assertEquals(Map.of("orgUnits", new Counts(2, 0, 0)), first.countsByList());
@@ -421,11 +423,11 @@ class ImportServiceTest {
         assertEquals(successor, orgUnitReads.successionsOf(old).successors().getFirst().successorId());
         assertEquals("fuhito/org-units/" + old + "/succession", first.allWrites().getLast().resourcePath());
 
-        ImportReport bad = service.applyDocument(documentOf("2020-04-01", false, null, null, List.of(
-                endingUnit("OLD", "2026-04-01", null, List.of(old)),
+        ImportReport bad = service.applyDocument(documentOf(LocalDate.parse("2020-04-01"), false, null, null, List.of(
+                endingUnit("OLD", LocalDate.parse("2026-04-01"), null, List.of(old)),
                 endingUnit("A", null, List.of("NEW"), null),
-                endingUnit("B", "2026-04-01", List.of("NOPE"), null),
-                endingUnit("C", "2026-04-01", null, List.of("nope")))));
+                endingUnit("B", LocalDate.parse("2026-04-01"), List.of("NOPE"), null),
+                endingUnit("C", LocalDate.parse("2026-04-01"), null, List.of("nope")))));
 
         assertEquals(List.of("orgUnits[1] invalid.required", "orgUnits[0] import.successors_differ",
                 "orgUnits[2] import.successor_unknown", "orgUnits[3] import.id_unknown"), errorsOf(bad));
@@ -443,10 +445,10 @@ class ImportServiceTest {
 
     @Test
     void setsTheTimeOfAUnitAndKeepsWhatARowLeavesOut() {
-        ImportReport first = importUnits("2026-04-01", timedUnit("H", "Asia/Tokyo", "05:00"));
-        ImportReport again = importUnits("2026-04-01", timedUnit("H", null, null));
-        ImportReport same = importUnits("2026-04-01", timedUnit("H", "Asia/Tokyo", null));
-        ImportReport cleared = importUnits("2026-04-01",
+        ImportReport first = importUnits(LocalDate.parse("2026-04-01"), timedUnit("H", "Asia/Tokyo", "05:00"));
+        ImportReport again = importUnits(LocalDate.parse("2026-04-01"), timedUnit("H", null, null));
+        ImportReport same = importUnits(LocalDate.parse("2026-04-01"), timedUnit("H", "Asia/Tokyo", null));
+        ImportReport cleared = importUnits(LocalDate.parse("2026-04-01"),
                 ImportRows.clearingKeys(timedUnit("H", null, null), "dayStart"));
 
         String h = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "H");
@@ -457,16 +459,19 @@ class ImportServiceTest {
         assertEquals(Map.of("orgUnits", new Counts(0, 1, 0)), cleared.countsByList());
         assertEquals("Asia/Tokyo", orgUnitStore.findUnit(h).orElseThrow().timeZone());
         assertEquals(null, orgUnitStore.findUnit(h).orElseThrow().dayStart());
-        assertEquals(1, errorsOf(importUnits("2026-04-01", timedUnit("H", "Nowhere/City", null))).size());
+        assertEquals(1, errorsOf(importUnits(LocalDate.parse("2026-04-01"), timedUnit("H", "Nowhere/City",
+                null))).size());
         assertEquals(List.of("orgUnits[0] invalid.blank"),
-                errorsOf(importUnits("2026-04-01", timedUnit("H", "", null))));
+                errorsOf(importUnits(LocalDate.parse("2026-04-01"), timedUnit("H", "", null))));
     }
 
     @Test
     void linksAUnitToAnOrganizationByItsAliasAndAsksToManageIt() {
-        ImportReport first = importUnits("2026-04-01", linkedUnit("H", "x-hospital"), linkedUnit("K", null));
-        ImportReport again = importUnits("2026-04-01", linkedUnit("H", "x-hospital"), linkedUnit("K", null));
-        ImportReport moved = importUnits("2026-04-01",
+        ImportReport first = importUnits(LocalDate.parse("2026-04-01"), linkedUnit("H", "x-hospital"), linkedUnit("K",
+                null));
+        ImportReport again = importUnits(LocalDate.parse("2026-04-01"), linkedUnit("H", "x-hospital"), linkedUnit("K",
+                null));
+        ImportReport moved = importUnits(LocalDate.parse("2026-04-01"),
                 ImportRows.clearingKeys(linkedUnit("H", null), "organizationAlias"), linkedUnit("K", "x-hospital"),
                 linkedUnit("N", "nope"));
 
@@ -484,7 +489,8 @@ class ImportServiceTest {
 
     @Test
     void movesAUnitInAHierarchyAndReportsEveryBadRowOfParents() {
-        importUnits("2026-04-01", unitRow("P", "P", null), unitRow("C", "C", null), unitRow("D", "D", null),
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("P", "P", null), unitRow("C", "C", null), unitRow("D", "D",
+                null),
                 unitRow("E", "E", null), unitRow("F", "F", null));
         String p = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "P");
         String c = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "C");
@@ -500,7 +506,8 @@ class ImportServiceTest {
                 new ImportOrgUnitParentRow("default", null, "E", null, null, "nope"),
                 new ImportOrgUnitParentRow("default", null, "F", null, "NOPE", null));
 
-        ImportReport report = service.applyDocument(ImportDocument.ofList("2026-04-01", false, null, "orgUnitParents",
+        ImportReport report = service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null,
+                "orgUnitParents",
                 rows));
 
         assertEquals(Map.of("orgUnitParents", new Counts(0, 1, 1)), report.countsByList());
@@ -524,17 +531,18 @@ class ImportServiceTest {
     @Test
     void aRowOfAnOrgUnitTakesOnlyTheDefaultHierarchy() {
         orgUnitStore.hierarchyCodes.put("region-id", "region");
-        importUnits("2026-04-01", unitRow("P", "P", null), unitRow("K", "K", null), unitRow("C", "C", "P"));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("P", "P", null), unitRow("K", "K", null), unitRow("C", "C",
+                "P"));
         String p = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "P");
         String c = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "C");
 
         // The list orgUnitParents gives a parent in another hierarchy, for a stored unit and a new one alike.
-        ImportReport bad = importUnits("2026-04-01", inHierarchy(unitRow("C", "C", "K"), "region"),
+        ImportReport bad = importUnits(LocalDate.parse("2026-04-01"), inHierarchy(unitRow("C", "C", "K"), "region"),
                 inHierarchy(unitRow("N", "N", null), "region"), inHierarchy(unitRow("P", "P", null), "nope"));
         assertEquals(List.of("orgUnits[0] invalid.value_fixed", "orgUnits[1] invalid.value_fixed",
                 "orgUnits[2] invalid.value_fixed"), errorsOf(bad));
         assertEquals(Map.of("field", "hierarchy"), bad.rowErrors().getFirst().error().messageParams());
-        ImportReport report = importUnits("2026-04-01", inHierarchy(unitRow("C", "C", "P"), "default"),
+        ImportReport report = importUnits(LocalDate.parse("2026-04-01"), inHierarchy(unitRow("C", "C", "P"), "default"),
                 inHierarchy(unitRow("O", "O", null), "default"));
 
         assertEquals(List.of(), errorsOf(report));
@@ -544,20 +552,20 @@ class ImportServiceTest {
     }
 
     private static ImportDocument hierarchiesDocument(List<ImportHierarchyRow> rows) {
-        return ImportDocument.ofList("2026-04-01", false, null, "hierarchies", rows);
+        return ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null, "hierarchies", rows);
     }
 
     @Test
     void importsTheNamesOfAReferenceItemFromTheirDates() {
         List<ImportRefItemRow> rows = List.of(
                 new ImportRefItemRow(null, null, "M1", "JOB_TITLE", "m1", "en", ItemNames.englishNames("Manager"), null,
-                        null, null, null, null, null, null, "2020-04-01"),
+                        null, null, null, null, null, null, LocalDate.parse("2020-04-01")),
                 new ImportRefItemRow(null, null, "M1", "JOB_TITLE", "m1", "en",
                         ItemNames.englishNames("Senior Manager"),
-                        null, null, null, null, null, null, null, "2023-04-01"));
+                        null, null, null, null, null, null, null, LocalDate.parse("2023-04-01")));
 
-        ImportReport first = service.applyDocument(documentOf("2026-04-01", false, null, rows, null));
-        ImportReport again = service.applyDocument(documentOf("2026-04-01", false, null, rows, null));
+        ImportReport first = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, rows, null));
+        ImportReport again = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, rows, null));
 
         assertEquals(Map.of("refItems", new Counts(1, 1, 0)), first.countsByList());
         assertEquals(Map.of("refItems", new Counts(0, 0, 2)), again.countsByList());
@@ -568,30 +576,26 @@ class ImportServiceTest {
                         .toList());
 
         // A row without a date changes the names from the effective date.
-        service.applyDocument(documentOf("2026-04-01", false, null,
+        service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("M1", null, null, "en", ItemNames.englishNames("Head"), null, null, null)),
                 null));
 
         assertEquals(List.of("Manager", "Senior Manager", "Head"),
                 refItems.namesOf(item.id()).stream().map(n -> n.names().primaryValue().name()).toList());
         assertEquals(LocalDate.of(2026, 4, 1), refItems.namesOf(item.id()).getLast().validFrom());
-        assertEquals(List.of("refItems[0] invalid.date"), errorsOf(service.applyDocument(documentOf("2026-04-01", false,
-                null, List.of(new ImportRefItemRow(null, null, "M1", "JOB_TITLE", "m1", "en",
-                        ItemNames.englishNames("Head"), null, null, null, null, null, null, null, "soon")),
-                null))));
         // Two rows of the same names of an item would hide one of them.
         assertEquals(List.of("refItems[1] import.duplicate_row"),
-                errorsOf(service.applyDocument(documentOf("2026-04-01", false, null,
+                errorsOf(service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                         List.of(rows.getFirst(), rows.getFirst()), null))));
     }
 
     @Test
     void changesAReferenceItemThatDiffers() {
-        service.applyDocument(documentOf("2026-04-01", false, null,
+        service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("H", "UNIT_TYPE", "hospital", "ja", ItemNames.japaneseNames("病院"), null,
                         null, null)), null));
 
-        ImportReport report = service.applyDocument(documentOf("2026-04-01", false, null,
+        ImportReport report = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("H", "UNIT_TYPE", "hospital", "ja", ItemNames.japaneseNames("総合病院"), 3,
                         null, false)), null));
 
@@ -614,7 +618,7 @@ class ImportServiceTest {
                 null));
         rows.add(new ImportRefItemRow("X4", "UNIT_TYPE", "blank", "en", ItemNames.englishNames(" "), null, null, null));
 
-        ImportReport report = service.applyDocument(documentOf("2026-04-01", false, null, rows, null));
+        ImportReport report = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, rows, null));
 
         assertEquals(List.of("refItems[1] invalid.kind", "refItems[2] invalid.required",
                 "refItems[3] invalid.required", "refItems[4] invalid.code", "refItems[5] invalid.blank"),
@@ -624,13 +628,13 @@ class ImportServiceTest {
 
     @Test
     void aRowNamesAStoredReferenceItemByItsIdOrExternalIdAndNeverByItsCode() {
-        service.applyDocument(documentOf("2026-04-01", false, null,
+        service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("W", "UNIT_TYPE", "ward", "en", ItemNames.englishNames("Ward"), null, null,
                         null)),
                 null));
         String ward = storedId(ExternalId.ResourceKind.REF_ITEM, "import", "W");
 
-        ImportReport report = service.applyDocument(documentOf("2026-04-01", false, null, List.of(
+        ImportReport report = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, List.of(
                 new ImportRefItemRow(null, "UNIT_TYPE", "room", "en", ItemNames.englishNames("Room"), null, null, null),
                 new ImportRefItemRow("W2", "UNIT_TYPE", "ward", "en", ItemNames.englishNames("Ward"), null, null, null),
                 new ImportRefItemRow(ward, null, null, null, null, "en", ItemNames.englishNames("Ward"), null, null,
@@ -647,7 +651,7 @@ class ImportServiceTest {
 
     @Test
     void importsOrgUnitsInAnyOrder() {
-        ImportReport report = importUnits("2026-04-01",
+        ImportReport report = importUnits(LocalDate.parse("2026-04-01"),
                 unitRow("W1", "Ward", "N"),
                 unitRow("N", "Nursing", "H"),
                 unitRow("H", "Hospital", null));
@@ -671,10 +675,10 @@ class ImportServiceTest {
                     null, null),
             new ImportOrgUnitRow("hr", "N", null, "ja", jaNames("Nursing"), null, "H", null, null, null, null, null,
                     null)};
-        importUnits("2026-04-01", rows);
+        importUnits(LocalDate.parse("2026-04-01"), rows);
 
-        ImportReport again = importUnits("2026-04-01", rows);
-        ImportReport later = importUnits("2027-04-01", rows);
+        ImportReport again = importUnits(LocalDate.parse("2026-04-01"), rows);
+        ImportReport later = importUnits(LocalDate.parse("2027-04-01"), rows);
 
         assertEquals(Map.of("orgUnits", new Counts(0, 0, 2)), again.countsByList());
         assertEquals(Map.of("orgUnits", new Counts(0, 0, 2)), later.countsByList());
@@ -684,14 +688,15 @@ class ImportServiceTest {
 
     @Test
     void aChangedDocumentRenamesMovesAndEndsFromTheEffectiveDate() {
-        importUnits("2026-04-01", unitRow("H", "Hospital", null), unitRow("A", "A", "H"), unitRow("B", "B", "H"),
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null), unitRow("A", "A", "H"), unitRow("B",
+                "B", "H"),
                 unitRow("C", "C", "A"));
 
-        ImportReport report = importUnits("2027-04-01",
+        ImportReport report = importUnits(LocalDate.parse("2027-04-01"),
                 unitRow("H", "General Hospital", null),
                 unitRow("C", "C", "B"),
                 new ImportOrgUnitRow(null, "A", null, "ja", jaNames("A"), null, "H", null, null, null, null,
-                        "2027-04-01", null),
+                        LocalDate.parse("2027-04-01"), null),
                 unitRow("B", "B", "H"),
                 unitRow("D", "D", "B"));
 
@@ -704,17 +709,17 @@ class ImportServiceTest {
         assertEquals(List.of("", "/parent", "/end", ""), report.allWrites().stream()
                 .map(w -> w.resourcePath().substring("fuhito/org-units/".length() + 36)).toList());
         // The same document again finds nothing to do, the ended unit included.
-        assertEquals(new Counts(0, 0, 4), importUnits("2027-03-31",
+        assertEquals(new Counts(0, 0, 4), importUnits(LocalDate.parse("2027-03-31"),
                 unitRow("H", "Hospital", null), unitRow("B", "B", "H"), unitRow("C", "C", "A"),
                 new ImportOrgUnitRow(null, "A", null, "ja", jaNames("A"), null, "H", null, null, null, null,
-                        "2027-04-01", null)).countsByList().get("orgUnits"));
+                        LocalDate.parse("2027-04-01"), null)).countsByList().get("orgUnits"));
     }
 
     @Test
     void aNewUnitMayHaveItsOwnStartDateAndAnEndDate() {
-        ImportReport report = importUnits("2026-04-01",
+        ImportReport report = importUnits(LocalDate.parse("2026-04-01"),
                 new ImportOrgUnitRow(null, "OLD", null, "ja", jaNames("Old"), null, null, null, null, null,
-                        "2001-04-01", "2027-04-01", null));
+                        LocalDate.parse("2001-04-01"), LocalDate.parse("2027-04-01"), null));
 
         assertEquals(List.of(), errorsOf(report));
         var versions = orgUnitStore.versionsOf(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "OLD"));
@@ -725,7 +730,8 @@ class ImportServiceTest {
 
     @Test
     void theSourceSeparatesExternalIds() {
-        ImportReport report = service.applyDocument(documentOf("2026-04-01", false, "hr-a", null, List.of(
+        ImportReport report = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, "hr-a", null,
+                List.of(
                 unitRow("1", "From A", null),
                 new ImportOrgUnitRow("hr-b", "1", null, "ja", jaNames("From B"), null, null, null, null, null, null,
                         null, null),
@@ -740,9 +746,9 @@ class ImportServiceTest {
 
     @Test
     void aParentMayBeStoredAlready() {
-        importUnits("2026-04-01", unitRow("H", "Hospital", null));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null));
 
-        assertEquals(List.of(), errorsOf(importUnits("2026-10-01", unitRow("N", "Nursing", "H"))));
+        assertEquals(List.of(), errorsOf(importUnits(LocalDate.parse("2026-10-01"), unitRow("N", "Nursing", "H"))));
         assertEquals(List.of("Hospital", "Nursing < Hospital"), treeOn(LocalDate.parse("2026-10-01")));
     }
 
@@ -755,7 +761,7 @@ class ImportServiceTest {
     @Test
     void importsTheMarkOfRollupUnitsAndKeepsTheirUnitsOutOfTheDefaultHierarchy() {
         orgUnitStore.refItems = refItems;
-        ImportReport items = service.applyDocument(documentOf("2026-04-01", false, null, List.of(
+        ImportReport items = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, List.of(
                 new ImportRefItemRow(null, null, "R", "UNIT_TYPE", "region", "en", ItemNames.englishNames("Region"),
                         null, null, null, null, null, null, true, null),
                 new ImportRefItemRow(null, null, "X", "UNIT_TYPE", "x", "en", ItemNames.englishNames("X"), null, null,
@@ -766,12 +772,13 @@ class ImportServiceTest {
                 errorsOf(items));
         assertTrue(refItems.findByCode(RefKind.UNIT_TYPE, "region").orElseThrow().rollup());
         // A row that leaves the mark out keeps it.
-        assertEquals(List.of(), errorsOf(service.applyDocument(documentOf("2026-04-01", false, null,
+        assertEquals(List.of(), errorsOf(service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("R", "UNIT_TYPE", "region", "en", ItemNames.englishNames("Region"), 1,
                         null, null)), null))));
         assertTrue(refItems.findByCode(RefKind.UNIT_TYPE, "region").orElseThrow().rollup());
 
-        ImportReport units = importUnits("2026-04-01", unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"),
+        ImportReport units = importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null), unitRow("W",
+                "Ward", "H"),
                 typedUnit("K", "Kanto", "region", null), typedUnit("B", "Bad", "region", "H"),
                 unitRow("C", "Child", "K"));
 
@@ -781,15 +788,15 @@ class ImportServiceTest {
         String ward = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "W");
         // A row that makes a unit a rollup unit and clears the parent takes the parent away first.
         assertEquals(List.of("orgUnits[0] org_unit.rollup_has_parent"),
-                errorsOf(importUnits("2026-06-01", typedUnit("W", "Ward", "region", null))));
-        assertEquals(List.of(), errorsOf(importUnits("2026-06-01",
+                errorsOf(importUnits(LocalDate.parse("2026-06-01"), typedUnit("W", "Ward", "region", null))));
+        assertEquals(List.of(), errorsOf(importUnits(LocalDate.parse("2026-06-01"),
                 ImportRows.clearingKeys(typedUnit("W", "Ward", "region", null), "parentExternalId"))));
         assertTrue(orgUnitReads.getOrgUnit(ward, LocalDate.parse("2026-06-01")).rollup());
         assertEquals(List.of("Hospital"), treeOn(LocalDate.parse("2026-06-01")));
         assertEquals(List.of("orgUnits[0] org_unit.rollup_has_parent"),
-                errorsOf(importUnits("2026-07-01", typedUnit("W", "Ward", "region", "H"))));
+                errorsOf(importUnits(LocalDate.parse("2026-07-01"), typedUnit("W", "Ward", "region", "H"))));
         // A row that clears the rollup type can give the unit a parent at once.
-        assertEquals(List.of(), errorsOf(importUnits("2026-08-01",
+        assertEquals(List.of(), errorsOf(importUnits(LocalDate.parse("2026-08-01"),
                 ImportRows.clearingKeys(unitRow("W", "Ward", "H"), "unitType"))));
         assertEquals(List.of("Hospital", "Ward < Hospital"), treeOn(LocalDate.parse("2026-08-01")));
         assertEquals(List.of("Hospital"), treeOn(LocalDate.parse("2026-07-31")));
@@ -817,18 +824,20 @@ class ImportServiceTest {
         ImportOrgUnitRow[] rows = {codedUnit("H", "h", null), codedUnit("N", "n", "H"), codedUnit("W", "w", "N")};
 
         // The new units read the codes of the list, and then what applies to them on their first date.
-        assertEquals(List.of(0, 1, 1, 0), countReads(() -> importUnits("2026-04-01", rows)));
+        assertEquals(List.of(0, 1, 1, 0), countReads(() -> importUnits(LocalDate.parse("2026-04-01"), rows)));
         // The same units again read the units, their versions, their parents, and the codes.
-        assertEquals(List.of(0, 4, 0, 0), countReads(() -> importUnits("2026-04-01", rows)));
+        assertEquals(List.of(0, 4, 0, 0), countReads(() -> importUnits(LocalDate.parse("2026-04-01"), rows)));
         assertEquals(List.of("H", "N < H", "W < N"), treeOn(LocalDate.parse("2026-04-01")));
-        assertEquals(new Counts(0, 0, 3), importUnits("2026-04-01", rows).countsByList().get("orgUnits"));
+        assertEquals(new Counts(0, 0, 3), importUnits(LocalDate.parse("2026-04-01"),
+                rows).countsByList().get("orgUnits"));
     }
 
     @Test
     void aRowOfUnitsSeesTheCodesOfTheRowsBeforeIt() {
-        importUnits("2026-04-01", codedUnit("S", "s", null), codedUnit("R", "r", null));
+        importUnits(LocalDate.parse("2026-04-01"), codedUnit("S", "s", null), codedUnit("R", "r", null));
 
-        ImportReport report = importUnits("2027-04-01", codedUnit("A", "a", null), codedUnit("B", "a", null),
+        ImportReport report = importUnits(LocalDate.parse("2027-04-01"), codedUnit("A", "a", null), codedUnit("B", "a",
+                null),
                 codedUnit("S", "t", null), codedUnit("D", "s", null), codedUnit("E", "t", null),
                 codedUnit("F", "u", null), codedUnit("R", "u", null));
 
@@ -861,7 +870,7 @@ class ImportServiceTest {
         rows.add(new ImportOrgUnitRow(null, "NO-ID", null, "ja", jaNames("T"), null, null, "nope", null, null, null,
                 null, null));
 
-        ImportReport report = service.applyDocument(documentOf("2026-04-01", false, null, null, rows));
+        ImportReport report = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, null, rows));
 
         assertEquals(List.of(
                 "orgUnits[1] invalid.required",
@@ -884,10 +893,10 @@ class ImportServiceTest {
 
     @Test
     void aRowCanNameAStoredUnitByItsId() {
-        importUnits("2026-04-01", unitRow("H", "Hospital", null));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null));
         String id = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "H");
 
-        ImportReport renamed = importUnits("2026-05-01", new ImportOrgUnitRow(null, null, null, "ja",
+        ImportReport renamed = importUnits(LocalDate.parse("2026-05-01"), new ImportOrgUnitRow(null, null, null, "ja",
                 jaNames("Main hospital"), null, null, null, null, null, null, null, id));
 
         assertEquals(List.of(), errorsOf(renamed));
@@ -895,7 +904,7 @@ class ImportServiceTest {
         assertEquals("Main hospital",
                 orgUnitReads.getOrgUnit(id, LocalDate.parse("2026-05-01")).version().names().primaryValue().name());
         assertEquals(List.of("orgUnits[0] import.id_unknown", "orgUnits[1] import.id_mismatch"),
-                errorsOf(importUnits("2026-05-01",
+                errorsOf(importUnits(LocalDate.parse("2026-05-01"),
                         new ImportOrgUnitRow(null, null, null, "ja", jaNames("X"), null, null, null, null, null,
                                 null, null, "nope"),
                         new ImportOrgUnitRow(null, "OTHER", null, "ja", jaNames("X"), null, null, null, null, null,
@@ -906,14 +915,15 @@ class ImportServiceTest {
     void theSameDocumentAgainChangesNothingForRowsThatDoNotHoldOnItsDate() {
         importTwoUnits();
         ImportOrgUnitRow ending = new ImportOrgUnitRow(null, "W", null, "ja", jaNames("Ward"), null, "H", null, null,
-                null, null, "2027-04-01", null);
+                null, null, LocalDate.parse("2027-04-01"), null);
         ImportOrgUnitRow later = new ImportOrgUnitRow(null, "L", null, "ja", jaNames("Lab"), null, "H", null, null,
-                null, "2027-05-01", null, null);
+                null, LocalDate.parse("2027-05-01"), null, null);
         ImportPeriodOfServiceRow hired = new ImportPeriodOfServiceRow(null, "E9", "doctor", null, null, null, null,
-                null, null, null, null, "2027-05-01", null, null, null, null, null, null, null);
+                null, null, null, null, LocalDate.parse("2027-05-01"), null, null, null, null, null, null, null);
         ImportAssignmentRow placed = new ImportAssignmentRow(null, "A9", "E9", "L", null, null, null, null, true, null,
-                null, null, "2027-05-01", null);
-        ImportDocument document = new ImportDocument("2027-04-01", false, null, null, List.of(ending, later),
+                null, null, LocalDate.parse("2027-05-01"), null);
+        ImportDocument document = new ImportDocument(LocalDate.parse("2027-04-01"), false, null, null, List.of(ending,
+                later),
                 List.of(hired), List.of(placed));
         assertEquals(List.of(), errorsOf(service.applyDocument(document)));
 
@@ -923,7 +933,8 @@ class ImportServiceTest {
         assertEquals(List.of(), again.allWrites());
 
         // A change of a unit that starts later still needs a date on which the unit exists.
-        ImportReport renamed = service.applyDocument(new ImportDocument("2027-04-01", false, null, null,
+        ImportReport renamed = service.applyDocument(new ImportDocument(LocalDate.parse("2027-04-01"), false, null,
+                null,
                 List.of(new ImportOrgUnitRow(null, "L", null, "ja", jaNames("Laboratory"), null, "H", null, null, null,
                         null, null, null)), null, null));
         assertEquals(List.of("orgUnits[0] org_unit.not_valid_on"), errorsOf(renamed));
@@ -931,25 +942,25 @@ class ImportServiceTest {
 
     @Test
     void anExistingUnitMustExistOnTheEffectiveDate() {
-        importUnits("2026-04-01", unitRow("H", "Hospital", null));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null));
 
         assertEquals(List.of("orgUnits[0] org_unit.not_valid_on"),
-                errorsOf(importUnits("2026-03-01", unitRow("H", "Renamed", null))));
+                errorsOf(importUnits(LocalDate.parse("2026-03-01"), unitRow("H", "Renamed", null))));
     }
 
     private static ImportPeriodOfServiceRow periodOfService(String externalId, String username, String status,
-            String validTo, String endReason) {
+            LocalDate validTo, String endReason) {
         return new ImportPeriodOfServiceRow(null, externalId, username, null, null, null, null, status, null, null,
                 null, validTo, endReason);
     }
 
     private static ImportAssignmentRow assignmentRow(String externalId, String periodOfService, String orgUnit,
-            boolean primary, String validTo) {
+            boolean primary, LocalDate validTo) {
         return new ImportAssignmentRow(null, externalId, periodOfService, orgUnit, null, null, null, null, primary,
                 null, null, null, null, validTo);
     }
 
-    private ImportReport importPeople(String effectiveDate, List<ImportPeriodOfServiceRow> periodOfServiceRows,
+    private ImportReport importPeople(LocalDate effectiveDate, List<ImportPeriodOfServiceRow> periodOfServiceRows,
             List<ImportAssignmentRow> assignmentRows) {
         return service.applyDocument(new ImportDocument(effectiveDate, false, null, null, null, periodOfServiceRows,
                 assignmentRows));
@@ -959,52 +970,61 @@ class ImportServiceTest {
     void importsPeopleAlsoWithNoUserAndNamesThemFromPeriodsOfService() {
         importTwoUnits();
         // The nurse has a person already, made for the user by an earlier period of service.
-        importPeople("2026-04-01", List.of(periodOfService("E0", "nurse", null, null, null)), null);
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E0", "nurse", null, null, null)), null);
         String nurse = personStore.findByUser("user-nurse").orElseThrow().id();
         List<ImportPersonRow> rows = List.of(
                 new ImportPersonRow(null, "P1", null, null, "ja", Map.of("ja", new PersonName("山田 花子", "やまだ はなこ"),
                         "en", new PersonName("Hanako Yamada", null)), Map.of("note", "retired"), null),
                 new ImportPersonRow(null, null, "nurse", null, null, null, null, nurse));
 
-        ImportReport first = service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, null,
+        ImportReport first = service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null,
+                null, null, null,
                 rows));
 
         assertEquals(new Counts(1, 0, 1), first.countsByList().get("people"));
         Person retired = personStore.findById(storedId(ExternalId.ResourceKind.PERSON, "import", "P1")).orElseThrow();
         assertEquals(null, retired.userId());
         assertEquals("やまだ はなこ", retired.names().primaryValue().phoneticName());
-        assertEquals(new Counts(0, 0, 2), service.applyDocument(new ImportDocument("2026-04-01", false, null, null,
+        assertEquals(new Counts(0, 0, 2), service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"),
+                false, null, null,
                 null, null, null, rows)).countsByList().get("people"));
 
         // A period of service row names the person with no user.
         ImportPeriodOfServiceRow old = new ImportPeriodOfServiceRow(null, "E9", null, null, null, null, null, null,
-                null, null, null, "1990-04-01", "2000-04-01", null, null, "P1", null, null, null);
-        assertEquals(List.of(), service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null,
+                null, null, null, LocalDate.parse("1990-04-01"), LocalDate.parse("2000-04-01"), null, null, "P1", null,
+                null, null);
+        assertEquals(List.of(), service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null,
+                null, null,
                 List.of(old), null)).rowErrors());
         assertEquals(retired.id(),
                 periodOfServiceStore.findById(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E9"))
                         .orElseThrow().personId());
         // A row for that stored period of service may name nobody.
         ImportPeriodOfServiceRow again = new ImportPeriodOfServiceRow(null, "E9", null, null, null, null, null, null,
-                null, null, null, null, "2000-04-01", null, null, null, null, null, null);
-        assertEquals(new Counts(0, 0, 1), service.applyDocument(new ImportDocument("2026-04-01", false, null, null,
+                null, null, null, null, LocalDate.parse("2000-04-01"), null, null, null, null, null, null);
+        assertEquals(new Counts(0, 0, 1), service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"),
+                false, null, null,
                 null, List.of(again), null)).countsByList().get("periodsOfService"));
 
         ImportPeriodOfServiceRow unknown = new ImportPeriodOfServiceRow(null, "E8", null, null, null, null, null, null,
-                null, null, null, "1990-04-01", null, null, null, "P7", null, null, null);
-        assertEquals("import.person_unknown", service.applyDocument(new ImportDocument("2026-04-01", false, null, null,
+                null, null, null, LocalDate.parse("1990-04-01"), null, null, null, "P7", null, null, null);
+        assertEquals("import.person_unknown", service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"),
+                false, null, null,
                 null, List.of(unknown), null)).rowErrors().getFirst().error().errorCode());
         ImportPeriodOfServiceRow mismatch = new ImportPeriodOfServiceRow(null, "E7", "nurse", null, null, null, null,
-                null, null, null, null, "1990-04-01", null, null, null, "P1", null, null, null);
-        assertEquals("import.user_mismatch", service.applyDocument(new ImportDocument("2026-04-01", false, null, null,
+                null, null, null, null, LocalDate.parse("1990-04-01"), null, null, null, "P1", null, null, null);
+        assertEquals("import.user_mismatch", service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"),
+                false, null, null,
                 null, List.of(mismatch), null)).rowErrors().getFirst().error().errorCode());
         ImportPersonRow renamed = new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("山田 華子"), null, null);
-        assertEquals(new Counts(0, 1, 0), service.applyDocument(new ImportDocument("2026-04-01", false, null, null,
+        assertEquals(new Counts(0, 1, 0), service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"),
+                false, null, null,
                 null, null, null, List.of(renamed))).countsByList().get("people"));
     }
 
     private ImportReport importPersons(ImportPersonRow... rows) {
-        return service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, null,
+        return service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null,
+                null,
                 List.of(rows)));
     }
 
@@ -1043,7 +1063,8 @@ class ImportServiceTest {
         assertEquals(Map.of("field", "userId"), person.rowErrors().getFirst().error().messageParams());
         assertEquals(List.of("periodsOfService[0] import.user_twice"), errorsOf(importPeriodsOfService(
                 new ImportPeriodOfServiceRow(null,
-                "E1", "nurse", "user-doctor", null, null, null, null, null, null, null, "2020-04-01", null, null, null,
+                "E1", "nurse", "user-doctor", null, null, null, null, null, null, null, LocalDate.parse("2020-04-01"),
+                null, null, null,
                 null, null, null, null))));
         assertTrue(personStore.findByUser("user-nurse").isEmpty());
         assertTrue(personStore.findByUser("user-doctor").isEmpty());
@@ -1052,11 +1073,12 @@ class ImportServiceTest {
     private static ImportPeriodOfServiceRow byIds(String externalId, String personId, String employerId, String grade,
             String id) {
         return new ImportPeriodOfServiceRow(null, externalId, null, null, null, null, grade, null, null, null, null,
-                "2020-04-01", null, null, null, null, personId, employerId, id);
+                LocalDate.parse("2020-04-01"), null, null, null, null, personId, employerId, id);
     }
 
     private ImportReport importPeriodsOfService(ImportPeriodOfServiceRow... rows) {
-        return service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, List.of(rows), null));
+        return service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null,
+                List.of(rows), null));
     }
 
     @Test
@@ -1104,7 +1126,7 @@ class ImportServiceTest {
     }
 
     private static ImportPeriodOfServiceRow atAgency(String externalId, String personId, String agency,
-            String validFrom, String employerId) {
+            LocalDate validFrom, String employerId) {
         return new ImportPeriodOfServiceRow(null, externalId, null, null, "1001", null, null, null, null, null, null,
                 null, validFrom, null, null, null, null, personId, employerId, null, null, null, agency);
     }
@@ -1120,7 +1142,8 @@ class ImportServiceTest {
         String taro = new PersonService(personStore, externalIdStore, users, id -> false)
                 .createPerson(new PersonValues(null, "ja", japaneseNames("Taro"), null, null, null)).person().id();
 
-        assertEquals(List.of(), errorsOf(importPeriodsOfService(atAgency("E1", taro, "staffing", "2020-04-01", null))));
+        assertEquals(List.of(), errorsOf(importPeriodsOfService(atAgency("E1", taro, "staffing",
+                LocalDate.parse("2020-04-01"), null))));
         PeriodOfService stored = periodOfServiceStore
                 .findById(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E1")).orElseThrow();
         assertEquals(Employer.externalEmployer("agency"), stored.employer());
@@ -1137,9 +1160,9 @@ class ImportServiceTest {
                 "periodsOfService[2] period_of_service.employer_twice",
                 "periodsOfService[3] period_of_service.external_employer_unknown"),
                 errorsOf(importPeriodsOfService(atAgency("E1", taro, "contracting", null, null),
-                        atAgency("E3", taro, "staffing", "2027-04-01", null),
-                        atAgency("E4", taro, "contracting", "2027-04-01", hospital),
-                        atAgency("E5", taro, "nope", "2027-04-01", null))));
+                        atAgency("E3", taro, "staffing", LocalDate.parse("2027-04-01"), null),
+                        atAgency("E4", taro, "contracting", LocalDate.parse("2027-04-01"), hospital),
+                        atAgency("E5", taro, "nope", LocalDate.parse("2027-04-01"), null))));
         assertEquals(List.of("periodsOfService[0] import.employer_mismatch"),
                 errorsOf(importPeriodsOfService(byIds(null, null, hospital, null, stored.id()))));
         assertEquals(1, periodOfServiceStore.periodsOfService.size());
@@ -1148,11 +1171,13 @@ class ImportServiceTest {
     private static ImportAssignmentRow placementRow(String externalId, String periodOfServiceExternalId,
             String periodOfServiceId, String orgUnitExternalId, String orgUnitId, Integer displayOrder, String id) {
         return new ImportAssignmentRow(null, externalId, periodOfServiceExternalId, orgUnitExternalId, null, null, null,
-                null, null, null, displayOrder, null, "2026-04-01", null, periodOfServiceId, orgUnitId, id);
+                null, null, null, displayOrder, null, LocalDate.parse("2026-04-01"), null, periodOfServiceId,
+                orgUnitId, id);
     }
 
     private ImportReport importAssignments(ImportAssignmentRow... rows) {
-        return service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, List.of(rows)));
+        return service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null,
+                List.of(rows)));
     }
 
     @Test
@@ -1194,12 +1219,12 @@ class ImportServiceTest {
     }
 
     private static ImportReportingLineRow lineRow(String id, String externalId, String assignment,
-            String managerExternalId, String managerUsername, String validTo) {
+            String managerExternalId, String managerUsername, LocalDate validTo) {
         return new ImportReportingLineRow(id, null, externalId, assignment, null, managerExternalId, null,
                 managerUsername, null, null, validTo);
     }
 
-    private ImportReport importLines(String effectiveDate, ImportReportingLineRow... rows) {
+    private ImportReport importLines(LocalDate effectiveDate, ImportReportingLineRow... rows) {
         return service.applyDocument(ImportDocument.ofList(effectiveDate, false, null, "reportingLines",
                 List.of(rows)));
     }
@@ -1207,14 +1232,16 @@ class ImportServiceTest {
     @Test
     void importsReportingLinesAndRejectsASecondSolidLine() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)),
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)),
                 List.of(assignmentRow("A1", "E1", "W", true, null)));
-        service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, null,
+        service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P3", null, null, "ja", japaneseNames("Chief"), null, null))));
 
-        ImportReport first = importLines("2026-04-01", lineRow(null, "L1", "A1", null, "doctor", null));
-        ImportReport again = importLines("2026-04-01", lineRow(null, "L1", "A1", null, "doctor", null));
-        ImportReport second = importLines("2026-05-01", lineRow(null, "L2", "A1", "P3", null, null));
+        ImportReport first = importLines(LocalDate.parse("2026-04-01"), lineRow(null, "L1", "A1", null, "doctor",
+                null));
+        ImportReport again = importLines(LocalDate.parse("2026-04-01"), lineRow(null, "L1", "A1", null, "doctor",
+                null));
+        ImportReport second = importLines(LocalDate.parse("2026-05-01"), lineRow(null, "L2", "A1", "P3", null, null));
 
         assertEquals(List.of(), errorsOf(first));
         assertEquals(Map.of("reportingLines", new Counts(1, 0, 0)), first.countsByList());
@@ -1226,9 +1253,9 @@ class ImportServiceTest {
 
         // The row that ends the stored line can come after the new line, and the same file loads again.
         ImportReportingLineRow[] change = {lineRow(null, "L2", "A1", "P3", null, null),
-            lineRow(null, "L1", null, null, null, "2026-05-01")};
-        ImportReport next = importLines("2026-05-01", change);
-        ImportReport nextAgain = importLines("2026-05-01", change);
+            lineRow(null, "L1", null, null, null, LocalDate.parse("2026-05-01"))};
+        ImportReport next = importLines(LocalDate.parse("2026-05-01"), change);
+        ImportReport nextAgain = importLines(LocalDate.parse("2026-05-01"), change);
 
         assertEquals(List.of(), errorsOf(next));
         assertEquals(Map.of("reportingLines", new Counts(1, 1, 0)), next.countsByList());
@@ -1242,7 +1269,8 @@ class ImportServiceTest {
         assertEquals(storedId(ExternalId.ResourceKind.PERSON, "import", "P3"), stored.getLast().managerPersonId());
         assertEquals("fuhito/reporting-lines/" + doctor + "/end", next.allWrites().getFirst().resourcePath());
 
-        ImportReport back = importLines("2026-06-01", lineRow(chiefLine, null, null, null, null, "2026-06-01"),
+        ImportReport back = importLines(LocalDate.parse("2026-06-01"), lineRow(chiefLine, null, null, null, null,
+                LocalDate.parse("2026-06-01")),
                 lineRow(null, "L3", "A1", null, "doctor", null));
         assertEquals(List.of(), errorsOf(back));
         assertEquals(Map.of("reportingLines", new Counts(1, 1, 0)), back.countsByList());
@@ -1251,7 +1279,7 @@ class ImportServiceTest {
                 "reportingLines[2] import.username_unknown", "reportingLines[3] import.id_unknown",
                 "reportingLines[4] import.person_unknown", "reportingLines[5] invalid.required",
                 "reportingLines[6] invalid.required"),
-                errorsOf(importLines("2026-05-01", lineRow(null, "X0", "NOPE", "P3", null, null),
+                errorsOf(importLines(LocalDate.parse("2026-05-01"), lineRow(null, "X0", "NOPE", "P3", null, null),
                         lineRow(null, "X1", "A1", "P3", "doctor", null),
                         lineRow(null, "X2", "A1", null, "nobody", null),
                         lineRow("nope", null, null, null, null, null), lineRow(null, "X4", "A1", "NOPE", null, null),
@@ -1259,7 +1287,7 @@ class ImportServiceTest {
         String a1 = storedId(ExternalId.ResourceKind.ASSIGNMENT, "import", "A1");
         // The assignment, the manager, and the kind of a stored line do not change. A different line has a
         // different external ID.
-        ImportReport fixed = importLines("2026-05-01",
+        ImportReport fixed = importLines(LocalDate.parse("2026-05-01"),
                 new ImportReportingLineRow(null, null, "X7", "A1", a1, "P3", null, null, null, null, null),
                 lineRow(chiefLine, "L1", null, null, null, null),
                 lineRow(null, "L2", null, null, "doctor", null),
@@ -1273,25 +1301,28 @@ class ImportServiceTest {
     }
 
     private static ImportUnitRoleRow roleRow(String id, String externalId, String periodOfService, String orgUnit,
-            String role, Boolean below, String validTo) {
+            String role, Boolean below, LocalDate validTo) {
         return new ImportUnitRoleRow(id, null, externalId, periodOfService, null, orgUnit, null, role, below, null,
                 validTo);
     }
 
-    private ImportReport importRoles(String effectiveDate, ImportUnitRoleRow... rows) {
+    private ImportReport importRoles(LocalDate effectiveDate, ImportUnitRoleRow... rows) {
         return service.applyDocument(ImportDocument.ofList(effectiveDate, false, null, "unitRoles", List.of(rows)));
     }
 
     @Test
     void importsRolesAndKeepsWhetherARoleCoversTheUnitsBelow() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)), null);
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)), null);
         refItems.insertItem(new RefItem("approver-id", RefKind.UNIT_ROLE.name(), "approver",
                 ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null, null));
 
-        ImportReport first = importRoles("2026-04-01", roleRow(null, "R1", "E1", "H", "approver", null, null));
-        ImportReport again = importRoles("2026-04-01", roleRow(null, "R1", "E1", "H", "approver", false, null));
-        ImportReport wider = importRoles("2026-05-01", roleRow(null, "R2", "E1", "H", "approver", true, null));
+        ImportReport first = importRoles(LocalDate.parse("2026-04-01"), roleRow(null, "R1", "E1", "H", "approver",
+                null, null));
+        ImportReport again = importRoles(LocalDate.parse("2026-04-01"), roleRow(null, "R1", "E1", "H", "approver",
+                false, null));
+        ImportReport wider = importRoles(LocalDate.parse("2026-05-01"), roleRow(null, "R2", "E1", "H", "approver",
+                true, null));
 
         assertEquals(List.of(), errorsOf(first));
         assertEquals(Map.of("unitRoles", new Counts(1, 0, 0)), first.countsByList());
@@ -1301,14 +1332,14 @@ class ImportServiceTest {
         assertEquals(narrow, wider.rowErrors().getFirst().error().messageParams().get("id"));
         assertEquals(List.of(), wider.allWrites());
         assertEquals(List.of("unitRoles[0] import.value_fixed", "unitRoles[1] import.value_fixed"),
-                errorsOf(importRoles("2026-05-01", roleRow(narrow, null, null, null, null, true, null),
+                errorsOf(importRoles(LocalDate.parse("2026-05-01"), roleRow(narrow, null, null, null, null, true, null),
                         roleRow(null, "R1", "E1", "H", "approver", true, null))));
 
         // The row that ends the stored role can come after the new role, and the same file loads again.
         ImportUnitRoleRow[] change = {roleRow(null, "R2", "E1", "H", "approver", true, null),
-            roleRow(null, "R1", null, null, null, null, "2026-05-01")};
-        ImportReport changed = importRoles("2026-05-01", change);
-        ImportReport changedAgain = importRoles("2026-05-01", change);
+            roleRow(null, "R1", null, null, null, null, LocalDate.parse("2026-05-01"))};
+        ImportReport changed = importRoles(LocalDate.parse("2026-05-01"), change);
+        ImportReport changedAgain = importRoles(LocalDate.parse("2026-05-01"), change);
 
         assertEquals(List.of(), errorsOf(changed));
         assertEquals(Map.of("unitRoles", new Counts(1, 1, 0)), changed.countsByList());
@@ -1322,12 +1353,14 @@ class ImportServiceTest {
         assertEquals(wide, storedId(ExternalId.ResourceKind.UNIT_ROLE, "import", "R2"));
         assertEquals("fuhito/unit-roles/" + narrow + "/end", changed.allWrites().getFirst().resourcePath());
 
-        ImportReport back = importRoles("2026-06-01", roleRow(wide, null, null, null, null, null, "2026-06-01"),
+        ImportReport back = importRoles(LocalDate.parse("2026-06-01"), roleRow(wide, null, null, null, null, null,
+                LocalDate.parse("2026-06-01")),
                 roleRow(null, "R3", "E1", "H", "approver", false, null));
         assertEquals(List.of(), errorsOf(back));
         assertEquals(Map.of("unitRoles", new Counts(1, 1, 0)), back.countsByList());
         assertEquals(3, roleStore.roles.size());
-        ImportReport bad = importRoles("2026-05-01", roleRow(null, "X0", "NOPE", "H", "approver", null, null),
+        ImportReport bad = importRoles(LocalDate.parse("2026-05-01"), roleRow(null, "X0", "NOPE", "H", "approver",
+                null, null),
                 roleRow(null, "X1", "E1", "NOPE", "approver", null, null),
                 roleRow("nope", null, null, null, null, null, null),
                 roleRow(null, "X3", "E1", "W", null, null, null),
@@ -1344,13 +1377,13 @@ class ImportServiceTest {
         String e1 = storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E1");
         String h = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "H");
         assertEquals(List.of("unitRoles[0] import.period_of_service_twice", "unitRoles[1] import.org_unit_twice"),
-                errorsOf(importRoles("2026-05-01",
+                errorsOf(importRoles(LocalDate.parse("2026-05-01"),
                         new ImportUnitRoleRow(null, null, "X8", "E1", e1, null, h, "approver", true, null, null),
                         new ImportUnitRoleRow(null, null, "X9", null, e1, "H", h, "approver", true, null, null))));
     }
 
-    private ImportReport unitAndStaff(String effectiveDate, String name, BigDecimal workPercent, Integer displayOrder,
-            String validFrom) {
+    private ImportReport unitAndStaff(LocalDate effectiveDate, String name, BigDecimal workPercent,
+            Integer displayOrder, LocalDate validFrom) {
         return service.applyDocument(new ImportDocument(effectiveDate, false, null, null,
                 List.of(new ImportOrgUnitRow(null, "H", null, "ja", jaNames(name), null, null, null, null, null,
                         validFrom, null, null)),
@@ -1362,11 +1395,11 @@ class ImportServiceTest {
                         null, validFrom, null))));
     }
 
-    private static ImportReportingLineRow lineFrom(String validFrom) {
+    private static ImportReportingLineRow lineFrom(LocalDate validFrom) {
         return new ImportReportingLineRow(null, null, "L1", "A1", null, null, null, "doctor", null, validFrom, null);
     }
 
-    private static ImportUnitRoleRow roleFrom(String validFrom) {
+    private static ImportUnitRoleRow roleFrom(LocalDate validFrom) {
         return new ImportUnitRoleRow(null, null, "R1", "E1", null, "H", null, "approver", null, validFrom, null);
     }
 
@@ -1374,18 +1407,24 @@ class ImportServiceTest {
     void aRowOfAStoredThingLeavesOutItsStartOrGivesTheStoredOne() {
         refItems.insertItem(new RefItem("approver-id", RefKind.UNIT_ROLE.name(), "approver",
                 ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null, null));
-        assertEquals(List.of(), errorsOf(unitAndStaff("2026-04-01", "Hospital", null, null, "2020-04-01")));
-        assertEquals(List.of(), errorsOf(importLines("2026-04-01", lineFrom("2021-04-01"))));
-        assertEquals(List.of(), errorsOf(importRoles("2026-04-01", roleFrom("2021-04-01"))));
+        assertEquals(List.of(), errorsOf(unitAndStaff(LocalDate.parse("2026-04-01"), "Hospital", null, null,
+                LocalDate.parse("2020-04-01"))));
+        assertEquals(List.of(), errorsOf(importLines(LocalDate.parse("2026-04-01"),
+                lineFrom(LocalDate.parse("2021-04-01")))));
+        assertEquals(List.of(), errorsOf(importRoles(LocalDate.parse("2026-04-01"),
+                roleFrom(LocalDate.parse("2021-04-01")))));
         // The details of the unit and of the assignment and the terms of the period of service of a later date start
         // later than the things themselves.
-        ImportReport changed = unitAndStaff("2026-05-01", "General Hospital", BigDecimal.valueOf(80), 2, null);
+        ImportReport changed = unitAndStaff(LocalDate.parse("2026-05-01"), "General Hospital", BigDecimal.valueOf(80),
+                2, null);
         assertEquals(List.of(), errorsOf(changed));
         assertEquals(Map.of("orgUnits", new Counts(0, 1, 0), "periodsOfService", new Counts(0, 1, 0),
                 "assignments", new Counts(0, 1, 0)), changed.countsByList());
 
-        ImportReport same = unitAndStaff("2026-06-01", "General Hospital", BigDecimal.valueOf(80), 2, "2020-04-01");
-        ImportReport other = unitAndStaff("2026-06-01", "General Hospital", BigDecimal.valueOf(80), 2, "2026-05-01");
+        ImportReport same = unitAndStaff(LocalDate.parse("2026-06-01"), "General Hospital", BigDecimal.valueOf(80), 2,
+                LocalDate.parse("2020-04-01"));
+        ImportReport other = unitAndStaff(LocalDate.parse("2026-06-01"), "General Hospital", BigDecimal.valueOf(80), 2,
+                LocalDate.parse("2026-05-01"));
 
         assertEquals(List.of(), errorsOf(same));
         assertEquals(List.of(), same.allWrites());
@@ -1396,39 +1435,43 @@ class ImportServiceTest {
                 Map.of("id", storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E1"), "field", "validFrom"),
                 Map.of("id", storedId(ExternalId.ResourceKind.ASSIGNMENT, "import", "A1"), "field", "validFrom")),
                 other.rowErrors().stream().map(e -> e.error().messageParams()).toList());
-        assertEquals(new Counts(0, 0, 1), importLines("2026-06-01", lineFrom("2021-04-01")).countsByList()
+        assertEquals(new Counts(0, 0, 1), importLines(LocalDate.parse("2026-06-01"),
+                lineFrom(LocalDate.parse("2021-04-01"))).countsByList()
                 .get("reportingLines"));
         assertEquals(List.of("reportingLines[0] import.value_fixed"),
-                errorsOf(importLines("2026-06-01", lineFrom("2026-04-01"))));
-        assertEquals(new Counts(0, 0, 1), importRoles("2026-06-01", roleFrom("2021-04-01")).countsByList()
+                errorsOf(importLines(LocalDate.parse("2026-06-01"), lineFrom(LocalDate.parse("2026-04-01")))));
+        assertEquals(new Counts(0, 0, 1), importRoles(LocalDate.parse("2026-06-01"),
+                roleFrom(LocalDate.parse("2021-04-01"))).countsByList()
                 .get("unitRoles"));
         assertEquals(List.of("unitRoles[0] import.value_fixed"),
-                errorsOf(importRoles("2026-06-01", roleFrom("2026-04-01"))));
-        assertEquals(List.of("unitRoles[0] invalid.date"), errorsOf(importRoles("2026-06-01", roleFrom("2021/04/01"))));
+                errorsOf(importRoles(LocalDate.parse("2026-06-01"), roleFrom(LocalDate.parse("2026-04-01")))));
     }
 
     private static ImportQualificationRow qualificationRow(String id, String externalId, String person, String username,
-            String number, String validTo) {
-        return new ImportQualificationRow(id, null, externalId, person, null, username, "license", number, "2020-04-01",
+            String number, LocalDate validTo) {
+        return new ImportQualificationRow(id, null, externalId, person, null, username, "license", number,
+                LocalDate.parse("2020-04-01"),
                 validTo, null);
     }
 
     private ImportReport importQualifications(ImportQualificationRow... rows) {
-        return service.applyDocument(ImportDocument.ofList("2026-04-01", false, null, "qualifications", List.of(rows)));
+        return service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null,
+                "qualifications", List.of(rows)));
     }
 
     @Test
     void importsQualificationsAndReplacesAStoredOne() {
         refItems.insertItem(new RefItem("license-id", RefKind.QUALIFICATION.name(), "license",
                 ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null, null));
-        service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, null,
+        service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("Ann"), null, null),
                         new ImportPersonRow(null, "P2", null, null, "ja", japaneseNames("Ben"), null, null))));
 
         ImportReport first = importQualifications(qualificationRow(null, "Q1", "P1", null, "123", null),
                 qualificationRow(null, "Q2", null, "nurse", null, null));
         ImportReport again = importQualifications(qualificationRow(null, "Q1", "P1", null, "123", null));
-        ImportReport changed = importQualifications(qualificationRow(null, "Q1", null, null, "456", "2030-04-01"));
+        ImportReport changed = importQualifications(qualificationRow(null, "Q1", null, null, "456",
+                LocalDate.parse("2030-04-01")));
 
         assertEquals(List.of(), errorsOf(first));
         assertEquals(Map.of("qualifications", new Counts(2, 0, 0)), first.countsByList());
@@ -1465,7 +1508,7 @@ class ImportServiceTest {
     void aQualificationRowWithNoStartKeepsTheStoredStart() {
         refItems.insertItem(new RefItem("license-id", RefKind.QUALIFICATION.name(), "license",
                 ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null, null));
-        service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, null,
+        service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("Ann"), null, null))));
         importQualifications(qualificationRow(null, "Q1", "P1", null, "123", null));
         String q1 = storedId(ExternalId.ResourceKind.QUALIFICATION, "import", "Q1");
@@ -1473,7 +1516,7 @@ class ImportServiceTest {
         ImportQualificationRow same = new ImportQualificationRow(null, null, "Q1", null, null, null, "license", "123",
                 null, null, null);
         ImportQualificationRow renewed = new ImportQualificationRow(q1, null, null, null, null, null, "license", "456",
-                null, "2030-04-01", null);
+                null, LocalDate.parse("2030-04-01"), null);
         ImportReport unchanged = importQualifications(same);
         ImportReport changed = importQualifications(renewed);
         ImportReport again = importQualifications(renewed);
@@ -1496,7 +1539,8 @@ class ImportServiceTest {
     }
 
     private ImportReport importExternalIds(ImportExternalIdRow... rows) {
-        return service.applyDocument(ImportDocument.ofList("2026-04-01", false, null, "externalIds", List.of(rows)));
+        return service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null, "externalIds",
+                List.of(rows)));
     }
 
     // Each write of IDs with its resource, its path, and the IDs that the resource has after it.
@@ -1548,7 +1592,8 @@ class ImportServiceTest {
     void aTextWithSpacesAroundItFailsItsRow() {
         externalIdStore.addResource(ExternalId.ResourceKind.ORG_UNIT, "u-1", "hr");
 
-        ImportReport units = importUnits("2026-04-01", unitRow("A", "内科 ", null), unitRow("B\n", "外科", null),
+        ImportReport units = importUnits(LocalDate.parse("2026-04-01"), unitRow("A", "内科 ", null), unitRow("B\n", "外科",
+                null),
                 timedUnit("C", "　Asia/Tokyo", null), timedUnit("D", null, "05:00\t"));
         ImportReport orders = importOrders(orderRow(null, "O-1", null, " April", null, null),
                 new ImportChangeOrderRow(null, null, "O-2", null, null, "April", null, null, null, null, null, null,
@@ -1568,15 +1613,15 @@ class ImportServiceTest {
     // A row names stored things by these keys. A key in a form that a write never stores would find nothing.
     @Test
     void aKeyWithSpacesAroundItFailsBeforeTheImportLooksItUp() {
-        importUnits("2026-04-01", unitRow("H", "Hospital", null));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null));
         String h = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "H");
         importOrders(orderRow(null, "O-1", null, "April", null, null));
         String o = storedId(ExternalId.ResourceKind.CHANGE_ORDER, "import", "O-1");
-        service.applyDocument(ImportDocument.ofList("2026-04-01", false, null, "people",
+        service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null, "people",
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("山田"), null, null))));
         String p = storedId(ExternalId.ResourceKind.PERSON, "import", "P1");
 
-        ImportReport units = importUnits("2026-05-01",
+        ImportReport units = importUnits(LocalDate.parse("2026-05-01"),
                 new ImportOrgUnitRow(null, "H ", null, "ja", jaNames("Hospital"), null, null, null, null, null, null,
                         null, h),
                 unitRow("W", "Ward", "\tH"),
@@ -1585,7 +1630,8 @@ class ImportServiceTest {
                 new ImportOrgUnitRow("h r", "H", null, "ja", jaNames("Hospital"), null, null, null, null, null, null,
                         null, h));
         ImportReport orders = importOrders(orderRow(o, "O-1　", null, "April", null, null));
-        ImportReport people = service.applyDocument(ImportDocument.ofList("2026-05-01", false, null, "people",
+        ImportReport people = service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-05-01"), false, null,
+                "people",
                 List.of(new ImportPersonRow(null, " P1", null, null, "ja", japaneseNames("山田"), null, p))));
 
         assertEquals(List.of("invalid.surrounding_space externalId", "invalid.surrounding_space parentExternalId",
@@ -1598,9 +1644,9 @@ class ImportServiceTest {
 
     @Test
     void aKeyInAnotherFormFailsBeforeTheImportLooksItUp() {
-        importUnits("2026-04-01", unitRow("\u30D6", "Club", null));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("\u30D6", "Club", null));
 
-        ImportReport units = importUnits("2026-05-01", unitRow("\u30D5\u3099", "Club", null),
+        ImportReport units = importUnits(LocalDate.parse("2026-05-01"), unitRow("\u30D5\u3099", "Club", null),
                 unitRow("W", "Ward", "\u30D5\u3099"),
                 new ImportOrgUnitRow(null, "K", null, "ja", jaNames("Clinic"), null, null, null, null, null, null, null,
                         null, List.of("H\u200B"), null, null, null, null, null, null));
@@ -1634,10 +1680,10 @@ class ImportServiceTest {
     }
 
     private ImportReport importOrders(ImportChangeOrderRow... rows) {
-        return importOrders("2026-04-01", rows);
+        return importOrders(LocalDate.parse("2026-04-01"), rows);
     }
 
-    private ImportReport importOrders(String effectiveDate, ImportChangeOrderRow... rows) {
+    private ImportReport importOrders(LocalDate effectiveDate, ImportChangeOrderRow... rows) {
         return service.applyDocument(ImportDocument.ofList(effectiveDate, false, null, "changeOrders", List.of(rows)));
     }
 
@@ -1646,10 +1692,14 @@ class ImportServiceTest {
         importOrders(orderRow(null, "O1", "2026-01", "異動", null, null));
         String id = orderStore.findByNumber("2026-01").orElseThrow().id();
 
-        ImportReport changed = importOrders("2026-05-01", orderRow(null, "O1", "2026-01", "人事異動", null, null));
-        ImportReport again = importOrders("2026-05-01", orderRow(null, "O1", "2026-01", "人事異動", null, null));
-        ImportReport byId = importOrders("2026-06-01", orderRow(id, null, "2026-01", "人事異動", null, null));
-        ImportReport created = importOrders("2026-05-01", orderRow(null, "O2", "2026-02", "異動", null, null));
+        ImportReport changed = importOrders(LocalDate.parse("2026-05-01"), orderRow(null, "O1", "2026-01", "人事異動",
+                null, null));
+        ImportReport again = importOrders(LocalDate.parse("2026-05-01"), orderRow(null, "O1", "2026-01", "人事異動", null,
+                null));
+        ImportReport byId = importOrders(LocalDate.parse("2026-06-01"), orderRow(id, null, "2026-01", "人事異動", null,
+                null));
+        ImportReport created = importOrders(LocalDate.parse("2026-05-01"), orderRow(null, "O2", "2026-02", "異動", null,
+                null));
 
         assertEquals(List.of(), errorsOf(changed));
         assertEquals(Map.of("changeOrders", new Counts(0, 1, 0)), changed.countsByList());
@@ -1698,19 +1748,20 @@ class ImportServiceTest {
     private static ImportPeriodOfServiceRow continuingRow(String externalId, String continuesExternalId,
             String continuesId) {
         return new ImportPeriodOfServiceRow(null, externalId, "nurse", null, null, null, null, null, null, null, null,
-                "2026-04-01", null, null, null, null, null, null, null, continuesExternalId, continuesId);
+                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, continuesExternalId,
+                continuesId);
     }
 
     @Test
     void linksANewPeriodOfServiceToTheOneItContinues() {
-        importUnits("2020-04-01", unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"));
-        assertEquals(List.of(), errorsOf(importPeople("2020-04-01",
-                List.of(periodOfService("E1", "nurse", null, "2026-04-01", null)),
+        importUnits(LocalDate.parse("2020-04-01"), unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"));
+        assertEquals(List.of(), errorsOf(importPeople(LocalDate.parse("2020-04-01"),
+                List.of(periodOfService("E1", "nurse", null, LocalDate.parse("2026-04-01"), null)),
                 List.of(assignmentRow("A1", "E1", "W", true, null)))));
 
-        ImportReport first = importPeople("2026-04-01", List.of(continuingRow("E2", "E1", null)),
+        ImportReport first = importPeople(LocalDate.parse("2026-04-01"), List.of(continuingRow("E2", "E1", null)),
                 List.of(assignmentRow("A2", "E2", "W", true, null)));
-        ImportReport again = importPeople("2026-04-01", List.of(continuingRow("E2", "E1", null)),
+        ImportReport again = importPeople(LocalDate.parse("2026-04-01"), List.of(continuingRow("E2", "E1", null)),
                 List.of(assignmentRow("A2", "E2", "W", true, null)));
 
         assertEquals(List.of(), errorsOf(first));
@@ -1726,34 +1777,35 @@ class ImportServiceTest {
         assertEquals(List.of("periodsOfService[0] import.continues_twice",
                 "periodsOfService[1] import.continues_mismatch", "periodsOfService[2] import.period_of_service_unknown",
                 "periodsOfService[3] period_of_service.continues_unknown"),
-                errorsOf(importPeople("2026-04-01", List.of(continuingRow("E3", "E1", e1.id()),
+                errorsOf(importPeople(LocalDate.parse("2026-04-01"), List.of(continuingRow("E3", "E1", e1.id()),
                         continuingRow("E2", null, "other"), continuingRow("E4", "NOPE", null),
                         continuingRow("E5", null, "nope")), null)));
 
         // Another person cannot be continued.
-        importPeople("2020-04-01", List.of(periodOfService("D1", "doctor", null, null, null)),
+        importPeople(LocalDate.parse("2020-04-01"), List.of(periodOfService("D1", "doctor", null, null, null)),
                 List.of(assignmentRow("DA", "D1", "W", true, null)));
         String doctor = storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "D1");
         assertEquals(List.of("periodsOfService[0] period_of_service.continues_other"),
-                errorsOf(importPeople("2026-04-01", List.of(continuingRow("E6", null, doctor)), null)));
+                errorsOf(importPeople(LocalDate.parse("2026-04-01"), List.of(continuingRow("E6", null, doctor)),
+                null)));
     }
 
-    private static ImportPeriodOfServiceRow periodOfServiceAfter(String externalId, String username, String validFrom,
-            String continuesExternalId) {
+    private static ImportPeriodOfServiceRow periodOfServiceAfter(String externalId, String username,
+            LocalDate validFrom, String continuesExternalId) {
         return new ImportPeriodOfServiceRow(null, externalId, username, null, null, null, null, null, null, null, null,
                 validFrom, null, null, null, null, null, null, null, continuesExternalId, null);
     }
 
     private static ImportAssignmentRow assignmentAfter(String externalId, String periodOfService, String orgUnit,
-            String validFrom) {
+            LocalDate validFrom) {
         return new ImportAssignmentRow(null, externalId, periodOfService, orgUnit, null, null, null, null, false, null,
                 null, null, validFrom, null);
     }
 
     // The nurse and the doctor work from 2020. The nurse has assignments to the ward and to the hospital.
     private void staffOf2020() {
-        importUnits("2020-04-01", unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"));
-        assertEquals(List.of(), errorsOf(importPeople("2020-04-01",
+        importUnits(LocalDate.parse("2020-04-01"), unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"));
+        assertEquals(List.of(), errorsOf(importPeople(LocalDate.parse("2020-04-01"),
                 List.of(periodOfService("E1", "nurse", null, null, null), periodOfService("D1", "doctor", null, null,
                 null)), List.of(assignmentRow("A1", "E1", "W", false, null),
                 assignmentRow("C1", "E1", "H", false, null),
@@ -1766,13 +1818,13 @@ class ImportServiceTest {
 
         // The doctor starts at the new employer a month after the old period of service ends. The assignments of the
         // old periods of service end with them.
-        ImportReport report = importPeople("2026-04-01",
-                List.of(periodOfService("E1", "nurse", null, "2026-04-01", null),
-                        periodOfServiceAfter("E2", "nurse", "2026-04-01", "E1"),
-                        periodOfServiceAfter("D2", "doctor", "2026-05-01", "D1"),
-                        periodOfService("D1", "doctor", null, "2026-04-01", null)),
-                List.of(assignmentAfter("A2", "E2", "W", "2026-04-01"),
-                        assignmentAfter("B2", "D2", "W", "2026-05-01")));
+        ImportReport report = importPeople(LocalDate.parse("2026-04-01"),
+                List.of(periodOfService("E1", "nurse", null, LocalDate.parse("2026-04-01"), null),
+                        periodOfServiceAfter("E2", "nurse", LocalDate.parse("2026-04-01"), "E1"),
+                        periodOfServiceAfter("D2", "doctor", LocalDate.parse("2026-05-01"), "D1"),
+                        periodOfService("D1", "doctor", null, LocalDate.parse("2026-04-01"), null)),
+                List.of(assignmentAfter("A2", "E2", "W", LocalDate.parse("2026-04-01")),
+                        assignmentAfter("B2", "D2", "W", LocalDate.parse("2026-05-01"))));
 
         assertEquals(List.of(), errorsOf(report));
         assertEquals(new Counts(2, 2, 0), report.countsByList().get("periodsOfService"));
@@ -1790,10 +1842,10 @@ class ImportServiceTest {
 
         // The file does not end the period of service of the nurse, and ends the one of the doctor after the new one
         // starts.
-        ImportReport report = importPeople("2026-04-01",
-                List.of(periodOfServiceAfter("E2", "nurse", "2026-04-01", "E1"),
-                        periodOfService("D1", "doctor", null, "2026-05-01", null),
-                        periodOfServiceAfter("D2", "doctor", "2026-04-01", "D1")), null);
+        ImportReport report = importPeople(LocalDate.parse("2026-04-01"),
+                List.of(periodOfServiceAfter("E2", "nurse", LocalDate.parse("2026-04-01"), "E1"),
+                        periodOfService("D1", "doctor", null, LocalDate.parse("2026-05-01"), null),
+                        periodOfServiceAfter("D2", "doctor", LocalDate.parse("2026-04-01"), "D1")), null);
 
         assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds",
                 "periodsOfService[2] period_of_service.continues_holds"), errorsOf(report));
@@ -1805,15 +1857,15 @@ class ImportServiceTest {
     @Test
     void aLaterFileCannotOpenAgainWhatAnotherOneContinues() {
         staffOf2020();
-        assertEquals(List.of(), errorsOf(importPeople("2026-04-01",
-                List.of(periodOfService("E1", "nurse", null, "2026-04-01", null),
-                        periodOfServiceAfter("E2", "nurse", "2026-04-01", "E1")), null)));
+        assertEquals(List.of(), errorsOf(importPeople(LocalDate.parse("2026-04-01"),
+                List.of(periodOfService("E1", "nurse", null, LocalDate.parse("2026-04-01"), null),
+                        periodOfServiceAfter("E2", "nurse", LocalDate.parse("2026-04-01"), "E1")), null)));
 
         // An earlier end leaves a gap, which is fine.
-        assertEquals(List.of(), errorsOf(importPeople("2026-04-01",
-                List.of(periodOfService("E1", "nurse", null, "2026-03-01", null)), null)));
-        ImportReport reopened = importPeople("2026-04-01",
-                List.of(periodOfService("E1", "nurse", null, "2026-10-01", null)), null);
+        assertEquals(List.of(), errorsOf(importPeople(LocalDate.parse("2026-04-01"),
+                List.of(periodOfService("E1", "nurse", null, LocalDate.parse("2026-03-01"), null)), null)));
+        ImportReport reopened = importPeople(LocalDate.parse("2026-04-01"),
+                List.of(periodOfService("E1", "nurse", null, LocalDate.parse("2026-10-01"), null)), null);
 
         assertEquals(List.of("periodsOfService[0] period_of_service.continues_holds"), errorsOf(reopened));
         assertEquals(List.of(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E1")),
@@ -1821,14 +1873,15 @@ class ImportServiceTest {
     }
 
     private void importTwoUnits() {
-        importUnits("2026-04-01", unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"));
     }
 
     @Test
     void aRowThatGivesAStoredUnitAnotherWorkLocationOrParentGivesTheReadsBelowItThatChanged() {
         refItems.insertItem(new RefItem("l", RefKind.WORK_LOCATION, "tokyo", ItemNames.localizedEnglish("x"), 0,
                 Map.of(), true));
-        importUnits("2026-04-01", unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"), unitRow("T", "Team", "W"),
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null), unitRow("W", "Ward", "H"),
+                unitRow("T", "Team", "W"),
                 unitRow("C", "Clinic", null));
         String team = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "T");
 
@@ -1863,16 +1916,16 @@ class ImportServiceTest {
                 Map.of(), true));
         refItems.insertItem(new RefItem("o", RefKind.OCCUPATION, "nurse", ItemNames.localizedEnglish("x"), 0, Map.of(),
                 true));
-        ImportDocument document = new ImportDocument("2026-04-01", false, "hr", null,
+        ImportDocument document = new ImportDocument(LocalDate.parse("2026-04-01"), false, "hr", null,
                 List.of(unitRow("H", "Hospital", null), unitRow("W", "Ward", "H")),
                 List.of(new ImportPeriodOfServiceRow(null, "E1", "nurse", null, "N-1", "part-time", null, null,
-                                new BigDecimal("50"), Map.of("k", "v"), "2020-04-01", null, null),
+                                new BigDecimal("50"), Map.of("k", "v"), LocalDate.parse("2020-04-01"), null, null),
                         new ImportPeriodOfServiceRow(null, "E2", null, "user-doctor", null, null, null, null, null,
                                 null,
                         null,
                                 null, null)),
                 List.of(new ImportAssignmentRow(null, "A1", "E1", "W", null, "nurse", null, true, true,
-                                new BigDecimal("100"), 2, Map.of("a", 1), "2026-04-01", null),
+                                new BigDecimal("100"), 2, Map.of("a", 1), LocalDate.parse("2026-04-01"), null),
                         new ImportAssignmentRow(null, "A2", "E2", "H", null, null, null, null, null, null, null, null,
                                 null, null)));
 
@@ -1916,7 +1969,8 @@ class ImportServiceTest {
         int single = externalIdStore.singleFinds;
         int many = externalIdStore.manyFinds;
 
-        ImportReport report = service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null,
+        ImportReport report = service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null,
+                null, null,
                 periodsOfService, assignments, people));
 
         assertEquals(List.of(), errorsOf(report));
@@ -1925,10 +1979,10 @@ class ImportServiceTest {
         assertEquals(0, externalIdStore.singleFinds - single);
         assertEquals(6, externalIdStore.manyFinds - many);
         // A period of service that continues one of an earlier row of its list finds it.
-        assertEquals(List.of(), errorsOf(importPeople("2027-04-01", List.of(
+        assertEquals(List.of(), errorsOf(importPeople(LocalDate.parse("2027-04-01"), List.of(
                 new ImportPeriodOfServiceRow(null, "E4", "nurse", null, null, null, null, null, null, null, null,
-                "2025-04-01",
-                        "2026-04-01", null, null, null, null, null, null, null, null),
+                LocalDate.parse("2025-04-01"),
+                        LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null),
                 continuingRow("E5", "E4", null)), null)));
     }
 
@@ -1937,17 +1991,17 @@ class ImportServiceTest {
         importTwoUnits();
         refItems.insertItem(new RefItem("r", RefKind.END_REASON, "resignation", ItemNames.localizedEnglish("x"), 0,
                 Map.of(), true));
-        importPeople("2026-04-01",
+        importPeople(LocalDate.parse("2026-04-01"),
                 List.of(periodOfService("E1", "nurse", null, null, null), periodOfService("E2", "doctor", null, null,
                 null)), List.of(assignmentRow("A1", "E1", "W", true, null),
                 assignmentRow("A2", "E2", "H", true, null)));
 
         // The new primary assignment comes first in the list. The ending one is still applied before it.
-        ImportReport report = importPeople("2027-04-01",
+        ImportReport report = importPeople(LocalDate.parse("2027-04-01"),
                 List.of(periodOfService("E1", "nurse", "ON_LEAVE", null, null),
-                        periodOfService("E2", "doctor", null, "2027-04-01", "resignation")),
+                        periodOfService("E2", "doctor", null, LocalDate.parse("2027-04-01"), "resignation")),
                 List.of(assignmentRow("A3", "E1", "H", true, null),
-                        assignmentRow("A1", "E1", "W", true, "2027-04-01")));
+                        assignmentRow("A1", "E1", "W", true, LocalDate.parse("2027-04-01"))));
 
         assertEquals(List.of(), errorsOf(report));
         assertEquals(new Counts(0, 2, 0), report.countsByList().get("periodsOfService"));
@@ -1970,11 +2024,11 @@ class ImportServiceTest {
                 report.allWrites().get(2).resourceId());
 
         // The same second document again changes nothing, the ended rows included.
-        ImportReport again = importPeople("2027-04-01",
+        ImportReport again = importPeople(LocalDate.parse("2027-04-01"),
                 List.of(periodOfService("E1", "nurse", "ON_LEAVE", null, null),
-                        periodOfService("E2", "doctor", null, "2027-04-01", "resignation")),
+                        periodOfService("E2", "doctor", null, LocalDate.parse("2027-04-01"), "resignation")),
                 List.of(assignmentRow("A3", "E1", "H", true, null),
-                        assignmentRow("A1", "E1", "W", true, "2027-04-01")));
+                        assignmentRow("A1", "E1", "W", true, LocalDate.parse("2027-04-01"))));
         assertEquals(List.of(), errorsOf(again));
         assertEquals(List.of(), again.allWrites());
     }
@@ -1984,10 +2038,10 @@ class ImportServiceTest {
         importTwoUnits();
         refItems.insertItem(new RefItem("j", RefKind.JOB_TITLE, "chief", ItemNames.localizedEnglish("x"), 0, Map.of(),
                 true));
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)),
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)),
                 List.of(assignmentRow("A1", "E1", "W", false, null)));
 
-        ImportReport report = importPeople("2027-04-01", List.of(),
+        ImportReport report = importPeople(LocalDate.parse("2027-04-01"), List.of(),
                 List.of(new ImportAssignmentRow(null, "A1", "E1", "W", "chief", null, null, true, false, null, null,
                         null, null, null)));
 
@@ -2000,7 +2054,7 @@ class ImportServiceTest {
     @Test
     void reportsEveryBadPeopleRow() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)),
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)),
                 List.of(assignmentRow("A1", "E1", "W", false, null)));
         List<ImportPeriodOfServiceRow> periodOfServiceRows = new ArrayList<>();
         periodOfServiceRows.add(periodOfService("E1", "doctor", null, null, null));
@@ -2021,7 +2075,7 @@ class ImportServiceTest {
         assignmentRows.add(assignmentRow("A5", "E1", "W", false, null));
         assignmentRows.add(assignmentRow("A5", "E1", "W", false, null));
 
-        ImportReport report = importPeople("2026-04-01", periodOfServiceRows, assignmentRows);
+        ImportReport report = importPeople(LocalDate.parse("2026-04-01"), periodOfServiceRows, assignmentRows);
 
         assertEquals(List.of(
                 "periodsOfService[0] import.user_mismatch",
@@ -2042,10 +2096,11 @@ class ImportServiceTest {
     @Test
     void anExistingRowMustExistOnTheEffectiveDate() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)),
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)),
                 List.of(assignmentRow("A1", "E1", "W", false, null)));
 
-        ImportReport report = importPeople("2026-03-01", List.of(periodOfService("E1", "nurse", "ON_LEAVE", null,
+        ImportReport report = importPeople(LocalDate.parse("2026-03-01"), List.of(periodOfService("E1", "nurse",
+                "ON_LEAVE", null,
                 null)), List.of(assignmentRow("A1", "E1", "W", true, null)));
 
         assertEquals(List.of("periodsOfService[0] period_of_service.not_valid_on",
@@ -2058,24 +2113,24 @@ class ImportServiceTest {
                 assertThrows(FuhitoException.class, () -> service.applyDocument(null)).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
                 () -> service.applyDocument(documentOf(null, false, null, null, null))).errorCode());
-        assertEquals("invalid.date", assertThrows(FuhitoException.class,
-                () -> service.applyDocument(documentOf("April", false, null, null, null))).errorCode());
         assertEquals("invalid.code", assertThrows(FuhitoException.class,
-                () -> service.applyDocument(documentOf("2026-04-01", false, "bad source", null, null))).errorCode());
-        ImportReport empty = service.applyDocument(documentOf("2026-04-01", true, null, null, null));
+                () -> service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, "bad source", null,
+                null))).errorCode());
+        ImportReport empty = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), true, null, null, null));
         assertEquals(Map.of(), empty.countsByList());
         assertNull(empty.countsByList().get("orgUnits"));
         assertEquals(Map.of("refItems", new Counts(0, 0, 0), "orgUnits", new Counts(0, 0, 0)),
-                service.applyDocument(documentOf("2026-04-01", false, null, List.of(), List.of())).countsByList());
+                service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, List.of(),
+                List.of())).countsByList());
     }
 
     @Test
     void aNewPeriodOfServiceWithAnEndAndAReasonIsCreatedAndEnded() {
         refItems.insertItem(new RefItem("r", RefKind.END_REASON, "resignation", ItemNames.localizedEnglish("x"), 0,
                 Map.of(), true));
-        ImportDocument document = new ImportDocument("2026-04-01", false, "hr", null, null,
+        ImportDocument document = new ImportDocument(LocalDate.parse("2026-04-01"), false, "hr", null, null,
                 List.of(new ImportPeriodOfServiceRow(null, "E9", "nurse", null, null, null, null, null, null, null,
-                        "2020-04-01", "2026-04-01", "resignation")), null);
+                        LocalDate.parse("2020-04-01"), LocalDate.parse("2026-04-01"), "resignation")), null);
 
         ImportReport report = service.applyDocument(document);
 
@@ -2108,12 +2163,12 @@ class ImportServiceTest {
     @Test
     void aRowOfAssignmentsSeesTheWritesOfTheRowsBeforeIt() {
         importTwoUnits();
-        importPeople("2026-04-01",
+        importPeople(LocalDate.parse("2026-04-01"),
                 List.of(periodOfService("E1", "nurse", null, null, null), periodOfService("E2", "doctor", null, null,
                 null)), List.of(assignmentRow("A1", "E1", "W", false, null),
                 assignmentRow("A2", "E2", "W", false, null)));
 
-        ImportReport report = importPeople("2027-04-01", List.of(), List.of(
+        ImportReport report = importPeople(LocalDate.parse("2027-04-01"), List.of(), List.of(
                 assignmentRow("A3", "E1", "H", true, null), assignmentRow("A1", "E1", "W", true, null),
                 assignmentRow("A2", "E2", "W", true, null), assignmentRow("A4", "E2", "H", true, null)));
 
@@ -2158,11 +2213,14 @@ class ImportServiceTest {
                 new ImportOrgUnitRow(null, "U", null, "en", names, "ward", null, null, 7, Map.of("beds", 40), null,
                         null, null, null, null, null, null, null, "tokyo", "cc"));
 
-        assertEquals(new Counts(1, 0, 0), changedCounts(importUnits("2026-04-01", steps.getFirst()), "orgUnits"));
+        assertEquals(new Counts(1, 0, 0), changedCounts(importUnits(LocalDate.parse("2026-04-01"), steps.getFirst()),
+                "orgUnits"));
         for (ImportOrgUnitRow step : steps.subList(1, steps.size())) {
-            assertEquals(new Counts(0, 1, 0), changedCounts(importUnits("2026-04-01", step), "orgUnits"),
+            assertEquals(new Counts(0, 1, 0), changedCounts(importUnits(LocalDate.parse("2026-04-01"), step),
+                    "orgUnits"),
                     step.toString());
-            assertEquals(new Counts(0, 0, 1), changedCounts(importUnits("2026-04-01", step), "orgUnits"),
+            assertEquals(new Counts(0, 0, 1), changedCounts(importUnits(LocalDate.parse("2026-04-01"), step),
+                    "orgUnits"),
                     step.toString());
         }
     }
@@ -2174,7 +2232,8 @@ class ImportServiceTest {
         refItems.insertItem(new RefItem("g", RefKind.GRADE, "g2", ItemNames.localizedEnglish("x"), 0, Map.of(), true));
         BigDecimal half = new BigDecimal("50");
         List<ImportPeriodOfServiceRow> steps = List.of(
-                new ImportPeriodOfServiceRow(null, "E", "nurse", null, null, null, null, null, null, null, "2020-04-01",
+                new ImportPeriodOfServiceRow(null, "E", "nurse", null, null, null, null, null, null, null,
+                LocalDate.parse("2020-04-01"),
                         null, null),
                 new ImportPeriodOfServiceRow(null, "E", "nurse", null, null, "part-time", null, null, null, null, null,
                         null, null),
@@ -2192,20 +2251,23 @@ class ImportServiceTest {
                 ImportRows.clearingKeys(new ImportPeriodOfServiceRow(null, "E", "nurse", null, null, "part-time", "g2",
                         "ON_LEAVE", null, Map.of("shift", "night"), null, null, null), "workPercent"),
                 new ImportPeriodOfServiceRow(null, "E", "nurse", null, null, "part-time", "g2", "ON_LEAVE", null, null,
-                        "2027-03-31", Map.of("shift", "night"), null, null, null, null, null, null, null, null, null,
+                        LocalDate.parse("2027-03-31"), Map.of("shift", "night"), null, null, null, null, null, null,
+                        null, null, null,
                         null),
                 new ImportPeriodOfServiceRow(null, "E", "nurse", null, null, "part-time", "g2", "ON_LEAVE", null, null,
-                        "2028-03-31", Map.of("shift", "night"), null, null, null, null, null, null, null, null, null,
+                        LocalDate.parse("2028-03-31"), Map.of("shift", "night"), null, null, null, null, null, null,
+                        null, null, null,
                         null));
 
         assertEquals(new Counts(1, 0, 0),
-                changedCounts(importPeople("2026-04-01", List.of(steps.getFirst()), null), "periodsOfService"));
+                changedCounts(importPeople(LocalDate.parse("2026-04-01"), List.of(steps.getFirst()), null),
+                "periodsOfService"));
         for (ImportPeriodOfServiceRow step : steps.subList(1, steps.size())) {
             assertEquals(new Counts(0, 1, 0),
-                    changedCounts(importPeople("2026-04-01", List.of(step), null), "periodsOfService"),
+                    changedCounts(importPeople(LocalDate.parse("2026-04-01"), List.of(step), null), "periodsOfService"),
                     step.toString());
             assertEquals(new Counts(0, 0, 1),
-                    changedCounts(importPeople("2026-04-01", List.of(step), null), "periodsOfService"),
+                    changedCounts(importPeople(LocalDate.parse("2026-04-01"), List.of(step), null), "periodsOfService"),
                     step.toString());
         }
     }
@@ -2223,7 +2285,7 @@ class ImportServiceTest {
                 Map.of(), true));
         refItems.insertItem(new RefItem("c", RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("x"), 0, Map.of(),
                 true));
-        importPeople("2026-04-01", List.of(periodOfService("E", "nurse", null, null, null)), null);
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E", "nurse", null, null, null)), null);
         BigDecimal all = new BigDecimal("100");
         List<ImportAssignmentRow> steps = List.of(
                 new ImportAssignmentRow(null, "A", "E", "W", null, null, null, null, null, null, null, null, null,
@@ -2250,18 +2312,21 @@ class ImportServiceTest {
                         Map.of("room", "3"), null, null, null, null, null, "home", "cc"));
 
         assertEquals(new Counts(1, 0, 0),
-                changedCounts(importPeople("2026-04-01", null, List.of(steps.getFirst())), "assignments"));
+                changedCounts(importPeople(LocalDate.parse("2026-04-01"), null, List.of(steps.getFirst())),
+                "assignments"));
         for (ImportAssignmentRow step : steps.subList(1, steps.size())) {
             assertEquals(new Counts(0, 1, 0),
-                    changedCounts(importPeople("2026-04-01", null, List.of(step)), "assignments"), step.toString());
+                    changedCounts(importPeople(LocalDate.parse("2026-04-01"), null, List.of(step)), "assignments"),
+                    step.toString());
             assertEquals(new Counts(0, 0, 1),
-                    changedCounts(importPeople("2026-04-01", null, List.of(step)), "assignments"), step.toString());
+                    changedCounts(importPeople(LocalDate.parse("2026-04-01"), null, List.of(step)), "assignments"),
+                    step.toString());
         }
     }
 
     @Test
     void aRowCanNameItsOwnSource() {
-        ImportDocument document = new ImportDocument("2026-04-01", false, null, null,
+        ImportDocument document = new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null,
                 List.of(new ImportOrgUnitRow("hr-2", "U", null, "ja", jaNames("Unit"), null, null, null, null, null,
                         null, null, null)),
                 List.of(new ImportPeriodOfServiceRow("hr-2", "E", "nurse", null, null, null, null, null, null, null,
@@ -2287,24 +2352,26 @@ class ImportServiceTest {
     @Test
     void aRowOfAnotherSystemFindsTheRecordByTheIdThatSystemHasForIt() {
         // The HR system makes the unit, the person, and the period of service.
-        ImportReport fromHr = service.applyDocument(new ImportDocument("2026-04-01", false, "hr", null,
+        ImportReport fromHr = service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, "hr", null,
                 List.of(unitRow("H", "Hospital", null)),
                 List.of(new ImportPeriodOfServiceRow(null, "E1", null, null, null, null, null, null, null, null, null,
-                        "2020-04-01", null, null, null, "P1", null, null, null)),
+                        LocalDate.parse("2020-04-01"), null, null, null, "P1", null, null, null)),
                 null, List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("Hanako"), null, null))));
         assertEquals(List.of(), errorsOf(fromHr));
         String unit = storedId(ExternalId.ResourceKind.ORG_UNIT, "hr", "H");
         String person = storedId(ExternalId.ResourceKind.PERSON, "hr", "P1");
         String periodOfService = storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "hr", "E1");
         // The payroll system has its own IDs for them.
-        assertEquals(List.of(), errorsOf(service.applyDocument(ImportDocument.ofList("2026-04-01", false, "payroll",
+        assertEquals(List.of(), errorsOf(service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-04-01"),
+                false, "payroll",
                 "externalIds", List.of(new ImportExternalIdRow("ORG_UNIT", unit, null, "PAY-H"),
                         new ImportExternalIdRow("PERSON", person, null, "PAY-1"),
                         new ImportExternalIdRow("PERIOD_OF_SERVICE", periodOfService, null, "PAY-E1"))))));
 
-        ImportReport fromPayroll = service.applyDocument(new ImportDocument("2026-04-01", false, "payroll", null, null,
+        ImportReport fromPayroll = service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false,
+                "payroll", null, null,
                 List.of(new ImportPeriodOfServiceRow(null, "PAY-E1", null, null, null, null, null, null, null, null,
-                        null, "2020-04-01", null, null, null, "PAY-1", null, null, null)),
+                        null, LocalDate.parse("2020-04-01"), null, null, null, "PAY-1", null, null, null)),
                 List.of(new ImportAssignmentRow(null, "PAY-A1", "PAY-E1", "PAY-H", null, null, null, null, true, null,
                         null, null, null, null)),
                 List.of(new ImportPersonRow(null, "PAY-1", null, null, "ja", japaneseNames("Hanako"), null, null),
@@ -2325,11 +2392,13 @@ class ImportServiceTest {
         assertEquals("payroll", assignmentStore.rowsOf(assignment).getFirst().source());
         // A row with the ID of the record and an ID of a system names the record only when the system has that ID.
         assertEquals(List.of("people[0] import.id_mismatch"),
-                errorsOf(service.applyDocument(new ImportDocument("2026-04-01", false, "payroll", null, null, null,
+                errorsOf(service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, "payroll",
+                null, null, null,
                         null,
                 List.of(new ImportPersonRow(null, "PAY-9", null, null, "ja", japaneseNames("Hanako"), null,
                         person))))));
-        assertEquals(new Counts(0, 0, 1), service.applyDocument(new ImportDocument("2026-04-01", false, "payroll", null,
+        assertEquals(new Counts(0, 0, 1), service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"),
+                false, "payroll", null,
                 null, null, null, List.of(new ImportPersonRow(null, "PAY-1", null, null, "ja", japaneseNames("Hanako"),
                         null, person)))).countsByList().get("people"));
     }
@@ -2341,36 +2410,43 @@ class ImportServiceTest {
         refItems.insertItem(new RefItem("r2", RefKind.END_REASON, "retirement", ItemNames.localizedEnglish("x"), 0,
                 Map.of(), true));
         ImportPeriodOfServiceRow open = new ImportPeriodOfServiceRow(null, "E", "nurse", null, null, null, null, null,
-                null, null, "2020-04-01", "2027-04-01", null);
+                null, null, LocalDate.parse("2020-04-01"), LocalDate.parse("2027-04-01"), null);
 
         // A new row with an end date and no reason is created with that end. Nothing ends it a second time.
-        ImportReport created = importPeople("2026-04-01", List.of(open), null);
+        ImportReport created = importPeople(LocalDate.parse("2026-04-01"), List.of(open), null);
         assertEquals(List.of("FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE"),
                 created.allWrites().stream().map(write -> write.resourceType().name()).toList());
         // The period of service still runs on the effective date, so its terms are compared.
         assertEquals(new Counts(0, 0, 1),
-                changedCounts(importPeople("2026-04-01", List.of(open), null), "periodsOfService"));
+                changedCounts(importPeople(LocalDate.parse("2026-04-01"), List.of(open), null), "periodsOfService"));
 
-        ImportPeriodOfServiceRow resigned = periodOfService("E", "nurse", null, "2027-04-01", "resignation");
+        ImportPeriodOfServiceRow resigned = periodOfService("E", "nurse", null, LocalDate.parse("2027-04-01"),
+                "resignation");
         assertEquals(new Counts(0, 1, 0),
-                changedCounts(importPeople("2026-04-01", List.of(resigned), null), "periodsOfService"));
+                changedCounts(importPeople(LocalDate.parse("2026-04-01"), List.of(resigned), null),
+                "periodsOfService"));
         assertEquals(new Counts(0, 0, 1),
-                changedCounts(importPeople("2026-04-01", List.of(resigned), null), "periodsOfService"));
-        ImportPeriodOfServiceRow retired = periodOfService("E", "nurse", null, "2027-04-01", "retirement");
-        assertEquals(new Counts(0, 1, 0), changedCounts(importPeople("2026-04-01", List.of(retired), null),
+                changedCounts(importPeople(LocalDate.parse("2026-04-01"), List.of(resigned), null),
+                "periodsOfService"));
+        ImportPeriodOfServiceRow retired = periodOfService("E", "nurse", null, LocalDate.parse("2027-04-01"),
+                "retirement");
+        assertEquals(new Counts(0, 1, 0), changedCounts(importPeople(LocalDate.parse("2026-04-01"), List.of(retired),
+                null),
                 "periodsOfService"));
         // After the end, there are no terms to compare.
-        assertEquals(new Counts(0, 0, 1), changedCounts(importPeople("2028-04-01", List.of(retired), null),
+        assertEquals(new Counts(0, 0, 1), changedCounts(importPeople(LocalDate.parse("2028-04-01"), List.of(retired),
+                null),
                 "periodsOfService"));
     }
 
     @Test
     void anAssignmentCannotGoToAnotherOrgUnit() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E", "nurse", null, null, null)),
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E", "nurse", null, null, null)),
                 List.of(assignmentRow("A", "E", "W", true, null)));
 
-        ImportReport report = importPeople("2026-04-01", null, List.of(assignmentRow("A", "E", "H", true, null)));
+        ImportReport report = importPeople(LocalDate.parse("2026-04-01"), null, List.of(assignmentRow("A", "E", "H",
+                true, null)));
 
         assertEquals(List.of("assignments[0] import.assignment_mismatch"), errorsOf(report));
     }
@@ -2379,16 +2455,17 @@ class ImportServiceTest {
     void aReferenceItemIsComparedByItsAttributesAndByWhetherItIsActive() {
         ImportRefItemRow base = new ImportRefItemRow("W", "UNIT_TYPE", "ward", "en", ItemNames.englishNames("Ward"),
                 null, Map.of("k", "v"), true);
-        service.applyDocument(documentOf("2026-04-01", false, null, List.of(base), null));
+        service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, List.of(base), null));
 
         assertEquals(new Counts(0, 0, 1),
-                service.applyDocument(documentOf("2026-04-01", false, null, List.of(base), null)).countsByList()
+                service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, List.of(base),
+                null)).countsByList()
                         .get("refItems"));
-        assertEquals(new Counts(0, 1, 0), service.applyDocument(documentOf("2026-04-01", false, null,
+        assertEquals(new Counts(0, 1, 0), service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("W", "UNIT_TYPE", "ward", "en", ItemNames.englishNames("Ward"), null,
                         Map.of("k", "w"), true)), null))
                 .countsByList().get("refItems"));
-        assertEquals(new Counts(0, 1, 0), service.applyDocument(documentOf("2026-04-01", false, null,
+        assertEquals(new Counts(0, 1, 0), service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("W", "UNIT_TYPE", "ward", "en", ItemNames.englishNames("Ward"), null,
                         Map.of("k", "w"), false)), null))
                 .countsByList().get("refItems"));
@@ -2397,11 +2474,12 @@ class ImportServiceTest {
     @Test
     void anAssignmentCannotGoToAnotherPeriodOfService() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null),
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null),
                         periodOfService("E2", "doctor", null, null, null)),
                 List.of(assignmentRow("A", "E1", "W", true, null)));
 
-        ImportReport report = importPeople("2026-04-01", null, List.of(assignmentRow("A", "E2", "W", true, null)));
+        ImportReport report = importPeople(LocalDate.parse("2026-04-01"), null, List.of(assignmentRow("A", "E2", "W",
+                true, null)));
 
         assertEquals(List.of("assignments[0] import.assignment_mismatch"), errorsOf(report));
     }
@@ -2467,7 +2545,8 @@ class ImportServiceTest {
 
     @Test
     void aRowOfAUnitFailsForAnEmptyValueAndForNullOfAValueThatTheUnitMustHave() {
-        importUnits("2026-04-01", unitRow("A", "A", null), unitRow("B", "B", null), unitRow("C", "C", null),
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("A", "A", null), unitRow("B", "B", null), unitRow("C", "C",
+                null),
                 unitRow("D", "D", null), unitRow("E", "E", null), unitRow("F", "F", null), unitRow("G", "G", null),
                 unitRow("I", "I", null), unitRow("J", "J", null));
 
@@ -2548,8 +2627,9 @@ class ImportServiceTest {
 
     @Test
     void aRowOfAUnitWithSuccessorsCannotClearThem() {
-        importUnits("2020-04-01", endingUnit("OLD", "2026-04-01", List.of("NEW"), null),
-                startingUnit("NEW", "2026-04-01"));
+        importUnits(LocalDate.parse("2020-04-01"), endingUnit("OLD", LocalDate.parse("2026-04-01"), List.of("NEW"),
+                null),
+                startingUnit("NEW", LocalDate.parse("2026-04-01")));
 
         ImportReport kept = applyRows("2020-04-01", "orgUnits", """
                 {"externalId": "OLD", "successorExternalIds": ["NEW"]}
@@ -2565,7 +2645,7 @@ class ImportServiceTest {
 
     @Test
     void aRowOfAParentKeepsTheParentThatItLeavesOutAndTakesTheUnitOutWithNull() {
-        importUnits("2026-04-01", unitRow("P", "P", null), unitRow("C", "C", null));
+        importUnits(LocalDate.parse("2026-04-01"), unitRow("P", "P", null), unitRow("C", "C", null));
         orgUnitStore.hierarchyCodes.put("project-id", "project");
         String child = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "C");
 
@@ -2962,7 +3042,7 @@ class ImportServiceTest {
     void aRowOfAStoredAssignmentKeepsWhatItLeavesOutAndClearsWhatIsNull() {
         importTwoUnits();
         createItem(RefKind.JOB_TITLE, "chief");
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)), null);
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)), null);
         applyRows("2026-04-01", "assignments", """
                 {"externalId": "A", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "W", "jobTitle": "chief",
                  "head": true, "primary": true, "allocationPercent": 50, "displayOrder": 2,
@@ -3015,9 +3095,9 @@ class ImportServiceTest {
     @Test
     void aRowOfAStoredLineKeepsItsEndAndCannotRemoveIt() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)),
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)),
                 List.of(assignmentRow("A1", "E1", "W", true, null)));
-        service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, null,
+        service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P3", null, null, "ja", japaneseNames("Chief"), null, null))));
         applyRows("2026-04-01", "reportingLines", """
                 {"externalId": "L1", "assignmentExternalId": "A1", "managerPersonExternalId": "P3", "kind": "DOTTED",
@@ -3051,7 +3131,7 @@ class ImportServiceTest {
     @Test
     void aRowOfAStoredRoleKeepsItsEndAndCannotRemoveIt() {
         importTwoUnits();
-        importPeople("2026-04-01", List.of(periodOfService("E1", "nurse", null, null, null)), null);
+        importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)), null);
         createItem(RefKind.UNIT_ROLE, "approver");
         applyRows("2026-04-01", "unitRoles", """
                 {"externalId": "R1", "periodOfServiceExternalId": "E1", "orgUnitExternalId": "H", "role": "approver",
@@ -3088,7 +3168,7 @@ class ImportServiceTest {
     @Test
     void aRowOfAStoredQualificationKeepsWhatItLeavesOutAndClearsWhatIsNull() {
         createItem(RefKind.QUALIFICATION, "license");
-        service.applyDocument(new ImportDocument("2026-04-01", false, null, null, null, null, null,
+        service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("Ann"), null, null))));
         applyRows("2026-04-01", "qualifications", """
                 {"externalId": "Q1", "personExternalId": "P1", "kind": "license", "number": "123",

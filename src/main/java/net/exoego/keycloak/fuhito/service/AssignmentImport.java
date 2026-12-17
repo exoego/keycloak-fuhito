@@ -131,12 +131,10 @@ final class AssignmentImport {
         String periodOfServiceId = periodOfServiceId(row, source, firstRow);
         String orgUnitId = orgUnitId(row, source, firstRow);
         if (storedId.isEmpty()) {
-            LocalDate from = row.validFrom() == null ? document.effectiveDate
-                    : Checks.optionalDate("validFrom", row.validFrom());
-            AssignmentValues values = new AssignmentValues(periodOfServiceId, orgUnitId, from,
-                    Checks.optionalDate("validTo", row.validTo()), row.jobTitle(),
-                    row.occupation(), row.kind(), row.workLocation(), row.costCenter(), row.head(), row.primary(),
-                    false, row.allocationPercent(), row.displayOrder(),
+            LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
+            AssignmentValues values = new AssignmentValues(periodOfServiceId, orgUnitId, from, row.validTo(),
+                    row.jobTitle(), row.occupation(), row.kind(), row.workLocation(), row.costCenter(), row.head(),
+                    row.primary(), false, row.allocationPercent(), row.displayOrder(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ASSIGNMENT), row.externalId(),
                     source);
             String id = ids.createWithId(ExternalId.ResourceKind.ASSIGNMENT, source, row.externalId(),
@@ -151,7 +149,7 @@ final class AssignmentImport {
         if (!first.periodOfServiceId().equals(periodOfServiceId) || !first.orgUnitId().equals(orgUnitId)) {
             throw FuhitoException.dataConflict("import.assignment_mismatch", Map.of("externalId", name));
         }
-        ImportMatch.checkStart(row, id, before.period().from(), row.validFrom());
+        ImportMatch.checkFixed(row, id, "validFrom", before.period().from(), row.validFrom());
         boolean changed = false;
         LocalDate date = document.effectiveDate;
         boolean endsBefore = !before.period().endsAfter(date);
@@ -173,15 +171,15 @@ final class AssignmentImport {
                 changed = true;
             }
         }
-        String storedEnd = Objects.toString(before.period().to(), null);
-        String validTo = row.givenOr("validTo", row.validTo(), storedEnd);
+        LocalDate storedEnd = before.period().to();
+        LocalDate validTo = row.givenOr("validTo", row.validTo(), storedEnd);
         // With no end of its own, an assignment ends with its period of service.
-        if (validTo == null && !Objects.equals(storedEnd, Objects.toString(document.people.periodsOfService()
-                .findById(first.periodOfServiceId()).orElseThrow().period().to(), null))) {
+        if (validTo == null && !Objects.equals(storedEnd, document.people.periodsOfService()
+                .findById(first.periodOfServiceId()).orElseThrow().period().to())) {
             recordWrite("/end", first, () -> service.removeEnd(id));
             changed = true;
         } else if (validTo != null && !validTo.equals(storedEnd)) {
-            recordWrite("/end", first, () -> service.endAssignment(id, Checks.optionalDate("validTo", validTo)));
+            recordWrite("/end", first, () -> service.endAssignment(id, validTo));
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -40,18 +41,17 @@ public record ImportUnitRoleRow(
         @Schema(description = "True when the role also covers the units below.", defaultValue = "false")
         Boolean includesDescendants,
         @Schema(description = "The first date of a new role. The default is the effective date. A row of a "
-                + "stored role can leave it out or give the start of the role. Another date fails.",
-                format = "date")
-        String validFrom,
+                + "stored role can leave it out or give the start of the role. Another date fails.")
+        LocalDate validFrom,
         @Schema(description = "The first date on which the role no longer holds. The default is the end of the "
-                + "period of service.", format = "date")
-        String validTo,
+                + "period of service.")
+        LocalDate validTo,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
     public ImportUnitRoleRow(String id, String source, String externalId, String periodOfServiceExternalId,
             String periodOfServiceId, String orgUnitExternalId, String orgUnitId, String role,
-            Boolean includesDescendants, String validFrom, String validTo) {
+            Boolean includesDescendants, LocalDate validFrom, LocalDate validTo) {
         this(id, source, externalId, periodOfServiceExternalId, periodOfServiceId, orgUnitExternalId, orgUnitId,
                 role, includesDescendants, validFrom, validTo, Set.of());
     }

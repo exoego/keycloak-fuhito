@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,12 +55,11 @@ public record ImportOrgUnitRow(
         @Schema(
                 description = "The first date of a new unit. The default is the effective date. A row of a "
                         + "stored unit can leave it out or give the first date of the unit, not of its details. "
-                        + "Another date fails.",
-                format = "date")
-        String validFrom,
+                        + "Another date fails.")
+        LocalDate validFrom,
         @Schema(description = "The first date on which the unit no longer exists. `null` removes the end of a "
-                + "stored unit.", format = "date")
-        String validTo,
+                + "stored unit.")
+        LocalDate validTo,
         @Schema(description = "The ID of a stored unit, for a row of a unit with no external ID. A CSV export has "
                 + "it in every row. A new unit has none.")
         String id,
@@ -93,7 +93,7 @@ public record ImportOrgUnitRow(
 
     public ImportOrgUnitRow(String source, String externalId, String code, String primaryLanguage,
             Map<String, OrgUnitName> names, String unitType, String parentExternalId, String parentId,
-            Integer displayOrder, Map<String, Object> attributes, String validFrom, String validTo, String id,
+            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo, String id,
             List<String> successorExternalIds, List<String> successorIds, String organizationAlias, String timeZone,
             String dayStart, String workLocation, String costCenter) {
         this(source, externalId, code, primaryLanguage, names, unitType, parentExternalId, parentId, displayOrder,
@@ -103,7 +103,7 @@ public record ImportOrgUnitRow(
 
     public ImportOrgUnitRow(String source, String externalId, String code, String primaryLanguage,
             Map<String, OrgUnitName> names, String unitType, String parentExternalId, String parentId,
-            Integer displayOrder, Map<String, Object> attributes, String validFrom, String validTo, String id) {
+            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo, String id) {
         this(source, externalId, code, primaryLanguage, names, unitType, parentExternalId, parentId,
                 displayOrder, attributes, validFrom, validTo, id, null, null, null, null, null, null, null);
     }

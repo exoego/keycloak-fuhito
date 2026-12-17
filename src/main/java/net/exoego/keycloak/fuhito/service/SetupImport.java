@@ -181,8 +181,7 @@ final class SetupImport {
     // with other dates give the names of each date. A mark that the row clears is off.
     private Outcome applyRefItem(ImportRefItemRow row, ImportMatch match, AttributeRules rules) {
         String source = checkedSource(row.source());
-        LocalDate validFrom = Checks.optionalDate("validFrom", row.validFrom());
-        LocalDate date = validFrom == null ? effectiveDate : validFrom;
+        LocalDate date = row.validFrom() == null ? effectiveDate : row.validFrom();
         Optional<String> stored = match.findStored(source, row.id(), row.externalId(), date.toString(),
                 id -> refItems.findById(id).isPresent());
         if (stored.isEmpty()) {
@@ -192,7 +191,7 @@ final class SetupImport {
             RefItem item = match.createWithId(source, row.externalId(), () -> refItemService.createItem(
                     Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM),
-                    marks, !Boolean.FALSE.equals(row.active()), validFrom), RefItem::id);
+                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), RefItem::id);
             report.addWrite(new RefItemWrite(true, item));
             return Outcome.CREATED;
         }

@@ -143,9 +143,10 @@ class CsvImportServiceTest {
                 外部ID,名称,名称:en,開始日
                 C,,Senior Chief,2027-04-01
                 C,,,2027-13-01
+                C,,,\s
                 """);
 
-        assertEquals(List.of("line 3 row 1 invalid.date"), errorsOf(result));
+        assertEquals(List.of("line 3 row 1 invalid.date", "line 4 row 2 invalid.blank"), errorsOf(result));
         RefItem item = refItems.findByCode(RefKind.JOB_TITLE, "chief").orElseThrow();
         assertEquals(List.of("null 主任 Chief", "2027-04-01 主任 Senior Chief"), refItems.namesOf(item.id()).stream()
                 .map(n -> n.validFrom() + " " + n.names().primaryValue().name() + " "

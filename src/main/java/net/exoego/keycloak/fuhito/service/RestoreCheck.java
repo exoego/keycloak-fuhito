@@ -48,9 +48,6 @@ final class RestoreCheck {
     // Any rule will do for the check of the time settings of a unit.
     private static final BusinessDay.Rule ANY_DAY = new BusinessDay.Rule(ZoneOffset.UTC, LocalTime.MIDNIGHT);
 
-    private static final Set<String> DATES = Set.of("validFrom", "validTo", "effectiveDate", "orderDate",
-            "contractEndDate");
-
     // A time must be on a date that a write takes, in UTC.
     private static final Set<String> TIMES = Set.of("createdAt", "announcedAt", "maskedAt", "erasedAt");
 
@@ -217,18 +214,18 @@ final class RestoreCheck {
                         RestoreRules.checkRule(list, params.get("id"), field, () -> checkChoice(list, field, text));
                     }
                 });
-                requireOrder(params, (String) fields.get("validFrom"), (String) fields.get("validTo"));
+                requireOrder(params, (LocalDate) fields.get("validFrom"), (LocalDate) fields.get("validTo"));
             }
         }
     }
 
     // Names with no start hold from the start, so any end fits them.
-    private static void requireOrder(Map<String, String> params, String from, String to) {
+    private static void requireOrder(Map<String, String> params, LocalDate from, LocalDate to) {
         if (from == null || to == null) {
             return;
         }
         try {
-            Checks.validPeriod(LocalDate.parse(from), LocalDate.parse(to));
+            Checks.validPeriod(from, to);
         } catch (FuhitoException e) {
             Map<String, String> named = new HashMap<>(params);
             named.put("field", "validTo");
@@ -260,9 +257,7 @@ final class RestoreCheck {
         if (value == null) {
             return null;
         }
-        if (DATES.contains(field)) {
-            Checks.optionalDate(field, (String) value);
-        } else if (TIMES.contains(field)) {
+        if (TIMES.contains(field)) {
             return checkedTime((String) value, now);
         } else if (field.equals("version")) {
             return checkedVersion((Long) value);

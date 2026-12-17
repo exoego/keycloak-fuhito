@@ -40,7 +40,7 @@ final class RestoreRules {
         }
         for (RealmExport.AssignmentRows assignment : orEmpty(document.assignments())) {
             List<RealmExport.Period> sorted = new ArrayList<>(orEmpty(assignment.periods()));
-            sorted.sort(Comparator.comparing(r -> LocalDate.parse(r.validFrom())));
+            sorted.sort(Comparator.comparing(RealmExport.Period::validFrom));
             rows.put(assignment.assignmentId(), sorted);
         }
     }
@@ -82,16 +82,12 @@ final class RestoreRules {
         if (sorted.isEmpty()) {
             throw brokenRule("ref-items", item.id(), "versions", null);
         }
-        sorted.sort(Comparator.comparing(n -> parseStart(n.validFrom())));
+        sorted.sort(Comparator.comparing(n -> Objects.requireNonNullElse(n.validFrom(), LocalDate.MIN)));
         requireNoGaps("ref-item-names", sorted, RealmExport.ItemNames::id,
-                n -> new ValidPeriod(parseStart(n.validFrom()), parseDate(n.validTo())));
+                n -> new ValidPeriod(Objects.requireNonNullElse(n.validFrom(), LocalDate.MIN), n.validTo()));
         if (sorted.getLast().validTo() != null) {
             throw brokenRule("ref-item-names", sorted.getLast().id(), "validTo", null);
         }
-    }
-
-    private static LocalDate parseStart(String validFrom) {
-        return validFrom == null ? LocalDate.MIN : LocalDate.parse(validFrom);
     }
 
     // The rows of one employment have its person, its employer, and its staff number, and one employment has a
@@ -118,7 +114,7 @@ final class RestoreRules {
     }
 
     private void requirePeriodOfService(RealmExport.PeriodOfServiceRow e) {
-        ValidPeriod period = parsePeriod(e.validFrom(), e.validTo());
+        ValidPeriod period = new ValidPeriod(e.validFrom(), e.validTo());
         checkRule("periods-of-service", e.id(), "endReasonId", () -> PeriodOfServiceImport.requireEnd(e.validTo(), e
                 .endReasonId()));
         if (e.employerId() != null) {
@@ -134,7 +130,7 @@ final class RestoreRules {
             RealmExport.PeriodOfServiceRow previous = periodsOfService.get(e.continuesPeriodOfServiceId());
             checkRule("periods-of-service", e.id(), "continuesPeriodOfServiceId",
                     () -> EmploymentRules.requireSamePerson(previous.id(), previous.personId(), e.personId()));
-            EmploymentRules.stillHolds(previous.id(), parsePeriod(previous.validFrom(), previous.validTo()),
+            EmploymentRules.stillHolds(previous.id(), new ValidPeriod(previous.validFrom(), previous.validTo()),
                     period.from()).ifPresent(error -> {
                         throw brokenRule("periods-of-service", previous.id(), "validTo", error.errorCode())
                                 .causedBy(error);
@@ -147,7 +143,7 @@ final class RestoreRules {
                     && !e.id().equals(other.continuesPeriodOfServiceId())
                     && Objects.equals(other.employerId(), e.employerId())
                     && Objects.equals(other.externalEmployerId(), e.externalEmployerId())
-                    && parsePeriod(other.validFrom(), other.validTo()).overlapsPeriod(period)) {
+                    && new ValidPeriod(other.validFrom(), other.validTo()).overlapsPeriod(period)) {
                 throw brokenRule("periods-of-service", e.id(), "validFrom", "period_of_service.overlap");
             }
         }
@@ -155,20 +151,21 @@ final class RestoreRules {
         if (terms.isEmpty()) {
             throw brokenRule("periods-of-service", e.id(), "terms", null);
         }
-        terms.sort(Comparator.comparing(t -> LocalDate.parse(t.validFrom())));
+        terms.sort(Comparator.comparing(RealmExport.Terms::validFrom));
         // The terms cover the period of service with no gaps.
-        if (!period.from().equals(LocalDate.parse(terms.getFirst().validFrom()))) {
+        if (!period.from().equals(terms.getFirst().validFrom())) {
             throw brokenRule("employment-terms", terms.getFirst().id(), "validFrom", null);
         }
-        requireNoGaps("employment-terms", terms, RealmExport.Terms::id, t -> parsePeriod(t.validFrom(), t.validTo()));
-        if (!Objects.equals(period.to(), parseDate(terms.getLast().validTo()))) {
+        requireNoGaps("employment-terms", terms, RealmExport.Terms::id,
+                t -> new ValidPeriod(t.validFrom(), t.validTo()));
+        if (!Objects.equals(period.to(), terms.getLast().validTo())) {
             throw brokenRule("employment-terms", terms.getLast().id(), "validTo", null);
         }
         for (RealmExport.Terms t : terms) {
             checkRule("employment-terms", t.id(), "leaveReasonId",
                     () -> EmploymentRules.requireLeave(EmploymentStatus.valueOf(t.status()), t.leaveReasonId()));
             checkRule("employment-terms", t.id(), "contractEndDate", () -> EmploymentRules.requireContractEnd(
-                    parseDate(t.contractEndDate()), LocalDate.parse(t.validFrom())));
+                    t.contractEndDate(), t.validFrom()));
         }
     }
 
@@ -177,7 +174,8 @@ final class RestoreRules {
         if (sorted.isEmpty()) {
             throw brokenRule("assignments", assignment.assignmentId(), "periods", null);
         }
-        requireNoGaps("assignments", sorted, RealmExport.Period::rowId, r -> parsePeriod(r.validFrom(), r.validTo()));
+        requireNoGaps("assignments", sorted, RealmExport.Period::rowId,
+                r -> new ValidPeriod(r.validFrom(), r.validTo()));
         // A write never changes the period of service or the org unit of an assignment.
         RealmExport.Period first = sorted.getFirst();
         for (RealmExport.Period row : sorted) {
@@ -192,9 +190,9 @@ final class RestoreRules {
 
     private void requireAssignment(RealmExport.AssignmentRows assignment) {
         for (RealmExport.Period row : rows.get(assignment.assignmentId())) {
-            ValidPeriod period = parsePeriod(row.validFrom(), row.validTo());
+            ValidPeriod period = new ValidPeriod(row.validFrom(), row.validTo());
             RealmExport.PeriodOfServiceRow e = periodsOfService.get(row.periodOfServiceId());
-            ValidPeriod periodOfService = parsePeriod(e.validFrom(), e.validTo());
+            ValidPeriod periodOfService = new ValidPeriod(e.validFrom(), e.validTo());
             checkRule("assignments", row.rowId(), dateOutside(period, periodOfService),
                     () -> AssignmentRules.requireInsidePeriodOfService(e.id(), periodOfService, period));
             ValidPeriod life = units.lifeOf(row.orgUnitId());
@@ -204,9 +202,9 @@ final class RestoreRules {
     }
 
     private void requireLine(RealmExport.Line line) {
-        ValidPeriod period = parsePeriod(line.validFrom(), line.validTo());
+        ValidPeriod period = new ValidPeriod(line.validFrom(), line.validTo());
         List<RealmExport.Period> sorted = rows.get(line.assignmentId());
-        ValidPeriod life = parsePeriod(sorted.getFirst().validFrom(), sorted.getLast().validTo());
+        ValidPeriod life = new ValidPeriod(sorted.getFirst().validFrom(), sorted.getLast().validTo());
         checkRule("reporting-lines", line.id(), dateOutside(period, life),
                 () -> ReportingLineService.requireInsideAssignment(line.assignmentId(), life, period));
         String personId = periodsOfService.get(sorted.getFirst().periodOfServiceId()).personId();
@@ -217,11 +215,11 @@ final class RestoreRules {
     // Of two solid lines that share a date, the one that starts later breaks the rule.
     private static void requireOneSolid(RealmExport document) {
         List<RealmExport.Line> sorted = new ArrayList<>(orEmpty(document.reportingLines()));
-        sorted.sort(Comparator.comparing(l -> LocalDate.parse(l.validFrom())));
+        sorted.sort(Comparator.comparing(RealmExport.Line::validFrom));
         Map<String, List<ReportingLine>> earlier = new HashMap<>();
         for (RealmExport.Line line : sorted) {
             ReportingLine.LineKind kind = ReportingLine.LineKind.valueOf(line.kind());
-            ValidPeriod period = parsePeriod(line.validFrom(), line.validTo());
+            ValidPeriod period = new ValidPeriod(line.validFrom(), line.validTo());
             List<ReportingLine> others = earlier.computeIfAbsent(line.assignmentId(), id -> new ArrayList<>());
             if (kind == ReportingLine.LineKind.SOLID) {
                 checkRule("reporting-lines", line.id(), "kind",
@@ -233,9 +231,9 @@ final class RestoreRules {
     }
 
     private void requireRole(RealmExport.Role role) {
-        ValidPeriod period = parsePeriod(role.validFrom(), role.validTo());
+        ValidPeriod period = new ValidPeriod(role.validFrom(), role.validTo());
         RealmExport.PeriodOfServiceRow e = periodsOfService.get(role.periodOfServiceId());
-        ValidPeriod periodOfService = parsePeriod(e.validFrom(), e.validTo());
+        ValidPeriod periodOfService = new ValidPeriod(e.validFrom(), e.validTo());
         checkRule("unit-roles", role.id(), dateOutside(period, periodOfService),
                 () -> UnitRoleService.requireInsidePeriodOfService(e.id(), periodOfService, period));
         ValidPeriod life = units.lifeOf(role.orgUnitId());
@@ -306,14 +304,6 @@ final class RestoreRules {
      */
     static String dateOutside(ValidPeriod row, ValidPeriod around) {
         return row.from().isBefore(around.from()) ? "validFrom" : "validTo";
-    }
-
-    static ValidPeriod parsePeriod(String from, String to) {
-        return new ValidPeriod(LocalDate.parse(from), parseDate(to));
-    }
-
-    static LocalDate parseDate(String text) {
-        return text == null ? null : LocalDate.parse(text);
     }
 
     static <T> List<T> orEmpty(List<T> rows) {

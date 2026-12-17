@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -184,9 +185,8 @@ final class RestoreKeys {
     }
 
     // Names with no start hold from the start.
-    private static Dated toDated(String id, Object group, String from, String to) {
-        return new Dated(id, group, new ValidPeriod(from == null ? LocalDate.MIN : LocalDate.parse(from),
-                to == null ? null : LocalDate.parse(to)));
+    private static Dated toDated(String id, Object group, LocalDate from, LocalDate to) {
+        return new Dated(id, group, new ValidPeriod(Objects.requireNonNullElse(from, LocalDate.MIN), to));
     }
 
     private static <T> Ids idsOf(String list, String field, List<T> rows, Function<T, String> id) {

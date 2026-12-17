@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
 
@@ -54,15 +55,13 @@ public record ImportAssignmentRow(
         @Schema(
                 description = "The first date of a new assignment. The default is the effective date. A row "
                         + "of a stored assignment can leave it out or give the start of the whole assignment, "
-                        + "not of its details. Another date fails.",
-                format = "date")
-        String validFrom,
+                        + "not of its details. Another date fails.")
+        LocalDate validFrom,
         @Schema(
                 description = "The first date on which the assignment no longer holds. The default is the end "
                         + "of the period of service. `null` gives a stored assignment the end of its period of "
-                        + "service.",
-                format = "date")
-        String validTo,
+                        + "service.")
+        LocalDate validTo,
         @Schema(description = "The ID of the period of service, for a period of service with no external ID of "
         + "the same "
                 + "source. Give this or `periodOfServiceExternalId`, not both.")
@@ -83,8 +82,8 @@ public record ImportAssignmentRow(
     ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
             String orgUnitExternalId,
             String jobTitle, String occupation, String kind, Boolean head, Boolean primary,
-            BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, String validFrom,
-            String validTo, String periodOfServiceId, String orgUnitId, String id, String workLocation,
+            BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom,
+            LocalDate validTo, String periodOfServiceId, String orgUnitId, String id, String workLocation,
             String costCenter) {
         this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
                 primary,
@@ -95,7 +94,7 @@ public record ImportAssignmentRow(
     ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
             String orgUnitExternalId, String jobTitle, String occupation, String kind, Boolean head,
             Boolean primary, BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes,
-            String validFrom, String validTo, String periodOfServiceId, String orgUnitId, String id) {
+            LocalDate validFrom, LocalDate validTo, String periodOfServiceId, String orgUnitId, String id) {
         this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
                 primary, allocationPercent, displayOrder, attributes, validFrom, validTo, periodOfServiceId,
                 orgUnitId, id, null, null);
@@ -122,7 +121,7 @@ public record ImportAssignmentRow(
     ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
             String orgUnitExternalId, String jobTitle, String occupation, String kind, Boolean head,
             Boolean primary, BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes,
-            String validFrom, String validTo) {
+            LocalDate validFrom, LocalDate validTo) {
         this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
                 primary, allocationPercent, displayOrder, attributes, validFrom, validTo, null, null, null, null,
                 null);

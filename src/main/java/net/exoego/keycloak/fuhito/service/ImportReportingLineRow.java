@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -42,18 +43,17 @@ public record ImportReportingLineRow(
         @Schema(enumeration = {"SOLID", "DOTTED"}, defaultValue = "SOLID")
         String kind,
         @Schema(description = "The first date of a new line. The default is the effective date. A row of a "
-                + "stored line can leave it out or give the start of the line. Another date fails.",
-                format = "date")
-        String validFrom,
+                + "stored line can leave it out or give the start of the line. Another date fails.")
+        LocalDate validFrom,
         @Schema(description = "The first date on which the line no longer holds. The default is the end of the "
-                + "assignment.", format = "date")
-        String validTo,
+                + "assignment.")
+        LocalDate validTo,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
     public ImportReportingLineRow(String id, String source, String externalId, String assignmentExternalId,
             String assignmentId, String managerPersonExternalId, String managerPersonId, String managerUsername,
-            String kind, String validFrom, String validTo) {
+            String kind, LocalDate validFrom, LocalDate validTo) {
         this(id, source, externalId, assignmentExternalId, assignmentId, managerPersonExternalId, managerPersonId,
                 managerUsername, kind, validFrom, validTo, Set.of());
     }

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -14,8 +15,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
                 + "fail. So does a text with spaces around it, where a REST write rejects one.",
         requiredProperties = {"effectiveDate"})
 public record ImportDocument(
-        @Schema(description = "The date of the state.", format = "date")
-        String effectiveDate,
+        @Schema(description = "The date of the state.")
+        LocalDate effectiveDate,
         @Schema(description = "True to do all checks and write nothing.", defaultValue = "false")
         boolean dryRun,
         @Schema(
@@ -58,7 +59,7 @@ public record ImportDocument(
     /**
      * Makes a document with no list of kinds.
      *
-     * @param effectiveDate the date of the state, as {@code YYYY-MM-DD}
+     * @param effectiveDate the date of the state
      * @param dryRun true to do all checks and write nothing
      * @param source the name of the system that the rows come from, or null
      * @param refItems the reference items, or null
@@ -67,7 +68,7 @@ public record ImportDocument(
      * @param assignments the assignments, or null
      * @param people the people, or null
      */
-    public ImportDocument(String effectiveDate, boolean dryRun, String source, List<ImportRefItemRow> refItems,
+    public ImportDocument(LocalDate effectiveDate, boolean dryRun, String source, List<ImportRefItemRow> refItems,
             List<ImportOrgUnitRow> orgUnits, List<ImportPeriodOfServiceRow> periodsOfService,
             List<ImportAssignmentRow> assignments, List<ImportPersonRow> people) {
         this(effectiveDate, dryRun, source, refItems, orgUnits, periodsOfService, assignments, people, null, null, null,
@@ -77,7 +78,7 @@ public record ImportDocument(
     /**
      * Makes a document with no list of people.
      *
-     * @param effectiveDate the date of the state, as {@code YYYY-MM-DD}
+     * @param effectiveDate the date of the state
      * @param dryRun true to do all checks and write nothing
      * @param source the name of the system that the rows come from, or null
      * @param refItems the reference items, or null
@@ -85,7 +86,7 @@ public record ImportDocument(
      * @param periodsOfService the periods of service, or null
      * @param assignments the assignments, or null
      */
-    public ImportDocument(String effectiveDate, boolean dryRun, String source, List<ImportRefItemRow> refItems,
+    public ImportDocument(LocalDate effectiveDate, boolean dryRun, String source, List<ImportRefItemRow> refItems,
             List<ImportOrgUnitRow> orgUnits, List<ImportPeriodOfServiceRow> periodsOfService,
             List<ImportAssignmentRow> assignments) {
         this(effectiveDate, dryRun, source, refItems, orgUnits, periodsOfService, assignments, null, null, null, null,
@@ -95,14 +96,14 @@ public record ImportDocument(
     /**
      * Makes a document with one list.
      *
-     * @param effectiveDate the date of the state, as {@code YYYY-MM-DD}
+     * @param effectiveDate the date of the state
      * @param dryRun true to do all checks and write nothing
      * @param source the name of the system that the rows come from, or null
      * @param list the name of the list, as the document names it, for example {@code orgUnits}
      * @param rows the rows of the list
      * @return the document
      */
-    static ImportDocument ofList(String effectiveDate, boolean dryRun, String source, String list, List<?> rows) {
+    static ImportDocument ofList(LocalDate effectiveDate, boolean dryRun, String source, String list, List<?> rows) {
         Map<String, List<?>> lists = Map.of(list, rows);
         return new ImportDocument(effectiveDate, dryRun, source, rowsOf(lists, "refItems"), rowsOf(lists, "orgUnits"),
                 rowsOf(lists, "periodsOfService"), rowsOf(lists, "assignments"), rowsOf(lists, "people"),

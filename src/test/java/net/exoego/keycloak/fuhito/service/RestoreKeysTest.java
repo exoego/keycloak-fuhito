@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -13,20 +14,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RestoreKeysTest {
 
-    private static RealmExport termsExport(String... periods) {
+    private static RealmExport termsExport(LocalDate... periods) {
         List<RealmExport.Terms> terms = new ArrayList<>();
         for (int i = 0; i < periods.length; i += 2) {
             terms.add(new RealmExport.Terms("t-" + i, periods[i], periods[i + 1], null, null, "ACTIVE", null, null,
                     null, Map.of()));
         }
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null,
-                List.of(new RealmExport.PeriodOfServiceRow("e-1", 1L, "e-1", "p-1", "u-1", null, "2020-04-01", null,
-                null,
-                null,
-                        null, null, terms)), null, null, null, null, null, null, null);
+                List.of(new RealmExport.PeriodOfServiceRow("e-1", 1L, "e-1", "p-1", "u-1", null,
+                        LocalDate.parse("2020-04-01"), null, null, null, null, null, terms)),
+                null, null, null, null, null, null, null);
     }
 
-    private static RealmExport namesExport(String firstTo, String secondFrom) {
+    private static RealmExport namesExport(LocalDate firstTo, LocalDate secondFrom) {
         return new RealmExport(RealmExport.FORMAT, null, List.of(new RealmExport.Item("i-1", 1L, "JOB_TITLE",
                 "chief", 0, Map.of(), true, false, false, false, false, List.of(
                         new RealmExport.ItemNames("n-1", null, firstTo, "ja", Map.of()),
@@ -40,7 +40,8 @@ class RestoreKeysTest {
     }
 
     private static RealmExport.Order newOrder(String id, String number) {
-        return new RealmExport.Order(id, 1L, number, null, "X", null, null, "2024-04-01", null, null, null,
+        return new RealmExport.Order(id, 1L, number, null, "X", null, null, LocalDate.parse("2024-04-01"), null, null,
+                null,
                 "2024-03-01T00:00:00Z", null, null);
     }
 
@@ -53,24 +54,30 @@ class RestoreKeysTest {
 
     @Test
     void aRowThatEndsWhenTheNextStartsDoesNotOverlapIt() {
-        assertDoesNotThrow(() -> RestoreKeys.checkDocument(termsExport("2020-04-01", "2021-04-01", "2021-04-01",
+        assertDoesNotThrow(() -> RestoreKeys.checkDocument(termsExport(LocalDate.parse("2020-04-01"),
+                LocalDate.parse("2021-04-01"), LocalDate.parse("2021-04-01"),
                 null)));
-        assertError("restore.overlap", termsExport("2020-04-01", "2021-04-02", "2021-04-01", null), "employment-terms",
+        assertError("restore.overlap", termsExport(LocalDate.parse("2020-04-01"), LocalDate.parse("2021-04-02"),
+                LocalDate.parse("2021-04-01"), null), "employment-terms",
                 "t-2", "validFrom", "t-0");
     }
 
     @Test
     void theRowThatStartsLaterIsTheOneThatFails() {
-        assertError("restore.overlap", termsExport("2021-04-01", null, "2020-04-01", "2022-04-01"), "employment-terms",
+        assertError("restore.overlap", termsExport(LocalDate.parse("2021-04-01"), null, LocalDate.parse("2020-04-01"),
+                LocalDate.parse("2022-04-01")), "employment-terms",
                 "t-0", "validFrom", "t-2");
-        assertError("restore.overlap", termsExport("2020-04-01", null, "2020-04-01", null), "employment-terms", "t-2",
+        assertError("restore.overlap", termsExport(LocalDate.parse("2020-04-01"), null, LocalDate.parse("2020-04-01"),
+                null), "employment-terms", "t-2",
                 "validFrom", "t-0");
     }
 
     @Test
     void namesWithNoStartHoldFromTheStart() {
-        assertDoesNotThrow(() -> RestoreKeys.checkDocument(namesExport("2021-04-01", "2021-04-01")));
-        assertError("restore.overlap", namesExport("2021-04-01", "1900-01-01"), "ref-item-names", "n-2", "validFrom",
+        assertDoesNotThrow(() -> RestoreKeys.checkDocument(namesExport(LocalDate.parse("2021-04-01"),
+                LocalDate.parse("2021-04-01"))));
+        assertError("restore.overlap", namesExport(LocalDate.parse("2021-04-01"), LocalDate.parse("1900-01-01")),
+                "ref-item-names", "n-2", "validFrom",
                 "n-1");
     }
 

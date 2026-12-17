@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImportRowReaderTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @Test
     void tellsAKeyThatARowLeavesOutFromAKeyWithNull() {
@@ -48,7 +51,7 @@ class ImportRowReaderTest {
     // The steps of the path of the error, such as orgUnits, [1], and names.
     private static List<String> unknownKey(Class<?> type, String json) {
         UnrecognizedPropertyException error = assertThrows(UnrecognizedPropertyException.class,
-                () -> new ObjectMapper().readValue(json, type));
+                () -> JSON.readValue(json, type));
         return error.getPath().stream()
                 .map(step -> step.getFieldName() == null ? "[" + step.getIndex() + "]" : step.getFieldName())
                 .toList();
@@ -64,7 +67,7 @@ class ImportRowReaderTest {
     @Test
     void aKeyThatTheRowDoesNotHaveFails() {
         UnrecognizedPropertyException error = assertThrows(UnrecognizedPropertyException.class,
-                () -> new ObjectMapper().readValue("{\"externalId\": \"W\", \"parentExternalID\": \"H\"}",
+                () -> JSON.readValue("{\"externalId\": \"W\", \"parentExternalID\": \"H\"}",
                         ImportOrgUnitRow.class));
 
         assertEquals("parentExternalID", error.getPropertyName());
@@ -88,7 +91,7 @@ class ImportRowReaderTest {
 
     @Test
     void aNumberTooLargeForItsFieldFailsWithTheKeyOfTheRowInItsPath() {
-        JsonMappingException error = assertThrows(JsonMappingException.class, () -> new ObjectMapper().readValue("""
+        JsonMappingException error = assertThrows(JsonMappingException.class, () -> JSON.readValue("""
                 {"effectiveDate": "2026-04-01",
                  "orgUnits": [{"externalId": "V"}, {"externalId": "W", "displayOrder": 2147483648}]}
                 """, ImportDocument.class));
@@ -101,7 +104,7 @@ class ImportRowReaderTest {
 
     @Test
     void readsTheRowsOfADocumentAndANullRow() throws Exception {
-        ImportDocument document = new ObjectMapper().readValue("""
+        ImportDocument document = JSON.readValue("""
                 {"effectiveDate": "2026-04-01", "orgUnits": [{"externalId": "W", "timeZone": null}, null],
                  "people": [{"externalId": "P", "names": {"ja": {"name": "山田", "phoneticName": null}}}]}
                 """, ImportDocument.class);
@@ -113,9 +116,7 @@ class ImportRowReaderTest {
 
     @Test
     void aRowThatIsNoObjectFails() {
-        ObjectMapper json = new ObjectMapper();
-
-        assertThrows(MismatchedInputException.class, () -> json.readValue("\"W\"", ImportOrgUnitRow.class));
-        assertThrows(MismatchedInputException.class, () -> json.readValue("[\"W\"]", ImportOrgUnitRow.class));
+        assertThrows(MismatchedInputException.class, () -> JSON.readValue("\"W\"", ImportOrgUnitRow.class));
+        assertThrows(MismatchedInputException.class, () -> JSON.readValue("[\"W\"]", ImportOrgUnitRow.class));
     }
 }
