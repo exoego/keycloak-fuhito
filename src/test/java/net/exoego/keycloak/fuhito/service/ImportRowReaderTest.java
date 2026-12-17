@@ -9,9 +9,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -27,8 +29,8 @@ class ImportRowReaderTest {
         ImportOrgUnitRow row = ImportRows.readJson(ImportOrgUnitRow.class, """
                 {"externalId": "W", "code": null, "unitType": "ward", "displayOrder": 2,
                  "names": {"ja": {"name": "病棟", "shortName": null}, "en": null},
-                 "attributes": {"beds": 10, "floor": null}, "successorIds": ["A", "B"]}
-                """);
+                 "attributes": {"beds": 10, "floor": null}, "successorIds": ["%s", "%s"]}
+                """.formatted(uuidOf("A"), uuidOf("B")));
 
         assertEquals("W", row.externalId());
         assertNull(row.code());
@@ -39,7 +41,7 @@ class ImportRowReaderTest {
         assertNull(row.names().get("en"));
         assertEquals(10, row.attributes().get("beds"));
         assertTrue(row.attributes().containsKey("floor"));
-        assertEquals(List.of("A", "B"), row.successorIds());
+        assertEquals(List.of(new OrgUnitId(uuidOf("A")), new OrgUnitId(uuidOf("B"))), row.successorIds());
         assertEquals(Set.of("code", "names.ja.shortName", "names.en", "attributes.floor"), row.nullKeys());
         assertTrue(row.givesKey("code", row.code()));
         assertFalse(row.givesKey("timeZone", row.timeZone()));

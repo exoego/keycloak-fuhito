@@ -16,9 +16,9 @@
 
                         An ID that the extension makes is the text of a UUID in lower case, such as
                         `9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e`. An ID in another form fails with 400 and
-                        `invalid.id`, which names the field and the value. This holds for every such ID of a write
-                        and of a query, such as `orgUnitId`. An import and a restore answer such an ID with errors of
-                        their own. Such an ID in a path gets 404, as an ID that names nothing does. The ID of a
+                        `invalid.id`, which names the field and the value. This holds for every such ID of a write,
+                        of an import, and of a query, such as `orgUnitId`. A restore answers such an ID with errors of
+                        its own. Such an ID in a path gets 404, as an ID that names nothing does. The ID of a
                         Keycloak user, organization, or realm can have another form, and the `resourceId` of the
                         change log can name a realm.
 

@@ -1634,19 +1634,22 @@ components:
             default is the end of the period of service. `null` gives a stored assignment
             the end of its period of service.
         periodOfServiceId:
-          type: string
           description: "The ID of the period of service, for a period of service with\
             \ no external ID of the same source. Give this or `periodOfServiceExternalId`,\
             \ not both."
-        orgUnitId:
+          $ref: "#/components/schemas/PeriodOfServiceId"
           type: string
+        orgUnitId:
           description: "The ID of the org unit, for an org unit with no external ID\
             \ of the same source. Give this or `orgUnitExternalId`, not both."
-        id:
+          $ref: "#/components/schemas/OrgUnitId"
           type: string
+        id:
           description: "The ID of a stored assignment, for a row of an assignment\
             \ with no external ID. A CSV export has it in every row. A new assignment\
             \ has none."
+          $ref: "#/components/schemas/AssignmentId"
+          type: string
         workLocation:
           type: string
           description: "The code of the work location. With none, the one of the org\
@@ -1665,9 +1668,10 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of a stored definition. A CSV export has it in every
             row. A new definition has none.
+          $ref: "#/components/schemas/AttributeDefinitionId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -1733,9 +1737,10 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of a stored order. A CSV export has it in every row.
             A new order has none.
+          $ref: "#/components/schemas/ChangeOrderId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -1939,8 +1944,9 @@ components:
           - HIERARCHY
           - ATTRIBUTE_DEFINITION
         resourceId:
-          type: string
           description: The ID of the resource.
+          $ref: "#/components/schemas/ResourceId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -1957,9 +1963,10 @@ components:
         \ its name. The code does not change. A new hierarchy needs a name."
       properties:
         id:
-          type: string
           description: The ID of a stored hierarchy. A CSV export has it in every
             row. A new hierarchy has none.
+          $ref: "#/components/schemas/HierarchyId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -2003,15 +2010,17 @@ components:
           type: string
           description: The external ID of the org unit. Give this or `orgUnitId`.
         orgUnitId:
-          type: string
           description: The ID of the org unit.
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         parentExternalId:
           type: string
           description: "The external ID of the parent. Give this or `parentId`, or\
             \ `null` for no parent."
         parentId:
-          type: string
           description: The ID of the parent.
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
     ImportOrgUnitRow:
       type: object
       description: "An org unit. It is matched by its ID in the system of `source`,\
@@ -2059,9 +2068,10 @@ components:
             \ has none. A row of a stored unit that leaves out the parent keeps it,\
             \ and `null` makes a root."
         parentId:
-          type: string
           description: "The ID of the parent, for a parent that has no external ID\
             \ with the same source. Give this or `parentExternalId`, not both."
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         displayOrder:
           type: integer
           format: int32
@@ -2087,9 +2097,10 @@ components:
           description: The first date on which the unit no longer exists. `null` removes
             the end of a stored unit.
         id:
-          type: string
           description: "The ID of a stored unit, for a row of a unit with no external\
             \ ID. A CSV export has it in every row. A new unit has none."
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         successorExternalIds:
           type: array
           items:
@@ -2100,7 +2111,7 @@ components:
         successorIds:
           type: array
           items:
-            type: string
+            $ref: "#/components/schemas/OrgUnitId"
           description: The IDs of the units that follow this one from `validTo`.
         organizationAlias:
           type: string
@@ -2219,18 +2230,21 @@ components:
             \ person from the list of people. It names a person with no Keycloak user\
             \ too."
         personId:
-          type: string
           description: "The ID of the person, for a person with no external ID of\
             \ the same source. Give this or `personExternalId`, not both."
-        employerId:
+          $ref: "#/components/schemas/PersonId"
           type: string
+        employerId:
           description: "The ID of the employer, for an employer with no external ID\
             \ of the same source. Give this or `employerExternalId`, not both."
-        id:
+          $ref: "#/components/schemas/OrgUnitId"
           type: string
+        id:
           description: "The ID of a stored period of service, for a row of a period\
             \ of service with no external ID. A CSV export has it in every row. A\
             \ new period of service has none."
+          $ref: "#/components/schemas/PeriodOfServiceId"
+          type: string
         continuesPeriodOfServiceExternalId:
           type: string
           description: "The external ID of the period of service that this one continues\
@@ -2238,9 +2252,10 @@ components:
             \ of service gets the link. A stored one must have the same. The one it\
             \ continues must end by the start of this one."
         continuesPeriodOfServiceId:
-          type: string
           description: "The ID of the period of service that this one continues. Give\
             \ this or `continuesPeriodOfServiceExternalId`, not both."
+          $ref: "#/components/schemas/PeriodOfServiceId"
+          type: string
         externalEmployer:
           type: string
           description: "The code of the employer outside the realm, a reference item\
@@ -2294,9 +2309,10 @@ components:
           additionalProperties: {}
           description: Free values of the person.
         id:
-          type: string
           description: "The ID of a stored person, for a row of a person with no external\
             \ ID. A CSV export has it in every row. A new person has none."
+          $ref: "#/components/schemas/PersonId"
+          type: string
     ImportQualificationRow:
       type: object
       description: "A qualification of a person, such as a license. It is matched\
@@ -2305,9 +2321,10 @@ components:
         \ the dates, and the attributes that it gives. A new one needs a kind."
       properties:
         id:
-          type: string
           description: The ID of a stored qualification. A CSV export has it in every
             row.
+          $ref: "#/components/schemas/QualificationId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -2325,8 +2342,9 @@ components:
             \ one of the three ways to name the person. A row of a stored qualification\
             \ may name nobody."
         personId:
-          type: string
           description: The ID of the person.
+          $ref: "#/components/schemas/PersonId"
+          type: string
         username:
           type: string
           description: "The username of the person. The person of the user is used,\
@@ -2362,9 +2380,10 @@ components:
         \ do not change. A new item needs `primaryLanguage` and `names`."
       properties:
         id:
-          type: string
           description: The ID of a stored item. A CSV export has it in every row.
             A new item has none.
+          $ref: "#/components/schemas/RefItemId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -2448,9 +2467,10 @@ components:
         \ kind needs `primaryLanguage` and `names`."
       properties:
         id:
-          type: string
           description: The ID of a stored kind. A CSV export has it in every row.
             A new kind has none.
+          $ref: "#/components/schemas/RefKindId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -2518,9 +2538,10 @@ components:
         \ line on the same dates."
       properties:
         id:
-          type: string
           description: The ID of a stored line. A CSV export has it in every row.
             A new line has none.
+          $ref: "#/components/schemas/ReportingLineId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -2538,15 +2559,17 @@ components:
           description: The external ID of the assignment of the person who reports.
             Give this or `assignmentId`.
         assignmentId:
-          type: string
           description: The ID of the assignment.
+          $ref: "#/components/schemas/AssignmentId"
+          type: string
         managerPersonExternalId:
           type: string
           description: The external ID of the person who is the manager. Give one
             of the three ways to name the manager.
         managerPersonId:
-          type: string
           description: The ID of the person who is the manager.
+          $ref: "#/components/schemas/PersonId"
+          type: string
         managerUsername:
           type: string
           description: "The username of the manager. The person of the user is used,\
@@ -2613,9 +2636,10 @@ components:
         \ A row that leaves one out keeps the stored value."
       properties:
         id:
-          type: string
           description: The ID of a stored role. A CSV export has it in every row.
             A new role has none.
+          $ref: "#/components/schemas/UnitRoleId"
+          type: string
         source:
           type: string
           maxLength: 64
@@ -2632,14 +2656,16 @@ components:
           type: string
           description: The external ID of the period of service. Give this or `periodOfServiceId`.
         periodOfServiceId:
-          type: string
           description: The ID of the period of service.
+          $ref: "#/components/schemas/PeriodOfServiceId"
+          type: string
         orgUnitExternalId:
           type: string
           description: The external ID of the org unit. Give this or `orgUnitId`.
         orgUnitId:
-          type: string
           description: The ID of the org unit.
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         role:
           type: string
           description: The code of a reference item of the kind `UNIT_ROLE`.
@@ -5118,9 +5144,9 @@ info:
 
     An ID that the extension makes is the text of a UUID in lower case, such as
     `9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e`. An ID in another form fails with 400 and
-    `invalid.id`, which names the field and the value. This holds for every such ID of a write
-    and of a query, such as `orgUnitId`. An import and a restore answer such an ID with errors of
-    their own. Such an ID in a path gets 404, as an ID that names nothing does. The ID of a
+    `invalid.id`, which names the field and the value. This holds for every such ID of a write,
+    of an import, and of a query, such as `orgUnitId`. A restore answers such an ID with errors of
+    its own. Such an ID in a path gets 404, as an ID that names nothing does. The ID of a
     Keycloak user, organization, or realm can have another form, and the `resourceId` of the
     change log can name a realm.
 
@@ -7055,17 +7081,19 @@ paths:
         \ form or outside the range of dates fails as a whole with `invalid.date`,\
         \ and a date that is empty or only spaces fails as a whole with `invalid.blank`,\
         \ as in a write. Both name the field with its path, such as `orgUnits[0].validFrom`.\
-        \ A new thing has nothing stored, so a missing key and `null` both give no\
-        \ value. The lists are applied in the order change orders, kinds of reference\
-        \ data, definitions of attributes, reference items, hierarchies, org units,\
-        \ parents in hierarchies, people, qualifications, periods of service, roles\
-        \ over org units, assignments, reporting lines, IDs of other systems. The\
-        \ client of the caller must be allowed to write for the system of each row\
-        \ that uses it. A row uses its system when it has no `id`, and when it names\
-        \ another thing by an external ID. A row of `externalIds` uses it when it\
-        \ gives another ID or removes one. One such row for another system fails the\
-        \ whole import with 403 and `source.not_allowed`, and it is no error of a\
-        \ row in the report."
+        \ An ID that the extension makes, such as `parentId`, in another form than\
+        \ the text of a UUID in lower case fails as a whole with `invalid.id`, as\
+        \ in a write. It names the field with its path and the text in `value`. A\
+        \ new thing has nothing stored, so a missing key and `null` both give no value.\
+        \ The lists are applied in the order change orders, kinds of reference data,\
+        \ definitions of attributes, reference items, hierarchies, org units, parents\
+        \ in hierarchies, people, qualifications, periods of service, roles over org\
+        \ units, assignments, reporting lines, IDs of other systems. The client of\
+        \ the caller must be allowed to write for the system of each row that uses\
+        \ it. A row uses its system when it has no `id`, and when it names another\
+        \ thing by an external ID. A row of `externalIds` uses it when it gives another\
+        \ ID or removes one. One such row for another system fails the whole import\
+        \ with 403 and `source.not_allowed`, and it is no error of a row in the report."
       operationId: applyImport
       tags:
       - bulk
@@ -7185,14 +7213,16 @@ paths:
         \ name, a cell, and an item are read as they are, with no spaces removed.\
         \ So a column name with spaces around it fails the file with `csv.bad_column`,\
         \ a cell of only spaces fails the row with `invalid.blank`, and a cell such\
-        \ as `Sales ` fails as such a text in a JSON row does. The `charset` of the\
-        \ content type says how the file is encoded. The default is UTF-8. fuhito\
-        \ does not guess the encoding. A file that is not valid in its charset fails\
-        \ with `csv.bad_encoding`, with the line and the offset of the first bad bytes.\
-        \ So does a file that starts with `FF FE` or `FE FF`, or has a `00` byte on\
-        \ its first line, unless the charset is UTF-16 or UTF-32. Such a file is most\
-        \ likely UTF-16. An unknown charset fails with `csv.bad_charset`. A `00` byte\
-        \ after the first line is NUL in a cell, which fails with `invalid.character`\
+        \ as `Sales ` fails as such a text in a JSON row does. A cell of an ID that\
+        \ the extension makes, such as `parentId`, in another form than the text of\
+        \ a UUID in lower case fails the row with `invalid.id`, which names the column.\
+        \ The `charset` of the content type says how the file is encoded. The default\
+        \ is UTF-8. fuhito does not guess the encoding. A file that is not valid in\
+        \ its charset fails with `csv.bad_encoding`, with the line and the offset\
+        \ of the first bad bytes. So does a file that starts with `FF FE` or `FE FF`,\
+        \ or has a `00` byte on its first line, unless the charset is UTF-16 or UTF-32.\
+        \ Such a file is most likely UTF-16. An unknown charset fails with `csv.bad_charset`.\
+        \ A `00` byte after the first line is NUL in a cell, which fails with `invalid.character`\
         \ and names the column. A number has the form of a number of JSON, with only\
         \ the digits 0 to 9, no `+` in front, no `0` in front of another digit, and\
         \ digits on both sides of a point. A cell in another form, such as `５`, `+5`,\

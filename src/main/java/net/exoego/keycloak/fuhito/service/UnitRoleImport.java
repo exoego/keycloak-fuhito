@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -77,8 +78,8 @@ final class UnitRoleImport {
 
     private Role resolveRole(ImportUnitRoleRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
-        Optional<UnitRoleService.View> stored = match.findStored(source, row.id(), row.externalId(),
-                id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
+        Optional<UnitRoleService.View> stored = match.findStored(source, ExtensionId.textOf(row.id()),
+                row.externalId(), id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
         String periodOfServiceId = periodOfServiceId(row, source, stored);
         String orgUnitId = orgUnitId(row, source, stored);
         String role = row.role() != null ? row.role() : stored.filter(view -> !row.isNull("role"))
@@ -128,11 +129,11 @@ final class UnitRoleImport {
     private String periodOfServiceId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.period_of_service_twice", Map.of(
-                    "periodOfServiceExternalId", row.periodOfServiceExternalId(), "periodOfServiceId", row
-                    .periodOfServiceId()));
+                    "periodOfServiceExternalId", row.periodOfServiceExternalId(),
+                    "periodOfServiceId", row.periodOfServiceId().value()));
         }
         if (row.periodOfServiceId() != null) {
-            return row.periodOfServiceId();
+            return row.periodOfServiceId().value();
         }
         if (row.periodOfServiceExternalId() == null) {
             return stored.filter(view -> !row.isNull("periodOfServiceExternalId") && !row.isNull("periodOfServiceId"))
@@ -148,10 +149,10 @@ final class UnitRoleImport {
     private String orgUnitId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
-                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
+                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId().value()));
         }
         if (row.orgUnitId() != null) {
-            return row.orgUnitId();
+            return row.orgUnitId().value();
         }
         if (row.orgUnitExternalId() == null) {
             return stored.filter(view -> !row.isNull("orgUnitExternalId") && !row.isNull("orgUnitId"))

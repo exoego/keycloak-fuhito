@@ -516,7 +516,9 @@ So `nope`, a UUID in upper case, a UUID in braces, and `1-2-3-4-5`, which Java r
 An empty text or one of only spaces fails with `invalid.blank`, and a value of another JSON type fails with `invalid.type`, as for a text.
 A write used to look such a text up and fail with the error of a missing resource of its field, such as `assignment.org_unit_unknown`.
 The ID of a Keycloak user, organization, or realm can have another form, so the reader takes it as a text.
-An import and a restore read their IDs as texts, and answer a bad one with errors of their own.
+A JSON import reads the IDs of its rows with the same reader, so a bad one fails the whole document with its path, such as `orgUnits[0].parentId`.
+A CSV import checks the same form for each cell of an ID, and a bad one fails its row.
+A restore reads its IDs as texts, and answers a bad one with errors of its own.
 
 Other bad JSON fails as it does in Keycloak.
 

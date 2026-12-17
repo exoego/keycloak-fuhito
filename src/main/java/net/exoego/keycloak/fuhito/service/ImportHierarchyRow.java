@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -14,7 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public record ImportHierarchyRow(
         @Schema(description = "The ID of a stored hierarchy. A CSV export has it in every row. A new hierarchy "
                 + "has none.")
-        String id,
+        HierarchyId id,
         @Schema(
                 description = "The name of the system that the row comes from. The default is the source of the "
                         + "document. A hierarchy keeps no source, so a row by `id` with this and no `externalId` "
@@ -32,7 +33,7 @@ public record ImportHierarchyRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportHierarchyRow(String id, String source, String externalId, String code, String name) {
+    public ImportHierarchyRow(HierarchyId id, String source, String externalId, String code, String name) {
         this(id, source, externalId, code, name, Set.of());
     }
 }

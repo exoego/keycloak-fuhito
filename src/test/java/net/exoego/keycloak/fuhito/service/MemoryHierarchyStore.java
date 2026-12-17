@@ -13,14 +13,17 @@ import net.exoego.keycloak.fuhito.store.HierarchyStore;
 
 final class MemoryHierarchyStore implements HierarchyStore {
 
+    // As in a realm, the default hierarchy has a UUID as its ID.
+    static final String DEFAULT_ID = "5d1c0b2a-3e4f-4a5b-9c6d-7e8f9a0b1c2d";
+
     final Map<String, Hierarchy> hierarchies = new LinkedHashMap<>();
     final Set<String> withLinks = new HashSet<>();
 
     @Override
     public String defaultId() {
         return findByCode(Hierarchy.DEFAULT_CODE).map(Hierarchy::id).orElseGet(() -> {
-            insertNew(new Hierarchy("default-hierarchy", Hierarchy.DEFAULT_CODE, "Default", 1));
-            return "default-hierarchy";
+            insertNew(new Hierarchy(DEFAULT_ID, Hierarchy.DEFAULT_CODE, "Default", 1));
+            return DEFAULT_ID;
         });
     }
 

@@ -317,6 +317,24 @@ class QueryValuesIT {
         assertEquals("200", failureOf(api.sendGet("/change-log?resourceId=nope")));
     }
 
+    // A JSON import fails as a whole, as for a bad date. A CSV import names the row.
+    @Test
+    void anIdInAnotherFormFailsAnImport() throws Exception {
+        Api api = TestRealm.newRealm("import-ids").api;
+
+        assertEquals("400 invalid.id orgUnits[0].parentId", failureOf(api.postJson("/imports", "{\"effectiveDate\": "
+                + "\"2026-04-01\", \"orgUnits\": [{\"externalId\": \"W\", \"primaryLanguage\": \"ja\", "
+                + "\"names\": {\"ja\": {\"name\": \"病棟\"}}, \"parentId\": \"nope\"}]}")));
+        HttpResponse<String> csv = api.postBytes("/imports/csv/org-units?effectiveDate=2026-04-01",
+                "text/csv; charset=UTF-8", "externalId,primaryLanguage,name,parentId\r\nW,ja,病棟,nope\r\n"
+                        .getBytes(StandardCharsets.UTF_8));
+        assertEquals(400, csv.statusCode(), csv.body());
+        JsonNode error = Api.jsonBody(csv).get("errors").get(0);
+        assertEquals("invalid.id", error.get("error").asText(), csv.body());
+        assertEquals("parentId", error.get("params").get("field").asText(), csv.body());
+        assertEquals("nope", error.get("params").get("value").asText(), csv.body());
+    }
+
     private static String createdId(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
         return Api.jsonBody(response).get("id").asText();

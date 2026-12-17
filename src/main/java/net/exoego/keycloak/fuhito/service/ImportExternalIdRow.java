@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -18,7 +19,7 @@ public record ImportExternalIdRow(
                 "UNIT_ROLE", "CHANGE_ORDER", "REF_ITEM", "REF_KIND", "HIERARCHY", "ATTRIBUTE_DEFINITION"})
         String resourceType,
         @Schema(description = "The ID of the resource.")
-        String resourceId,
+        ResourceId resourceId,
         @Schema(
                 description = "The name of the system. The default is the source of the document.",
                 maxLength = 64,
@@ -30,7 +31,7 @@ public record ImportExternalIdRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportExternalIdRow(String resourceType, String resourceId, String source, String externalId) {
+    public ImportExternalIdRow(String resourceType, ResourceId resourceId, String source, String externalId) {
         this(resourceType, resourceId, source, externalId, Set.of());
     }
 }

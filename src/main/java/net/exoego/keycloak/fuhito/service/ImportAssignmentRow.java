@@ -6,6 +6,9 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -65,13 +68,13 @@ public record ImportAssignmentRow(
         @Schema(description = "The ID of the period of service, for a period of service with no external ID of "
         + "the same "
                 + "source. Give this or `periodOfServiceExternalId`, not both.")
-        String periodOfServiceId,
+        PeriodOfServiceId periodOfServiceId,
         @Schema(description = "The ID of the org unit, for an org unit with no external ID of the same source. "
                 + "Give this or `orgUnitExternalId`, not both.")
-        String orgUnitId,
+        OrgUnitId orgUnitId,
         @Schema(description = "The ID of a stored assignment, for a row of an assignment with no external ID. A "
                 + "CSV export has it in every row. A new assignment has none.")
-        String id,
+        AssignmentId id,
         @Schema(description = "The code of the work location. With none, the one of the org unit applies.")
         String workLocation,
         @Schema(description = "The code of the cost center. With none, the one of the org unit applies.")
@@ -79,22 +82,21 @@ public record ImportAssignmentRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
-            String orgUnitExternalId,
+    ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId, String orgUnitExternalId,
             String jobTitle, String occupation, String kind, Boolean head, Boolean primary,
             BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom,
-            LocalDate validTo, String periodOfServiceId, String orgUnitId, String id, String workLocation,
-            String costCenter) {
+            LocalDate validTo, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, AssignmentId id,
+            String workLocation, String costCenter) {
         this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
                 primary,
                 allocationPercent, displayOrder, attributes, validFrom, validTo, periodOfServiceId, orgUnitId, id,
                 workLocation, costCenter, Set.of());
     }
 
-    ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId,
-            String orgUnitExternalId, String jobTitle, String occupation, String kind, Boolean head,
-            Boolean primary, BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes,
-            LocalDate validFrom, LocalDate validTo, String periodOfServiceId, String orgUnitId, String id) {
+    ImportAssignmentRow(String source, String externalId, String periodOfServiceExternalId, String orgUnitExternalId,
+            String jobTitle, String occupation, String kind, Boolean head, Boolean primary,
+            BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom,
+            LocalDate validTo, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, AssignmentId id) {
         this(source, externalId, periodOfServiceExternalId, orgUnitExternalId, jobTitle, occupation, kind, head,
                 primary, allocationPercent, displayOrder, attributes, validFrom, validTo, periodOfServiceId,
                 orgUnitId, id, null, null);

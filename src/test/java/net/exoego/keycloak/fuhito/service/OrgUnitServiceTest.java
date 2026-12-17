@@ -383,7 +383,7 @@ class OrgUnitServiceTest {
 
         OrgUnitLink link = store.links.getFirst();
         assertEquals(36, link.id().length());
-        assertEquals("default-hierarchy", link.hierarchyId());
+        assertEquals(MemoryHierarchyStore.DEFAULT_ID, link.hierarchyId());
         assertEquals(state.unit().id(), link.childId());
         assertEquals(parentId, link.parentId());
         assertEquals(version.period(), link.period());
@@ -1205,7 +1205,7 @@ class OrgUnitServiceTest {
         assertEquals("matrix", service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"),
                 "matrix").state().hierarchy());
         assertEquals(a, reads.getOrgUnit(ward, LocalDate.parse("2026-04-01")).parentId());
-        assertEquals(List.of("default-hierarchy", "matrix-id"),
+        assertEquals(List.of(MemoryHierarchyStore.DEFAULT_ID, "matrix-id"),
                 store.links.stream().map(OrgUnitLink::hierarchyId).toList());
 
         // A cycle is judged inside one hierarchy. B under the ward is a cycle only in the matrix.

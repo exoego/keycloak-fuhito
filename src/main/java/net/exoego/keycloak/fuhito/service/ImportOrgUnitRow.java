@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -47,7 +48,7 @@ public record ImportOrgUnitRow(
         String parentExternalId,
         @Schema(description = "The ID of the parent, for a parent that has no external ID with the same source. "
                 + "Give this or `parentExternalId`, not both.")
-        String parentId,
+        OrgUnitId parentId,
         @Schema(description = "The position among siblings.", defaultValue = "0")
         Integer displayOrder,
         @Schema(description = "Free values that the realm defines.")
@@ -62,12 +63,12 @@ public record ImportOrgUnitRow(
         LocalDate validTo,
         @Schema(description = "The ID of a stored unit, for a row of a unit with no external ID. A CSV export has "
                 + "it in every row. A new unit has none.")
-        String id,
+        OrgUnitId id,
         @Schema(description = "The external IDs of the units that follow this one from `validTo`, with the same "
                 + "source. A row with successors needs `validTo`. The end and the successors are one write.")
         List<String> successorExternalIds,
         @Schema(description = "The IDs of the units that follow this one from `validTo`.")
-        List<String> successorIds,
+        List<OrgUnitId> successorIds,
         @Schema(description = "The alias of the Keycloak organization that the unit is linked to. A row that "
                 + "leaves it out keeps the link. `null` removes it.")
         String organizationAlias,
@@ -92,9 +93,9 @@ public record ImportOrgUnitRow(
         Set<String> nullKeys) implements ImportRow {
 
     public ImportOrgUnitRow(String source, String externalId, String code, String primaryLanguage,
-            Map<String, OrgUnitName> names, String unitType, String parentExternalId, String parentId,
-            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo, String id,
-            List<String> successorExternalIds, List<String> successorIds, String organizationAlias, String timeZone,
+            Map<String, OrgUnitName> names, String unitType, String parentExternalId, OrgUnitId parentId,
+            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo, OrgUnitId id,
+            List<String> successorExternalIds, List<OrgUnitId> successorIds, String organizationAlias, String timeZone,
             String dayStart, String workLocation, String costCenter) {
         this(source, externalId, code, primaryLanguage, names, unitType, parentExternalId, parentId, displayOrder,
                 attributes, validFrom, validTo, id, successorExternalIds, successorIds, organizationAlias, timeZone,
@@ -102,8 +103,9 @@ public record ImportOrgUnitRow(
     }
 
     public ImportOrgUnitRow(String source, String externalId, String code, String primaryLanguage,
-            Map<String, OrgUnitName> names, String unitType, String parentExternalId, String parentId,
-            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo, String id) {
+            Map<String, OrgUnitName> names, String unitType, String parentExternalId, OrgUnitId parentId,
+            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo,
+            OrgUnitId id) {
         this(source, externalId, code, primaryLanguage, names, unitType, parentExternalId, parentId,
                 displayOrder, attributes, validFrom, validTo, id, null, null, null, null, null, null, null);
     }

@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -41,12 +42,12 @@ public record ImportPersonRow(
         Map<String, Object> attributes,
         @Schema(description = "The ID of a stored person, for a row of a person with no external ID. A CSV export "
                 + "has it in every row. A new person has none.")
-        String id,
+        PersonId id,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
     public ImportPersonRow(String source, String externalId, String username, String userId, String primaryLanguage,
-            Map<String, PersonName> names, Map<String, Object> attributes, String id) {
+            Map<String, PersonName> names, Map<String, Object> attributes, PersonId id) {
         this(source, externalId, username, userId, primaryLanguage, names, attributes, id, Set.of());
     }
 }

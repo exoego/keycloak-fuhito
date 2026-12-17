@@ -13,17 +13,31 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Csv;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.Localized;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 /**
@@ -315,7 +329,7 @@ public class CsvImportService {
     // The stored thing that a row names, as the import finds it. The import reports a row that names nothing. A key
     // that a write never stores fails here with its own error, and not with an error about what the row lacks.
     private Optional<String> storedId(ExternalId.ResourceKind kind, CsvRowCells cells, String defaultSource) {
-        String id = cells.textOf("id");
+        String id = ExtensionId.textOf(cells.idOf("id", ResourceId::new));
         String externalId = cells.textOf("externalId");
         if (id != null || externalId == null) {
             return Optional.ofNullable(id);
@@ -331,56 +345,57 @@ public class CsvImportService {
                 .flatMap(kinds::codeOf)
                 .flatMap(kinds::findKind)
                 .map(view -> view.names().primaryLanguage()));
-        return new ImportRefKindRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("code"), cells.textOf("primaryLanguage"), cells.readNames(primaryLanguage, NAME_ONLY,
-                        (name, field, text) -> new RefKindName(text)), cells.nullKeys());
-    }
-
-    private ImportChangeOrderRow toChangeOrderRow(CsvRowCells cells) {
-        return new ImportChangeOrderRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("number"), cells.textOf("kind"), cells.textOf("title"), cells.textOf("note"),
-                cells.dateOf("orderDate"), cells.dateOf("effectiveDate"), cells.textOf("approverUserId"),
-                cells.textOf("approverUsername"), cells.textOf("requesterUserId"), cells.textOf("requesterUsername"),
-                cells.textOf("externalReference"), cells.nullKeys());
-    }
-
-    private ImportExternalIdRow toExternalIdRow(CsvRowCells cells) {
-        return new ImportExternalIdRow(cells.textOf("resourceType"), cells.textOf("resourceId"), cells.textOf("source"),
-                cells.textOf("externalId"), cells.nullKeys());
-    }
-
-    private ImportQualificationRow toQualificationRow(CsvRowCells cells) {
-        return new ImportQualificationRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("personExternalId"), cells.textOf("personId"), cells.textOf("username"),
-                cells.textOf("kind"), cells.textOf("number"), cells.dateOf("validFrom"), cells.dateOf("validTo"),
-                cells.readAttributes(), cells.nullKeys());
-    }
-
-    private ImportUnitRoleRow toUnitRoleRow(CsvRowCells cells) {
-        return new ImportUnitRoleRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("periodOfServiceExternalId"), cells.textOf("periodOfServiceId"), cells.textOf(
-                "orgUnitExternalId"), cells.textOf("orgUnitId"), cells.textOf("role"),
-                cells.booleanOf("includesDescendants"), cells.dateOf("validFrom"), cells.dateOf("validTo"),
+        return new ImportRefKindRow(cells.idOf("id", RefKindId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("code"), cells.textOf("primaryLanguage"),
+                cells.readNames(primaryLanguage, NAME_ONLY, (name, field, text) -> new RefKindName(text)),
                 cells.nullKeys());
     }
 
+    private ImportChangeOrderRow toChangeOrderRow(CsvRowCells cells) {
+        return new ImportChangeOrderRow(cells.idOf("id", ChangeOrderId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("number"), cells.textOf("kind"), cells.textOf("title"),
+                cells.textOf("note"), cells.dateOf("orderDate"), cells.dateOf("effectiveDate"),
+                cells.textOf("approverUserId"), cells.textOf("approverUsername"), cells.textOf("requesterUserId"),
+                cells.textOf("requesterUsername"), cells.textOf("externalReference"), cells.nullKeys());
+    }
+
+    private ImportExternalIdRow toExternalIdRow(CsvRowCells cells) {
+        return new ImportExternalIdRow(cells.textOf("resourceType"), cells.idOf("resourceId", ResourceId::new),
+                cells.textOf("source"), cells.textOf("externalId"), cells.nullKeys());
+    }
+
+    private ImportQualificationRow toQualificationRow(CsvRowCells cells) {
+        return new ImportQualificationRow(cells.idOf("id", QualificationId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("personExternalId"), cells.idOf("personId", PersonId::new),
+                cells.textOf("username"), cells.textOf("kind"), cells.textOf("number"), cells.dateOf("validFrom"),
+                cells.dateOf("validTo"), cells.readAttributes(), cells.nullKeys());
+    }
+
+    private ImportUnitRoleRow toUnitRoleRow(CsvRowCells cells) {
+        return new ImportUnitRoleRow(cells.idOf("id", UnitRoleId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("periodOfServiceExternalId"),
+                cells.idOf("periodOfServiceId", PeriodOfServiceId::new), cells.textOf("orgUnitExternalId"),
+                cells.idOf("orgUnitId", OrgUnitId::new), cells.textOf("role"), cells.booleanOf("includesDescendants"),
+                cells.dateOf("validFrom"), cells.dateOf("validTo"), cells.nullKeys());
+    }
+
     private ImportReportingLineRow toReportingLineRow(CsvRowCells cells) {
-        return new ImportReportingLineRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("assignmentExternalId"), cells.textOf("assignmentId"),
-                cells.textOf("managerPersonExternalId"), cells.textOf("managerPersonId"),
-                cells.textOf("managerUsername"), cells.textOf("kind"),
+        return new ImportReportingLineRow(cells.idOf("id", ReportingLineId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("assignmentExternalId"),
+                cells.idOf("assignmentId", AssignmentId::new), cells.textOf("managerPersonExternalId"),
+                cells.idOf("managerPersonId", PersonId::new), cells.textOf("managerUsername"), cells.textOf("kind"),
                 cells.dateOf("validFrom"), cells.dateOf("validTo"), cells.nullKeys());
     }
 
     private ImportOrgUnitParentRow toOrgUnitParentRow(CsvRowCells cells) {
         return new ImportOrgUnitParentRow(cells.textOf("hierarchy"), cells.textOf("source"),
-                cells.textOf("orgUnitExternalId"), cells.textOf("orgUnitId"), cells.textOf("parentExternalId"),
-                cells.textOf("parentId"), cells.nullKeys());
+                cells.textOf("orgUnitExternalId"), cells.idOf("orgUnitId", OrgUnitId::new),
+                cells.textOf("parentExternalId"), cells.idOf("parentId", OrgUnitId::new), cells.nullKeys());
     }
 
     private ImportHierarchyRow toHierarchyRow(CsvRowCells cells) {
-        return new ImportHierarchyRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("code"), cells.textOf("name"), cells.nullKeys());
+        return new ImportHierarchyRow(cells.idOf("id", HierarchyId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("code"), cells.textOf("name"), cells.nullKeys());
     }
 
     // The cell of the value to fill is read by the type of the definition. A row of a stored definition that leaves
@@ -397,9 +412,9 @@ public class CsvImportService {
                     type == null ? stored.map(d -> d.type().name()).orElse(null) : type,
                     multiple == null ? stored.map(AttributeDefinition::multiple).orElse(false) : multiple);
         }
-        return new ImportAttributeDefinitionRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("target"), cells.textOf("name"), type, cells.textOf("refKind"), multiple,
-                cells.booleanOf("required"), fillValue, cells.nullKeys());
+        return new ImportAttributeDefinitionRow(cells.idOf("id", AttributeDefinitionId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("target"), cells.textOf("name"), type, cells.textOf("refKind"),
+                multiple, cells.booleanOf("required"), fillValue, cells.nullKeys());
     }
 
     // The cells of the primary names need the primary language of the names of the date of the row.
@@ -411,13 +426,12 @@ public class CsvImportService {
                     .flatMap(id -> refItems.findById(id, date))
                     .map(item -> item.names().primaryLanguage());
         });
-        return new ImportRefItemRow(cells.textOf("id"), cells.textOf("source"), cells.textOf("externalId"),
-                cells.textOf("kind"), cells.textOf("code"), cells.textOf("primaryLanguage"),
-                cells.readNames(primaryLanguage, NAME_ONLY,
-                        (name, field, text) -> new RefItemName(text)), cells.integerOf("displayOrder"),
-                cells.readAttributes(), cells.booleanOf("active"), cells.booleanOf("legalEntity"),
-                cells.booleanOf("actingHead"), cells.booleanOf("lateral"), cells.booleanOf("rollup"), validFrom,
-                cells.nullKeys());
+        return new ImportRefItemRow(cells.idOf("id", RefItemId::new), cells.textOf("source"),
+                cells.textOf("externalId"), cells.textOf("kind"), cells.textOf("code"), cells.textOf("primaryLanguage"),
+                cells.readNames(primaryLanguage, NAME_ONLY, (name, field, text) -> new RefItemName(text)),
+                cells.integerOf("displayOrder"), cells.readAttributes(), cells.booleanOf("active"),
+                cells.booleanOf("legalEntity"), cells.booleanOf("actingHead"), cells.booleanOf("lateral"),
+                cells.booleanOf("rollup"), validFrom, cells.nullKeys());
     }
 
     private ImportOrgUnitRow toOrgUnitRow(CsvRowCells cells, LocalDate date, String defaultSource) {
@@ -428,12 +442,12 @@ public class CsvImportService {
         return new ImportOrgUnitRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("code"),
                 cells.textOf("primaryLanguage"),
                 cells.readNames(primaryLanguage, UNIT_NAMES, CsvImportService::withUnitName),
-                cells.textOf("unitType"), cells.textOf("parentExternalId"), cells.textOf("parentId"),
-                cells.integerOf("displayOrder"), cells.readAttributes(), cells.dateOf("validFrom"),
-                cells.dateOf("validTo"), cells.textOf("id"), cells.listOf("successorExternalIds"),
-                cells.listOf("successorIds"), cells.textOf("organizationAlias"), cells.textOf("timeZone"),
-                cells.textOf("dayStart"), cells.textOf("workLocation"), cells.textOf("costCenter"), null,
-                cells.nullKeys());
+                cells.textOf("unitType"), cells.textOf("parentExternalId"),
+                cells.idOf("parentId", OrgUnitId::new), cells.integerOf("displayOrder"), cells.readAttributes(),
+                cells.dateOf("validFrom"), cells.dateOf("validTo"), cells.idOf("id", OrgUnitId::new),
+                cells.listOf("successorExternalIds"), cells.idsOf("successorIds", OrgUnitId::new),
+                cells.textOf("organizationAlias"), cells.textOf("timeZone"), cells.textOf("dayStart"),
+                cells.textOf("workLocation"), cells.textOf("costCenter"), null, cells.nullKeys());
     }
 
     private ImportPersonRow toPersonRow(CsvRowCells cells, String defaultSource) {
@@ -444,7 +458,7 @@ public class CsvImportService {
                 .map(Localized::primaryLanguage));
         return new ImportPersonRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("username"),
                 cells.textOf("userId"), cells.textOf("primaryLanguage"), cells.readNames(primaryLanguage, PERSON_NAMES,
-                        CsvImportService::withPersonName), cells.readAttributes(), cells.textOf("id"),
+                        CsvImportService::withPersonName), cells.readAttributes(), cells.idOf("id", PersonId::new),
                         cells.nullKeys());
     }
 
@@ -453,21 +467,22 @@ public class CsvImportService {
                 cells.textOf("username"), cells.textOf("userId"), cells.textOf("staffNumber"),
                 cells.textOf("employmentType"), cells.textOf("grade"), cells.textOf("status"),
                 cells.textOf("leaveReason"), cells.decimalOf("workPercent"), cells.dateOf("contractEndDate"),
-                cells.readAttributes(), cells.dateOf("validFrom"), cells.dateOf("validTo"),
-                cells.textOf("endReason"), cells.textOf("employerExternalId"), cells.textOf("personExternalId"),
-                cells.textOf("personId"), cells.textOf("employerId"), cells.textOf("id"),
-                cells.textOf("continuesPeriodOfServiceExternalId"), cells.textOf("continuesPeriodOfServiceId"),
-                cells.textOf("externalEmployer"), cells.nullKeys());
+                cells.readAttributes(), cells.dateOf("validFrom"), cells.dateOf("validTo"), cells.textOf("endReason"),
+                cells.textOf("employerExternalId"), cells.textOf("personExternalId"),
+                cells.idOf("personId", PersonId::new), cells.idOf("employerId", OrgUnitId::new),
+                cells.idOf("id", PeriodOfServiceId::new), cells.textOf("continuesPeriodOfServiceExternalId"),
+                cells.idOf("continuesPeriodOfServiceId", PeriodOfServiceId::new), cells.textOf("externalEmployer"),
+                cells.nullKeys());
     }
 
     private ImportAssignmentRow toAssignmentRow(CsvRowCells cells) {
-        return new ImportAssignmentRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf(
-                "periodOfServiceExternalId"),
-                cells.textOf("orgUnitExternalId"), cells.textOf("jobTitle"), cells.textOf("occupation"),
-                cells.textOf("assignmentKind"), cells.booleanOf("head"), cells.booleanOf("primary"),
-                cells.decimalOf("allocationPercent"), cells.integerOf("displayOrder"), cells.readAttributes(),
-                cells.dateOf("validFrom"), cells.dateOf("validTo"), cells.textOf("periodOfServiceId"), cells.textOf(
-                "orgUnitId"), cells.textOf("id"), cells.textOf("workLocation"), cells.textOf("costCenter"),
+        return new ImportAssignmentRow(cells.textOf("source"), cells.textOf("externalId"),
+                cells.textOf("periodOfServiceExternalId"), cells.textOf("orgUnitExternalId"), cells.textOf("jobTitle"),
+                cells.textOf("occupation"), cells.textOf("assignmentKind"), cells.booleanOf("head"),
+                cells.booleanOf("primary"), cells.decimalOf("allocationPercent"), cells.integerOf("displayOrder"),
+                cells.readAttributes(), cells.dateOf("validFrom"), cells.dateOf("validTo"),
+                cells.idOf("periodOfServiceId", PeriodOfServiceId::new), cells.idOf("orgUnitId", OrgUnitId::new),
+                cells.idOf("id", AssignmentId::new), cells.textOf("workLocation"), cells.textOf("costCenter"),
                 cells.nullKeys());
     }
 

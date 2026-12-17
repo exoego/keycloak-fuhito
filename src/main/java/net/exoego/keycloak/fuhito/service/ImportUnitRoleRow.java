@@ -4,6 +4,9 @@ import java.time.LocalDate;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -17,7 +20,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @JsonDeserialize(using = ImportRowReader.class)
 public record ImportUnitRoleRow(
         @Schema(description = "The ID of a stored role. A CSV export has it in every row. A new role has none.")
-        String id,
+        UnitRoleId id,
         @Schema(
                 description = "The name of the system that the row and its external IDs come from. The default is "
                         + "the source of the document. A role keeps no source, so a row by `id` with this and "
@@ -31,11 +34,11 @@ public record ImportUnitRoleRow(
         @Schema(description = "The external ID of the period of service. Give this or `periodOfServiceId`.")
         String periodOfServiceExternalId,
         @Schema(description = "The ID of the period of service.")
-        String periodOfServiceId,
+        PeriodOfServiceId periodOfServiceId,
         @Schema(description = "The external ID of the org unit. Give this or `orgUnitId`.")
         String orgUnitExternalId,
         @Schema(description = "The ID of the org unit.")
-        String orgUnitId,
+        OrgUnitId orgUnitId,
         @Schema(description = "The code of a reference item of the kind `UNIT_ROLE`.")
         String role,
         @Schema(description = "True when the role also covers the units below.", defaultValue = "false")
@@ -49,8 +52,8 @@ public record ImportUnitRoleRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportUnitRoleRow(String id, String source, String externalId, String periodOfServiceExternalId,
-            String periodOfServiceId, String orgUnitExternalId, String orgUnitId, String role,
+    public ImportUnitRoleRow(UnitRoleId id, String source, String externalId, String periodOfServiceExternalId,
+            PeriodOfServiceId periodOfServiceId, String orgUnitExternalId, OrgUnitId orgUnitId, String role,
             Boolean includesDescendants, LocalDate validFrom, LocalDate validTo) {
         this(id, source, externalId, periodOfServiceExternalId, periodOfServiceId, orgUnitExternalId, orgUnitId,
                 role, includesDescendants, validFrom, validTo, Set.of());

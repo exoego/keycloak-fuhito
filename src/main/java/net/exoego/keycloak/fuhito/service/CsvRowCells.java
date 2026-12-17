@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
 import net.exoego.keycloak.fuhito.domain.NumberText;
@@ -183,6 +184,23 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
     // A cell of only spaces is blank, as in a JSON row.
     LocalDate dateOf(String field) {
         return parseField(field, value -> Checks.optionalDate(field, Checks.optionalText(field, value)));
+    }
+
+    // An ID is the text of a UUID in lower case, as in a JSON row.
+    <T extends ExtensionId> T idOf(String field, Function<String, T> kind) {
+        return parseField(field, value -> kind.apply(checkedId(field, value)));
+    }
+
+    <T extends ExtensionId> List<T> idsOf(String field, Function<String, T> kind) {
+        List<String> items = listOf(field);
+        return items == null ? null : items.stream().map(item -> kind.apply(checkedId(field, item))).toList();
+    }
+
+    private static String checkedId(String field, String value) {
+        if (!ExtensionId.hasForm(value)) {
+            throw FuhitoException.invalidValue("invalid.id", Map.of("field", field, "value", value));
+        }
+        return value;
     }
 
     Boolean booleanOf(String field) {

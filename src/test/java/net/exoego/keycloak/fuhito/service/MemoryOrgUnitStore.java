@@ -31,7 +31,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     final List<OrgUnitVersion> versions = new ArrayList<>();
     final List<OrgUnitLink> links = new ArrayList<>();
     final List<OrgUnitSuccession> successions = new ArrayList<>();
-    final Map<String, String> hierarchyCodes = new LinkedHashMap<>(Map.of("default-hierarchy", "default"));
+    final Map<String, String> hierarchyCodes = new LinkedHashMap<>(Map.of(MemoryHierarchyStore.DEFAULT_ID, "default"));
 
     @Override
     public OrgUnitTreeStore treeStore() {
@@ -45,7 +45,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
 
     @Override
     public String defaultHierarchyId() {
-        return "default-hierarchy";
+        return MemoryHierarchyStore.DEFAULT_ID;
     }
 
     /** How often one unit, its versions, or its parents were read. */

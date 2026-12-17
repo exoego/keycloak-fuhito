@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -15,7 +16,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @JsonDeserialize(using = ImportRowReader.class)
 public record ImportRefKindRow(
         @Schema(description = "The ID of a stored kind. A CSV export has it in every row. A new kind has none.")
-        String id,
+        RefKindId id,
         @Schema(
                 description = "The name of the system that the row comes from. The default is the source of the "
                         + "document. A kind keeps no source, so a row by `id` with this and no `externalId` fails "
@@ -40,7 +41,7 @@ public record ImportRefKindRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportRefKindRow(String id, String source, String externalId, String code, String primaryLanguage,
+    public ImportRefKindRow(RefKindId id, String source, String externalId, String code, String primaryLanguage,
             Map<String, RefKindName> names) {
         this(id, source, externalId, code, primaryLanguage, names, Set.of());
     }
