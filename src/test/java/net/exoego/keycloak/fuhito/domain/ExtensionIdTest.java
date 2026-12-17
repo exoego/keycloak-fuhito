@@ -1,8 +1,11 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,28 @@ class ExtensionIdTest {
             assertFalse(ExtensionId.hasForm(bad), bad);
             assertThrows(IllegalArgumentException.class, () -> new OrgUnitId(bad), bad);
         }
+    }
+
+    // Each type of ID takes the same form and gives back its text.
+    private static final List<Function<String, ExtensionId>> TYPES = List.of(AssignmentId::new,
+            AttributeDefinitionId::new, ChangeOrderId::new, EmploymentId::new, HierarchyId::new, OrgUnitId::new,
+            PeriodOfServiceId::new, PersonId::new, QualificationId::new, RefItemId::new, RefKindId::new,
+            ReportingLineId::new, ResourceId::new, UnitRoleId::new);
+
+    @Test
+    void everyTypeOfIdTakesOnlyTheTextOfAUuidInLowerCase() throws Exception {
+        Set<Class<?>> types = new HashSet<>();
+        for (Function<String, ExtensionId> type : TYPES) {
+            ExtensionId id = type.apply(ID);
+            types.add(id.getClass());
+            assertEquals(ID, id.value());
+            assertEquals(ID, id.toString());
+            assertEquals('"' + ID + '"', new ObjectMapper().writeValueAsString(id));
+            assertEquals(id, new ObjectMapper().readValue('"' + ID + '"', id.getClass()));
+            assertThrows(IllegalArgumentException.class, () -> type.apply(ID.toUpperCase(Locale.ROOT)),
+                    id.getClass().getSimpleName());
+        }
+        assertEquals(Set.of(ExtensionId.class.getPermittedSubclasses()), types);
     }
 
     // A path, a message, and the change log join an ID as its text.
