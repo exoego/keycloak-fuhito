@@ -1714,6 +1714,18 @@ class ImportServiceTest {
     }
 
     @Test
+    void aStoredChangeOrderWhoseRowClearsItsEffectiveDateTakesTheOneOfTheImport() {
+        importOrders(orderRow(null, "O1", "2026-01", "異動", null, null));
+
+        ImportReport cleared = importOrders(LocalDate.parse("2026-05-01"),
+                ImportRows.clearingKeys(orderRow(null, "O1", "2026-01", "異動", null, null), "effectiveDate"));
+
+        assertEquals(List.of(), errorsOf(cleared));
+        assertEquals(Map.of("changeOrders", new Counts(0, 1, 0)), cleared.countsByList());
+        assertEquals(LocalDate.parse("2026-05-01"), orderStore.findByNumber("2026-01").orElseThrow().effectiveDate());
+    }
+
+    @Test
     void importsChangeOrdersByExternalIdAndReplacesAStoredOne() {
         ImportReport first = importOrders(orderRow(null, "O1", "2026-01", "異動", null, "doctor"));
         ImportReport again = importOrders(orderRow(null, "O1", "2026-01", "異動", null, "doctor"));
