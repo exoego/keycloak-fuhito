@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.MoveRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -13,7 +15,7 @@ public record MoveRepresentation(
         @Schema(description = "The version of the assignment that the caller read.", writeOnly = true)
         Long version,
         @Schema(description = "The ID of the org unit where the person works from the date.", writeOnly = true)
-        String orgUnitId,
+        OrgUnitId orgUnitId,
         @Schema(description = "The first date in the new org unit.", writeOnly = true)
         LocalDate validFrom,
         @Schema(
@@ -47,7 +49,8 @@ public record MoveRepresentation(
         AssignmentRepresentation started) implements Versioned {
 
     MoveRequest toRequest() {
-        return new MoveRequest(orgUnitId, validFrom, jobTitle, head, displayOrder, workLocation, costCenter);
+        return new MoveRequest(ExtensionId.textOf(orgUnitId), validFrom, jobTitle, head, displayOrder, workLocation,
+                costCenter);
     }
 
     static MoveRepresentation ofParts(AssignmentRepresentation ended, AssignmentRepresentation started) {

@@ -15,8 +15,10 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
@@ -107,7 +109,7 @@ public class OrgUnitsResource {
             Checks.fixedValue("hierarchy", Hierarchy.DEFAULT_CODE, body.hierarchy());
             var unit = Calls.codeFree(context, body.code(),
                     () -> toRepresentation(service.createOrgUnit(body.toNewOrgUnit())));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, unit.id(), pathOf(unit.id()), unit);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, unit.id().value(), pathOf(unit.id()), unit);
             return Response.status(Response.Status.CREATED).entity(unit).build();
         });
     }
@@ -137,19 +139,19 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation changeOrgUnitDetails(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {OrgUnitRepresentation.class, VersionCheckRepresentation.class})))
             OrgUnitRepresentation body) {
         context.requireWrite(() -> body != null
-                && reads.changesPlaces(id, body.validFrom(), body.workLocation(), body.costCenter()));
-        return Calls.runGuarded(context, body, () -> reads.versionOf(id), () -> {
-            Writes.requireSource(reads.sourceOf(id), body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(reads.getOrgUnit(id,
+                && reads.changesPlaces(id.value(), body.validFrom(), body.workLocation(), body.costCenter()));
+        return Calls.runGuarded(context, body, () -> reads.versionOf(id.value()), () -> {
+            Writes.requireSource(reads.sourceOf(id.value()), body.source(), body.externalId());
+            Writes.requireRead(body, () -> toRepresentation(reads.getOrgUnit(id.value(),
                     Checks.requiredValue("validFrom", body.validFrom()), body.hierarchy())),
                     OrgUnitRepresentation.READ_ONLY);
-            requireReplacedValues(id, body);
-            return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id,
+            requireReplacedValues(id.value(), body);
+            return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id.value(),
                     body.toChange(), body.hierarchy(), body.source(), body.externalId())));
         });
     }
@@ -171,14 +173,15 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation moveOrgUnit(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             ParentChangeRepresentation body) {
         // Alone, so that no other move changes the parents between the cycle check and the write.
         context.requireWrite(() -> true);
-        return Calls.runGuarded(context, body, () -> reads.versionOf(id),
+        return Calls.runGuarded(context, body, () -> reads.versionOf(id.value()),
                 () -> recordUpdate(pathOf(id) + "/parent",
-                        service.moveOrgUnit(id, body.parentId(), body.validFrom(), hierarchy)));
+                        service.moveOrgUnit(id.value(), ExtensionId.textOf(body.parentId()), body.validFrom(),
+                                hierarchy)));
     }
 
     @DELETE
@@ -195,12 +198,12 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public Response deleteOrgUnit(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitVersion") @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> reads.versionOf(id), () -> {
-            removals.removeResource(ResourceRemoval.RemovableResource.ORG_UNIT, id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
+        return Calls.runGuarded(context, version, () -> reads.versionOf(id.value()), () -> {
+            removals.removeResource(ResourceRemoval.RemovableResource.ORG_UNIT, id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
     }
@@ -220,11 +223,11 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrgUnitRepresentation endOrgUnit(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             EndRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> reads.versionOf(id),
-                () -> recordUpdate(pathOf(id) + "/end", service.endOrgUnit(id, body.validTo())));
+        return Calls.runGuarded(context, body, () -> reads.versionOf(id.value()),
+                () -> recordUpdate(pathOf(id) + "/end", service.endOrgUnit(id.value(), body.validTo())));
     }
 
     @DELETE
@@ -240,11 +243,12 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public OrgUnitRepresentation removeOrgUnitEnd(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitVersion") @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> reads.versionOf(id),
-                () -> Calls.codeFree(context, null, () -> recordUpdate(pathOf(id) + "/end", service.removeEnd(id))));
+        return Calls.runGuarded(context, version, () -> reads.versionOf(id.value()),
+                () -> Calls.codeFree(context, null, () -> recordUpdate(pathOf(id) + "/end",
+                        service.removeEnd(id.value()))));
     }
 
     @GET
@@ -310,7 +314,7 @@ public class OrgUnitsResource {
             return Pages.ofEntries(context,
                     toRepresentations(reads.listOrgUnits(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
-                    unit -> Cursor.encodeValues(Cursor.ORG_UNITS, unit.id()));
+                    unit -> Cursor.encodeValues(Cursor.ORG_UNITS, unit.id().value()));
         });
     }
 
@@ -368,12 +372,12 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public List<OrgUnitRepresentation> getOrgUnitPath(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentations(reads.pathOf(id, readableDate(id, asOf), hierarchy)));
+                () -> toRepresentations(reads.pathOf(id.value(), readableDate(id.value(), asOf), hierarchy)));
     }
 
     @PUT
@@ -390,17 +394,18 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public OrganizationLinkRepresentation linkOrgUnitOrganization(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             OrganizationLinkRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> reads.versionOf(id), () -> {
+        return Calls.runGuarded(context, body, () -> reads.versionOf(id.value()), () -> {
             Checks.fixedValue("orgUnitId", id, body.orgUnitId());
             // A link decides who is a member of the organization, as the admin API of Keycloak does.
-            organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
+            organizationLinks.organizationOf(id.value()).ifPresent(context::requireManageOrganization);
             context.requireManageOrganization(body.organizationId());
-            var unit = organizationLinks.linkOrganization(id, body.organizationId());
-            var link = new OrganizationLinkRepresentation(unit.id(), unit.version(), unit.keycloakOrganizationId());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/organization", link);
+            var unit = organizationLinks.linkOrganization(id.value(), body.organizationId());
+            var link = new OrganizationLinkRepresentation(new OrgUnitId(unit.id()), unit.version(),
+                    unit.keycloakOrganizationId());
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/organization", link);
             return link;
         });
     }
@@ -416,14 +421,14 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public OrganizationLinkRepresentation unlinkOrgUnitOrganization(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitVersion") @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> reads.versionOf(id), () -> {
-            organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
-            var unit = organizationLinks.unlinkOrganization(id);
-            var link = new OrganizationLinkRepresentation(unit.id(), unit.version(), null);
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/organization", link);
+        return Calls.runGuarded(context, version, () -> reads.versionOf(id.value()), () -> {
+            organizationLinks.organizationOf(id.value()).ifPresent(context::requireManageOrganization);
+            var unit = organizationLinks.unlinkOrganization(id.value());
+            var link = new OrganizationLinkRepresentation(new OrgUnitId(unit.id()), unit.version(), null);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/organization", link);
             return link;
         });
     }
@@ -443,15 +448,15 @@ public class OrgUnitsResource {
     @ContentTooLarge
     @ApiErrors
     public TimeSettingsRepresentation setOrgUnitTimeSettings(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             TimeSettingsRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> reads.versionOf(id), () -> {
+        return Calls.runGuarded(context, body, () -> reads.versionOf(id.value()), () -> {
             Checks.fixedValue("orgUnitId", id, body.orgUnitId());
-            var unit = service.setTime(id, body.timeZone(), body.dayStart());
-            var settings = new TimeSettingsRepresentation(unit.id(), unit.version(), unit.timeZone(),
+            var unit = service.setTime(id.value(), body.timeZone(), body.dayStart());
+            var settings = new TimeSettingsRepresentation(new OrgUnitId(unit.id()), unit.version(), unit.timeZone(),
                     unit.dayStart());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/time-settings", settings);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/time-settings", settings);
             return settings;
         });
     }
@@ -468,11 +473,11 @@ public class OrgUnitsResource {
     @BadRequest
     @ApiErrors
     public OrgUnitHistoryRepresentation getOrgUnitHistory(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
-            return toHistoryRepresentation(reads.historyOf(id));
+            return toHistoryRepresentation(reads.historyOf(id.value()));
         });
     }
 
@@ -490,11 +495,11 @@ public class OrgUnitsResource {
     @BadRequest
     @ApiErrors
     public OrgUnitSuccessionsRepresentation getOrgUnitSuccession(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
-            readableDate(id, null);
-            return OrgUnitSuccessionsRepresentation.ofSuccessions(limit.withinLimit(reads.successionsOf(id)));
+            readableDate(id.value(), null);
+            return OrgUnitSuccessionsRepresentation.ofSuccessions(limit.withinLimit(reads.successionsOf(id.value())));
         });
     }
 
@@ -505,24 +510,24 @@ public class OrgUnitsResource {
             return;
         }
         OrgUnitReadService.ReplacedDetails replaced = reads.replacedDetails(id, body.validFrom(), body.hierarchy());
-        Checks.fixedAmong("parentId", replaced.parentIds(), body.parentId());
+        Checks.fixedAmong("parentId", replaced.parentIds(), ExtensionId.textOf(body.parentId()));
         Checks.fixedAmong("effectiveWorkLocation", replaced.workLocations(), body.effectiveWorkLocation());
         Checks.fixedAmong("effectiveCostCenter", replaced.costCenters(), body.effectiveCostCenter());
     }
 
     private OrgUnitRepresentation recordUpdate(String path, OrgUnitService.Written written) {
         var unit = toRepresentation(written.state());
-        context.recordChange(Change.UPDATE, RESOURCE_TYPE, unit.id(), path, unit, written.propagated());
+        context.recordChange(Change.UPDATE, RESOURCE_TYPE, unit.id().value(), path, unit, written.propagated());
         return unit;
     }
 
     private OrgUnitRepresentation recordUpdate(String path, OrgUnitState state) {
         var unit = toRepresentation(state);
-        context.recordChange(Change.UPDATE, RESOURCE_TYPE, unit.id(), path, unit);
+        context.recordChange(Change.UPDATE, RESOURCE_TYPE, unit.id().value(), path, unit);
         return unit;
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(OrgUnitId id) {
         return "fuhito/org-units/" + id;
     }
 
@@ -560,12 +565,13 @@ public class OrgUnitsResource {
     @NotFound
     @ApiErrors
     public OrgUnitRepresentation getOrgUnit(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentation(limit.withinLimit(reads.getOrgUnit(id, readableDate(id, asOf), hierarchy))));
+                () -> toRepresentation(limit.withinLimit(reads.getOrgUnit(id.value(), readableDate(id.value(), asOf),
+                        hierarchy))));
     }
 
     private LocalDate readableDate(String id, LocalDate asOf) {

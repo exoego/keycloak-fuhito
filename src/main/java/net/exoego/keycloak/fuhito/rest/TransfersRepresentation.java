@@ -4,6 +4,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.TransferAllRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -17,12 +21,12 @@ public record TransfersRepresentation(
                 description = "The ID of the org unit that employs the people before the date. It is a legal entity "
                         + "on the date.",
                 writeOnly = true)
-        String fromEmployerId,
+        OrgUnitId fromEmployerId,
         @Schema(
                 description = "The ID of the org unit that employs them from the date. It is a legal entity on "
                         + "that date.",
                 writeOnly = true)
-        String toEmployerId,
+        OrgUnitId toEmployerId,
         @Schema(description = "The first date at the new employer.", writeOnly = true)
         LocalDate validFrom,
         @Schema(description = "The code of the end reason of the old periods of service.", writeOnly = true)
@@ -56,16 +60,16 @@ public record TransfersRepresentation(
             description = "One person who moved to the new employer.",
             requiredProperties = {"personId", "endedPeriodOfServiceId", "startedPeriodOfServiceId"})
     public record Moved(
-            String personId,
+            PersonId personId,
             @Schema(description = "The ID of the period of service at the old employer.")
-            String endedPeriodOfServiceId,
+            PeriodOfServiceId endedPeriodOfServiceId,
             @Schema(description = "The ID of the period of service at the new employer.")
-            String startedPeriodOfServiceId) {
+            PeriodOfServiceId startedPeriodOfServiceId) {
     }
 
     TransferAllRequest toRequest() {
-        return new TransferAllRequest(fromEmployerId, toEmployerId, validFrom, endReason,
-                Boolean.TRUE.equals(keepStaffNumbers), staffNumbers);
+        return new TransferAllRequest(ExtensionId.textOf(fromEmployerId), ExtensionId.textOf(toEmployerId), validFrom,
+                endReason, Boolean.TRUE.equals(keepStaffNumbers), staffNumbers);
     }
 
     static TransfersRepresentation ofMoved(List<Moved> periodsOfService, OrgUnitRepresentation endedEmployer) {

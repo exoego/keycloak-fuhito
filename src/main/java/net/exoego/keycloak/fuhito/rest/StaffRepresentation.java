@@ -3,6 +3,9 @@ package net.exoego.keycloak.fuhito.rest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -17,7 +20,7 @@ public record StaffRepresentation(
                 description = "The ID of the person. Give this, `userId`, or both. Both must name the same person, "
                         + "or the request fails with 400 and `invalid.mismatch`.",
                 writeOnly = true)
-        String personId,
+        PersonId personId,
         @Schema(
                 description = "The ID of the Keycloak user, in place of `personId`. The person of the user is used, "
                         + "and created when the user has none. With `personId`, the user must be the one of that "
@@ -28,14 +31,14 @@ public record StaffRepresentation(
                 description = "The ID of the org unit that employs the person. Leave it out when the realm has "
                         + "exactly one legal entity, or for an external employer.",
                 writeOnly = true)
-        String employerId,
+        OrgUnitId employerId,
         @Schema(
                 description = "The code of the employer outside the realm, a reference item of the kind "
                         + "`EXTERNAL_EMPLOYER`. Give this or `employerId`, not both.",
                 writeOnly = true)
         String externalEmployer,
         @Schema(writeOnly = true)
-        String orgUnitId,
+        OrgUnitId orgUnitId,
         @Schema(
                 description = "The first date of the period of service and of the assignment.",
                 writeOnly = true)
@@ -86,13 +89,14 @@ public record StaffRepresentation(
 
     NewPeriodOfService toNewPeriodOfService(String person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, null, null,
-                workPercent, contractEndDate, null, null, null, employerId, externalEmployer);
+                workPercent, contractEndDate, null, null, null, ExtensionId.textOf(employerId), externalEmployer);
     }
 
     // The first assignment of a new period of service is its primary one unless the request says otherwise.
     AssignmentValues toAssignment(String periodOfServiceId) {
-        return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle, occupation, null,
-                workLocation, costCenter, head, primary == null || primary, null, null, null, null, null, null);
+        return new AssignmentValues(periodOfServiceId, ExtensionId.textOf(orgUnitId), validFrom, validTo, jobTitle,
+                occupation, null, workLocation, costCenter, head, primary == null || primary, null, null, null, null,
+                null, null);
     }
 
     static StaffRepresentation ofParts(PeriodOfServiceRepresentation periodOfService,

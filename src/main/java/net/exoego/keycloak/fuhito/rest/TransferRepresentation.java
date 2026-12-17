@@ -3,6 +3,8 @@ package net.exoego.keycloak.fuhito.rest;
 import java.time.LocalDate;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.TransferRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -18,7 +20,7 @@ public record TransferRepresentation(
                 description = "The ID of the org unit that employs the person from the date. It is a legal entity "
                         + "on that date, and not the employer of today.",
                 writeOnly = true)
-        String employerId,
+        OrgUnitId employerId,
         @Schema(description = "The first date at the new employer.", writeOnly = true)
         LocalDate validFrom,
         @Schema(
@@ -41,7 +43,7 @@ public record TransferRepresentation(
         List<UnitRoleRepresentation> unitRoles) implements Versioned {
 
     TransferRequest toRequest() {
-        return new TransferRequest(employerId, validFrom, staffNumber, endReason);
+        return new TransferRequest(ExtensionId.textOf(employerId), validFrom, staffNumber, endReason);
     }
 
     static TransferRepresentation ofParts(PeriodOfServiceRepresentation ended, PeriodOfServiceRepresentation started,

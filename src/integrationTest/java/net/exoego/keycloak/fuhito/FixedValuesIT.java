@@ -315,7 +315,8 @@ class FixedValuesIT {
             cases.add(new Case(ofUnit, unitRead, field, "true"));
         }
         String ofPerson = "/people/" + stored.person();
-        for (String field : List.of("id", "name", "nameSource", "phoneticName")) {
+        cases.add(new Case(ofPerson, readCopy(api, ofPerson), "id", other));
+        for (String field : List.of("name", "nameSource", "phoneticName")) {
             cases.add(new Case(ofPerson, readCopy(api, ofPerson), field, "\"KEYCLOAK\""));
         }
         ObjectNode kindRead = readCopy(api, "/ref-kinds/site");

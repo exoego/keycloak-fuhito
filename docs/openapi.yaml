@@ -120,6 +120,7 @@ components:
       in: query
       name: employerId
       schema:
+        format: uuid
         type: string
     externalEmployer:
       description: "The code of the external employer that employs, to keep. An item\
@@ -149,6 +150,7 @@ components:
       name: id
       required: true
       schema:
+        format: uuid
         type: string
     jobTitle:
       description: The code of a job title to keep.
@@ -204,8 +206,9 @@ components:
       type: object
       properties:
         id:
-          type: string
           readOnly: true
+          $ref: "#/components/schemas/AssignmentId"
+          type: string
         version:
           type: integer
           format: int64
@@ -214,13 +217,13 @@ components:
             \ another system."
           readOnly: true
         periodOfServiceId:
-          type: string
+          $ref: "#/components/schemas/PeriodOfServiceId"
         userId:
           type: string
           description: The ID of the Keycloak user of the period of service.
           readOnly: true
         orgUnitId:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
         validFrom:
           type: string
           format: date
@@ -418,6 +421,9 @@ components:
           type: object
           additionalProperties: {}
           description: Free values that the realm defines.
+    AssignmentId:
+      format: uuid
+      type: string
     AttributeDefinition:
       required:
       - target
@@ -427,10 +433,11 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of the definition. A write of a stored definition with
             another ID fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/AttributeDefinitionId"
+          type: string
         version:
           type: integer
           format: int64
@@ -523,6 +530,9 @@ components:
             \ A write of a stored definition with another list fails with 400 and\
             \ `invalid.value_fixed`."
           readOnly: true
+    AttributeDefinitionId:
+      format: uuid
+      type: string
     ChangeLogEntry:
       required:
       - id
@@ -612,10 +622,11 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of the order. A write of a stored order with another
             ID fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/ChangeOrderId"
+          type: string
         version:
           type: integer
           format: int64
@@ -711,6 +722,9 @@ components:
           description: "Every ID that a system has for the order, by system. A write\
             \ of a stored order with another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    ChangeOrderId:
+      format: uuid
+      type: string
     Count:
       required:
       - count
@@ -786,6 +800,9 @@ components:
             $ref: "#/components/schemas/EmploymentPeriodOfService"
           description: "The periods of service, oldest first. `GET /periods-of-service/{id}`\
             \ reads one with its terms."
+    EmploymentId:
+      format: uuid
+      type: string
     EmploymentPeriodOfService:
       type: object
       properties:
@@ -1452,7 +1469,7 @@ components:
           - HIERARCHY
           - ATTRIBUTE_DEFINITION
         resourceId:
-          type: string
+          $ref: "#/components/schemas/ResourceId"
         source:
           type: string
           maxLength: 64
@@ -1495,10 +1512,11 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of the hierarchy. A write of a stored hierarchy with
             another ID fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/HierarchyId"
+          type: string
         version:
           type: integer
           format: int64
@@ -1538,6 +1556,9 @@ components:
           description: "Every ID that a system has for the hierarchy, by system. A\
             \ write of a stored hierarchy with another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    HierarchyId:
+      format: uuid
+      type: string
     ImportAssignmentRow:
       description: "An assignment. It is matched by its ID in the system of `source`,\
         \ whichever system made it, or by `id`. A row needs one of them. A new assignment\
@@ -2886,9 +2907,10 @@ components:
           description: The version of the assignment that the caller read.
           writeOnly: true
         orgUnitId:
-          type: string
           description: The ID of the org unit where the person works from the date.
           writeOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         validFrom:
           type: string
           format: date
@@ -2944,13 +2966,15 @@ components:
       description: One person who moved to the new employer.
       properties:
         personId:
-          type: string
+          $ref: "#/components/schemas/PersonId"
         endedPeriodOfServiceId:
-          type: string
           description: The ID of the period of service at the old employer.
-        startedPeriodOfServiceId:
+          $ref: "#/components/schemas/PeriodOfServiceId"
           type: string
+        startedPeriodOfServiceId:
           description: The ID of the period of service at the new employer.
+          $ref: "#/components/schemas/PeriodOfServiceId"
+          type: string
     OrgUnit:
       type: object
       required:
@@ -2960,10 +2984,11 @@ components:
       description: An org unit as it is on one date.
       properties:
         id:
-          type: string
           description: The ID of the unit. A write of a stored unit with another ID
             fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         version:
           type: integer
           format: int64
@@ -3072,7 +3097,6 @@ components:
             \ does. A create takes only `default`, or none. Another value fails with\
             \ 400 and `invalid.value_fixed`."
         parentId:
-          type: string
           description: "The ID of the parent in `hierarchy`. A root has none, and\
             \ a rollup unit has none in the default hierarchy. A create takes the\
             \ parent in the default hierarchy. `PUT /org-units/{id}/parent` moves\
@@ -3083,6 +3107,8 @@ components:
             \ the end of the stored details of that date. Another value fails with\
             \ 400 and `invalid.value_fixed`. So for a unit with no parent there on\
             \ those dates, it must be null or left out."
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         validFrom:
           type: string
           format: date
@@ -3186,6 +3212,9 @@ components:
             $ref: "#/components/schemas/ParentPeriod"
           description: "The parents in every hierarchy, oldest first. A gap in a hierarchy\
             \ means that the unit had no parent there."
+    OrgUnitId:
+      format: uuid
+      type: string
     OrgUnitName:
       required:
       - name
@@ -3243,10 +3272,11 @@ components:
       type: object
       properties:
         orgUnitId:
-          type: string
           description: The ID of the org unit. A request with another unit than the
             one of the path fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         version:
           type: integer
           format: int64
@@ -3267,8 +3297,9 @@ components:
           format: int64
           description: The version of the org unit that the caller read.
         parentId:
-          type: string
           description: The ID of the new parent. Leave it out to make the unit a root.
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         validFrom:
           type: string
           format: date
@@ -3322,8 +3353,9 @@ components:
       type: object
       properties:
         id:
-          type: string
           readOnly: true
+          $ref: "#/components/schemas/PeriodOfServiceId"
+          type: string
         version:
           type: integer
           format: int64
@@ -3332,15 +3364,17 @@ components:
             \ of an ID of another system."
           readOnly: true
         employmentId:
-          type: string
           description: "The ID of the employment that holds the period of service.\
             \ `GET /employments/{id}` reads it with every period of service of the\
             \ person at the employer."
           readOnly: true
-        personId:
+          $ref: "#/components/schemas/EmploymentId"
           type: string
+        personId:
           description: "The ID of the person. A request gives this, `userId`, or both.\
             \ Both must name the same person, or the request fails with 400 and `invalid.mismatch`."
+          $ref: "#/components/schemas/PersonId"
+          type: string
         userId:
           type: string
           description: "The ID of the Keycloak user that the person is linked to.\
@@ -3349,11 +3383,12 @@ components:
             \ with a user has both, and a request made from a read works. With `personId`,\
             \ the user must be the one of that person."
         employerId:
-          type: string
           description: "The ID of the org unit that employs the person. It is a legal\
             \ entity on the first date of the period of service, and it never changes.\
             \ A request can leave it out when the realm has exactly one legal entity\
             \ on that date. It is missing for an external employer."
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         externalEmployer:
           type: string
           description: "The code of the employer outside the realm, such as a staffing\
@@ -3408,10 +3443,11 @@ components:
             \ one of `source` comes first, then the others by system."
           readOnly: true
         continuesPeriodOfServiceId:
-          type: string
           description: The ID of the period of service that this one continues after
             a transfer to another employer.
           readOnly: true
+          $ref: "#/components/schemas/PeriodOfServiceId"
+          type: string
         employmentType:
           type: string
           description: The code of the first employment type.
@@ -3475,16 +3511,20 @@ components:
           type: string
           description: The code of the end reason. A request without it removes a
             stored reason.
+    PeriodOfServiceId:
+      format: uuid
+      type: string
     Person:
       description: A person that the realm knows. A person does not need a Keycloak
         user.
       type: object
       properties:
         id:
-          type: string
           description: The ID of the person. A write of a stored person with another
             ID fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/PersonId"
+          type: string
         version:
           type: integer
           format: int64
@@ -3566,6 +3606,9 @@ components:
             \ comes first, then the others by system. A write of a stored person with\
             \ another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    PersonId:
+      format: uuid
+      type: string
     PersonName:
       required:
       - name
@@ -3609,13 +3652,14 @@ components:
             title.
           writeOnly: true
         assignmentId:
-          type: string
           description: The ID of the assignment that gets the job title and the head
             flag. The default is the primary assignment of the period of service on
             the date. It must name an assignment of the period of service that holds
             on the date. Any other ID fails with `period_of_service.assignment_not_on`.
             A request that gives it with no `jobTitle` and no `head` fails with `period_of_service.promotion_assignment_unused`.
           writeOnly: true
+          $ref: "#/components/schemas/AssignmentId"
+          type: string
         head:
           type: boolean
           description: Whether the person leads the org unit from the date. Leave
@@ -3639,10 +3683,11 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of the qualification. A write of a stored qualification
             with another ID fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/QualificationId"
+          type: string
         version:
           type: integer
           format: int64
@@ -3651,11 +3696,12 @@ components:
             \ system. A write of a stored qualification sends the version that the\
             \ caller read. A create needs none."
         personId:
-          type: string
           description: "The ID of the person. A request to add takes this, `userId`,\
             \ or both. Both must name the same person, or the request fails with 400\
             \ and `invalid.mismatch`. The person never changes. A write of a stored\
             \ qualification with another person fails with 400 and `invalid.value_fixed`."
+          $ref: "#/components/schemas/PersonId"
+          type: string
         userId:
           type: string
           description: "The ID of the Keycloak user that the person is linked to.\
@@ -3712,6 +3758,9 @@ components:
             \ of `source` comes first, then the others by system. A write of a stored\
             \ qualification with another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    QualificationId:
+      format: uuid
+      type: string
     RealmExport:
       description: "Every stored row of a realm, with every period. `POST /restore`\
         \ loads it into a realm that has no data of the extension, or in place of\
@@ -3789,10 +3838,11 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of the item. A write of a stored item with another ID
             fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/RefItemId"
+          type: string
         version:
           type: integer
           format: int64
@@ -3944,6 +3994,9 @@ components:
           items:
             $ref: "#/components/schemas/RefItemNames"
           description: "The names of each period, oldest first."
+    RefItemId:
+      format: uuid
+      type: string
     RefItemName:
       required:
       - name
@@ -4013,10 +4066,11 @@ components:
       type: object
       properties:
         id:
-          type: string
           description: The ID of a kind that the realm added. A fixed kind has none.
             A write of a stored kind with another ID fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/RefKindId"
+          type: string
         code:
           type: string
           maxLength: 32
@@ -4080,6 +4134,9 @@ components:
           description: "Every ID that a system has for the kind, by system. A write\
             \ of a stored kind with another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    RefKindId:
+      format: uuid
+      type: string
     RefKindName:
       required:
       - name
@@ -4138,7 +4195,7 @@ components:
         successorIds:
           type: array
           items:
-            type: string
+            $ref: "#/components/schemas/OrgUnitId"
           description: "For a succeed step, the IDs of the units that follow the unit\
             \ that ended."
     ReorganizationStep:
@@ -4169,10 +4226,11 @@ components:
           description: "For a create step, a name that later steps of the same request\
             \ can use for the unit that it makes."
         id:
-          type: string
           description: "The ID of the unit to change, move, end, or succeed. A step\
             \ gives this or `unitRef`. A step with both fails with 400 and `invalid.twice`\
             \ before any step runs."
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         unitRef:
           type: string
           description: "The `ref` of an earlier create step, in place of `id`, not\
@@ -4185,10 +4243,11 @@ components:
             \ name the same version. A create step and a step with no `id` have no\
             \ version to give."
         parentId:
-          type: string
           description: The ID of the parent for a create or a move. A step gives this
             or `parentRef`. A step with both fails with 400 and `invalid.twice` before
             any step runs.
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         parentRef:
           type: string
           description: "The `ref` of an earlier create step, in place of `parentId`,\
@@ -4233,7 +4292,7 @@ components:
         successorIds:
           type: array
           items:
-            type: string
+            $ref: "#/components/schemas/OrgUnitId"
           description: "For a succeed step, the IDs of the units that follow the unit\
             \ that ends."
         successorRefs:
@@ -4291,8 +4350,9 @@ components:
       type: object
       properties:
         id:
-          type: string
           readOnly: true
+          $ref: "#/components/schemas/ReportingLineId"
+          type: string
         version:
           type: integer
           format: int64
@@ -4300,13 +4360,15 @@ components:
             \ it up by one, also a change of an ID of another system."
           readOnly: true
         assignmentId:
-          type: string
           description: The ID of the assignment of the person who reports.
-        managerPersonId:
+          $ref: "#/components/schemas/AssignmentId"
           type: string
+        managerPersonId:
           description: "The ID of the person who is the manager. A request gives this,\
             \ `managerUserId`, or both. Both must name the same person, or the request\
             \ fails with 400 and `invalid.mismatch`."
+          $ref: "#/components/schemas/PersonId"
+          type: string
         managerUserId:
           type: string
           description: "The ID of the Keycloak user that the manager is linked to.\
@@ -4350,6 +4412,12 @@ components:
             $ref: "#/components/schemas/ExternalIdPair"
           description: "Every ID that a system has for the line, by system."
           readOnly: true
+    ReportingLineId:
+      format: uuid
+      type: string
+    ResourceId:
+      format: uuid
+      type: string
     Return:
       required:
       - version
@@ -4439,10 +4507,11 @@ components:
       type: object
       properties:
         personId:
-          type: string
           description: "The ID of the person. Give this, `userId`, or both. Both must\
             \ name the same person, or the request fails with 400 and `invalid.mismatch`."
           writeOnly: true
+          $ref: "#/components/schemas/PersonId"
+          type: string
         userId:
           type: string
           description: "The ID of the Keycloak user, in place of `personId`. The person\
@@ -4450,18 +4519,20 @@ components:
             \ the user must be the one of that person."
           writeOnly: true
         employerId:
-          type: string
           description: "The ID of the org unit that employs the person. Leave it out\
             \ when the realm has exactly one legal entity, or for an external employer."
           writeOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         externalEmployer:
           type: string
           description: "The code of the employer outside the realm, a reference item\
             \ of the kind `EXTERNAL_EMPLOYER`. Give this or `employerId`, not both."
           writeOnly: true
         orgUnitId:
-          type: string
           writeOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         validFrom:
           type: string
           format: date
@@ -4649,10 +4720,11 @@ components:
       type: object
       properties:
         orgUnitId:
-          type: string
           description: The ID of the org unit. A request with another unit than the
             one of the path fails with 400 and `invalid.value_fixed`.
           readOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         version:
           type: integer
           format: int64
@@ -4685,10 +4757,11 @@ components:
             the caller read.
           writeOnly: true
         employerId:
-          type: string
           description: "The ID of the org unit that employs the person from the date.\
             \ It is a legal entity on that date, and not the employer of today."
           writeOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         validFrom:
           type: string
           format: date
@@ -4744,15 +4817,17 @@ components:
       type: object
       properties:
         fromEmployerId:
-          type: string
           description: The ID of the org unit that employs the people before the date.
             It is a legal entity on the date.
           writeOnly: true
-        toEmployerId:
+          $ref: "#/components/schemas/OrgUnitId"
           type: string
+        toEmployerId:
           description: The ID of the org unit that employs them from the date. It
             is a legal entity on that date.
           writeOnly: true
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         validFrom:
           type: string
           format: date
@@ -4812,8 +4887,9 @@ components:
         \ being a member of it, such as the HR contact of a division."
       properties:
         id:
-          type: string
           readOnly: true
+          $ref: "#/components/schemas/UnitRoleId"
+          type: string
         version:
           type: integer
           format: int64
@@ -4821,19 +4897,22 @@ components:
             \ it up by one, also a change of an ID of another system."
           readOnly: true
         periodOfServiceId:
-          type: string
           description: The ID of the period of service that holds the role.
-        personId:
+          $ref: "#/components/schemas/PeriodOfServiceId"
           type: string
+        personId:
           description: The ID of the person of the period of service.
           readOnly: true
+          $ref: "#/components/schemas/PersonId"
+          type: string
         userId:
           type: string
           description: The ID of the Keycloak user of the person.
           readOnly: true
         orgUnitId:
-          type: string
           description: The ID of the org unit.
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         role:
           type: string
           description: The code of a reference item of the kind `UNIT_ROLE`.
@@ -4875,6 +4954,9 @@ components:
             $ref: "#/components/schemas/ExternalIdPair"
           description: "Every ID that a system has for the role, by system."
           readOnly: true
+    UnitRoleId:
+      format: uuid
+      type: string
     UserHistory:
       required:
       - periodsOfService
@@ -5033,6 +5115,14 @@ info:
     A date in another form or outside that range fails with 400 and `invalid.date`, which names
     the field. This holds for every date of a write, of an import, and of a query, such as `asOf`.
     A period includes its `validFrom` date and does not include its `validTo` date.
+
+    An ID that the extension makes is the text of a UUID in lower case, such as
+    `9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e`. An ID in another form fails with 400 and
+    `invalid.id`, which names the field and the value. This holds for every such ID of a write
+    and of a query, such as `orgUnitId`. An import and a restore answer such an ID with errors of
+    their own. Such an ID in a path gets 404, as an ID that names nothing does. The ID of a
+    Keycloak user, organization, or realm can have another form, and the `resourceId` of the
+    change log can name a realm.
 
     A response leaves out every field that has no value.
     For example, an org unit with no end date has no `validTo` field.
@@ -5267,7 +5357,7 @@ paths:
         name: orgUnitId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/firstWithoutAfter"
@@ -5351,7 +5441,7 @@ paths:
         name: orgUnitId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/jobTitle"
       - $ref: "#/components/parameters/occupation"
@@ -5568,7 +5658,7 @@ paths:
         in: path
         required: true
         schema:
-          type: string
+          $ref: "#/components/schemas/AssignmentId"
       - $ref: "#/components/parameters/changeOrder"
       requestBody:
         content:
@@ -6422,7 +6512,7 @@ paths:
         name: personId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/PersonId"
       - description: "A staff number to keep. With `employerId` or `externalEmployer`,\
           \ it finds one employment at most."
         name: staffNumber
@@ -6606,7 +6696,7 @@ paths:
         name: resourceId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/ResourceId"
       - description: "The kind of resource, ORG_UNIT, PERSON, PERIOD_OF_SERVICE, ASSIGNMENT,\
           \ QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND,\
           \ HIERARCHY, or ATTRIBUTE_DEFINITION."
@@ -6650,7 +6740,7 @@ paths:
         name: resourceId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/ResourceId"
       - description: "The kind of resource, ORG_UNIT, PERSON, PERIOD_OF_SERVICE, ASSIGNMENT,\
           \ QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND,\
           \ HIERARCHY, or ATTRIBUTE_DEFINITION."
@@ -9302,7 +9392,7 @@ paths:
         in: path
         required: true
         schema:
-          type: string
+          $ref: "#/components/schemas/PeriodOfServiceId"
       - $ref: "#/components/parameters/changeOrder"
       requestBody:
         content:
@@ -10346,7 +10436,7 @@ paths:
         name: orgUnitId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/firstWithoutAfter"
@@ -10423,7 +10513,7 @@ paths:
         name: orgUnitId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/role"
       responses:

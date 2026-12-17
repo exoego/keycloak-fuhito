@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -114,12 +115,12 @@ public class RefItemsResource {
     @BadRequest
     @ApiErrors
     public RefItemRepresentation getRefItem(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") RefItemId id,
             @Parameter(description = "The date of the names. The default is today in the time zone of the realm.")
             @QueryParam("asOf") LocalDate asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentation(limit.withinLimit(service.getItem(id, limit.checkedDate(asOf)))));
+                () -> toRepresentation(limit.withinLimit(service.getItem(id.value(), limit.checkedDate(asOf)))));
     }
 
     @GET
@@ -134,11 +135,11 @@ public class RefItemsResource {
     @BadRequest
     @ApiErrors
     public RefItemHistoryRepresentation getRefItemHistory(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") RefItemId id) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             limit.requireEveryDate();
-            RefItemService.History history = service.historyOf(id);
+            RefItemService.History history = service.historyOf(id.value());
             return RefItemHistoryRepresentation.ofHistory(history,
                     externalIds.readLists(ExternalId.ResourceKind.REF_ITEM, List.of(history.item().id())),
                     context.nameLanguage());
@@ -169,7 +170,7 @@ public class RefItemsResource {
                     body.externalId(), () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
                             body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
                             !Boolean.FALSE.equals(body.active()), body.validFrom()), RefItem::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id(), pathOf(item.id()), item);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id().value(), pathOf(item.id()), item);
             return Response.status(Response.Status.CREATED).entity(item).build();
         });
     }
@@ -194,23 +195,23 @@ public class RefItemsResource {
     @ContentTooLarge
     @ApiErrors
     public RefItemRepresentation updateRefItem(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") RefItemId id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {RefItemRepresentation.class, VersionCheckRepresentation.class})))
             RefItemRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> {
-            RefItem stored = service.getItem(id);
+        return Calls.runGuarded(context, body, () -> service.versionOf(id.value()), () -> {
+            RefItem stored = service.getItem(id.value());
             Checks.fixedValue("kind", stored.kind(), body.kind());
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(service.getItem(id, body.validFrom())),
+            Writes.requireRead(body, () -> toRepresentation(service.getItem(id.value(), body.validFrom())),
                     RefItemRepresentation.READ_ONLY);
-            var item = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.REF_ITEM, id, body.source(),
-                    body.externalId(),
-                    () -> service.updateItem(id, body.primaryLanguage(), body.names(), body.displayOrder(),
+            var item = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.REF_ITEM, id.value(),
+                    body.source(), body.externalId(),
+                    () -> service.updateItem(id.value(), body.primaryLanguage(), body.names(), body.displayOrder(),
                             body.attributes(), body.active(), body.toMarks(), body.validFrom())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), item);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), item);
             return item;
         });
     }
@@ -230,20 +231,20 @@ public class RefItemsResource {
     @NotFound
     @ApiErrors
     public Response deleteRefItem(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") RefItemId id,
             @Parameter(
                     description = "The version of the item that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> service.versionOf(id), () -> {
-            service.deleteItem(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
+        return Calls.runGuarded(context, version, () -> service.versionOf(id.value()), () -> {
+            service.deleteItem(id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(RefItemId id) {
         return "fuhito/ref-items/" + id;
     }
 

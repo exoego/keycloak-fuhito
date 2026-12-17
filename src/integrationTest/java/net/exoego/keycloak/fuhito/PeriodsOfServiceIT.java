@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -305,7 +306,8 @@ class PeriodsOfServiceIT {
         assertEquals("invalid.blank", errorOf(400, api.postWithVersion(path + "/leave",
                 "{\"validFrom\": \"2026-10-01\", \"reason\": \"\"}")));
         assertEquals("invalid.blank", errorOf(400, api.postWithVersion(path + "/transfer",
-                "{\"employerId\": \"other\", \"validFrom\": \"2026-10-01\", \"staffNumber\": \"\"}")));
+                "{\"employerId\": \"" + uuidOf("other")
+                        + "\", \"validFrom\": \"2026-10-01\", \"staffNumber\": \"\"}")));
         JsonNode kept = Api.jsonBody(api.sendGet(path));
         assertEquals("E-EMPTY", kept.get("staffNumber").asText());
         assertEquals(1, kept.get("terms").size());
@@ -385,7 +387,7 @@ class PeriodsOfServiceIT {
                 groupApi.postJson("/periods-of-service",
                         "{\"userId\": \"" + jiro + "\", \"employerId\": \"" + ward + "\", " + start + "}")));
         assertEquals("period_of_service.employer_unknown", errorOf(400, groupApi.postJson("/periods-of-service",
-                "{\"userId\": \"" + jiro + "\", \"employerId\": \"nope\", " + start + "}")));
+                "{\"userId\": \"" + jiro + "\", \"employerId\": \"" + uuidOf("nope") + "\", " + start + "}")));
 
         // Each legal entity gives its own staff numbers. The ward is where the person works, not who employs.
         JsonNode seconded = createdBody(groupApi.postJson("/staff", "{\"userId\": \"" + jiro + "\", \"employerId\": \""

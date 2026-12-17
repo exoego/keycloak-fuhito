@@ -15,6 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
@@ -74,11 +75,11 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public List<ChangeLogRepresentation> listChangeOrderChanges(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") ChangeOrderId id,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.runOperation(context, () -> changeLog.ofChangeOrder(id, first, max).stream()
+        return Calls.runOperation(context, () -> changeLog.ofChangeOrder(id.value(), first, max).stream()
                 .map(ChangeLogRepresentation::ofEntry)
                 .toList());
     }
@@ -93,9 +94,9 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public CountRepresentation countChangeOrderChanges(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") ChangeOrderId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(changeLog.countOfChangeOrder(id)));
+        return Calls.runOperation(context, () -> new CountRepresentation(changeLog.countOfChangeOrder(id.value())));
     }
 
     @GET
@@ -142,9 +143,9 @@ public class ChangeOrdersResource {
     @BadRequest
     @ApiErrors
     public ChangeOrderRepresentation getChangeOrder(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") ChangeOrderId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getChangeOrder(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getChangeOrder(id.value())));
     }
 
     @POST
@@ -165,7 +166,7 @@ public class ChangeOrdersResource {
             Writes.requireNoSource(body.source(), body.externalId());
             var order = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.CHANGE_ORDER, body.source(),
                     body.externalId(), () -> service.createChangeOrder(body.toValues()), ChangeOrder::id));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, order.id(), pathOf(order.id()), order);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, order.id().value(), pathOf(order.id()), order);
             return Response.status(Response.Status.CREATED).entity(order).build();
         });
     }
@@ -187,18 +188,18 @@ public class ChangeOrdersResource {
     @ContentTooLarge
     @ApiErrors
     public ChangeOrderRepresentation updateChangeOrder(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") ChangeOrderId id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {ChangeOrderRepresentation.class, VersionCheckRepresentation.class})))
             ChangeOrderRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id)),
+            Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id.value())),
                     ChangeOrderRepresentation.READ_ONLY);
-            var order = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.CHANGE_ORDER, id,
-                    body.source(), body.externalId(), () -> service.updateChangeOrder(id, body.toValues())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), order);
+            var order = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.CHANGE_ORDER, id.value(),
+                    body.source(), body.externalId(), () -> service.updateChangeOrder(id.value(), body.toValues())));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), order);
             return order;
         });
     }
@@ -219,12 +220,12 @@ public class ChangeOrdersResource {
     @ContentTooLarge
     @ApiErrors
     public ChangeOrderRepresentation announceChangeOrder(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") ChangeOrderId id,
             VersionCheckRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var order = toRepresentation(service.announceChangeOrder(id, context.callerUserId()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id) + "/announce", order);
+            var order = toRepresentation(service.announceChangeOrder(id.value(), context.callerUserId()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/announce", order);
             return order;
         });
     }
@@ -241,20 +242,20 @@ public class ChangeOrdersResource {
     @NotFound
     @ApiErrors
     public Response deleteChangeOrder(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") ChangeOrderId id,
             @Parameter(
                     description = "The version of the order that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteChangeOrder(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
+            service.deleteChangeOrder(id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(ChangeOrderId id) {
         return "fuhito/change-orders/" + id;
     }
 
@@ -269,7 +270,7 @@ public class ChangeOrdersResource {
         return toRepresentations(List.of(order)).getFirst();
     }
 
-    private long currentVersion(String id) {
-        return service.getChangeOrder(id).version();
+    private long currentVersion(ChangeOrderId id) {
+        return service.getChangeOrder(id.value()).version();
     }
 }

@@ -15,8 +15,10 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
@@ -103,7 +105,7 @@ public class QualificationsResource {
                     toRepresentations(service.listQualifications(kind, asOf, Page.ofRequest(first, max), after),
                             externalIds),
                     Page.ofRequest(first, max).max(),
-                    qualification -> Cursor.encodeValues(Cursor.QUALIFICATIONS, qualification.id()));
+                    qualification -> Cursor.encodeValues(Cursor.QUALIFICATIONS, qualification.id().value()));
         });
     }
 
@@ -144,8 +146,9 @@ public class QualificationsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             var qualification = toRepresentation(service.addQualification(body.toValues(
-                    Writes.personId(context, people, "personId", body.personId(), "userId", body.userId()))));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, qualification.id(), pathOf(qualification.id()),
+                    Writes.personId(context, people, "personId", ExtensionId.textOf(body.personId()), "userId",
+                            body.userId()))));
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, qualification.id().value(), pathOf(qualification.id()),
                     qualification);
             return Response.status(Response.Status.CREATED).entity(qualification).build();
         });
@@ -159,9 +162,9 @@ public class QualificationsResource {
     @BadRequest
     @ApiErrors
     public QualificationRepresentation getQualification(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") QualificationId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getQualification(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getQualification(id.value())));
     }
 
     @PUT
@@ -178,20 +181,20 @@ public class QualificationsResource {
     @ContentTooLarge
     @ApiErrors
     public QualificationRepresentation replaceQualification(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") QualificationId id,
             @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
                     schema = @Schema(allOf = {QualificationRepresentation.class, VersionCheckRepresentation.class})))
             QualificationRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            QualificationView view = service.getQualification(id);
+            QualificationView view = service.getQualification(id.value());
             Qualification stored = view.qualification();
-            Checks.fixedValue("personId", stored.personId(), body.personId());
+            Checks.fixedValue("personId", stored.personId(), ExtensionId.textOf(body.personId()));
             Checks.fixedValue("userId", stored.userId(), body.userId());
             Writes.requireSource(stored.source(), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(view), QualificationRepresentation.READ_ONLY);
-            var qualification = toRepresentation(service.replaceQualification(id, body.toValues(null)));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, pathOf(id), qualification);
+            var qualification = toRepresentation(service.replaceQualification(id.value(), body.toValues(null)));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), qualification);
             return qualification;
         });
     }
@@ -205,20 +208,20 @@ public class QualificationsResource {
     @NotFound
     @ApiErrors
     public Response deleteQualification(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") QualificationId id,
             @Parameter(
                     description = "The version of the qualification that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteQualification(id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, pathOf(id), null);
+            service.deleteQualification(id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
     }
 
-    private static String pathOf(String id) {
+    private static String pathOf(QualificationId id) {
         return "fuhito/qualifications/" + id;
     }
 
@@ -234,7 +237,7 @@ public class QualificationsResource {
         return toRepresentations(List.of(view), externalIds).getFirst();
     }
 
-    private long currentVersion(String id) {
-        return service.getQualification(id).qualification().version();
+    private long currentVersion(QualificationId id) {
+        return service.getQualification(id.value()).qualification().version();
     }
 }

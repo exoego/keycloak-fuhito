@@ -50,6 +50,7 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.MessageBodyReader;
 import jakarta.ws.rs.ext.Provider;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import org.keycloak.services.ErrorResponseException;
@@ -71,7 +72,9 @@ import org.keycloak.utils.KeycloakSessionUtil;
  * {@link Checks#optionalDate(String, String)} takes. An empty text or one of only spaces fails with 400 and
  * {@code invalid.blank}, as such a text of another field does, and another text fails with 400 and
  * {@code invalid.date}. Keycloak would also take a date and time, a year with a sign, an array of numbers, and an
- * empty text. Every body of the
+ * empty text. An {@link ExtensionId} is a text that {@link ExtensionId#hasForm(String)} takes. An empty text or one
+ * of only spaces fails with 400 and {@code invalid.blank}, and another text fails with 400 and {@code invalid.id}.
+ * Every body of the
  * extension is a record of the extension, and only such a record is read here. So the endpoints of Keycloak read
  * their bodies as before.
  */
@@ -87,6 +90,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
     private static final String NUMBER = "invalid.number";
     private static final String DATE = "invalid.date";
     private static final String BLANK = "invalid.blank";
+    private static final String ID = "invalid.id";
     private static final String EXTENSION = "net.exoego.keycloak.fuhito.";
 
     static final ObjectReader READER = strictReader(new ObjectMapperResolver().getContext(Record.class))
@@ -143,8 +147,9 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
                 .or(() -> e instanceof UnrecognizedPropertyException unknown
                         ? Optional.of(badRequest(UNKNOWN_KEY, Map.of("field", pathOf(unknown.getPath()))))
                         : Optional.empty())
-                .or(() -> blankDate(e).map(params -> badRequest(BLANK, params)))
+                .or(() -> blankText(e).map(params -> badRequest(BLANK, params)))
                 .or(() -> badDate(e).map(params -> badRequest(DATE, params)))
+                .or(() -> badId(e).map(params -> badRequest(ID, params)))
                 .or(() -> wrongType(e).map(params -> badRequest(TYPE, params)))
                 .or(() -> outOfRange(e).map(params -> badRequest(OUT_OF_RANGE, params)))
                 .or(() -> longNumber(parser, e).map(field -> badRequest(TOO_LONG, Map.of("field", field,
@@ -173,6 +178,9 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
             public JsonDeserializer<?> modifyDeserializer(DeserializationConfig config, BeanDescription description,
                     JsonDeserializer<?> deserializer) {
                 Class<?> type = deserializer.handledType();
+                if (ExtensionId.class.isAssignableFrom(description.getBeanClass())) {
+                    return new StrictIdDeserializer(deserializer);
+                }
                 return type != null && type.isPrimitive() ? new NotNull(deserializer) : deserializer;
             }
         });
@@ -245,23 +253,25 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         }
     }
 
-    // The path and the text of a date that the reader of dates did not take.
-    private static Optional<Map.Entry<String, String>> rejectedDate(JsonProcessingException error) {
-        if (error instanceof InvalidFormatException format && format.getTargetType() == LocalDate.class) {
+    // The path and the text of a value of the type that the reader of that type did not take.
+    private static Optional<Map.Entry<String, String>> rejectedText(JsonProcessingException error, Class<?> type) {
+        if (error instanceof InvalidFormatException format && format.getTargetType() != null
+                && type.isAssignableFrom(format.getTargetType())) {
             return Optional.of(Map.entry(pathOf(format.getPath()), String.valueOf(format.getValue())));
         }
         return Optional.empty();
     }
 
     /**
-     * The field of a date that is an empty text or a text of only spaces, as {@link String#isBlank()} says.
+     * The field of a date or an ID that is an empty text or a text of only spaces, as {@link String#isBlank()} says.
      *
      * @param error an error of Jackson
      * @return the params of {@code invalid.blank}, or empty for another error
      */
-    static Optional<Map<String, String>> blankDate(JsonProcessingException error) {
-        return rejectedDate(error).filter(date -> date.getValue().isBlank())
-                .map(date -> Map.of("field", date.getKey()));
+    static Optional<Map<String, String>> blankText(JsonProcessingException error) {
+        return rejectedText(error, LocalDate.class).or(() -> rejectedText(error, ExtensionId.class))
+                .filter(text -> text.getValue().isBlank())
+                .map(text -> Map.of("field", text.getKey()));
     }
 
     /**
@@ -271,8 +281,19 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
      * @return the params of {@code invalid.date}, or empty for another error
      */
     static Optional<Map<String, String>> badDate(JsonProcessingException error) {
-        return rejectedDate(error).filter(date -> !date.getValue().isBlank())
+        return rejectedText(error, LocalDate.class).filter(date -> !date.getValue().isBlank())
                 .map(date -> Map.of("field", date.getKey(), "value", date.getValue()));
+    }
+
+    /**
+     * The field and the text of an ID that is not blank and not in the form of an ID that the extension makes.
+     *
+     * @param error an error of Jackson
+     * @return the params of {@code invalid.id}, or empty for another error
+     */
+    static Optional<Map<String, String>> badId(JsonProcessingException error) {
+        return rejectedText(error, ExtensionId.class).filter(id -> !id.getValue().isBlank())
+                .map(id -> Map.of("field", id.getKey(), "value", id.getValue()));
     }
 
     /**
@@ -304,7 +325,7 @@ public class JsonBodyReader implements MessageBodyReader<Record> {
         if (Number.class.isAssignableFrom(type)) {
             return Optional.of("number");
         }
-        if (type == String.class || type == LocalDate.class) {
+        if (type == String.class || type == LocalDate.class || ExtensionId.class.isAssignableFrom(type)) {
             return Optional.of("string");
         }
         if (Collection.class.isAssignableFrom(type)) {

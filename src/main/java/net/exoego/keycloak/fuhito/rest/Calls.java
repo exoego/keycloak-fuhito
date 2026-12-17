@@ -29,21 +29,10 @@ final class Calls {
     private record Missing(String code, String param) {
     }
 
-    // The error of an ID that names no resource, by the first part of the path.
+    // The error of a key of a path that names no resource, by the first part of the path. An ID that the extension
+    // makes has no NUL, as PathIdConverterProvider takes only its form.
     private static final Map<String, Missing> MISSING = Map.ofEntries(
-            Map.entry("assignments", new Missing("assignment.not_found", "id")),
-            Map.entry("attribute-definitions", new Missing("attribute.not_found", "id")),
-            Map.entry("change-orders", new Missing("change_order.not_found", "id")),
-            Map.entry("employments", new Missing("employment.not_found", "id")),
-            Map.entry("periods-of-service", new Missing("period_of_service.not_found", "id")),
-            Map.entry("hierarchies", new Missing("hierarchy.not_found", "id")),
-            Map.entry("org-units", new Missing("org_unit.not_found", "id")),
-            Map.entry("people", new Missing("person.not_found", "id")),
-            Map.entry("qualifications", new Missing("qualification.not_found", "id")),
-            Map.entry("ref-items", new Missing("ref_item.not_found", "id")),
             Map.entry("ref-kinds", new Missing("ref_kind.not_found", "code")),
-            Map.entry("reporting-lines", new Missing("reporting_line.not_found", "id")),
-            Map.entry("unit-roles", new Missing("unit_role.not_found", "id")),
             Map.entry("users", new Missing("user.not_found", "userId")));
 
     // The names of the rules in changelog.xml.

@@ -10,6 +10,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.Page;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
@@ -57,7 +58,7 @@ public class OrgUnitRoleHoldersResource {
     @NotFound
     @ApiErrors
     public List<UnitRoleRepresentation> listOrgUnitRoleHolders(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(
                     description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
@@ -69,7 +70,7 @@ public class OrgUnitRoleHoldersResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
-                unitRoles.listHolders(id, role, nearest, asOf, Page.ofRequest(first, max)), externalIds));
+                unitRoles.listHolders(id.value(), role, nearest, asOf, Page.ofRequest(first, max)), externalIds));
     }
 
     @GET
@@ -83,7 +84,7 @@ public class OrgUnitRoleHoldersResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countOrgUnitRoleHolders(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "role") @QueryParam("role") String role,
             @Parameter(
                     description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
@@ -93,6 +94,6 @@ public class OrgUnitRoleHoldersResource {
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(unitRoles.countHolders(id, role, nearest, asOf)));
+                () -> new CountRepresentation(unitRoles.countHolders(id.value(), role, nearest, asOf)));
     }
 }

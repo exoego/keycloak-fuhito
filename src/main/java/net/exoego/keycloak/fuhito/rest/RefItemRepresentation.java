@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.RefItemService;
@@ -19,7 +20,7 @@ public record RefItemRepresentation(
                 description = "The ID of the item. A write of a stored item with another ID fails with 400 and "
                         + "`invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        RefItemId id,
         @Schema(description = "The version of the item. A new item has 1. Each write counts it up by one, also a "
                 + "change of an ID of another system. A write of a stored item sends the version that the caller "
                 + "read. A create needs none.")
@@ -121,7 +122,7 @@ public record RefItemRepresentation(
     }
 
     static RefItemRepresentation ofItem(RefItem item, ExternalIdLists ids, String language) {
-        return new RefItemRepresentation(item.id(), item.version(), item.kind(), item.code(),
+        return new RefItemRepresentation(new RefItemId(item.id()), item.version(), item.kind(), item.code(),
                 item.names().valueIn(language).name(), item.names().primaryLanguage(), item.names().byLanguage(),
                 item.displayOrder(), item.attributes(), item.active(),
                 item.legalEntity() ? Boolean.TRUE : null, item.actingHead() ? Boolean.TRUE : null,

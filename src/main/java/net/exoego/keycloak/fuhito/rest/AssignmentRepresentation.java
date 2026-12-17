@@ -5,6 +5,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.AssignmentView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -17,16 +21,16 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         requiredProperties = {"periodOfServiceId", "orgUnitId", "validFrom"})
 public record AssignmentRepresentation(
         @Schema(readOnly = true)
-        String id,
+        AssignmentId id,
         @Schema(
                 description = "The version of the assignment. A new assignment has 1. Each write counts it up by one, "
                         + "also a change of a period or of an ID of another system.",
                 readOnly = true)
         Long version,
-        String periodOfServiceId,
+        PeriodOfServiceId periodOfServiceId,
         @Schema(description = "The ID of the Keycloak user of the period of service.", readOnly = true)
         String userId,
-        String orgUnitId,
+        OrgUnitId orgUnitId,
         @Schema(description = "The first date of the assignment.")
         LocalDate validFrom,
         @Schema(description = "The first date after the assignment. It is missing for no end.")
@@ -179,8 +183,9 @@ public record AssignmentRepresentation(
 
     static AssignmentRepresentation ofView(AssignmentView view, ExternalIdLists ids) {
         var first = view.rows().getFirst().row();
-        return new AssignmentRepresentation(view.assignmentId(), first.version(), first.periodOfServiceId(),
-                view.userId(), first.orgUnitId(), view.period().from(), view.period().to(), null,
+        return new AssignmentRepresentation(new AssignmentId(view.assignmentId()), first.version(),
+                new PeriodOfServiceId(first.periodOfServiceId()), view.userId(), new OrgUnitId(first.orgUnitId()),
+                view.period().from(), view.period().to(), null,
                 first.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId(), first.source())),
                 EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
                 null, null, null, null, view.rows().stream()
@@ -194,9 +199,9 @@ public record AssignmentRepresentation(
     }
 
     AssignmentValues toValues() {
-        return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle, occupation, kind,
-                workLocation, costCenter, head, primary, switchPrimary, allocationPercent, displayOrder, attributes,
-                externalId, source);
+        return new AssignmentValues(ExtensionId.textOf(periodOfServiceId), ExtensionId.textOf(orgUnitId), validFrom,
+                validTo, jobTitle, occupation, kind, workLocation, costCenter, head, primary, switchPrimary,
+                allocationPercent, displayOrder, attributes, externalId, source);
     }
 
 }

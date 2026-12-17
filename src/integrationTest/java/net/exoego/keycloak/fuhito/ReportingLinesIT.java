@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -184,7 +185,8 @@ class ReportingLinesIT {
         assertEquals("person.user_unknown", errorOf(400, api.postJson("/reporting-lines", line + "nobody\"}")));
         assertEquals("reporting_line.self", errorOf(400, api.postJson("/reporting-lines", line + nurseB + "\"}")));
         assertEquals("reporting_line.assignment_unknown", errorOf(400, api.postJson("/reporting-lines",
-                "{\"assignmentId\": \"nope\", \"managerUserId\": \"" + director + "\", \"validFrom\": \"2026-04-01\"}")));
+                "{\"assignmentId\": \"" + uuidOf("nope") + "\", \"managerUserId\": \"" + director
+                + "\", \"validFrom\": \"2026-04-01\"}")));
         assertEquals("reporting_line.outside_assignment", errorOf(409, api.postJson("/reporting-lines",
                 "{\"assignmentId\": \"" + nurseBAssignment + "\", \"managerUserId\": \"" + director + "\", \"validFrom\": \"2026-03-01\"}")));
         assertEquals("invalid.choice", errorOf(400, api.postJson("/reporting-lines", line + director + "\", \"kind\": \"THICK\"}")));

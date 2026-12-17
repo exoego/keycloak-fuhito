@@ -19,6 +19,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.NumberText;
 import net.exoego.keycloak.fuhito.service.Page;
@@ -31,8 +32,9 @@ import org.keycloak.utils.KeycloakSessionUtil;
  * form of JSON or is outside its limits. JAX-RS would answer 404 or take {@code ５}, {@code +5}, and an empty value.
  * It rejects a boolean other than {@code true} or {@code false}, which JAX-RS would read as false or as no value. It
  * rejects a text that is empty or only spaces, which JAX-RS would read as no value or take. It rejects a date that
- * {@link Checks#optionalDate(String, String)} does not take. Only an endpoint of the extension is checked, so every
- * endpoint of Keycloak takes its query as before.
+ * {@link Checks#optionalDate(String, String)} does not take, and an {@link ExtensionId} that
+ * {@link ExtensionId#hasForm(String)} does not take. Only an endpoint of the extension is checked, so every endpoint
+ * of Keycloak takes its query as before.
  */
 @Provider
 public class QueryParameterFilter implements ContainerRequestFilter {
@@ -42,6 +44,7 @@ public class QueryParameterFilter implements ContainerRequestFilter {
     static final String TYPE = "invalid.type";
     static final String OUT_OF_RANGE = "invalid.out_of_range";
     static final String BLANK = "invalid.blank";
+    static final String ID = "invalid.id";
 
     private static final Map<Class<?>, Limits> WHOLE = Map.of(
             Integer.class, new Limits(Integer.MIN_VALUE, Integer.MAX_VALUE),
@@ -136,15 +139,19 @@ public class QueryParameterFilter implements ContainerRequestFilter {
             if (jsonType(type).equals("string") && value.isBlank()) {
                 return Optional.of(new Problem(BLANK, Map.of("field", name)));
             }
-            Optional<Problem> date = dateProblem(type, name, value);
-            if (date.isPresent()) {
-                return date;
+            Optional<Problem> form = formProblem(type, name, value);
+            if (form.isPresent()) {
+                return form;
             }
         }
         return Optional.empty();
     }
 
-    private static Optional<Problem> dateProblem(Class<?> type, String name, String value) {
+    // A date and an ID are texts with a form of their own.
+    private static Optional<Problem> formProblem(Class<?> type, String name, String value) {
+        if (ExtensionId.class.isAssignableFrom(type) && !ExtensionId.hasForm(value)) {
+            return Optional.of(new Problem(ID, Map.of("field", name, "value", value)));
+        }
         if (type != LocalDate.class) {
             return Optional.empty();
         }

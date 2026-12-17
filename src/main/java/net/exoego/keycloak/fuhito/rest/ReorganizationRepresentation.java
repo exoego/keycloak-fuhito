@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.time.LocalDate;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.ReorganizationStep;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -26,6 +27,6 @@ public record ReorganizationRepresentation(
                     + "last date.")
             OrgUnitRepresentation unit,
             @Schema(description = "For a succeed step, the IDs of the units that follow the unit that ended.")
-            List<String> successorIds) {
+            List<OrgUnitId> successorIds) {
     }
 }

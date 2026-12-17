@@ -10,6 +10,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.MemberQuery;
 import net.exoego.keycloak.fuhito.service.MembershipService;
@@ -67,7 +68,7 @@ public class OrgUnitMembersResource {
     @ApiErrors
     // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public Response listOrgUnitMembers(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(
@@ -105,7 +106,7 @@ public class OrgUnitMembersResource {
                     hierarchy, after, seconded, workLocation, costCenter);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
-                    MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
+                    MemberRepresentation.ofMembers(membership.listMembers(id.value(), query), language, membership),
                     Page.ofRequest(first, max).max(),
                     // The values that the order of the list uses, as MembershipService reads them back.
                     member -> Cursor.encodeValues(Cursor.MEMBERS, member.orgUnitId(),
@@ -125,7 +126,7 @@ public class OrgUnitMembersResource {
     @ApiErrors
     // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public CountRepresentation countOrgUnitMembers(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(
@@ -153,7 +154,7 @@ public class OrgUnitMembersResource {
                             + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
             @QueryParam("costCenter") String costCenter) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
+        return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id.value(),
                 new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, null, null, hierarchy, null,
                         seconded, workLocation, costCenter))));
     }

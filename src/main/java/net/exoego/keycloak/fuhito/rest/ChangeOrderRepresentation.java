@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.service.ChangeOrderValues;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -18,7 +19,7 @@ public record ChangeOrderRepresentation(
                 description = "The ID of the order. A write of a stored order with another ID fails with 400 and "
                         + "`invalid.value_fixed`.",
                 readOnly = true)
-        String id,
+        ChangeOrderId id,
         @Schema(description = "The version of the order. A new order has 1. Each write counts it up by one, also a "
                 + "change of an ID of another system. A write of a stored order sends the version that the caller "
                 + "read. A create needs none.")
@@ -99,12 +100,11 @@ public record ChangeOrderRepresentation(
             "externalIds");
 
     static ChangeOrderRepresentation ofOrder(ChangeOrder order, ExternalIdLists ids) {
-        return new ChangeOrderRepresentation(order.id(), order.version(), order.number(), order.kind(), order.title(),
-                order.note(), order.orderDate(), order.effectiveDate(),
+        return new ChangeOrderRepresentation(new ChangeOrderId(order.id()), order.version(), order.number(),
+                order.kind(), order.title(), order.note(), order.orderDate(), order.effectiveDate(),
                 order.approverUserId(), order.requesterUserId(), order.externalReference(),
-                order.createdAt().toString(), Objects.toString(order.announcedAt(), null),
-                order.announcedByUserId(), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id(), null)));
+                order.createdAt().toString(), Objects.toString(order.announcedAt(), null), order.announcedByUserId(),
+                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id(), null)));
     }
 
     ChangeOrderValues toValues() {

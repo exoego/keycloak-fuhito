@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -62,7 +63,7 @@ class UnusedFieldsIT {
 
         List<String> expected = new ArrayList<>();
         List<String> got = new ArrayList<>();
-        for (String assignmentId : List.of(own, ofOther, "nope")) {
+        for (String assignmentId : List.of(own, ofOther, uuidOf("nope"))) {
             for (String grade : List.of(", \"grade\": \"g2\"", "")) {
                 expected.add(assignmentId + grade + " 400 period_of_service.promotion_assignment_unused "
                         + assignmentId);

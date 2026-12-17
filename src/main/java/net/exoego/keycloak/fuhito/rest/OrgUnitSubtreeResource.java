@@ -10,6 +10,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
 import net.exoego.keycloak.fuhito.service.Page;
@@ -58,7 +59,7 @@ public class OrgUnitSubtreeResource {
     @NotFound
     @ApiErrors
     public List<OrgUnitRepresentation> listOrgUnitSubtree(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
@@ -66,8 +67,8 @@ public class OrgUnitSubtreeResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> OrgUnitsResource.toRepresentations(
-                service.listSubtree(id, limit.checkedDate(id, asOf, service::firstDate), hierarchy, lateral,
-                        Page.ofRequest(first, max)),
+                service.listSubtree(id.value(), limit.checkedDate(id.value(), asOf, service::firstDate), hierarchy,
+                        lateral, Page.ofRequest(first, max)),
                 context, externalIds, limit));
     }
 
@@ -83,12 +84,12 @@ public class OrgUnitSubtreeResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countOrgUnitSubtree(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id,
-                limit.checkedDate(id, asOf, service::firstDate), hierarchy, lateral)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id.value(),
+                limit.checkedDate(id.value(), asOf, service::firstDate), hierarchy, lateral)));
     }
 }

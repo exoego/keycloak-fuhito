@@ -10,6 +10,8 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -22,6 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DerivedPlacesTest {
+
+    private static OrgUnitId unitIdOf(String id) {
+        return ExtensionId.ofText(id, OrgUnitId::new);
+    }
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T00:00:00Z"), ZoneOffset.UTC);
 
@@ -135,17 +141,18 @@ class DerivedPlacesTest {
     void aReorganizationGivesTheStepThatChangedAReadItsPropagatedChange() {
         List<ReorganizationService.Result> results = new ReorganizationService(service).applySteps(
                 LocalDate.parse("2026-05-01"),
-                List.of(new ReorganizationStep("change", null, hospital, null, orgUnitReads.versionOf(hospital), null,
-                        null, null, "ja", jaNames("Hospital"), null, "kyoto", null, null, null, null, null)),
+                List.of(new ReorganizationStep("change", null, unitIdOf(hospital), null,
+                        orgUnitReads.versionOf(hospital), null, null, null, "ja", jaNames("Hospital"), null, "kyoto",
+                        null, null, null, null, null)),
                 ids -> { });
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ORG_UNIT_EFFECTIVE_WORK_LOCATION, ward),
                 new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "nurse")),
                 results.getFirst().propagated());
-        assertTrue(ReorganizationService.changesOtherReads(List.of(new ReorganizationStep("move", null, ward, null,
-                1L, null, null, null, null, null, null, null, null, null, null, null, null))));
-        assertFalse(ReorganizationService.changesOtherReads(List.of(new ReorganizationStep("end", null, ward, null,
-                1L, null, null, null, null, null, null, null, null, null, null, null, null))));
+        assertTrue(ReorganizationService.changesOtherReads(List.of(new ReorganizationStep("move", null, unitIdOf(ward),
+                null, 1L, null, null, null, null, null, null, null, null, null, null, null, null))));
+        assertFalse(ReorganizationService.changesOtherReads(List.of(new ReorganizationStep("end", null, unitIdOf(ward),
+                null, 1L, null, null, null, null, null, null, null, null, null, null, null, null))));
         assertFalse(ReorganizationService.changesOtherReads(null));
     }
 

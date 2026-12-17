@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.service.PromotionRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -30,7 +32,7 @@ public record PromotionRepresentation(
                         + "A request that gives it with no `jobTitle` and no `head` fails with "
                         + "`period_of_service.promotion_assignment_unused`.",
                 writeOnly = true)
-        String assignmentId,
+        AssignmentId assignmentId,
         @Schema(
                 description = "Whether the person leads the org unit from the date. Leave it out to keep the flag.",
                 writeOnly = true)
@@ -44,7 +46,7 @@ public record PromotionRepresentation(
         AssignmentRepresentation assignment) implements Versioned {
 
     PromotionRequest toRequest() {
-        return new PromotionRequest(validFrom, grade, jobTitle, assignmentId, head);
+        return new PromotionRequest(validFrom, grade, jobTitle, ExtensionId.textOf(assignmentId), head);
     }
 
     static PromotionRepresentation ofParts(PeriodOfServiceRepresentation periodOfService,

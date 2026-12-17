@@ -21,7 +21,10 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
@@ -129,7 +132,7 @@ public class PeriodsOfServiceResource {
     public Response listPeriodsOfService(
             @Parameter(description = "A staff number to keep.")
             @QueryParam("staffNumber") String staffNumber,
-            @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
+            @Parameter(ref = "employerId") @QueryParam("employerId") OrgUnitId employerId,
             @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
                     description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
@@ -147,11 +150,12 @@ public class PeriodsOfServiceResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber,
-                    employerId, externalEmployer, asOf, contractEndFrom, contractEndTo, today.ofRealm());
+                    ExtensionId.textOf(employerId), externalEmployer, asOf, contractEndFrom, contractEndTo,
+                    today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
-                    periodOfService -> Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, periodOfService.id()));
+                    periodOfService -> Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, periodOfService.id().value()));
         });
     }
 
@@ -166,7 +170,7 @@ public class PeriodsOfServiceResource {
     public CountRepresentation countPeriodsOfService(
             @Parameter(description = "A staff number to keep.")
             @QueryParam("staffNumber") String staffNumber,
-            @Parameter(ref = "employerId") @QueryParam("employerId") String employerId,
+            @Parameter(ref = "employerId") @QueryParam("employerId") OrgUnitId employerId,
             @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
             @Parameter(
                     description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
@@ -180,8 +184,8 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(
-                        staffNumber, employerId, externalEmployer, asOf, contractEndFrom, contractEndTo,
-                        today.ofRealm()))));
+                        staffNumber, ExtensionId.textOf(employerId), externalEmployer, asOf, contractEndFrom,
+                        contractEndTo, today.ofRealm()))));
     }
 
     @POST
@@ -199,13 +203,14 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            String personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
+            String personId = Writes.personId(context, people, "personId", ExtensionId.textOf(body.personId()),
+                    "userId", body.userId());
             // The new period of service is checked against the others of the person, so the write locks the person.
             context.lockRows(Map.of("people", Set.of(personId)));
             var periodOfService = toRepresentation(Calls.staffNumberFree(context, body.staffNumber(),
                     () -> service.startPeriodOfService(body.toNewPeriodOfService(personId))));
-            context.recordChange(Change.CREATE, RESOURCE_TYPE, periodOfService.id(), "fuhito/periods-of-service/"
-                    + periodOfService.id(), periodOfService);
+            context.recordChange(Change.CREATE, RESOURCE_TYPE, periodOfService.id().value(),
+                    "fuhito/periods-of-service/" + periodOfService.id(), periodOfService);
             return Response.status(Response.Status.CREATED).entity(periodOfService).build();
         });
     }
@@ -224,14 +229,14 @@ public class PeriodsOfServiceResource {
     @NotFound
     @ApiErrors
     public Response deletePeriodOfService(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             @Parameter(
                     description = "The version of the period of service that the caller read.", required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            removals.removeResource(ResourceRemoval.RemovableResource.PERIOD_OF_SERVICE, id);
-            context.recordChange(Change.DELETE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id, null);
+            removals.removeResource(ResourceRemoval.RemovableResource.PERIOD_OF_SERVICE, id.value());
+            context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id, null);
             return Response.noContent().build();
         });
     }
@@ -250,18 +255,19 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation changeEmploymentTerms(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             PeriodOfServiceRepresentation.Terms body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            Writes.requireRead(body, () -> Writes.periodOn(toRepresentation(service.getPeriodOfService(id)).terms(),
+            Writes.requireRead(body, () -> Writes.periodOn(
+                    toRepresentation(service.getPeriodOfService(id.value())).terms(),
                     PeriodOfServiceRepresentation.Terms::validFrom, PeriodOfServiceRepresentation.Terms::validTo,
                     Checks.requiredValue("validFrom", body.validFrom())),
                     PeriodOfServiceRepresentation.Terms.READ_ONLY);
-            var periodOfService = toRepresentation(service.changeTerms(id, new TermsChange(body.validFrom(),
+            var periodOfService = toRepresentation(service.changeTerms(id.value(), new TermsChange(body.validFrom(),
                     body.employmentType(), body.grade(), body.status(), body.leaveReason(), body.workPercent(),
                     body.contractEndDate(), body.attributes())));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/terms",
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/terms",
                     periodOfService);
             return periodOfService;
         });
@@ -285,15 +291,16 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation endPeriodOfService(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             PeriodOfServiceEndRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.periodOfService(id), () -> {
-            EmploymentService.Ended ended = service.endPeriodOfService(id, body.validTo(), body.endReason());
+        return Calls.runGuarded(context, body, () -> currentVersion(id),
+                () -> scopes.periodOfService(id.value()), () -> {
+            EmploymentService.Ended ended = service.endPeriodOfService(id.value(), body.validTo(), body.endReason());
             var periodOfService = toRepresentation(ended.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,
-                    RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/end", periodOfService, ended.cut()
-                    .propagated())), ended.cut().toWrites(assignments));
+                    RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/end", periodOfService,
+                    ended.cut().propagated())), ended.cut().toWrites(assignments));
             return periodOfService;
         });
     }
@@ -315,19 +322,20 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PromotionRepresentation promotePeriodOfService(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             PromotionRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.periodOfService(id), () -> {
-            PromotionService.Promotion promotion = promotions.promotePeriodOfService(id, body.toRequest());
+        return Calls.runGuarded(context, body, () -> currentVersion(id),
+                () -> scopes.periodOfService(id.value()), () -> {
+            PromotionService.Promotion promotion = promotions.promotePeriodOfService(id.value(), body.toRequest());
             var periodOfService = toRepresentation(promotion.periodOfService());
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/promotion",
-                    periodOfService);
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(),
+                    "fuhito/periods-of-service/" + id + "/promotion", periodOfService);
             AssignmentRepresentation assignment = null;
             if (promotion.assignment() != null) {
                 assignment = AssignmentsResource.toRepresentations(List.of(promotion.assignment()), externalIds)
                         .getFirst();
-                context.recordChange(Change.UPDATE, AssignmentsResource.RESOURCE_TYPE, assignment.id(),
+                context.recordChange(Change.UPDATE, AssignmentsResource.RESOURCE_TYPE, assignment.id().value(),
                         "fuhito/assignments/" + assignment.id() + "/details", assignment);
             }
             return PromotionRepresentation.ofParts(periodOfService, assignment);
@@ -348,13 +356,13 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation startLeave(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             LeaveRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var periodOfService = toRepresentation(leaves.startLeave(id, body.validFrom(), body.validTo(),
+            var periodOfService = toRepresentation(leaves.startLeave(id.value(), body.validFrom(), body.validTo(),
                     body.reason()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/leave",
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/leave",
                     periodOfService);
             return periodOfService;
         });
@@ -374,13 +382,13 @@ public class PeriodsOfServiceResource {
     @ContentTooLarge
     @ApiErrors
     public PeriodOfServiceRepresentation endLeave(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             ReturnRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var periodOfService = toRepresentation(leaves.endLeave(id, body.validFrom()));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/return",
-                    periodOfService);
+            var periodOfService = toRepresentation(leaves.endLeave(id.value(), body.validFrom()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(),
+                    "fuhito/periods-of-service/" + id + "/return", periodOfService);
             return periodOfService;
         });
     }
@@ -415,13 +423,14 @@ public class PeriodsOfServiceResource {
     @ApiErrors
     public Response transferPeriodOfService(
             @Parameter(description = "The ID of the period of service at the old employer.")
-            @PathParam("id") String id,
+            @PathParam("id") PeriodOfServiceId id,
             TransferRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.periodOfService(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id),
+                () -> scopes.periodOfService(id.value()), () -> {
             return Response.status(Response.Status.CREATED)
-                    .entity(recordTransfers(List.of(Calls.staffNumberFree(context, body.staffNumber(),
-                            () -> service.transferService().transferPeriodOfService(id, body.toRequest())))).getFirst())
+                    .entity(recordTransfers(List.of(Calls.staffNumberFree(context, body.staffNumber(), () -> service
+                            .transferService().transferPeriodOfService(id.value(), body.toRequest())))).getFirst())
                     .build();
         });
     }
@@ -449,9 +458,10 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            Map<String, Set<String>> changed = new HashMap<>(scopes.periodsOfEmployer(body.fromEmployerId()));
-            if (Boolean.TRUE.equals(body.endEmployer()) && body.fromEmployerId() != null) {
-                changed.put("org-units", Set.of(body.fromEmployerId()));
+            String fromEmployerId = ExtensionId.textOf(body.fromEmployerId());
+            Map<String, Set<String>> changed = new HashMap<>(scopes.periodsOfEmployer(fromEmployerId));
+            if (Boolean.TRUE.equals(body.endEmployer()) && fromEmployerId != null) {
+                changed.put("org-units", Set.of(fromEmployerId));
             }
             context.lockRows(changed);
             List<TransfersRepresentation.Moved> moved = recordTransfers(service.transferService()
@@ -461,13 +471,12 @@ public class PeriodsOfServiceResource {
                     .toList();
             OrgUnitRepresentation endedEmployer = null;
             if (Boolean.TRUE.equals(body.endEmployer())) {
-                String employerId = body.fromEmployerId();
-                OrgUnitState ended = orgUnits.endOrgUnit(employerId, body.validFrom());
+                OrgUnitState ended = orgUnits.endOrgUnit(fromEmployerId, body.validFrom());
                 endedEmployer = OrgUnitRepresentation.ofState(ended,
                         externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(ended.unit().id())),
                         context.nameLanguage());
-                context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, employerId,
-                        "fuhito/org-units/" + employerId + "/end", endedEmployer);
+                context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, fromEmployerId,
+                        "fuhito/org-units/" + fromEmployerId + "/end", endedEmployer);
             }
             return Response.status(Response.Status.CREATED)
                     .entity(TransfersRepresentation.ofMoved(moved, endedEmployer))
@@ -497,21 +506,22 @@ public class PeriodsOfServiceResource {
         for (TransferService.Transfer transfer : transfers) {
             var ended = periodsOfService.next();
             var started = periodsOfService.next();
-            changes.add(new RequestContext.ChangeRecord(Change.UPDATE, RESOURCE_TYPE, ended.id(),
+            changes.add(new RequestContext.ChangeRecord(Change.UPDATE, RESOURCE_TYPE, ended.id().value(),
                     "fuhito/periods-of-service/" + ended.id() + "/transfer", ended, transfer.cut().propagated()));
             changes.addAll(takeNext(cutChanges, cutOfTransfer.next().size()));
-            changes.add(new RequestContext.ChangeRecord(Change.CREATE, RESOURCE_TYPE, started.id(),
+            changes.add(new RequestContext.ChangeRecord(Change.CREATE, RESOURCE_TYPE, started.id().value(),
                     "fuhito/periods-of-service/" + started.id(), started));
             var assignmentsOfTransfer = takeNext(newAssignments, transfer.assignmentIds().size());
             assignmentsOfTransfer.forEach(assignment -> changes.add(new RequestContext.ChangeRecord(Change.CREATE,
-                    AssignmentsResource.RESOURCE_TYPE, assignment.id(), "fuhito/assignments/" + assignment.id(),
+                    AssignmentsResource.RESOURCE_TYPE, assignment.id().value(), "fuhito/assignments/" + assignment.id(),
                     assignment)));
             var linesOfTransfer = takeNext(newLines, transfer.reportingLines().size());
             linesOfTransfer.forEach(line -> changes.add(new RequestContext.ChangeRecord(Change.CREATE,
-                    ReportingLinesResource.RESOURCE_TYPE, line.id(), "fuhito/reporting-lines/" + line.id(), line)));
+                    ReportingLinesResource.RESOURCE_TYPE, line.id().value(), "fuhito/reporting-lines/" + line.id(),
+                    line)));
             var rolesOfTransfer = takeNext(newRoles, transfer.unitRoles().size());
             rolesOfTransfer.forEach(role -> changes.add(new RequestContext.ChangeRecord(Change.CREATE,
-                    UnitRolesResource.RESOURCE_TYPE, role.id(), "fuhito/unit-roles/" + role.id(), role)));
+                    UnitRolesResource.RESOURCE_TYPE, role.id().value(), "fuhito/unit-roles/" + role.id(), role)));
             recorded.add(TransferRepresentation.ofParts(ended, started, assignmentsOfTransfer, linesOfTransfer,
                     rolesOfTransfer));
         }
@@ -542,14 +552,14 @@ public class PeriodsOfServiceResource {
     @NotFound
     @ApiErrors
     public PeriodOfServiceRepresentation removePeriodOfServiceEnd(
-            @Parameter(ref = "id") @PathParam("id") String id,
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             @Parameter(
                     description = "The version of the period of service that the caller read.", required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            var periodOfService = toRepresentation(service.removeEnd(id));
-            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/periods-of-service/" + id + "/end",
+            var periodOfService = toRepresentation(service.removeEnd(id.value()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/end",
                     periodOfService);
             return periodOfService;
         });
@@ -564,9 +574,9 @@ public class PeriodsOfServiceResource {
     @BadRequest
     @ApiErrors
     public PeriodOfServiceRepresentation getPeriodOfService(
-            @Parameter(ref = "id") @PathParam("id") String id) {
+            @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getPeriodOfService(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getPeriodOfService(id.value())));
     }
 
     // The IDs of every period of service of a list are read with one query.
@@ -580,7 +590,7 @@ public class PeriodsOfServiceResource {
         return toRepresentations(List.of(view)).getFirst();
     }
 
-    private long currentVersion(String id) {
-        return service.getPeriodOfService(id).periodOfService().version();
+    private long currentVersion(PeriodOfServiceId id) {
+        return service.getPeriodOfService(id.value()).periodOfService().version();
     }
 }
