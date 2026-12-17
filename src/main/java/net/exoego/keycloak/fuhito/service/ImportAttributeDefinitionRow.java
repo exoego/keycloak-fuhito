@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -16,7 +17,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public record ImportAttributeDefinitionRow(
         @Schema(description = "The ID of a stored definition. A CSV export has it in every row. A new "
                 + "definition has none.")
-        String id,
+        AttributeDefinitionId id,
         @Schema(
                 description = "The name of the system that the row comes from. The default is the source of the "
                         + "document. A definition keeps no source, so a row by `id` with this and no `externalId` "
@@ -57,7 +58,7 @@ public record ImportAttributeDefinitionRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    ImportAttributeDefinitionRow(String id, String source, String externalId, String target, String name,
+    ImportAttributeDefinitionRow(AttributeDefinitionId id, String source, String externalId, String target, String name,
             String type, String refKind, Boolean multiple, Boolean required) {
         this(id, source, externalId, target, name, type, refKind, multiple, required, null, Set.of());
     }

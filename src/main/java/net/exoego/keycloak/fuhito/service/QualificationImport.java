@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Qualification;
@@ -64,9 +65,10 @@ final class QualificationImport {
         if (row.externalId() == null && row.id() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
-        if (!seen.add(row.id() == null ? source + "\u0000" + row.externalId() : "\u0000id\u0000" + row.id())) {
+        String id = ExtensionId.textOf(row.id());
+        if (!seen.add(id == null ? source + "\u0000" + row.externalId() : "\u0000id\u0000" + id)) {
             throw FuhitoException.invalidValue("import.duplicate_row",
-                    Map.of("externalId", Objects.requireNonNullElse(row.externalId(), row.id())));
+                    Map.of("externalId", Objects.requireNonNullElse(row.externalId(), id)));
         }
         Optional<QualificationView> stored = findStored(row, source);
         String personId = personId(row, source, stored);
@@ -110,14 +112,14 @@ final class QualificationImport {
             return externalIds.resourceForWrite(ExternalId.ResourceKind.QUALIFICATION, source, row.externalId())
                     .flatMap(qualifications::findQualification);
         }
-        QualificationView view = qualifications.findQualification(row.id())
-                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
-        ImportMatch.checkSource(row.id(), view.qualification().source(), row.source(), row.externalId(),
+        String id = row.id().value();
+        QualificationView view = qualifications.findQualification(id)
+                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
+        ImportMatch.checkSource(id, view.qualification().source(), row.source(), row.externalId(),
                 row.personExternalId());
         if (row.externalId() != null && !externalIds.resourceOf(ExternalId.ResourceKind.QUALIFICATION, source,
-                row.externalId()).equals(Optional.of(row.id()))) {
-            throw FuhitoException.invalidValue("import.id_mismatch",
-                    Map.of("id", row.id(), "externalId", row.externalId()));
+                row.externalId()).equals(Optional.of(id))) {
+            throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", id, "externalId", row.externalId()));
         }
         return Optional.of(view);
     }
@@ -128,10 +130,11 @@ final class QualificationImport {
             throw FuhitoException.invalidValue("import.person_ways", Map.of());
         }
         if (row.personId() != null) {
-            if (people.personService().findPerson(row.personId()).isEmpty()) {
-                throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.personId()));
+            String id = row.personId().value();
+            if (people.personService().findPerson(id).isEmpty()) {
+                throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", id));
             }
-            return row.personId();
+            return id;
         }
         if (row.personExternalId() != null) {
             return externalIds.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.personExternalId())

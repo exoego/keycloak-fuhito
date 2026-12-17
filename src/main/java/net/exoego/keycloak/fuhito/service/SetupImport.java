@@ -10,6 +10,7 @@ import java.util.function.Function;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -94,7 +95,7 @@ final class SetupImport {
     private Outcome applyRefKind(ImportRefKindRow row, ImportMatch match) {
         RealmKindService kinds = setup.kinds();
         String source = checkedSource(row.source());
-        Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> kinds.codeOf(id).isPresent());
         if (stored.isEmpty()) {
             Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
@@ -118,7 +119,7 @@ final class SetupImport {
     private Outcome applyAttributeDefinition(ImportAttributeDefinitionRow row, ImportMatch match) {
         AttributeDefinitionService definitions = setup.definitions();
         String source = checkedSource(row.source());
-        Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> definitions.findDefinition(id).isPresent());
         if (stored.isEmpty()) {
             AttributeDefinitionService.Written written = match.createWithId(source, row.externalId(),
@@ -159,7 +160,7 @@ final class SetupImport {
     private Outcome applyHierarchy(ImportHierarchyRow row, ImportMatch match) {
         HierarchyService hierarchies = setup.hierarchies();
         String source = checkedSource(row.source());
-        Optional<String> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> hierarchies.findById(id).isPresent());
         if (stored.isEmpty()) {
             report.addWrite(new HierarchyWrite(true, match.createWithId(source, row.externalId(),
@@ -182,8 +183,8 @@ final class SetupImport {
     private Outcome applyRefItem(ImportRefItemRow row, ImportMatch match, AttributeRules rules) {
         String source = checkedSource(row.source());
         LocalDate date = row.validFrom() == null ? effectiveDate : row.validFrom();
-        Optional<String> stored = match.findStored(source, row.id(), row.externalId(), date.toString(),
-                id -> refItems.findById(id).isPresent());
+        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
+                date.toString(), id -> refItems.findById(id).isPresent());
         if (stored.isEmpty()) {
             RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
                     row.rollup());

@@ -58,12 +58,12 @@ final class ParentImport {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
-                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
+                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId().value()));
         }
         if (row.orgUnitExternalId() == null && row.orgUnitId() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "orgUnitExternalId"));
         }
-        String unitId = row.orgUnitId() != null ? requireKnown(row.orgUnitId(), "import.id_unknown", "id")
+        String unitId = row.orgUnitId() != null ? requireKnown(row.orgUnitId().value(), "import.id_unknown", "id")
                 : externalIds.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.orgUnitExternalId())
                         .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
@@ -90,10 +90,10 @@ final class ParentImport {
     private String parentId(ImportOrgUnitParentRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
-                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
+                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId().value()));
         }
         if (row.parentId() != null) {
-            return requireKnown(row.parentId(), "import.parent_id_unknown", "parentId");
+            return requireKnown(row.parentId().value(), "import.parent_id_unknown", "parentId");
         }
         if (row.parentExternalId() == null) {
             return null;

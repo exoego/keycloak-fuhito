@@ -6,6 +6,9 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -77,14 +80,14 @@ public record ImportPeriodOfServiceRow(
         String personExternalId,
         @Schema(description = "The ID of the person, for a person with no external ID of the same source. Give "
                 + "this or `personExternalId`, not both.")
-        String personId,
+        PersonId personId,
         @Schema(description = "The ID of the employer, for an employer with no external ID of the same source. "
                 + "Give this or `employerExternalId`, not both.")
-        String employerId,
+        OrgUnitId employerId,
         @Schema(description = "The ID of a stored period of service, for a row of a period of service with no "
         + "external ID. A "
                 + "CSV export has it in every row. A new period of service has none.")
-        String id,
+        PeriodOfServiceId id,
         @Schema(description = "The external ID of the period of service that this one continues after a transfer "
                 + "between employers, with the same source. A new period of service gets the link. A stored one "
                         + "must "
@@ -92,7 +95,7 @@ public record ImportPeriodOfServiceRow(
         String continuesPeriodOfServiceExternalId,
         @Schema(description = "The ID of the period of service that this one continues. Give this or "
                 + "`continuesPeriodOfServiceExternalId`, not both.")
-        String continuesPeriodOfServiceId,
+        PeriodOfServiceId continuesPeriodOfServiceId,
         @Schema(description = "The code of the employer outside the realm, a reference item of the kind "
                 + "`EXTERNAL_EMPLOYER`, such as a staffing agency. Give this or the employer, not both. A new "
                 + "period of service needs an active item. A stored period of service keeps its employer, so the "
@@ -104,9 +107,9 @@ public record ImportPeriodOfServiceRow(
     public ImportPeriodOfServiceRow(String source, String externalId, String username, String userId,
             String staffNumber, String employmentType, String grade, String status, String leaveReason,
             BigDecimal workPercent, LocalDate contractEndDate, Map<String, Object> attributes, LocalDate validFrom,
-            LocalDate validTo, String endReason, String employerExternalId, String personExternalId, String personId,
-            String employerId, String id, String continuesPeriodOfServiceExternalId,
-            String continuesPeriodOfServiceId, String externalEmployer) {
+            LocalDate validTo, String endReason, String employerExternalId, String personExternalId, PersonId personId,
+            OrgUnitId employerId, PeriodOfServiceId id, String continuesPeriodOfServiceExternalId,
+            PeriodOfServiceId continuesPeriodOfServiceId, String externalEmployer) {
         this(source, externalId, username, userId, staffNumber, employmentType, grade, status, leaveReason,
                 workPercent, contractEndDate, attributes, validFrom, validTo, endReason, employerExternalId,
                 personExternalId, personId, employerId, id, continuesPeriodOfServiceExternalId,
@@ -116,9 +119,9 @@ public record ImportPeriodOfServiceRow(
     public ImportPeriodOfServiceRow(String source, String externalId, String username, String userId,
             String staffNumber, String employmentType, String grade, String status, String leaveReason,
             BigDecimal workPercent, LocalDate contractEndDate, Map<String, Object> attributes, LocalDate validFrom,
-            LocalDate validTo, String endReason, String employerExternalId, String personExternalId, String personId,
-            String employerId, String id, String continuesPeriodOfServiceExternalId,
-            String continuesPeriodOfServiceId) {
+            LocalDate validTo, String endReason, String employerExternalId, String personExternalId, PersonId personId,
+            OrgUnitId employerId, PeriodOfServiceId id, String continuesPeriodOfServiceExternalId,
+            PeriodOfServiceId continuesPeriodOfServiceId) {
         this(source, externalId, username, userId, staffNumber, employmentType, grade, status, leaveReason,
                 workPercent, contractEndDate, attributes, validFrom, validTo, endReason, employerExternalId,
                 personExternalId, personId, employerId, id, continuesPeriodOfServiceExternalId,
@@ -128,8 +131,9 @@ public record ImportPeriodOfServiceRow(
     public ImportPeriodOfServiceRow(String source, String externalId, String username, String userId,
             String staffNumber, String employmentType, String grade, String status, String leaveReason,
             BigDecimal workPercent, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo,
-            String endReason, String employerExternalId, String personExternalId, String personId, String employerId,
-            String id, String continuesPeriodOfServiceExternalId, String continuesPeriodOfServiceId) {
+            String endReason, String employerExternalId, String personExternalId, PersonId personId,
+            OrgUnitId employerId, PeriodOfServiceId id, String continuesPeriodOfServiceExternalId,
+            PeriodOfServiceId continuesPeriodOfServiceId) {
         this(source, externalId, username, userId, staffNumber, employmentType, grade, status, leaveReason,
                 workPercent, null, attributes, validFrom, validTo, endReason, employerExternalId,
                 personExternalId, personId, employerId, id, continuesPeriodOfServiceExternalId,
@@ -139,8 +143,8 @@ public record ImportPeriodOfServiceRow(
     public ImportPeriodOfServiceRow(String source, String externalId, String username, String userId,
             String staffNumber, String employmentType, String grade, String status, String leaveReason,
             BigDecimal workPercent, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo,
-            String endReason, String employerExternalId, String personExternalId, String personId, String employerId,
-            String id) {
+            String endReason, String employerExternalId, String personExternalId, PersonId personId,
+            OrgUnitId employerId, PeriodOfServiceId id) {
         this(source, externalId, username, userId, staffNumber, employmentType, grade, status, leaveReason,
                 workPercent, null, attributes, validFrom, validTo, endReason, employerExternalId,
                 personExternalId, personId, employerId, id, null, null);

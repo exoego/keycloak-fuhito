@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -14,7 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @JsonDeserialize(using = ImportRowReader.class)
 public record ImportChangeOrderRow(
         @Schema(description = "The ID of a stored order. A CSV export has it in every row. A new order has none.")
-        String id,
+        ChangeOrderId id,
         @Schema(
                 description = "The name of the system that the row comes from. The default is the source of the "
                         + "document. An order keeps no source, so a row by `id` with this and no `externalId` "
@@ -49,9 +50,9 @@ public record ImportChangeOrderRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportChangeOrderRow(String id, String source, String externalId, String number, String kind, String title,
-            String note, LocalDate orderDate, LocalDate effectiveDate, String approverUserId, String approverUsername,
-            String requesterUserId, String requesterUsername, String externalReference) {
+    public ImportChangeOrderRow(ChangeOrderId id, String source, String externalId, String number, String kind,
+            String title, String note, LocalDate orderDate, LocalDate effectiveDate, String approverUserId,
+            String approverUsername, String requesterUserId, String requesterUsername, String externalReference) {
         this(id, source, externalId, number, kind, title, note, orderDate, effectiveDate, approverUserId,
                 approverUsername, requesterUserId, requesterUsername, externalReference, Set.of());
     }

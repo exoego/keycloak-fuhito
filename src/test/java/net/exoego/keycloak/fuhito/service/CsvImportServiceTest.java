@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -97,8 +98,8 @@ class CsvImportServiceTest {
     }
 
     private void createItem(RefKind kind, String code) {
-        refItems.insertItem(new RefItem(kind + "-" + code, kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
-                true));
+        refItems.insertItem(new RefItem(uuidOf(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0,
+                Map.of(), true));
     }
 
     @Test
@@ -952,10 +953,27 @@ class CsvImportServiceTest {
         assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E1").isEmpty());
     }
 
+    // As in a JSON row, an ID is the text of a UUID in lower case. A well-formed ID that names nothing is unknown.
+    @Test
+    void aCellOfAnIdInAnotherFormFailsItsRow() {
+        CsvImportService.Result result = loadCsv("orgUnits", LocalDate.parse("2026-04-01"), """
+                externalId,primaryLanguage,name,parentId,successorIds
+                A,ja,甲,nope,
+                B,ja,乙,,%s|NOPE
+                C,ja,丙,%s,
+                """.formatted(uuidOf("x"), uuidOf("y")));
+
+        assertEquals(List.of("line 2 row 0 invalid.id", "line 3 row 1 invalid.id",
+                "line 4 row 2 import.parent_id_unknown"), errorsOf(result));
+        assertEquals(List.of(Map.of("field", "parentId", "value", "nope"), Map.of("field", "successorIds", "value",
+                "NOPE")), result.errors().subList(0, 2).stream().map(e -> e.error().messageParams()).toList());
+    }
+
     @Test
     void aShortRowHasEmptyCellsAndClearWorksOnNumbersAndFlags() {
         createItem(RefKind.UNIT_TYPE, "ward");
-        loadCsv("refItems", LocalDate.parse("2026-04-01"), "id,name,displayOrder,active\nUNIT_TYPE-ward,Ward,5,no\n");
+        String ward = uuidOf("UNIT_TYPE-ward");
+        loadCsv("refItems", LocalDate.parse("2026-04-01"), "id,name,displayOrder,active\n" + ward + ",Ward,5,no\n");
         var stored = refItems.findByCode(RefKind.UNIT_TYPE, "ward").orElseThrow();
         assertEquals(5, stored.displayOrder());
         assertFalse(stored.active());
@@ -963,12 +981,12 @@ class CsvImportServiceTest {
         // The second row stops after its name. The cells that are missing keep what is stored.
         CsvImportService.Result result = loadCsv("refItems", LocalDate.parse("2026-04-01"), """
                 id,kind,code,name,displayOrder,active
-                UNIT_TYPE-ward,UNIT_TYPE,ward,Ward,#CLEAR,#CLEAR
-                """);
+                %s,UNIT_TYPE,ward,Ward,#CLEAR,#CLEAR
+                """.formatted(ward));
         CsvImportService.Result kept = loadCsv("refItems", LocalDate.parse("2026-04-01"), """
                 id,kind,code,name,displayOrder,active
-                UNIT_TYPE-ward,UNIT_TYPE,ward,East ward
-                """);
+                %s,UNIT_TYPE,ward,East ward
+                """.formatted(ward));
 
         assertEquals(List.of(), errorsOf(result));
         assertEquals(List.of(), errorsOf(kept));

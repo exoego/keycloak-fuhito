@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -47,7 +48,7 @@ final class PersonImport {
         for (int i = 0; i < rows.size(); i++) {
             try {
                 ImportPersonRow row = EmptyValues.checkedRow(rows.get(i));
-                document.requireFirst(seen, row.source(), row.externalId(), row.id());
+                document.requireFirst(seen, row.source(), row.externalId(), ExtensionId.textOf(row.id()));
                 document.report.countRow(PEOPLE, applyRow(row));
             } catch (FuhitoException e) {
                 document.report.addError(PEOPLE, i, e);
@@ -67,8 +68,8 @@ final class PersonImport {
         Set<String> personIds = new HashSet<>();
         Set<String> userIds = new HashSet<>();
         for (ImportPersonRow row : given) {
-            personIds.addAll(document.namedRecords(ids, row.id(), ExternalId.ResourceKind.PERSON, row.source(),
-                    row.externalId()));
+            personIds.addAll(document.namedRecords(ids, ExtensionId.textOf(row.id()), ExternalId.ResourceKind.PERSON,
+                    row.source(), row.externalId()));
             if (row.userId() != null) {
                 userIds.add(row.userId());
             }
@@ -132,10 +133,11 @@ final class PersonImport {
 
     // A row with an ID changes that person. An external ID beside it must be one of that person.
     private Person byId(ImportPersonRow row, String source) {
-        Person person = findPerson(row.id())
-                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
-        ImportMatch.checkSource(row.id(), person.source(), row.source(), row.externalId());
-        PeopleImport.requireNames(ids, ExternalId.ResourceKind.PERSON, row.id(), source, row.externalId());
+        String id = row.id().value();
+        Person person = findPerson(id)
+                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
+        ImportMatch.checkSource(id, person.source(), row.source(), row.externalId());
+        PeopleImport.requireNames(ids, ExternalId.ResourceKind.PERSON, id, source, row.externalId());
         return person;
     }
 }

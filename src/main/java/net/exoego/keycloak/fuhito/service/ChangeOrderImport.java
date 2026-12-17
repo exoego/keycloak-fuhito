@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
@@ -54,7 +55,7 @@ final class ChangeOrderImport {
 
     private Outcome applyRow(ImportChangeOrderRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
-        Optional<ChangeOrder> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<ChangeOrder> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> orders.findChangeOrder(id).isPresent()).map(orders::getChangeOrder);
         String approver = userId(row.approverUserId(), row.approverUsername(), "approverUserId");
         String requester = userId(row.requesterUserId(), row.requesterUsername(), "requesterUserId");

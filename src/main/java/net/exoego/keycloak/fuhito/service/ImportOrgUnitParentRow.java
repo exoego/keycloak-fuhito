@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -25,17 +26,17 @@ public record ImportOrgUnitParentRow(
         @Schema(description = "The external ID of the org unit. Give this or `orgUnitId`.")
         String orgUnitExternalId,
         @Schema(description = "The ID of the org unit.")
-        String orgUnitId,
+        OrgUnitId orgUnitId,
         @Schema(description = "The external ID of the parent. Give this or `parentId`, or `null` for no "
                 + "parent.")
         String parentExternalId,
         @Schema(description = "The ID of the parent.")
-        String parentId,
+        OrgUnitId parentId,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportOrgUnitParentRow(String hierarchy, String source, String orgUnitExternalId, String orgUnitId,
-            String parentExternalId, String parentId) {
+    public ImportOrgUnitParentRow(String hierarchy, String source, String orgUnitExternalId, OrgUnitId orgUnitId,
+            String parentExternalId, OrgUnitId parentId) {
         this(hierarchy, source, orgUnitExternalId, orgUnitId, parentExternalId, parentId, Set.of());
     }
 }

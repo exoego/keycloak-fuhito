@@ -13,11 +13,13 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -120,10 +122,10 @@ final class OrgUnitImport {
             externalIds.add(row.parentExternalId());
             externalIds.stream().filter(Objects::nonNull).forEach(externalId -> ids.resourceOf(
                     ExternalId.ResourceKind.ORG_UNIT, sourceOf(row), externalId).ifPresent(named::add));
-            List<String> given = new ArrayList<>(Optional.ofNullable(row.successorIds()).orElse(List.of()));
+            List<OrgUnitId> given = new ArrayList<>(Optional.ofNullable(row.successorIds()).orElse(List.of()));
             given.add(row.id());
             given.add(row.parentId());
-            given.stream().filter(Objects::nonNull).forEach(named::add);
+            given.stream().filter(Objects::nonNull).map(OrgUnitId::value).forEach(named::add);
             if (row.code() != null) {
                 codes.add(row.code());
             }
@@ -176,8 +178,9 @@ final class OrgUnitImport {
                     .orElseThrow(() -> FuhitoException.invalidValue("import.successor_unknown",
                             Map.of("successorExternalId", externalId))));
         }
-        for (String id : Optional.ofNullable(row.successorIds()).orElse(List.of())) {
-            if (units.findUnit(Checks.requiredValue("successorIds", id)).isEmpty()) {
+        for (OrgUnitId successor : Optional.ofNullable(row.successorIds()).orElse(List.of())) {
+            String id = Checks.requiredValue("successorIds", successor).value();
+            if (units.findUnit(id).isEmpty()) {
                 throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", id));
             }
             found.add(id);
@@ -191,11 +194,12 @@ final class OrgUnitImport {
 
     // A row with no external ID names a stored unit by its ID.
     private String keyOf(ImportOrgUnitRow row) {
-        return row.externalId() == null ? "\\u0000id\\u0000" + row.id() : sourceOf(row) + "\\u0000" + row.externalId();
+        return row.externalId() == null ? "\\u0000id\\u0000" + ExtensionId.textOf(row.id())
+                : sourceOf(row) + "\\u0000" + row.externalId();
     }
 
     private static String nameOf(ImportOrgUnitRow row) {
-        return row.externalId() == null ? row.id() : row.externalId();
+        return row.externalId() == null ? ExtensionId.textOf(row.id()) : row.externalId();
     }
 
     private void failRow(int index, FuhitoException error) {
@@ -231,13 +235,14 @@ final class OrgUnitImport {
     private String parentId(ImportOrgUnitRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
-                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
+                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId().value()));
         }
         if (row.parentExternalId() == null) {
-            if (row.parentId() != null && units.findUnit(row.parentId()).isEmpty()) {
-                throw FuhitoException.invalidValue("import.parent_id_unknown", Map.of("parentId", row.parentId()));
+            String parentId = ExtensionId.textOf(row.parentId());
+            if (parentId != null && units.findUnit(parentId).isEmpty()) {
+                throw FuhitoException.invalidValue("import.parent_id_unknown", Map.of("parentId", parentId));
             }
-            return row.parentId();
+            return parentId;
         }
         ids.requireSource(source);
         Integer parentRow = rowByKey.get(source + "\\u0000" + row.parentExternalId());
@@ -355,16 +360,16 @@ final class OrgUnitImport {
         if (row.id() == null) {
             return ids.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId());
         }
-        OrgUnit unit = units.findUnit(row.id())
-                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", row.id())));
-        ImportMatch.checkSource(row.id(), unit.source(), row.source(), row.externalId(), row.parentExternalId(),
+        String id = row.id().value();
+        OrgUnit unit = units.findUnit(id)
+                .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
+        ImportMatch.checkSource(id, unit.source(), row.source(), row.externalId(), row.parentExternalId(),
                 row.successorExternalIds());
         if (row.externalId() != null && !ids.resourceOf(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId())
-                .equals(Optional.of(row.id()))) {
-            throw FuhitoException.invalidValue("import.id_mismatch",
-                    Map.of("id", row.id(), "externalId", row.externalId()));
+                .equals(Optional.of(id))) {
+            throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", id, "externalId", row.externalId()));
         }
-        return Optional.of(row.id());
+        return Optional.of(id);
     }
 
     private boolean applyTimeSettings(String id, ImportOrgUnitRow row) {

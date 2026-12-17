@@ -4,6 +4,9 @@ import java.time.LocalDate;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -16,7 +19,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @JsonDeserialize(using = ImportRowReader.class)
 public record ImportReportingLineRow(
         @Schema(description = "The ID of a stored line. A CSV export has it in every row. A new line has none.")
-        String id,
+        ReportingLineId id,
         @Schema(
                 description = "The name of the system that the row and its external IDs come from. The default is "
                         + "the source of the document. A line keeps no source, so a row by `id` with this and none "
@@ -31,12 +34,12 @@ public record ImportReportingLineRow(
                 + "`assignmentId`.")
         String assignmentExternalId,
         @Schema(description = "The ID of the assignment.")
-        String assignmentId,
+        AssignmentId assignmentId,
         @Schema(description = "The external ID of the person who is the manager. Give one of the three ways "
                 + "to name the manager.")
         String managerPersonExternalId,
         @Schema(description = "The ID of the person who is the manager.")
-        String managerPersonId,
+        PersonId managerPersonId,
         @Schema(description = "The username of the manager. The person of the user is used, and created when "
                 + "the user has none.")
         String managerUsername,
@@ -51,8 +54,8 @@ public record ImportReportingLineRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportReportingLineRow(String id, String source, String externalId, String assignmentExternalId,
-            String assignmentId, String managerPersonExternalId, String managerPersonId, String managerUsername,
+    public ImportReportingLineRow(ReportingLineId id, String source, String externalId, String assignmentExternalId,
+            AssignmentId assignmentId, String managerPersonExternalId, PersonId managerPersonId, String managerUsername,
             String kind, LocalDate validFrom, LocalDate validTo) {
         this(id, source, externalId, assignmentExternalId, assignmentId, managerPersonExternalId, managerPersonId,
                 managerUsername, kind, validFrom, validTo, Set.of());

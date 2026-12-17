@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -16,7 +17,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @JsonDeserialize(using = ImportRowReader.class)
 public record ImportRefItemRow(
         @Schema(description = "The ID of a stored item. A CSV export has it in every row. A new item has none.")
-        String id,
+        RefItemId id,
         @Schema(
                 description = "The name of the system that the row comes from. The default is the source of the "
                         + "document. An item keeps no source, so a row by `id` with this and no `externalId` "
@@ -68,7 +69,7 @@ public record ImportRefItemRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    ImportRefItemRow(String id, String source, String externalId, String kind, String code,
+    ImportRefItemRow(RefItemId id, String source, String externalId, String kind, String code,
             String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
             Map<String, Object> attributes, Boolean active,
             Boolean legalEntity, Boolean actingHead, Boolean lateral, Boolean rollup, LocalDate validFrom) {

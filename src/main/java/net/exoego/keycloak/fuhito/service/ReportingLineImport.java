@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -78,7 +79,7 @@ final class ReportingLineImport {
 
     private Line resolveLine(ImportReportingLineRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
-        Optional<ReportingLine> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<ReportingLine> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
         String assignmentId = assignmentId(row, source, stored);
         String managerId = managerId(row, source, stored);
@@ -123,10 +124,10 @@ final class ReportingLineImport {
     private String assignmentId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
         if (row.assignmentExternalId() != null && row.assignmentId() != null) {
             throw FuhitoException.invalidValue("import.assignment_twice", Map.of(
-                    "assignmentExternalId", row.assignmentExternalId(), "assignmentId", row.assignmentId()));
+                    "assignmentExternalId", row.assignmentExternalId(), "assignmentId", row.assignmentId().value()));
         }
         if (row.assignmentId() != null) {
-            return row.assignmentId();
+            return row.assignmentId().value();
         }
         if (row.assignmentExternalId() == null) {
             return stored.filter(line -> !row.isNull("assignmentExternalId") && !row.isNull("assignmentId"))
@@ -146,7 +147,7 @@ final class ReportingLineImport {
             throw FuhitoException.invalidValue("import.manager_twice", Map.of());
         }
         if (row.managerPersonId() != null) {
-            return row.managerPersonId();
+            return row.managerPersonId().value();
         }
         if (row.managerPersonExternalId() != null) {
             return externalIds.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.managerPersonExternalId())

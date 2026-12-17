@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -16,7 +18,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @JsonDeserialize(using = ImportRowReader.class)
 public record ImportQualificationRow(
         @Schema(description = "The ID of a stored qualification. A CSV export has it in every row.")
-        String id,
+        QualificationId id,
         @Schema(
                 description = "The name of the system that the row comes from. The default is the source of the "
                         + "document. A row by `id` with this and neither `externalId` nor `personExternalId` must "
@@ -31,7 +33,7 @@ public record ImportQualificationRow(
                 + "to name the person. A row of a stored qualification may name nobody.")
         String personExternalId,
         @Schema(description = "The ID of the person.")
-        String personId,
+        PersonId personId,
         @Schema(description = "The username of the person. The person of the user is used, and created when the "
                 + "user has none.")
         String username,
@@ -49,8 +51,8 @@ public record ImportQualificationRow(
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
-    public ImportQualificationRow(String id, String source, String externalId, String personExternalId, String personId,
-            String username, String kind, String number, LocalDate validFrom, LocalDate validTo,
+    public ImportQualificationRow(QualificationId id, String source, String externalId, String personExternalId,
+            PersonId personId, String username, String kind, String number, LocalDate validFrom, LocalDate validTo,
             Map<String, Object> attributes) {
         this(id, source, externalId, personExternalId, personId, username, kind, number, validFrom, validTo,
                 attributes, Set.of());
