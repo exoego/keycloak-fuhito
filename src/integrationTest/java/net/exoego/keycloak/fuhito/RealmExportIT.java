@@ -391,7 +391,9 @@ class RealmExportIT {
                 .putObject("attributes");
         unit.putArray("parents");
         unit.putArray("successors");
-        assertEquals("restore.bad_value", errorOf(target.api.postJson("/restore", JSON.writeValueAsString(badDate))));
+        HttpResponse<String> unread = target.api.postJson("/restore", JSON.writeValueAsString(badDate));
+        assertEquals("invalid.date", errorOf(unread));
+        assertEquals("orgUnits[0].versions[0].validFrom", Api.jsonBody(unread).get("params").get("field").asText());
         ObjectNode noVersions = JSON.createObjectNode().put("format", "fuhito.export.v1");
         ObjectNode bare = noVersions.putArray("orgUnits").addObject().put("id", uuidOf("u-2"));
         bare.putArray("parents");

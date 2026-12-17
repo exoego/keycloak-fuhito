@@ -137,12 +137,10 @@ final class PeriodOfServiceImport {
         String continues = continuedId(row, source);
         if (before.isEmpty()) {
             requireEnd(row.validTo(), row.endReason());
-            LocalDate from = row.validFrom() == null ? document.effectiveDate
-                    : Checks.optionalDate("validFrom", row.validFrom());
-            NewPeriodOfService request = new NewPeriodOfService(personId, from,
-                    Checks.optionalDate("validTo", row.validTo()), row.staffNumber(), row.employmentType(),
-                    row.grade(), row.status(), row.leaveReason(), row.workPercent(),
-                    Checks.optionalDate("contractEndDate", row.contractEndDate()),
+            LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
+            NewPeriodOfService request = new NewPeriodOfService(personId, from, row.validTo(), row.staffNumber(),
+                    row.employmentType(), row.grade(), row.status(), row.leaveReason(), row.workPercent(),
+                    row.contractEndDate(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
                     row.externalId(), source, employerId, row.externalEmployer());
             PeriodOfService periodOfService = ids.createWithId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source,
@@ -190,9 +188,9 @@ final class PeriodOfServiceImport {
         if (givesContinued && !Objects.equals(continues, periodOfService.continuesPeriodOfServiceId())) {
             throw FuhitoException.dataConflict("import.continues_mismatch", Map.of("externalId", name));
         }
-        ImportMatch.checkStart(row, id, periodOfService.period().from(), row.validFrom());
-        String storedEnd = Objects.toString(periodOfService.period().to(), null);
-        String validTo = row.givenOr("validTo", row.validTo(), storedEnd);
+        ImportMatch.checkFixed(row, id, "validFrom", periodOfService.period().from(), row.validFrom());
+        LocalDate storedEnd = periodOfService.period().to();
+        LocalDate validTo = row.givenOr("validTo", row.validTo(), storedEnd);
         requireEnd(validTo, row.endReason());
         boolean changed = applyTerms(row, before);
         String endReason = row.givenOr("endReason", row.endReason(), before.endReason());
@@ -202,8 +200,7 @@ final class PeriodOfServiceImport {
             changed = true;
         } else if (validTo != null && (!validTo.equals(storedEnd) || !Objects.equals(endReason, before.endReason()))) {
             started.insertNew();
-            EmploymentService.Ended ended = service.endPeriodOfService(id, Checks.optionalDate("validTo", validTo),
-                    endReason, false);
+            EmploymentService.Ended ended = service.endPeriodOfService(id, validTo, endReason, false);
             stored.remove(id);
             writes.add(() -> new PeriodOfServiceWrite(false, "/end", ended.view(), ended.cut().propagated()));
             ended.cut().toWrites(document.people.assignmentService()).forEach(write -> writes.add(() -> write));
@@ -222,7 +219,7 @@ final class PeriodOfServiceImport {
      * @param endReason the end reason, or null
      * @throws FuhitoException when the period of service has an end reason and no end
      */
-    static void requireEnd(String validTo, String endReason) {
+    static void requireEnd(LocalDate validTo, String endReason) {
         if (validTo == null && endReason != null) {
             throw FuhitoException.invalidValue("period_of_service.end_reason_without_end",
                     Map.of("endReason", endReason));
@@ -268,8 +265,7 @@ final class PeriodOfServiceImport {
                 row.givenOr("employmentType", row.employmentType(), terms.employmentType()),
                 row.givenOr("grade", row.grade(), terms.grade()), status, leaveReason,
                 row.givenOr("workPercent", row.workPercent(), stored.workPercent()),
-                Checks.optionalDate("contractEndDate", row.givenOr("contractEndDate", row.contractEndDate(),
-                        Objects.toString(stored.contractEndDate(), null))),
+                row.givenOr("contractEndDate", row.contractEndDate(), stored.contractEndDate()),
                 Merged.mergeAttributes(row, row.attributes(), stored.attributes(), rules, Target.EMPLOYMENT_TERMS));
     }
 

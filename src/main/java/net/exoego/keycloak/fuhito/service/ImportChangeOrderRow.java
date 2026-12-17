@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -31,12 +32,10 @@ public record ImportChangeOrderRow(
         @Schema(maxLength = 255)
         String title,
         String note,
-        @Schema(format = "date")
-        String orderDate,
+        LocalDate orderDate,
         @Schema(description = "A new order without it takes the effective date of the import. A stored order "
-                + "without it keeps its date, and one with `null` takes the effective date of the import.",
-                format = "date")
-        String effectiveDate,
+                + "without it keeps its date, and one with `null` takes the effective date of the import.")
+        LocalDate effectiveDate,
         @Schema(description = "The ID of the Keycloak user who approved it. Give this or `approverUsername`.")
         String approverUserId,
         @Schema(description = "The username of the user who approved it.")
@@ -51,7 +50,7 @@ public record ImportChangeOrderRow(
         Set<String> nullKeys) implements ImportRow {
 
     public ImportChangeOrderRow(String id, String source, String externalId, String number, String kind, String title,
-            String note, String orderDate, String effectiveDate, String approverUserId, String approverUsername,
+            String note, LocalDate orderDate, LocalDate effectiveDate, String approverUserId, String approverUsername,
             String requesterUserId, String requesterUsername, String externalReference) {
         this(id, source, externalId, number, kind, title, note, orderDate, effectiveDate, approverUserId,
                 approverUsername, requesterUserId, requesterUsername, externalReference, Set.of());

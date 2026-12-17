@@ -51,7 +51,7 @@ final class OrgUnitImport {
     private final Runnable rowDone;
 
     // An end with successors waits for every row, because a successor can come later in the document.
-    private record Ending(int index, String unitId, String source, String validTo, ImportOrgUnitRow row) {
+    private record Ending(int index, String unitId, String source, LocalDate validTo, ImportOrgUnitRow row) {
     }
 
     OrgUnitImport(OrgUnitService orgUnitService, ExternalIdService externalIds,
@@ -147,22 +147,21 @@ final class OrgUnitImport {
         }
         try {
             List<String> successors = successorIds(ending.row(), ending.source());
-            String end = lastDay(ending.unitId());
+            LocalDate end = lastDay(ending.unitId());
             if (end == null) {
-                LocalDate to = Checks.optionalDate("validTo", ending.validTo());
                 report.addWrite(new OrgUnitWrite(false, "/end", units.runWrite(ending.unitId(),
-                        () -> orgUnitService.succeedOrgUnit(ending.unitId(), to, successors))));
+                        () -> orgUnitService.succeedOrgUnit(ending.unitId(), ending.validTo(), successors))));
                 report.addWrite(new SuccessionWrite(ending.unitId(),
                         orgUnitService.readService().successionsOf(ending.unitId())));
                 return;
             }
             Set<String> stored = new HashSet<>();
             orgUnitService.readService().successionsOf(ending.unitId()).successors().stream()
-                    .filter(link -> link.effectiveDate().toString().equals(end))
+                    .filter(link -> link.effectiveDate().equals(end))
                     .forEach(link -> stored.add(link.successorId()));
             if (!end.equals(ending.validTo()) || !stored.equals(new HashSet<>(successors))) {
                 throw FuhitoException.dataConflict("import.successors_differ", Map.of("id", ending.unitId(),
-                        "validTo", end));
+                        "validTo", end.toString()));
             }
         } catch (FuhitoException e) {
             failRow(ending.index(), e);
@@ -265,7 +264,7 @@ final class OrgUnitImport {
             NewOrgUnit request = new NewOrgUnit(row.code(), row.primaryLanguage(),
                     Merged.mergeNames(row, row.names(), null, Merged.UNIT_NAMES), row.unitType(), row.workLocation(),
                     row.costCenter(), parentId,
-                    row.validFrom() == null ? effectiveDate : Checks.optionalDate("validFrom", row.validFrom()),
+                    row.validFrom() == null ? effectiveDate : row.validFrom(),
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ORG_UNIT),
                     row.externalId(), source);
             String id = ids.createWithId(ExternalId.ResourceKind.ORG_UNIT, source, row.externalId(),
@@ -277,8 +276,7 @@ final class OrgUnitImport {
             if (succeeds) {
                 endings.add(new Ending(index, id, source, row.validTo(), row));
             } else if (row.validTo() != null) {
-                recordWrite("/end", id,
-                        () -> orgUnitService.endOrgUnit(id, Checks.optionalDate("validTo", row.validTo())));
+                recordWrite("/end", id, () -> orgUnitService.endOrgUnit(id, row.validTo()));
             }
             return Outcome.CREATED;
         }
@@ -287,14 +285,15 @@ final class OrgUnitImport {
         List<OrgUnitVersion> versions = units.versionsOf(id);
         LocalDate end = versions.getLast().period().to();
         LocalDate first = versions.getFirst().period().from();
-        ImportMatch.checkStart(row, id, first, row.validFrom());
-        String validTo = row.givenOr("validTo", row.validTo(), Objects.toString(end, null));
+        ImportMatch.checkFixed(row, id, "validFrom", first, row.validFrom());
+        LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (succeeds && validTo == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validTo"));
         }
         if (!succeeds && end != null && clearsSuccessors(row)
                 && !orgUnitService.readService().successionsOf(id).successors().isEmpty()) {
-            throw FuhitoException.dataConflict("import.successors_differ", Map.of("id", id, "validTo", lastDay(id)));
+            throw FuhitoException.dataConflict("import.successors_differ",
+                    Map.of("id", id, "validTo", lastDay(id).toString()));
         }
         // A row that leaves out the parent keeps the stored one.
         boolean keepsParent = !row.givesKey("parentExternalId", row.parentExternalId())
@@ -322,7 +321,7 @@ final class OrgUnitImport {
             recordWrite("/end", id, () -> orgUnitService.removeEnd(id));
             changed = true;
         } else if (validTo != null && !validTo.equals(lastDay(id))) {
-            recordWrite("/end", id, () -> orgUnitService.endOrgUnit(id, Checks.optionalDate("validTo", validTo)));
+            recordWrite("/end", id, () -> orgUnitService.endOrgUnit(id, validTo));
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;
@@ -409,8 +408,8 @@ final class OrgUnitImport {
         return true;
     }
 
-    private String lastDay(String id) {
-        return Objects.toString(units.versionsOf(id).getLast().period().to(), null);
+    private LocalDate lastDay(String id) {
+        return units.versionsOf(id).getLast().period().to();
     }
 
     private OrgUnitChange mergeDetails(ImportOrgUnitRow row, OrgUnitState stored) {

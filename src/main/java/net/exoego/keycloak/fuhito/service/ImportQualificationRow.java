@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
 
@@ -39,17 +40,17 @@ public record ImportQualificationRow(
         @Schema(description = "The number, for example of a license.", maxLength = 255)
         String number,
         @Schema(description = "The first date. A new qualification starts on the effective date by default. A "
-                + "stored one keeps its start by default.", format = "date")
-        String validFrom,
-        @Schema(description = "The first date on which it no longer holds. `null` for no end.", format = "date")
-        String validTo,
+                + "stored one keeps its start by default.")
+        LocalDate validFrom,
+        @Schema(description = "The first date on which it no longer holds. `null` for no end.")
+        LocalDate validTo,
         @Schema(description = "Free values that the realm defines.")
         Map<String, Object> attributes,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
     public ImportQualificationRow(String id, String source, String externalId, String personExternalId, String personId,
-            String username, String kind, String number, String validFrom, String validTo,
+            String username, String kind, String number, LocalDate validFrom, LocalDate validTo,
             Map<String, Object> attributes) {
         this(id, source, externalId, personExternalId, personId, username, kind, number, validFrom, validTo,
                 attributes, Set.of());

@@ -161,17 +161,4 @@ final class ImportMatch {
             throw FuhitoException.dataConflict("import.end_kept", Map.of("id", id, "validTo", stored.toString()));
         }
     }
-
-    /**
-     * Checks the {@code validFrom} of a row of a stored thing. A row that leaves it out keeps the stored start.
-     *
-     * @param row the row
-     * @param id the ID of the stored thing
-     * @param stored the first date of the whole thing
-     * @param given the {@code validFrom} of the row, or null
-     * @throws FuhitoException when the row gives null, a bad date, or another date
-     */
-    static void checkStart(ImportRow row, String id, LocalDate stored, String given) {
-        checkFixed(row, id, "validFrom", stored, Checks.optionalDate("validFrom", given));
-    }
 }

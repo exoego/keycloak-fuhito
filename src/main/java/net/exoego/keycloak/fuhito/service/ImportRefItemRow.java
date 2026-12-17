@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
 
@@ -62,16 +63,15 @@ public record ImportRefItemRow(
         @Schema(
                 description = "The first date of the names of the row. A new item without it has names that "
                         + "hold for every date. A stored item without it gets the names from the effective "
-                        + "date. A date that starts stored names corrects them.",
-                format = "date")
-        String validFrom,
+                        + "date. A date that starts stored names corrects them.")
+        LocalDate validFrom,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 
     ImportRefItemRow(String id, String source, String externalId, String kind, String code,
             String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
             Map<String, Object> attributes, Boolean active,
-            Boolean legalEntity, Boolean actingHead, Boolean lateral, Boolean rollup, String validFrom) {
+            Boolean legalEntity, Boolean actingHead, Boolean lateral, Boolean rollup, LocalDate validFrom) {
         this(id, source, externalId, kind, code, primaryLanguage, names, displayOrder, attributes, active,
                 legalEntity, actingHead, lateral, rollup, validFrom, Set.of());
     }

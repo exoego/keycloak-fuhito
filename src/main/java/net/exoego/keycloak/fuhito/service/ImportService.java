@@ -132,7 +132,7 @@ public class ImportService {
 
     private ImportReport applyLists(ImportDocument document) {
         Runnable rowDone = longWrite::rowDone;
-        LocalDate effectiveDate = Checks.requiredDate("effectiveDate", document.effectiveDate());
+        LocalDate effectiveDate = Checks.requiredValue("effectiveDate", document.effectiveDate());
         String source = Checks.optionalCode("source", document.source());
         String defaultSource = source == null ? DEFAULT_SOURCE : source;
         ImportReport report = new ImportReport();

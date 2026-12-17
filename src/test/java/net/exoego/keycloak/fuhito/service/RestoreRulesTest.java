@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -15,11 +16,12 @@ class RestoreRulesTest {
 
     private static RealmExport.Unit newUnit(String id, RealmExport.Parent... parents) {
         return new RealmExport.Unit(id, 1L, null, null, null, List.of(new RealmExport.Version("v-" + id,
-                "2020-04-01", null, null, "ja", Map.of(), null, null, null, 0, Map.of())), List.of(parents),
+                LocalDate.parse("2020-04-01"), null, null, "ja", Map.of(), null, null, null, 0, Map.of())),
+                List.of(parents),
                 List.of(), null);
     }
 
-    private static RealmExport.Parent newParent(String id, String parentId, String from, String to) {
+    private static RealmExport.Parent newParent(String id, String parentId, LocalDate from, LocalDate to) {
         return new RealmExport.Parent(id, "default", parentId, from, to);
     }
 
@@ -31,9 +33,9 @@ class RestoreRulesTest {
     @Test
     void aCycleAboveALinkFailsAtALinkOfTheCycle() {
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreRules.checkDocument(unitsExport(
-                newUnit("a", newParent("l-a", "b", "2020-04-01", null)),
-                newUnit("b", newParent("l-b", "c", "2020-04-01", null)),
-                newUnit("c", newParent("l-c", "b", "2020-04-01", null)))));
+                newUnit("a", newParent("l-a", "b", LocalDate.parse("2020-04-01"), null)),
+                newUnit("b", newParent("l-b", "c", LocalDate.parse("2020-04-01"), null)),
+                newUnit("c", newParent("l-c", "b", LocalDate.parse("2020-04-01"), null)))));
 
         assertEquals("restore.bad_value", e.errorCode());
         assertEquals(Map.of("list", "org-unit-parents", "id", "l-b", "field", "parentId", "rule", "org_unit.cycle"),
@@ -43,8 +45,8 @@ class RestoreRulesTest {
     @Test
     void twoLinksWithNoSharedDateMakeNoCycle() {
         assertDoesNotThrow(() -> RestoreRules.checkDocument(unitsExport(
-                newUnit("a", newParent("l-a", "b", "2020-04-01", "2021-04-01")),
-                newUnit("b", newParent("l-b", "a", "2021-04-01", null)))));
+                newUnit("a", newParent("l-a", "b", LocalDate.parse("2020-04-01"), LocalDate.parse("2021-04-01"))),
+                newUnit("b", newParent("l-b", "a", LocalDate.parse("2021-04-01"), null)))));
     }
 
     private static RealmExport.PeriodOfServiceRow periodOfService(String id, String personId, String employerId,
@@ -52,25 +54,28 @@ class RestoreRulesTest {
         // One person has one employment at an employer with one staff number.
         String employmentId = personId + "-" + Objects.requireNonNullElse(employerId, externalEmployerId);
         return new RealmExport.PeriodOfServiceRow(id, 1L, employmentId, personId, employerId, externalEmployerId,
-                "2020-04-01", null, "S-1", null, null, null, List.of(new RealmExport.Terms("t-" + id, "2020-04-01",
+                LocalDate.parse("2020-04-01"), null, "S-1", null, null, null, List.of(new RealmExport.Terms("t-" + id,
+                LocalDate.parse("2020-04-01"),
                 null, null, null,
                         "ACTIVE", null, null, null, Map.of())));
     }
 
     private static RealmExport.AssignmentRows newAssignment(String id) {
         return new RealmExport.AssignmentRows(id, 1L, List.of(new RealmExport.Period("r-" + id, "e-1", "u-1",
-                "2020-04-01", null, null, null, null, null, null, false, false, null, 0, Map.of(), null)));
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, false, false, null, 0, Map.of(),
+                null)));
     }
 
     private static RealmExport.Line newLine(String id, String assignmentId, String kind) {
-        return new RealmExport.Line(id, 1L, assignmentId, "p-2", kind, "2020-04-01", null);
+        return new RealmExport.Line(id, 1L, assignmentId, "p-2", kind, LocalDate.parse("2020-04-01"), null);
     }
 
     // u-1 is a legal entity.
     private static RealmExport documentWith(List<RealmExport.PeriodOfServiceRow> periodsOfService,
             List<RealmExport.AssignmentRows> assignments, List<RealmExport.Line> lines) {
         RealmExport.Unit employer = new RealmExport.Unit("u-1", 1L, null, null, null, List.of(new RealmExport.Version(
-                "v-1", "2020-04-01", null, null, "ja", Map.of(), "corp", null, null, 0, Map.of())), List.of(),
+                "v-1", LocalDate.parse("2020-04-01"), null, null, "ja", Map.of(), "corp", null, null, 0, Map.of())),
+                List.of(),
                 List.of(), null);
         RealmExport.Item corp = new RealmExport.Item("corp", 1L, "UNIT_TYPE", "corp", 0, Map.of(), true, true, false,
                 false, false, List.of(new RealmExport.ItemNames("n-1", null, null, "ja", Map.of())));
@@ -84,7 +89,7 @@ class RestoreRulesTest {
                 null), periodOfService("e-2", "p-2", null, "agency")), null, null)));
     }
 
-    private static RealmExport.PeriodOfServiceRow datedPeriodOfService(String id, String from, String to,
+    private static RealmExport.PeriodOfServiceRow datedPeriodOfService(String id, LocalDate from, LocalDate to,
             String continues) {
         return new RealmExport.PeriodOfServiceRow(id, 1L, "m-" + id, "p-1", "u-1", null, from, to, null, null, null,
                 continues, List.of(new RealmExport.Terms("t-" + id, from, to, null, null, "ACTIVE", null, null, null,
@@ -93,25 +98,27 @@ class RestoreRulesTest {
 
     @Test
     void aPersonHasOnePeriodOfServiceAtOneEmployerOnADate() {
-        RealmExport.PeriodOfServiceRow first = datedPeriodOfService("e-1", "2020-04-01", "2022-04-01", null);
+        RealmExport.PeriodOfServiceRow first = datedPeriodOfService("e-1", LocalDate.parse("2020-04-01"),
+                LocalDate.parse("2022-04-01"), null);
 
         assertDoesNotThrow(() -> RestoreRules.checkDocument(documentWith(List.of(first, datedPeriodOfService("e-2",
-                "2022-04-01", null, null)), null, null)));
+                LocalDate.parse("2022-04-01"), null, null)), null, null)));
         FuhitoException overlap = assertThrows(FuhitoException.class,
                 () -> RestoreRules.checkDocument(documentWith(List.of(first,
-                        datedPeriodOfService("e-2", "2021-04-01", null, null)), null, null)));
+                        datedPeriodOfService("e-2", LocalDate.parse("2021-04-01"), null, null)), null, null)));
         assertEquals(Map.of("list", "periods-of-service", "id", "e-1", "field", "validFrom", "rule",
                 "period_of_service.overlap"), overlap.messageParams());
         // A period of service that continues another one has its own rule.
         FuhitoException continued = assertThrows(FuhitoException.class,
                 () -> RestoreRules.checkDocument(documentWith(List.of(first,
-                        datedPeriodOfService("e-2", "2021-04-01", null, "e-1")), null, null)));
+                        datedPeriodOfService("e-2", LocalDate.parse("2021-04-01"), null, "e-1")), null, null)));
         assertEquals("period_of_service.continues_holds", continued.messageParams().get("rule"));
     }
 
     private static RealmExport ordersExport(String announcedAt, String announcedBy) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
-                null, List.of(new RealmExport.Order("o-1", 1L, null, null, "April", null, null, "2024-04-01", null,
+                null, List.of(new RealmExport.Order("o-1", 1L, null, null, "April", null, null,
+                LocalDate.parse("2024-04-01"), null,
                         null, null, "2024-03-01T00:00:00Z", announcedAt, announcedBy)), null);
     }
 

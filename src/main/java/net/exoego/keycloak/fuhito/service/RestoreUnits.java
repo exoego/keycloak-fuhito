@@ -18,7 +18,6 @@ import static net.exoego.keycloak.fuhito.service.RestoreRules.brokenRule;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.checkRule;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.dateOutside;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.orEmpty;
-import static net.exoego.keycloak.fuhito.service.RestoreRules.parsePeriod;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.requireNoGaps;
 
 /**
@@ -38,13 +37,13 @@ final class RestoreUnits {
         orEmpty(document.refItems()).forEach(item -> items.put(item.id(), item));
         for (RealmExport.Unit unit : units) {
             List<RealmExport.Version> sorted = new ArrayList<>(orEmpty(unit.versions()));
-            sorted.sort(Comparator.comparing(v -> LocalDate.parse(v.validFrom())));
+            sorted.sort(Comparator.comparing(RealmExport.Version::validFrom));
             versions.put(unit.id(), sorted);
             for (RealmExport.Parent parent : orEmpty(unit.parents())) {
                 links.computeIfAbsent(parent.hierarchy(), code -> new HashMap<>())
                         .computeIfAbsent(unit.id(), id -> new ArrayList<>())
                         .add(new OrgUnitLink(parent.id(), parent.hierarchy(), unit.id(), parent.parentId(),
-                                parsePeriod(parent.validFrom(), parent.validTo())));
+                                new ValidPeriod(parent.validFrom(), parent.validTo())));
             }
         }
     }
@@ -57,7 +56,7 @@ final class RestoreUnits {
      */
     ValidPeriod lifeOf(String unitId) {
         List<RealmExport.Version> sorted = versions.get(unitId);
-        return parsePeriod(sorted.getFirst().validFrom(), sorted.getLast().validTo());
+        return new ValidPeriod(sorted.getFirst().validFrom(), sorted.getLast().validTo());
     }
 
     /**
@@ -68,7 +67,7 @@ final class RestoreUnits {
      * @return the version, or empty when the unit does not exist on the date
      */
     Optional<RealmExport.Version> versionOn(String unitId, LocalDate date) {
-        return versions.get(unitId).stream().filter(v -> parsePeriod(v.validFrom(), v.validTo()).containsDate(date))
+        return versions.get(unitId).stream().filter(v -> new ValidPeriod(v.validFrom(), v.validTo()).containsDate(date))
                 .findFirst();
     }
 
@@ -93,7 +92,7 @@ final class RestoreUnits {
                 throw brokenRule("org-units", unit.id(), "versions", null);
             }
             requireNoGaps("org-unit-versions", sorted, RealmExport.Version::id,
-                    v -> parsePeriod(v.validFrom(), v.validTo()));
+                    v -> new ValidPeriod(v.validFrom(), v.validTo()));
         }
         units.forEach(this::requireParents);
         units.forEach(this::requireSuccessors);
@@ -103,7 +102,7 @@ final class RestoreUnits {
     private void requireParents(RealmExport.Unit unit) {
         ValidPeriod life = lifeOf(unit.id());
         for (RealmExport.Parent parent : orEmpty(unit.parents())) {
-            ValidPeriod link = parsePeriod(parent.validFrom(), parent.validTo());
+            ValidPeriod link = new ValidPeriod(parent.validFrom(), parent.validTo());
             if (!life.enclosesPeriod(link)) {
                 throw brokenRule("org-unit-parents", parent.id(), dateOutside(link, life), null);
             }
@@ -125,7 +124,7 @@ final class RestoreUnits {
     private void requireSuccessors(RealmExport.Unit unit) {
         ValidPeriod life = lifeOf(unit.id());
         for (RealmExport.Succession succession : orEmpty(unit.successors())) {
-            LocalDate date = LocalDate.parse(succession.effectiveDate());
+            LocalDate date = succession.effectiveDate();
             if (life.isOpenEnded()) {
                 throw brokenRule("org-unit-versions", versions.get(unit.id()).getLast().id(), "validTo",
                         "org_unit.has_successors");
@@ -141,7 +140,7 @@ final class RestoreUnits {
     private List<Nature> naturesOf(String unitId) {
         return natures.computeIfAbsent(unitId, id -> versions.get(id).stream().map(v -> {
             RealmExport.Item type = v.unitTypeId() == null ? null : items.get(v.unitTypeId());
-            return new Nature(parsePeriod(v.validFrom(), v.validTo()), type != null && type.lateral(),
+            return new Nature(new ValidPeriod(v.validFrom(), v.validTo()), type != null && type.lateral(),
                     type != null && type.rollup());
         }).toList());
     }

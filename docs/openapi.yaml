@@ -945,8 +945,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         jobTitleId:
           type: string
         occupationId:
@@ -1010,8 +1016,14 @@ components:
           type: string
         orderDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         effectiveDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         approver:
           type: string
         requester:
@@ -1031,8 +1043,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         employmentTypeId:
           type: string
         gradeId:
@@ -1045,6 +1063,9 @@ components:
           type: number
         contractEndDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         attributes:
           type: object
           additionalProperties: {}
@@ -1131,8 +1152,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
     ExportOrgUnitSuccession:
       type: object
       properties:
@@ -1142,6 +1169,9 @@ components:
           type: string
         effectiveDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
     ExportOrgUnitVersion:
       type: object
       properties:
@@ -1149,8 +1179,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         code:
           type: string
         primaryLanguage:
@@ -1194,8 +1230,14 @@ components:
           description: The ID of the reference item of the external employer.
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         staffNumber:
           type: string
         endReasonId:
@@ -1249,8 +1291,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         attributes:
           type: object
           additionalProperties: {}
@@ -1299,8 +1347,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         primaryLanguage:
           type: string
         names:
@@ -1339,8 +1393,14 @@ components:
           type: string
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
     ExportUnitRole:
       type: object
       properties:
@@ -1359,8 +1419,14 @@ components:
           type: boolean
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
     ExternalId:
       required:
       - resourceType
@@ -1532,16 +1598,20 @@ components:
           description: Free values that the realm defines.
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: "The first date of a new assignment. The default is the effective\
             \ date. A row of a stored assignment can leave it out or give the start\
             \ of the whole assignment, not of its details. Another date fails."
-          format: date
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date on which the assignment no longer holds. The
             default is the end of the period of service. `null` gives a stored assignment
             the end of its period of service.
-          format: date
         periodOfServiceId:
           type: string
           description: "The ID of the period of service, for a period of service with\
@@ -1672,12 +1742,16 @@ components:
         orderDate:
           type: string
           format: date
+          examples:
+          - 2022-03-10
         effectiveDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: "A new order without it takes the effective date of the import.\
             \ A stored order without it keeps its date, and one with `null` takes\
             \ the effective date of the import."
-          format: date
         approverUserId:
           type: string
           description: The ID of the Keycloak user who approved it. Give this or `approverUsername`.
@@ -1729,8 +1803,10 @@ components:
       properties:
         effectiveDate:
           type: string
-          description: The date of the state.
           format: date
+          examples:
+          - 2022-03-10
+          description: The date of the state.
         dryRun:
           type: boolean
           description: True to do all checks and write nothing.
@@ -1976,15 +2052,19 @@ components:
           description: Free values that the realm defines.
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: "The first date of a new unit. The default is the effective\
             \ date. A row of a stored unit can leave it out or give the first date\
             \ of the unit, not of its details. Another date fails."
-          format: date
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date on which the unit no longer exists. `null` removes
             the end of a stored unit.
-          format: date
         id:
           type: string
           description: "The ID of a stored unit, for a row of a unit with no external\
@@ -2078,25 +2158,31 @@ components:
           description: The share of full-time work in percent.
         contractEndDate:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The last day of the fixed-term contract. `null` for an indefinite
             contract.
-          format: date
         attributes:
           type: object
           additionalProperties: {}
           description: Free values of the terms.
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: "The first date of a new period of service. The default is\
             \ the effective date. A row of a stored period of service can leave it\
             \ out or give the start of the period of service, not of its terms. Another\
             \ date fails."
-          format: date
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date on which the period of service no longer holds.
             `null` removes the end of a stored period of service.
-          format: date
         endReason:
           type: string
           description: The code of the end reason. It is used only with an end.
@@ -2233,13 +2319,17 @@ components:
           description: "The number, for example of a license."
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date. A new qualification starts on the effective
             date by default. A stored one keeps its start by default.
-          format: date
         validTo:
           type: string
-          description: The first date on which it no longer holds. `null` for no end.
           format: date
+          examples:
+          - 2022-03-10
+          description: The first date on which it no longer holds. `null` for no end.
         attributes:
           type: object
           additionalProperties: {}
@@ -2322,11 +2412,13 @@ components:
             \ A row that leaves it out keeps the mark of a stored item."
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date of the names of the row. A new item without
             it has names that hold for every date. A stored item without it gets the
             names from the effective date. A date that starts stored names corrects
             them.
-          format: date
     ImportRefKindRow:
       type: object
       description: "A kind of reference data that the realm adds. It is matched by\
@@ -2446,15 +2538,19 @@ components:
           - DOTTED
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date of a new line. The default is the effective
             date. A row of a stored line can leave it out or give the start of the
             line. Another date fails.
-          format: date
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date on which the line no longer holds. The default
             is the end of the assignment.
-          format: date
     ImportRowError:
       type: object
       required:
@@ -2532,15 +2628,19 @@ components:
           default: false
         validFrom:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date of a new role. The default is the effective
             date. A row of a stored role can leave it out or give the start of the
             role. Another date fails.
-          format: date
         validTo:
           type: string
+          format: date
+          examples:
+          - 2022-03-10
           description: The first date on which the role no longer holds. The default
             is the end of the period of service.
-          format: date
     JobRun:
       description: The last run of a long job.
       type: object
@@ -6861,17 +6961,21 @@ paths:
         \ `invalid.percent`, and a value of the type `NUMBER` in `attributes` that\
         \ a 64-bit floating point number does not give back the same fails the row\
         \ with `attribute.bad_value`. A number whose exponent is too large or too\
-        \ small to read fails as a whole with `invalid.number`. A new thing has nothing\
-        \ stored, so a missing key and `null` both give no value. The lists are applied\
-        \ in the order change orders, kinds of reference data, definitions of attributes,\
-        \ reference items, hierarchies, org units, parents in hierarchies, people,\
-        \ qualifications, periods of service, roles over org units, assignments, reporting\
-        \ lines, IDs of other systems. The client of the caller must be allowed to\
-        \ write for the system of each row that uses it. A row uses its system when\
-        \ it has no `id`, and when it names another thing by an external ID. A row\
-        \ of `externalIds` uses it when it gives another ID or removes one. One such\
-        \ row for another system fails the whole import with 403 and `source.not_allowed`,\
-        \ and it is no error of a row in the report."
+        \ small to read fails as a whole with `invalid.number`. A date in another\
+        \ form or outside the range of dates fails as a whole with `invalid.date`,\
+        \ and a date that is empty or only spaces fails as a whole with `invalid.blank`,\
+        \ as in a write. Both name the field with its path, such as `orgUnits[0].validFrom`.\
+        \ A new thing has nothing stored, so a missing key and `null` both give no\
+        \ value. The lists are applied in the order change orders, kinds of reference\
+        \ data, definitions of attributes, reference items, hierarchies, org units,\
+        \ parents in hierarchies, people, qualifications, periods of service, roles\
+        \ over org units, assignments, reporting lines, IDs of other systems. The\
+        \ client of the caller must be allowed to write for the system of each row\
+        \ that uses it. A row uses its system when it has no `id`, and when it names\
+        \ another thing by an external ID. A row of `externalIds` uses it when it\
+        \ gives another ID or removes one. One such row for another system fails the\
+        \ whole import with 403 and `source.not_allowed`, and it is no error of a\
+        \ row in the report."
       operationId: applyImport
       tags:
       - bulk
@@ -10132,20 +10236,23 @@ paths:
         true\"` or `null` for `active`. A whole number outside the range of its field\
         \ fails with 400 and `invalid.out_of_range`, as in a write, such as `2147483648`\
         \ for `displayOrder`. A number whose exponent is too large or too small to\
-        \ read fails with 400 and `invalid.number`, as in a write. These errors name\
-        \ the key with its path in the document, such as `orgUnits[0].versions[0].names.ja`.\
-        \ They have no list and no `id`, because the document is not read yet. A row\
-        \ may have an empty list of its own rows, such as `parents`. Two rows with\
-        \ the same ID or the same unique key, such as the `code` of a hierarchy, the\
-        \ `number` of a change order, or the user of a person, fail with 400 and `restore.duplicate`.\
-        \ Two rows that must not be valid on the same date, such as two versions of\
-        \ one org unit, fail with 400 and `restore.overlap`. These errors also name\
-        \ the `other` row. A row that breaks a rule of the database that the restore\
-        \ did not find, for example because another write stored the same row at the\
-        \ same time, fails with 409 and `restore.conflict`, with the name of the rule\
-        \ in `constraint`. A username of a person or of a change order must name a\
-        \ user of this realm. An org unit names its Keycloak organization by alias,\
-        \ and the restore asks for the permission to manage it."
+        \ read fails with 400 and `invalid.number`, as in a write. A date in another\
+        \ form or outside the range of dates fails with 400 and `invalid.date`, and\
+        \ a date that is empty or only spaces fails with 400 and `invalid.blank`,\
+        \ as in a write. These errors name the key with its path in the document,\
+        \ such as `orgUnits[0].versions[0].names.ja`. They have no list and no `id`,\
+        \ because the document is not read yet. A row may have an empty list of its\
+        \ own rows, such as `parents`. Two rows with the same ID or the same unique\
+        \ key, such as the `code` of a hierarchy, the `number` of a change order,\
+        \ or the user of a person, fail with 400 and `restore.duplicate`. Two rows\
+        \ that must not be valid on the same date, such as two versions of one org\
+        \ unit, fail with 400 and `restore.overlap`. These errors also name the `other`\
+        \ row. A row that breaks a rule of the database that the restore did not find,\
+        \ for example because another write stored the same row at the same time,\
+        \ fails with 409 and `restore.conflict`, with the name of the rule in `constraint`.\
+        \ A username of a person or of a change order must name a user of this realm.\
+        \ An org unit names its Keycloak organization by alias, and the restore asks\
+        \ for the permission to manage it."
       operationId: restore
       tags:
       - bulk
