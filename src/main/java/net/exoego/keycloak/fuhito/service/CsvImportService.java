@@ -408,7 +408,8 @@ public class CsvImportService {
         if (cells.textOf("fillValue") != null) {
             Optional<AttributeDefinition> stored = storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, cells,
                     defaultSource)
-                    .flatMap(id -> importService.setupServices().definitions().findDefinition(id));
+                    .map(AttributeDefinitionId::new)
+                    .flatMap(importService.setupServices().definitions()::findDefinition);
             fillValue = cells.valueOfType("fillValue",
                     type == null ? stored.map(d -> d.type().name()).orElse(null) : type,
                     multiple == null ? stored.map(AttributeDefinition::multiple).orElse(false) : multiple);

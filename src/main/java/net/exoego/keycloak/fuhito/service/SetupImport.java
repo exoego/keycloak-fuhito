@@ -9,6 +9,7 @@ import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -123,24 +124,25 @@ final class SetupImport {
         AttributeDefinitionService definitions = setup.definitions();
         String source = checkedSource(row.source());
         Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> definitions.findDefinition(id).isPresent());
+                id -> definitions.findDefinition(new AttributeDefinitionId(id)).isPresent());
         if (stored.isEmpty()) {
             AttributeDefinitionService.Written written = match.createWithId(source, row.externalId(),
                     () -> definitions.createDefinition(row.target(), row.name(), row.type(), row.refKind(),
-                            row.multiple(), row.required(), row.fillValue()), each -> each.definition().id());
+                            row.multiple(), row.required(), row.fillValue()), each -> each.definition().id().value());
             report.addWrite(new AttributeDefinitionWrite(true, written.definition()));
             written.values().forEach(report::addWrite);
             return Outcome.CREATED;
         }
-        AttributeDefinition before = definitions.getDefinition(stored.get());
-        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
-        ImportMatch.checkFixed(row, before.id(), "target", before.target().name(), row.target());
-        ImportMatch.checkFixed(row, before.id(), "name", before.name(), row.name());
-        ImportMatch.checkFixed(row, before.id(), "type", before.type().name(), row.type());
+        AttributeDefinition before = definitions.getDefinition(new AttributeDefinitionId(stored.get()));
+        String id = before.id().value();
+        ImportMatch.checkSource(id, null, row.source(), row.externalId());
+        ImportMatch.checkFixed(row, id, "target", before.target().name(), row.target());
+        ImportMatch.checkFixed(row, id, "name", before.name(), row.name());
+        ImportMatch.checkFixed(row, id, "type", before.type().name(), row.type());
         // A definition with no kind or with no list has null, so a row that clears one of these may give the stored
         // value.
-        checkFixed(before.id(), "refKind", before.refKind(), row.givenOr("refKind", row.refKind(), before.refKind()));
-        checkFixed(before.id(), "multiple", before.multiple(),
+        checkFixed(id, "refKind", before.refKind(), row.givenOr("refKind", row.refKind(), before.refKind()));
+        checkFixed(id, "multiple", before.multiple(),
                 Boolean.TRUE.equals(row.givenOr("multiple", row.multiple(), before.multiple())));
         boolean required = Boolean.TRUE.equals(row.givenOr("required", row.required(), before.required()));
         if (before.required() == required) {

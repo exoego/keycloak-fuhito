@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 
 /**
@@ -41,15 +42,15 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public Optional<AttributeDefinition> findById(String id) {
-        AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id);
+    public Optional<AttributeDefinition> findById(AttributeDefinitionId id) {
+        AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id.value());
         return entity != null && entity.realmId.equals(realmId) ? Optional.of(toDomain(entity)) : Optional.empty();
     }
 
     @Override
     public void insertNew(AttributeDefinition definition) {
         AttributeDefinitionEntity entity = new AttributeDefinitionEntity();
-        entity.id = definition.id();
+        entity.id = definition.id().value();
         entity.realmId = realmId;
         entity.target = definition.target().name();
         entity.name = definition.name();
@@ -62,18 +63,18 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
 
     @Override
     public void updateExisting(AttributeDefinition definition) {
-        AttributeDefinitionEntity entity = Rows.requireInRealm(em, AttributeDefinitionEntity.class, definition.id(),
-                realmId, found -> found.realmId);
+        AttributeDefinitionEntity entity = Rows.requireInRealm(em, AttributeDefinitionEntity.class,
+                definition.id().value(), realmId, found -> found.realmId);
         copyToEntity(definition, entity);
         entity.countUp();
         em.flush();
     }
 
     @Override
-    public void deleteById(String id) {
-        AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id);
+    public void deleteById(AttributeDefinitionId id) {
+        AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id.value());
         if (entity != null && entity.realmId.equals(realmId)) {
-            ExternalIds.deleteOf(em, realmId, "ATTRIBUTE_DEFINITION", id);
+            ExternalIds.deleteOf(em, realmId, "ATTRIBUTE_DEFINITION", id.value());
             em.remove(entity);
             em.flush();
         }
@@ -87,7 +88,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     static AttributeDefinition toDomain(AttributeDefinitionEntity e) {
-        return new AttributeDefinition(e.id, AttributeDefinition.Target.valueOf(e.target), e.name,
-                AttributeDefinition.Type.valueOf(e.type), e.refKind, e.multiple, e.required, e.version);
+        return new AttributeDefinition(new AttributeDefinitionId(e.id), AttributeDefinition.Target.valueOf(e.target),
+                e.name, AttributeDefinition.Type.valueOf(e.type), e.refKind, e.multiple, e.required, e.version);
     }
 }

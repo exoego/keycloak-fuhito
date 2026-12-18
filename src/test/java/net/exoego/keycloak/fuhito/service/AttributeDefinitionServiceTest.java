@@ -8,6 +8,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -15,6 +16,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -324,7 +326,7 @@ class AttributeDefinitionServiceTest {
 
         FuhitoException inUse = assertThrows(FuhitoException.class, () -> service.deleteDefinition(note.id(), false));
         assertEquals("attribute.in_use", inUse.errorCode());
-        assertEquals(Map.of("id", note.id(), "target", "ASSIGNMENT", "name", "note", "count", "2"),
+        assertEquals(Map.of("id", note.id().value(), "target", "ASSIGNMENT", "name", "note", "count", "2"),
                 inUse.messageParams());
         assertEquals(1, store.definitions.size());
 
@@ -348,12 +350,12 @@ class AttributeDefinitionServiceTest {
         refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "clerk",
                 ItemNames.localizedEnglish("Clerk"), 0, Map.of(), true));
         AttributeRules rules = AttributeDefinitionService.ofDefinitions(List.of(
-                new AttributeDefinition("d-1", Target.PERSON, "note", AttributeDefinition.Type.STRING, null, false,
-                        false, 1),
-                new AttributeDefinition("d-2", Target.PERSON, "jobs", AttributeDefinition.Type.REF_ITEM, "OCCUPATION",
-                        true, true, 1),
-                new AttributeDefinition("d-3", Target.ASSIGNMENT, "beds", AttributeDefinition.Type.NUMBER, null,
-                        false, true, 1)),
+                new AttributeDefinition(idNamed("d-1", AttributeDefinitionId::new), Target.PERSON, "note",
+                        AttributeDefinition.Type.STRING, null, false, false, 1),
+                new AttributeDefinition(idNamed("d-2", AttributeDefinitionId::new), Target.PERSON, "jobs",
+                        AttributeDefinition.Type.REF_ITEM, "OCCUPATION", true, true, 1),
+                new AttributeDefinition(idNamed("d-3", AttributeDefinitionId::new), Target.ASSIGNMENT, "beds",
+                        AttributeDefinition.Type.NUMBER, null, false, true, 1)),
                 (kind, code) -> kind.equals("OCCUPATION") && code.equals("nurse"));
 
         Map<String, Object> good = Map.of("note", "a", "jobs", List.of("nurse"));

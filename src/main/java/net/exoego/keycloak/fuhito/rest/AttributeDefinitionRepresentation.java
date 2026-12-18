@@ -96,9 +96,9 @@ public record AttributeDefinitionRepresentation(
     static final List<String> READ_ONLY = List.of("id", "externalIds");
 
     static AttributeDefinitionRepresentation ofDefinition(AttributeDefinition definition, ExternalIdLists ids) {
-        return new AttributeDefinitionRepresentation(new AttributeDefinitionId(definition.id()), definition.version(),
+        return new AttributeDefinitionRepresentation(definition.id(), definition.version(),
                 definition.target().name(), definition.name(), definition.type().name(), definition.refKind(),
                 definition.multiple(), definition.required(), null, null, null,
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(definition.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(definition.id().value(), null)));
     }
 }

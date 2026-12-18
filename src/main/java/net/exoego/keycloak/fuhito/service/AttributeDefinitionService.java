@@ -10,14 +10,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -96,9 +97,9 @@ public class AttributeDefinitionService implements AttributeRules {
      * @return the definition
      * @throws FuhitoException when the realm has no such definition
      */
-    public AttributeDefinition getDefinition(String id) {
+    public AttributeDefinition getDefinition(AttributeDefinitionId id) {
         return store.findById(id)
-                .orElseThrow(() -> FuhitoException.notFound("attribute.not_found", Map.of("id", id)));
+                .orElseThrow(() -> FuhitoException.notFound("attribute.not_found", Map.of("id", id.value())));
     }
 
     /**
@@ -108,7 +109,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @return the definition, or empty when the realm has no such definition
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
-    public Optional<AttributeDefinition> findDefinition(String id) {
+    public Optional<AttributeDefinition> findDefinition(AttributeDefinitionId id) {
         return store.findById(id);
     }
 
@@ -137,8 +138,8 @@ public class AttributeDefinitionService implements AttributeRules {
             throw FuhitoException.dataConflict("attribute.name_taken",
                     Map.of("target", of.name(), "name", checkedName));
         }
-        AttributeDefinition definition = buildDefinition(UUID.randomUUID().toString(), of, checkedName, type, refKind,
-                multiple, required, 1);
+        AttributeDefinition definition = buildDefinition(ExtensionId.randomId(AttributeDefinitionId::new), of,
+                checkedName, type, refKind, multiple, required, 1);
         Object fill = fillValue(definition, fillValue);
         boolean filling = definition.required() && requireFill(definition, fill);
         store.insertNew(definition);
@@ -161,8 +162,8 @@ public class AttributeDefinitionService implements AttributeRules {
      *         never changes, the value to fill is bad, or a row needs it and the write gives none
      */
     // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
-    public Written replaceDefinition(String id, String type, String refKind, Boolean multiple, Boolean required,
-            Object fillValue) {
+    public Written replaceDefinition(AttributeDefinitionId id, String type, String refKind, Boolean multiple,
+            Boolean required, Object fillValue) {
         AttributeDefinition current = getDefinition(id);
         Checks.fixedValue("type", current.type().name(), type);
         Checks.fixedValue("refKind", current.refKind(), refKind);
@@ -185,11 +186,11 @@ public class AttributeDefinitionService implements AttributeRules {
      * @throws FuhitoException when the definition does not exist, or a row has a value of the name and the delete
      *         does not remove it
      */
-    public List<AttributeValueWrite> deleteDefinition(String id, boolean clearValues) {
+    public List<AttributeValueWrite> deleteDefinition(AttributeDefinitionId id, boolean clearValues) {
         AttributeDefinition definition = getDefinition(id);
         long used = values.countPresent(definition.target(), definition.name());
         if (used > 0 && !clearValues) {
-            throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id, "target",
+            throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id.value(), "target",
                     definition.target().name(), "name", definition.name(), "count", Long.toString(used)));
         }
         List<AttributeValueWrite> cleared = used == 0 ? List.of()
@@ -252,8 +253,8 @@ public class AttributeDefinitionService implements AttributeRules {
         return resourceIds.stream().map(id -> new AttributeValueWrite(definition.target(), id)).toList();
     }
 
-    private AttributeDefinition buildDefinition(String id, AttributeDefinition.Target target, String name,
-            String type, String refKind, Boolean multiple, Boolean required, long version) {
+    private AttributeDefinition buildDefinition(AttributeDefinitionId id, AttributeDefinition.Target target,
+            String name, String type, String refKind, Boolean multiple, Boolean required, long version) {
         AttributeDefinition.Type of = Checks.optionalEnum("type", AttributeDefinition.Type.class,
                 Checks.requiredValue("type", type), null);
         requireRefKind(of, refKind, knownKinds);

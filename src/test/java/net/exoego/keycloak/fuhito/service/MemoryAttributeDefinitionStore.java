@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 
 final class MemoryAttributeDefinitionStore implements AttributeDefinitionStore {
@@ -21,7 +22,7 @@ final class MemoryAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public Optional<AttributeDefinition> findById(String id) {
+    public Optional<AttributeDefinition> findById(AttributeDefinitionId id) {
         return definitions.stream().filter(d -> d.id().equals(id)).findFirst();
     }
 
@@ -36,7 +37,7 @@ final class MemoryAttributeDefinitionStore implements AttributeDefinitionStore {
     }
 
     @Override
-    public void deleteById(String id) {
+    public void deleteById(AttributeDefinitionId id) {
         definitions.removeIf(d -> d.id().equals(id));
     }
 }
