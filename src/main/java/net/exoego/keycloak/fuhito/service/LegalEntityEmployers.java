@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -61,7 +62,7 @@ public class LegalEntityEmployers implements Employers {
     }
 
     private String legalEntity(String requestedId, LocalDate firstDate) {
-        String hierarchy = orgUnits.defaultHierarchyId();
+        HierarchyId hierarchy = orgUnits.defaultHierarchyId();
         if (requestedId == null) {
             // Two are enough to know that there is more than one.
             List<PlacedOrgUnit> entities = orgUnits.treeStore().searchOn(hierarchy, LEGAL_ENTITIES, firstDate, null,

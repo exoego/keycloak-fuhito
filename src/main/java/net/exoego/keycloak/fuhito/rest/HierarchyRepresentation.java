@@ -52,7 +52,7 @@ public record HierarchyRepresentation(
     static final List<String> READ_ONLY = List.of("id", "externalIds");
 
     static HierarchyRepresentation ofHierarchy(Hierarchy hierarchy, ExternalIdLists ids) {
-        return new HierarchyRepresentation(new HierarchyId(hierarchy.id()), hierarchy.version(), hierarchy.code(),
-                hierarchy.name(), null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(hierarchy.id(), null)));
+        return new HierarchyRepresentation(hierarchy.id(), hierarchy.version(), hierarchy.code(), hierarchy.name(),
+                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(hierarchy.id().value(), null)));
     }
 }

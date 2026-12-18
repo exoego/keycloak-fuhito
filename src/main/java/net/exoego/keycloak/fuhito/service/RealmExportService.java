@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
@@ -170,7 +171,7 @@ public class RealmExportService {
         counts.put("ref-items", writeEach("ref-items", document.refItems(), this::restoreRefItem));
         counts.put("attribute-definitions", writeEach("attribute-definitions", document.attributeDefinitions(),
                 d -> stores.attributeDefinitions().insertNew(toDefinition(d))));
-        Map<String, String> hierarchyIds = new HashMap<>();
+        Map<String, HierarchyId> hierarchyIds = new HashMap<>();
         // A replace deleted the default hierarchy, and this makes it again.
         hierarchyIds.put(Hierarchy.DEFAULT_CODE, stores.hierarchies().defaultId());
         counts.put("hierarchies", writeEach("hierarchies", document.hierarchies(), h -> {
@@ -179,9 +180,9 @@ public class RealmExportService {
             if (h.code().equals(Hierarchy.DEFAULT_CODE)) {
                 stores.hierarchies().deleteById(hierarchyIds.get(Hierarchy.DEFAULT_CODE));
             }
-            stores.hierarchies().insertNew(new Hierarchy(h.id().value(), h.code(), h.name(),
+            stores.hierarchies().insertNew(new Hierarchy(h.id(), h.code(), h.name(),
                     versionOrFirst(h.version())));
-            hierarchyIds.put(h.code(), h.id().value());
+            hierarchyIds.put(h.code(), h.id());
         }));
         writeList("org-units", () -> restoreOrgUnits(Optional.ofNullable(document.orgUnits()).orElse(List.of()),
                 hierarchyIds, organizations, counts));
@@ -302,7 +303,7 @@ public class RealmExportService {
     }
 
     // Every unit comes first, so that a parent or a successor exists when a link names it.
-    private void restoreOrgUnits(List<RealmExport.Unit> units, Map<String, String> hierarchyIds,
+    private void restoreOrgUnits(List<RealmExport.Unit> units, Map<String, HierarchyId> hierarchyIds,
             Map<String, String> organizations, Map<String, Integer> counts) {
         OrgUnitStore store = stores.orgUnits();
         for (RealmExport.Unit u : units) {

@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
@@ -238,7 +239,7 @@ public class OrgUnitService {
      */
     public Written changeDetails(String id, OrgUnitChange request, String hierarchy, String source,
             String externalId) {
-        String hierarchyId = HierarchyCodes.idOf(store, hierarchy);
+        HierarchyId hierarchyId = HierarchyCodes.idOf(store, hierarchy);
         ExternalId.Pair pair = externalIds.checkPair(id, source, externalId);
         Written written = changeDetails(id, request, hierarchyId, hierarchy);
         externalIds.storePair(id, pair);
@@ -260,7 +261,7 @@ public class OrgUnitService {
         return changeDetails(id, request, store.defaultHierarchyId(), null);
     }
 
-    private Written changeDetails(String id, OrgUnitChange request, String parentHierarchyId,
+    private Written changeDetails(String id, OrgUnitChange request, HierarchyId parentHierarchyId,
             String hierarchy) {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
@@ -280,7 +281,7 @@ public class OrgUnitService {
                 : current.period().splitAt(from).get(1);
         rules.requireFreeCode(Checks.optionalCode("code", request.code()), id, changed);
         List<OrgUnitRules.Nature> nature = List.of(OrgUnitRules.Nature.ofUnitType(changed, unitType));
-        String hierarchyId = store.defaultHierarchyId();
+        HierarchyId hierarchyId = store.defaultHierarchyId();
         for (OrgUnitLink link : store.parentLinks(hierarchyId, id)) {
             requireDefaultLink(id, nature, link.parentId(), rules.naturesOf(link.parentId()), link.period());
         }
@@ -335,7 +336,7 @@ public class OrgUnitService {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         rules.requireUnit(id);
         rules.versionOn(id, from);
-        String hierarchyId = HierarchyCodes.idOf(store, hierarchy);
+        HierarchyId hierarchyId = HierarchyCodes.idOf(store, hierarchy);
         List<OrgUnitLink> links = store.parentLinks(hierarchyId, id);
         OrgUnitLink current = links.stream().filter(l -> l.period().containsDate(from)).findFirst().orElse(null);
         List<OrgUnitVersion> versions = store.versionsOf(id);

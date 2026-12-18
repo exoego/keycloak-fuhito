@@ -22,7 +22,6 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -109,8 +108,8 @@ public final class RealmExportPages {
                     d -> d.id().value(), d -> new RealmExport.Definition(d.id(),
                             d.version(), d.target().name(), d.name(), d.type().name(), d.refKind(), d.multiple(),
                             d.required()));
-            case "hierarchies" -> toPage(export.otherHierarchies().readPage(afterId, max), Hierarchy::id,
-                    h -> new RealmExport.HierarchyRow(new HierarchyId(h.id()), h.version(), h.code(), h.name()));
+            case "hierarchies" -> toPage(export.otherHierarchies().readPage(afterId, max), h -> h.id().value(),
+                    h -> new RealmExport.HierarchyRow(h.id(), h.version(), h.code(), h.name()));
             case "org-units" -> orgUnits(export.orgUnits().readPage(afterId, max));
             case "people" -> peoplePage(export.allPeople().readPage(afterId, max));
             case "periods-of-service" -> periodsOfService(export.periodsOfService().readPage(afterId, max));
@@ -164,7 +163,7 @@ public final class RealmExportPages {
         if (ids.isEmpty()) {
             return new ExportPage(List.of(), null);
         }
-        Map<String, String> codes = orgUnits.hierarchyCodes();
+        Map<HierarchyId, String> codes = orgUnits.hierarchyCodes();
         Map<String, List<OrgUnitVersion>> versions = export.versionsOf(ids).stream()
                 .collect(Collectors.groupingBy(OrgUnitVersion::orgUnitId));
         Map<String, List<OrgUnitLink>> links = export.parentLinksOf(ids).stream()

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
@@ -25,7 +26,7 @@ public class UnitDays implements Today {
     // Only the units that set a time of their own. Most realms have none, and then nothing else is read.
     private Map<String, OrgUnit> ownTime;
     private final Map<String, LocalDate> cache = new HashMap<>();
-    private String hierarchyId;
+    private HierarchyId hierarchyId;
 
     /**
      * Creates the rule for one request.
@@ -94,7 +95,7 @@ public class UnitDays implements Today {
         return LocalDate.now(ruleOf(line).dateClock(base));
     }
 
-    private String hierarchyId() {
+    private HierarchyId hierarchyId() {
         if (hierarchyId == null) {
             hierarchyId = store.defaultHierarchyId();
         }

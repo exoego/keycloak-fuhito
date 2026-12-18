@@ -95,7 +95,7 @@ public class HierarchiesResource {
     public HierarchyRepresentation getHierarchy(
             @Parameter(ref = "id") @PathParam("id") HierarchyId id) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentation(service.getHierarchy(id.value())));
+        return Calls.runOperation(context, () -> toRepresentation(service.getHierarchy(id)));
     }
 
     @POST
@@ -119,7 +119,8 @@ public class HierarchiesResource {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             var hierarchy = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.HIERARCHY, body.source(),
-                    body.externalId(), () -> service.createHierarchy(body.code(), body.name()), Hierarchy::id));
+                    body.externalId(), () -> service.createHierarchy(body.code(), body.name()),
+                            created -> created.id().value()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id().value(), pathOf(hierarchy.id()),
                     hierarchy);
             return Response.status(Response.Status.CREATED).entity(hierarchy).build();
@@ -148,12 +149,12 @@ public class HierarchiesResource {
             HierarchyRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            Hierarchy stored = service.getHierarchy(id.value());
+            Hierarchy stored = service.getHierarchy(id);
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), HierarchyRepresentation.READ_ONLY);
             var hierarchy = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.HIERARCHY, id.value(),
-                    body.source(), body.externalId(), () -> service.renameHierarchy(id.value(), body.name())));
+                    body.source(), body.externalId(), () -> service.renameHierarchy(id, body.name())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), hierarchy);
             return hierarchy;
         });
@@ -179,7 +180,7 @@ public class HierarchiesResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteHierarchy(id.value());
+            service.deleteHierarchy(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
@@ -192,7 +193,7 @@ public class HierarchiesResource {
     // The IDs of every hierarchy of a list are read with one query.
     private List<HierarchyRepresentation> toRepresentations(List<Hierarchy> hierarchies) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.HIERARCHY,
-                hierarchies.stream().map(Hierarchy::id).toList());
+                hierarchies.stream().map(hierarchy -> hierarchy.id().value()).toList());
         return hierarchies.stream().map(hierarchy -> HierarchyRepresentation.ofHierarchy(hierarchy, ids)).toList();
     }
 
@@ -201,6 +202,6 @@ public class HierarchiesResource {
     }
 
     private long currentVersion(HierarchyId id) {
-        return service.getHierarchy(id.value()).version();
+        return service.getHierarchy(id).version();
     }
 }

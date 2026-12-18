@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
@@ -70,7 +71,7 @@ final class UnitPlaces {
      * @return the values by the date from which they apply, until the next date
      */
     static NavigableMap<LocalDate, UnitDefaults> applyingTo(OrgUnitStore store, String id, ValidPeriod period) {
-        String hierarchyId = store.defaultHierarchyId();
+        HierarchyId hierarchyId = store.defaultHierarchyId();
         Set<LocalDate> changes = new HashSet<>(List.of(period.from()));
         Deque<Map.Entry<String, ValidPeriod>> line = new ArrayDeque<>(List.of(Map.entry(id, period)));
         while (!line.isEmpty()) {

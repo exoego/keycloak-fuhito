@@ -3,11 +3,12 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.store.HierarchyStore;
 
 /**
@@ -54,8 +55,9 @@ public class HierarchyService {
      * @return the hierarchy
      * @throws FuhitoException when the realm has no such hierarchy
      */
-    public Hierarchy getHierarchy(String id) {
-        return store.findById(id).orElseThrow(() -> FuhitoException.notFound("hierarchy.not_found", Map.of("id", id)));
+    public Hierarchy getHierarchy(HierarchyId id) {
+        return store.findById(id).orElseThrow(() -> FuhitoException.notFound("hierarchy.not_found",
+                Map.of("id", id.value())));
     }
 
     /**
@@ -64,7 +66,7 @@ public class HierarchyService {
      * @param id the ID
      * @return the hierarchy, or empty when the realm has none with the ID
      */
-    public Optional<Hierarchy> findById(String id) {
+    public Optional<Hierarchy> findById(HierarchyId id) {
         store.defaultId();
         return store.findById(id);
     }
@@ -95,7 +97,8 @@ public class HierarchyService {
         if (store.findByCode(code).isPresent()) {
             throw FuhitoException.dataConflict("hierarchy.code_taken", Map.of("code", code));
         }
-        Hierarchy hierarchy = new Hierarchy(UUID.randomUUID().toString(), code, Checks.requiredName("name", name), 1);
+        Hierarchy hierarchy = new Hierarchy(ExtensionId.randomId(HierarchyId::new), code,
+                Checks.requiredName("name", name), 1);
         store.insertNew(hierarchy);
         return hierarchy;
     }
@@ -108,7 +111,7 @@ public class HierarchyService {
      * @return the changed hierarchy
      * @throws FuhitoException when the hierarchy does not exist or the name is bad
      */
-    public Hierarchy renameHierarchy(String id, String name) {
+    public Hierarchy renameHierarchy(HierarchyId id, String name) {
         Hierarchy current = getHierarchy(id);
         store.updateExisting(new Hierarchy(id, current.code(), Checks.requiredName("name", name), current.version()));
         return getHierarchy(id);
@@ -120,13 +123,13 @@ public class HierarchyService {
      * @param id the ID
      * @throws FuhitoException when the hierarchy does not exist, is the default one, or has parent links
      */
-    public void deleteHierarchy(String id) {
+    public void deleteHierarchy(HierarchyId id) {
         Hierarchy hierarchy = getHierarchy(id);
         if (hierarchy.isDefault()) {
-            throw FuhitoException.dataConflict("hierarchy.default", Map.of("id", id));
+            throw FuhitoException.dataConflict("hierarchy.default", Map.of("id", id.value()));
         }
         if (store.hasLinks(id)) {
-            throw FuhitoException.dataConflict("hierarchy.in_use", Map.of("id", id));
+            throw FuhitoException.dataConflict("hierarchy.in_use", Map.of("id", id.value()));
         }
         store.deleteById(id);
     }

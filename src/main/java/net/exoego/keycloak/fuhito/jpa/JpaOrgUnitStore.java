@@ -14,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
@@ -53,12 +54,12 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public String defaultHierarchyId() {
+    public HierarchyId defaultHierarchyId() {
         return new JpaHierarchyStore(em, realmId).defaultId();
     }
 
     @Override
-    public Map<String, String> hierarchyCodes() {
+    public Map<HierarchyId, String> hierarchyCodes() {
         return new JpaHierarchyStore(em, realmId).listPage(0, Integer.MAX_VALUE).stream()
                 .collect(Collectors.toMap(Hierarchy::id, Hierarchy::code));
     }
@@ -175,14 +176,14 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitLink> linksOn(String hierarchyId, LocalDate date) {
+    public List<OrgUnitLink> linksOn(HierarchyId hierarchyId, LocalDate date) {
         return em.createQuery("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.hierarchyId = :hierarchyId
                         and l.validFrom <= :date and (l.validTo is null or l.validTo > :date)""",
                         OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("date", date)
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -190,7 +191,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitLink> linksOn(Collection<String> hierarchyIds, LocalDate date) {
+    public List<OrgUnitLink> linksOn(Collection<HierarchyId> hierarchyIds, LocalDate date) {
         if (hierarchyIds.isEmpty()) {
             return List.of();
         }
@@ -200,7 +201,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         and l.validFrom <= :date and (l.validTo is null or l.validTo > :date)"""
                         .formatted(ManyIds.isOneOf("l.hierarchyId", "ids")), OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(hierarchyIds))
+                .setParameter("ids", ManyIds.textsOf(hierarchyIds))
                 .setParameter("date", date)
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -367,13 +368,13 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitLink> parentLinks(String hierarchyId, String childId) {
+    public List<OrgUnitLink> parentLinks(HierarchyId hierarchyId, String childId) {
         return em.createQuery("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.hierarchyId = :hierarchyId and l.childId = :childId order by l.validFrom""",
                         OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("childId", childId)
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -382,12 +383,12 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     // The links are found by the hierarchy and their units, for the reason in Rows.inRealm.
     @Override
-    public Map<String, List<OrgUnitLink>> parentLinksOf(String hierarchyId, Collection<String> childIds) {
+    public Map<String, List<OrgUnitLink>> parentLinksOf(HierarchyId hierarchyId, Collection<String> childIds) {
         Map<String, List<OrgUnitLink>> found = new HashMap<>();
         em.createQuery("""
                         select l from OrgUnitLinkEntity l where l.hierarchyId = :hierarchyId and %s
                         order by l.validFrom""".formatted(ManyIds.isOneOf("l.childId", "ids")), OrgUnitLinkEntity.class)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.arrayOf(childIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, l -> l.realmId))
@@ -399,13 +400,13 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     // The hierarchy comes from a sub-select, for the reason in CHILDREN. This one reads no table, so with fresh
     // statistics the read takes no more time than with the hierarchy as a value.
     @Override
-    public List<OrgUnitLink> childLinks(String hierarchyId, String parentId) {
+    public List<OrgUnitLink> childLinks(HierarchyId hierarchyId, String parentId) {
         return em.createQuery("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.hierarchyId = (select :hierarchyId) and l.parentId = :parentId
                         order by l.validFrom, l.childId""", OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("parentId", parentId)
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -436,7 +437,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     static OrgUnitLink toDomain(OrgUnitLinkEntity e) {
-        return new OrgUnitLink(e.id, e.hierarchyId, e.childId, e.parentId, new ValidPeriod(e.validFrom, e.validTo));
+        return new OrgUnitLink(e.id, new HierarchyId(e.hierarchyId), e.childId, e.parentId,
+                new ValidPeriod(e.validFrom, e.validTo));
     }
 
     @Override
@@ -444,7 +446,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         OrgUnitLinkEntity entity = new OrgUnitLinkEntity();
         entity.id = link.id();
         entity.realmId = realmId;
-        entity.hierarchyId = link.hierarchyId();
+        entity.hierarchyId = link.hierarchyId().value();
         entity.childId = link.childId();
         copyToEntity(link, entity);
         em.persist(entity);

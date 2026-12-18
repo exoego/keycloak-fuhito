@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
@@ -75,7 +76,7 @@ public class OrgUnitReadService {
         return stateInHierarchy(id, dateOrToday(asOf, id), hierarchyId(hierarchy), hierarchy);
     }
 
-    OrgUnitState stateInHierarchy(String id, LocalDate date, String hierarchyId, String hierarchy) {
+    OrgUnitState stateInHierarchy(String id, LocalDate date, HierarchyId hierarchyId, String hierarchy) {
         OrgUnit unit = rules.requireUnit(id);
         OrgUnitVersion version = rules.versionOn(id, date);
         RefItem unitType = version.unitTypeId() == null ? null
@@ -173,7 +174,7 @@ public class OrgUnitReadService {
      */
     public List<OrgUnitState> listOrgUnits(OrgUnitQuery search, Page page, String after) {
         LocalDate date = dateOrToday(search.asOf(), null);
-        String hierarchyId = hierarchyId(search.hierarchy());
+        HierarchyId hierarchyId = hierarchyId(search.hierarchy());
         OrgUnitTreeStore.OrgUnitFilter filter = storeSearch(search, hierarchyId);
         OrgUnitVersion last = after == null ? null : versionAfter(after, date);
         return toStates(store.treeStore().searchOn(hierarchyId, filter, date, last, page.first(), page.max()), date,
@@ -198,12 +199,12 @@ public class OrgUnitReadService {
      * @throws FuhitoException when a value is bad, or the unit type or the hierarchy is unknown
      */
     public long countOrgUnits(OrgUnitQuery search) {
-        String hierarchyId = hierarchyId(search.hierarchy());
+        HierarchyId hierarchyId = hierarchyId(search.hierarchy());
         return store.treeStore().countSearchOn(hierarchyId, storeSearch(search, hierarchyId),
                 dateOrToday(search.asOf(), null));
     }
 
-    private OrgUnitTreeStore.OrgUnitFilter storeSearch(OrgUnitQuery search, String hierarchyId) {
+    private OrgUnitTreeStore.OrgUnitFilter storeSearch(OrgUnitQuery search, HierarchyId hierarchyId) {
         RefItemId unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
                         search.unitType())
                 .map(RefItem::id)
@@ -354,7 +355,7 @@ public class OrgUnitReadService {
      */
     public ReplacedDetails replacedDetails(String id, LocalDate validFrom, String hierarchy) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
-        String parentHierarchyId = hierarchyId(hierarchy);
+        HierarchyId parentHierarchyId = hierarchyId(hierarchy);
         rules.requireUnit(id);
         ValidPeriod replaced = new ValidPeriod(from, rules.versionOn(id, from).period().to());
         Set<String> parentIds = store.parentLinks(parentHierarchyId, id).stream()
@@ -392,7 +393,7 @@ public class OrgUnitReadService {
      * @param date the date
      * @return the links by the ID of their hierarchy, each with the unit and its parent
      */
-    public Map<String, List<OrgUnitLink>> parentLinks(Collection<Hierarchy> hierarchies, LocalDate date) {
+    public Map<HierarchyId, List<OrgUnitLink>> parentLinks(Collection<Hierarchy> hierarchies, LocalDate date) {
         return store.linksOn(hierarchies.stream().map(Hierarchy::id).toList(), date).stream()
                 .collect(Collectors.groupingBy(OrgUnitLink::hierarchyId));
     }
@@ -444,7 +445,7 @@ public class OrgUnitReadService {
                 all.stream().filter(link -> link.predecessorId().equals(id)).toList());
     }
 
-    private String hierarchyId(String code) {
+    private HierarchyId hierarchyId(String code) {
         return HierarchyCodes.idOf(store, code);
     }
 

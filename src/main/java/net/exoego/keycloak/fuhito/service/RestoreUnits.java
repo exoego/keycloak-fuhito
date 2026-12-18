@@ -44,7 +44,8 @@ final class RestoreUnits {
             for (RealmExport.Parent parent : orEmpty(unit.parents())) {
                 links.computeIfAbsent(parent.hierarchy(), code -> new HashMap<>())
                         .computeIfAbsent(unit.id().value(), id -> new ArrayList<>())
-                        .add(new OrgUnitLink(parent.id().value(), parent.hierarchy(), unit.id().value(),
+                        // The cycle check reads only the parent and the dates of a link.
+                        .add(new OrgUnitLink(parent.id().value(), null, unit.id().value(),
                                 parent.parentId().value(), new ValidPeriod(parent.validFrom(), parent.validTo())));
             }
         }

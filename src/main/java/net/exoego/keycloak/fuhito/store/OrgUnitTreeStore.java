@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -30,7 +31,8 @@ public interface OrgUnitTreeStore {
      * @param max the largest number of units to return
      * @return the units of the page
      */
-    List<PlacedOrgUnit> treeOn(String hierarchyId, String rootId, Boolean lateral, LocalDate date, int first, int max);
+    List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, String rootId, Boolean lateral, LocalDate date, int first,
+            int max);
 
     /**
      * Counts the units that {@link #treeOn} lists on all pages together.
@@ -41,7 +43,7 @@ public interface OrgUnitTreeStore {
      * @param date the date
      * @return the number of units
      */
-    long countTreeOn(String hierarchyId, String rootId, Boolean lateral, LocalDate date);
+    long countTreeOn(HierarchyId hierarchyId, String rootId, Boolean lateral, LocalDate date);
 
     /**
      * Lists a page of the direct children of a unit on a date, in the order of siblings.
@@ -54,7 +56,7 @@ public interface OrgUnitTreeStore {
      * @param max the largest number of units to return
      * @return the units of the page
      */
-    List<PlacedOrgUnit> childrenOn(String hierarchyId, String parentId, Boolean lateral, LocalDate date, int first,
+    List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, String parentId, Boolean lateral, LocalDate date, int first,
             int max);
 
     /**
@@ -66,7 +68,7 @@ public interface OrgUnitTreeStore {
      * @param date the date
      * @return the number of children
      */
-    long countChildrenOn(String hierarchyId, String parentId, Boolean lateral, LocalDate date);
+    long countChildrenOn(HierarchyId hierarchyId, String parentId, Boolean lateral, LocalDate date);
 
     /**
      * The roots that a search of org units keeps.
@@ -111,7 +113,7 @@ public interface OrgUnitTreeStore {
      * @param max the largest number of units to return
      * @return the units of the page
      */
-    List<PlacedOrgUnit> searchOn(String hierarchyId, OrgUnitFilter search, LocalDate date, OrgUnitVersion after,
+    List<PlacedOrgUnit> searchOn(HierarchyId hierarchyId, OrgUnitFilter search, LocalDate date, OrgUnitVersion after,
             int first, int max);
 
     /**
@@ -122,7 +124,7 @@ public interface OrgUnitTreeStore {
      * @param date the date
      * @return the number of units
      */
-    long countSearchOn(String hierarchyId, OrgUnitFilter search, LocalDate date);
+    long countSearchOn(HierarchyId hierarchyId, OrgUnitFilter search, LocalDate date);
 
     /**
      * Returns, for each of some units, the unit itself and every unit above it on a date.
@@ -134,7 +136,7 @@ public interface OrgUnitTreeStore {
      * @return the IDs of the unit and of its ancestors, by the ID of the unit. A unit that does not exist on the
      *         date has no entry.
      */
-    Map<String, Set<String>> ancestorsOn(String hierarchyId, Collection<String> ids, LocalDate date);
+    Map<String, Set<String>> ancestorsOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date);
 
     /**
      * Lists the units from the root down to each of some units on a date. The database walks upward from the
@@ -146,7 +148,7 @@ public interface OrgUnitTreeStore {
      * @return the path of each unit, with the root first and the unit last. A unit that does not exist on the date
      *         has none.
      */
-    Map<String, List<PlacedOrgUnit>> pathsOn(String hierarchyId, Collection<String> ids, LocalDate date);
+    Map<String, List<PlacedOrgUnit>> pathsOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date);
 
     /**
      * Lists the ID of a unit and the IDs of the units above it on a date, nearest first.
@@ -157,7 +159,7 @@ public interface OrgUnitTreeStore {
      * @param date the date
      * @return the IDs, with the unit itself first. It is empty when the realm has no such unit.
      */
-    List<String> lineOn(String hierarchyId, String id, LocalDate date);
+    List<String> lineOn(HierarchyId hierarchyId, String id, LocalDate date);
 
     /**
      * Lists the line of each of some units like {@link #lineOn}, with one read.
@@ -168,7 +170,7 @@ public interface OrgUnitTreeStore {
      * @return the IDs by the ID of the unit, with the unit itself first. A unit that the realm does not have has
      *         none.
      */
-    default Map<String, List<String>> linesOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+    default Map<String, List<String>> linesOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date) {
         Map<String, List<String>> lines = new HashMap<>();
         ids.forEach(id -> {
             List<String> line = lineOn(hierarchyId, id, date);
@@ -200,5 +202,5 @@ public interface OrgUnitTreeStore {
      * @param date the date
      * @return the units, in no order
      */
-    List<PlacedOrgUnit> placedOn(String hierarchyId, Collection<String> ids, LocalDate date);
+    List<PlacedOrgUnit> placedOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date);
 }

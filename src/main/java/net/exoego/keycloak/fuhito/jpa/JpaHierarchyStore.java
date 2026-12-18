@@ -2,10 +2,11 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.store.HierarchyStore;
 
 /**
@@ -34,9 +35,10 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public String defaultId() {
+    public HierarchyId defaultId() {
         return findByCode(Hierarchy.DEFAULT_CODE).map(Hierarchy::id).orElseGet(() -> {
-            Hierarchy created = new Hierarchy(UUID.randomUUID().toString(), Hierarchy.DEFAULT_CODE, "Default", 1);
+            Hierarchy created = new Hierarchy(ExtensionId.randomId(HierarchyId::new), Hierarchy.DEFAULT_CODE, "Default",
+                    1);
             insertNew(created);
             return created.id();
         });
@@ -61,8 +63,8 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public Optional<Hierarchy> findById(String id) {
-        HierarchyEntity entity = em.find(HierarchyEntity.class, id);
+    public Optional<Hierarchy> findById(HierarchyId id) {
+        HierarchyEntity entity = em.find(HierarchyEntity.class, id.value());
         // The realm filter keeps one realm from reaching the rows of another by ID.
         return entity != null && entity.getRealmId().equals(realmId) ? Optional.of(toDomain(entity))
                 : Optional.empty();
@@ -82,7 +84,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     @Override
     public void insertNew(Hierarchy hierarchy) {
         HierarchyEntity entity = new HierarchyEntity();
-        entity.setId(hierarchy.id());
+        entity.setId(hierarchy.id().value());
         entity.setRealmId(realmId);
         entity.setCode(hierarchy.code());
         entity.setName(hierarchy.name());
@@ -94,33 +96,33 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     @Override
     public void updateExisting(Hierarchy hierarchy) {
-        HierarchyEntity entity = Rows.requireInRealm(em, HierarchyEntity.class, hierarchy.id(), realmId,
+        HierarchyEntity entity = Rows.requireInRealm(em, HierarchyEntity.class, hierarchy.id().value(), realmId,
                 HierarchyEntity::getRealmId);
         entity.setName(hierarchy.name());
         entity.countUp();
     }
 
     @Override
-    public void deleteById(String id) {
-        HierarchyEntity entity = Rows.requireInRealm(em, HierarchyEntity.class, id, realmId,
+    public void deleteById(HierarchyId id) {
+        HierarchyEntity entity = Rows.requireInRealm(em, HierarchyEntity.class, id.value(), realmId,
                 HierarchyEntity::getRealmId);
-        ExternalIds.deleteOf(em, realmId, "HIERARCHY", id);
+        ExternalIds.deleteOf(em, realmId, "HIERARCHY", id.value());
         em.remove(entity);
         // Hibernate writes inserts before deletes, so a new hierarchy with the same code would come first.
         em.flush();
     }
 
     @Override
-    public boolean hasLinks(String id) {
+    public boolean hasLinks(HierarchyId id) {
         return em.createQuery("""
                         select count(l) from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.hierarchyId = :hierarchyId""", Long.class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", id)
+                .setParameter("hierarchyId", id.value())
                 .getSingleResult() > 0;
     }
 
     static Hierarchy toDomain(HierarchyEntity entity) {
-        return new Hierarchy(entity.getId(), entity.getCode(), entity.getName(), entity.getVersion());
+        return new Hierarchy(new HierarchyId(entity.getId()), entity.getCode(), entity.getName(), entity.getVersion());
     }
 }

@@ -20,7 +20,8 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
+import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -575,7 +576,7 @@ class MembershipServiceTest {
                 "cc-sales", null, null)));
 
         // In another hierarchy, the team is below a project. Its values still come from the default hierarchy.
-        orgUnitStore.hierarchyCodes.put("matrix-id", "matrix");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
         String project = placedUnit("Project", null, "osaka", null);
         String inProject = assignAt(clerkPeriodOfService, project, null, null, false, 0);
         orgUnits.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), "matrix");

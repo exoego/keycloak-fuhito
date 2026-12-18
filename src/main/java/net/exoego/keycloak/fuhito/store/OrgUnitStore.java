@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
@@ -31,14 +32,14 @@ public interface OrgUnitStore {
      *
      * @return the ID
      */
-    String defaultHierarchyId();
+    HierarchyId defaultHierarchyId();
 
     /**
      * Returns the code of every hierarchy of the realm by its ID.
      *
      * @return the codes by ID
      */
-    Map<String, String> hierarchyCodes();
+    Map<HierarchyId, String> hierarchyCodes();
 
     /**
      * Finds an org unit by ID.
@@ -147,7 +148,7 @@ public interface OrgUnitStore {
      * @param date the date
      * @return one link for each unit that has a parent on the date
      */
-    List<OrgUnitLink> linksOn(String hierarchyId, LocalDate date);
+    List<OrgUnitLink> linksOn(HierarchyId hierarchyId, LocalDate date);
 
     /**
      * Lists the parent links of some hierarchies that are valid on a date, with one read.
@@ -156,7 +157,7 @@ public interface OrgUnitStore {
      * @param date the date
      * @return one link for each unit that has a parent on the date, in each of the hierarchies
      */
-    default List<OrgUnitLink> linksOn(Collection<String> hierarchyIds, LocalDate date) {
+    default List<OrgUnitLink> linksOn(Collection<HierarchyId> hierarchyIds, LocalDate date) {
         return hierarchyIds.stream().flatMap(id -> linksOn(id, date).stream()).toList();
     }
 
@@ -255,7 +256,7 @@ public interface OrgUnitStore {
      * @param childId the ID of the unit
      * @return the links
      */
-    List<OrgUnitLink> parentLinks(String hierarchyId, String childId);
+    List<OrgUnitLink> parentLinks(HierarchyId hierarchyId, String childId);
 
     /**
      * Lists all parent links of some org units in a hierarchy, oldest first for each unit.
@@ -264,7 +265,7 @@ public interface OrgUnitStore {
      * @param childIds the IDs of the units
      * @return the links of each unit that has some, by the ID of the unit
      */
-    Map<String, List<OrgUnitLink>> parentLinksOf(String hierarchyId, Collection<String> childIds);
+    Map<String, List<OrgUnitLink>> parentLinksOf(HierarchyId hierarchyId, Collection<String> childIds);
 
     /**
      * Lists all parent links of an org unit in every hierarchy, oldest first.
@@ -281,7 +282,7 @@ public interface OrgUnitStore {
      * @param parentId the ID of the parent
      * @return the links, oldest first
      */
-    List<OrgUnitLink> childLinks(String hierarchyId, String parentId);
+    List<OrgUnitLink> childLinks(HierarchyId hierarchyId, String parentId);
 
     /**
      * Counts the units that have a unit as their parent on a date or after it, in any hierarchy.

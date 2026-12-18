@@ -8,6 +8,7 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
@@ -253,7 +254,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public List<DirectReport> reportsOn(String hierarchyId, String managerPersonId, LocalDate date, int first,
+    public List<DirectReport> reportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date, int first,
             int max) {
         return reportsQuery(REPORTS, hierarchyId, managerPersonId, date, Object[].class)
                 .setFirstResult(first)
@@ -266,15 +267,15 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public long countReportsOn(String hierarchyId, String managerPersonId, LocalDate date) {
+    public long countReportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date) {
         return reportsQuery(COUNT_REPORTS, hierarchyId, managerPersonId, date, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> reportsQuery(String text, String hierarchyId, String managerPersonId, LocalDate date,
+    private <T> TypedQuery<T> reportsQuery(String text, HierarchyId hierarchyId, String managerPersonId, LocalDate date,
             Class<T> type) {
         return em.createQuery(text, type)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("managerId", managerPersonId)
                 .setParameter("date", date);
     }

@@ -14,7 +14,8 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
+import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -238,7 +239,7 @@ class ReportingLineServiceTest {
     void theHeadOfARollupUnitIsTheManagerOfItsMembersAndHasNoManagerAbove() {
         refItems.insertItem(MarkedItems.rollupType(itemId("region"), "region", "Region"));
         orgUnitStore.refItems = refItems;
-        orgUnitStore.hierarchyCodes.put("region-id", "region");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), "region");
         String kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"), "region", null,
                 LocalDate.parse("2026-04-01"),
                 null, null, null, null)).unit().id();

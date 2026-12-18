@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
@@ -98,7 +99,7 @@ public class MembershipService {
     public List<Member> listMembers(String orgUnitId, MemberQuery query) {
         MemberFilter filter = toFilter(orgUnitId, query);
         LocalDate date = filter.date();
-        String hierarchy = filter.hierarchyId();
+        HierarchyId hierarchy = filter.hierarchyId();
         Cursor.requireAlone(query.after(), query.first());
         Page page = Page.ofRequest(query.first(), query.max());
         MemberCursor after = parseCursor(query.after());
@@ -138,7 +139,7 @@ public class MembershipService {
         if (orgUnits.findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
-        String hierarchy = HierarchyCodes.idOf(orgUnits, query.hierarchy());
+        HierarchyId hierarchy = HierarchyCodes.idOf(orgUnits, query.hierarchy());
         if (orgUnits.treeStore().placedOn(hierarchy, List.of(orgUnitId), date).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_valid_on",
                     Map.of("id", orgUnitId, "date", date.toString()));
@@ -356,7 +357,7 @@ public class MembershipService {
         AssignmentStore.AssignmentFilter filter = toFilter(search);
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.ASSIGNMENTS, after).getFirst();
         List<Assignment> rows = assignments.searchOn(filter, afterId, page.first(), page.max());
-        String hierarchy = orgUnits.defaultHierarchyId();
+        HierarchyId hierarchy = orgUnits.defaultHierarchyId();
         return toMembers(rows, filter.date(), unitsOn(hierarchy, rows, filter.date())::get, null);
     }
 
@@ -371,7 +372,7 @@ public class MembershipService {
         return assignments.countSearchOn(toFilter(search));
     }
 
-    private Map<String, OrgUnitState> unitsOn(String hierarchy, List<Assignment> rows, LocalDate date) {
+    private Map<String, OrgUnitState> unitsOn(HierarchyId hierarchy, List<Assignment> rows, LocalDate date) {
         Map<String, OrgUnitState> units = new HashMap<>();
         OrgUnitPaths.toStates(orgUnits.treeStore().placedOn(hierarchy,
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date), refItems)
