@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -123,7 +124,7 @@ final class NewOrgUnits {
                 .map(OrgUnitLink::parentId)
                 .findFirst()
                 .orElse(null);
-        Function<String, String> code = itemId -> itemId == null ? null
+        Function<RefItemId, String> code = itemId -> itemId == null ? null
                 : items.byId().apply(itemId).map(RefItem::code).orElse(null);
         return OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId).withPlaces(new LocationAndCost(
                 code.apply(version.workLocationId()), code.apply(version.costCenterId()), null, null));

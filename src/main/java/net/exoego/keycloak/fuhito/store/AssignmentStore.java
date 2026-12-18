@@ -8,6 +8,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
  * Storage of the assignments of one realm.
@@ -200,7 +201,8 @@ public interface AssignmentStore {
      * @param kindId the ID of the assignment kind
      * @param date the date on which the rows hold
      */
-    record AssignmentFilter(String orgUnitId, String jobTitleId, String occupationId, String kindId, LocalDate date) {
+    record AssignmentFilter(String orgUnitId, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId,
+            LocalDate date) {
     }
 
     /**

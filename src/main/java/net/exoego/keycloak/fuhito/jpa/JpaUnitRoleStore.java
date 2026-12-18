@@ -7,6 +7,8 @@ import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.UnitRoleStore;
@@ -96,25 +98,25 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> holdersOn(String hierarchyId, String orgUnitId, String roleId, boolean nearest,
+    public List<UnitRole> holdersOn(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date, int first, int max) {
         return holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date, false, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
                 .map(row -> new UnitRole((String) row[0], (String) row[1], (String) row[2], (String) row[3],
-                        (String) row[4], (String) row[5], (Boolean) row[6],
+                        (String) row[4], StoredIds.refItemId((String) row[5]), (Boolean) row[6],
                         new ValidPeriod((LocalDate) row[7], (LocalDate) row[8]), (Long) row[9]))
                 .toList();
     }
 
     @Override
-    public long countHoldersOn(String hierarchyId, String orgUnitId, String roleId, boolean nearest,
+    public long countHoldersOn(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date) {
         return holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> holdersQuery(String hierarchyId, String orgUnitId, String roleId, boolean nearest,
+    private <T> TypedQuery<T> holdersQuery(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date, boolean count, Class<T> type) {
         TypedQuery<T> query = em.createQuery(HOLDERS.formatted(roleId == null ? "" : " and " + ROLE_OF_UNIT,
                         count ? "count(h.id)" : HOLDER, nearest ? " where h.depth = h.nearest" : "")
@@ -124,7 +126,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .setParameter("orgUnitId", orgUnitId)
                 .setParameter("date", date);
         if (roleId != null) {
-            query.setParameter("roleId", roleId);
+            query.setParameter("roleId", roleId.value());
         }
         return query;
     }
@@ -157,7 +159,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .map(row -> {
                     UnitRoleEntity e = (UnitRoleEntity) row[0];
                     return new UnitRole(e.id, e.periodOfServiceId, (String) row[1], (String) row[2], e.orgUnitId,
-                            e.roleId, e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo), e.version);
+                            StoredIds.refItemId(e.roleId), e.includesDescendants,
+                            new ValidPeriod(e.validFrom, e.validTo), e.version);
                 })
                 .toList();
     }
@@ -187,7 +190,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .setParameter("realmId", realmId)
                 .setParameter("date", search.date());
         if (search.roleId() != null) {
-            query.setParameter("roleId", search.roleId());
+            query.setParameter("roleId", search.roleId().value());
         }
         if (search.orgUnitId() != null) {
             query.setParameter("orgUnitId", search.orgUnitId());
@@ -216,7 +219,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
             entity.realmId = realmId;
             entity.periodOfServiceId = role.periodOfServiceId();
             entity.orgUnitId = role.orgUnitId();
-            entity.roleId = role.roleId();
+            entity.roleId = ExtensionId.textOf(role.roleId());
             entity.includesDescendants = role.includesDescendants();
             entity.validFrom = role.period().from();
             entity.validTo = role.period().to();

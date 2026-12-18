@@ -41,12 +41,9 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
-import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
-import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
-import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
@@ -107,8 +104,8 @@ public final class RealmExportPages {
      */
     public ExportPage readPage(String list, String afterId, int max) {
         return switch (Checks.requiredValue("list", list)) {
-            case "ref-kinds" -> toPage(export.refKinds().readPage(afterId, max), RealmKind::id,
-                    kind -> new RealmExport.ExportRefKind(new RefKindId(kind.id()), kind.version(), kind.code(),
+            case "ref-kinds" -> toPage(export.refKinds().readPage(afterId, max), kind -> kind.id().value(),
+                    kind -> new RealmExport.ExportRefKind(kind.id(), kind.version(), kind.code(),
                             kind.names().primaryLanguage(), kind.names().byLanguage()));
             case "ref-items" -> refItems(export.refItems().readPage(afterId, max));
             case "attribute-definitions" -> toPage(export.attributeDefinitions().readPage(afterId, max),
@@ -128,10 +125,10 @@ public final class RealmExportPages {
             case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), UnitRole::id,
                     r -> new RealmExport.Role(new UnitRoleId(r.id()), r.version(),
                             new PeriodOfServiceId(r.periodOfServiceId()), new OrgUnitId(r.orgUnitId()),
-                            new RefItemId(r.roleId()), r.includesDescendants(), r.period().from(), r.period().to()));
+                            r.roleId(), r.includesDescendants(), r.period().from(), r.period().to()));
             case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), Qualification::id,
                     q -> new QualificationRow(new QualificationId(q.id()), q.version(), new PersonId(q.personId()),
-                            new RefItemId(q.kindId()), q.number(), q.period().from(), q.period().to(),
+                            q.kindId(), q.number(), q.period().from(), q.period().to(),
                             q.attributes(), q.source()));
             case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), ExternalId::id,
                     x -> new RealmExport.ExternalIdRow(new ExternalIdRowId(x.id()), x.version(), x.kind().name(),
@@ -152,17 +149,17 @@ public final class RealmExportPages {
         if (items.isEmpty()) {
             return new ExportPage(List.of(), null);
         }
-        Map<String, List<RealmExport.ItemNames>> names = export
+        Map<RefItemId, List<RealmExport.ItemNames>> names = export
                 .namesOf(items.stream().map(RefItem::id).toList()).stream()
                 .collect(Collectors.groupingBy(RefItemPeriod::refItemId, Collectors.mapping(
-                        n -> new RealmExport.ItemNames(new RefItemPeriodId(n.id()), n.validFrom(), n.validTo(),
+                        n -> new RealmExport.ItemNames(n.id(), n.validFrom(), n.validTo(),
                                 n.names().primaryLanguage(), n.names().byLanguage()),
                         Collectors.toList())));
         return new ExportPage(items.stream()
-                .map(i -> new RealmExport.Item(new RefItemId(i.id()), i.version(), i.kind(), i.code(),
+                .map(i -> new RealmExport.Item(i.id(), i.version(), i.kind(), i.code(),
                         i.displayOrder(), i.attributes(), i.active(), i.legalEntity(), i.actingHead(), i.lateral(),
                         i.rollup(), names.get(i.id())))
-                .toList(), items.getLast().id());
+                .toList(), items.getLast().id().value());
     }
 
     private ExportPage orgUnits(List<OrgUnit> units) {
@@ -182,7 +179,7 @@ public final class RealmExportPages {
                 versions.getOrDefault(unit.id(), List.of()).stream()
                         .map(v -> new RealmExport.Version(new OrgUnitVersionId(v.id()), v.period().from(),
                                 v.period().to(), v.code(), v.names().primaryLanguage(), v.names().byLanguage(),
-                                itemIdOf(v.unitTypeId()), itemIdOf(v.workLocationId()), itemIdOf(v.costCenterId()),
+                                v.unitTypeId(), v.workLocationId(), v.costCenterId(),
                                 v.displayOrder(), v.attributes()))
                         .toList(),
                 // The ID of the default hierarchy differs between realms, so the code gives the order.
@@ -218,13 +215,13 @@ public final class RealmExportPages {
         return toPage(found, PeriodOfService::id, e -> new PeriodOfServiceRow(new PeriodOfServiceId(e.id()),
                 e.version(), new EmploymentId(e.employmentId()), new PersonId(e.personId()),
                 ExtensionId.ofText(e.employer().legalEntityId(), OrgUnitId::new),
-                itemIdOf(e.employer().externalEmployerId()), e.period().from(), e.period().to(), e.staffNumber(),
-                itemIdOf(e.endReasonId()), e.source(),
+                e.employer().externalEmployerId(), e.period().from(), e.period().to(), e.staffNumber(),
+                e.endReasonId(), e.source(),
                 ExtensionId.ofText(e.continuesPeriodOfServiceId(), PeriodOfServiceId::new),
                 terms.getOrDefault(e.id(), List.of()).stream()
                         .map(t -> new RealmExport.Terms(new EmploymentTermsId(t.id()), t.period().from(),
-                                t.period().to(), itemIdOf(t.employmentTypeId()), itemIdOf(t.gradeId()),
-                                t.status().name(), itemIdOf(t.leaveReasonId()), t.workPercent(), t.contractEndDate(),
+                                t.period().to(), t.employmentTypeId(), t.gradeId(),
+                                t.status().name(), t.leaveReasonId(), t.workPercent(), t.contractEndDate(),
                                 t.attributes()))
                         .toList()));
     }
@@ -237,9 +234,9 @@ public final class RealmExportPages {
                 rows.get(id).getFirst().version(), rows.get(id).stream()
                         .map(a -> new RealmExport.Period(new AssignmentRowId(a.rowId()),
                                 new PeriodOfServiceId(a.periodOfServiceId()), new OrgUnitId(a.orgUnitId()),
-                                a.period().from(), a.period().to(), itemIdOf(a.jobTitleId()),
-                                itemIdOf(a.occupationId()), itemIdOf(a.kindId()), itemIdOf(a.workLocationId()),
-                                itemIdOf(a.costCenterId()), a.head(), a.primary(), a.allocationPercent(),
+                                a.period().from(), a.period().to(), a.jobTitleId(),
+                                a.occupationId(), a.kindId(), a.workLocationId(),
+                                a.costCenterId(), a.head(), a.primary(), a.allocationPercent(),
                                 a.displayOrder(), a.attributes(), a.source()))
                         .toList()));
     }
@@ -265,9 +262,5 @@ public final class RealmExportPages {
 
     private static String textOf(Object value) {
         return Objects.toString(value, null);
-    }
-
-    private static RefItemId itemIdOf(String id) {
-        return ExtensionId.ofText(id, RefItemId::new);
     }
 }

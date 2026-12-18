@@ -33,7 +33,7 @@ class RefItemInAttributesTest {
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("ref_item.in_use", e.errorCode());
-        assertEquals(Map.of("id", site.id(), "target", "ASSIGNMENT", "name", "sites"), e.messageParams());
+        assertEquals(Map.of("id", site.id().value(), "target", "ASSIGNMENT", "name", "sites"), e.messageParams());
         assertEquals(site, service.getItem(site.id()));
     }
 

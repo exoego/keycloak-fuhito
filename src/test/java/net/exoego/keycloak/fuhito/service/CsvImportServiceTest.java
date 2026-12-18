@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -98,7 +99,7 @@ class CsvImportServiceTest {
     }
 
     private void createItem(RefKind kind, String code) {
-        refItems.insertItem(new RefItem(uuidOf(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0,
+        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0,
                 Map.of(), true));
     }
 

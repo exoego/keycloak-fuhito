@@ -197,8 +197,8 @@ final class Writes {
             case ReportingLineWrite line when kind == ExternalId.ResourceKind.REPORTING_LINE -> line.state().id();
             case UnitRoleWrite role when kind == ExternalId.ResourceKind.UNIT_ROLE -> role.state().role().id();
             case ChangeOrderWrite order when kind == ExternalId.ResourceKind.CHANGE_ORDER -> order.state().id();
-            case RefItemWrite item when kind == ExternalId.ResourceKind.REF_ITEM -> item.state().id();
-            case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id();
+            case RefItemWrite item when kind == ExternalId.ResourceKind.REF_ITEM -> item.state().id().value();
+            case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id().value();
             case HierarchyWrite hierarchy when kind == ExternalId.ResourceKind.HIERARCHY -> hierarchy.state().id();
             case AttributeDefinitionWrite definition when kind == ExternalId.ResourceKind.ATTRIBUTE_DEFINITION ->
                     definition.state().id();

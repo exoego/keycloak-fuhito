@@ -17,7 +17,7 @@ import java.util.Map;
  * @param attributes free values that the realm defines
  */
 public record OrgUnitVersion(String id, String orgUnitId, ValidPeriod period, String code,
-        Localized<OrgUnitName> names, String unitTypeId, String workLocationId, String costCenterId,
+        Localized<OrgUnitName> names, RefItemId unitTypeId, RefItemId workLocationId, RefItemId costCenterId,
         int displayOrder, Map<String, Object> attributes) {
 
     /**

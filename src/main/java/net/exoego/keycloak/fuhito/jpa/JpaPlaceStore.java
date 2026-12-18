@@ -68,7 +68,7 @@ public class JpaPlaceStore implements PlaceStore {
         }
         return query.getResultList().stream()
                 .map(row -> new PlaceSpan((String) row[0], new ValidPeriod((LocalDate) row[1], (LocalDate) row[2]),
-                        (String) row[3], (String) row[4]))
+                        StoredIds.refItemId((String) row[3]), StoredIds.refItemId((String) row[4])))
                 .toList();
     }
 

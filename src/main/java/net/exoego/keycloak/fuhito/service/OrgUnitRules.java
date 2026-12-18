@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -67,7 +68,7 @@ final class OrgUnitRules {
                 attributeRules.checkAttributes(AttributeDefinition.Target.ORG_UNIT, details.attributes()));
     }
 
-    private String idOf(RefKind kind, String code, String currentId) {
+    private RefItemId idOf(RefKind kind, String code, RefItemId currentId) {
         if (code == null) {
             return null;
         }
@@ -253,7 +254,7 @@ final class OrgUnitRules {
     }
 
     // The reference items that the checks of org units read.
-    record Items(Function<String, Optional<RefItem>> byId,
+    record Items(Function<RefItemId, Optional<RefItem>> byId,
             BiFunction<RefKind, String, Optional<RefItem>> byCode) {
 
         static Items ofStore(RefItemStore store) {
@@ -261,7 +262,7 @@ final class OrgUnitRules {
         }
 
         Items rememberingReads() {
-            Map<String, Optional<RefItem>> ids = new HashMap<>();
+            Map<RefItemId, Optional<RefItem>> ids = new HashMap<>();
             Map<List<String>, Optional<RefItem>> codes = new HashMap<>();
             return new Items(id -> ids.computeIfAbsent(id, byId),
                     (kind, code) -> codes.computeIfAbsent(List.of(kind.name(), code), key -> byCode.apply(kind, code)));

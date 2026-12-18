@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -193,7 +194,7 @@ public class TransferService {
         Holding holding = readHolding(ids, date);
         EmploymentsByStaffNumber employments = new EmploymentsByStaffNumber(store);
         List<Employment> joined = checkMoves(moves, employer, date, holding, endReason, reason, employments);
-        String reasonId = reason.map(RefItem::id).orElse(null);
+        RefItemId reasonId = reason.map(RefItem::id).orElse(null);
         moves.forEach(move -> {
             guards.masked().requireNone(move.periodOfService().personId(), "staffNumber", move.staffNumber());
             guards.masked().requireNone(move.periodOfService().personId(), "endReason", reasonId);
@@ -240,7 +241,7 @@ public class TransferService {
         List<String> both = new ArrayList<>(ids);
         copies.forEach(copy -> both.add(copy.started().id()));
         Map<String, PeriodOfServiceView> views = periodsOfService.getAll(both);
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, copies.stream()
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, copies.stream()
                 .flatMap(copy -> copy.roles().stream()).map(UnitRole::roleId));
         List<Transfer> transfers = new ArrayList<>();
         for (int i = 0; i < copies.size(); i++) {

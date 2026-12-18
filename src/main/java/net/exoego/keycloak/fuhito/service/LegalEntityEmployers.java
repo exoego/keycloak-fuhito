@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -77,7 +78,7 @@ public class LegalEntityEmployers implements Employers {
         }
         Optional<PlacedOrgUnit> unit = orgUnits.treeStore().placedOn(hierarchy, List.of(requestedId), firstDate)
                 .stream().findFirst();
-        String unitTypeId = unit.map(placed -> placed.version().unitTypeId()).orElse(null);
+        RefItemId unitTypeId = unit.map(placed -> placed.version().unitTypeId()).orElse(null);
         requireLegalEntity(requestedId, firstDate, unit.isPresent(),
                 unitTypeId != null && refItems.findById(unitTypeId).map(RefItem::legalEntity).orElse(false),
                 () -> unit.orElseThrow().version().names().primaryValue().name());

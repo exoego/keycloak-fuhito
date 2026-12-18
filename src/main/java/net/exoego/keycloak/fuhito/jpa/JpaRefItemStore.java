@@ -15,8 +15,10 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
+import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 /**
@@ -108,23 +110,23 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> findById(String id) {
+    public Optional<RefItem> findById(RefItemId id) {
         return findById(id, null);
     }
 
     @Override
-    public List<RefItem> findAll(Collection<String> ids) {
+    public List<RefItem> findAll(Collection<RefItemId> ids) {
         if (ids.isEmpty()) {
             return List.of();
         }
         return toItems(onDate(ITEMS + " and " + ManyIds.isOneOf("r.id", "ids"), null)
-                .setParameter("ids", ManyIds.arrayOf(ids))
+                .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList());
     }
 
     @Override
-    public Map<String, String> codesOf(Collection<String> ids) {
-        Map<String, String> codes = new HashMap<>();
+    public Map<RefItemId, String> codesOf(Collection<RefItemId> ids) {
+        Map<RefItemId, String> codes = new HashMap<>();
         if (ids.isEmpty()) {
             return codes;
         }
@@ -132,15 +134,15 @@ public class JpaRefItemStore implements RefItemStore {
                         select r.id, r.code from RefItemEntity r
                         where r.realmId = :realmId and %s""".formatted(ManyIds.isOneOf("r.id", "ids")), Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(ids))
+                .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList()
-                .forEach(row -> codes.put((String) row[0], (String) row[1]));
+                .forEach(row -> codes.put(new RefItemId((String) row[0]), (String) row[1]));
         return codes;
     }
 
     @Override
-    public Optional<RefItem> findById(String id, LocalDate date) {
-        return firstItem(onDate(ITEMS + " and r.id = :id", date).setParameter("id", id));
+    public Optional<RefItem> findById(RefItemId id, LocalDate date) {
+        return firstItem(onDate(ITEMS + " and r.id = :id", date).setParameter("id", id.value()));
     }
 
     @Override
@@ -167,12 +169,12 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public List<RefItemPeriod> namesOf(String id) {
-        return periodsOf(em, realmId, List.of(id));
+    public List<RefItemPeriod> namesOf(RefItemId id) {
+        return periodsOf(em, realmId, List.of(id.value()));
     }
 
     @Override
-    public boolean isTypeOfAnEmployer(String id) {
+    public boolean isTypeOfAnEmployer(RefItemId id) {
         return em.createQuery("""
                         select count(e) from PeriodOfServiceEntity e, OrgUnitVersionEntity v
                         where e.realmId = :realmId and v.realmId = :realmId and v.orgUnitId = e.employerId
@@ -180,15 +182,15 @@ public class JpaRefItemStore implements RefItemStore {
                         and v.validFrom <= e.validFrom and (v.validTo is null or v.validTo > e.validFrom)""",
                         Long.class)
                 .setParameter("realmId", realmId)
-                .setParameter("id", id)
+                .setParameter("id", id.value())
                 .getSingleResult() > 0;
     }
 
     @Override
-    public boolean isInUse(String id) {
+    public boolean isInUse(RefItemId id) {
         return REFERENCES.stream().anyMatch(reference -> em.createQuery(reference, Long.class)
                 .setParameter("realmId", realmId)
-                .setParameter("id", id)
+                .setParameter("id", id.value())
                 .getSingleResult() > 0);
     }
 
@@ -208,7 +210,7 @@ public class JpaRefItemStore implements RefItemStore {
                 .setParameter("name", definition.name())
                 .setParameter("code", item.code());
         if (ofItems) {
-            query.setParameter("id", item.id());
+            query.setParameter("id", item.id().value());
         }
         return !query.setMaxResults(1).getResultList().isEmpty();
     }
@@ -227,7 +229,7 @@ public class JpaRefItemStore implements RefItemStore {
     @Override
     public void insertNew(RefItem item, List<RefItemPeriod> names) {
         RefItemEntity entity = new RefItemEntity();
-        entity.id = item.id();
+        entity.id = item.id().value();
         entity.realmId = realmId;
         entity.kind = item.kind();
         entity.code = item.code();
@@ -243,26 +245,26 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public void updateExisting(RefItem item) {
-        RefItemEntity entity = findEntity(item.id()).orElseThrow();
+        RefItemEntity entity = findEntity(item.id().value()).orElseThrow();
         copyChangeable(item, entity);
         entity.countUp();
     }
 
     @Override
     public void insertNames(RefItemPeriod names) {
-        Versions.countUpRefItem(em, realmId, names.refItemId());
+        Versions.countUpRefItem(em, realmId, names.refItemId().value());
         insertRows(names);
     }
 
     @Override
     public void updateNames(RefItemPeriod names) {
-        Versions.countUpRefItem(em, realmId, names.refItemId());
+        Versions.countUpRefItem(em, realmId, names.refItemId().value());
         em.createQuery("""
                         select n from RefItemNameEntity n where n.realmId = :realmId and n.refItemId = :refItemId
                         and n.periodId = :periodId""", RefItemNameEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("refItemId", names.refItemId())
-                .setParameter("periodId", names.id())
+                .setParameter("refItemId", names.refItemId().value())
+                .setParameter("periodId", names.id().value())
                 .getResultList()
                 .forEach(em::remove);
         // A new row can have the key of an old one, and only one row of a period is primary.
@@ -276,10 +278,10 @@ public class JpaRefItemStore implements RefItemStore {
     private void insertRows(RefItemPeriod period) {
         period.names().byLanguage().forEach((language, name) -> {
             RefItemNameEntity row = new RefItemNameEntity();
-            row.periodId = period.id();
+            row.periodId = period.id().value();
             row.language = language;
             row.realmId = realmId;
-            row.refItemId = period.refItemId();
+            row.refItemId = period.refItemId().value();
             row.validFrom = period.validFrom();
             row.validTo = period.validTo();
             row.primary = language.equals(period.names().primaryLanguage());
@@ -289,13 +291,13 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public void deleteById(String id) {
-        findEntity(id).ifPresent(entity -> {
+    public void deleteById(RefItemId id) {
+        findEntity(id.value()).ifPresent(entity -> {
             em.createQuery("delete from RefItemNameEntity n where n.realmId = :realmId and n.refItemId = :id")
                     .setParameter("realmId", realmId)
-                    .setParameter("id", id)
+                    .setParameter("id", id.value())
                     .executeUpdate();
-            ExternalIds.deleteOf(em, realmId, "REF_ITEM", id);
+            ExternalIds.deleteOf(em, realmId, "REF_ITEM", id.value());
             em.remove(entity);
         });
     }
@@ -349,12 +351,12 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     private static List<RefItem> withPeriods(Collection<RefItemEntity> items, List<RefItemPeriod> periods) {
-        Map<String, RefItemPeriod> byItem = new HashMap<>();
+        Map<RefItemId, RefItemPeriod> byItem = new HashMap<>();
         periods.forEach(period -> byItem.put(period.refItemId(), period));
         return items.stream()
-                .map(e -> new RefItem(e.id, e.kind, e.code, null, e.displayOrder, e.attributes, e.active,
+                .map(e -> new RefItem(new RefItemId(e.id), e.kind, e.code, null, e.displayOrder, e.attributes, e.active,
                         e.legalEntity, e.actingHead, e.lateralUnit, e.rollupUnit, e.version, null, null)
-                        .withNames(byItem.get(e.id)))
+                        .withNames(byItem.get(new RefItemId(e.id))))
                 .toList();
     }
 
@@ -392,8 +394,8 @@ public class JpaRefItemStore implements RefItemStore {
         return names.entrySet().stream()
                 .map(period -> {
                     RefItemNameEntity row = primary.get(period.getKey());
-                    return new RefItemPeriod(row.periodId, row.refItemId, row.validFrom, row.validTo,
-                            new Localized<>(row.language, period.getValue()));
+                    return new RefItemPeriod(new RefItemPeriodId(row.periodId), new RefItemId(row.refItemId),
+                            row.validFrom, row.validTo, new Localized<>(row.language, period.getValue()));
                 })
                 .sorted(Comparator.comparing(RefItemPeriod::validFrom,
                         Comparator.nullsFirst(Comparator.naturalOrder())))

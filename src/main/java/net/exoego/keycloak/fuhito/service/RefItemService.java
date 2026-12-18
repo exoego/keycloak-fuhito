@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.function.Predicate;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
@@ -13,10 +12,14 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
+import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
+
+import static net.exoego.keycloak.fuhito.domain.ExtensionId.randomId;
 
 /**
  * Operations on the reference items of one realm.
@@ -160,7 +163,7 @@ public class RefItemService {
      * @return the item
      * @throws FuhitoException when the realm has no such item
      */
-    public RefItem getItem(String id) {
+    public RefItem getItem(RefItemId id) {
         return getItem(id, null);
     }
 
@@ -172,7 +175,7 @@ public class RefItemService {
      * @return the item
      * @throws FuhitoException when the realm has no such item
      */
-    public RefItem getItem(String id, LocalDate asOf) {
+    public RefItem getItem(RefItemId id, LocalDate asOf) {
         LocalDate date = dateOrToday(asOf);
         return store.findById(id, date).orElseThrow(() -> notFound(id));
     }
@@ -184,7 +187,7 @@ public class RefItemService {
      * @return the number that each write of the item counts up
      * @throws FuhitoException when the realm has no such item
      */
-    public long versionOf(String id) {
+    public long versionOf(RefItemId id) {
         return requireStored(id).version();
     }
 
@@ -195,16 +198,16 @@ public class RefItemService {
      * @return the item and its names, oldest first
      * @throws FuhitoException when the realm has no such item
      */
-    public History historyOf(String id) {
+    public History historyOf(RefItemId id) {
         return new History(getItem(id), store.namesOf(id));
     }
 
-    private RefItem requireStored(String id) {
+    private RefItem requireStored(RefItemId id) {
         return store.findById(id).orElseThrow(() -> notFound(id));
     }
 
-    private static FuhitoException notFound(String id) {
-        return FuhitoException.notFound("ref_item.not_found", Map.of("id", id));
+    private static FuhitoException notFound(RefItemId id) {
+        return FuhitoException.notFound("ref_item.not_found", Map.of("id", id.value()));
     }
 
     /**
@@ -317,9 +320,9 @@ public class RefItemService {
         if (store.findByCode(kind, code).isPresent()) {
             throw FuhitoException.dataConflict("ref_item.code_taken", Map.of("kind", kind, "code", code));
         }
-        RefItem item = buildItem(newId(), kind, code, primaryLanguage, names, displayOrder, attributes, active, marks,
-                1);
-        RefItemPeriod first = new RefItemPeriod(newId(), item.id(), from, null, item.names());
+        RefItem item = buildItem(randomId(RefItemId::new), kind, code, primaryLanguage, names, displayOrder, attributes,
+                active, marks, 1);
+        RefItemPeriod first = new RefItemPeriod(randomId(RefItemPeriodId::new), item.id(), from, null, item.names());
         store.insertNew(item, List.of(first));
         return item.withNames(first);
     }
@@ -337,8 +340,8 @@ public class RefItemService {
      * @return the changed item
      * @throws FuhitoException when the item does not exist or a value is bad
      */
-    public RefItem updateItem(String id, String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
-            Map<String, Object> attributes, Boolean active) {
+    public RefItem updateItem(RefItemId id, String primaryLanguage, Map<String, RefItemName> names,
+            Integer displayOrder, Map<String, Object> attributes, Boolean active) {
         return updateItem(id, primaryLanguage, names, displayOrder, attributes, active, Marks.ofItem(requireStored(id)),
                 null);
     }
@@ -360,22 +363,24 @@ public class RefItemService {
      * @throws FuhitoException when the item does not exist, a value is bad, the kind cannot have a mark, or a mark
      *         that cannot change is in use
      */
-    public RefItem updateItem(String id, String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
-            Map<String, Object> attributes, Boolean active, Marks marks, LocalDate validFrom) {
+    public RefItem updateItem(RefItemId id, String primaryLanguage, Map<String, RefItemName> names,
+            Integer displayOrder, Map<String, Object> attributes, Boolean active, Marks marks, LocalDate validFrom) {
         LocalDate from = validFrom;
         RefItem current = requireStored(id);
         if (current.legalEntity() && !Boolean.TRUE.equals(marks.legalEntity()) && store.isTypeOfAnEmployer(id)) {
             throw FuhitoException.dataConflict("ref_item.legal_entity_in_use",
-                    Map.of("id", id, "code", current.code()));
+                    Map.of("id", id.value(), "code", current.code()));
         }
         RefItem changed = buildItem(current.id(), current.kind(), current.code(), primaryLanguage, names, displayOrder,
                 attributes, active == null || active, marks, current.version());
         // Only org units refer to a unit type, so an item in use is the type of an org unit.
         if (changed.lateral() != current.lateral() && store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.lateral_in_use", Map.of("id", id, "code", current.code()));
+            throw FuhitoException.dataConflict("ref_item.lateral_in_use",
+                    Map.of("id", id.value(), "code", current.code()));
         }
         if (changed.rollup() != current.rollup() && store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.rollup_in_use", Map.of("id", id, "code", current.code()));
+            throw FuhitoException.dataConflict("ref_item.rollup_in_use",
+                    Map.of("id", id.value(), "code", current.code()));
         }
         store.updateExisting(changed);
         LocalDate date = from == null ? today.ofRealm() : from;
@@ -384,7 +389,7 @@ public class RefItemService {
     }
 
     // Names that are the same as the ones of the date change nothing, so they split no period.
-    private void renameFrom(String id, LocalDate from, LocalDate date, Localized<RefItemName> names) {
+    private void renameFrom(RefItemId id, LocalDate from, LocalDate date, Localized<RefItemName> names) {
         RefItemPeriod held = RefItemPeriod.shownOn(store.namesOf(id), date);
         if (held.names().equals(names)) {
             return;
@@ -393,9 +398,9 @@ public class RefItemService {
             store.updateNames(held.withNames(names));
         } else if (held.holdsOn(from)) {
             store.updateNames(held.endingAt(from));
-            store.insertNames(new RefItemPeriod(newId(), id, from, held.validTo(), names));
+            store.insertNames(new RefItemPeriod(randomId(RefItemPeriodId::new), id, from, held.validTo(), names));
         } else {
-            store.insertNames(new RefItemPeriod(newId(), id, from, held.validFrom(), names));
+            store.insertNames(new RefItemPeriod(randomId(RefItemPeriodId::new), id, from, held.validFrom(), names));
         }
     }
 
@@ -406,22 +411,22 @@ public class RefItemService {
      * @param id the ID
      * @throws FuhitoException when the item does not exist or is in use
      */
-    public void deleteItem(String id) {
+    public void deleteItem(RefItemId id) {
         RefItem item = requireStored(id);
         if (store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id));
+            throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id.value()));
         }
         attributeRules.ofRefKind(item.kind()).stream()
                 .filter(definition -> store.isInAttribute(item, definition))
                 .findFirst()
                 .ifPresent(definition -> {
-                    throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id,
+                    throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id.value(),
                             "target", definition.target().name(), "name", definition.name()));
                 });
         store.deleteById(id);
     }
 
-    private RefItem buildItem(String id, String kind, String code, String primaryLanguage,
+    private RefItem buildItem(RefItemId id, String kind, String code, String primaryLanguage,
             Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
             Marks marks, long version) {
         RefItemMarks.requireAllowed(kind, code, marks);
@@ -430,9 +435,5 @@ public class RefItemService {
                 attributeRules.checkAttributes(AttributeDefinition.Target.REF_ITEM, attributes),
                 active, Boolean.TRUE.equals(marks.legalEntity()), Boolean.TRUE.equals(marks.actingHead()),
                 Boolean.TRUE.equals(marks.lateral()), Boolean.TRUE.equals(marks.rollup()), version, null, null);
-    }
-
-    private static String newId() {
-        return UUID.randomUUID().toString();
     }
 }

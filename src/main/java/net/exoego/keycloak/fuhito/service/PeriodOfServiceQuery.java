@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -40,7 +41,7 @@ public record PeriodOfServiceQuery(String staffNumber, String employerId, String
             throw FuhitoException.invalidValue("invalid.period", Map.of("validFrom", contractEndFrom.toString(),
                     "validTo", contractEndTo.toString()));
         }
-        String externalEmployerId = externalEmployer == null ? null
+        RefItemId externalEmployerId = externalEmployer == null ? null
                 : refItems.findByCode(RefKind.EXTERNAL_EMPLOYER, externalEmployer).map(RefItem::id)
                         .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                                 Map.of("kind", RefKind.EXTERNAL_EMPLOYER.name(), "code", externalEmployer)));

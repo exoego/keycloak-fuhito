@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -69,8 +70,8 @@ final class MemoryAssignmentStore implements AssignmentStore {
     private boolean isPlaced(Assignment row, MemberFilter filter) {
         UnitDefaults unit = orgUnits.defaultsOn(List.of(row.orgUnitId()), filter.date())
                 .getOrDefault(row.orgUnitId(), UnitDefaults.NONE);
-        String workLocationId = row.workLocationId() == null ? unit.workLocationId() : row.workLocationId();
-        String costCenterId = row.costCenterId() == null ? unit.costCenterId() : row.costCenterId();
+        RefItemId workLocationId = row.workLocationId() == null ? unit.workLocationId() : row.workLocationId();
+        RefItemId costCenterId = row.costCenterId() == null ? unit.costCenterId() : row.costCenterId();
         MemberFilter.Places wanted = filter.places();
         return (wanted.workLocationId() == null || wanted.workLocationId().equals(workLocationId))
                 && (wanted.costCenterId() == null || wanted.costCenterId().equals(costCenterId));

@@ -188,10 +188,10 @@ public class CsvExportService {
         languages.forEach(language -> header.add(headerOf("name", japanese) + ":" + language));
         writeHeader(csv, header);
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_KIND,
-                added.stream().map(RealmKindService.View::id).toList());
+                added.stream().map(kind -> kind.id().value()).toList());
         for (RealmKindService.View kind : added) {
-            List<String> cells = new ArrayList<>(withIds(ids, kind.id(), kind.code(), kind.names().primaryLanguage(),
-                    kind.names().primaryValue().name()));
+            List<String> cells = new ArrayList<>(withIds(ids, kind.id().value(), kind.code(),
+                    kind.names().primaryLanguage(), kind.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(kind.names(), language))));
             writeLine(csv, cells);
         }
@@ -274,9 +274,9 @@ public class CsvExportService {
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         writeHeader(csv, header);
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_ITEM,
-                items.stream().map(RefItem::id).toList());
+                items.stream().map(item -> item.id().value()).toList());
         for (RefItem item : items) {
-            List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind(), item.code(),
+            List<String> cells = new ArrayList<>(withIds(ids, item.id().value(), item.kind(), item.code(),
                     item.names().primaryLanguage(), item.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(item.names(), language))));
             cells.add(Integer.toString(item.displayOrder()));

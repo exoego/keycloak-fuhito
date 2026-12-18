@@ -6,13 +6,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
@@ -36,7 +37,7 @@ public class RealmKindService {
      * @param version the number that each write of the kind counts up, or null for a fixed kind, which never
      *        changes
      */
-    public record View(String id, String code, Localized<RefKindName> names, boolean fixed, Long version) {
+    public record View(RefKindId id, String code, Localized<RefKindName> names, boolean fixed, Long version) {
 
         static View ofKind(RealmKind kind) {
             return new View(kind.id(), kind.code(), kind.names(), false, kind.version());
@@ -91,7 +92,7 @@ public class RealmKindService {
         if (store.findByCode(code).isPresent()) {
             throw FuhitoException.dataConflict("ref_kind.code_taken", Map.of("code", code));
         }
-        RealmKind kind = new RealmKind(UUID.randomUUID().toString(), code,
+        RealmKind kind = new RealmKind(ExtensionId.randomId(RefKindId::new), code,
                 RefKindName.checkedNames(primaryLanguage, names), 1);
         store.insertNew(kind);
         return View.ofKind(kind);
@@ -127,7 +128,7 @@ public class RealmKindService {
      * @return the code, or empty when the realm added no kind with the ID
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
-    public Optional<String> codeOf(String id) {
+    public Optional<String> codeOf(RefKindId id) {
         return store.codeOf(id);
     }
 

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
  * Storage of the qualifications of one realm.
@@ -62,7 +63,7 @@ public interface QualificationStore {
      * @param kindId the ID of the kind
      * @param date a date on which the qualification holds
      */
-    record QualificationFilter(String kindId, LocalDate date) {
+    record QualificationFilter(RefItemId kindId, LocalDate date) {
     }
 
     /**

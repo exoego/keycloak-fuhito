@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -226,13 +227,13 @@ public class JpaAssignmentStore implements AssignmentStore {
             query.setParameter("orgUnitId", search.orgUnitId());
         }
         if (search.jobTitleId() != null) {
-            query.setParameter("jobTitleId", search.jobTitleId());
+            query.setParameter("jobTitleId", search.jobTitleId().value());
         }
         if (search.occupationId() != null) {
-            query.setParameter("occupationId", search.occupationId());
+            query.setParameter("occupationId", search.occupationId().value());
         }
         if (search.kindId() != null) {
-            query.setParameter("kindId", search.kindId());
+            query.setParameter("kindId", search.kindId().value());
         }
         if (afterId != null) {
             query.setParameter("afterId", afterId);
@@ -323,11 +324,11 @@ public class JpaAssignmentStore implements AssignmentStore {
     private static void copyToEntity(Assignment row, AssignmentEntity entity) {
         entity.validFrom = row.period().from();
         entity.validTo = row.period().to();
-        entity.jobTitleId = row.jobTitleId();
-        entity.occupationId = row.occupationId();
-        entity.kindId = row.kindId();
-        entity.workLocationId = row.workLocationId();
-        entity.costCenterId = row.costCenterId();
+        entity.jobTitleId = ExtensionId.textOf(row.jobTitleId());
+        entity.occupationId = ExtensionId.textOf(row.occupationId());
+        entity.kindId = ExtensionId.textOf(row.kindId());
+        entity.workLocationId = ExtensionId.textOf(row.workLocationId());
+        entity.costCenterId = ExtensionId.textOf(row.costCenterId());
         entity.head = row.head();
         entity.primary = row.primary();
         entity.allocationPercent = row.allocationPercent();

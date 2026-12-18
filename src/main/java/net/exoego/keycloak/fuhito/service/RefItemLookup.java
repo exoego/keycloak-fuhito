@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 /**
@@ -26,8 +27,8 @@ final class RefItemLookup {
      * @return the lookup, which gives null for a null ID
      * @throws IllegalArgumentException from the lookup, for an ID that it did not read
      */
-    static Function<String, String> codeLookup(RefItemStore refItems, Stream<String> ids) {
-        Set<String> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
+    static Function<RefItemId, String> codeLookup(RefItemStore refItems, Stream<RefItemId> ids) {
+        Set<RefItemId> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
         return lookupOf(read, refItems.codesOf(read));
     }
 
@@ -39,12 +40,12 @@ final class RefItemLookup {
      * @return the lookup, which gives null for a null ID
      * @throws IllegalArgumentException from the lookup, for an ID that it did not read
      */
-    static Function<String, RefItem> itemLookup(RefItemStore refItems, Stream<String> ids) {
-        Set<String> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
+    static Function<RefItemId, RefItem> itemLookup(RefItemStore refItems, Stream<RefItemId> ids) {
+        Set<RefItemId> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
         return lookupOf(read, refItems.findAll(read).stream().collect(Collectors.toMap(RefItem::id, item -> item)));
     }
 
-    private static <T> Function<String, T> lookupOf(Set<String> read, Map<String, T> found) {
+    private static <T> Function<RefItemId, T> lookupOf(Set<RefItemId> read, Map<RefItemId, T> found) {
         return id -> {
             if (id == null) {
                 return null;

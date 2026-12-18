@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class RealmKindServiceTest {
         }
 
         @Override
-        public Optional<String> codeOf(String id) {
+        public Optional<String> codeOf(RefKindId id) {
             return rows.stream().filter(kind -> kind.id().equals(id)).map(RealmKind::code).findFirst();
         }
 
@@ -50,7 +51,7 @@ class RealmKindServiceTest {
         }
 
         @Override
-        public void deleteById(String id) {
+        public void deleteById(RefKindId id) {
             rows.removeIf(kind -> kind.id().equals(id));
         }
     };

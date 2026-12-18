@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -307,7 +308,7 @@ public class AssignmentService {
         }
         ValidPeriod period = new ValidPeriod(date, last.period().to());
         rules.requireOrgUnitCovers(orgUnitId, period);
-        String jobTitleId = request.jobTitle() == null ? last.jobTitleId()
+        RefItemId jobTitleId = request.jobTitle() == null ? last.jobTitleId()
                 : rules.usableItemId(RefKind.JOB_TITLE, request.jobTitle(), last.jobTitleId());
         Assignment next = new Assignment(newId(), newId(), last.periodOfServiceId(), orgUnitId, period, jobTitleId,
                 last.occupationId(), last.kindId(),
@@ -424,7 +425,7 @@ public class AssignmentService {
         periodsOfService.findAll(rowsById.values().stream().map(rows -> rows.getFirst().periodOfServiceId()).toList())
                 .forEach(periodOfService -> userIds.put(periodOfService.id(), periodOfService.userId()));
         List<Assignment> all = ids.stream().flatMap(id -> rowsById.get(id).stream()).toList();
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, all.stream()
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, all.stream()
                 .flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())));
         List<LocationAndCost> places = UnitPlaces.ofRows(all, row -> dates.get(row.assignmentId()), orgUnits,
                 refItems);
@@ -455,7 +456,8 @@ public class AssignmentService {
         return requireRows(id).getFirst().version();
     }
 
-    private static AssignmentView.Row toViewRow(Assignment row, Function<String, String> code, LocationAndCost places) {
+    private static AssignmentView.Row toViewRow(Assignment row, Function<RefItemId, String> code,
+            LocationAndCost places) {
         return new AssignmentView.Row(row, code.apply(row.jobTitleId()), code.apply(row.occupationId()),
                 code.apply(row.kindId()), places);
     }
@@ -481,7 +483,7 @@ public class AssignmentService {
         Map<String, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(rowsById.values().stream()
                         .map(rows -> rows.getFirst().periodOfServiceId()).distinct().toList()).stream()
                 .collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, rowsById.values().stream()
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, rowsById.values().stream()
                 .flatMap(List::stream)
                 .flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId(), row.workLocationId(),
                         row.costCenterId())));

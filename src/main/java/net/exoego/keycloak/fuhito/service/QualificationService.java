@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -224,10 +225,10 @@ public class QualificationService {
     }
 
     private Qualification checkedQualification(String id, Person person, QualificationValues request,
-            String currentKindId, String source, long version) {
+            RefItemId currentKindId, String source, long version) {
         String kind = Checks.requiredValue("kind", request.kind());
         // A qualification may keep a kind that was deactivated after it got it.
-        String kindId = refItems.findByCode(RefKind.QUALIFICATION, kind)
+        RefItemId kindId = refItems.findByCode(RefKind.QUALIFICATION, kind)
                 .filter(item -> item.active() || item.id().equals(currentKindId))
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
@@ -271,7 +272,7 @@ public class QualificationService {
     }
 
     private QualificationStore.QualificationFilter toSearch(String kind, LocalDate asOf) {
-        String kindId = kind == null ? null : refItems.findByCode(RefKind.QUALIFICATION, kind)
+        RefItemId kindId = kind == null ? null : refItems.findByCode(RefKind.QUALIFICATION, kind)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
@@ -283,7 +284,7 @@ public class QualificationService {
     }
 
     private List<QualificationView> toViews(List<Qualification> qualifications) {
-        Map<String, String> codes = refItems.codesOf(qualifications.stream()
+        Map<RefItemId, String> codes = refItems.codesOf(qualifications.stream()
                 .map(Qualification::kindId)
                 .collect(Collectors.toSet()));
         return qualifications.stream()

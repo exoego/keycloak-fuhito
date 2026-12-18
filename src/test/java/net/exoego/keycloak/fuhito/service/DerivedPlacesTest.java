@@ -14,10 +14,12 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -46,14 +48,14 @@ class DerivedPlacesTest {
 
     DerivedPlacesTest() {
         for (String code : List.of("tokyo", "osaka", "kyoto")) {
-            refItems.insertItem(new RefItem("WORK_LOCATION-" + code, RefKind.WORK_LOCATION, code,
+            refItems.insertItem(new RefItem(itemId("WORK_LOCATION-" + code), RefKind.WORK_LOCATION, code,
                     ItemNames.localizedEnglish(code), 0, Map.of(), true));
         }
         hospital = createUnit("Hospital", null, "tokyo");
         ward = createUnit("Ward", hospital, null);
         clinic = createUnit("Clinic", hospital, "osaka");
         assignToUnit("nurse", ward, null);
-        assignToUnit("remote", ward, "WORK_LOCATION-kyoto");
+        assignToUnit("remote", ward, itemId("WORK_LOCATION-kyoto"));
         assignToUnit("doctor", clinic, null);
     }
 
@@ -62,7 +64,7 @@ class DerivedPlacesTest {
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }
 
-    private void assignToUnit(String id, String orgUnitId, String workLocationId) {
+    private void assignToUnit(String id, String orgUnitId, RefItemId workLocationId) {
         assignments.rows.add(new Assignment(id + "-row", id, id + "-employment", orgUnitId,
                 ValidPeriod.startingAt(LocalDate.parse("2026-04-01")), null, null, null, workLocationId, null, false,
                 true, null, 0, Map.of(), null, 1));
@@ -88,8 +90,8 @@ class DerivedPlacesTest {
 
     @Test
     void aUnitWithBothValuesOfItsOwnReadsNothingAboveIt() {
-        refItems.insertItem(new RefItem("COST_CENTER-cc", RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("cc"),
-                0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("COST_CENTER-cc"), RefKind.COST_CENTER, "cc",
+                ItemNames.localizedEnglish("cc"), 0, Map.of(), true));
         String full = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Full"), null, "tokyo", "cc", hospital,
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         assignToUnit("full", full, null);

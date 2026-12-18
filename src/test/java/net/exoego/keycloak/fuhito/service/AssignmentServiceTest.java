@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -67,7 +68,7 @@ class AssignmentServiceTest {
     }
 
     private RefItem createItem(RefKind kind, String code, boolean active) {
-        RefItem item = new RefItem(kind + "-" + code, kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
+        RefItem item = new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
                 active);
         refItems.insertItem(item);
         return item;
@@ -819,7 +820,7 @@ class AssignmentServiceTest {
                 placesOf(service.addAssignment(placedIn(ward, null, null)).view()));
         AssignmentView home = service.addAssignment(placedIn(ward, "home", null)).view();
         assertEquals(List.of("home null home cc-x"), placesOf(home));
-        assertEquals("WORK_LOCATION-home", home.rows().getFirst().row().workLocationId());
+        assertEquals(itemId("WORK_LOCATION-home"), home.rows().getFirst().row().workLocationId());
         assertEquals(List.of("null null null null"),
                 placesOf(service.addAssignment(placedIn(yHospital, null, null)).view()));
         // A change of details replaces the values, so one that leaves them out takes the ones of the unit again.

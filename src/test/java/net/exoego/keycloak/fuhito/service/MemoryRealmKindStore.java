@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.RealmKind;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
 
 /**
@@ -26,7 +27,7 @@ final class MemoryRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public Optional<String> codeOf(String id) {
+    public Optional<String> codeOf(RefKindId id) {
         return rows.stream().filter(kind -> kind.id().equals(id)).map(RealmKind::code).findFirst();
     }
 
@@ -41,7 +42,7 @@ final class MemoryRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public void deleteById(String id) {
+    public void deleteById(RefKindId id) {
         rows.removeIf(kind -> kind.id().equals(id));
     }
 }

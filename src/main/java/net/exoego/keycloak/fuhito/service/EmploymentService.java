@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -454,7 +455,7 @@ public class EmploymentService {
 
     private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService, Map<String,
             List<EmploymentTerms>> terms) {
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 periodsOfService.stream().flatMap(e -> Stream.of(e.employer().externalEmployerId(), e.endReasonId())),
                 terms.values().stream().flatMap(List::stream)
                         .flatMap(t -> Stream.of(t.employmentTypeId(), t.gradeId(), t.leaveReasonId()))));
@@ -507,7 +508,7 @@ public class EmploymentService {
         Map<String, List<PeriodOfService>> periods = store.findByEmployments(employments.stream()
                 .map(Employment::id).toList()).stream()
                 .collect(Collectors.groupingBy(PeriodOfService::employmentId));
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, employments.stream()
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, employments.stream()
                 .map(e -> e.employer().externalEmployerId()));
         return employments.stream().map(e -> {
             List<PeriodOfService> held = periods.getOrDefault(e.id(), List.of());

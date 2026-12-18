@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,8 +33,8 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void definesChecksAndChangesAttributes() {
-        refItems.insertItem(new RefItem("site-1", RefKind.OCCUPATION, "nurse", ItemNames.localizedEnglish("Nurse"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
         AttributeDefinition shift = service.createDefinition("ASSIGNMENT", "shift", "STRING", null, null, true, null)
                 .definition();
         service.createDefinition("ASSIGNMENT", "beds", "NUMBER", null, null, null, null);
@@ -80,10 +81,10 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void checksEachElementOfAList() {
-        refItems.insertItem(new RefItem("site-1", RefKind.OCCUPATION, "nurse", ItemNames.localizedEnglish("Nurse"), 0,
-                Map.of(), true));
-        refItems.insertItem(new RefItem("site-2", RefKind.OCCUPATION, "clerk", ItemNames.localizedEnglish("Clerk"), 1,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("site-2"), RefKind.OCCUPATION, "clerk",
+                ItemNames.localizedEnglish("Clerk"), 1, Map.of(), true));
         AttributeDefinition sites = service.createDefinition("ASSIGNMENT", "sites", "REF_ITEM", "OCCUPATION", true,
                 true, null)
                 .definition();
@@ -214,8 +215,8 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void aChangeToRequiredFillsOnlyTheRowsWithNoValue() {
-        refItems.insertItem(new RefItem("site-1", RefKind.OCCUPATION, "nurse", ItemNames.localizedEnglish("Nurse"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
         AttributeDefinition sites = service.createDefinition("PERSON", "sites", "REF_ITEM", "OCCUPATION", true, null,
                 null)
                 .definition();
@@ -256,8 +257,8 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void theValueToFillMustFitTheDefinition() {
-        refItems.insertItem(new RefItem("site-1", RefKind.OCCUPATION, "nurse", ItemNames.localizedEnglish("Nurse"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
         values.addRow(Target.PERSON, "p-1", Map.of());
 
         FuhitoException notRequired = assertThrows(FuhitoException.class,
@@ -344,8 +345,8 @@ class AttributeDefinitionServiceTest {
     @Test
     void rulesOfGivenDefinitionsAndItemsReadNothingOfTheRealm() {
         service.createDefinition("PERSON", "note", "NUMBER", null, null, null, null);
-        refItems.insertItem(new RefItem("site-1", RefKind.OCCUPATION, "clerk", ItemNames.localizedEnglish("Clerk"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "clerk",
+                ItemNames.localizedEnglish("Clerk"), 0, Map.of(), true));
         AttributeRules rules = AttributeDefinitionService.ofDefinitions(List.of(
                 new AttributeDefinition("d-1", Target.PERSON, "note", AttributeDefinition.Type.STRING, null, false,
                         false, 1),

@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -49,7 +50,7 @@ final class PeriodOfServiceEnds {
     }
 
     Map<String, CutRecords> setEnd(List<PeriodOfService> periodsOfService, LocalDate to,
-            Function<PeriodOfService, String> endReasonId) {
+            Function<PeriodOfService, RefItemId> endReasonId) {
         checkEnd(periodsOfService, to);
         List<Assignment> rows = to == null ? List.of()
                 : assignments.rowsOfPeriodsOfService(periodsOfService.stream().map(PeriodOfService::id).toList());
@@ -92,7 +93,7 @@ final class PeriodOfServiceEnds {
 
     // The records that the end changed, by the ID of their period of service. Without an end, there are none.
     Map<String, CutRecords> writeEnd(List<PeriodOfService> periodsOfService, LocalDate to,
-            Function<PeriodOfService, String> endReasonId, List<Assignment> rows, EndedOnStartChanges endings) {
+            Function<PeriodOfService, RefItemId> endReasonId, List<Assignment> rows, EndedOnStartChanges endings) {
         for (PeriodOfService periodOfService : periodsOfService) {
             store.updateExisting(new PeriodOfService(periodOfService.id(), periodOfService.employmentId(),
                     periodOfService.personId(), periodOfService.userId(), periodOfService.employer(),
@@ -126,7 +127,7 @@ final class PeriodOfServiceEnds {
             List<UnitRole> read = unitRoles.findByPeriodsOfService(ids).stream()
                     .filter(role -> endedRoleIds.contains(role.id()))
                     .toList();
-            Function<String, String> code = RefItemLookup.codeLookup(refItems, read.stream().map(UnitRole::roleId));
+            Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, read.stream().map(UnitRole::roleId));
             read.forEach(role -> others.get(role.periodOfServiceId()).add(new UnitRoleWrite(false, "/end",
                     new UnitRoleService.View(role, code.apply(role.roleId())))));
         }

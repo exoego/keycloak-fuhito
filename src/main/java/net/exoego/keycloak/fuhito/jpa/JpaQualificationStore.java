@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
@@ -67,7 +68,7 @@ public class JpaQualificationStore implements QualificationStore {
                         text.append(" order by q.id").toString()), type)
                 .setParameter("realmId", realmId);
         if (search.kindId() != null) {
-            query.setParameter("kindId", search.kindId());
+            query.setParameter("kindId", search.kindId().value());
         }
         if (search.date() != null) {
             query.setParameter("date", search.date());
@@ -143,7 +144,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     private static void copyToEntity(Qualification qualification, QualificationEntity entity) {
-        entity.kindId = qualification.kindId();
+        entity.kindId = ExtensionId.textOf(qualification.kindId());
         entity.number = qualification.number();
         entity.validFrom = qualification.period().from();
         entity.validTo = qualification.period().to();
@@ -155,7 +156,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     static Qualification toDomain(QualificationEntity e, String userId) {
-        return new Qualification(e.id, e.personId, userId, e.kindId, e.number, new ValidPeriod(e.validFrom, e.validTo),
-                e.attributes, e.source, e.version);
+        return new Qualification(e.id, e.personId, userId, StoredIds.refItemId(e.kindId), e.number,
+                new ValidPeriod(e.validFrom, e.validTo), e.attributes, e.source, e.version);
     }
 }

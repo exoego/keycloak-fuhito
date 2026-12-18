@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.service.PromotionService.Promotion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -55,7 +56,7 @@ class PromotionServiceTest {
         for (String[] item : new String[][] {{"OCCUPATION", "nurse"}, {"JOB_TITLE", "staff"}, {"JOB_TITLE", "chief"},
                 {"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g1"}, {"GRADE", "g2"}, {"ASSIGNMENT_KIND", "regular"},
                 {"WORK_LOCATION", "home"}, {"COST_CENTER", "cc-1"}}) {
-            refItems.insertItem(new RefItem(item[0] + "-" + item[1], RefKind.valueOf(item[0]), item[1],
+            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), item[1],
                     ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
         String ward = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), null, null,

@@ -27,6 +27,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -68,7 +69,7 @@ class OrgUnitServiceTest {
     }
 
     private RefItem unitType(String code, boolean active) {
-        RefItem item = new RefItem("type-" + code, RefKind.UNIT_TYPE, code, ItemNames.localizedEnglish(code), 0,
+        RefItem item = new RefItem(itemId("type-" + code), RefKind.UNIT_TYPE, code, ItemNames.localizedEnglish(code), 0,
                 Map.of(), active);
         refItems.insertItem(item);
         return item;
@@ -123,7 +124,7 @@ class OrgUnitServiceTest {
     @Test
     void aLateralUnitMaySitAnywhereButNoLineUnitIsBelowIt() {
         store.refItems = refItems;
-        refItems.insertItem(MarkedItems.lateralType("type-committee", "committee", "committee"));
+        refItems.insertItem(MarkedItems.lateralType(itemId("type-committee"), "committee", "committee"));
         unitType("department", true);
         String hospital = unitOfType("Hospital", null, null);
         String committee = unitOfType("Safety", "committee", hospital);
@@ -175,7 +176,7 @@ class OrgUnitServiceTest {
 
     private void rollupTypes() {
         store.refItems = refItems;
-        refItems.insertItem(MarkedItems.rollupType("type-region", "region", "region"));
+        refItems.insertItem(MarkedItems.rollupType(itemId("type-region"), "region", "region"));
         unitType("branch", true);
     }
 
@@ -1110,9 +1111,9 @@ class OrgUnitServiceTest {
     @Test
     void theFiltersOfTheListGoTogether() {
         store.refItems = refItems;
-        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
-        store.legalEntityTypes.add("type-company");
-        refItems.insertItem(MarkedItems.lateralType("type-committee", "committee", "committee"));
+        refItems.insertItem(MarkedItems.legalEntityType(itemId("type-company"), "company", "Company"));
+        store.legalEntityTypes.add(itemId("type-company"));
+        refItems.insertItem(MarkedItems.lateralType(itemId("type-committee"), "committee", "committee"));
         String company = unitOfType("Company", "company", null);
         unitOfType("Sales", null, company);
         unitOfType("Safety", "committee", company);
@@ -1311,8 +1312,8 @@ class OrgUnitServiceTest {
 
     @Test
     void anOrgUnitIsALegalEntityWhenItsUnitTypeSaysSo() {
-        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
-        store.legalEntityTypes.add("type-company");
+        refItems.insertItem(MarkedItems.legalEntityType(itemId("type-company"), "company", "Company"));
+        store.legalEntityTypes.add(itemId("type-company"));
         unitType("department", true);
         String holding = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Holding"), "company", null,
                 LocalDate.parse("2026-04-01"), 2, null, null, null)).unit().id();
@@ -1355,7 +1356,7 @@ class OrgUnitServiceTest {
 
     @Test
     void anEmployerStaysALegalEntityAndDoesNotEndWhilePeriodsOfServiceNameIt() {
-        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
+        refItems.insertItem(MarkedItems.legalEntityType(itemId("type-company"), "company", "Company"));
         unitType("department", true);
         MemoryPeriodOfServiceStore periodsOfService = new MemoryPeriodOfServiceStore();
         store.periodsOfService = periodsOfService;
@@ -1459,14 +1460,14 @@ class OrgUnitServiceTest {
     void readsAUnitWhoseUnitTypeWasRemoved() {
         store.insertUnit(new OrgUnit("u1", null, null));
         store.versions.add(new OrgUnitVersion("v1", "u1", ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), null,
-                Localized.ofLanguage("ja", new OrgUnitName("U", null, null)), "gone", null, null, 0, Map.of()));
+                Localized.ofLanguage("ja", new OrgUnitName("U", null, null)), itemId("gone"), null, null, 0, Map.of()));
 
         assertNull(reads.getOrgUnit("u1", LocalDate.parse("2026-04-01")).unitType());
     }
 
     private void createPlace(RefKind kind, String code, boolean active) {
-        refItems.insertItem(new RefItem(kind + "-" + code, kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
-                active));
+        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0,
+                Map.of(), active));
     }
 
     private String createPlaced(String name, String parentId, String workLocation, String costCenter) {
@@ -1501,7 +1502,7 @@ class OrgUnitServiceTest {
         assertEquals(List.of("tokyo cc-hq tokyo cc-hq", "null cc-sales tokyo cc-sales", "null null tokyo cc-sales"),
                 reads.pathOf(team, null, null).stream().map(OrgUnitServiceTest::placesOf).toList());
         assertEquals(List.of(), reads.listChildren(team, null, null, null, all));
-        assertEquals("WORK_LOCATION-tokyo", store.versionsOf(company).getFirst().workLocationId());
+        assertEquals(itemId("WORK_LOCATION-tokyo"), store.versionsOf(company).getFirst().workLocationId());
     }
 
     @Test
@@ -1531,7 +1532,7 @@ class OrgUnitServiceTest {
         createPlace(RefKind.COST_CENTER, "cc-old", false);
         createPlace(RefKind.JOB_TITLE, "chief", true);
         String unit = createPlaced("Unit", null, "closed", null);
-        refItems.insertItem(new RefItem("WORK_LOCATION-closed", RefKind.WORK_LOCATION, "closed",
+        refItems.insertItem(new RefItem(itemId("WORK_LOCATION-closed"), RefKind.WORK_LOCATION, "closed",
                 ItemNames.localizedEnglish("closed"), 0, Map.of(), false));
 
         FuhitoException wrongKind = failureOf(new NewOrgUnit(null, "ja", jaNames("A"), null, "chief", null,

@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 
@@ -79,7 +80,7 @@ public interface RefItemStore {
      * @param id the ID
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> findById(String id);
+    Optional<RefItem> findById(RefItemId id);
 
     /**
      * Finds the items with the given IDs, with one read.
@@ -87,7 +88,7 @@ public interface RefItemStore {
      * @param ids the IDs
      * @return the items. An item that the realm does not have is left out.
      */
-    default List<RefItem> findAll(Collection<String> ids) {
+    default List<RefItem> findAll(Collection<RefItemId> ids) {
         return ids.stream().map(this::findById).flatMap(Optional::stream).toList();
     }
 
@@ -97,8 +98,8 @@ public interface RefItemStore {
      * @param ids the IDs of the items
      * @return the code by the ID of the item. An item that the realm does not have is left out.
      */
-    default Map<String, String> codesOf(Collection<String> ids) {
-        Map<String, String> codes = new HashMap<>();
+    default Map<RefItemId, String> codesOf(Collection<RefItemId> ids) {
+        Map<RefItemId, String> codes = new HashMap<>();
         ids.forEach(id -> findById(id).ifPresent(item -> codes.put(id, item.code())));
         return codes;
     }
@@ -110,7 +111,7 @@ public interface RefItemStore {
      * @param date the date of the names
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> findById(String id, LocalDate date);
+    Optional<RefItem> findById(RefItemId id, LocalDate date);
 
     /**
      * Finds an item by kind and code.
@@ -148,7 +149,7 @@ public interface RefItemStore {
      * @param id the ID of the item
      * @return the names, oldest first, or an empty list when the realm has no such item
      */
-    List<RefItemPeriod> namesOf(String id);
+    List<RefItemPeriod> namesOf(RefItemId id);
 
     /**
      * Tells whether a period of service names an org unit that had this unit type on the first date of the period of
@@ -157,7 +158,7 @@ public interface RefItemStore {
      * @param id the ID of the unit type
      * @return true when the type makes the employer of a period of service a legal entity
      */
-    boolean isTypeOfAnEmployer(String id);
+    boolean isTypeOfAnEmployer(RefItemId id);
 
     /**
      * Tells whether other data refers to the item.
@@ -165,7 +166,7 @@ public interface RefItemStore {
      * @param id the ID
      * @return true when the item is in use
      */
-    boolean isInUse(String id);
+    boolean isInUse(RefItemId id);
 
     /**
      * Tells whether a row of the kind of resource of a definition has the code of an item in that attribute, as
@@ -212,5 +213,5 @@ public interface RefItemStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(RefItemId id);
 }

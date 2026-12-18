@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
  * Storage of the periods of service of one realm.
@@ -74,7 +75,7 @@ public interface PeriodOfServiceStore {
      * @param externalEmployerId the ID of the reference item of the external employer
      * @param personId the ID of the person
      */
-    record EmploymentSearch(String staffNumber, String employerId, String externalEmployerId, String personId) {
+    record EmploymentSearch(String staffNumber, String employerId, RefItemId externalEmployerId, String personId) {
     }
 
     /**
@@ -243,7 +244,7 @@ public interface PeriodOfServiceStore {
      * @param contractEndFrom the earliest contract end
      * @param contractEndTo the first date after the latest contract end
      */
-    record PeriodOfServiceFilter(String staffNumber, String employerId, String externalEmployerId, LocalDate date,
+    record PeriodOfServiceFilter(String staffNumber, String employerId, RefItemId externalEmployerId, LocalDate date,
             LocalDate termsDate, LocalDate contractEndFrom, LocalDate contractEndTo) {
 
         /**

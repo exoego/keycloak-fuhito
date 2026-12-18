@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,7 +29,7 @@ class RememberedEmployersTest {
                 throw FuhitoException.invalidValue("period_of_service.employer_unknown", Map.of("employerId", "bad"));
             }
             if (externalEmployer != null) {
-                return Employer.externalEmployer("item-" + externalEmployer);
+                return Employer.externalEmployer(itemId("item-" + externalEmployer));
             }
             return Employer.legalEntity(requestedId == null ? "only" : requestedId);
         }
@@ -50,7 +51,7 @@ class RememberedEmployersTest {
         for (int i = 0; i < 3; i++) {
             assertEquals(Employer.legalEntity("only"), employers.employerOf(null, null, DAY));
             assertEquals(E, employers.employerOf("E", null, DAY));
-            assertEquals(Employer.externalEmployer("item-agency"), employers.employerOf(null, "agency", DAY));
+            assertEquals(Employer.externalEmployer(itemId("item-agency")), employers.employerOf(null, "agency", DAY));
             employers.requireCovers(E, year);
         }
         assertEquals(Employer.legalEntity("only"), employers.employerOf(null, null, DAY.plusDays(1)));

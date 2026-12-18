@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.store.QualificationStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -38,7 +39,7 @@ class QualificationServiceTest {
     @BeforeEach
     void defineKinds() {
         for (String code : List.of("physician-license", "narcotics-license", "specialist")) {
-            refItems.insertItem(new RefItem("kind-" + code, RefKind.QUALIFICATION, code,
+            refItems.insertItem(new RefItem(itemId("kind-" + code), RefKind.QUALIFICATION, code,
                     ItemNames.localizedEnglish(code), 0, Map.of(), true));
         }
     }
@@ -54,10 +55,10 @@ class QualificationServiceTest {
 
     @Test
     void listsQualificationsByKindAndDate() {
-        refItems.insertItem(new RefItem("license", RefKind.QUALIFICATION, "license",
+        refItems.insertItem(new RefItem(itemId("license"), RefKind.QUALIFICATION, "license",
                 ItemNames.localizedEnglish("License"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem("course", RefKind.QUALIFICATION, "course", ItemNames.localizedEnglish("Course"),
-                0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("course"), RefKind.QUALIFICATION, "course",
+                ItemNames.localizedEnglish("Course"), 0, Map.of(), true));
         service.addQualification(valuesOf("doctor", "license", "1", LocalDate.parse("2010-05-01"), null));
         service.addQualification(valuesOf("nurse", "license", "2", LocalDate.parse("2020-05-01"),
                 LocalDate.parse("2025-05-01")));
@@ -84,7 +85,7 @@ class QualificationServiceTest {
         Qualification q = view.qualification();
         assertEquals(36, q.id().length());
         assertEquals("doctor", q.userId());
-        assertEquals("kind-narcotics-license", q.kindId());
+        assertEquals(itemId("kind-narcotics-license"), q.kindId());
         assertEquals("narcotics-license", view.kind());
         assertEquals("第12345号", q.number());
         assertEquals(new ValidPeriod(LocalDate.of(2024, 4, 1), LocalDate.of(2027, 1, 1)), q.period());
@@ -170,7 +171,7 @@ class QualificationServiceTest {
         String id = service.addQualification(valuesOf("doctor", "specialist", null, LocalDate.parse("2018-04-01"),
                 null)).qualification()
                 .id();
-        refItems.updateExisting(new RefItem("kind-specialist", RefKind.QUALIFICATION, "specialist",
+        refItems.updateExisting(new RefItem(itemId("kind-specialist"), RefKind.QUALIFICATION, "specialist",
                 ItemNames.localizedEnglish("x"), 0, Map.of(), false));
 
         assertEquals("specialist",
@@ -178,7 +179,7 @@ class QualificationServiceTest {
                 null)).kind());
         assertEquals("ref_item.unknown",
                 failureOf(valuesOf("nurse", "specialist", null, LocalDate.parse("2020-04-01"), null)).errorCode());
-        refItems.deleteById("kind-specialist");
+        refItems.deleteById(itemId("kind-specialist"));
         assertNull(service.getQualification(id).kind());
     }
 

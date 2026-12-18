@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -79,5 +80,14 @@ class ExtensionIdTest {
         assertNull(ExtensionId.textOf(null));
         assertEquals(new PersonId(ID), ExtensionId.ofText(ID, PersonId::new));
         assertEquals(ID, ExtensionId.textOf(new PersonId(ID)));
+    }
+
+    @Test
+    void aNewIdIsARandomUuid() {
+        RefItemId first = ExtensionId.randomId(RefItemId::new);
+        RefItemId second = ExtensionId.randomId(RefItemId::new);
+
+        assertTrue(ExtensionId.hasForm(first.value()), first.value());
+        assertNotEquals(first, second);
     }
 }

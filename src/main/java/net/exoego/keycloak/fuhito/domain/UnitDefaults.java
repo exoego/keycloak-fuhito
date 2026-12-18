@@ -7,7 +7,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param workLocationId the ID of the work location, or null
  * @param costCenterId the ID of the cost center, or null
  */
-public record UnitDefaults(String workLocationId, String costCenterId) {
+public record UnitDefaults(RefItemId workLocationId, RefItemId costCenterId) {
 
     /** No work location and no cost center. */
     public static final UnitDefaults NONE = new UnitDefaults(null, null);
