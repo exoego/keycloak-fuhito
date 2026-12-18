@@ -403,7 +403,7 @@ public class RealmExportService {
      * @return the definition
      */
     static AttributeDefinition toDefinition(RealmExport.Definition d) {
-        return new AttributeDefinition(d.id().value(), AttributeDefinition.Target.valueOf(d.target()), d.name(),
+        return new AttributeDefinition(d.id(), AttributeDefinition.Target.valueOf(d.target()), d.name(),
                 AttributeDefinition.Type.valueOf(d.type()), d.refKind(), d.multiple(), d.required(),
                 versionOrFirst(d.version()));
     }

@@ -19,7 +19,7 @@ public record AttributeDefinitionWrite(boolean isCreation, AttributeDefinition s
 
     @Override
     public String resourceId() {
-        return state.id();
+        return state.id().value();
     }
 
     @Override

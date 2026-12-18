@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 
 /**
  * Storage of the definitions of free attributes of one realm.
@@ -24,7 +25,7 @@ public interface AttributeDefinitionStore {
      * @param id the ID
      * @return the definition, or empty when the realm has none with the ID
      */
-    Optional<AttributeDefinition> findById(String id);
+    Optional<AttributeDefinition> findById(AttributeDefinitionId id);
 
     /**
      * Stores a new definition.
@@ -45,5 +46,5 @@ public interface AttributeDefinitionStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(AttributeDefinitionId id);
 }

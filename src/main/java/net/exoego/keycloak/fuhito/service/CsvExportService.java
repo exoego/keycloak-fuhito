@@ -238,10 +238,10 @@ public class CsvExportService {
         for (AttributeDefinition.Target target : AttributeDefinition.Target.values()) {
             List<AttributeDefinition> defined = definitions.apply(target);
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION,
-                    defined.stream().map(AttributeDefinition::id).toList());
+                    defined.stream().map(definition -> definition.id().value()).toList());
             for (AttributeDefinition definition : defined) {
-                writeLine(csv, withIds(ids, definition.id(), target.name(), definition.name(), definition.type().name(),
-                        textOf(definition.refKind()), Boolean.toString(definition.multiple()),
+                writeLine(csv, withIds(ids, definition.id().value(), target.name(), definition.name(),
+                        definition.type().name(), textOf(definition.refKind()), Boolean.toString(definition.multiple()),
                         Boolean.toString(definition.required())));
             }
         }

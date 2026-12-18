@@ -2754,7 +2754,8 @@ class ImportServiceTest {
                 {"externalId": "D", "target": "ORG_UNIT", "name": "tags", "type": "STRING", "multiple": true,
                  "required": null, "refKind": null}
                 """);
-        String id = storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, "import", "D");
+        AttributeDefinitionId id = new AttributeDefinitionId(storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION,
+                "import", "D"));
 
         ImportReport kept = applyRows("2026-04-01", "attributeDefinitions", """
                 {"externalId": "D"}

@@ -13,8 +13,6 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
-import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
-import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
@@ -108,7 +106,7 @@ public final class RealmExportPages {
                             kind.names().primaryLanguage(), kind.names().byLanguage()));
             case "ref-items" -> refItems(export.refItems().readPage(afterId, max));
             case "attribute-definitions" -> toPage(export.attributeDefinitions().readPage(afterId, max),
-                    AttributeDefinition::id, d -> new RealmExport.Definition(new AttributeDefinitionId(d.id()),
+                    d -> d.id().value(), d -> new RealmExport.Definition(d.id(),
                             d.version(), d.target().name(), d.name(), d.type().name(), d.refKind(), d.multiple(),
                             d.required()));
             case "hierarchies" -> toPage(export.otherHierarchies().readPage(afterId, max), Hierarchy::id,

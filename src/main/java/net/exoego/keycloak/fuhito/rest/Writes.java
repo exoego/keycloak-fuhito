@@ -201,7 +201,7 @@ final class Writes {
             case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id().value();
             case HierarchyWrite hierarchy when kind == ExternalId.ResourceKind.HIERARCHY -> hierarchy.state().id();
             case AttributeDefinitionWrite definition when kind == ExternalId.ResourceKind.ATTRIBUTE_DEFINITION ->
-                    definition.state().id();
+                    definition.state().id().value();
             default -> null;
         };
     }
