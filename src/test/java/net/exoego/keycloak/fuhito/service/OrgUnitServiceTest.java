@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
@@ -1381,9 +1382,9 @@ class OrgUnitServiceTest {
         store.periodsOfService = periodsOfService;
         OrgUnitId company = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Company"), "company", null,
                 LocalDate.parse("2020-04-01"), null, null, null, null)).unit().id();
-        periodsOfService.insertNew(new PeriodOfService(periodOfServiceId("e1"), "e1", personId("alice"), null,
-                Employer.legalEntity(company), new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)),
-                null, null, null, null, 1));
+        periodsOfService.insertNew(new PeriodOfService(periodOfServiceId("e1"), employmentId("e1"), personId("alice"),
+                null, Employer.legalEntity(company),
+                new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)), null, null, null, null, 1));
         OrgUnitChange toDepartment = new OrgUnitChange(LocalDate.parse("2026-01-01"), null, "ja", jaNames("Company"),
                 "department",
                 null, null);

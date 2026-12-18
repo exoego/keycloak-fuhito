@@ -24,6 +24,7 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
+import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
@@ -229,7 +230,7 @@ class PersonServiceTest {
     @Test
     void aPersonWithAPeriodOfServiceCannotBeDeleted() {
         PersonId id = service.forUser("taro").person().id();
-        periodsOfService.insertNew(new PeriodOfService(periodOfServiceId("e1"), "e1", id, "taro",
+        periodsOfService.insertNew(new PeriodOfService(periodOfServiceId("e1"), employmentId("e1"), id, "taro",
                 Employer.legalEntity(unitId("employer")), ValidPeriod.startingAt(LocalDate.parse("2020-04-01")), null,
                 null, null, null, 1));
 

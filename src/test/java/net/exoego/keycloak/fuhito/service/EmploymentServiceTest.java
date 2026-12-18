@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -31,6 +32,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
@@ -299,19 +301,19 @@ class EmploymentServiceTest {
     // A period of service joins the employment of its person with its staff number at its employer.
     @Test
     void aStaffNumberNamesOneEmploymentOfThePersonAtTheEmployer() {
-        String first = employmentOf(service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2010-04-01"),
+        EmploymentId first = employmentOf(service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2010-04-01"),
                 LocalDate.parse("2015-04-01"),
                 "1001")));
-        String back = employmentOf(service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2018-04-01"),
+        EmploymentId back = employmentOf(service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2018-04-01"),
                 LocalDate.parse("2020-04-01"),
                 "1001")));
-        String newNumber = employmentOf(service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2021-04-01"),
-                LocalDate.parse("2022-04-01"),
+        EmploymentId newNumber = employmentOf(service.startPeriodOfService(atCompanyA(ALICE,
+                LocalDate.parse("2021-04-01"), LocalDate.parse("2022-04-01"),
                 "2002")));
-        String noNumber = employmentOf(service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2023-04-01"),
-                LocalDate.parse("2024-04-01"),
+        EmploymentId noNumber = employmentOf(service.startPeriodOfService(atCompanyA(ALICE,
+                LocalDate.parse("2023-04-01"), LocalDate.parse("2024-04-01"),
                 null)));
-        String noNumberAgain = employmentOf(service.startPeriodOfService(atCompanyA(ALICE,
+        EmploymentId noNumberAgain = employmentOf(service.startPeriodOfService(atCompanyA(ALICE,
                 LocalDate.parse("2025-04-01"), null,
                 null)));
 
@@ -328,7 +330,7 @@ class EmploymentServiceTest {
         assertEquals(4, service.listEmployments(new EmploymentSearch(null, null, null, ALICE),
                 Page.ofRequest(null, null), null).size());
         assertEquals("employment.not_found", assertThrows(FuhitoException.class,
-                () -> service.getEmployment("none")).errorCode());
+                () -> service.getEmployment(employmentId("none"))).errorCode());
     }
 
     // A transfer back to an employer with the old staff number joins the old employment there.
@@ -362,7 +364,7 @@ class EmploymentServiceTest {
         assertNull(service.getPeriodOfService(atA).periodOfService().period().to());
     }
 
-    private static String employmentOf(PeriodOfServiceView view) {
+    private static EmploymentId employmentOf(PeriodOfServiceView view) {
         return view.periodOfService().employmentId();
     }
 

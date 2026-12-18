@@ -92,6 +92,6 @@ public class EmploymentsResource {
     public EmploymentRepresentation getEmployment(
             @Parameter(ref = "id") @PathParam("id") EmploymentId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.getEmployment(id.value())));
+        return Calls.runOperation(context, () -> EmploymentRepresentation.ofView(service.getEmployment(id)));
     }
 }

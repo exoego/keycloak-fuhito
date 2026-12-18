@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -488,7 +489,7 @@ public class EmploymentService {
      * @return the employment
      * @throws FuhitoException when the realm has no employment with the ID
      */
-    public EmploymentView getEmployment(String id) {
+    public EmploymentView getEmployment(EmploymentId id) {
         return employmentViews(store.findEmployments(List.of(id))).stream().findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("employment.not_found", Map.of("id", id)));
     }
@@ -507,7 +508,7 @@ public class EmploymentService {
     }
 
     private List<EmploymentView> employmentViews(List<Employment> employments) {
-        Map<String, List<PeriodOfService>> periods = store.findByEmployments(employments.stream()
+        Map<EmploymentId, List<PeriodOfService>> periods = store.findByEmployments(employments.stream()
                 .map(Employment::id).toList()).stream()
                 .collect(Collectors.groupingBy(PeriodOfService::employmentId));
         Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, employments.stream()

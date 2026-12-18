@@ -53,7 +53,7 @@ public record EmploymentRepresentation(
 
     static EmploymentRepresentation ofView(EmploymentView view) {
         var e = view.employment();
-        return new EmploymentRepresentation(e.id(), e.personId().value(), view.userId(),
+        return new EmploymentRepresentation(e.id().value(), e.personId().value(), view.userId(),
                 ExtensionId.textOf(e.employer().legalEntityId()), view.externalEmployer(), e.staffNumber(),
                 view.periodsOfService().stream()
                         .map(p -> new Period(p.id().value(), p.period().from(), p.period().to()))

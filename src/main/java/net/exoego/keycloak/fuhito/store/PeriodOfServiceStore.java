@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -42,7 +43,7 @@ public interface PeriodOfServiceStore {
      * @param ids the IDs
      * @return the employments that the realm has
      */
-    List<Employment> findEmployments(Collection<String> ids);
+    List<Employment> findEmployments(Collection<EmploymentId> ids);
 
     /**
      * Stores new employments.
@@ -68,7 +69,7 @@ public interface PeriodOfServiceStore {
      * @param employmentIds the IDs of the employments
      * @return the periods of service
      */
-    List<PeriodOfService> findByEmployments(Collection<String> employmentIds);
+    List<PeriodOfService> findByEmployments(Collection<EmploymentId> employmentIds);
 
     /**
      * The filters of a list of employments. A filter that is null keeps every employment.

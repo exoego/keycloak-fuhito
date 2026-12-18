@@ -160,7 +160,7 @@ public record PeriodOfServiceRepresentation(
     public static PeriodOfServiceRepresentation ofView(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
         return new PeriodOfServiceRepresentation(e.id(), e.version(),
-                new EmploymentId(e.employmentId()), e.personId(), e.userId(),
+                e.employmentId(), e.personId(), e.userId(),
                 e.employer().legalEntityId(), view.externalEmployer(),
                 e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id().value(), e.source())),
