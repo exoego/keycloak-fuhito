@@ -60,7 +60,7 @@ public class JpaPlaceStore implements PlaceStore {
                         .formatted(ends ? "least(v.validTo, :to)" : "v.validTo", Rows.ofUnit("v.realmId", "id"),
                                 ends ? " and v.validFrom < :to" : ""), Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId())
+                .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("id", orgUnitId)
                 .setParameter("from", period.from());
         if (ends) {

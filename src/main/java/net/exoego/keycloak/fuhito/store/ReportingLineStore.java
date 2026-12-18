@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.DirectReport;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 
 /**
@@ -109,7 +110,7 @@ public interface ReportingLineStore {
      * @param max the largest number of entries to return
      * @return the entries of the page
      */
-    List<DirectReport> reportsOn(String hierarchyId, String managerPersonId, LocalDate date, int first, int max);
+    List<DirectReport> reportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date, int first, int max);
 
     /**
      * Counts the entries that {@link #reportsOn} lists on all pages together.
@@ -119,5 +120,5 @@ public interface ReportingLineStore {
      * @param date the date
      * @return the number of entries
      */
-    long countReportsOn(String hierarchyId, String managerPersonId, LocalDate date);
+    long countReportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date);
 }

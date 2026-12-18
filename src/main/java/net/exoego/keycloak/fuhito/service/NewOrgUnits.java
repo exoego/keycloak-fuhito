@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -49,7 +50,7 @@ final class NewOrgUnits {
     private final List<OrgUnitLink> links = new ArrayList<>();
     private final List<ExternalId> rows = new ArrayList<>();
     private final Map<String, OrgUnitState> states = new HashMap<>();
-    private String hierarchyId;
+    private HierarchyId hierarchyId;
 
     NewOrgUnits(OrgUnitRules rules, ExternalIdWrites ids, OrgUnitStore store, ExternalIdStore externalIdStore,
             RefItemStore refItems, OrgUnitRules.Items items) {
@@ -135,7 +136,7 @@ final class NewOrgUnits {
      *
      * @return the ID
      */
-    String hierarchyId() {
+    HierarchyId hierarchyId() {
         if (hierarchyId == null) {
             hierarchyId = store.defaultHierarchyId();
         }

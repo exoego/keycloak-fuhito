@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -34,7 +35,7 @@ final class OrgUnitPaths {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit does not exist on the date
      */
-    static List<OrgUnitState> pathOn(OrgUnitStore store, RefItemStore refItems, String hierarchyId, String id,
+    static List<OrgUnitState> pathOn(OrgUnitStore store, RefItemStore refItems, HierarchyId hierarchyId, String id,
             LocalDate date) {
         return pathsOn(store, refItems, hierarchyId, List.of(id), date).get(id);
     }
@@ -51,7 +52,7 @@ final class OrgUnitPaths {
      * @return the path of each unit, with the root first and the unit last
      * @throws FuhitoException when a unit does not exist on the date
      */
-    static Map<String, List<OrgUnitState>> pathsOn(OrgUnitStore store, RefItemStore refItems, String hierarchyId,
+    static Map<String, List<OrgUnitState>> pathsOn(OrgUnitStore store, RefItemStore refItems, HierarchyId hierarchyId,
             Collection<String> ids, LocalDate date) {
         Map<String, List<PlacedOrgUnit>> paths = store.treeStore().pathsOn(hierarchyId, ids, date);
         for (String id : ids) {

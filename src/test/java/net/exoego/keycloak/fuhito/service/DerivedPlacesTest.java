@@ -19,7 +19,8 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
+import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -109,7 +110,7 @@ class DerivedPlacesTest {
 
     @Test
     void aChangeThatKeepsTheWorkLocationAndTheCostCenterReadsNothingBelow() {
-        store.hierarchyCodes.put("project-id", "project");
+        store.hierarchyCodes.put(hierarchyId("project-id"), "project");
         assertEquals(List.of(), service.changeDetails(hospital, detailsWith("General hospital", "tokyo",
                 LocalDate.parse("2026-05-01")))
                 .propagated());

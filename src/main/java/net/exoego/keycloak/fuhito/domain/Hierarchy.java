@@ -8,7 +8,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param name the name
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record Hierarchy(String id, String code, String name, long version) {
+public record Hierarchy(HierarchyId id, String code, String name, long version) {
 
     /**
      * The code of the hierarchy that every realm has.

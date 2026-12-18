@@ -199,7 +199,8 @@ final class Writes {
             case ChangeOrderWrite order when kind == ExternalId.ResourceKind.CHANGE_ORDER -> order.state().id().value();
             case RefItemWrite item when kind == ExternalId.ResourceKind.REF_ITEM -> item.state().id().value();
             case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id().value();
-            case HierarchyWrite hierarchy when kind == ExternalId.ResourceKind.HIERARCHY -> hierarchy.state().id();
+            case HierarchyWrite hierarchy when kind == ExternalId.ResourceKind.HIERARCHY ->
+                    hierarchy.state().id().value();
             case AttributeDefinitionWrite definition when kind == ExternalId.ResourceKind.ATTRIBUTE_DEFINITION ->
                     definition.state().id().value();
             default -> null;

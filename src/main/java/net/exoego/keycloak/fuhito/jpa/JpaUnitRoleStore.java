@@ -8,6 +8,7 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -98,7 +99,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> holdersOn(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
+    public List<UnitRole> holdersOn(HierarchyId hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date, int first, int max) {
         return holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date, false, Object[].class)
                 .setFirstResult(first)
@@ -111,18 +112,18 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public long countHoldersOn(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
+    public long countHoldersOn(HierarchyId hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date) {
         return holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> holdersQuery(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
+    private <T> TypedQuery<T> holdersQuery(HierarchyId hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date, boolean count, Class<T> type) {
         TypedQuery<T> query = em.createQuery(HOLDERS.formatted(roleId == null ? "" : " and " + ROLE_OF_UNIT,
                         count ? "count(h.id)" : HOLDER, nearest ? " where h.depth = h.nearest" : "")
                         + (count ? "" : " order by h.depth, h.code, h.id"), type)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("orgUnitId", orgUnitId)
                 .setParameter("date", date);
         if (roleId != null) {

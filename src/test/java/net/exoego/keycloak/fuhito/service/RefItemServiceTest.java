@@ -14,7 +14,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.ItemNames.englishNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

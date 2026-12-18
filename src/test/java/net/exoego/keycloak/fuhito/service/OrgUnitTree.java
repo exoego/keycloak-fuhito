@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -39,7 +40,7 @@ final class OrgUnitTree {
         this(store, refItems, date, store.defaultHierarchyId());
     }
 
-    OrgUnitTree(OrgUnitStore store, RefItemStore refItems, LocalDate date, String hierarchyId) {
+    OrgUnitTree(OrgUnitStore store, RefItemStore refItems, LocalDate date, HierarchyId hierarchyId) {
         this.date = date;
         Map<String, OrgUnit> units = store.allUnits().stream()
                 .collect(Collectors.toMap(OrgUnit::id, Function.identity()));

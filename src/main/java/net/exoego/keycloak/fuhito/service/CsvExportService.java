@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -202,8 +203,9 @@ public class CsvExportService {
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<Hierarchy> page = hierarchies.listHierarchies(Page.ofRequest(first, ROWS_AT_A_TIME));
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.HIERARCHY,
-                    page.stream().map(Hierarchy::id).toList());
-            page.forEach(hierarchy -> writeLine(csv, withIds(ids, hierarchy.id(), hierarchy.code(), hierarchy.name())));
+                    page.stream().map(hierarchy -> hierarchy.id().value()).toList());
+            page.forEach(hierarchy -> writeLine(csv, withIds(ids, hierarchy.id().value(), hierarchy.code(),
+                    hierarchy.name())));
             if (page.size() < ROWS_AT_A_TIME) {
                 return;
             }
@@ -223,7 +225,7 @@ public class CsvExportService {
         }
         writeHeader(csv, headersOf(List.of("hierarchy", "orgUnitId", "parentId"), japanese));
         List<Hierarchy> others = all.stream().filter(hierarchy -> !hierarchy.isDefault()).toList();
-        Map<String, List<OrgUnitLink>> links = orgUnits.parentLinks(others, date);
+        Map<HierarchyId, List<OrgUnitLink>> links = orgUnits.parentLinks(others, date);
         for (Hierarchy hierarchy : others) {
             links.getOrDefault(hierarchy.id(), List.of()).stream()
                     .sorted(Comparator.comparing(OrgUnitLink::childId))

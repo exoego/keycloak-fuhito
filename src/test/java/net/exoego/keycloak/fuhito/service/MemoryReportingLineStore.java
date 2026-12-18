@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -77,12 +78,12 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public long countReportsOn(String hierarchyId, String managerPersonId, LocalDate date) {
+    public long countReportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date) {
         return reportsOn(hierarchyId, managerPersonId, date, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public List<DirectReport> reportsOn(String hierarchyId, String managerPersonId, LocalDate date, int first,
+    public List<DirectReport> reportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date, int first,
             int max) {
         if (assignments == null) {
             return List.of();

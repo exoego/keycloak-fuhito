@@ -21,7 +21,7 @@ import net.exoego.keycloak.fuhito.store.QualificationStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;

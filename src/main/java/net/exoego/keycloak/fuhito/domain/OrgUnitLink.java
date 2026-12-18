@@ -10,5 +10,5 @@ package net.exoego.keycloak.fuhito.domain;
  * @param parentId the ID of the parent unit
  * @param period the dates when the child is under the parent
  */
-public record OrgUnitLink(String id, String hierarchyId, String childId, String parentId, ValidPeriod period) {
+public record OrgUnitLink(String id, HierarchyId hierarchyId, String childId, String parentId, ValidPeriod period) {
 }

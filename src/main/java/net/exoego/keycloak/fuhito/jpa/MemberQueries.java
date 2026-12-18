@@ -147,7 +147,7 @@ final class MemberQueries {
                 .setParameter("rootId", filter.orgUnitId())
                 .setParameter("date", filter.date());
         if (filter.includeDescendants()) {
-            query.setParameter("hierarchyId", filter.hierarchyId());
+            query.setParameter("hierarchyId", filter.hierarchyId().value());
         }
         if (filter.occupationId() != null) {
             query.setParameter("occupationId", filter.occupationId().value());
@@ -159,10 +159,10 @@ final class MemberQueries {
             query.setParameter("status", filter.status().name());
         }
         if (filter.seconded() != null) {
-            query.setParameter("entityHierarchyId", filter.seconded().hierarchyId());
+            query.setParameter("entityHierarchyId", filter.seconded().hierarchyId().value());
         }
         if (filter.places() != null) {
-            query.setParameter("placesHierarchyId", filter.places().hierarchyId());
+            query.setParameter("placesHierarchyId", filter.places().hierarchyId().value());
             if (filter.places().workLocationId() != null) {
                 query.setParameter("workLocationId", filter.places().workLocationId().value());
             }

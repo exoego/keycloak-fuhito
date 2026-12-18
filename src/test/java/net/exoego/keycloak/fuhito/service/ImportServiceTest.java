@@ -54,7 +54,8 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
+import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
@@ -377,14 +378,14 @@ class ImportServiceTest {
 
     @Test
     void importsTheHierarchiesAndRenamesTheDefaultOneByItsId() {
-        String defaultId = hierarchies.findByCode("default").orElseThrow().id();
+        HierarchyId defaultId = hierarchies.findByCode("default").orElseThrow().id();
         List<ImportHierarchyRow> rows = List.of(new ImportHierarchyRow(null, null, "P", "project", "プロジェクト"),
-                new ImportHierarchyRow(new HierarchyId(defaultId), null, null, null, "組織図"));
+                new ImportHierarchyRow(defaultId, null, null, null, "組織図"));
 
         ImportReport first = service.applyDocument(hierarchiesDocument(rows));
         ImportReport second = service.applyDocument(hierarchiesDocument(rows));
         ImportReport bad = service.applyDocument(hierarchiesDocument(List.of(new ImportHierarchyRow(null, null, "D",
-                "default", "組織図"), new ImportHierarchyRow(new HierarchyId(defaultId), null, null, "project", "組織図"),
+                "default", "組織図"), new ImportHierarchyRow(defaultId, null, null, "project", "組織図"),
                 new ImportHierarchyRow(null, null, null, "finance", "管理会計"))));
 
         assertEquals(Map.of("hierarchies", new Counts(1, 1, 0)), first.countsByList());
@@ -392,7 +393,7 @@ class ImportServiceTest {
         assertEquals("組織図", hierarchies.findByCode("default").orElseThrow().name());
         assertEquals("fuhito/hierarchies/" + hierarchies.findByCode("project").orElseThrow().id(),
                 first.allWrites().getFirst().resourcePath());
-        assertEquals(hierarchies.findByCode("project").orElseThrow().id(),
+        assertEquals(hierarchies.findByCode("project").orElseThrow().id().value(),
                 storedId(ExternalId.ResourceKind.HIERARCHY, "import", "P"));
         // The code "default" is a value too, so it does not name the default hierarchy.
         assertEquals(List.of("hierarchies[0] hierarchy.code_taken", "hierarchies[1] import.value_fixed",
@@ -548,7 +549,7 @@ class ImportServiceTest {
 
     @Test
     void aRowOfAnOrgUnitTakesOnlyTheDefaultHierarchy() {
-        orgUnitStore.hierarchyCodes.put("region-id", "region");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), "region");
         importUnits(LocalDate.parse("2026-04-01"), unitRow("P", "P", null), unitRow("K", "K", null), unitRow("C", "C",
                 "P"));
         String p = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "P");
@@ -2699,7 +2700,7 @@ class ImportServiceTest {
     @Test
     void aRowOfAParentKeepsTheParentThatItLeavesOutAndTakesTheUnitOutWithNull() {
         importUnits(LocalDate.parse("2026-04-01"), unitRow("P", "P", null), unitRow("C", "C", null));
-        orgUnitStore.hierarchyCodes.put("project-id", "project");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("project-id"), "project");
         String child = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "C");
 
         ImportReport placed = applyRows("2026-04-01", "orgUnitParents", """

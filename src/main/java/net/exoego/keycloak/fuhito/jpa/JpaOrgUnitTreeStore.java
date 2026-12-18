@@ -14,6 +14,7 @@ import java.util.stream.IntStream;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
@@ -174,8 +175,8 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public List<PlacedOrgUnit> treeOn(String hierarchyId, String rootId, Boolean lateral, LocalDate date, int first,
-            int max) {
+    public List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, String rootId, Boolean lateral, LocalDate date,
+            int first, int max) {
         return toPlacedUnits(treeQuery(hierarchyId, rootId, lateral, date, false, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
@@ -183,11 +184,11 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public long countTreeOn(String hierarchyId, String rootId, Boolean lateral, LocalDate date) {
+    public long countTreeOn(HierarchyId hierarchyId, String rootId, Boolean lateral, LocalDate date) {
         return treeQuery(hierarchyId, rootId, lateral, date, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> treeQuery(String hierarchyId, String rootId, Boolean lateral, LocalDate date,
+    private <T> TypedQuery<T> treeQuery(HierarchyId hierarchyId, String rootId, Boolean lateral, LocalDate date,
             boolean count, Class<T> type) {
         return em.createQuery(TreeQuery.SUBTREE + (count ? "select count(v)" : "select u, v, t.parentId") + """
                          from Tree t
@@ -196,7 +197,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
                         where t.looped = false""" + natureCondition(lateral)
                         + (count ? "" : " order by t.position"), type)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("date", date)
                 .setParameter("rootId", rootId);
     }
@@ -261,7 +262,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         return text.toString();
     }
 
-    private <T> TypedQuery<T> searchQuery(String hierarchyId, OrgUnitFilter search, LocalDate date,
+    private <T> TypedQuery<T> searchQuery(HierarchyId hierarchyId, OrgUnitFilter search, LocalDate date,
             OrgUnitVersion after, boolean count, Class<T> type) {
         TypedQuery<T> query = em.createQuery(searchText(search, after, count), type)
                 .setParameter("date", date);
@@ -270,7 +271,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             query.setParameter("realmId", realmId);
         }
         if (!count || search.roots() != null) {
-            query.setParameter("hierarchyId", hierarchyId);
+            query.setParameter("hierarchyId", hierarchyId.value());
         }
         if (search.text() != null) {
             String escaped = search.text().toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%")
@@ -303,26 +304,26 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public List<PlacedOrgUnit> searchOn(String hierarchyId, OrgUnitFilter search, LocalDate date,
+    public List<PlacedOrgUnit> searchOn(HierarchyId hierarchyId, OrgUnitFilter search, LocalDate date,
             OrgUnitVersion after, int first, int max) {
         return toPlacedUnits(searchQuery(hierarchyId, search, date, after, false, Object[].class)
                 .setFirstResult(first).setMaxResults(max).getResultList(), row -> (String) row[2]);
     }
 
     @Override
-    public long countSearchOn(String hierarchyId, OrgUnitFilter search, LocalDate date) {
+    public long countSearchOn(HierarchyId hierarchyId, OrgUnitFilter search, LocalDate date) {
         return searchQuery(hierarchyId, search, date, null, true, Long.class).getSingleResult();
     }
 
     @Override
-    public Map<String, Set<String>> ancestorsOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+    public Map<String, Set<String>> ancestorsOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date) {
         Map<String, Set<String>> result = new HashMap<>();
         if (ids.isEmpty()) {
             return result;
         }
         em.createQuery(ANCESTORS, Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -335,7 +336,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         Map<String, UnitDefaults> result = new HashMap<>();
         em.createQuery(DEFAULTS, Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId())
+                .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -356,7 +357,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         }
         em.createQuery(LEGAL_ENTITIES, Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId())
+                .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -365,10 +366,10 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public Map<String, List<PlacedOrgUnit>> pathsOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+    public Map<String, List<PlacedOrgUnit>> pathsOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date) {
         List<Object[]> rows = em.createQuery(PATHS, Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .setParameter("date", date)
                 .getResultList();
@@ -381,24 +382,24 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public List<String> lineOn(String hierarchyId, String id, LocalDate date) {
+    public List<String> lineOn(HierarchyId hierarchyId, String id, LocalDate date) {
         return em.createQuery(LINE, String.class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("id", id)
                 .setParameter("date", date)
                 .getResultList();
     }
 
     @Override
-    public Map<String, List<String>> linesOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+    public Map<String, List<String>> linesOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date) {
         Map<String, List<String>> lines = new HashMap<>();
         if (ids.isEmpty()) {
             return lines;
         }
         em.createQuery(LINES, Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .setParameter("date", date)
                 .getResultList()
@@ -408,13 +409,13 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public List<PlacedOrgUnit> placedOn(String hierarchyId, Collection<String> ids, LocalDate date) {
+    public List<PlacedOrgUnit> placedOn(HierarchyId hierarchyId, Collection<String> ids, LocalDate date) {
         if (ids.isEmpty()) {
             return List.of();
         }
         return toPlacedUnits(em.createQuery(PLACED, Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -423,24 +424,24 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public List<PlacedOrgUnit> childrenOn(String hierarchyId, String parentId, Boolean lateral, LocalDate date,
+    public List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, String parentId, Boolean lateral, LocalDate date,
             int first, int max) {
         return toPlacedUnits(childrenQuery(hierarchyId, parentId, lateral, date, false, Object[].class)
                 .setFirstResult(first).setMaxResults(max).getResultList(), row -> parentId);
     }
 
     @Override
-    public long countChildrenOn(String hierarchyId, String parentId, Boolean lateral, LocalDate date) {
+    public long countChildrenOn(HierarchyId hierarchyId, String parentId, Boolean lateral, LocalDate date) {
         return childrenQuery(hierarchyId, parentId, lateral, date, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> childrenQuery(String hierarchyId, String parentId, Boolean lateral, LocalDate date,
+    private <T> TypedQuery<T> childrenQuery(HierarchyId hierarchyId, String parentId, Boolean lateral, LocalDate date,
             boolean count, Class<T> type) {
         return em.createQuery((count ? "select count(v)" : "select u, v") + CHILDREN.formatted(
                         count ? "" : OrgUnitNames.JOIN_PRIMARY, natureCondition(lateral))
                         + (count ? "" : SIBLING_ORDER), type)
                 .setParameter("realmId", realmId)
-                .setParameter("hierarchyId", hierarchyId)
+                .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("date", date)
                 .setParameter("parentId", parentId);
     }

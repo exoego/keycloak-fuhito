@@ -27,7 +27,8 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
+import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -187,7 +188,7 @@ class OrgUnitServiceTest {
     @Test
     void aRollupUnitGathersUnitsInAnotherHierarchyAndIsNotInTheDefaultOne() {
         rollupTypes();
-        store.hierarchyCodes.put("region-id", "region");
+        store.hierarchyCodes.put(hierarchyId("region-id"), "region");
         String company = unitOfType("Company", null, null);
         String tokyo = unitOfType("Tokyo", "branch", company);
         String kanto = unitOfType("Kanto", "region", null);
@@ -320,7 +321,7 @@ class OrgUnitServiceTest {
     @Test
     void aRollupUnitTakesNoWorkLocationOrCostCenterFromAbove() {
         rollupTypes();
-        store.hierarchyCodes.put("region-id", "region");
+        store.hierarchyCodes.put(hierarchyId("region-id"), "region");
         createPlace(RefKind.WORK_LOCATION, "tokyo", true);
         createPlace(RefKind.WORK_LOCATION, "japan", true);
         createPlace(RefKind.COST_CENTER, "cc-hq", true);
@@ -750,7 +751,7 @@ class OrgUnitServiceTest {
         service.moveOrgUnit(unit, b, LocalDate.parse("2026-10-01"));
         service.changeDetails(unit, renameChange(LocalDate.parse("2027-04-01"), "Later"));
         // The parents of another hierarchy do not change the places, which come from the default hierarchy.
-        store.hierarchyCodes.put("matrix-id", "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
         String m = createRoot("M");
         service.moveOrgUnit(unit, m, LocalDate.parse("2026-04-01"), "matrix");
 
@@ -1197,7 +1198,7 @@ class OrgUnitServiceTest {
 
     @Test
     void aSecondHierarchyHasItsOwnParentsCyclesAndEnds() {
-        store.hierarchyCodes.put("matrix-id", "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
         String a = createRoot("A");
         String b = createRoot("B");
         String ward = service.createOrgUnit(namedUnit("Ward", a, LocalDate.parse("2026-04-01"))).unit().id();
@@ -1206,7 +1207,7 @@ class OrgUnitServiceTest {
         assertEquals("matrix", service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"),
                 "matrix").state().hierarchy());
         assertEquals(a, reads.getOrgUnit(ward, LocalDate.parse("2026-04-01")).parentId());
-        assertEquals(List.of(MemoryHierarchyStore.DEFAULT_ID, "matrix-id"),
+        assertEquals(List.of(MemoryHierarchyStore.DEFAULT_ID, hierarchyId("matrix-id")),
                 store.links.stream().map(OrgUnitLink::hierarchyId).toList());
 
         // A cycle is judged inside one hierarchy. B under the ward is a cycle only in the matrix.
@@ -1236,7 +1237,7 @@ class OrgUnitServiceTest {
 
     @Test
     void aChangeOfDetailsGivesTheParentInTheHierarchyOfTheRequest() {
-        store.hierarchyCodes.put("matrix-id", "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
         String a = createRoot("A");
         String b = createRoot("B");
         String ward = service.createOrgUnit(namedUnit("Ward", a, LocalDate.parse("2026-04-01"))).unit().id();
@@ -1266,7 +1267,7 @@ class OrgUnitServiceTest {
 
     @Test
     void readsTheTreeOfASecondHierarchy() {
-        store.hierarchyCodes.put("matrix-id", "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
         String line = createRoot("Line");
         String project = createRoot("Project");
         createRoot("Alone");

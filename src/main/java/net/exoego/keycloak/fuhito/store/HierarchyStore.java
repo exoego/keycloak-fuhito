@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 
 /**
  * Storage of the hierarchies of one realm.
@@ -15,7 +16,7 @@ public interface HierarchyStore {
      *
      * @return the ID
      */
-    String defaultId();
+    HierarchyId defaultId();
 
     /**
      * Lists a page of the hierarchies, ordered by code.
@@ -39,7 +40,7 @@ public interface HierarchyStore {
      * @param id the ID
      * @return the hierarchy, or empty when the realm has none with this ID
      */
-    Optional<Hierarchy> findById(String id);
+    Optional<Hierarchy> findById(HierarchyId id);
 
     /**
      * Finds a hierarchy by its code.
@@ -68,7 +69,7 @@ public interface HierarchyStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(HierarchyId id);
 
     /**
      * Tells whether any parent link belongs to a hierarchy, on any date.
@@ -76,5 +77,5 @@ public interface HierarchyStore {
      * @param id the ID of the hierarchy
      * @return true when the hierarchy has links
      */
-    boolean hasLinks(String id);
+    boolean hasLinks(HierarchyId id);
 }

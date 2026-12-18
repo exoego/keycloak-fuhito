@@ -4,8 +4,10 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -60,11 +62,11 @@ class HierarchyServiceTest {
                 rejectionOf(() -> service.createHierarchy("no spaces", "x")).failureReason());
         assertEquals(FuhitoException.Reason.INVALID,
                 rejectionOf(() -> service.createHierarchy("ok", " ")).failureReason());
-        String id = service.listHierarchies(Page.ofRequest(1, 1)).getFirst().id();
+        HierarchyId id = service.listHierarchies(Page.ofRequest(1, 1)).getFirst().id();
         assertEquals(FuhitoException.Reason.INVALID,
                 rejectionOf(() -> service.renameHierarchy(id, null)).failureReason());
         assertEquals(FuhitoException.Reason.NOT_FOUND,
-                rejectionOf(() -> service.renameHierarchy("nope", "x")).failureReason());
+                rejectionOf(() -> service.renameHierarchy(hierarchyId("nope"), "x")).failureReason());
         assertEquals("invalid.surrounding_space",
                 rejectionOf(() -> service.createHierarchy("ok", " Projects")).errorCode());
         assertEquals("invalid.surrounding_space",
@@ -74,7 +76,7 @@ class HierarchyServiceTest {
 
     @Test
     void theDefaultHierarchyAndAHierarchyWithLinksCannotBeDeleted() {
-        String defaultId = service.listHierarchies(Page.ofRequest(null, null)).getFirst().id();
+        HierarchyId defaultId = service.listHierarchies(Page.ofRequest(null, null)).getFirst().id();
         Hierarchy matrix = service.createHierarchy("matrix", "Matrix");
         store.withLinks.add(matrix.id());
 
@@ -82,7 +84,8 @@ class HierarchyServiceTest {
         FuhitoException inUse = rejectionOf(() -> service.deleteHierarchy(matrix.id()));
         assertEquals(FuhitoException.Reason.CONFLICT, inUse.failureReason());
         assertEquals("hierarchy.in_use", inUse.errorCode());
-        assertEquals("hierarchy.not_found", rejectionOf(() -> service.deleteHierarchy("nope")).errorCode());
+        assertEquals("hierarchy.not_found",
+                rejectionOf(() -> service.deleteHierarchy(hierarchyId("nope"))).errorCode());
         assertEquals(matrix, service.getHierarchy(matrix.id()));
     }
 }

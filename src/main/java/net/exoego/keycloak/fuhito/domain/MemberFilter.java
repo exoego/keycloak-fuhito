@@ -15,7 +15,7 @@ import java.time.LocalDate;
  * @param seconded which side of a secondment to keep, or null for all
  * @param places the work location and the cost center to keep, or null for all
  */
-public record MemberFilter(String hierarchyId, String orgUnitId, boolean includeDescendants, LocalDate date,
+public record MemberFilter(HierarchyId hierarchyId, String orgUnitId, boolean includeDescendants, LocalDate date,
         RefItemId occupationId, RefItemId jobTitleId, EmploymentStatus status, Seconded seconded, Places places) {
 
     /**
@@ -24,7 +24,7 @@ public record MemberFilter(String hierarchyId, String orgUnitId, boolean include
      * @param wanted true to keep the seconded people, false to keep everyone else
      * @param hierarchyId the ID of the default hierarchy, which says which legal entity a unit belongs to
      */
-    public record Seconded(boolean wanted, String hierarchyId) {
+    public record Seconded(boolean wanted, HierarchyId hierarchyId) {
     }
 
     /**
@@ -35,6 +35,6 @@ public record MemberFilter(String hierarchyId, String orgUnitId, boolean include
      * @param costCenterId the ID of a cost center to keep, or null for all
      * @param hierarchyId the ID of the default hierarchy, which says which units are above
      */
-    public record Places(RefItemId workLocationId, RefItemId costCenterId, String hierarchyId) {
+    public record Places(RefItemId workLocationId, RefItemId costCenterId, HierarchyId hierarchyId) {
     }
 }

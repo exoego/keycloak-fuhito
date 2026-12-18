@@ -19,7 +19,7 @@ public record HierarchyWrite(boolean isCreation, Hierarchy state) implements Wri
 
     @Override
     public String resourceId() {
-        return state.id();
+        return state.id().value();
     }
 
     @Override
