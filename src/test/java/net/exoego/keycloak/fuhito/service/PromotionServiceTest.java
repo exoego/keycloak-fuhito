@@ -12,6 +12,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -59,10 +61,10 @@ class PromotionServiceTest {
             refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), item[1],
                     ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
-        String ward = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), null, null,
+        OrgUnitId ward = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), null, null,
                 LocalDate.parse("2026-04-01"),
                 null, null, null, null)).unit().id();
-        String committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Committee"), null, null,
+        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Committee"), null, null,
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService("nurse",
                 LocalDate.parse("2026-04-01"), null,
@@ -144,7 +146,8 @@ class PromotionServiceTest {
     @Test
     void anAssignmentWithNoJobTitleAndNoHeadFailsAndWritesNothing() {
         String otherPeriodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService("nurse",
-                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null, null, "company-b"))
+                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null, null,
+                unitId("company-b")))
                         .periodOfService().id();
         String ofOther = assignments.addAssignment(new AssignmentValues(otherPeriodOfService,
                 assignments.getAssignment(ward).rows().getFirst().row().orgUnitId(), LocalDate.parse("2026-04-01"),

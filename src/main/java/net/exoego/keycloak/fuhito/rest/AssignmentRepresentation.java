@@ -184,7 +184,7 @@ public record AssignmentRepresentation(
     static AssignmentRepresentation ofView(AssignmentView view, ExternalIdLists ids) {
         var first = view.rows().getFirst().row();
         return new AssignmentRepresentation(new AssignmentId(view.assignmentId()), first.version(),
-                new PeriodOfServiceId(first.periodOfServiceId()), view.userId(), new OrgUnitId(first.orgUnitId()),
+                new PeriodOfServiceId(first.periodOfServiceId()), view.userId(), first.orgUnitId(),
                 view.period().from(), view.period().to(), null,
                 first.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId(), first.source())),
                 EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
@@ -199,7 +199,7 @@ public record AssignmentRepresentation(
     }
 
     AssignmentValues toValues() {
-        return new AssignmentValues(ExtensionId.textOf(periodOfServiceId), ExtensionId.textOf(orgUnitId), validFrom,
+        return new AssignmentValues(ExtensionId.textOf(periodOfServiceId), orgUnitId, validFrom,
                 validTo, jobTitle, occupation, kind, workLocation, costCenter, head, primary, switchPrimary,
                 allocationPercent, displayOrder, attributes, externalId, source);
     }

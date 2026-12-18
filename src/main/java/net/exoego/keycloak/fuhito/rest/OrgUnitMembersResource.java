@@ -106,7 +106,7 @@ public class OrgUnitMembersResource {
                     hierarchy, after, seconded, workLocation, costCenter);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
-                    MemberRepresentation.ofMembers(membership.listMembers(id.value(), query), language, membership),
+                    MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
                     Page.ofRequest(first, max).max(),
                     // The values that the order of the list uses, as MembershipService reads them back.
                     member -> Cursor.encodeValues(Cursor.MEMBERS, member.orgUnitId(),
@@ -154,7 +154,7 @@ public class OrgUnitMembersResource {
                             + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
             @QueryParam("costCenter") String costCenter) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id.value(),
+        return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
                 new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, null, null, hierarchy, null,
                         seconded, workLocation, costCenter))));
     }

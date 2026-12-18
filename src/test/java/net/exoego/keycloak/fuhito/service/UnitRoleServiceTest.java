@@ -11,12 +11,14 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -44,8 +46,8 @@ class UnitRoleServiceTest {
     private final UnitRoleService service = new UnitRoleService(store,
             new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems), Today.ofClock(CLOCK));
 
-    private String division;
-    private String ward;
+    private OrgUnitId division;
+    private OrgUnitId ward;
     private String alice;
     private String bob;
 
@@ -64,7 +66,7 @@ class UnitRoleServiceTest {
         bob = employUser("bob");
     }
 
-    private String createUnit(String name, String parentId) {
+    private OrgUnitId createUnit(String name, OrgUnitId parentId) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null)).unit().id();
@@ -209,8 +211,9 @@ class UnitRoleServiceTest {
                 "approver", null, LocalDate.parse("2026-04-01"), null)));
         assertEquals("unit_role.outside_period_of_service", errorCodeOf(() -> service.addUnitRole(alice, division,
                 "approver", null, LocalDate.parse("2026-03-01"), null)));
-        assertEquals("unit_role.org_unit_unknown", errorCodeOf(() -> service.addUnitRole(alice, "nope", "approver",
-                null, LocalDate.parse("2026-04-01"), null)));
+        assertEquals("unit_role.org_unit_unknown",
+                errorCodeOf(() -> service.addUnitRole(alice, unitId("nope"), "approver", null,
+                LocalDate.parse("2026-04-01"), null)));
         assertEquals("ref_item.unknown", errorCodeOf(() -> service.addUnitRole(alice, division, "nurse", null,
                 LocalDate.parse("2026-04-01"), null)));
         assertEquals("invalid.period", errorCodeOf(() -> service.addUnitRole(alice, division, "approver", null,
@@ -220,7 +223,7 @@ class UnitRoleServiceTest {
         assertEquals("unit_role.overlap", errorCodeOf(() -> service.addUnitRole(alice, division, "approver", null,
                 LocalDate.parse("2026-09-01"), null)));
         service.addUnitRole(alice, division, "approver", null, LocalDate.parse("2026-10-01"), null);
-        String later = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
+        OrgUnitId later = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
                 LocalDate.parse("2026-07-01"),
                 null, null, null, null)).unit().id();
         assertEquals("unit_role.org_unit_not_valid", errorCodeOf(() -> service.addUnitRole(alice, later, "approver",
@@ -229,7 +232,7 @@ class UnitRoleServiceTest {
                 errorCodeOf(() -> service.listHolders(ward, "nurse", false, null, Page.ofRequest(null, null))));
         assertEquals("unit_role.not_found", errorCodeOf(() -> service.getUnitRole("nope")));
         assertEquals("org_unit.not_found",
-                errorCodeOf(() -> service.listHolders("nope", null, false, null, Page.ofRequest(null, null))));
+                errorCodeOf(() -> service.listHolders(unitId("nope"), null, false, null, Page.ofRequest(null, null))));
     }
 
     @Test
@@ -257,7 +260,7 @@ class UnitRoleServiceTest {
                 .map(role -> role.period().to().toString()).toList());
 
         TransferService.Transfer moved = periodsOfService.transferService().transferPeriodOfService(bob,
-                new TransferRequest("other", LocalDate.parse("2026-09-01"), null, null));
+                new TransferRequest(unitId("other"), LocalDate.parse("2026-09-01"), null, null));
         String next = moved.started().periodOfService().id();
         assertEquals("2026-09-01", store.findByPeriodOfService(bob).getFirst().period().to().toString());
         assertEquals(List.of("2026-09-01"), store.findByPeriodOfService(next).stream()

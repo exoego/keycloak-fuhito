@@ -6,6 +6,7 @@ import java.util.List;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PlaceStore;
@@ -33,7 +34,7 @@ public class JpaPlaceStore implements PlaceStore {
     // child is the dates that the span of its parent, its link, and its version share. An end of null is no end, and
     // least() of PostgreSQL leaves a null out.
     @Override
-    public List<PlaceSpan> placesBelow(String orgUnitId, ValidPeriod period) {
+    public List<PlaceSpan> placesBelow(OrgUnitId orgUnitId, ValidPeriod period) {
         boolean ends = period.to() != null;
         TypedQuery<Object[]> query = em.createQuery("""
                         with Spans as (
@@ -61,20 +62,22 @@ public class JpaPlaceStore implements PlaceStore {
                                 ends ? " and v.validFrom < :to" : ""), Object[].class)
                 .setParameter("realmId", realmId)
                 .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
-                .setParameter("id", orgUnitId)
+                .setParameter("id", orgUnitId.value())
                 .setParameter("from", period.from());
         if (ends) {
             query.setParameter("to", period.to());
         }
         return query.getResultList().stream()
-                .map(row -> new PlaceSpan((String) row[0], new ValidPeriod((LocalDate) row[1], (LocalDate) row[2]),
-                        StoredIds.refItemId((String) row[3]), StoredIds.refItemId((String) row[4])))
+                .map(row -> new PlaceSpan(new OrgUnitId((String) row[0]),
+                        new ValidPeriod((LocalDate) row[1], (LocalDate) row[2]), StoredIds.refItemId((String) row[3]),
+                        StoredIds.refItemId((String) row[4])))
                 .toList();
     }
 
     // The rows are found by their units alone, for the reason in Rows.inRealm. The field is a name in the code.
     @Override
-    public List<PlaceRow> rowsTakingPlace(Collection<String> orgUnitIds, boolean workLocation, ValidPeriod period) {
+    public List<PlaceRow> rowsTakingPlace(Collection<OrgUnitId> orgUnitIds, boolean workLocation,
+            ValidPeriod period) {
         if (orgUnitIds.isEmpty()) {
             return List.of();
         }
@@ -84,21 +87,21 @@ public class JpaPlaceStore implements PlaceStore {
                         .formatted(ManyIds.isOneOf("a.orgUnitId", "ids"),
                                 workLocation ? "workLocationId" : "costCenterId",
                                 period.to() == null ? "" : " and a.validFrom < :to"), Object[].class)
-                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
+                .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .setParameter("from", period.from());
         if (period.to() != null) {
             query.setParameter("to", period.to());
         }
         return query.getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
-                .map(row -> new PlaceRow((String) row[1], (String) row[2],
+                .map(row -> new PlaceRow((String) row[1], new OrgUnitId((String) row[2]),
                         new ValidPeriod((LocalDate) row[3], (LocalDate) row[4])))
                 .toList();
     }
 
     @Override
-    public void countUpUnits(Collection<String> ids) {
-        Versions.countUpOrgUnitsOfReads(em, ids);
+    public void countUpUnits(Collection<OrgUnitId> ids) {
+        Versions.countUpOrgUnitsOfReads(em, ids.stream().map(OrgUnitId::value).toList());
     }
 
     @Override

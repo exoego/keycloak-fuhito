@@ -27,7 +27,8 @@ public record EndedAssignmentRepresentation(
             return null;
         }
         return lastRows.stream()
-                .map(row -> new EndedAssignmentRepresentation(row.assignmentId(), row.orgUnitId(), row.primary()))
+                .map(row -> new EndedAssignmentRepresentation(row.assignmentId(), row.orgUnitId().value(),
+                        row.primary()))
                 .toList();
     }
 }

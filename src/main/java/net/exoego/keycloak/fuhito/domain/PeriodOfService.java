@@ -32,8 +32,8 @@ public record PeriodOfService(String id, String employmentId, String personId, S
      *        belongs to none
      * @return true for a secondment
      */
-    public boolean secondedTo(String legalEntityId) {
-        String own = employer.legalEntityId();
+    public boolean secondedTo(OrgUnitId legalEntityId) {
+        OrgUnitId own = employer.legalEntityId();
         return own != null && legalEntityId != null && !own.equals(legalEntityId);
     }
 }

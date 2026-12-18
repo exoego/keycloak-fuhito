@@ -45,7 +45,7 @@ public record OrgUnitWrite(boolean isCreation, String suffix, OrgUnitState state
 
     @Override
     public String resourceId() {
-        return state.unit().id();
+        return state.unit().id().value();
     }
 
     @Override

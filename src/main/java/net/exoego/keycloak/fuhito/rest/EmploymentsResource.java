@@ -76,7 +76,7 @@ public class EmploymentsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             EmploymentSearch search = new EmploymentSearch(staffNumber,
-                    ExtensionId.textOf(employerId), externalEmployer, ExtensionId.textOf(personId));
+                    employerId, externalEmployer, ExtensionId.textOf(personId));
             return Pages.ofEntries(context, service.listEmployments(search, Page.ofRequest(first, max), after).stream()
                             .map(EmploymentRepresentation::ofView).toList(), Page.ofRequest(first, max).max(),
                     employment -> Cursor.encodeValues(Cursor.EMPLOYMENTS, employment.id()));

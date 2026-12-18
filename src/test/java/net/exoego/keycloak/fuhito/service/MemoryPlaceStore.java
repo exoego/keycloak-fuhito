@@ -7,6 +7,7 @@ import java.util.Deque;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -18,7 +19,7 @@ final class MemoryPlaceStore implements PlaceStore {
     private final MemoryAssignmentStore assignments;
 
     /** The units whose versions a write counted up for a read that it changed, in order. */
-    final List<String> countedUnits = new ArrayList<>();
+    final List<OrgUnitId> countedUnits = new ArrayList<>();
 
     /** The assignments whose versions a write counted up for a read that it changed, in order. */
     final List<String> countedAssignments = new ArrayList<>();
@@ -29,7 +30,7 @@ final class MemoryPlaceStore implements PlaceStore {
     }
 
     @Override
-    public List<PlaceSpan> placesBelow(String orgUnitId, ValidPeriod period) {
+    public List<PlaceSpan> placesBelow(OrgUnitId orgUnitId, ValidPeriod period) {
         List<PlaceSpan> spans = new ArrayList<>();
         Deque<PlaceSpan> next = new ArrayDeque<>();
         versionsOf(orgUnitId).forEach(v -> v.period().sharedPeriod(period).ifPresent(dates -> next.add(
@@ -49,12 +50,12 @@ final class MemoryPlaceStore implements PlaceStore {
         return spans;
     }
 
-    private List<OrgUnitVersion> versionsOf(String orgUnitId) {
+    private List<OrgUnitVersion> versionsOf(OrgUnitId orgUnitId) {
         return units.versions.stream().filter(v -> v.orgUnitId().equals(orgUnitId)).toList();
     }
 
     @Override
-    public List<PlaceRow> rowsTakingPlace(Collection<String> orgUnitIds, boolean workLocation, ValidPeriod period) {
+    public List<PlaceRow> rowsTakingPlace(Collection<OrgUnitId> orgUnitIds, boolean workLocation, ValidPeriod period) {
         return assignments.rows.stream()
                 .filter(row -> orgUnitIds.contains(row.orgUnitId()) && row.period().overlapsPeriod(period))
                 .filter(row -> (workLocation ? row.workLocationId() : row.costCenterId()) == null)
@@ -63,7 +64,7 @@ final class MemoryPlaceStore implements PlaceStore {
     }
 
     @Override
-    public void countUpUnits(Collection<String> ids) {
+    public void countUpUnits(Collection<OrgUnitId> ids) {
         countedUnits.addAll(ids);
         ids.forEach(id -> units.units.computeIfPresent(id, (key, unit) -> new OrgUnit(unit.id(), unit.source(),
                 unit.keycloakOrganizationId(), unit.timeZone(), unit.dayStart(), unit.version() + 1)));

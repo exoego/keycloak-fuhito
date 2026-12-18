@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -82,13 +83,13 @@ class AttributeSyncServiceTest {
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
 
-    private String medicine;
-    private String surgery;
+    private OrgUnitId medicine;
+    private OrgUnitId surgery;
 
     @BeforeEach
     void createUnitsAndTitles() {
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        String hospital = orgUnits.createOrgUnit(newUnit("hospital", "Hospital", null)).unit().id();
+        OrgUnitId hospital = orgUnits.createOrgUnit(newUnit("hospital", "Hospital", null)).unit().id();
         medicine = orgUnits.createOrgUnit(newUnit("med", "Internal Medicine", hospital)).unit().id();
         surgery = orgUnits.createOrgUnit(newUnit(null, "Surgery", hospital)).unit().id();
         orgUnits.createOrgUnit(newUnit(null, "Office", hospital));
@@ -99,7 +100,7 @@ class AttributeSyncServiceTest {
                 0, Map.of(), true));
     }
 
-    private static NewOrgUnit newUnit(String code, String name, String parentId) {
+    private static NewOrgUnit newUnit(String code, String name, OrgUnitId parentId) {
         return new NewOrgUnit(code, "ja", jaNames(name), null, parentId, LocalDate.parse("2020-04-01"), null, null,
                 null,
                 null);
@@ -614,7 +615,7 @@ class AttributeSyncServiceTest {
     @Test
     void anOrgUnitThatClosesLaterEndsTheAssignmentOnTheSameDate() {
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        String clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
+        OrgUnitId clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
         orgUnits.endOrgUnit(clinic, LocalDate.parse("2026-07-01"));
         setAttributes("alice", "clinic", null, "bob", null);
         setAttributes("bob", "med", null, null, null);
@@ -777,7 +778,7 @@ class AttributeSyncServiceTest {
 
         // 1:00 on June 15 in New York. The lab opens that day in Los Angeles, where it is still June 14.
         clock = Clock.offset(clock, Duration.ofHours(2));
-        String lab = orgUnits.createOrgUnit(new NewOrgUnit("lab", "ja", jaNames("Lab"), null, null,
+        OrgUnitId lab = orgUnits.createOrgUnit(new NewOrgUnit("lab", "ja", jaNames("Lab"), null, null,
                 LocalDate.parse("2026-06-15"),
                 null, null, null, null)).unit().id();
         orgUnits.setTime(lab, "America/Los_Angeles", null);
@@ -826,7 +827,7 @@ class AttributeSyncServiceTest {
     void aMoveToAUnitThatClosesBeforeThePeriodOfServiceStartsMatchesNothing() {
         putSurgeryOnTheNextDate();
         OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
-        String clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
+        OrgUnitId clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
         orgUnits.endOrgUnit(clinic, LocalDate.parse("2026-06-15"));
         setAttributes("alice", "Surgery", null, null, null);
         runSync();

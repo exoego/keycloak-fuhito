@@ -3,6 +3,8 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+
 /**
  * The values of a request to move every person of one employer to another employer, for example when two
  * companies merge. They are not checked yet.
@@ -15,6 +17,6 @@ import java.util.Map;
  *        one
  * @param staffNumbers the new staff numbers by the ID of the old period of service, or null
  */
-public record TransferAllRequest(String fromEmployerId, String toEmployerId, LocalDate validFrom, String endReason,
-        boolean keepStaffNumbers, Map<String, String> staffNumbers) {
+public record TransferAllRequest(OrgUnitId fromEmployerId, OrgUnitId toEmployerId, LocalDate validFrom,
+        String endReason, boolean keepStaffNumbers, Map<String, String> staffNumbers) {
 }

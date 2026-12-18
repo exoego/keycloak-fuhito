@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -45,7 +46,7 @@ final class NewAssignments {
     private final OrgUnitStore orgUnits;
     private final Guards guards;
     private final Map<String, Optional<PeriodOfService>> periodsOfServiceById = new HashMap<>();
-    private final Map<String, Optional<ValidPeriod>> lives = new HashMap<>();
+    private final Map<OrgUnitId, Optional<ValidPeriod>> lives = new HashMap<>();
     private final Map<String, List<Assignment>> ofPeriodOfService = new HashMap<>();
     private final Map<String, Assignment> added = new LinkedHashMap<>();
     private final List<ExternalId> rows = new ArrayList<>();
@@ -72,7 +73,7 @@ final class NewAssignments {
      * @param periodOfServiceIds the IDs of the periods of service
      * @param orgUnitIds the IDs of the org units
      */
-    void readAhead(Collection<String> periodOfServiceIds, Collection<String> orgUnitIds) {
+    void readAhead(Collection<String> periodOfServiceIds, Collection<OrgUnitId> orgUnitIds) {
         List<String> unread = periodOfServiceIds.stream().distinct().filter(id -> !ofPeriodOfService.containsKey(
                 id))
                 .toList();
@@ -85,7 +86,7 @@ final class NewAssignments {
             store.rowsOfPeriodsOfService(unread).forEach(row -> ofPeriodOfService.get(row.periodOfServiceId()).add(
                     row));
         }
-        List<String> units = orgUnitIds.stream().distinct().filter(id -> !lives.containsKey(id)).toList();
+        List<OrgUnitId> units = orgUnitIds.stream().distinct().filter(id -> !lives.containsKey(id)).toList();
         units.forEach(id -> lives.put(id, Optional.empty()));
         if (!units.isEmpty()) {
             orgUnits.livesOf(units).forEach((id, life) -> lives.put(id, Optional.of(life)));
@@ -122,7 +123,7 @@ final class NewAssignments {
     String addAssignment(AssignmentValues request) {
         Checks.requiredValue("body", request);
         String periodOfServiceId = Checks.requiredValue("periodOfServiceId", request.periodOfServiceId());
-        String orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
+        OrgUnitId orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         PeriodOfService periodOfService = periodOfService(periodOfServiceId).orElseThrow(() -> FuhitoException
                 .invalidValue("assignment.period_of_service_unknown",

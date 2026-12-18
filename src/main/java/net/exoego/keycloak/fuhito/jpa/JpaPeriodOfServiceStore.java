@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -82,7 +83,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.id = employment.id();
             entity.realmId = realmId;
             entity.personId = employment.personId();
-            entity.employerId = employment.employer().legalEntityId();
+            entity.employerId = ExtensionId.textOf(employment.employer().legalEntityId());
             entity.externalEmployerId = ExtensionId.textOf(employment.employer().externalEmployerId());
             entity.staffNumber = employment.staffNumber();
             em.persist(entity);
@@ -100,7 +101,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
                 .append(wholeRealm ? Rows.ofPage("m.realmId") : "m.realmId = :realmId");
         Map<String, String> values = new LinkedHashMap<>();
         values.put("staffNumber", search.staffNumber());
-        values.put("employerId", search.employerId());
+        values.put("employerId", ExtensionId.textOf(search.employerId()));
         values.put("externalEmployerId", ExtensionId.textOf(search.externalEmployerId()));
         values.put("personId", search.personId());
         values.values().removeIf(Objects::isNull);
@@ -151,11 +152,11 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     // The person comes in the same query, because each period of service reads the user of its person.
     @Override
-    public List<PeriodOfService> findByEmployer(String employerId) {
+    public List<PeriodOfService> findByEmployer(OrgUnitId employerId) {
         return em.createQuery("""
                         select e from PeriodOfServiceEntity e join fetch e.person where e.employerId = :employerId
                         order by e.validFrom, e.id""", PeriodOfServiceEntity.class)
-                .setParameter("employerId", employerId)
+                .setParameter("employerId", employerId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -298,7 +299,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             query.setParameter("staffNumber", search.staffNumber());
         }
         if (search.employerId() != null) {
-            query.setParameter("employerId", search.employerId());
+            query.setParameter("employerId", search.employerId().value());
         }
         if (search.externalEmployerId() != null) {
             query.setParameter("externalEmployerId", search.externalEmployerId().value());
@@ -380,7 +381,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.realmId = realmId;
             entity.employmentId = periodOfService.employmentId();
             entity.personId = periodOfService.personId();
-            entity.employerId = periodOfService.employer().legalEntityId();
+            entity.employerId = ExtensionId.textOf(periodOfService.employer().legalEntityId());
             entity.externalEmployerId = ExtensionId.textOf(periodOfService.employer().externalEmployerId());
             entity.continuesPeriodOfServiceId = periodOfService.continuesPeriodOfServiceId();
             // The same session reads the row back, and it then needs the person.
@@ -504,14 +505,14 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     static PeriodOfService toDomain(PeriodOfServiceEntity e, String userId) {
         return new PeriodOfService(e.id, e.employmentId, e.personId, userId,
-                new Employer(e.employerId, StoredIds.refItemId(e.externalEmployerId)),
+                new Employer(StoredIds.orgUnitId(e.employerId), StoredIds.refItemId(e.externalEmployerId)),
                 new ValidPeriod(e.validFrom, e.validTo), e.staffNumber, StoredIds.refItemId(e.endReasonId), e.source,
                 e.continuesPeriodOfServiceId, e.version);
     }
 
     static Employment toDomain(EmploymentEntity m) {
-        return new Employment(m.id, m.personId, new Employer(m.employerId, StoredIds.refItemId(m.externalEmployerId)),
-                m.staffNumber);
+        return new Employment(m.id, m.personId, new Employer(StoredIds.orgUnitId(m.employerId),
+                StoredIds.refItemId(m.externalEmployerId)), m.staffNumber);
     }
 
     static EmploymentTerms toDomain(EmploymentTermsEntity e) {

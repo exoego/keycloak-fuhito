@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -186,14 +185,14 @@ public record OrgUnitRepresentation(
         var period = version.period();
         var places = state.places();
         OrgUnitName read = version.names().valueIn(language);
-        return new OrgUnitRepresentation(new OrgUnitId(unit.id()), unit.version(), version.code(), read.name(),
+        return new OrgUnitRepresentation(unit.id(), unit.version(), version.code(), read.name(),
                 read.shortName(), read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
                 state.unitType(), places.workLocation(), places.costCenter(), places.effectiveWorkLocation(),
                 places.effectiveCostCenter(), state.legalEntity() ? Boolean.TRUE : null,
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
-                ExtensionId.ofText(state.parentId(), OrgUnitId::new), period.from(), period.to(),
+                state.parentId(), period.from(), period.to(),
                 version.displayOrder(), version.attributes(), null, unit.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id().value(), unit.source())),
                 unit.keycloakOrganizationId(), unit.timeZone(), unit.dayStart());
     }
 
@@ -204,6 +203,6 @@ public record OrgUnitRepresentation(
 
     NewOrgUnit toNewOrgUnit() {
         return new NewOrgUnit(code, primaryLanguage, names, unitType, workLocation, costCenter,
-                ExtensionId.textOf(parentId), validFrom, displayOrder, attributes, externalId, source);
+                parentId, validFrom, displayOrder, attributes, externalId, source);
     }
 }

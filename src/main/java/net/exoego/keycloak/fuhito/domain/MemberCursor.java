@@ -11,5 +11,5 @@ import java.time.LocalDate;
  * @param validFrom the first date of the row
  * @param assignmentId the ID of the assignment of the row
  */
-public record MemberCursor(String orgUnitId, int displayOrder, LocalDate validFrom, String assignmentId) {
+public record MemberCursor(OrgUnitId orgUnitId, int displayOrder, LocalDate validFrom, String assignmentId) {
 }

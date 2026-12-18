@@ -8,6 +8,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -118,7 +119,7 @@ public interface RealmExportStore {
      * @param orgUnitIds the IDs
      * @return the periods, by unit and then oldest first
      */
-    List<OrgUnitVersion> versionsOf(Collection<String> orgUnitIds);
+    List<OrgUnitVersion> versionsOf(Collection<OrgUnitId> orgUnitIds);
 
     /**
      * Lists every parent link of some org units, in every hierarchy.
@@ -126,7 +127,7 @@ public interface RealmExportStore {
      * @param orgUnitIds the IDs of the children
      * @return the links
      */
-    List<OrgUnitLink> parentLinksOf(Collection<String> orgUnitIds);
+    List<OrgUnitLink> parentLinksOf(Collection<OrgUnitId> orgUnitIds);
 
     /**
      * Lists the successions in which some org units are the predecessor.
@@ -134,7 +135,7 @@ public interface RealmExportStore {
      * @param orgUnitIds the IDs of the predecessors
      * @return the successions
      */
-    List<OrgUnitSuccession> successionsOf(Collection<String> orgUnitIds);
+    List<OrgUnitSuccession> successionsOf(Collection<OrgUnitId> orgUnitIds);
 
     /**
      * Pages through the people.

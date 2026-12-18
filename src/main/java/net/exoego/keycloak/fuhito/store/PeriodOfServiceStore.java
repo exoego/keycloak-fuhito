@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
@@ -75,7 +76,7 @@ public interface PeriodOfServiceStore {
      * @param externalEmployerId the ID of the reference item of the external employer
      * @param personId the ID of the person
      */
-    record EmploymentSearch(String staffNumber, String employerId, RefItemId externalEmployerId, String personId) {
+    record EmploymentSearch(String staffNumber, OrgUnitId employerId, RefItemId externalEmployerId, String personId) {
     }
 
     /**
@@ -125,7 +126,7 @@ public interface PeriodOfServiceStore {
      * @param employerId the ID of the org unit
      * @return the periods of service
      */
-    List<PeriodOfService> findByEmployer(String employerId);
+    List<PeriodOfService> findByEmployer(OrgUnitId employerId);
 
     /**
      * Lists the periods of service of a person, oldest first.
@@ -244,7 +245,7 @@ public interface PeriodOfServiceStore {
      * @param contractEndFrom the earliest contract end
      * @param contractEndTo the first date after the latest contract end
      */
-    record PeriodOfServiceFilter(String staffNumber, String employerId, RefItemId externalEmployerId, LocalDate date,
+    record PeriodOfServiceFilter(String staffNumber, OrgUnitId employerId, RefItemId externalEmployerId, LocalDate date,
             LocalDate termsDate, LocalDate contractEndFrom, LocalDate contractEndTo) {
 
         /**
@@ -254,7 +255,7 @@ public interface PeriodOfServiceStore {
          * @param employerId the ID of the org unit that employs
          * @param date a date on which the period of service holds
          */
-        public PeriodOfServiceFilter(String staffNumber, String employerId, LocalDate date) {
+        public PeriodOfServiceFilter(String staffNumber, OrgUnitId employerId, LocalDate date) {
             this(staffNumber, employerId, null, date, null, null, null);
         }
 

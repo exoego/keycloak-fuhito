@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -11,7 +12,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
  * @param dayStart the day start, or null for none
  * @param version the version of the unit after the write
  */
-public record TimeSettingsWrite(String orgUnitId, String timeZone, String dayStart, long version) implements Write {
+public record TimeSettingsWrite(OrgUnitId orgUnitId, String timeZone, String dayStart, long version) implements Write {
 
     @Override
     public boolean isCreation() {
@@ -25,7 +26,7 @@ public record TimeSettingsWrite(String orgUnitId, String timeZone, String daySta
 
     @Override
     public String resourceId() {
-        return orgUnitId;
+        return orgUnitId.value();
     }
 
     @Override

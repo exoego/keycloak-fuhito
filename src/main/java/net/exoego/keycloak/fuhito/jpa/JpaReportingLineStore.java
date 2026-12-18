@@ -9,6 +9,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
@@ -262,7 +263,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .getResultList().stream()
                 .map(row -> new DirectReport((String) row[6], (String) row[7],
                         ReportingLine.LineKind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
-                        (String) row[4], (String) row[3], (String) row[2]))
+                        (String) row[4], (String) row[3], new OrgUnitId((String) row[2])))
                 .toList();
     }
 

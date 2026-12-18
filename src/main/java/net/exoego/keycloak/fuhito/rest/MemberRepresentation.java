@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.service.Member;
 import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.OrgUnitState;
@@ -111,7 +112,7 @@ public record MemberRepresentation(
             String name) {
 
         static PathEntry ofState(OrgUnitState state, String language) {
-            return new PathEntry(state.unit().id(), state.version().names().valueIn(language).name());
+            return new PathEntry(state.unit().id().value(), state.version().names().valueIn(language).name());
         }
     }
 
@@ -127,8 +128,9 @@ public record MemberRepresentation(
         var terms = member.terms();
         return new MemberRepresentation(row.assignmentId(), row.version(), row.periodOfServiceId(),
                 member.periodOfService().personId(), member.periodOfService().userId(),
-                member.periodOfService().employer().legalEntityId(), member.externalEmployer(), member.seconded(),
-                member.periodOfService().staffNumber(), row.orgUnitId(),
+                ExtensionId.textOf(member.periodOfService().employer().legalEntityId()), member.externalEmployer(),
+                member.seconded(),
+                member.periodOfService().staffNumber(), row.orgUnitId().value(),
                 member.orgUnit().version().names().valueIn(language).name(), member.orgUnitPath() == null ? null
                         : member.orgUnitPath().stream().map(unit -> PathEntry.ofState(unit, language)).toList(),
                 row.period().from(), row.period().to(),

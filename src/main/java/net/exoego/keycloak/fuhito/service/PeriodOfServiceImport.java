@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -39,7 +40,7 @@ final class PeriodOfServiceImport {
     private final AttributeRules rules;
     private final NewPeriodsOfService started;
     private final Map<String, Optional<PeriodOfServiceView>> stored = new HashMap<>();
-    private final Map<String, Boolean> units = new HashMap<>();
+    private final Map<OrgUnitId, Boolean> units = new HashMap<>();
     private final List<Supplier<Write>> writes = new ArrayList<>();
     private final Map<String, PeriodOfServiceView> views = new HashMap<>();
     // The new periods of service that continue another, by row. The rows that set an end, by period of service.
@@ -134,7 +135,7 @@ final class PeriodOfServiceImport {
                         .flatMap(this::findPeriodOfService)
                 : Optional.of(byId(row, source));
         String personId = personId(row, name, source, before);
-        String employerId = employerId(row, source);
+        OrgUnitId employerId = employerId(row, source);
         String continues = continuedId(row, source);
         if (before.isEmpty()) {
             requireEnd(row.validTo(), row.endReason());
@@ -165,7 +166,7 @@ final class PeriodOfServiceImport {
     }
 
     private Outcome changeStored(ImportPeriodOfServiceRow row, int index, String name, PeriodOfServiceView before,
-            String personId, String employerId, String continues) {
+            String personId, OrgUnitId employerId, String continues) {
         PeriodOfService periodOfService = before.periodOfService();
         String id = periodOfService.id();
         if (!periodOfService.personId().equals(personId)) {
@@ -345,7 +346,7 @@ final class PeriodOfServiceImport {
     }
 
     // The ID of the legal entity that a row names. The rule for a new period of service checks the external employer.
-    private String employerId(ImportPeriodOfServiceRow row, String source) {
+    private OrgUnitId employerId(ImportPeriodOfServiceRow row, String source) {
         if (row.employerExternalId() != null && row.employerId() != null) {
             throw FuhitoException.invalidValue("import.employer_twice",
                     Map.of("employerExternalId", row.employerExternalId(), "employerId", row.employerId()));
@@ -355,7 +356,7 @@ final class PeriodOfServiceImport {
                     Map.of("externalEmployer", row.externalEmployer()));
         }
         if (row.employerId() != null) {
-            String id = row.employerId().value();
+            OrgUnitId id = row.employerId();
             if (!units.computeIfAbsent(id, unit -> document.orgUnits.findUnit(unit).isPresent())) {
                 throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", id));
             }
@@ -363,6 +364,7 @@ final class PeriodOfServiceImport {
         }
         return row.employerExternalId() == null ? null
                 : ids.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.employerExternalId())
+                        .map(OrgUnitId::new)
                         .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.employerExternalId())));
     }

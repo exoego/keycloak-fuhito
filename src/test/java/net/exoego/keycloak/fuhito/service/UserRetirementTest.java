@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -48,7 +50,7 @@ class UserRetirementTest {
             unitRoles,
                     externalIds, CLOCK);
 
-    private String unit;
+    private OrgUnitId unit;
 
     @BeforeEach
     void createAUnit() {
@@ -62,7 +64,7 @@ class UserRetirementTest {
         return employUser(userId, from, to, null);
     }
 
-    private String employUser(String userId, LocalDate from, LocalDate to, String employerId) {
+    private String employUser(String userId, LocalDate from, LocalDate to, OrgUnitId employerId) {
         return periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, from, to, null, null, null, null,
                 null, null, null, null, null, employerId)).periodOfService().id();
     }
@@ -127,7 +129,7 @@ class UserRetirementTest {
     void aPeriodOfServiceThatEndsLaterEndsTodayAndOneThatNeverHeldIsRemoved() {
         String fixed = employUser("alice", LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"));
         String fixedAssignment = assignFrom(fixed, LocalDate.parse("2026-04-01"));
-        String startsToday = employUser("alice", LocalDate.parse("2026-06-15"), null, "company-b");
+        String startsToday = employUser("alice", LocalDate.parse("2026-06-15"), null, unitId("company-b"));
         String todayAssignment = assignFrom(startsToday, LocalDate.parse("2026-06-15"));
         lineService.addReportingLine(todayAssignment, "boss", null, LocalDate.parse("2026-06-15"), null);
         String future = employUser("alice", LocalDate.parse("2027-04-01"), null);
@@ -189,7 +191,7 @@ class UserRetirementTest {
         externalIds.insertNew(new ExternalId("x-2", ExternalId.ResourceKind.ASSIGNMENT, assignment, "payroll", "A-1",
                 1));
         String next = periodsOfService.transferService().transferPeriodOfService(joins,
-                new TransferRequest("other", LocalDate.parse("2026-10-01"), null, null))
+                new TransferRequest(unitId("other"), LocalDate.parse("2026-10-01"), null, null))
                 .started().periodOfService().id();
 
         List<Write> written = retirement.retireUser("alice");

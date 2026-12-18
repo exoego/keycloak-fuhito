@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
@@ -29,5 +30,15 @@ final class TestIds {
      */
     static HierarchyId hierarchyId(String name) {
         return RestoreDocument.idNamed(name, HierarchyId::new);
+    }
+
+    /**
+     * Gives the ID of an org unit of a name.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static OrgUnitId unitId(String name) {
+        return RestoreDocument.idNamed(name, OrgUnitId::new);
     }
 }

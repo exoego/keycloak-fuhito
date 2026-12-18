@@ -6,6 +6,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
 
@@ -38,7 +39,7 @@ public class OrganizationLinkService {
      * @throws FuhitoException when the unit or the organization does not exist, or another unit has the
      *         organization
      */
-    public OrgUnit linkOrganization(String orgUnitId, String organizationId) {
+    public OrgUnit linkOrganization(OrgUnitId orgUnitId, String organizationId) {
         Checks.requiredValue("organizationId", organizationId);
         OrgUnit unit = requireUnit(orgUnitId);
         if (!organizations.organizationExists(organizationId)) {
@@ -60,7 +61,7 @@ public class OrganizationLinkService {
      * @return the org unit with no link
      * @throws FuhitoException when the unit does not exist
      */
-    public OrgUnit unlinkOrganization(String orgUnitId) {
+    public OrgUnit unlinkOrganization(OrgUnitId orgUnitId) {
         return storeLink(requireUnit(orgUnitId), null);
     }
 
@@ -71,11 +72,11 @@ public class OrganizationLinkService {
      * @return the ID of the organization, or empty for none
      * @throws FuhitoException when the unit does not exist
      */
-    public Optional<String> organizationOf(String orgUnitId) {
+    public Optional<String> organizationOf(OrgUnitId orgUnitId) {
         return Optional.ofNullable(requireUnit(orgUnitId).keycloakOrganizationId());
     }
 
-    private OrgUnit requireUnit(String orgUnitId) {
+    private OrgUnit requireUnit(OrgUnitId orgUnitId) {
         return orgUnits.findUnit(orgUnitId)
                 .orElseThrow(() -> FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId)));
     }

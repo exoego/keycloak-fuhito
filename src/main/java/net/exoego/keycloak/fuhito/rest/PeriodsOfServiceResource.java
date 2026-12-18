@@ -150,7 +150,7 @@ public class PeriodsOfServiceResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber,
-                    ExtensionId.textOf(employerId), externalEmployer, asOf, contractEndFrom, contractEndTo,
+                    employerId, externalEmployer, asOf, contractEndFrom, contractEndTo,
                     today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
@@ -184,7 +184,7 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(
-                        staffNumber, ExtensionId.textOf(employerId), externalEmployer, asOf, contractEndFrom,
+                        staffNumber, employerId, externalEmployer, asOf, contractEndFrom,
                         contractEndTo, today.ofRealm()))));
     }
 
@@ -458,10 +458,10 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            String fromEmployerId = ExtensionId.textOf(body.fromEmployerId());
+            OrgUnitId fromEmployerId = body.fromEmployerId();
             Map<String, Set<String>> changed = new HashMap<>(scopes.periodsOfEmployer(fromEmployerId));
             if (Boolean.TRUE.equals(body.endEmployer()) && fromEmployerId != null) {
-                changed.put("org-units", Set.of(fromEmployerId));
+                changed.put("org-units", Set.of(fromEmployerId.value()));
             }
             context.lockRows(changed);
             List<TransfersRepresentation.Moved> moved = recordTransfers(service.transferService()
@@ -473,9 +473,9 @@ public class PeriodsOfServiceResource {
             if (Boolean.TRUE.equals(body.endEmployer())) {
                 OrgUnitState ended = orgUnits.endOrgUnit(fromEmployerId, body.validFrom());
                 endedEmployer = OrgUnitRepresentation.ofState(ended,
-                        externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(ended.unit().id())),
+                        externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(fromEmployerId.value())),
                         context.nameLanguage());
-                context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, fromEmployerId,
+                context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, fromEmployerId.value(),
                         "fuhito/org-units/" + fromEmployerId + "/end", endedEmployer);
             }
             return Response.status(Response.Status.CREATED)

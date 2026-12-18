@@ -14,7 +14,6 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.rest.RequestContext.ChangeRecord;
@@ -187,7 +186,7 @@ final class Writes {
     private static String recordOf(Write write, ExternalId.ResourceKind kind) {
         return switch (write) {
             case PersonWrite person when kind == ExternalId.ResourceKind.PERSON -> person.state().person().id();
-            case OrgUnitWrite unit when kind == ExternalId.ResourceKind.ORG_UNIT -> unit.state().unit().id();
+            case OrgUnitWrite unit when kind == ExternalId.ResourceKind.ORG_UNIT -> unit.state().unit().id().value();
             case PeriodOfServiceWrite periodOfService when kind == ExternalId.ResourceKind.PERIOD_OF_SERVICE ->
                     periodOfService.state().periodOfService().id();
             case AssignmentWrite assignment when kind == ExternalId.ResourceKind.ASSIGNMENT ->
@@ -225,9 +224,9 @@ final class Writes {
             case OrgUnitWrite unit -> OrgUnitRepresentation.ofState(unit.state(),
                     ids.apply(ExternalId.ResourceKind.ORG_UNIT), language);
             case SuccessionWrite succession -> OrgUnitSuccessionsRepresentation.ofSuccessions(succession.state());
-            case TimeSettingsWrite time -> new TimeSettingsRepresentation(new OrgUnitId(time.orgUnitId()),
+            case TimeSettingsWrite time -> new TimeSettingsRepresentation(time.orgUnitId(),
                     time.version(), time.timeZone(), time.dayStart());
-            case OrganizationLinkWrite link -> new OrganizationLinkRepresentation(new OrgUnitId(link.orgUnitId()),
+            case OrganizationLinkWrite link -> new OrganizationLinkRepresentation(link.orgUnitId(),
                     link.version(), link.organizationId());
             case PeriodOfServiceWrite periodOfService -> PeriodOfServiceRepresentation.ofView(
                     periodOfService.state(), ids.apply(ExternalId.ResourceKind.PERIOD_OF_SERVICE));

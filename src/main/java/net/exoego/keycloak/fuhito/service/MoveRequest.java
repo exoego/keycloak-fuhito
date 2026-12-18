@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+
 /**
  * The values of a request to move a person to another org unit. They are not checked yet.
  *
@@ -13,7 +15,7 @@ import java.time.LocalDate;
  * @param workLocation the code of the work location in the new org unit, or null to take the one of the unit
  * @param costCenter the code of the cost center in the new org unit, or null to take the one of the unit
  */
-public record MoveRequest(String orgUnitId, LocalDate validFrom, String jobTitle, Boolean head, Integer displayOrder,
+public record MoveRequest(OrgUnitId orgUnitId, LocalDate validFrom, String jobTitle, Boolean head, Integer displayOrder,
         String workLocation, String costCenter) {
 
     /**
@@ -25,7 +27,7 @@ public record MoveRequest(String orgUnitId, LocalDate validFrom, String jobTitle
      * @param head true when the person leads the new org unit, or null for false
      * @param displayOrder the position among the members of the new org unit, or null for 0
      */
-    public MoveRequest(String orgUnitId, LocalDate validFrom, String jobTitle, Boolean head, Integer displayOrder) {
+    public MoveRequest(OrgUnitId orgUnitId, LocalDate validFrom, String jobTitle, Boolean head, Integer displayOrder) {
         this(orgUnitId, validFrom, jobTitle, head, displayOrder, null, null);
     }
 }

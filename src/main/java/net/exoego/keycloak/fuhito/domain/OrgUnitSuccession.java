@@ -12,5 +12,5 @@ import java.time.LocalDate;
  * @param successorId the ID of the unit that follows it
  * @param effectiveDate the first date on which the old unit no longer exists
  */
-public record OrgUnitSuccession(String id, String predecessorId, String successorId, LocalDate effectiveDate) {
+public record OrgUnitSuccession(String id, OrgUnitId predecessorId, OrgUnitId successorId, LocalDate effectiveDate) {
 }

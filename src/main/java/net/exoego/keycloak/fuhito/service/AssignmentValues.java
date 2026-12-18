@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+
 /**
  * The values of a request to add an assignment or to change its details. They are not checked yet.
  * In a change, the values replace all details. A missing optional value clears it.
@@ -27,7 +29,7 @@ import java.util.Map;
  * @param externalId the ID in the system that the source names, or null. Only a new assignment uses it.
  * @param source the name of the system, or null. A new assignment keeps it as the system that made it.
  */
-public record AssignmentValues(String periodOfServiceId, String orgUnitId, LocalDate validFrom, LocalDate validTo,
+public record AssignmentValues(String periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom, LocalDate validTo,
         String jobTitle, String occupation, String kind, String workLocation, String costCenter, Boolean head,
         Boolean primary, Boolean switchPrimary, BigDecimal allocationPercent, Integer displayOrder,
         Map<String, Object> attributes, String externalId, String source) {
@@ -52,7 +54,7 @@ public record AssignmentValues(String periodOfServiceId, String orgUnitId, Local
      * @param externalId the ID in the system that the source names, or null. Only a new assignment uses it.
      * @param source the name of the system, or null. A new assignment keeps it as the system that made it.
      */
-    AssignmentValues(String periodOfServiceId, String orgUnitId, LocalDate validFrom, LocalDate validTo,
+    AssignmentValues(String periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom, LocalDate validTo,
             String jobTitle, String occupation, String kind, Boolean head, Boolean primary, Boolean switchPrimary,
             BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, String externalId,
             String source) {

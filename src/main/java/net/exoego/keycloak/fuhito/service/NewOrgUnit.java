@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 
 /**
@@ -22,7 +23,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
  * @param source the name of the system that makes the unit, or null
  */
 public record NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUnitName> names, String unitType,
-        String workLocation, String costCenter, String parentId, LocalDate validFrom, Integer displayOrder,
+        String workLocation, String costCenter, OrgUnitId parentId, LocalDate validFrom, Integer displayOrder,
         Map<String, Object> attributes, String externalId, String source) {
 
     /**
@@ -40,7 +41,7 @@ public record NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUni
      * @param source the name of the system that makes the unit, or null
      */
     public NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUnitName> names, String unitType,
-            String parentId, LocalDate validFrom, Integer displayOrder, Map<String, Object> attributes,
+            OrgUnitId parentId, LocalDate validFrom, Integer displayOrder, Map<String, Object> attributes,
             String externalId, String source) {
         this(code, primaryLanguage, names, unitType, null, null, parentId, validFrom, displayOrder, attributes,
                 externalId, source);

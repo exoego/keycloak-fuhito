@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -367,7 +368,7 @@ public class ReportingLineService {
                     .orElse(false);
         }
 
-        private List<Assignment> headsOf(String orgUnitId) {
+        private List<Assignment> headsOf(OrgUnitId orgUnitId) {
             List<Assignment> present = sources.assignments().rowsOn(List.of(orgUnitId), date).stream()
                     .filter(row -> row.head() && isPresent(row))
                     .toList();
@@ -376,13 +377,13 @@ public class ReportingLineService {
         }
 
         // A head looks above the unit, also when an acting head leads it in the head's place.
-        private boolean looksAbove(String orgUnitId, String personId) {
+        private boolean looksAbove(OrgUnitId orgUnitId, String personId) {
             return sources.assignments().rowsOn(List.of(orgUnitId), date).stream()
                     .anyMatch(row -> row.head() && personId.equals(personOf(row)));
         }
 
         // The heads of the unit, or of the nearest unit above that has a head. A head looks above its own unit.
-        List<Assignment> headsAbove(String orgUnitId, String personId) {
+        List<Assignment> headsAbove(OrgUnitId orgUnitId, String personId) {
             List<OrgUnitState> path = OrgUnitPaths.pathOn(sources.orgUnits(), sources.refItems(),
                     sources.orgUnits().defaultHierarchyId(), orgUnitId, date);
             // A lateral unit is outside the line organization. No line unit is below a lateral unit, so the rest of
@@ -391,7 +392,7 @@ public class ReportingLineService {
                 return List.of();
             }
             for (int i = path.size() - 1; i >= 0; i--) {
-                String unitId = path.get(i).unit().id();
+                OrgUnitId unitId = path.get(i).unit().id();
                 // The person is no head of this unit from here on, so none of its heads is the person.
                 if (looksAbove(unitId, personId)) {
                     continue;

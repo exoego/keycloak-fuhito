@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -103,7 +104,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         return found.stream()
                 .sorted(Comparator.comparing((Found f) -> f.report().derived())
                         .thenComparingInt(Found::depth)
-                        .thenComparing(f -> f.report().orgUnitId())
+                        .thenComparing(f -> f.report().orgUnitId().value())
                         .thenComparing(f -> f.report().assignmentId()))
                 .map(Found::report)
                 .skip(first)
@@ -113,8 +114,8 @@ final class MemoryReportingLineStore implements ReportingLineStore {
 
     // In the unit of the manager and in units below with no head, the members report to the manager.
     // In a unit below that has a head, only those who look above it do.
-    private void collectReports(OrgUnitTree tree, String orgUnitId, int depth, String managerPersonId, LocalDate date,
-            List<Found> found) {
+    private void collectReports(OrgUnitTree tree, OrgUnitId orgUnitId, int depth, String managerPersonId,
+            LocalDate date, List<Found> found) {
         List<Assignment> rows = assignments.rowsOn(List.of(orgUnitId), date).stream()
                 .filter(row -> !managerPersonId.equals(personOf(row)))
                 .toList();

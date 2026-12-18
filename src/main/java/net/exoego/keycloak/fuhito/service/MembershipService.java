@@ -16,7 +16,9 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
@@ -96,7 +98,7 @@ public class MembershipService {
      * @return the members on the date
      * @throws FuhitoException when the unit does not exist on the date or a filter is bad
      */
-    public List<Member> listMembers(String orgUnitId, MemberQuery query) {
+    public List<Member> listMembers(OrgUnitId orgUnitId, MemberQuery query) {
         MemberFilter filter = toFilter(orgUnitId, query);
         LocalDate date = filter.date();
         HierarchyId hierarchy = filter.hierarchyId();
@@ -114,7 +116,7 @@ public class MembershipService {
         if (after == null || !filter.includeDescendants()) {
             return;
         }
-        String id = after.orgUnitId();
+        OrgUnitId id = after.orgUnitId();
         if (!orgUnits.treeStore().ancestorsOn(filter.hierarchyId(), List.of(id), filter.date())
                 .getOrDefault(id, Set.of()).contains(filter.orgUnitId())) {
             throw FuhitoException.invalidValue("invalid.cursor_unit",
@@ -130,11 +132,11 @@ public class MembershipService {
      * @return the number of members
      * @throws FuhitoException when the unit does not exist on the date or a filter is bad
      */
-    public long countMembers(String orgUnitId, MemberQuery query) {
+    public long countMembers(OrgUnitId orgUnitId, MemberQuery query) {
         return assignments.countMembersOn(toFilter(orgUnitId, query));
     }
 
-    private MemberFilter toFilter(String orgUnitId, MemberQuery query) {
+    private MemberFilter toFilter(OrgUnitId orgUnitId, MemberQuery query) {
         LocalDate date = query.asOf() == null ? today.ofUnit(orgUnitId) : query.asOf();
         if (orgUnits.findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
@@ -189,7 +191,7 @@ public class MembershipService {
         List<Assignment> all = assignments.rowsOfPeriodsOfService(ofOne.stream().map(PeriodOfService::id).toList(),
                 asked == null ? today.ofRealm().minusDays(DAYS_APART) : asked,
                 asked == null ? today.ofRealm().plusDays(DAYS_APART) : asked);
-        Map<String, LocalDate> unitDates = asked == null
+        Map<OrgUnitId, LocalDate> unitDates = asked == null
                 ? today.ofUnits(all.stream().map(Assignment::orgUnitId).toList()) : Map.of();
         all.forEach(row -> {
             LocalDate date = asked == null ? unitDates.get(row.orgUnitId()) : asked;
@@ -201,7 +203,7 @@ public class MembershipService {
         rowsByDate.forEach((date, rows) ->
         {
             // The ways up from all the org units of the date are read together, with the names of their units.
-            Map<String, List<OrgUnitState>> paths = OrgUnitPaths.pathsOn(orgUnits, refItems,
+            Map<OrgUnitId, List<OrgUnitState>> paths = OrgUnitPaths.pathsOn(orgUnits, refItems,
                     orgUnits.defaultHierarchyId(), rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
             members.addAll(toMembers(rows, date, id -> paths.get(id).getLast(), includePath ? paths::get : null));
         });
@@ -275,15 +277,15 @@ public class MembershipService {
                 .distinct().toList());
     }
 
-    private List<Member> toMembers(List<Assignment> rows, LocalDate date, Function<String, OrgUnitState> unitOf,
-            Function<String, List<OrgUnitState>> pathOf) {
+    private List<Member> toMembers(List<Assignment> rows, LocalDate date, Function<OrgUnitId, OrgUnitState> unitOf,
+            Function<OrgUnitId, List<OrgUnitState>> pathOf) {
         List<String> periodOfServiceIds = rows.stream().map(Assignment::periodOfServiceId).distinct().toList();
         Map<String, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(periodOfServiceIds).stream()
                 .collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
         Map<String, EmploymentTerms> termsByPeriodOfService = periodsOfService.termsOn(periodOfServiceIds, date).stream(
                 )
                 .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
-        Map<String, String> legalEntities = orgUnits.treeStore().legalEntitiesOn(
+        Map<OrgUnitId, OrgUnitId> legalEntities = orgUnits.treeStore().legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
         Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
@@ -314,11 +316,14 @@ public class MembershipService {
             return null;
         }
         List<String> values = Cursor.decodeValues(Cursor.MEMBERS, after);
+        if (!ExtensionId.hasForm(values.get(0))) {
+            throw badCursor();
+        }
         int displayOrder = (int) NumberText.wholeNumber(values.get(1), Integer.MIN_VALUE, Integer.MAX_VALUE)
                 .orElseThrow(MembershipService::badCursor);
         try {
-            return new MemberCursor(values.get(0), displayOrder, Checks.inRange(LocalDate.parse(values.get(2))),
-                    values.get(3));
+            return new MemberCursor(new OrgUnitId(values.get(0)), displayOrder,
+                    Checks.inRange(LocalDate.parse(values.get(2))), values.get(3));
         } catch (DateTimeException e) {
             throw badCursor().causedBy(e);
         }
@@ -340,7 +345,8 @@ public class MembershipService {
      * @param kind the code of the assignment kind
      * @param asOf the date, or null for today of the realm
      */
-    public record AssignmentQuery(String orgUnitId, String jobTitle, String occupation, String kind, LocalDate asOf) {
+    public record AssignmentQuery(OrgUnitId orgUnitId, String jobTitle, String occupation, String kind,
+            LocalDate asOf) {
     }
 
     /**
@@ -372,8 +378,8 @@ public class MembershipService {
         return assignments.countSearchOn(toFilter(search));
     }
 
-    private Map<String, OrgUnitState> unitsOn(HierarchyId hierarchy, List<Assignment> rows, LocalDate date) {
-        Map<String, OrgUnitState> units = new HashMap<>();
+    private Map<OrgUnitId, OrgUnitState> unitsOn(HierarchyId hierarchy, List<Assignment> rows, LocalDate date) {
+        Map<OrgUnitId, OrgUnitState> units = new HashMap<>();
         OrgUnitPaths.toStates(orgUnits.treeStore().placedOn(hierarchy,
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date), refItems)
                 .forEach(state -> units.put(state.unit().id(), state));

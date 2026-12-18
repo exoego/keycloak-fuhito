@@ -12,9 +12,11 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -42,14 +44,14 @@ final class NewOrgUnits {
     private final ExternalIdStore externalIdStore;
     private final RefItemStore refItems;
     private final OrgUnitRules.Items items;
-    private final Map<String, Optional<OrgUnit>> units = new HashMap<>();
-    private final Map<String, List<OrgUnitVersion>> versions = new HashMap<>();
-    private final Map<String, List<OrgUnitLink>> parents = new HashMap<>();
+    private final Map<OrgUnitId, Optional<OrgUnit>> units = new HashMap<>();
+    private final Map<OrgUnitId, List<OrgUnitVersion>> versions = new HashMap<>();
+    private final Map<OrgUnitId, List<OrgUnitLink>> parents = new HashMap<>();
     private final Map<String, List<OrgUnitVersion>> holders = new HashMap<>();
     private final List<OrgUnitState> made = new ArrayList<>();
     private final List<OrgUnitLink> links = new ArrayList<>();
     private final List<ExternalId> rows = new ArrayList<>();
-    private final Map<String, OrgUnitState> states = new HashMap<>();
+    private final Map<OrgUnitId, OrgUnitState> states = new HashMap<>();
     private HierarchyId hierarchyId;
 
     NewOrgUnits(OrgUnitRules rules, ExternalIdWrites ids, OrgUnitStore store, ExternalIdStore externalIdStore,
@@ -69,14 +71,14 @@ final class NewOrgUnits {
      * @param unitIds the IDs of the units
      * @param codes the codes
      */
-    void readAhead(Collection<String> unitIds, Collection<String> codes) {
-        List<String> unread = unitIds.stream().distinct().filter(id -> !units.containsKey(id)).toList();
+    void readAhead(Collection<OrgUnitId> unitIds, Collection<String> codes) {
+        List<OrgUnitId> unread = unitIds.stream().distinct().filter(id -> !units.containsKey(id)).toList();
         if (!unread.isEmpty()) {
             unread.forEach(id -> units.put(id, Optional.empty()));
             store.findUnits(unread).forEach(unit -> units.put(unit.id(), Optional.of(unit)));
-            Map<String, List<OrgUnitVersion>> found = store.versionsOf(unread);
+            Map<OrgUnitId, List<OrgUnitVersion>> found = store.versionsOf(unread);
             unread.forEach(id -> versions.put(id, found.getOrDefault(id, List.of())));
-            Map<String, List<OrgUnitLink>> linked = store.parentLinksOf(hierarchyId(), unread);
+            Map<OrgUnitId, List<OrgUnitLink>> linked = store.parentLinksOf(hierarchyId(), unread);
             unread.forEach(id -> parents.put(id, linked.getOrDefault(id, List.of())));
         }
         List<String> unreadCodes = codes.stream().distinct().filter(code -> !holders.containsKey(code)).toList();
@@ -90,7 +92,7 @@ final class NewOrgUnits {
      * @param id the ID of the unit
      * @return the unit, or empty when the realm has no such unit
      */
-    Optional<OrgUnit> findUnit(String id) {
+    Optional<OrgUnit> findUnit(OrgUnitId id) {
         return units.computeIfAbsent(id, store::findUnit);
     }
 
@@ -100,7 +102,7 @@ final class NewOrgUnits {
      * @param unitId the ID of the unit
      * @return the versions, oldest first, or none when the realm has no such unit
      */
-    List<OrgUnitVersion> versionsOf(String unitId) {
+    List<OrgUnitVersion> versionsOf(OrgUnitId unitId) {
         return versions.computeIfAbsent(unitId, store::versionsOf);
     }
 
@@ -112,7 +114,7 @@ final class NewOrgUnits {
      * @param date the date
      * @return the unit on the date
      */
-    OrgUnitState stateOn(String id, LocalDate date) {
+    OrgUnitState stateOn(OrgUnitId id, LocalDate date) {
         OrgUnit unit = findUnit(id).orElseThrow();
         OrgUnitVersion version = versionsOf(id).stream()
                 .filter(v -> v.period().containsDate(date))
@@ -120,7 +122,7 @@ final class NewOrgUnits {
                 .orElseThrow();
         RefItem unitType = version.unitTypeId() == null ? null
                 : items.byId().apply(version.unitTypeId()).orElse(null);
-        String parentId = parents.computeIfAbsent(id, key -> store.parentLinks(hierarchyId(), key)).stream()
+        OrgUnitId parentId = parents.computeIfAbsent(id, key -> store.parentLinks(hierarchyId(), key)).stream()
                 .filter(link -> link.period().containsDate(date))
                 .map(OrgUnitLink::parentId)
                 .findFirst()
@@ -152,7 +154,7 @@ final class NewOrgUnits {
      * @param write the write
      * @return the result of the write
      */
-    <T> T runWrite(String id, Supplier<T> write) {
+    <T> T runWrite(OrgUnitId id, Supplier<T> write) {
         insertNew();
         try {
             return write.get();
@@ -176,12 +178,13 @@ final class NewOrgUnits {
         ValidPeriod period = ValidPeriod.startingAt(validFrom);
         RefItem unitType = request.unitType() == null ? null : rules.activeUnitType(request.unitType());
         ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
-        OrgUnit unit = new OrgUnit(newId(), Checks.optionalCode("source", request.source()), null);
+        OrgUnit unit = new OrgUnit(ExtensionId.randomId(OrgUnitId::new),
+                Checks.optionalCode("source", request.source()), null);
         String code = Checks.optionalCode("code", request.code());
         if (code != null) {
             requireFreeCode(holdersOf(code), code, unit.id(), period);
         }
-        String parentId = request.parentId();
+        OrgUnitId parentId = request.parentId();
         if (parentId != null) {
             List<OrgUnitVersion> parent = versionsOf(parentId);
             requireParentCovers(parentId, lifeOf(parent), period);
@@ -202,7 +205,7 @@ final class NewOrgUnits {
                 : List.of(new OrgUnitLink(newId(), hierarchyId(), unit.id(), parentId, period));
         parents.put(unit.id(), link);
         links.addAll(link);
-        ids.forNew(unit.id(), externalId).ifPresent(rows::add);
+        ids.forNew(unit.id().value(), externalId).ifPresent(rows::add);
         OrgUnitState state = OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId);
         made.add(state);
         return state;
@@ -238,7 +241,7 @@ final class NewOrgUnits {
      * @return the unit
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the whole map, not only this read
-    OrgUnitState firstState(String id) {
+    OrgUnitState firstState(OrgUnitId id) {
         return states.get(id);
     }
 }

@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
@@ -73,7 +74,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<PeriodOfService> findByEmployer(String employerId) {
+    public List<PeriodOfService> findByEmployer(OrgUnitId employerId) {
         return periodsOfService.values().stream().filter(e -> employerId.equals(e.employer().legalEntityId())).toList();
     }
 

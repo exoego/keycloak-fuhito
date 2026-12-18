@@ -97,7 +97,7 @@ public class UnitRolesResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             UnitRoleService.UnitRoleQuery search = new UnitRoleService.UnitRoleQuery(role,
-                    ExtensionId.textOf(orgUnitId), asOf);
+                    orgUnitId, asOf);
             String language = context.nameLanguage();
             return Pages.ofEntries(context, service.listUnitRoles(search, Page.ofRequest(first, max), after).stream()
                             .map(holder -> RoleHolderRepresentation.ofHolder(holder, language)).toList(),
@@ -122,7 +122,7 @@ public class UnitRolesResource {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.UnitRoleQuery(role,
-                        ExtensionId.textOf(orgUnitId), asOf))));
+                        orgUnitId, asOf))));
     }
 
     @POST
@@ -149,7 +149,7 @@ public class UnitRolesResource {
             Writes.lockParent(context, "periods-of-service", periodOfServiceId);
             var role = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.UNIT_ROLE, body.source(),
                     body.externalId(),
-                    () -> service.addUnitRole(periodOfServiceId, ExtensionId.textOf(body.orgUnitId()), body.role(),
+                    () -> service.addUnitRole(periodOfServiceId, body.orgUnitId(), body.role(),
                             body.includesDescendants(), body.validFrom(), body.validTo()),
                     view -> view.role().id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, role.id().value(), pathOf(role.id()), role);

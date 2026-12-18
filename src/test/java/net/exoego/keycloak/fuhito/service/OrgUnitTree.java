@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -29,11 +30,11 @@ final class OrgUnitTree {
             .thenComparing(s -> s.version().names().primaryValue().phoneticName(),
                     Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(s -> s.version().names().primaryValue().name())
-            .thenComparing(s -> s.unit().id());
+            .thenComparing(s -> s.unit().id().value());
 
     private final LocalDate date;
-    private final Map<String, OrgUnitState> states = new HashMap<>();
-    private final Map<String, List<OrgUnitState>> children = new HashMap<>();
+    private final Map<OrgUnitId, OrgUnitState> states = new HashMap<>();
+    private final Map<OrgUnitId, List<OrgUnitState>> children = new HashMap<>();
     private final List<OrgUnitState> roots = new ArrayList<>();
 
     OrgUnitTree(OrgUnitStore store, RefItemStore refItems, LocalDate date) {
@@ -42,11 +43,11 @@ final class OrgUnitTree {
 
     OrgUnitTree(OrgUnitStore store, RefItemStore refItems, LocalDate date, HierarchyId hierarchyId) {
         this.date = date;
-        Map<String, OrgUnit> units = store.allUnits().stream()
+        Map<OrgUnitId, OrgUnit> units = store.allUnits().stream()
                 .collect(Collectors.toMap(OrgUnit::id, Function.identity()));
         Map<RefItemId, RefItem> unitTypes = refItems.listByKind(RefKind.UNIT_TYPE, true).stream()
                 .collect(Collectors.toMap(RefItem::id, Function.identity()));
-        Map<String, String> parents = store.linksOn(hierarchyId, date).stream()
+        Map<OrgUnitId, OrgUnitId> parents = store.linksOn(hierarchyId, date).stream()
                 .collect(Collectors.toMap(OrgUnitLink::childId, OrgUnitLink::parentId));
         store.versionsOn(date).forEach(version -> states.put(version.orgUnitId(), OrgUnitState.ofDefaultHierarchy(
                 units.get(version.orgUnitId()), version, unitTypes.get(version.unitTypeId()),
@@ -62,7 +63,7 @@ final class OrgUnitTree {
         children.values().forEach(list -> list.sort(SIBLING_ORDER));
     }
 
-    boolean unitExists(String id) {
+    boolean unitExists(OrgUnitId id) {
         return states.containsKey(id);
     }
 
@@ -82,20 +83,20 @@ final class OrgUnitTree {
         return result;
     }
 
-    List<OrgUnitState> childrenOf(String id) {
+    List<OrgUnitState> childrenOf(OrgUnitId id) {
         requireUnit(id);
         return List.copyOf(children.getOrDefault(id, List.of()));
     }
 
     /** The unit and everything below it, each parent before its children. */
-    List<OrgUnitState> subtreeOf(String id) {
+    List<OrgUnitState> subtreeOf(OrgUnitId id) {
         List<OrgUnitState> result = new ArrayList<>();
         collectSubtree(requireUnit(id), result);
         return result;
     }
 
     /** From the root down to the unit. */
-    List<OrgUnitState> pathOf(String id) {
+    List<OrgUnitState> pathOf(OrgUnitId id) {
         List<OrgUnitState> result = new ArrayList<>();
         for (OrgUnitState state = requireUnit(id); state != null; state = states.get(state.parentId())) {
             result.add(0, state);
@@ -108,7 +109,7 @@ final class OrgUnitTree {
         children.getOrDefault(state.unit().id(), List.of()).forEach(child -> collectSubtree(child, result));
     }
 
-    private OrgUnitState requireUnit(String id) {
+    private OrgUnitState requireUnit(OrgUnitId id) {
         OrgUnitState state = states.get(id);
         if (state == null) {
             throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", date.toString()));

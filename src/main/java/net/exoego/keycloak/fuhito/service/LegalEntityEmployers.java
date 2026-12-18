@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -43,7 +44,7 @@ public class LegalEntityEmployers implements Employers {
     }
 
     @Override
-    public Employer employerOf(String requestedId, String externalEmployer, LocalDate firstDate) {
+    public Employer employerOf(OrgUnitId requestedId, String externalEmployer, LocalDate firstDate) {
         if (externalEmployer == null) {
             return Employer.legalEntity(legalEntity(requestedId, firstDate));
         }
@@ -61,7 +62,7 @@ public class LegalEntityEmployers implements Employers {
         return Employer.externalEmployer(item.id());
     }
 
-    private String legalEntity(String requestedId, LocalDate firstDate) {
+    private OrgUnitId legalEntity(OrgUnitId requestedId, LocalDate firstDate) {
         HierarchyId hierarchy = orgUnits.defaultHierarchyId();
         if (requestedId == null) {
             // Two are enough to know that there is more than one.
@@ -96,7 +97,7 @@ public class LegalEntityEmployers implements Employers {
      * @param name gives the name of the unit
      * @throws FuhitoException when the unit does not exist on the date, or is not a legal entity
      */
-    static void requireLegalEntity(String employerId, LocalDate firstDate, boolean exists, boolean legalEntity,
+    static void requireLegalEntity(OrgUnitId employerId, LocalDate firstDate, boolean exists, boolean legalEntity,
             Supplier<String> name) {
         if (!exists) {
             throw FuhitoException.invalidValue("period_of_service.employer_unknown",
@@ -119,7 +120,7 @@ public class LegalEntityEmployers implements Employers {
             return period -> {
             };
         }
-        String employerId = employer.legalEntityId();
+        OrgUnitId employerId = employer.legalEntityId();
         LocalDate end = orgUnits.versionsOf(employerId).getLast().period().to();
         return period -> requireEndsBy(employerId, end, period);
     }
@@ -132,7 +133,7 @@ public class LegalEntityEmployers implements Employers {
      * @param period the period of the period of service
      * @throws FuhitoException when the employer ends before the period of service does
      */
-    static void requireEndsBy(String employerId, LocalDate end, ValidPeriod period) {
+    static void requireEndsBy(OrgUnitId employerId, LocalDate end, ValidPeriod period) {
         if (end != null && (period.to() == null || period.to().isAfter(end))) {
             throw FuhitoException.dataConflict("period_of_service.employer_ends",
                     Map.of("employerId", employerId, "date", end.toString()));

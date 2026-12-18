@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -24,8 +25,8 @@ final class UnitRoleImport {
 
     static final String UNIT_ROLES = "unitRoles";
 
-    private record Role(ImportUnitRoleRow row, String source, String periodOfServiceId, String orgUnitId, String code,
-            boolean below, Optional<UnitRole> stored) {
+    private record Role(ImportUnitRoleRow row, String source, String periodOfServiceId, OrgUnitId orgUnitId,
+            String code, boolean below, Optional<UnitRole> stored) {
     }
 
     private final UnitRoleService roles;
@@ -81,7 +82,7 @@ final class UnitRoleImport {
         Optional<UnitRoleService.View> stored = match.findStored(source, ExtensionId.textOf(row.id()),
                 row.externalId(), id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
         String periodOfServiceId = periodOfServiceId(row, source, stored);
-        String orgUnitId = orgUnitId(row, source, stored);
+        OrgUnitId orgUnitId = orgUnitId(row, source, stored);
         String role = row.role() != null ? row.role() : stored.filter(view -> !row.isNull("role"))
                 .map(UnitRoleService.View::code)
                 .orElseThrow(() -> FuhitoException.invalidValue("invalid.required", Map.of("field", "role")));
@@ -146,13 +147,13 @@ final class UnitRoleImport {
                         Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId())));
     }
 
-    private String orgUnitId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
+    private OrgUnitId orgUnitId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
         }
         if (row.orgUnitId() != null) {
-            return row.orgUnitId().value();
+            return row.orgUnitId();
         }
         if (row.orgUnitExternalId() == null) {
             return stored.filter(view -> !row.isNull("orgUnitExternalId") && !row.isNull("orgUnitId"))
@@ -160,6 +161,7 @@ final class UnitRoleImport {
                             "invalid.required", Map.of("field", "orgUnitExternalId")));
         }
         return externalIds.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.orgUnitExternalId())
+                .map(OrgUnitId::new)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", row.orgUnitExternalId())));
     }

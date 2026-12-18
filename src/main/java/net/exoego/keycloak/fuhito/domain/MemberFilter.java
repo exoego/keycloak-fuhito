@@ -15,7 +15,7 @@ import java.time.LocalDate;
  * @param seconded which side of a secondment to keep, or null for all
  * @param places the work location and the cost center to keep, or null for all
  */
-public record MemberFilter(HierarchyId hierarchyId, String orgUnitId, boolean includeDescendants, LocalDate date,
+public record MemberFilter(HierarchyId hierarchyId, OrgUnitId orgUnitId, boolean includeDescendants, LocalDate date,
         RefItemId occupationId, RefItemId jobTitleId, EmploymentStatus status, Seconded seconded, Places places) {
 
     /**

@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 // Alice has the periods of service e1 and e2. Bob has e3.
@@ -30,13 +31,14 @@ class EndedOnStartChangesTest {
     }
 
     private void employPerson(String id, String personId) {
-        periodsOfService.periodsOfService.put(id, new PeriodOfService(id, id, personId, null, Employer.legalEntity("x"),
+        periodsOfService.periodsOfService.put(id,
+                new PeriodOfService(id, id, personId, null, Employer.legalEntity(unitId("x")),
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), null, null, null, null, 1));
     }
 
     private static Assignment newRow(String rowId, String assignmentId, String periodOfServiceId, String from,
             String to, boolean primary) {
-        return new Assignment(rowId, assignmentId, periodOfServiceId, "ward",
+        return new Assignment(rowId, assignmentId, periodOfServiceId, unitId("ward"),
                 new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null,
                 null, null, false, primary, null, 0, Map.of(), null, 1);
     }

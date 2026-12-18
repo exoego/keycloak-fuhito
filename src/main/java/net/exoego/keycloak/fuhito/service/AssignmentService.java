@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -296,7 +297,7 @@ public class AssignmentService {
      */
     public Move moveAssignment(String id, MoveRequest request) {
         Checks.requiredValue("body", request);
-        String orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
+        OrgUnitId orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
         LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         List<Assignment> rows = requireRows(id);
         Assignment last = rows.getLast();
@@ -415,7 +416,7 @@ public class AssignmentService {
     }
 
     private List<AssignmentView> toViews(List<String> ids, Map<String, List<Assignment>> rowsById) {
-        Map<String, LocalDate> unitDates = today.ofUnits(ids.stream()
+        Map<OrgUnitId, LocalDate> unitDates = today.ofUnits(ids.stream()
                 .map(id -> rowsById.get(id).getFirst().orgUnitId()).toList());
         Map<String, LocalDate> dates = new HashMap<>();
         for (String id : ids) {

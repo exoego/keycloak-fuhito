@@ -6,8 +6,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
@@ -23,14 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ReorganizationServiceTest {
 
-    private static OrgUnitId unitIdOf(String id) {
-        return ExtensionId.ofText(id, OrgUnitId::new);
-    }
-
-    private static List<OrgUnitId> idsOf(List<String> ids) {
-        return ids == null ? null : ids.stream().map(OrgUnitId::new).toList();
-    }
-
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private final MemoryOrgUnitStore store = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
@@ -40,51 +32,51 @@ class ReorganizationServiceTest {
     private final ReorganizationService service = new ReorganizationService(orgUnits);
     private final List<Collection<String>> locked = new ArrayList<>();
 
-    private String createUnit(String name, String parentId) {
+    private OrgUnitId createUnit(String name, OrgUnitId parentId) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null)).unit().id();
     }
 
     // A step of a stored unit names the version that the unit has now, as a caller that just read it does.
-    private Long versionOf(String id) {
+    private Long versionOf(OrgUnitId id) {
         return id == null ? null : orgUnitReads.versionOf(id);
     }
 
-    private static ReorganizationStep createStep(String ref, String name, String parentId, String parentRef) {
-        return new ReorganizationStep("create", ref, null, null, null, unitIdOf(parentId), parentRef, null, "ja",
+    private static ReorganizationStep createStep(String ref, String name, OrgUnitId parentId, String parentRef) {
+        return new ReorganizationStep("create", ref, null, null, null, parentId, parentRef, null, "ja",
                 jaNames(name), null, null, null, null, null, null, null);
     }
 
-    private ReorganizationStep changeStep(String id, String name) {
-        return new ReorganizationStep("change", null, unitIdOf(id), null, versionOf(id), null, null, null, "ja",
+    private ReorganizationStep changeStep(OrgUnitId id, String name) {
+        return new ReorganizationStep("change", null, id, null, versionOf(id), null, null, null, "ja",
                 jaNames(name), null, null, null, null, null, null, null);
     }
 
-    private ReorganizationStep moveStep(String id, String unitRef, String parentId, String parentRef) {
-        return new ReorganizationStep("move", null, unitIdOf(id), unitRef, versionOf(id), unitIdOf(parentId), parentRef,
+    private ReorganizationStep moveStep(OrgUnitId id, String unitRef, OrgUnitId parentId, String parentRef) {
+        return new ReorganizationStep("move", null, id, unitRef, versionOf(id), parentId, parentRef,
                 null, null, null, null, null, null, null, null, null, null);
     }
 
-    private ReorganizationStep endStep(String id) {
-        return new ReorganizationStep("end", null, unitIdOf(id), null, versionOf(id), null, null, null, null, null,
+    private ReorganizationStep endStep(OrgUnitId id) {
+        return new ReorganizationStep("end", null, id, null, versionOf(id), null, null, null, null, null,
                 null, null, null, null, null, null, null);
     }
 
-    private ReorganizationStep succeedStep(String id, List<String> successorIds, List<String> successorRefs) {
-        return new ReorganizationStep("succeed", null, unitIdOf(id), null, versionOf(id), null, null, null, null, null,
-                null, null, null, null, null, idsOf(successorIds), successorRefs);
+    private ReorganizationStep succeedStep(OrgUnitId id, List<OrgUnitId> successorIds, List<String> successorRefs) {
+        return new ReorganizationStep("succeed", null, id, null, versionOf(id), null, null, null, null, null,
+                null, null, null, null, null, successorIds, successorRefs);
     }
 
     private List<ReorganizationService.Result> applySteps(LocalDate date, List<ReorganizationStep> steps) {
         return service.applySteps(date, steps, locked::add);
     }
 
-    private List<String> predecessorsOf(String id) {
+    private List<OrgUnitId> predecessorsOf(OrgUnitId id) {
         return orgUnitReads.successionsOf(id).predecessors().stream().map(OrgUnitSuccession::predecessorId).toList();
     }
 
-    private List<String> successorsOf(String id) {
+    private List<OrgUnitId> successorsOf(OrgUnitId id) {
         return orgUnitReads.successionsOf(id).successors().stream().map(OrgUnitSuccession::successorId).toList();
     }
 
@@ -101,10 +93,10 @@ class ReorganizationServiceTest {
 
     @Test
     void appliesEveryKindOfStepOnOneDate() {
-        String hospital = createUnit("Hospital", null);
-        String medicine = createUnit("Medicine", hospital);
-        String surgery = createUnit("Surgery", hospital);
-        String oldOffice = createUnit("Old Office", hospital);
+        OrgUnitId hospital = createUnit("Hospital", null);
+        OrgUnitId medicine = createUnit("Medicine", hospital);
+        OrgUnitId surgery = createUnit("Surgery", hospital);
+        OrgUnitId oldOffice = createUnit("Old Office", hospital);
 
         List<ReorganizationService.Result> results = applySteps(LocalDate.parse("2027-04-01"), List.of(
                 changeStep(hospital, "General Hospital"),
@@ -117,7 +109,7 @@ class ReorganizationServiceTest {
         assertEquals(List.of("change", "create", "move", "move", "create", "end"),
                 results.stream().map(ReorganizationService.Result::op).toList());
         // Every stored unit of the steps is locked at once. A unit that a step creates needs no lock.
-        assertEquals(List.of(List.of(hospital, medicine, surgery, oldOffice)), locked);
+        assertEquals(List.of(List.of(hospital.value(), medicine.value(), surgery.value(), oldOffice.value())), locked);
         assertEquals("General Hospital", results.getFirst().unit().version().names().primaryValue().name());
         assertEquals(results.get(1).unit().unit().id(), results.get(2).unit().parentId());
         assertEquals("Old Office", results.get(5).unit().version().names().primaryValue().name());
@@ -134,12 +126,12 @@ class ReorganizationServiceTest {
                 ItemNames.localizedEnglish("Tokyo"), 0, Map.of(), true));
         refItems.insertItem(new RefItem(itemId("cc"), RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("CC"), 0,
                 Map.of(), true));
-        String hospital = createUnit("Hospital", null);
+        OrgUnitId hospital = createUnit("Hospital", null);
 
         List<ReorganizationService.Result> results = applySteps(LocalDate.parse("2027-04-01"), List.of(
-                new ReorganizationStep("change", null, unitIdOf(hospital), null, versionOf(hospital), null, null, null,
+                new ReorganizationStep("change", null, hospital, null, versionOf(hospital), null, null, null,
                         "ja", jaNames("Hospital"), null, "tokyo", null, null, null, null, null),
-                new ReorganizationStep("create", null, null, null, null, unitIdOf(hospital), null, null, "ja",
+                new ReorganizationStep("create", null, null, null, null, hospital, null, null, "ja",
                         jaNames("Ward"), null, null, "cc", null, null, null, null)));
 
         LocationAndCost ward = results.get(1).unit().places();
@@ -152,11 +144,11 @@ class ReorganizationServiceTest {
 
     @Test
     void aMergerAndASplitLinkTheOldUnitsToTheNewOnes() {
-        String hospital = createUnit("Hospital", null);
-        String a = createUnit("Ward A", hospital);
-        String b = createUnit("Ward B", hospital);
-        String c = createUnit("Ward C", hospital);
-        String office = createUnit("Old Office", hospital);
+        OrgUnitId hospital = createUnit("Hospital", null);
+        OrgUnitId a = createUnit("Ward A", hospital);
+        OrgUnitId b = createUnit("Ward B", hospital);
+        OrgUnitId c = createUnit("Ward C", hospital);
+        OrgUnitId office = createUnit("Old Office", hospital);
 
         List<ReorganizationService.Result> results = applySteps(LocalDate.parse("2027-04-01"), List.of(
                 createStep("ab", "Ward AB", hospital, null),
@@ -168,18 +160,18 @@ class ReorganizationServiceTest {
                 // A unit can also follow one that exists already.
                 succeedStep(office, List.of(hospital), null)));
 
-        String ab = results.getFirst().unit().unit().id();
-        String c1 = results.get(3).unit().unit().id();
-        String c2 = results.get(4).unit().unit().id();
+        OrgUnitId ab = results.getFirst().unit().unit().id();
+        OrgUnitId c1 = results.get(3).unit().unit().id();
+        OrgUnitId c2 = results.get(4).unit().unit().id();
         assertEquals("Ward A", results.get(1).unit().version().names().primaryValue().name());
         assertEquals(List.of(ab), results.get(1).successions().successors().stream()
                 .map(OrgUnitSuccession::successorId).toList());
         assertNull(results.getFirst().successions());
         assertEquals(List.of("Hospital", "Ward AB < Hospital", "Ward C1 < Hospital", "Ward C2 < Hospital"),
                 treeOn(LocalDate.parse("2027-04-01")));
-        assertEquals(List.of(a, b).stream().sorted().toList(), predecessorsOf(ab));
+        assertEquals(Set.of(a, b), Set.copyOf(predecessorsOf(ab)));
         assertEquals(List.of(), successorsOf(ab));
-        assertEquals(List.of(c1, c2).stream().sorted().toList(), successorsOf(c));
+        assertEquals(Set.of(c1, c2), Set.copyOf(successorsOf(c)));
         assertEquals(List.of(c), predecessorsOf(c2));
         assertEquals(List.of(office), predecessorsOf(hospital));
         assertEquals(LocalDate.of(2027, 4, 1), orgUnitReads.successionsOf(c).successors().getFirst().effectiveDate());
@@ -187,10 +179,10 @@ class ReorganizationServiceTest {
 
     @Test
     void aSuccessionNeedsUnitsThatExistOnTheDate() {
-        String a = createUnit("A", null);
-        String child = createUnit("Child", a);
-        String b = createUnit("B", null);
-        String later = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
+        OrgUnitId a = createUnit("A", null);
+        OrgUnitId child = createUnit("Child", a);
+        OrgUnitId b = createUnit("B", null);
+        OrgUnitId later = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
                 LocalDate.parse("2028-04-01"),
                 null, null, null, null)).unit().id();
 
@@ -207,7 +199,7 @@ class ReorganizationServiceTest {
                 failureOf(LocalDate.parse("2027-04-01"), List.of(succeedStep(b, List.of(b), null))).errorCode());
         assertEquals("org_unit.not_found",
                 failureOf(LocalDate.parse("2027-04-01"), List.of(succeedStep(b,
-                        List.of("9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e"), null))).errorCode());
+                        List.of(new OrgUnitId("9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e")), null))).errorCode());
         assertEquals("org_unit.not_valid_on",
                 failureOf(LocalDate.parse("2027-04-01"), List.of(succeedStep(b, List.of(later), null))).errorCode());
         assertEquals(Map.of("field", "successorRef", "ref", "x", "step", "0"),
@@ -222,7 +214,7 @@ class ReorganizationServiceTest {
 
     @Test
     void aStepCanMoveAUnitThatAnEarlierStepCreated() {
-        String a = createUnit("A", null);
+        OrgUnitId a = createUnit("A", null);
 
         applySteps(LocalDate.parse("2027-04-01"), List.of(createStep("b", "B", null, null), moveStep(null, "b", a,
                 null),
@@ -234,24 +226,24 @@ class ReorganizationServiceTest {
 
     @Test
     void aStepOfAStoredUnitNamesTheVersionThatTheCallerRead() {
-        String a = createUnit("A", null);
-        String b = createUnit("B", null);
+        OrgUnitId a = createUnit("A", null);
+        OrgUnitId b = createUnit("B", null);
         long current = orgUnitReads.versionOf(a);
 
         // Every step of one unit names the version of before the request.
         applySteps(LocalDate.parse("2027-04-01"), List.of(changeStep(a, "A2"), moveStep(a, null, b, null)));
 
         // The units are locked at once before the first check, and the new parent does not change.
-        assertEquals(List.of(List.of(a)), locked);
+        assertEquals(List.of(List.of(a.value())), locked);
         assertEquals(List.of("B", "A2 < B"), treeOn(LocalDate.parse("2027-04-01")));
         FuhitoException none = failureOf(LocalDate.parse("2028-04-01"), List.of(changeStep(b, "B2"),
-                new ReorganizationStep("end", null, unitIdOf(a), null, null, null, null, null, null, null, null, null,
+                new ReorganizationStep("end", null, a, null, null, null, null, null, null, null, null, null,
                         null, null, null, null, null)));
         assertEquals(FuhitoException.Reason.INVALID, none.failureReason());
         assertEquals("version.required", none.errorCode());
         assertEquals(Map.of("step", "1"), none.messageParams());
         FuhitoException old = failureOf(LocalDate.parse("2028-04-01"), List.of(new ReorganizationStep("end", null,
-                unitIdOf(a), null, current - 1, null, null, null, null, null, null, null, null, null, null, null,
+                a, null, current - 1, null, null, null, null, null, null, null, null, null, null, null,
                 null)));
         assertEquals(FuhitoException.Reason.CONFLICT, old.failureReason());
         assertEquals(Map.of("version", Long.toString(current), "step", "0"), old.messageParams());
@@ -261,21 +253,21 @@ class ReorganizationServiceTest {
 
     @Test
     void aFailureNamesTheStep() {
-        String a = createUnit("A", null);
-        String child = createUnit("Child", a);
+        OrgUnitId a = createUnit("A", null);
+        OrgUnitId child = createUnit("Child", a);
 
         FuhitoException e = failureOf(LocalDate.parse("2027-04-01"), List.of(changeStep(child, "Child 2"), endStep(a)));
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("org_unit.has_children", e.errorCode());
         assertEquals("1", e.messageParams().get("step"));
-        assertEquals(a, e.messageParams().get("id"));
+        assertEquals(a.value(), e.messageParams().get("id"));
     }
 
     @Test
     void anEmptyTextInAStepFailsBeforeAnyStepRuns() {
-        String a = createUnit("A", null);
-        String b = createUnit("B", null);
+        OrgUnitId a = createUnit("A", null);
+        OrgUnitId b = createUnit("B", null);
 
         FuhitoException e = failureOf(LocalDate.parse("2027-04-01"), List.of(changeStep(a, "A2"), changeStep(b, " ")));
 
@@ -287,32 +279,32 @@ class ReorganizationServiceTest {
 
     @Test
     void aFieldThatTheOperationDoesNotReadFailsBeforeAnyStepRuns() {
-        String a = createUnit("A", null);
-        String b = createUnit("B", null);
+        OrgUnitId a = createUnit("A", null);
+        OrgUnitId b = createUnit("B", null);
         Long v = versionOf(b);
-        List<String> successors = List.of(a);
+        List<OrgUnitId> successors = List.of(a);
         List<String> before = treeOn(LocalDate.parse("2027-04-01"));
         Map<String, ReorganizationStep> steps = Map.of(
-                "create id", new ReorganizationStep("create", null, unitIdOf(b), null, null, null, null, null, "ja",
+                "create id", new ReorganizationStep("create", null, b, null, null, null, null, null, "ja",
                         jaNames("C"), null, null, null, null, null, null, null),
                 "create version", new ReorganizationStep("create", null, null, null, 1L, null, null, null, "ja",
                         jaNames("C"), null, null, null, null, null, null, null),
-                "change ref", new ReorganizationStep("change", "x", unitIdOf(b), null, v, null, null, null, "ja",
+                "change ref", new ReorganizationStep("change", "x", b, null, v, null, null, null, "ja",
                         jaNames("B2"), null, null, null, null, null, null, null),
-                "change parentId", new ReorganizationStep("change", null, unitIdOf(b), null, v, unitIdOf(a), null, null,
+                "change parentId", new ReorganizationStep("change", null, b, null, v, a, null, null,
                         "ja", jaNames("B2"), null, null, null, null, null, null, null),
-                "move names", new ReorganizationStep("move", null, unitIdOf(b), null, v, unitIdOf(a), null, null, null,
+                "move names", new ReorganizationStep("move", null, b, null, v, a, null, null, null,
                         jaNames("B2"), null, null, null, null, null, null, null),
-                "move displayOrder", new ReorganizationStep("move", null, unitIdOf(b), null, v, unitIdOf(a), null, null,
+                "move displayOrder", new ReorganizationStep("move", null, b, null, v, a, null, null,
                         null, null, null, null, null, 1, null, null, null),
-                "move version", new ReorganizationStep("move", null, null, "new", 1L, unitIdOf(a), null, null, null,
+                "move version", new ReorganizationStep("move", null, null, "new", 1L, a, null, null, null,
                         null, null, null, null, null, null, null, null),
-                "end successorIds", new ReorganizationStep("end", null, unitIdOf(b), null, v, null, null, null, null,
-                        null, null, null, null, null, null, idsOf(successors), null),
-                "succeed parentId", new ReorganizationStep("succeed", null, unitIdOf(b), null, v, unitIdOf(a), null,
-                        null, null, null, null, null, null, null, null, idsOf(successors), null),
-                "succeed attributes", new ReorganizationStep("succeed", null, unitIdOf(b), null, v, null, null, null,
-                        null, null, null, null, null, null, Map.of("k", "v"), idsOf(successors), null));
+                "end successorIds", new ReorganizationStep("end", null, b, null, v, null, null, null, null,
+                        null, null, null, null, null, null, successors, null),
+                "succeed parentId", new ReorganizationStep("succeed", null, b, null, v, a, null,
+                        null, null, null, null, null, null, null, null, successors, null),
+                "succeed attributes", new ReorganizationStep("succeed", null, b, null, v, null, null, null,
+                        null, null, null, null, null, null, Map.of("k", "v"), successors, null));
 
         steps.forEach((name, step) -> {
             FuhitoException e = failureOf(LocalDate.parse("2027-04-01"), List.of(createStep("new", "New", null, null),
@@ -330,8 +322,8 @@ class ReorganizationServiceTest {
 
     @Test
     void aStepThatNamesAUnitInTwoWaysFailsBeforeAnyStepRuns() {
-        String a = createUnit("A", null);
-        String b = createUnit("B", null);
+        OrgUnitId a = createUnit("A", null);
+        OrgUnitId b = createUnit("B", null);
         List<String> before = treeOn(LocalDate.parse("2027-04-01"));
         Map<String, ReorganizationStep> steps = Map.of(
                 "id unitRef", moveStep(b, "new", a, null),
@@ -353,7 +345,7 @@ class ReorganizationServiceTest {
 
     @Test
     void rejectsBadRequests() {
-        String a = createUnit("A", null);
+        OrgUnitId a = createUnit("A", null);
 
         assertEquals("invalid.required", failureOf(null, List.of(endStep(a))).errorCode());
         assertEquals("invalid.required", failureOf(LocalDate.parse("2027-04-01"), null).errorCode());
@@ -363,12 +355,12 @@ class ReorganizationServiceTest {
         assertNull(empty.messageParams().get("step"));
 
         FuhitoException noOp = failureOf(LocalDate.parse("2027-04-01"), List.of(new ReorganizationStep(null, null,
-                unitIdOf(a), null, null, null, null, null, "ja", jaNames(null), null, null, null, null, null, null,
+                a, null, null, null, null, null, "ja", jaNames(null), null, null, null, null, null, null,
                 null)));
         assertEquals("invalid.required", noOp.errorCode());
         assertEquals(Map.of("field", "op", "step", "0"), noOp.messageParams());
         FuhitoException badOp = failureOf(LocalDate.parse("2027-04-01"), List.of(new ReorganizationStep("merge", null,
-                unitIdOf(a), null, null, null, null, null, "ja", jaNames(null), null, null, null, null, null, null,
+                a, null, null, null, null, null, "ja", jaNames(null), null, null, null, null, null, null,
                 null)));
         assertEquals("invalid.choice", badOp.errorCode());
         assertEquals(Map.of("field", "op", "value", "merge", "step", "0"), badOp.messageParams());
@@ -386,7 +378,7 @@ class ReorganizationServiceTest {
 
     @Test
     void rejectsAnUnknownOrRepeatedRef() {
-        String a = createUnit("A", null);
+        OrgUnitId a = createUnit("A", null);
 
         FuhitoException unknownParent = failureOf(LocalDate.parse("2027-04-01"), List.of(createStep(null, "B", null,
                 "nope")));

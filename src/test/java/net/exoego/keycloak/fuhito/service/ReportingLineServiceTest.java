@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,9 +47,9 @@ class ReportingLineServiceTest {
     private final ReportingLineService service = new ReportingLineService(store, new ReportingLineService.Sources(
             assignmentStore, periodOfServiceStore, orgUnitStore, refItems, users::contains, people), CLOCK);
 
-    private String hospital;
-    private String nursing;
-    private String ward;
+    private OrgUnitId hospital;
+    private OrgUnitId nursing;
+    private OrgUnitId ward;
     private String nurseA;
     private String nurseB;
     private String nurseAPeriodOfService;
@@ -70,7 +71,7 @@ class ReportingLineServiceTest {
         employUser("project-lead");
     }
 
-    private String createUnit(String name, String parentId) {
+    private OrgUnitId createUnit(String name, OrgUnitId parentId) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null)).unit().id();
@@ -82,7 +83,7 @@ class ReportingLineServiceTest {
                 null, null, null, null, null, null)).periodOfService().id();
     }
 
-    private String assignToUnit(String periodOfServiceId, String orgUnitId, boolean head) {
+    private String assignToUnit(String periodOfServiceId, OrgUnitId orgUnitId, boolean head) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, head, null, null, null, null, null, null, null)).view().assignmentId();
@@ -223,7 +224,7 @@ class ReportingLineServiceTest {
     void aLateralUnitGivesNoManager() {
         refItems.insertItem(MarkedItems.lateralType(itemId("committee"), "committee", "Committee"));
         orgUnitStore.refItems = refItems;
-        String committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Safety"), "committee",
+        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Safety"), "committee",
                 hospital, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         assignToUnit(employUser("idle"), committee, true);
         assignToUnit(nurseAPeriodOfService, committee, false);
@@ -240,7 +241,7 @@ class ReportingLineServiceTest {
         refItems.insertItem(MarkedItems.rollupType(itemId("region"), "region", "Region"));
         orgUnitStore.refItems = refItems;
         orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), "region");
-        String kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"), "region", null,
+        OrgUnitId kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"), "region", null,
                 LocalDate.parse("2026-04-01"),
                 null, null, null, null)).unit().id();
         // Managers come from the default hierarchy, so the hospital below it in another hierarchy changes nothing.

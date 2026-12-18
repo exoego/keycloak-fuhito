@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 
 /**
@@ -155,12 +156,12 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public long assignmentsHoldingFrom(String orgUnitId, LocalDate date) {
+    public long assignmentsHoldingFrom(OrgUnitId orgUnitId, LocalDate date) {
         return em.createQuery("""
                         select a.realmId, count(distinct a.assignmentId) from AssignmentEntity a
                         where a.orgUnitId = :orgUnitId and (a.validTo is null or a.validTo > :date)
                         group by a.realmId""", Object[].class)
-                .setParameter("orgUnitId", orgUnitId)
+                .setParameter("orgUnitId", orgUnitId.value())
                 .setParameter("date", date)
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
@@ -169,13 +170,13 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsOn(Collection<String> orgUnitIds, LocalDate date) {
+    public List<Assignment> rowsOn(Collection<OrgUnitId> orgUnitIds, LocalDate date) {
         return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         and a.validFrom <= :date and (a.validTo is null or a.validTo > :date)"""
                         .formatted(ManyIds.isOneOf("a.orgUnitId", "orgUnitIds")),
                         AssignmentEntity.class)
-                .setParameter("orgUnitIds", ManyIds.arrayOf(orgUnitIds))
+                .setParameter("orgUnitIds", ManyIds.textsOf(orgUnitIds))
                 .setParameter("date", date)
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
@@ -224,7 +225,7 @@ public class JpaAssignmentStore implements AssignmentStore {
                 .setParameter("realmId", realmId)
                 .setParameter("date", search.date());
         if (search.orgUnitId() != null) {
-            query.setParameter("orgUnitId", search.orgUnitId());
+            query.setParameter("orgUnitId", search.orgUnitId().value());
         }
         if (search.jobTitleId() != null) {
             query.setParameter("jobTitleId", search.jobTitleId().value());
@@ -277,7 +278,7 @@ public class JpaAssignmentStore implements AssignmentStore {
             entity.realmId = realmId;
             entity.assignmentId = row.assignmentId();
             entity.periodOfServiceId = row.periodOfServiceId();
-            entity.orgUnitId = row.orgUnitId();
+            entity.orgUnitId = row.orgUnitId().value();
             entity.source = row.source();
             copyToEntity(row, entity);
             em.persist(entity);

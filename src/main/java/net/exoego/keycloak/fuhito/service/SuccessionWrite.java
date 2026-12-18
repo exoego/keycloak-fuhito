@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -9,7 +10,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
  * @param orgUnitId the ID of the unit that ended
  * @param state the units before and after the unit
  */
-public record SuccessionWrite(String orgUnitId, OrgUnitSuccessions state) implements Write {
+public record SuccessionWrite(OrgUnitId orgUnitId, OrgUnitSuccessions state) implements Write {
 
     @Override
     public boolean isCreation() {
@@ -23,7 +24,7 @@ public record SuccessionWrite(String orgUnitId, OrgUnitSuccessions state) implem
 
     @Override
     public String resourceId() {
-        return orgUnitId;
+        return orgUnitId.value();
     }
 
     @Override

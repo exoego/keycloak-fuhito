@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -22,7 +23,7 @@ import net.exoego.keycloak.fuhito.store.RefItemStore;
  * @param contractEndTo the first date after that range
  * @param today the date of the terms when {@code asOf} is null
  */
-public record PeriodOfServiceQuery(String staffNumber, String employerId, String externalEmployer, LocalDate asOf,
+public record PeriodOfServiceQuery(String staffNumber, OrgUnitId employerId, String externalEmployer, LocalDate asOf,
         LocalDate contractEndFrom, LocalDate contractEndTo, LocalDate today) {
 
     /**
@@ -32,7 +33,7 @@ public record PeriodOfServiceQuery(String staffNumber, String employerId, String
      * @param employerId the ID of the org unit that employs
      * @param asOf a date on which the period of service holds
      */
-    public PeriodOfServiceQuery(String staffNumber, String employerId, LocalDate asOf) {
+    public PeriodOfServiceQuery(String staffNumber, OrgUnitId employerId, LocalDate asOf) {
         this(staffNumber, employerId, null, asOf, null, null, null);
     }
 

@@ -120,7 +120,7 @@ public final class RealmExportPages {
                             l.period().from(), l.period().to()));
             case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), UnitRole::id,
                     r -> new RealmExport.Role(new UnitRoleId(r.id()), r.version(),
-                            new PeriodOfServiceId(r.periodOfServiceId()), new OrgUnitId(r.orgUnitId()),
+                            new PeriodOfServiceId(r.periodOfServiceId()), r.orgUnitId(),
                             r.roleId(), r.includesDescendants(), r.period().from(), r.period().to()));
             case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), Qualification::id,
                     q -> new QualificationRow(new QualificationId(q.id()), q.version(), new PersonId(q.personId()),
@@ -159,18 +159,18 @@ public final class RealmExportPages {
     }
 
     private ExportPage orgUnits(List<OrgUnit> units) {
-        List<String> ids = units.stream().map(OrgUnit::id).toList();
+        List<OrgUnitId> ids = units.stream().map(OrgUnit::id).toList();
         if (ids.isEmpty()) {
             return new ExportPage(List.of(), null);
         }
         Map<HierarchyId, String> codes = orgUnits.hierarchyCodes();
-        Map<String, List<OrgUnitVersion>> versions = export.versionsOf(ids).stream()
+        Map<OrgUnitId, List<OrgUnitVersion>> versions = export.versionsOf(ids).stream()
                 .collect(Collectors.groupingBy(OrgUnitVersion::orgUnitId));
-        Map<String, List<OrgUnitLink>> links = export.parentLinksOf(ids).stream()
+        Map<OrgUnitId, List<OrgUnitLink>> links = export.parentLinksOf(ids).stream()
                 .collect(Collectors.groupingBy(OrgUnitLink::childId));
-        Map<String, List<OrgUnitSuccession>> successions = export.successionsOf(ids).stream()
+        Map<OrgUnitId, List<OrgUnitSuccession>> successions = export.successionsOf(ids).stream()
                 .collect(Collectors.groupingBy(OrgUnitSuccession::predecessorId));
-        return toPage(units, OrgUnit::id, unit -> new RealmExport.Unit(new OrgUnitId(unit.id()), unit.version(),
+        return toPage(units, unit -> unit.id().value(), unit -> new RealmExport.Unit(unit.id(), unit.version(),
                 unit.source(), unit.timeZone(), unit.dayStart(),
                 versions.getOrDefault(unit.id(), List.of()).stream()
                         .map(v -> new RealmExport.Version(new OrgUnitVersionId(v.id()), v.period().from(),
@@ -181,13 +181,13 @@ public final class RealmExportPages {
                 // The ID of the default hierarchy differs between realms, so the code gives the order.
                 links.getOrDefault(unit.id(), List.of()).stream()
                         .map(l -> new RealmExport.Parent(new OrgUnitLinkId(l.id()), codes.get(l.hierarchyId()),
-                                new OrgUnitId(l.parentId()), l.period().from(), l.period().to()))
+                                l.parentId(), l.period().from(), l.period().to()))
                         .sorted(Comparator.comparing(RealmExport.Parent::hierarchy)
                                 .thenComparing(RealmExport.Parent::validFrom))
                         .toList(),
                 successions.getOrDefault(unit.id(), List.of()).stream()
                         .map(s -> new RealmExport.Succession(new OrgUnitSuccessionId(s.id()),
-                                new OrgUnitId(s.successorId()), s.effectiveDate()))
+                                s.successorId(), s.effectiveDate()))
                         .toList(),
                 Optional.ofNullable(unit.keycloakOrganizationId()).flatMap(organizations::aliasOf)
                         .orElse(null)));
@@ -210,7 +210,7 @@ public final class RealmExportPages {
                         .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
         return toPage(found, PeriodOfService::id, e -> new PeriodOfServiceRow(new PeriodOfServiceId(e.id()),
                 e.version(), new EmploymentId(e.employmentId()), new PersonId(e.personId()),
-                ExtensionId.ofText(e.employer().legalEntityId(), OrgUnitId::new),
+                e.employer().legalEntityId(),
                 e.employer().externalEmployerId(), e.period().from(), e.period().to(), e.staffNumber(),
                 e.endReasonId(), e.source(),
                 ExtensionId.ofText(e.continuesPeriodOfServiceId(), PeriodOfServiceId::new),
@@ -229,7 +229,7 @@ public final class RealmExportPages {
         return toPage(ids, Function.identity(), id -> new AssignmentRows(new AssignmentId(id),
                 rows.get(id).getFirst().version(), rows.get(id).stream()
                         .map(a -> new RealmExport.Period(new AssignmentRowId(a.rowId()),
-                                new PeriodOfServiceId(a.periodOfServiceId()), new OrgUnitId(a.orgUnitId()),
+                                new PeriodOfServiceId(a.periodOfServiceId()), a.orgUnitId(),
                                 a.period().from(), a.period().to(), a.jobTitleId(),
                                 a.occupationId(), a.kindId(), a.workLocationId(),
                                 a.costCenterId(), a.head(), a.primary(), a.allocationPercent(),

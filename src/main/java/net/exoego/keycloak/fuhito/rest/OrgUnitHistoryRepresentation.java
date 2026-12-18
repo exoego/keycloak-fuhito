@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.time.LocalDate;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.OrgUnitHistory;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -44,13 +45,13 @@ public record OrgUnitHistoryRepresentation(
 
     static OrgUnitHistoryRepresentation ofHistory(OrgUnitHistory history, ExternalIdLists ids, String language) {
         var unit = history.unit();
-        return new OrgUnitHistoryRepresentation(unit.id(), unit.version(), unit.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
+        return new OrgUnitHistoryRepresentation(unit.id().value(), unit.version(), unit.source(),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id().value(), unit.source())),
                 history.versions().stream().map(version -> OrgUnitRepresentation.ofState(version, ids, language))
                         .toList(),
                 history.parents().stream()
                         .map(link -> new ParentPeriod(history.hierarchyCodes().get(link.hierarchyId()),
-                                link.parentId(), link.period().from(), link.period().to()))
+                                ExtensionId.textOf(link.parentId()), link.period().from(), link.period().to()))
                         .toList());
     }
 }
