@@ -341,7 +341,7 @@
                                     The ID of the change order that the write belongs to.
                                     A request that names an unknown change order gets 400 and writes nothing.
                                     """,
-                            schema = @Schema(type = SchemaType.STRING)),
+                            schema = @Schema(type = SchemaType.STRING, format = "uuid")),
                     @Parameter(name = "employerId", in = ParameterIn.QUERY,
                             description = "The ID of the org unit that employs, to keep.",
                             schema = @Schema(type = SchemaType.STRING, format = "uuid")),

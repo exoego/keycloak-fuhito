@@ -18,6 +18,7 @@ import jakarta.ws.rs.container.ResourceInfo;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -211,7 +212,7 @@ public class QueryParameterFilter implements ContainerRequestFilter {
             }
         }
         if (!method.isAnnotationPresent(GET.class)) {
-            names.put(KeycloakRequestContext.CHANGE_ORDER_PARAMETER, String.class);
+            names.put(KeycloakRequestContext.CHANGE_ORDER_PARAMETER, ChangeOrderId.class);
         }
         return names;
     }

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.LongStream;
@@ -219,9 +220,13 @@ class ChangeLogIT {
 
     @Test
     void anUnknownChangeOrderRejectsTheWriteAndAFailedWriteLogsNothing() throws Exception {
-        HttpResponse<String> unknown = api.postJson("/org-units?changeOrder=no-such-order", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"validFrom\": \"2026-04-01\"}");
+        HttpResponse<String> unknown = api.postJson("/org-units?changeOrder=" + UUID.randomUUID(), "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"validFrom\": \"2026-04-01\"}");
         assertEquals(400, unknown.statusCode(), unknown.body());
         assertEquals("change_order.not_found", Api.jsonBody(unknown).get("error").asText());
+        HttpResponse<String> badForm = api.postJson("/org-units?changeOrder=no-such-order", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"validFrom\": \"2026-04-01\"}");
+        assertEquals(400, badForm.statusCode(), badForm.body());
+        assertEquals("invalid.id", Api.jsonBody(badForm).get("error").asText());
+        assertEquals("no-such-order", Api.jsonBody(badForm).get("params").get("value").asText());
         assertEquals(400, otherRealm.api.postJson("/org-units?changeOrder=" + order, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"validFrom\": \"2026-04-01\"}").statusCode());
 
         String scratch = createdId(api.postJson("/change-orders",

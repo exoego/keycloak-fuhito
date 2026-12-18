@@ -128,7 +128,7 @@ class QueryValuesIT {
             Map.entry("effectiveDate", "2026-04-01"), Map.entry("status", "ACTIVE"), Map.entry("target", "ORG_UNIT"),
             Map.entry("resourceType", "ORG_UNIT"), Map.entry("header", "ja"), Map.entry("orgUnitId", uuidOf("x")),
             Map.entry("employerId", uuidOf("x")), Map.entry("personId", uuidOf("x")),
-            Map.entry("resourceId", uuidOf("x")));
+            Map.entry("resourceId", uuidOf("x")), Map.entry("changeOrder", uuidOf("x")));
 
     private static final String SETUP = """
             {"effectiveDate": "2026-04-01",

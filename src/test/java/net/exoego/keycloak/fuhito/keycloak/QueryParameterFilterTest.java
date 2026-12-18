@@ -23,6 +23,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -84,9 +85,9 @@ class QueryParameterFilterTest {
     void aMethodTakesItsQueryParametersAndAWriteAlsoTheChangeOrder() throws Exception {
         assertEquals(Map.of("asOf", LocalDate.class, "max", Integer.class),
                 QueryParameterFilter.takenParameters(endpointNamed("readOne")));
-        assertEquals(Map.of("dryRun", boolean.class, "changeOrder", String.class),
+        assertEquals(Map.of("dryRun", boolean.class, "changeOrder", ChangeOrderId.class),
                 QueryParameterFilter.takenParameters(endpointNamed("writeBody")));
-        assertEquals(Map.of("version", Long.class, "changeOrder", String.class),
+        assertEquals(Map.of("version", Long.class, "changeOrder", ChangeOrderId.class),
                 QueryParameterFilter.takenParameters(endpointNamed("removeVersion")));
     }
 
@@ -187,9 +188,6 @@ class QueryParameterFilterTest {
                 assertEquals(fieldProblem(QueryParameterFilter.BLANK, "on"),
                         QueryParameterFilter.firstProblem(search, Map.of("on", List.of(text))), text);
             }
-            assertEquals(blankInABody ? fieldProblem(QueryParameterFilter.BLANK, "changeOrder") : Optional.empty(),
-                    QueryParameterFilter.firstProblem(endpointNamed("writeBody"), Map.of("changeOrder", List.of(text))),
-                    text);
         }
         assertEquals(fieldProblem(QueryParameterFilter.BLANK, "q"),
                 QueryParameterFilter.firstProblem(search, Map.of("q", List.of(" "))));
@@ -237,6 +235,13 @@ class QueryParameterFilterTest {
         assertEquals(Optional.of(new QueryParameterFilter.Problem("invalid.blank", Map.of("field", "orgUnitId"))),
                 QueryParameterFilter.firstProblem(list, Map.of("orgUnitId", List.of(" "))));
         assertEquals(Optional.empty(), QueryParameterFilter.firstProblem(list, Map.of("orgUnitId", List.of(id))));
+        // The change order of a write is an ID too.
+        Method write = endpointNamed("writeBody");
+        assertEquals(Optional.of(new QueryParameterFilter.Problem("invalid.id", Map.of("field", "changeOrder",
+                "value", "x"))), QueryParameterFilter.firstProblem(write, Map.of("changeOrder", List.of("x"))));
+        assertEquals(fieldProblem(QueryParameterFilter.BLANK, "changeOrder"),
+                QueryParameterFilter.firstProblem(write, Map.of("changeOrder", List.of(" "))));
+        assertEquals(Optional.empty(), QueryParameterFilter.firstProblem(write, Map.of("changeOrder", List.of(id))));
     }
 
     @Test
@@ -375,7 +380,7 @@ class QueryParameterFilterTest {
             }
         }
         assertEquals(Set.of("asOf", "from", "to", "contractEndFrom", "contractEndTo", "effectiveDate"), dates);
-        assertEquals(Set.of("orgUnitId", "personId", "employerId", "resourceId"), ids);
+        assertEquals(Set.of("orgUnitId", "personId", "employerId", "resourceId", "changeOrder"), ids);
         assertEquals(Set.of("dryRun", "roots", "nearest", "includePath", "includeInactive", "includeDescendants",
                 "clearKeycloakName", "all", "replace", "lateral", "seconded", "rollup", "legalEntity", "clearValues"),
                 booleans);

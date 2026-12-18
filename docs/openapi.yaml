@@ -114,6 +114,7 @@ components:
       in: query
       name: changeOrder
       schema:
+        format: uuid
         type: string
     employerId:
       description: "The ID of the org unit that employs, to keep."
