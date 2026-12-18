@@ -226,7 +226,7 @@ final class AssignmentImport {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.period_of_service_twice",
                     Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId(),
-                            "periodOfServiceId", row.periodOfServiceId().value()));
+                            "periodOfServiceId", row.periodOfServiceId()));
         }
         if (row.periodOfServiceId() != null) {
             String id = row.periodOfServiceId().value();
@@ -250,7 +250,7 @@ final class AssignmentImport {
     private String orgUnitId(ImportAssignmentRow row, String source, Optional<Assignment> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
-                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId().value()));
+                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
         }
         if (row.orgUnitId() != null) {
             String id = row.orgUnitId().value();

@@ -181,7 +181,7 @@ final class RestoreKeys {
             for (int i = 1; i < group.size(); i++) {
                 if (group.get(i - 1).period().overlapsPeriod(group.get(i).period())) {
                     throw FuhitoException.invalidValue("restore.overlap", Map.of("list", list,
-                            "id", group.get(i).id().value(), "field", field, "other", group.get(i - 1).id().value()));
+                            "id", group.get(i).id(), "field", field, "other", group.get(i - 1).id()));
                 }
             }
         }

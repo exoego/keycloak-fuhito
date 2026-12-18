@@ -278,7 +278,7 @@ final class RestoreRules {
      * @return the error
      */
     static FuhitoException brokenRule(String list, ExtensionId id, String field, String rule) {
-        Map<String, String> params = new HashMap<>(Map.of("list", list, "id", id.value(), "field", field));
+        Map<String, Object> params = new HashMap<>(Map.of("list", list, "id", id, "field", field));
         if (rule != null) {
             params.put("rule", rule);
         }

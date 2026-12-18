@@ -99,7 +99,7 @@ public class AttributeDefinitionService implements AttributeRules {
      */
     public AttributeDefinition getDefinition(AttributeDefinitionId id) {
         return store.findById(id)
-                .orElseThrow(() -> FuhitoException.notFound("attribute.not_found", Map.of("id", id.value())));
+                .orElseThrow(() -> FuhitoException.notFound("attribute.not_found", Map.of("id", id)));
     }
 
     /**
@@ -190,7 +190,7 @@ public class AttributeDefinitionService implements AttributeRules {
         AttributeDefinition definition = getDefinition(id);
         long used = values.countPresent(definition.target(), definition.name());
         if (used > 0 && !clearValues) {
-            throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id.value(), "target",
+            throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id, "target",
                     definition.target().name(), "name", definition.name(), "count", Long.toString(used)));
         }
         List<AttributeValueWrite> cleared = used == 0 ? List.of()

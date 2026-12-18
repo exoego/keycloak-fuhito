@@ -58,7 +58,7 @@ final class ParentImport {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
-                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId().value()));
+                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
         }
         if (row.orgUnitExternalId() == null && row.orgUnitId() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "orgUnitExternalId"));
@@ -90,7 +90,7 @@ final class ParentImport {
     private String parentId(ImportOrgUnitParentRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
-                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId().value()));
+                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
         }
         if (row.parentId() != null) {
             return requireKnown(row.parentId().value(), "import.parent_id_unknown", "parentId");

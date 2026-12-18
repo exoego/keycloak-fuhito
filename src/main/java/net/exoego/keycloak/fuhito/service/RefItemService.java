@@ -207,7 +207,7 @@ public class RefItemService {
     }
 
     private static FuhitoException notFound(RefItemId id) {
-        return FuhitoException.notFound("ref_item.not_found", Map.of("id", id.value()));
+        return FuhitoException.notFound("ref_item.not_found", Map.of("id", id));
     }
 
     /**
@@ -369,18 +369,18 @@ public class RefItemService {
         RefItem current = requireStored(id);
         if (current.legalEntity() && !Boolean.TRUE.equals(marks.legalEntity()) && store.isTypeOfAnEmployer(id)) {
             throw FuhitoException.dataConflict("ref_item.legal_entity_in_use",
-                    Map.of("id", id.value(), "code", current.code()));
+                    Map.of("id", id, "code", current.code()));
         }
         RefItem changed = buildItem(current.id(), current.kind(), current.code(), primaryLanguage, names, displayOrder,
                 attributes, active == null || active, marks, current.version());
         // Only org units refer to a unit type, so an item in use is the type of an org unit.
         if (changed.lateral() != current.lateral() && store.isInUse(id)) {
             throw FuhitoException.dataConflict("ref_item.lateral_in_use",
-                    Map.of("id", id.value(), "code", current.code()));
+                    Map.of("id", id, "code", current.code()));
         }
         if (changed.rollup() != current.rollup() && store.isInUse(id)) {
             throw FuhitoException.dataConflict("ref_item.rollup_in_use",
-                    Map.of("id", id.value(), "code", current.code()));
+                    Map.of("id", id, "code", current.code()));
         }
         store.updateExisting(changed);
         LocalDate date = from == null ? today.ofRealm() : from;
@@ -414,13 +414,13 @@ public class RefItemService {
     public void deleteItem(RefItemId id) {
         RefItem item = requireStored(id);
         if (store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id.value()));
+            throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id));
         }
         attributeRules.ofRefKind(item.kind()).stream()
                 .filter(definition -> store.isInAttribute(item, definition))
                 .findFirst()
                 .ifPresent(definition -> {
-                    throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id.value(),
+                    throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id,
                             "target", definition.target().name(), "name", definition.name()));
                 });
         store.deleteById(id);

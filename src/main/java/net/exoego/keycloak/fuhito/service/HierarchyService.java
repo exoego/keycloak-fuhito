@@ -57,7 +57,7 @@ public class HierarchyService {
      */
     public Hierarchy getHierarchy(HierarchyId id) {
         return store.findById(id).orElseThrow(() -> FuhitoException.notFound("hierarchy.not_found",
-                Map.of("id", id.value())));
+                Map.of("id", id)));
     }
 
     /**
@@ -126,10 +126,10 @@ public class HierarchyService {
     public void deleteHierarchy(HierarchyId id) {
         Hierarchy hierarchy = getHierarchy(id);
         if (hierarchy.isDefault()) {
-            throw FuhitoException.dataConflict("hierarchy.default", Map.of("id", id.value()));
+            throw FuhitoException.dataConflict("hierarchy.default", Map.of("id", id));
         }
         if (store.hasLinks(id)) {
-            throw FuhitoException.dataConflict("hierarchy.in_use", Map.of("id", id.value()));
+            throw FuhitoException.dataConflict("hierarchy.in_use", Map.of("id", id));
         }
         store.deleteById(id);
     }

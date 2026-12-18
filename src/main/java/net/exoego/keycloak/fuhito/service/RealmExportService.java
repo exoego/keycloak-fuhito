@@ -241,7 +241,7 @@ public class RealmExportService {
             }
             String id = ids.computeIfAbsent(alias, a -> stores.organizations().idOfAlias(a).orElseThrow(
                     () -> FuhitoException.invalidValue("restore.organization_unknown", Map.of("list", "org-units", "id",
-                            unit.id().value(), "field", "organizationAlias", "alias", a))));
+                            unit.id(), "field", "organizationAlias", "alias", a))));
             OrgUnitId other = unitOfOrganization.putIfAbsent(id, unit.id());
             if (other != null) {
                 throw RestoreKeys.duplicateError("org-units", unit.id().value(), "organizationAlias", other.value());
@@ -278,7 +278,7 @@ public class RealmExportService {
             return null;
         }
         return ids.computeIfAbsent(username, name -> stores.users().findIdByUsername(name).orElseThrow(
-                () -> FuhitoException.invalidValue("restore.username_unknown", Map.of("list", list, "id", id.value(),
+                () -> FuhitoException.invalidValue("restore.username_unknown", Map.of("list", list, "id", id,
                         "field", field, "username", name))));
     }
 
