@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 
 import static net.exoego.keycloak.fuhito.service.RestoreRules.orEmpty;
@@ -68,7 +69,7 @@ final class RestoreAttributes {
     }
 
     // Only the error of the size names no attribute.
-    private static void checkRow(AttributeRules rules, AttributeDefinition.Target target, String list, String id,
+    private static void checkRow(AttributeRules rules, AttributeDefinition.Target target, String list, ExtensionId id,
             Map<String, Object> attributes) {
         Map<String, Object> stored;
         try {

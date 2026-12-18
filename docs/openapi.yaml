@@ -424,6 +424,9 @@ components:
     AssignmentId:
       format: uuid
       type: string
+    AssignmentRowId:
+      format: uuid
+      type: string
     AttributeDefinition:
       required:
       - target
@@ -882,6 +885,9 @@ components:
           type: object
           additionalProperties: {}
           description: Free values that the realm defines.
+    EmploymentTermsId:
+      format: uuid
+      type: string
     End:
       required:
       - version
@@ -943,7 +949,7 @@ components:
       description: An assignment with the rows of every period.
       properties:
         assignmentId:
-          type: string
+          $ref: "#/components/schemas/AssignmentId"
         version:
           type: integer
           format: int64
@@ -955,11 +961,11 @@ components:
       type: object
       properties:
         rowId:
-          type: string
+          $ref: "#/components/schemas/AssignmentRowId"
         periodOfServiceId:
-          type: string
+          $ref: "#/components/schemas/PeriodOfServiceId"
         orgUnitId:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
         validFrom:
           type: string
           format: date
@@ -971,15 +977,15 @@ components:
           examples:
           - 2022-03-10
         jobTitleId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         occupationId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         kindId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         workLocationId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         costCenterId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         head:
           type: boolean
         primary:
@@ -998,7 +1004,7 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/AttributeDefinitionId"
         version:
           type: integer
           format: int64
@@ -1019,7 +1025,7 @@ components:
       description: A change order. It names its users by username.
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/ChangeOrderId"
         version:
           type: integer
           format: int64
@@ -1057,7 +1063,7 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/EmploymentTermsId"
         validFrom:
           type: string
           format: date
@@ -1069,13 +1075,13 @@ components:
           examples:
           - 2022-03-10
         employmentTypeId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         gradeId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         status:
           type: string
         leaveReasonId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         workPercent:
           type: number
         contractEndDate:
@@ -1092,7 +1098,7 @@ components:
         \ also when an older export has the data."
       properties:
         personId:
-          type: string
+          $ref: "#/components/schemas/PersonId"
         erasedAt:
           type: string
     ExportExternalId:
@@ -1101,14 +1107,14 @@ components:
         the system that made it in `source`. Its IDs are all here.
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/ExternalIdRowId"
         version:
           type: integer
           format: int64
         resourceType:
           type: string
         resourceId:
-          type: string
+          $ref: "#/components/schemas/ResourceId"
         source:
           type: string
         externalId:
@@ -1117,7 +1123,7 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/HierarchyId"
         version:
           type: integer
           format: int64
@@ -1131,7 +1137,7 @@ components:
         \ the IDs of organizations differ between servers."
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
         version:
           type: integer
           format: int64
@@ -1162,11 +1168,11 @@ components:
       description: A parent link. It names its hierarchy by code.
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/OrgUnitLinkId"
         hierarchy:
           type: string
         parentId:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
         validFrom:
           type: string
           format: date
@@ -1181,9 +1187,9 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/OrgUnitSuccessionId"
         successorId:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
         effectiveDate:
           type: string
           format: date
@@ -1193,7 +1199,7 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/OrgUnitVersionId"
         validFrom:
           type: string
           format: date
@@ -1213,11 +1219,11 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/OrgUnitName"
         unitTypeId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         workLocationId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         costCenterId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         displayOrder:
           type: integer
           format: int32
@@ -1230,21 +1236,23 @@ components:
         \ never both."
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/PeriodOfServiceId"
         version:
           type: integer
           format: int64
         employmentId:
-          type: string
           description: "The ID of the employment. Rows of one employment have the\
             \ same person, employer, and staff number."
+          $ref: "#/components/schemas/EmploymentId"
+          type: string
         personId:
-          type: string
+          $ref: "#/components/schemas/PersonId"
         employerId:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
         externalEmployerId:
-          type: string
           description: The ID of the reference item of the external employer.
+          $ref: "#/components/schemas/RefItemId"
+          type: string
         validFrom:
           type: string
           format: date
@@ -1258,11 +1266,11 @@ components:
         staffNumber:
           type: string
         endReasonId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         source:
           type: string
         continuesPeriodOfServiceId:
-          type: string
+          $ref: "#/components/schemas/PeriodOfServiceId"
         terms:
           type: array
           items:
@@ -1272,7 +1280,7 @@ components:
       description: A person. It names its Keycloak user by username.
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/PersonId"
         version:
           type: integer
           format: int64
@@ -1296,14 +1304,14 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/QualificationId"
         version:
           type: integer
           format: int64
         personId:
-          type: string
+          $ref: "#/components/schemas/PersonId"
         kindId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         number:
           type: string
         validFrom:
@@ -1326,7 +1334,7 @@ components:
       description: A reference item with every period of its names.
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         version:
           type: integer
           format: int64
@@ -1361,7 +1369,7 @@ components:
         means that they hold from the start.
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/RefItemPeriodId"
         validFrom:
           type: string
           format: date
@@ -1382,7 +1390,7 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/RefKindId"
         version:
           type: integer
           format: int64
@@ -1398,14 +1406,14 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/ReportingLineId"
         version:
           type: integer
           format: int64
         assignmentId:
-          type: string
+          $ref: "#/components/schemas/AssignmentId"
         managerPersonId:
-          type: string
+          $ref: "#/components/schemas/PersonId"
         kind:
           type: string
         validFrom:
@@ -1422,16 +1430,16 @@ components:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/UnitRoleId"
         version:
           type: integer
           format: int64
         periodOfServiceId:
-          type: string
+          $ref: "#/components/schemas/PeriodOfServiceId"
         orgUnitId:
-          type: string
+          $ref: "#/components/schemas/OrgUnitId"
         roleId:
-          type: string
+          $ref: "#/components/schemas/RefItemId"
         includesDescendants:
           type: boolean
         validFrom:
@@ -1504,6 +1512,9 @@ components:
         externalId:
           type: string
           description: The ID in that system.
+    ExternalIdRowId:
+      format: uuid
+      type: string
     Hierarchy:
       required:
       - code
@@ -3241,6 +3252,9 @@ components:
     OrgUnitId:
       format: uuid
       type: string
+    OrgUnitLinkId:
+      format: uuid
+      type: string
     OrgUnitName:
       required:
       - name
@@ -3258,6 +3272,9 @@ components:
           maxLength: 255
           description: The reading of the name. The one of the primary language sorts
             the units.
+    OrgUnitSuccessionId:
+      format: uuid
+      type: string
     OrgUnitSuccessionLink:
       type: object
       required:
@@ -3291,6 +3308,9 @@ components:
           items:
             $ref: "#/components/schemas/OrgUnitSuccessionLink"
           description: The units that follow this unit. Several of them mean a split.
+    OrgUnitVersionId:
+      format: uuid
+      type: string
     OrganizationLink:
       required:
       - version
@@ -4065,6 +4085,9 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/RefItemName"
           description: The names by language tag.
+    RefItemPeriodId:
+      format: uuid
+      type: string
     RefKind:
       type: string
       enum:
@@ -5145,10 +5168,9 @@ info:
     An ID that the extension makes is the text of a UUID in lower case, such as
     `9b2f4e0a-6c1d-4f3b-8a7e-5d2c1b0a9f8e`. An ID in another form fails with 400 and
     `invalid.id`, which names the field and the value. This holds for every such ID of a write,
-    of an import, and of a query, such as `orgUnitId`. A restore answers such an ID with errors of
-    its own. Such an ID in a path gets 404, as an ID that names nothing does. The ID of a
-    Keycloak user, organization, or realm can have another form, and the `resourceId` of the
-    change log can name a realm.
+    of an import, of a restore, and of a query, such as `orgUnitId`. Such an ID in a path gets
+    404, as an ID that names nothing does. The ID of a Keycloak user, organization, or realm can
+    have another form, and the `resourceId` of the change log can name a realm.
 
     A response leaves out every field that has no value.
     For example, an org unit with no end date has no `validTo` field.
@@ -10325,54 +10347,55 @@ paths:
         \ `JA` for `ja`, because a restore stores each value as it is. So does a time\
         \ in another form than an export gives, such as a time with an offset in place\
         \ of `Z`. So does a time in the future, because each time is of something\
-        \ that happened. So does an ID in another form than the text of a UUID in\
-        \ lower case, as the extension makes every ID. So does a `validTo` that is\
-        \ not after the `validFrom` of its row, as in a write. So does an unknown\
-        \ choice, such as the `status` of terms, or names that break a rule of a write,\
-        \ such as a `primaryLanguage` that is not a key of `names`, or attributes\
-        \ of more than 64 KiB. So do attributes that break a rule of a write against\
-        \ the definitions of the export, in any row or version. These are a name with\
-        \ no definition, a value of another type such as `1e400` for `NUMBER`, a list\
-        \ for a definition with no `multiple` or a single value for one with it, a\
-        \ code that names no reference item of the export of the kind of the definition,\
-        \ and a missing value that the definition requires. Then `field` names the\
-        \ attribute, such as `attributes.beds`. So does a name with null in `attributes`\
-        \ that has a definition, with no `rule`, because a write stores the attributes\
-        \ without it. So does a `version` outside 1 to 9007199254740991, which leaves\
-        \ a write room to count it up. So does a row that names a reference item of\
-        \ another kind, such as a unit role as the grade of terms, or that breaks\
-        \ a rule between rows of a write, such as a row of an assignment that is not\
-        \ inside its period of service, a unit that other units follow and that has\
-        \ no end, or a manager who is the person. Then `rule` names the error of the\
-        \ write for the rule, such as `assignment.outside_period_of_service` or `attribute.unknown`,\
-        \ when the write has one. An empty text, a text of only spaces, or an empty\
-        \ array in a row fails with 400 and `invalid.blank`, as in a write. A text\
-        \ with NUL (U+0000) or half of a surrogate pair fails with 400 and `invalid.character`,\
-        \ as in a write. The error names the list, the `id` of the row, and the field.\
-        \ A document that gives one key twice in one object fails with 400 and `invalid.duplicate_key`,\
-        \ as in a write. A key that the document does not have fails with 400 and\
-        \ `invalid.unknown_key`, as in a write. A value of another JSON type than\
-        \ its field fails with 400 and `invalid.type`, as in a write, such as `\"\
-        true\"` or `null` for `active`. A whole number outside the range of its field\
-        \ fails with 400 and `invalid.out_of_range`, as in a write, such as `2147483648`\
-        \ for `displayOrder`. A number whose exponent is too large or too small to\
-        \ read fails with 400 and `invalid.number`, as in a write. A date in another\
-        \ form or outside the range of dates fails with 400 and `invalid.date`, and\
-        \ a date that is empty or only spaces fails with 400 and `invalid.blank`,\
-        \ as in a write. These errors name the key with its path in the document,\
-        \ such as `orgUnits[0].versions[0].names.ja`. They have no list and no `id`,\
-        \ because the document is not read yet. A row may have an empty list of its\
-        \ own rows, such as `parents`. Two rows with the same ID or the same unique\
-        \ key, such as the `code` of a hierarchy, the `number` of a change order,\
-        \ or the user of a person, fail with 400 and `restore.duplicate`. Two rows\
-        \ that must not be valid on the same date, such as two versions of one org\
-        \ unit, fail with 400 and `restore.overlap`. These errors also name the `other`\
-        \ row. A row that breaks a rule of the database that the restore did not find,\
-        \ for example because another write stored the same row at the same time,\
-        \ fails with 409 and `restore.conflict`, with the name of the rule in `constraint`.\
-        \ A username of a person or of a change order must name a user of this realm.\
-        \ An org unit names its Keycloak organization by alias, and the restore asks\
-        \ for the permission to manage it."
+        \ that happened. So does a `validTo` that is not after the `validFrom` of\
+        \ its row, as in a write. So does an unknown choice, such as the `status`\
+        \ of terms, or names that break a rule of a write, such as a `primaryLanguage`\
+        \ that is not a key of `names`, or attributes of more than 64 KiB. So do attributes\
+        \ that break a rule of a write against the definitions of the export, in any\
+        \ row or version. These are a name with no definition, a value of another\
+        \ type such as `1e400` for `NUMBER`, a list for a definition with no `multiple`\
+        \ or a single value for one with it, a code that names no reference item of\
+        \ the export of the kind of the definition, and a missing value that the definition\
+        \ requires. Then `field` names the attribute, such as `attributes.beds`. So\
+        \ does a name with null in `attributes` that has a definition, with no `rule`,\
+        \ because a write stores the attributes without it. So does a `version` outside\
+        \ 1 to 9007199254740991, which leaves a write room to count it up. So does\
+        \ a row that names a reference item of another kind, such as a unit role as\
+        \ the grade of terms, or that breaks a rule between rows of a write, such\
+        \ as a row of an assignment that is not inside its period of service, a unit\
+        \ that other units follow and that has no end, or a manager who is the person.\
+        \ Then `rule` names the error of the write for the rule, such as `assignment.outside_period_of_service`\
+        \ or `attribute.unknown`, when the write has one. An empty text, a text of\
+        \ only spaces, or an empty array in a row fails with 400 and `invalid.blank`,\
+        \ as in a write. A text with NUL (U+0000) or half of a surrogate pair fails\
+        \ with 400 and `invalid.character`, as in a write. The error names the list,\
+        \ the `id` of the row, and the field. A document that gives one key twice\
+        \ in one object fails with 400 and `invalid.duplicate_key`, as in a write.\
+        \ A key that the document does not have fails with 400 and `invalid.unknown_key`,\
+        \ as in a write. A value of another JSON type than its field fails with 400\
+        \ and `invalid.type`, as in a write, such as `\"true\"` or `null` for `active`.\
+        \ A whole number outside the range of its field fails with 400 and `invalid.out_of_range`,\
+        \ as in a write, such as `2147483648` for `displayOrder`. A number whose exponent\
+        \ is too large or too small to read fails with 400 and `invalid.number`, as\
+        \ in a write. A date in another form or outside the range of dates fails with\
+        \ 400 and `invalid.date`, and a date that is empty or only spaces fails with\
+        \ 400 and `invalid.blank`, as in a write. An ID in another form than the text\
+        \ of a UUID in lower case, as the extension makes every ID, fails with 400\
+        \ and `invalid.id`, and an empty one fails with 400 and `invalid.blank`, as\
+        \ in a write. These errors name the key with its path in the document, such\
+        \ as `orgUnits[0].versions[0].names.ja`. They have no list and no `id`, because\
+        \ the document is not read yet. A row may have an empty list of its own rows,\
+        \ such as `parents`. Two rows with the same ID or the same unique key, such\
+        \ as the `code` of a hierarchy, the `number` of a change order, or the user\
+        \ of a person, fail with 400 and `restore.duplicate`. Two rows that must not\
+        \ be valid on the same date, such as two versions of one org unit, fail with\
+        \ 400 and `restore.overlap`. These errors also name the `other` row. A row\
+        \ that breaks a rule of the database that the restore did not find, for example\
+        \ because another write stored the same row at the same time, fails with 409\
+        \ and `restore.conflict`, with the name of the rule in `constraint`. A username\
+        \ of a person or of a change order must name a user of this realm. An org\
+        \ unit names its Keycloak organization by alias, and the restore asks for\
+        \ the permission to manage it."
       operationId: restore
       tags:
       - bulk

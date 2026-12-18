@@ -6,9 +6,22 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -17,12 +30,13 @@ class RestoreAttributesTest {
 
     private static RealmExport.Definition newDefinition(String target, String name, String type, String refKind,
             boolean multiple, boolean required) {
-        return new RealmExport.Definition("d-" + target + "-" + name, 1L, target, name, type, refKind, multiple,
-                required);
+        return new RealmExport.Definition(idNamed("d-" + target + "-" + name, AttributeDefinitionId::new), 1L, target,
+                name, type, refKind, multiple, required);
     }
 
     private static RealmExport.Item newItem(String id, String kind, String code, Map<String, Object> attributes) {
-        return new RealmExport.Item(id, 1L, kind, code, 0, attributes, true, false, false, false, false, List.of());
+        return new RealmExport.Item(idNamed(id, RefItemId::new), 1L, kind, code, 0, attributes, true, false, false,
+                false, false, List.of());
     }
 
     // Each list has one row, whose ID gives its attributes. The org unit has the past version v-0 and the version v-1.
@@ -31,28 +45,33 @@ class RestoreAttributesTest {
         Map<String, Map<String, Object>> of = new HashMap<>(attributes);
         List<String> ids = List.of("g1", "v-0", "v-1", "p-1", "t-1", "r-1", "q-1");
         ids.forEach(id -> of.putIfAbsent(id, Map.of()));
-        RealmExport.Unit unit = new RealmExport.Unit("u-1", 1L, null, null, null, List.of(
-                new RealmExport.Version("v-0", LocalDate.parse("2019-04-01"), LocalDate.parse("2020-04-01"), null,
+        RealmExport.Unit unit = new RealmExport.Unit(idNamed("u-1", OrgUnitId::new), 1L, null, null, null, List.of(
+                new RealmExport.Version(idNamed("v-0", OrgUnitVersionId::new), LocalDate.parse("2019-04-01"),
+                        LocalDate.parse("2020-04-01"), null,
                 "ja", Map.of(), null, null, null, 0,
                         of.get("v-0")),
-                new RealmExport.Version("v-1", LocalDate.parse("2020-04-01"), null, null, "ja", Map.of(), null, null,
+                new RealmExport.Version(idNamed("v-1", OrgUnitVersionId::new), LocalDate.parse("2020-04-01"), null,
+                        null, "ja", Map.of(), null, null,
                 null, 0,
                         of.get("v-1"))), List.of(), List.of(), null);
-        RealmExport.Terms terms = new RealmExport.Terms("t-1", LocalDate.parse("2020-04-01"), null, null, null,
-                "ACTIVE", null, null,
-                null, of.get("t-1"));
-        RealmExport.PeriodOfServiceRow periodOfService = new RealmExport.PeriodOfServiceRow("e-1", 1L, "e-1", "p-1",
-                "u-1",
-                null, LocalDate.parse("2020-04-01"), null, null, null, null, null, List.of(terms));
-        RealmExport.AssignmentRows assignment = new RealmExport.AssignmentRows("a-1", 1L, List.of(
-                new RealmExport.Period("r-1", "e-1", "u-1", LocalDate.parse("2020-04-01"), null, null, null, null,
-                null, null, false,
-                        true, null, 0, of.get("r-1"), null)));
+        RealmExport.Terms terms = new RealmExport.Terms(idNamed("t-1", EmploymentTermsId::new),
+                LocalDate.parse("2020-04-01"), null, null, null, "ACTIVE", null, null, null, of.get("t-1"));
+        RealmExport.PeriodOfServiceRow periodOfService = new RealmExport.PeriodOfServiceRow(idNamed("e-1",
+                PeriodOfServiceId::new), 1L, idNamed("e-1", EmploymentId::new), idNamed("p-1", PersonId::new),
+                idNamed("u-1", OrgUnitId::new), null, LocalDate.parse("2020-04-01"), null, null, null, null, null,
+                List.of(terms));
+        RealmExport.AssignmentRows assignment = new RealmExport.AssignmentRows(idNamed("a-1", AssignmentId::new), 1L,
+                List.of(new RealmExport.Period(idNamed("r-1", AssignmentRowId::new),
+                idNamed("e-1", PeriodOfServiceId::new), idNamed("u-1", OrgUnitId::new), LocalDate.parse("2020-04-01"),
+                null, null, null, null, null, null, false, true, null, 0, of.get("r-1"), null)));
         return new RealmExport(RealmExport.FORMAT, null, List.of(newItem("g1", "GRADE", "g1", of.get("g1")),
                 newItem("approver", "UNIT_ROLE", "approver", Map.of())), definitions, null, List.of(unit),
-                List.of(new RealmExport.PersonRow("p-1", 1L, null, null, null, of.get("p-1"), null, null)),
+                List.of(new RealmExport.PersonRow(idNamed("p-1", PersonId::new), 1L, null, null, null, of.get("p-1"),
+                        null, null)),
                 List.of(periodOfService), List.of(assignment), null, null,
-                List.of(new RealmExport.QualificationRow("q-1", 1L, "p-1", "lic", null, LocalDate.parse("2020-04-01"),
+                List.of(new RealmExport.QualificationRow(idNamed("q-1", QualificationId::new), 1L,
+                        idNamed("p-1", PersonId::new), idNamed("lic", RefItemId::new), null,
+                        LocalDate.parse("2020-04-01"),
                 null,
                         of.get("q-1"), null)), null, null, null);
     }
@@ -60,7 +79,7 @@ class RestoreAttributesTest {
     private static void assertBroken(RealmExport document, String list, String id, String field, String rule) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreAttributes.checkDocument(document));
         assertEquals("restore.bad_value", e.errorCode());
-        assertEquals(Map.of("list", list, "id", id, "field", field, "rule", rule), e.messageParams());
+        assertEquals(Map.of("list", list, "id", uuidOf(id), "field", field, "rule", rule), e.messageParams());
     }
 
     @Test
@@ -151,7 +170,7 @@ class RestoreAttributesTest {
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> RestoreAttributes.checkDocument(documentWith(definitions, Map.of("p-1", withNull))));
         assertEquals("restore.bad_value", e.errorCode());
-        assertEquals(Map.of("list", "people", "id", "p-1", "field", "attributes.note"), e.messageParams());
+        assertEquals(Map.of("list", "people", "id", uuidOf("p-1"), "field", "attributes.note"), e.messageParams());
         assertBroken(documentWith(definitions, Map.of("q-1", withNull)), "qualifications", "q-1", "attributes.note",
                 "attribute.unknown");
     }

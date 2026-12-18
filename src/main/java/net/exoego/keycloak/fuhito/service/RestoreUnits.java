@@ -10,7 +10,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.OrgUnitRules.Nature;
 
@@ -27,9 +29,9 @@ import static net.exoego.keycloak.fuhito.service.RestoreRules.requireNoGaps;
 final class RestoreUnits {
 
     private final List<RealmExport.Unit> units;
-    private final Map<String, RealmExport.Item> items = new HashMap<>();
-    private final Map<String, List<RealmExport.Version>> versions = new HashMap<>();
-    private final Map<String, List<Nature>> natures = new HashMap<>();
+    private final Map<RefItemId, RealmExport.Item> items = new HashMap<>();
+    private final Map<OrgUnitId, List<RealmExport.Version>> versions = new HashMap<>();
+    private final Map<OrgUnitId, List<Nature>> natures = new HashMap<>();
     private final Map<String, Map<String, List<OrgUnitLink>>> links = new HashMap<>();
 
     RestoreUnits(RealmExport document) {
@@ -41,9 +43,9 @@ final class RestoreUnits {
             versions.put(unit.id(), sorted);
             for (RealmExport.Parent parent : orEmpty(unit.parents())) {
                 links.computeIfAbsent(parent.hierarchy(), code -> new HashMap<>())
-                        .computeIfAbsent(unit.id(), id -> new ArrayList<>())
-                        .add(new OrgUnitLink(parent.id(), parent.hierarchy(), unit.id(), parent.parentId(),
-                                new ValidPeriod(parent.validFrom(), parent.validTo())));
+                        .computeIfAbsent(unit.id().value(), id -> new ArrayList<>())
+                        .add(new OrgUnitLink(parent.id().value(), parent.hierarchy(), unit.id().value(),
+                                parent.parentId().value(), new ValidPeriod(parent.validFrom(), parent.validTo())));
             }
         }
     }
@@ -54,7 +56,7 @@ final class RestoreUnits {
      * @param unitId the ID of the unit
      * @return the life
      */
-    ValidPeriod lifeOf(String unitId) {
+    ValidPeriod lifeOf(OrgUnitId unitId) {
         List<RealmExport.Version> sorted = versions.get(unitId);
         return new ValidPeriod(sorted.getFirst().validFrom(), sorted.getLast().validTo());
     }
@@ -66,7 +68,7 @@ final class RestoreUnits {
      * @param date the date
      * @return the version, or empty when the unit does not exist on the date
      */
-    Optional<RealmExport.Version> versionOn(String unitId, LocalDate date) {
+    Optional<RealmExport.Version> versionOn(OrgUnitId unitId, LocalDate date) {
         return versions.get(unitId).stream().filter(v -> new ValidPeriod(v.validFrom(), v.validTo()).containsDate(date))
                 .findFirst();
     }
@@ -77,7 +79,7 @@ final class RestoreUnits {
      * @param unitTypeId the ID of the unit type, or null
      * @return true when it is
      */
-    boolean legalEntity(String unitTypeId) {
+    boolean legalEntity(RefItemId unitTypeId) {
         return unitTypeId != null && items.get(unitTypeId).legalEntity();
     }
 
@@ -108,14 +110,15 @@ final class RestoreUnits {
             }
             ValidPeriod parentLife = lifeOf(parent.parentId());
             checkRule("org-unit-parents", parent.id(), dateOutside(link, parentLife),
-                    () -> OrgUnitRules.requireParentCovers(parent.parentId(), Optional.of(parentLife), link));
+                    () -> OrgUnitRules.requireParentCovers(parent.parentId().value(), Optional.of(parentLife), link));
             Map<String, List<OrgUnitLink>> ofHierarchy = links.get(parent.hierarchy());
             checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireNoCycle(
-                    id -> ofHierarchy.getOrDefault(id, List.of()), unit.id(), parent.parentId(), link,
+                    id -> ofHierarchy.getOrDefault(id, List.of()), unit.id().value(), parent.parentId().value(), link,
                     new HashSet<>()));
             if (Hierarchy.DEFAULT_CODE.equals(parent.hierarchy())) {
                 checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireDefaultLink(
-                        unit.id(), naturesOf(unit.id()), parent.parentId(), naturesOf(parent.parentId()), link));
+                        unit.id().value(), naturesOf(unit.id()), parent.parentId().value(),
+                        naturesOf(parent.parentId()), link));
             }
         }
     }
@@ -133,11 +136,11 @@ final class RestoreUnits {
                 throw brokenRule("org-unit-successions", succession.id(), "effectiveDate", "org_unit.has_successors");
             }
             checkRule("org-unit-successions", succession.id(), "effectiveDate", () -> OrgUnitRules.requireFollows(
-                    succession.successorId(), lifeOf(succession.successorId()), date));
+                    succession.successorId().value(), lifeOf(succession.successorId()), date));
         }
     }
 
-    private List<Nature> naturesOf(String unitId) {
+    private List<Nature> naturesOf(OrgUnitId unitId) {
         return natures.computeIfAbsent(unitId, id -> versions.get(id).stream().map(v -> {
             RealmExport.Item type = v.unitTypeId() == null ? null : items.get(v.unitTypeId());
             return new Nature(new ValidPeriod(v.validFrom(), v.validTo()), type != null && type.lateral(),

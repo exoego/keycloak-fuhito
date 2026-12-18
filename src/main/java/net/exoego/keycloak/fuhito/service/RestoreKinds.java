@@ -8,7 +8,9 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 
 import static net.exoego.keycloak.fuhito.service.RestoreRules.brokenRule;
@@ -39,7 +41,7 @@ final class RestoreKinds {
             "ref_item.rollup_lateral", "rollup",
             "ref_item.rollup_legal_entity", "rollup");
 
-    private final Map<String, String> kinds = new HashMap<>();
+    private final Map<RefItemId, String> kinds = new HashMap<>();
 
     private RestoreKinds(RealmExport document) {
         orEmpty(document.refItems()).forEach(item -> kinds.put(item.id(), item.kind()));
@@ -115,7 +117,7 @@ final class RestoreKinds {
                 .forEach(q -> checkItem("qualifications", q.id(), "kindId", q.kindId(), RefKind.QUALIFICATION));
     }
 
-    private void checkItem(String list, String id, String field, String itemId, RefKind kind) {
+    private void checkItem(String list, ExtensionId id, String field, RefItemId itemId, RefKind kind) {
         if (itemId != null && !kind.name().equals(kinds.get(itemId))) {
             throw brokenRule(list, id, field, RULES.getOrDefault(kind, "ref_item.unknown"));
         }
