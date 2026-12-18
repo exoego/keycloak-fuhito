@@ -19,6 +19,7 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Selection;
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -206,12 +207,12 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     // The rows are found by their assignments alone, for the reason in Rows.inRealm.
     @Override
-    public List<Assignment> rowsOf(Collection<String> assignmentIds) {
+    public List<Assignment> rowsOf(Collection<AssignmentId> assignmentIds) {
         return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         order by a.assignmentId, a.validFrom""".formatted(ManyIds.isOneOf("a.assignmentId", "ids")),
                         AssignmentEntity.class)
-                .setParameter("ids", ManyIds.arrayOf(assignmentIds))
+                .setParameter("ids", ManyIds.textsOf(assignmentIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
                 .toList());

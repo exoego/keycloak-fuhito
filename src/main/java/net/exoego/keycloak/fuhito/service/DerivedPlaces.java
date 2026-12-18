@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
@@ -141,17 +143,17 @@ final class DerivedPlaces {
                 }
             });
             places.countUpUnits(readBelow);
-            Map<String, DerivedValue> readers = new TreeMap<>();
+            Map<AssignmentId, DerivedValue> readers = new TreeMap<>(Comparator.comparing(AssignmentId::value));
             readersOf(changed, true).forEach(id -> readers.put(id, DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION));
             readersOf(changed, false).forEach(id -> readers.putIfAbsent(id,
                     DerivedValue.ASSIGNMENT_EFFECTIVE_COST_CENTER));
             places.countUpAssignments(readers.keySet());
-            readers.forEach((id, value) -> propagated.add(new PropagatedChange(value, id)));
+            readers.forEach((id, value) -> propagated.add(new PropagatedChange(value, id.value())));
             return propagated;
         }
 
         // The assignments with a period that reads one of the values on a date on which it changed.
-        private Set<String> readersOf(Map<OrgUnitId, PlaceChanges.Changed> changed, boolean workLocation) {
+        private Set<AssignmentId> readersOf(Map<OrgUnitId, PlaceChanges.Changed> changed, boolean workLocation) {
             Map<OrgUnitId, List<ValidPeriod>> dates = changed.entrySet().stream()
                     .filter(unit -> !unit.getValue().datesOf(workLocation).isEmpty())
                     .collect(Collectors.toMap(Map.Entry::getKey, unit -> unit.getValue().datesOf(workLocation)));
@@ -159,7 +161,7 @@ final class DerivedPlaces {
                 return Set.of();
             }
             Set<LocalDate> todays = today.datesEverywhere();
-            Set<String> ids = new HashSet<>();
+            Set<AssignmentId> ids = new HashSet<>();
             for (PlaceStore.PlaceRow row : places.rowsTakingPlace(dates.keySet(), workLocation, period)) {
                 if (readsChanged(dates.get(row.orgUnitId()), row, todays)) {
                     ids.add(row.assignmentId());

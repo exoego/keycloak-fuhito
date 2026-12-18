@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -28,6 +29,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
@@ -970,7 +972,7 @@ class OrgUnitServiceTest {
                 LocalDate.parse("2031-04-02")).version().period().to().toString());
     }
 
-    private void assignToUnit(String assignmentId, OrgUnitId orgUnitId, String from, String to) {
+    private void assignToUnit(AssignmentId assignmentId, OrgUnitId orgUnitId, String from, String to) {
         assignments.insertNew(new Assignment(assignmentId + "-" + from, assignmentId, periodOfServiceId("employment"),
                 orgUnitId, new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null,
                 null, null, null, false, false, null, 0, Map.of(), null, 1));
@@ -980,11 +982,11 @@ class OrgUnitServiceTest {
     void doesNotEndAUnitWithAssignmentsOnOrAfterTheDate() {
         OrgUnitId unit = createRoot("Unit");
         OrgUnitId other = createRoot("Other");
-        assignToUnit("open", unit, "2026-04-01", null);
-        assignToUnit("changed", unit, "2026-04-01", "2026-10-01");
-        assignToUnit("changed", unit, "2026-10-01", "2027-10-01");
-        assignToUnit("ended", unit, "2026-04-01", "2027-04-01");
-        assignToUnit("elsewhere", other, "2026-04-01", null);
+        assignToUnit(assignmentId("open"), unit, "2026-04-01", null);
+        assignToUnit(assignmentId("changed"), unit, "2026-04-01", "2026-10-01");
+        assignToUnit(assignmentId("changed"), unit, "2026-10-01", "2027-10-01");
+        assignToUnit(assignmentId("ended"), unit, "2026-04-01", "2027-04-01");
+        assignToUnit(assignmentId("elsewhere"), other, "2026-04-01", null);
 
         FuhitoException e = endFailure(unit, LocalDate.parse("2027-04-01"));
 
@@ -993,7 +995,7 @@ class OrgUnitServiceTest {
         assertEquals(Map.of("id", unit.value(), "validTo", "2027-04-01", "count", "2"), e.messageParams());
         assertEquals("3", endFailure(unit, LocalDate.parse("2027-01-01")).messageParams().get("count"));
 
-        assignments.rows.removeIf(row -> row.assignmentId().equals("open"));
+        assignments.rows.removeIf(row -> row.assignmentId().equals(assignmentId("open")));
         assertEquals("1", endFailure(unit, LocalDate.parse("2027-04-01")).messageParams().get("count"));
         assertEquals(LocalDate.of(2027, 10, 1), service.endOrgUnit(unit,
                 LocalDate.parse("2027-10-01")).version().period().to());

@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -26,7 +27,7 @@ final class ReportingLineImport {
 
     static final String REPORTING_LINES = "reportingLines";
 
-    private record Line(ImportReportingLineRow row, String source, String assignmentId, PersonId managerId,
+    private record Line(ImportReportingLineRow row, String source, AssignmentId assignmentId, PersonId managerId,
             LineKind kind, Optional<ReportingLine> stored) {
     }
 
@@ -82,7 +83,7 @@ final class ReportingLineImport {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<ReportingLine> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
-        String assignmentId = assignmentId(row, source, stored);
+        AssignmentId assignmentId = assignmentId(row, source, stored);
         PersonId managerId = managerId(row, source, stored);
         LineKind kind = Checks.optionalEnum("kind", LineKind.class, row.kind(),
                 stored.filter(line -> !row.isNull("kind")).map(ReportingLine::kind).orElse(LineKind.SOLID));
@@ -122,13 +123,13 @@ final class ReportingLineImport {
         return Outcome.CREATED;
     }
 
-    private String assignmentId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
+    private AssignmentId assignmentId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
         if (row.assignmentExternalId() != null && row.assignmentId() != null) {
             throw FuhitoException.invalidValue("import.assignment_twice", Map.of(
-                    "assignmentExternalId", row.assignmentExternalId(), "assignmentId", row.assignmentId().value()));
+                    "assignmentExternalId", row.assignmentExternalId(), "assignmentId", row.assignmentId()));
         }
         if (row.assignmentId() != null) {
-            return row.assignmentId().value();
+            return row.assignmentId();
         }
         if (row.assignmentExternalId() == null) {
             return stored.filter(line -> !row.isNull("assignmentExternalId") && !row.isNull("assignmentId"))
@@ -136,6 +137,7 @@ final class ReportingLineImport {
                             "invalid.required", Map.of("field", "assignmentExternalId")));
         }
         return externalIds.resourceForWrite(ExternalId.ResourceKind.ASSIGNMENT, source, row.assignmentExternalId())
+                .map(AssignmentId::new)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.assignment_unknown",
                         Map.of("assignmentExternalId", row.assignmentExternalId())));
     }

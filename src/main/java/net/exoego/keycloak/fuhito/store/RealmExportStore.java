@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -182,7 +183,7 @@ public interface RealmExportStore {
      * @param assignmentIds the IDs of the assignments
      * @return the rows, by assignment and then oldest first
      */
-    List<Assignment> rowsOf(Collection<String> assignmentIds);
+    List<Assignment> rowsOf(Collection<AssignmentId> assignmentIds);
 
     /**
      * Pages through the reporting lines.

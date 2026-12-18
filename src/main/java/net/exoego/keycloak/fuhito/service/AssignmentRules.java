@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -41,8 +42,8 @@ final class AssignmentRules {
     }
 
     // A row may keep a reference item that was deactivated after the row got it.
-    Assignment buildRow(String rowId, String assignmentId, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId,
-            ValidPeriod period, AssignmentValues values, Assignment current, String source) {
+    Assignment buildRow(String rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
+            OrgUnitId orgUnitId, ValidPeriod period, AssignmentValues values, Assignment current, String source) {
         return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
                 usableItemId(RefKind.JOB_TITLE, values.jobTitle(), current == null ? null : current.jobTitleId()),
                 usableItemId(RefKind.OCCUPATION, values.occupation(), current == null ? null : current.occupationId()),
@@ -70,12 +71,12 @@ final class AssignmentRules {
     }
 
     // A period of service has at most one primary assignment on any date.
-    List<String> claimPrimary(Assignment claimant, AssignmentValues request, EndedOnStartChanges endings) {
+    List<AssignmentId> claimPrimary(Assignment claimant, AssignmentValues request, EndedOnStartChanges endings) {
         return claimPrimary(claimant, request, store.rowsOfPeriodOfService(claimant.periodOfServiceId()), endings);
     }
 
     // Gives the assignments whose rows held the flag and gave it to the claimant. Those rows changed.
-    List<String> claimPrimary(Assignment claimant, AssignmentValues request,
+    List<AssignmentId> claimPrimary(Assignment claimant, AssignmentValues request,
             List<Assignment> ofPeriodOfService, EndedOnStartChanges endings) {
         if (!claimant.primary()) {
             if (Boolean.TRUE.equals(request.switchPrimary())) {
@@ -97,7 +98,7 @@ final class AssignmentRules {
                     claimant.periodOfServiceId(), "assignmentId", holders.getFirst().assignmentId(), "validFrom",
                     claimant.period().from().toString()));
         }
-        List<String> ids = holders.stream().map(Assignment::assignmentId).distinct().toList();
+        List<AssignmentId> ids = holders.stream().map(Assignment::assignmentId).distinct().toList();
         endings.noteRows(ofPeriodOfService.stream().filter(row -> ids.contains(row.assignmentId())).toList());
         holders.forEach(holder -> releasePrimary(holder, claimant.period()));
         return ids;

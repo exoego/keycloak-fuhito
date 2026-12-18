@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -115,7 +116,7 @@ public class UserRetirement {
             unitRoles.deleteById(role.id());
             written.add(RemovalWrite.ofUnitRole(role.id()));
         });
-        Set<String> assignmentIds = new LinkedHashSet<>();
+        Set<AssignmentId> assignmentIds = new LinkedHashSet<>();
         for (Assignment row : assignments.rowsOfPeriodOfService(periodOfService.id())) {
             lines.findByAssignment(row.assignmentId()).forEach(line -> {
                 lines.deleteById(line.id());
@@ -125,7 +126,7 @@ public class UserRetirement {
             assignmentIds.add(row.assignmentId());
         }
         assignmentIds.forEach(id -> {
-            removeExternalIds(ExternalId.ResourceKind.ASSIGNMENT, id);
+            removeExternalIds(ExternalId.ResourceKind.ASSIGNMENT, id.value());
             written.add(RemovalWrite.ofAssignment(id));
         });
         removeExternalIds(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id().value());

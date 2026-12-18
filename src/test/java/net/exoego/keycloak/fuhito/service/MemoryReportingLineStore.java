@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -28,7 +29,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public List<ReportingLine> findByAssignment(String assignmentId) {
+    public List<ReportingLine> findByAssignment(AssignmentId assignmentId) {
         return lines.stream().filter(l -> l.assignmentId().equals(assignmentId))
                 .sorted(Comparator.comparing(l -> l.period().from())).toList();
     }
@@ -40,7 +41,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public List<ReportingLine> findByAssignments(Collection<String> assignmentIds) {
+    public List<ReportingLine> findByAssignments(Collection<AssignmentId> assignmentIds) {
         return lines.stream().filter(l -> assignmentIds.contains(l.assignmentId()))
                 .sorted(Comparator.comparing(l -> l.period().from()))
                 .toList();
@@ -106,7 +107,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
                 .sorted(Comparator.comparing((Found f) -> f.report().derived())
                         .thenComparingInt(Found::depth)
                         .thenComparing(f -> f.report().orgUnitId().value())
-                        .thenComparing(f -> f.report().assignmentId()))
+                        .thenComparing(f -> f.report().assignmentId().value()))
                 .map(Found::report)
                 .skip(first)
                 .limit(max)
@@ -166,7 +167,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         return periodsOfService.findById(row.periodOfServiceId()).map(PeriodOfService::personId).orElse(null);
     }
 
-    private Optional<Assignment> rowOn(String assignmentId, LocalDate date) {
+    private Optional<Assignment> rowOn(AssignmentId assignmentId, LocalDate date) {
         return assignments.rowsOf(assignmentId).stream().filter(row -> row.period().containsDate(date)).findFirst();
     }
 }

@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -214,7 +215,7 @@ public class MembershipService {
                 .thenComparing(member -> member.periodOfService().period().from())
                 .thenComparing(member -> member.periodOfService().id().value())
                 .thenComparing(member -> member.assignment().period().from())
-                .thenComparing(member -> member.assignment().assignmentId()));
+                .thenComparing(member -> member.assignment().assignmentId().value()));
         return members;
     }
 
@@ -260,7 +261,7 @@ public class MembershipService {
                         .distinct()
                         .toList()).stream()
                 .sorted(Comparator.comparing((AssignmentView view) -> view.period().from())
-                        .thenComparing(AssignmentView::assignmentId))
+                        .thenComparing(view -> view.assignmentId().value()))
                 .toList();
         return new UserHistory(personId, userId, periodOfServiceIds.stream().map(periodOfServiceViews::get).toList(),
                 assignmentViews);
@@ -274,7 +275,7 @@ public class MembershipService {
      * @return the last row of each assignment that ends on the start of the assignment of a member, by the ID of
      *         that assignment. An assignment with none is left out.
      */
-    public Map<String, List<Assignment>> endedOnStart(List<Member> members) {
+    public Map<AssignmentId, List<Assignment>> endedOnStart(List<Member> members) {
         return assignments.endedOnStart(members.stream().map(member -> member.assignment().assignmentId())
                 .distinct().toList());
     }
@@ -319,14 +320,14 @@ public class MembershipService {
             return null;
         }
         List<String> values = Cursor.decodeValues(Cursor.MEMBERS, after);
-        if (!ExtensionId.hasForm(values.get(0))) {
+        if (!ExtensionId.hasForm(values.get(0)) || !ExtensionId.hasForm(values.get(3))) {
             throw badCursor();
         }
         int displayOrder = (int) NumberText.wholeNumber(values.get(1), Integer.MIN_VALUE, Integer.MAX_VALUE)
                 .orElseThrow(MembershipService::badCursor);
         try {
             return new MemberCursor(new OrgUnitId(values.get(0)), displayOrder,
-                    Checks.inRange(LocalDate.parse(values.get(2))), values.get(3));
+                    Checks.inRange(LocalDate.parse(values.get(2))), new AssignmentId(values.get(3)));
         } catch (DateTimeException e) {
             throw badCursor().causedBy(e);
         }

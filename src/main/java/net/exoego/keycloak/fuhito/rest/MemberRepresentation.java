@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.service.Member;
 import net.exoego.keycloak.fuhito.service.MembershipService;
@@ -118,15 +119,15 @@ public record MemberRepresentation(
 
     // The assignments that end on the start of every member of a list are read with one query.
     static List<MemberRepresentation> ofMembers(List<Member> members, String language, MembershipService membership) {
-        Map<String, List<Assignment>> endedOnStart = membership.endedOnStart(members);
+        Map<AssignmentId, List<Assignment>> endedOnStart = membership.endedOnStart(members);
         return members.stream().map(member -> ofMember(member, language, endedOnStart)).toList();
     }
 
     private static MemberRepresentation ofMember(Member member, String language,
-            Map<String, List<Assignment>> endedOnStart) {
+            Map<AssignmentId, List<Assignment>> endedOnStart) {
         var row = member.assignment();
         var terms = member.terms();
-        return new MemberRepresentation(row.assignmentId(), row.version(), row.periodOfServiceId().value(),
+        return new MemberRepresentation(row.assignmentId().value(), row.version(), row.periodOfServiceId().value(),
                 member.periodOfService().personId().value(), member.periodOfService().userId(),
                 ExtensionId.textOf(member.periodOfService().employer().legalEntityId()), member.externalEmployer(),
                 member.seconded(),

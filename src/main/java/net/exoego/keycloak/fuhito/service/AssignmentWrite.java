@@ -35,7 +35,7 @@ public record AssignmentWrite(boolean isCreation, String suffix, AssignmentView 
 
     @Override
     public String resourceId() {
-        return state.assignmentId();
+        return state.assignmentId().value();
     }
 
     @Override

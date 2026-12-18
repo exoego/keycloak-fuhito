@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -17,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
@@ -55,8 +57,8 @@ class ReportingLineServiceTest {
     private OrgUnitId hospital;
     private OrgUnitId nursing;
     private OrgUnitId ward;
-    private String nurseA;
-    private String nurseB;
+    private AssignmentId nurseA;
+    private AssignmentId nurseB;
     private PeriodOfServiceId nurseAPeriodOfService;
 
     @BeforeEach
@@ -88,7 +90,7 @@ class ReportingLineServiceTest {
                 null)).periodOfService().id();
     }
 
-    private String assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, boolean head) {
+    private AssignmentId assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, boolean head) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, head, null, null, null, null, null, null, null)).view().assignmentId();
@@ -101,7 +103,8 @@ class ReportingLineServiceTest {
                 .toList();
     }
 
-    private FuhitoException addFailure(String assignmentId, String manager, String kind, LocalDate from, LocalDate to) {
+    private FuhitoException addFailure(AssignmentId assignmentId, String manager, String kind, LocalDate from,
+            LocalDate to) {
         return assertThrows(FuhitoException.class,
                 () -> service.addReportingLine(assignmentId, personId(manager), kind, from, to));
     }
@@ -197,7 +200,7 @@ class ReportingLineServiceTest {
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
         refItems.insertItem(MarkedItems.actingHeadKind(itemId("acting"), "acting", "Acting"));
         PeriodOfServiceId headNurse = periodOfServiceStore.findByPerson(personId("head-nurse")).getFirst().id();
-        String acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing,
+        AssignmentId acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();
 
@@ -274,7 +277,7 @@ class ReportingLineServiceTest {
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("reporting_line.solid_exists", e.errorCode());
-        assertEquals(Map.of("assignmentId", nurseA, "lineId", first.id()), e.messageParams());
+        assertEquals(Map.of("assignmentId", nurseA.value(), "lineId", first.id()), e.messageParams());
         service.addReportingLine(nurseA, PROJECT_LEAD, "SOLID", LocalDate.parse("2027-04-01"), null);
         service.addReportingLine(nurseB, PROJECT_LEAD, "SOLID", LocalDate.parse("2026-10-01"), null);
         assertEquals(3, store.lines.size());
@@ -292,7 +295,7 @@ class ReportingLineServiceTest {
         assertEquals("invalid.period", addFailure(nurseA, "director", null, LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2026-04-01")).errorCode());
         assertEquals("reporting_line.assignment_unknown",
-                addFailure("nope", "director", null, LocalDate.parse("2026-04-01"), null).errorCode());
+                addFailure(assignmentId("nope"), "director", null, LocalDate.parse("2026-04-01"), null).errorCode());
         FuhitoException early = addFailure(nurseA, "director", null, LocalDate.parse("2026-03-31"), null);
         assertEquals(FuhitoException.Reason.CONFLICT, early.failureReason());
         assertEquals("reporting_line.outside_assignment", early.errorCode());

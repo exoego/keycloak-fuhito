@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -23,7 +24,7 @@ public interface AssignmentStore {
      * @param assignmentId the ID of the assignment
      * @return the rows, or an empty list when the realm has no such assignment
      */
-    List<Assignment> rowsOf(String assignmentId);
+    List<Assignment> rowsOf(AssignmentId assignmentId);
 
     /**
      * Lists all rows of many assignments, by the ID of the assignment and then oldest first.
@@ -31,7 +32,7 @@ public interface AssignmentStore {
      * @param assignmentIds the IDs of the assignments
      * @return the rows
      */
-    List<Assignment> rowsOf(Collection<String> assignmentIds);
+    List<Assignment> rowsOf(Collection<AssignmentId> assignmentIds);
 
     /**
      * Lists all rows of all assignments of a period of service, oldest first.
@@ -77,7 +78,7 @@ public interface AssignmentStore {
      * @return the last row of each assignment that ends on the start of one of them, by the ID of that one, in the
      *         order of the IDs of the assignments that end. An assignment with none is left out.
      */
-    Map<String, List<Assignment>> endedOnStart(Collection<String> assignmentIds);
+    Map<AssignmentId, List<Assignment>> endedOnStart(Collection<AssignmentId> assignmentIds);
 
     /**
      * Lists the first row of each assignment of the people of some periods of service, in every period of service of
@@ -95,7 +96,7 @@ public interface AssignmentStore {
      *
      * @param assignmentIds the IDs of the assignments
      */
-    void countUp(Collection<String> assignmentIds);
+    void countUp(Collection<AssignmentId> assignmentIds);
 
     /**
      * Counts the assignments to an org unit that hold on a date or after it.

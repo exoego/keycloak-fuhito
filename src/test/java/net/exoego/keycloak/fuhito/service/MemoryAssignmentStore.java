@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
@@ -24,7 +25,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     final List<Assignment> rows = new ArrayList<>();
 
     /** The IDs of the assignments in each call of {@link #countUp}. */
-    final List<List<String>> countedUp = new ArrayList<>();
+    final List<List<AssignmentId>> countedUp = new ArrayList<>();
 
     /** The stores that a list of members or of users reads besides the rows. A test that reads those sets them. */
     MemoryOrgUnitStore orgUnits;
@@ -46,7 +47,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
                 .comparingInt((Assignment row) -> unitIds.indexOf(row.orgUnitId()))
                 .thenComparingInt(Assignment::displayOrder)
                 .thenComparing(row -> row.period().from())
-                .thenComparing(Assignment::assignmentId);
+                .thenComparing(row -> row.assignmentId().value());
         return rowsOn(unitIds, filter.date()).stream()
                 .filter(row -> filter.occupationId() == null || filter.occupationId().equals(row.occupationId()))
                 .filter(row -> filter.jobTitleId() == null || filter.jobTitleId().equals(row.jobTitleId()))
@@ -80,7 +81,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsOf(String assignmentId) {
+    public List<Assignment> rowsOf(AssignmentId assignmentId) {
         return rows.stream()
                 .filter(r -> r.assignmentId().equals(assignmentId))
                 .sorted(Comparator.comparing(r -> r.period().from()))
@@ -88,10 +89,11 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsOf(Collection<String> assignmentIds) {
+    public List<Assignment> rowsOf(Collection<AssignmentId> assignmentIds) {
         return rows.stream()
                 .filter(r -> assignmentIds.contains(r.assignmentId()))
-                .sorted(Comparator.comparing(Assignment::assignmentId).thenComparing(r -> r.period().from()))
+                .sorted(Comparator.comparing((Assignment r) -> r.assignmentId().value())
+                        .thenComparing(r -> r.period().from()))
                 .toList();
     }
 
@@ -104,9 +106,9 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public Map<String, List<Assignment>> endedOnStart(Collection<String> assignmentIds) {
-        Map<String, List<Assignment>> found = new HashMap<>();
-        for (String id : assignmentIds) {
+    public Map<AssignmentId, List<Assignment>> endedOnStart(Collection<AssignmentId> assignmentIds) {
+        Map<AssignmentId, List<Assignment>> found = new HashMap<>();
+        for (AssignmentId id : assignmentIds) {
             List<Assignment> own = rowsOf(id);
             if (own.isEmpty()) {
                 continue;
@@ -118,7 +120,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
                     .map(other -> rowsOf(other).getLast())
                     .filter(last -> personOf(last).equals(personOf(first))
                             && first.period().from().equals(last.period().to()) && last.primary() == first.primary())
-                    .sorted(Comparator.comparing(Assignment::assignmentId))
+                    .sorted(Comparator.comparing(row -> row.assignmentId().value()))
                     .toList();
             if (!ended.isEmpty()) {
                 found.put(id, ended);
@@ -128,13 +130,13 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public Map<PeriodOfServiceId,
-            List<Assignment>> firstRowsOfPeople(Collection<PeriodOfServiceId> periodOfServiceIds) {
+    public Map<PeriodOfServiceId, List<Assignment>> firstRowsOfPeople(
+            Collection<PeriodOfServiceId> periodOfServiceIds) {
         Map<PeriodOfServiceId, List<Assignment>> found = new HashMap<>();
         List<Assignment> firsts = rows.stream()
                 .map(Assignment::assignmentId)
                 .distinct()
-                .sorted()
+                .sorted(Comparator.comparing(AssignmentId::value))
                 .map(id -> rowsOf(id).getFirst())
                 .toList();
         for (PeriodOfServiceId periodOfServiceId : periodOfServiceIds) {
@@ -148,7 +150,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public void countUp(Collection<String> assignmentIds) {
+    public void countUp(Collection<AssignmentId> assignmentIds) {
         countedUp.add(List.copyOf(assignmentIds));
         rows.replaceAll(r -> assignmentIds.contains(r.assignmentId()) ? new Assignment(r.rowId(), r.assignmentId(),
                 r.periodOfServiceId(), r.orgUnitId(), r.period(), r.jobTitleId(), r.occupationId(), r.kindId(),
@@ -213,8 +215,8 @@ final class MemoryAssignmentStore implements AssignmentStore {
                 .filter(row -> search.jobTitleId() == null || search.jobTitleId().equals(row.jobTitleId()))
                 .filter(row -> search.occupationId() == null || search.occupationId().equals(row.occupationId()))
                 .filter(row -> search.kindId() == null || search.kindId().equals(row.kindId()))
-                .filter(row -> afterAssignmentId == null || row.assignmentId().compareTo(afterAssignmentId) > 0)
-                .sorted(Comparator.comparing(Assignment::assignmentId))
+                .filter(row -> afterAssignmentId == null || row.assignmentId().value().compareTo(afterAssignmentId) > 0)
+                .sorted(Comparator.comparing(row -> row.assignmentId().value()))
                 .skip(first).limit(max).toList();
     }
 

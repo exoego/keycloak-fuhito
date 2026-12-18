@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -42,12 +43,12 @@ public record RemovalWrite(ResourceType resourceType, String resourceId, String 
         return new RemovalWrite(ResourceType.FUHITO_REPORTING_LINE, id, "fuhito/reporting-lines/" + id);
     }
 
-    static RemovalWrite ofAssignment(String id) {
+    static RemovalWrite ofAssignment(AssignmentId id) {
         return ofAssignment(id, List.of());
     }
 
-    static RemovalWrite ofAssignment(String id, List<PropagatedChange> propagated) {
-        return new RemovalWrite(ResourceType.FUHITO_ASSIGNMENT, id, "fuhito/assignments/" + id, propagated);
+    static RemovalWrite ofAssignment(AssignmentId id, List<PropagatedChange> propagated) {
+        return new RemovalWrite(ResourceType.FUHITO_ASSIGNMENT, id.value(), "fuhito/assignments/" + id, propagated);
     }
 
     static RemovalWrite ofPeriodOfService(String id) {

@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -37,7 +38,7 @@ final class ReportingLineRules {
      * @param others the other lines of the assignment
      * @throws FuhitoException when a solid line of them holds on a date of the period
      */
-    static void requireNoOtherSolid(String assignmentId, ValidPeriod period, List<ReportingLine> others) {
+    static void requireNoOtherSolid(AssignmentId assignmentId, ValidPeriod period, List<ReportingLine> others) {
         others.stream()
                 .filter(other -> other.kind() == ReportingLine.LineKind.SOLID && other.period().overlapsPeriod(period))
                 .findFirst()

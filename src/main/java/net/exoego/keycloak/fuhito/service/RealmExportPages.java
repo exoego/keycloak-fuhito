@@ -115,7 +115,7 @@ public final class RealmExportPages {
             case "assignments" -> assignmentsPage(export.assignmentIds().readPage(afterId, max));
             case "reporting-lines" -> toPage(export.reportingLines().readPage(afterId, max), ReportingLine::id,
                     l -> new RealmExport.Line(new ReportingLineId(l.id()), l.version(),
-                            new AssignmentId(l.assignmentId()), l.managerPersonId(), l.kind().name(),
+                            l.assignmentId(), l.managerPersonId(), l.kind().name(),
                             l.period().from(), l.period().to()));
             case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), UnitRole::id,
                     r -> new RealmExport.Role(new UnitRoleId(r.id()), r.version(),
@@ -220,11 +220,12 @@ public final class RealmExportPages {
                         .toList()));
     }
 
-    private ExportPage assignmentsPage(List<String> ids) {
-        Map<String, List<Assignment>> rows = ids.isEmpty() ? Map.of()
+    private ExportPage assignmentsPage(List<String> texts) {
+        List<AssignmentId> ids = texts.stream().map(AssignmentId::new).toList();
+        Map<AssignmentId, List<Assignment>> rows = ids.isEmpty() ? Map.of()
                 : export.rowsOf(ids).stream().collect(Collectors.groupingBy(Assignment::assignmentId));
         // The rows of one assignment share its version.
-        return toPage(ids, Function.identity(), id -> new AssignmentRows(new AssignmentId(id),
+        return toPage(ids, AssignmentId::value, id -> new AssignmentRows(id,
                 rows.get(id).getFirst().version(), rows.get(id).stream()
                         .map(a -> new RealmExport.Period(new AssignmentRowId(a.rowId()),
                                 a.periodOfServiceId(), a.orgUnitId(),

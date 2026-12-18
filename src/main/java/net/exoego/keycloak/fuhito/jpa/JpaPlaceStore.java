@@ -6,6 +6,7 @@ import java.util.List;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -94,7 +95,7 @@ public class JpaPlaceStore implements PlaceStore {
         }
         return query.getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
-                .map(row -> new PlaceRow((String) row[1], new OrgUnitId((String) row[2]),
+                .map(row -> new PlaceRow(new AssignmentId((String) row[1]), new OrgUnitId((String) row[2]),
                         new ValidPeriod((LocalDate) row[3], (LocalDate) row[4])))
                 .toList();
     }
@@ -105,7 +106,7 @@ public class JpaPlaceStore implements PlaceStore {
     }
 
     @Override
-    public void countUpAssignments(Collection<String> assignmentIds) {
-        Versions.countUpAssignmentsOfReads(em, assignmentIds);
+    public void countUpAssignments(Collection<AssignmentId> assignmentIds) {
+        Versions.countUpAssignmentsOfReads(em, assignmentIds.stream().map(AssignmentId::value).toList());
     }
 }

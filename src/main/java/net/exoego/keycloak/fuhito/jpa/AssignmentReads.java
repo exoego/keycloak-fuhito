@@ -6,9 +6,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -41,13 +43,16 @@ final class AssignmentReads {
      * @param em the entity manager
      * @param rows the rows of the query
      * @param column the column of the row of an assignment
+     * @param keyOf makes the key of its text
+     * @param <K> the type of the key
      * @return the assignments by the key, each list in the order of the rows
      */
-    static Map<String, List<Assignment>> byKey(EntityManager em, List<Object[]> rows, int column) {
+    static <K> Map<K, List<Assignment>> byKey(EntityManager em, List<Object[]> rows, int column,
+            Function<String, K> keyOf) {
         Map<String, Long> versions = versionsById(em, rows.stream().map(row -> (AssignmentEntity) row[column])
                 .toList());
-        Map<String, List<Assignment>> found = new HashMap<>();
-        rows.forEach(row -> found.computeIfAbsent((String) row[0], key -> new ArrayList<>())
+        Map<K, List<Assignment>> found = new HashMap<>();
+        rows.forEach(row -> found.computeIfAbsent(keyOf.apply((String) row[0]), key -> new ArrayList<>())
                 .add(toAssignment((AssignmentEntity) row[column], versions)));
         return found;
     }
@@ -71,7 +76,8 @@ final class AssignmentReads {
     @SuppressWarnings("unchecked")
     static List<Assignment> ofValues(List<Object[]> rows) {
         return rows.stream()
-                .map(row -> new Assignment((String) row[0], (String) row[1], new PeriodOfServiceId((String) row[2]),
+                .map(row -> new Assignment((String) row[0], new AssignmentId((String) row[1]),
+                        new PeriodOfServiceId((String) row[2]),
                         new OrgUnitId((String) row[3]),
                         new ValidPeriod((LocalDate) row[4], (LocalDate) row[5]), StoredIds.refItemId((String) row[6]),
                         StoredIds.refItemId((String) row[7]), StoredIds.refItemId((String) row[8]),
@@ -99,7 +105,7 @@ final class AssignmentReads {
     }
 
     private static Assignment toAssignment(AssignmentEntity e, Map<String, Long> versions) {
-        return new Assignment(e.id, e.assignmentId, new PeriodOfServiceId(e.periodOfServiceId),
+        return new Assignment(e.id, new AssignmentId(e.assignmentId), new PeriodOfServiceId(e.periodOfServiceId),
                 new OrgUnitId(e.orgUnitId),
                 new ValidPeriod(e.validFrom, e.validTo), StoredIds.refItemId(e.jobTitleId),
                 StoredIds.refItemId(e.occupationId), StoredIds.refItemId(e.kindId),

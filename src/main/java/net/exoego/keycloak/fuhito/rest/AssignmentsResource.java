@@ -183,7 +183,7 @@ public class AssignmentsResource {
     public AssignmentRepresentation getAssignment(
             @Parameter(ref = "id") @PathParam("id") AssignmentId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getAssignment(id.value())));
+        return Calls.runOperation(context, () -> toRepresentation(service.getAssignment(id)));
     }
 
     @DELETE
@@ -204,9 +204,9 @@ public class AssignmentsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> service.versionOf(id.value()),
-                () -> scopes.assignmentsBeside(id.value()), () -> {
-            EndedOnStartChanges endings = service.watchAssignment(id.value());
+        return Calls.runGuarded(context, version, () -> service.versionOf(id),
+                () -> scopes.assignmentsBeside(id), () -> {
+            EndedOnStartChanges endings = service.watchAssignment(id);
             removals.removeResource(ResourceRemoval.RemovableResource.ASSIGNMENT, id.value());
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), "fuhito/assignments/" + id, null,
                     endings.changedOthers());
@@ -230,13 +230,13 @@ public class AssignmentsResource {
             @Parameter(ref = "id") @PathParam("id") AssignmentId id,
             AssignmentRepresentation.Details body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.versionOf(id.value()),
-                () -> scopes.assignmentsBeside(id.value()), () -> {
+        return Calls.runGuarded(context, body, () -> service.versionOf(id),
+                () -> scopes.assignmentsBeside(id), () -> {
             Writes.requireRead(body, () -> Writes.periodOn(
-                    toRepresentation(service.getAssignment(id.value())).periods(),
+                    toRepresentation(service.getAssignment(id)).periods(),
                     AssignmentRepresentation.Details::validFrom, AssignmentRepresentation.Details::validTo,
                     Checks.requiredValue("validFrom", body.validFrom())), AssignmentRepresentation.Details.READ_ONLY);
-            AssignmentService.Written changed = service.changeDetails(id.value(), body.toValues());
+            AssignmentService.Written changed = service.changeDetails(id, body.toValues());
             var assignment = toRepresentation(changed.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,
                     RESOURCE_TYPE, id.value(), pathOf(id) + "/details", assignment, changed.propagated())),
@@ -265,9 +265,9 @@ public class AssignmentsResource {
             @Parameter(ref = "id") @PathParam("id") AssignmentId id,
             EndRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.versionOf(id.value()),
-                () -> scopes.assignmentsBeside(id.value()), () -> {
-            AssignmentService.Written ended = service.endAssignment(id.value(), body.validTo());
+        return Calls.runGuarded(context, body, () -> service.versionOf(id),
+                () -> scopes.assignmentsBeside(id), () -> {
+            AssignmentService.Written ended = service.endAssignment(id, body.validTo());
             var assignment = toRepresentation(ended.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,
                     RESOURCE_TYPE, id.value(), pathOf(id) + "/end", assignment, ended.propagated())), ended.others());
@@ -302,9 +302,9 @@ public class AssignmentsResource {
             @PathParam("id") AssignmentId id,
             MoveRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> service.versionOf(id.value()),
-                () -> scopes.assignmentsBeside(id.value()), () -> {
-            AssignmentService.Move move = service.moveAssignment(id.value(), body.toRequest());
+        return Calls.runGuarded(context, body, () -> service.versionOf(id),
+                () -> scopes.assignmentsBeside(id), () -> {
+            AssignmentService.Move move = service.moveAssignment(id, body.toRequest());
             var ended = toRepresentation(move.ended());
             var started = toRepresentation(move.started());
             Writes.recordAll(context, externalIds, List.of(
@@ -336,9 +336,9 @@ public class AssignmentsResource {
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
-        return Calls.runGuarded(context, version, () -> service.versionOf(id.value()),
-                () -> scopes.assignmentsBeside(id.value()), () -> {
-            AssignmentService.Written opened = service.removeEnd(id.value());
+        return Calls.runGuarded(context, version, () -> service.versionOf(id),
+                () -> scopes.assignmentsBeside(id), () -> {
+            AssignmentService.Written opened = service.removeEnd(id);
             var assignment = toRepresentation(opened.view());
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", assignment,
                     opened.propagated());
@@ -353,7 +353,7 @@ public class AssignmentsResource {
     // The IDs of every assignment of a list are read with one query.
     static List<AssignmentRepresentation> toRepresentations(List<AssignmentView> views, ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
-                views.stream().map(AssignmentView::assignmentId).toList());
+                views.stream().map(view -> view.assignmentId().value()).toList());
         return views.stream().map(view -> AssignmentRepresentation.ofView(view, ids)).toList();
     }
 

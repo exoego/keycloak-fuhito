@@ -200,7 +200,7 @@ public class RealmExportService {
                 .orElse(List.of()), counts));
         counts.put("reporting-lines", writeEach("reporting-lines", document.reportingLines(),
                 l -> stores.reportingLines().insertNew(
-                        new ReportingLine(l.id().value(), l.assignmentId().value(), l.managerPersonId(), null,
+                        new ReportingLine(l.id().value(), l.assignmentId(), l.managerPersonId(), null,
                                 ReportingLine.LineKind.valueOf(l.kind()), new ValidPeriod(l.validFrom(), l.validTo()),
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),
@@ -367,7 +367,7 @@ public class RealmExportService {
         assignments.forEach(a -> a.periods().forEach(r -> assignmentOfRow.put(r.rowId(), a)));
         for (RealmExport.Period r : rows) {
             stores.assignments().insertNew(new Assignment(r.rowId().value(),
-                    assignmentOfRow.get(r.rowId()).assignmentId().value(), r.periodOfServiceId(),
+                    assignmentOfRow.get(r.rowId()).assignmentId(), r.periodOfServiceId(),
                     r.orgUnitId(), new ValidPeriod(r.validFrom(), r.validTo()),
                     r.jobTitleId(), r.occupationId(),
                     r.kindId(), r.workLocationId(),

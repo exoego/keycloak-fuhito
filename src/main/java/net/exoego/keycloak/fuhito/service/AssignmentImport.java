@@ -10,10 +10,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
@@ -38,12 +39,12 @@ final class AssignmentImport {
     private final AssignmentService service;
     private final AttributeRules rules;
     private final NewAssignments added;
-    private final Map<String, Optional<AssignmentView>> stored = new HashMap<>();
+    private final Map<AssignmentId, Optional<AssignmentView>> stored = new HashMap<>();
     private final Map<OrgUnitId, Boolean> units = new HashMap<>();
     private final List<Supplier<Write>> writes = new ArrayList<>();
-    private final Map<String, AssignmentView> views = new HashMap<>();
+    private final Map<AssignmentId, AssignmentView> views = new HashMap<>();
     // The other assignments whose read each new assignment changed.
-    private final Map<String, List<PropagatedChange>> propagated = new HashMap<>();
+    private final Map<AssignmentId, List<PropagatedChange>> propagated = new HashMap<>();
 
     AssignmentImport(PeopleImport document) {
         this.document = document;
@@ -95,13 +96,14 @@ final class AssignmentImport {
                     .wantId(ExternalId.ResourceKind.ORG_UNIT, source, row.orgUnitExternalId());
         }
         ids.readWanted();
-        List<Set<String>> named = given.stream()
+        List<Set<AssignmentId>> named = given.stream()
                 .map(row -> document.namedRecords(ids, ExtensionId.textOf(row.id()),
-                        ExternalId.ResourceKind.ASSIGNMENT, row.source(), row.externalId()))
+                                ExternalId.ResourceKind.ASSIGNMENT, row.source(), row.externalId()).stream()
+                        .map(AssignmentId::new).collect(Collectors.toSet()))
                 .toList();
-        Set<String> assignmentIds = new HashSet<>();
+        Set<AssignmentId> assignmentIds = new HashSet<>();
         named.forEach(assignmentIds::addAll);
-        Map<String, AssignmentView> found = service.findAll(assignmentIds);
+        Map<AssignmentId, AssignmentView> found = service.findAll(assignmentIds);
         assignmentIds.forEach(id -> stored.put(id, Optional.ofNullable(found.get(id))));
         Set<PeriodOfServiceId> periodOfServiceIds = new HashSet<>();
         Set<OrgUnitId> orgUnitIds = new HashSet<>();
@@ -121,15 +123,16 @@ final class AssignmentImport {
         added.readAhead(periodOfServiceIds, orgUnitIds);
     }
 
-    private Optional<AssignmentView> findAssignment(String id) {
+    private Optional<AssignmentView> findAssignment(AssignmentId id) {
         return stored.computeIfAbsent(id, key -> Optional.ofNullable(service.findAll(List.of(key)).get(key)));
     }
 
     private Outcome applyRow(ImportAssignmentRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? ExtensionId.textOf(row.id()) : row.externalId();
-        Optional<String> storedId = row.id() == null
+        Optional<AssignmentId> storedId = row.id() == null
                 ? ids.resourceForWrite(ExternalId.ResourceKind.ASSIGNMENT, source, row.externalId())
+                        .map(AssignmentId::new)
                 : Optional.of(byId(row, source));
         Optional<Assignment> firstRow = storedId.map(id -> findAssignment(id).orElseThrow().rows().getFirst().row());
         PeriodOfServiceId periodOfServiceId = periodOfServiceId(row, source, firstRow);
@@ -141,19 +144,19 @@ final class AssignmentImport {
                     row.primary(), false, row.allocationPercent(), row.displayOrder(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ASSIGNMENT), row.externalId(),
                     source);
-            String id = ids.createWithId(ExternalId.ResourceKind.ASSIGNMENT, source, row.externalId(),
-                    () -> added.addAssignment(values), Function.identity());
+            AssignmentId id = ids.createWithId(ExternalId.ResourceKind.ASSIGNMENT, source, row.externalId(),
+                    () -> added.addAssignment(values), AssignmentId::value);
             writes.add(() -> new AssignmentWrite(true, "", views.get(id),
                     propagated.getOrDefault(id, List.of())));
             return Outcome.CREATED;
         }
-        String id = storedId.get();
+        AssignmentId id = storedId.get();
         AssignmentView before = findAssignment(id).orElseThrow();
         Assignment first = before.rows().getFirst().row();
         if (!first.periodOfServiceId().equals(periodOfServiceId) || !first.orgUnitId().equals(orgUnitId)) {
             throw FuhitoException.dataConflict("import.assignment_mismatch", Map.of("externalId", name));
         }
-        ImportMatch.checkFixed(row, id, "validFrom", before.period().from(), row.validFrom());
+        ImportMatch.checkFixed(row, id.value(), "validFrom", before.period().from(), row.validFrom());
         boolean changed = false;
         LocalDate date = document.effectiveDate;
         boolean endsBefore = !before.period().endsAfter(date);
@@ -214,14 +217,14 @@ final class AssignmentImport {
     }
 
     // A row with an ID changes that assignment. An external ID beside it must be one of that assignment.
-    private String byId(ImportAssignmentRow row, String source) {
+    private AssignmentId byId(ImportAssignmentRow row, String source) {
         String id = row.id().value();
-        AssignmentView view = findAssignment(id)
+        AssignmentView view = findAssignment(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
         ImportMatch.checkSource(id, view.rows().getFirst().row().source(), row.source(), row.externalId(),
                 row.periodOfServiceExternalId(), row.orgUnitExternalId());
         PeopleImport.requireNames(ids, ExternalId.ResourceKind.ASSIGNMENT, id, source, row.externalId());
-        return id;
+        return row.id();
     }
 
     // A row of a stored assignment that leaves out the period of service keeps the stored one.

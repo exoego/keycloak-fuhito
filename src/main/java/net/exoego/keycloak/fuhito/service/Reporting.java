@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -17,5 +18,5 @@ import net.exoego.keycloak.fuhito.domain.ReportingLine;
  * @param orgUnitId the ID of the org unit of that assignment
  */
 public record Reporting(PersonId personId, String userId, ReportingLine.LineKind kind, boolean derived, String lineId,
-        String assignmentId, OrgUnitId orgUnitId) {
+        AssignmentId assignmentId, OrgUnitId orgUnitId) {
 }

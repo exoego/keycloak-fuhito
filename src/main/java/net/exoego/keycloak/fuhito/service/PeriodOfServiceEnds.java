@@ -12,6 +12,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -60,15 +61,15 @@ final class PeriodOfServiceEnds {
         return withPropagated(cuts, endings.changedBy(), periodOfServiceOf(rows));
     }
 
-    static Map<String, PeriodOfServiceId> periodOfServiceOf(List<Assignment> rows) {
-        Map<String, PeriodOfServiceId> periodOfServiceOf = new HashMap<>();
+    static Map<AssignmentId, PeriodOfServiceId> periodOfServiceOf(List<Assignment> rows) {
+        Map<AssignmentId, PeriodOfServiceId> periodOfServiceOf = new HashMap<>();
         rows.forEach(row -> periodOfServiceOf.put(row.assignmentId(), row.periodOfServiceId()));
         return periodOfServiceOf;
     }
 
     // The records of each end get the propagated changes that the assignments of its period of service caused.
     static Map<PeriodOfServiceId, CutRecords> withPropagated(Map<PeriodOfServiceId, CutRecords> cuts,
-            Map<String, List<PropagatedChange>> changed, Map<String, PeriodOfServiceId> periodOfServiceOf) {
+            Map<AssignmentId, List<PropagatedChange>> changed, Map<AssignmentId, PeriodOfServiceId> periodOfServiceOf) {
         if (changed.isEmpty()) {
             return cuts;
         }
@@ -132,7 +133,7 @@ final class PeriodOfServiceEnds {
             read.forEach(role -> others.get(role.periodOfServiceId()).add(new UnitRoleWrite(false, "/end",
                     new UnitRoleService.View(role, code.apply(role.roleId())))));
         }
-        Map<String, List<Assignment>> rowsById = rows.stream()
+        Map<AssignmentId, List<Assignment>> rowsById = rows.stream()
                 .collect(Collectors.groupingBy(Assignment::assignmentId, LinkedHashMap::new, Collectors.toList()));
         CutRecords.cutLines(reportingLines, rowsById.keySet(), to).forEach((assignmentId, lines) ->
                 others.get(rowsById.get(assignmentId).getFirst().periodOfServiceId()).addAll(lines));
@@ -149,7 +150,7 @@ final class PeriodOfServiceEnds {
         assignments.deleteAll(removedRows);
         assignments.updateAll(endedRows);
         // An assignment that had a row on the date or later changed. With no row before the date, it is gone.
-        Map<PeriodOfServiceId, List<String>> cutAssignments = new HashMap<>();
+        Map<PeriodOfServiceId, List<AssignmentId>> cutAssignments = new HashMap<>();
         rowsById.forEach((assignmentId, ofAssignment) -> {
             PeriodOfServiceId periodOfServiceId = ofAssignment.getFirst().periodOfServiceId();
             if (ofAssignment.stream().allMatch(row -> !row.period().from().isBefore(to))) {
