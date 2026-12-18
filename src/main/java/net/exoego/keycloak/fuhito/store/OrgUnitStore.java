@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -47,7 +48,7 @@ public interface OrgUnitStore {
      * @param id the ID
      * @return the unit, or empty when the realm has no such unit
      */
-    Optional<OrgUnit> findUnit(String id);
+    Optional<OrgUnit> findUnit(OrgUnitId id);
 
     /**
      * Lists the org units with the given IDs.
@@ -55,7 +56,7 @@ public interface OrgUnitStore {
      * @param ids the IDs
      * @return the units that exist in the realm, in no order
      */
-    List<OrgUnit> findUnits(Collection<String> ids);
+    List<OrgUnit> findUnits(Collection<OrgUnitId> ids);
 
     /**
      * Finds the org unit that has a code on a date.
@@ -111,7 +112,7 @@ public interface OrgUnitStore {
      * @param code the code, or null
      * @param name the primary name
      */
-    record CodeAndName(String id, String code, String name) {
+    record CodeAndName(OrgUnitId id, String code, String name) {
     }
 
     /**
@@ -169,7 +170,7 @@ public interface OrgUnitStore {
      * @param to the first date after the period, or null for no end
      * @return the number of periods of service
      */
-    long periodsOfServiceStartingIn(String employerId, LocalDate from, LocalDate to);
+    long periodsOfServiceStartingIn(OrgUnitId employerId, LocalDate from, LocalDate to);
 
     /**
      * Counts the periods of service that name an org unit as their employer and still hold on a date or after it.
@@ -178,7 +179,7 @@ public interface OrgUnitStore {
      * @param date the date
      * @return the number of periods of service
      */
-    long periodsOfServiceHoldingFrom(String employerId, LocalDate date);
+    long periodsOfServiceHoldingFrom(OrgUnitId employerId, LocalDate date);
 
     /**
      * Counts the roles over an org unit that hold on a date or after it.
@@ -187,7 +188,7 @@ public interface OrgUnitStore {
      * @param date the date
      * @return the number of roles
      */
-    long unitRolesHoldingFrom(String orgUnitId, LocalDate date);
+    long unitRolesHoldingFrom(OrgUnitId orgUnitId, LocalDate date);
 
     /**
      * Lists the units that set a time zone or a day start of their own. Most realms have none.
@@ -203,7 +204,7 @@ public interface OrgUnitStore {
      * @param ids the IDs of the units
      * @return the life of each unit that has versions, by its ID
      */
-    Map<String, ValidPeriod> livesOf(Collection<String> ids);
+    Map<OrgUnitId, ValidPeriod> livesOf(Collection<OrgUnitId> ids);
 
     /**
      * Stores a new org unit.
@@ -225,7 +226,7 @@ public interface OrgUnitStore {
      * @param orgUnitId the ID of the unit
      * @return the versions
      */
-    List<OrgUnitVersion> versionsOf(String orgUnitId);
+    List<OrgUnitVersion> versionsOf(OrgUnitId orgUnitId);
 
     /**
      * Lists all versions of some org units, oldest first for each unit.
@@ -233,7 +234,7 @@ public interface OrgUnitStore {
      * @param orgUnitIds the IDs of the units
      * @return the versions of each unit that has some, by the ID of the unit
      */
-    Map<String, List<OrgUnitVersion>> versionsOf(Collection<String> orgUnitIds);
+    Map<OrgUnitId, List<OrgUnitVersion>> versionsOf(Collection<OrgUnitId> orgUnitIds);
 
     /**
      * Stores a new version.
@@ -256,7 +257,7 @@ public interface OrgUnitStore {
      * @param childId the ID of the unit
      * @return the links
      */
-    List<OrgUnitLink> parentLinks(HierarchyId hierarchyId, String childId);
+    List<OrgUnitLink> parentLinks(HierarchyId hierarchyId, OrgUnitId childId);
 
     /**
      * Lists all parent links of some org units in a hierarchy, oldest first for each unit.
@@ -265,7 +266,7 @@ public interface OrgUnitStore {
      * @param childIds the IDs of the units
      * @return the links of each unit that has some, by the ID of the unit
      */
-    Map<String, List<OrgUnitLink>> parentLinksOf(HierarchyId hierarchyId, Collection<String> childIds);
+    Map<OrgUnitId, List<OrgUnitLink>> parentLinksOf(HierarchyId hierarchyId, Collection<OrgUnitId> childIds);
 
     /**
      * Lists all parent links of an org unit in every hierarchy, oldest first.
@@ -273,7 +274,7 @@ public interface OrgUnitStore {
      * @param childId the ID of the unit
      * @return the links
      */
-    List<OrgUnitLink> parentLinks(String childId);
+    List<OrgUnitLink> parentLinks(OrgUnitId childId);
 
     /**
      * Lists the links of a hierarchy to the children of a unit, over all time.
@@ -282,7 +283,7 @@ public interface OrgUnitStore {
      * @param parentId the ID of the parent
      * @return the links, oldest first
      */
-    List<OrgUnitLink> childLinks(HierarchyId hierarchyId, String parentId);
+    List<OrgUnitLink> childLinks(HierarchyId hierarchyId, OrgUnitId parentId);
 
     /**
      * Counts the units that have a unit as their parent on a date or after it, in any hierarchy.
@@ -291,7 +292,7 @@ public interface OrgUnitStore {
      * @param date the date
      * @return the number of children
      */
-    long childrenHoldingFrom(String parentId, LocalDate date);
+    long childrenHoldingFrom(OrgUnitId parentId, LocalDate date);
 
     /**
      * Stores a new parent link.
@@ -327,5 +328,5 @@ public interface OrgUnitStore {
      * @param orgUnitId the ID of the org unit
      * @return the links where the unit is the predecessor or the successor
      */
-    List<OrgUnitSuccession> successionsOf(String orgUnitId);
+    List<OrgUnitSuccession> successionsOf(OrgUnitId orgUnitId);
 }

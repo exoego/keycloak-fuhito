@@ -2,7 +2,6 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.MoveRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -49,7 +48,7 @@ public record MoveRepresentation(
         AssignmentRepresentation started) implements Versioned {
 
     MoveRequest toRequest() {
-        return new MoveRequest(ExtensionId.textOf(orgUnitId), validFrom, jobTitle, head, displayOrder, workLocation,
+        return new MoveRequest(orgUnitId, validFrom, jobTitle, head, displayOrder, workLocation,
                 costCenter);
     }
 

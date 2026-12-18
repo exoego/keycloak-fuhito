@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -85,7 +86,7 @@ public class ExternalIdsResource {
             String resource = ExtensionId.textOf(resourceId);
             // A unit that starts after the last date that a limited caller may read stays unknown to it.
             if (ExternalId.ResourceKind.ORG_UNIT.name().equals(resourceType) && resource != null
-                    && limit.hidesUnit(resource, orgUnits::firstDate)) {
+                    && limit.hidesUnit(new OrgUnitId(resource), orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.resource_unknown",
                         Map.of("resourceType", resourceType, "resourceId", resource));
             }
@@ -116,7 +117,7 @@ public class ExternalIdsResource {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             ExternalIdService.View found = service.lookUpExternalId(resourceType, source, externalId);
-            if (found.kind() == ExternalId.ResourceKind.ORG_UNIT && limit.hidesUnit(found.resourceId(),
+            if (found.kind() == ExternalId.ResourceKind.ORG_UNIT && limit.hidesUnit(new OrgUnitId(found.resourceId()),
                     orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.unknown",
                         Map.of("source", found.source(), "externalId", found.externalId()));

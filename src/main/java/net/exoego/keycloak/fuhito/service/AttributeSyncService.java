@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -94,9 +95,9 @@ public class AttributeSyncService {
 
     private final Tally total = new Tally();
     private final List<Write> writes = new ArrayList<>();
-    private String employerId;
+    private OrgUnitId employerId;
     // The period in which each org unit exists, read once for each unit that the run looks at.
-    private final Map<String, ValidPeriod> unitLives = new HashMap<>();
+    private final Map<OrgUnitId, ValidPeriod> unitLives = new HashMap<>();
 
     /**
      * Creates the service for one run that works in pieces.
@@ -157,7 +158,7 @@ public class AttributeSyncService {
         eachUser(plan.users(), Values::userId, some -> {
             readAhead(some, plan.owned());
             for (Values user : some) {
-                Optional<String> orgUnitId = plan.matcher().orgUnit(user);
+                Optional<OrgUnitId> orgUnitId = plan.matcher().orgUnit(user);
                 if (orgUnitId.isPresent()) {
                     try {
                         // Every change for this user takes effect on the date of the matched org unit.
@@ -306,7 +307,7 @@ public class AttributeSyncService {
         return result;
     }
 
-    private void syncUser(Values user, String orgUnitId, RefItem title, Assignment current, LocalDate unitDate) {
+    private void syncUser(Values user, OrgUnitId orgUnitId, RefItem title, Assignment current, LocalDate unitDate) {
         PeriodOfService periodOfService = periodOfServiceOf(user, unitDate);
         String periodOfServiceId = periodOfService.id();
         // A period of service that started on the date of another org unit can start after the date of this one.
@@ -405,7 +406,8 @@ public class AttributeSyncService {
 
     // The assignment of the sync is the primary one, unless the user has a primary assignment from elsewhere.
     // It ends with its org unit, because the unit must exist on every date of the assignment.
-    private String addAssignment(PeriodOfService periodOfService, String orgUnitId, String jobTitle, LocalDate today) {
+    private String addAssignment(PeriodOfService periodOfService, OrgUnitId orgUnitId, String jobTitle,
+            LocalDate today) {
         boolean hasPrimary = from.assignments().rowsOfPeriodOfService(periodOfService.id()).stream()
                 .anyMatch(row -> row.primary() && row.period().overlapsPeriod(ValidPeriod.startingAt(today)));
         LocalDate end = firstEnd(lifeOf(orgUnitId).to(), periodOfService.period().to());
@@ -417,7 +419,7 @@ public class AttributeSyncService {
     }
 
     // The versions of one org unit have no gaps.
-    private ValidPeriod lifeOf(String orgUnitId) {
+    private ValidPeriod lifeOf(OrgUnitId orgUnitId) {
         return unitLives.computeIfAbsent(orgUnitId, id -> {
             List<OrgUnitVersion> versions = from.orgUnits().versionsOf(id);
             return new ValidPeriod(versions.getFirst().period().from(), versions.getLast().period().to());
@@ -498,8 +500,8 @@ public class AttributeSyncService {
     private final class Matcher {
 
         private final LocalDate matchedOn;
-        private final Map<String, String> unitByCode = new HashMap<>();
-        private final Map<String, List<String>> unitsByName = new HashMap<>();
+        private final Map<String, OrgUnitId> unitByCode = new HashMap<>();
+        private final Map<String, List<OrgUnitId>> unitsByName = new HashMap<>();
         private final Map<String, RefItem> titles = new HashMap<>();
 
         Matcher(LocalDate today) {
@@ -520,13 +522,13 @@ public class AttributeSyncService {
         }
 
         // The code wins over the name. A name that two units share matches neither.
-        Optional<String> orgUnit(Values user) {
+        Optional<OrgUnitId> orgUnit(Values user) {
             String department = user.department();
-            String byCode = unitByCode.get(department);
+            OrgUnitId byCode = unitByCode.get(department);
             if (byCode != null) {
                 return onItsDate(user, byCode);
             }
-            List<String> byName = unitsByName.getOrDefault(department, List.of());
+            List<OrgUnitId> byName = unitsByName.getOrDefault(department, List.of());
             if (byName.size() == 1) {
                 return onItsDate(user, byName.getFirst());
             }
@@ -537,7 +539,7 @@ public class AttributeSyncService {
 
         // For some hours of a day, a unit with its own time zone is on another date than the realm. The unit may
         // not exist yet or any more on its date.
-        private Optional<String> onItsDate(Values user, String id) {
+        private Optional<OrgUnitId> onItsDate(Values user, OrgUnitId id) {
             LocalDate date = today.ofUnit(id);
             if (date.equals(matchedOn) || lifeOf(id).containsDate(date)) {
                 return Optional.of(id);

@@ -4,6 +4,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+
 /**
  * Finds the stored resources that a write changes besides the one that its path names, so that the write can lock
  * them all before it changes any. Each result has the IDs by the first part of the path of their kind, for example
@@ -56,7 +58,7 @@ public interface WriteScopes {
      * @param employerId the ID of the org unit that employs
      * @return the IDs
      */
-    Map<String, Set<String>> periodsOfEmployer(String employerId);
+    Map<String, Set<String>> periodsOfEmployer(OrgUnitId employerId);
 
     /**
      * Finds the assignments of every period of service of the person of a period of service. A new assignment can

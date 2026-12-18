@@ -10,6 +10,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
@@ -63,12 +64,13 @@ final class ParentImport {
         if (row.orgUnitExternalId() == null && row.orgUnitId() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "orgUnitExternalId"));
         }
-        String unitId = row.orgUnitId() != null ? requireKnown(row.orgUnitId().value(), "import.id_unknown", "id")
+        OrgUnitId unitId = row.orgUnitId() != null ? requireKnown(row.orgUnitId(), "import.id_unknown", "id")
                 : externalIds.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.orgUnitExternalId())
+                        .map(OrgUnitId::new)
                         .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
         // A parent keeps no source.
-        ImportMatch.checkSource(unitId, null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
+        ImportMatch.checkSource(unitId.value(), null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
         if (!seen.add(hierarchy + "\u0000" + unitId)) {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.orgUnitExternalId(), unitId)));
@@ -77,7 +79,7 @@ final class ParentImport {
         // A row that leaves out the parent keeps the stored one.
         boolean keeps = !row.givesKey("parentExternalId", row.parentExternalId())
                 && !row.givesKey("parentId", row.parentId());
-        String parentId = keeps ? before.parentId() : parentId(row, source);
+        OrgUnitId parentId = keeps ? before.parentId() : parentId(row, source);
         if (Objects.equals(before.parentId(), parentId)) {
             return Outcome.UNCHANGED;
         }
@@ -87,23 +89,24 @@ final class ParentImport {
     }
 
     // Null for the parent takes the unit out of the hierarchy.
-    private String parentId(ImportOrgUnitParentRow row, String source) {
+    private OrgUnitId parentId(ImportOrgUnitParentRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
                     Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
         }
         if (row.parentId() != null) {
-            return requireKnown(row.parentId().value(), "import.parent_id_unknown", "parentId");
+            return requireKnown(row.parentId(), "import.parent_id_unknown", "parentId");
         }
         if (row.parentExternalId() == null) {
             return null;
         }
         return externalIds.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.parentExternalId())
+                .map(OrgUnitId::new)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.parent_unknown",
                         Map.of("parentExternalId", row.parentExternalId())));
     }
 
-    private String requireKnown(String id, String error, String field) {
+    private OrgUnitId requireKnown(OrgUnitId id, String error, String field) {
         if (orgUnits.findUnit(id).isEmpty()) {
             throw FuhitoException.invalidValue(error, Map.of(field, id));
         }

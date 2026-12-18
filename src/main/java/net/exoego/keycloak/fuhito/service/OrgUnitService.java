@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -170,7 +171,7 @@ public class OrgUnitService {
      * @param unitIds the IDs of the units
      * @return the operations
      */
-    OrgUnitService alsoWriting(Collection<String> unitIds) {
+    OrgUnitService alsoWriting(Collection<OrgUnitId> unitIds) {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items,
                 places.alsoWriting(unitIds), sources);
     }
@@ -196,7 +197,7 @@ public class OrgUnitService {
      */
     public OrgUnitState createOrgUnit(NewOrgUnit request) {
         NewOrgUnits units = newOrgUnits(externalIds);
-        String id = units.createOrgUnit(request).unit().id();
+        OrgUnitId id = units.createOrgUnit(request).unit().id();
         units.insertNew();
         return units.firstState(id);
     }
@@ -237,12 +238,12 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit or the hierarchy does not exist, the unit does not exist on the date, a
      *         value is bad, or the ID names another unit
      */
-    public Written changeDetails(String id, OrgUnitChange request, String hierarchy, String source,
+    public Written changeDetails(OrgUnitId id, OrgUnitChange request, String hierarchy, String source,
             String externalId) {
         HierarchyId hierarchyId = HierarchyCodes.idOf(store, hierarchy);
-        ExternalId.Pair pair = externalIds.checkPair(id, source, externalId);
+        ExternalId.Pair pair = externalIds.checkPair(id.value(), source, externalId);
         Written written = changeDetails(id, request, hierarchyId, hierarchy);
-        externalIds.storePair(id, pair);
+        externalIds.storePair(id.value(), pair);
         return written;
     }
 
@@ -257,11 +258,11 @@ public class OrgUnitService {
      * @return the unit as it is on that date, and the reads that the change changed
      * @throws FuhitoException when the unit does not exist on the date or a value is bad
      */
-    public Written changeDetails(String id, OrgUnitChange request) {
+    public Written changeDetails(OrgUnitId id, OrgUnitChange request) {
         return changeDetails(id, request, store.defaultHierarchyId(), null);
     }
 
-    private Written changeDetails(String id, OrgUnitChange request, HierarchyId parentHierarchyId,
+    private Written changeDetails(OrgUnitId id, OrgUnitChange request, HierarchyId parentHierarchyId,
             String hierarchy) {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
@@ -315,7 +316,7 @@ public class OrgUnitService {
      * @return the unit as it is on that date
      * @throws FuhitoException when the unit or the parent is not valid, or the move would make a cycle
      */
-    public Written moveOrgUnit(String id, String parentId, LocalDate validFrom) {
+    public Written moveOrgUnit(OrgUnitId id, OrgUnitId parentId, LocalDate validFrom) {
         return moveOrgUnit(id, parentId, validFrom, null);
     }
 
@@ -332,7 +333,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit, the parent, or the hierarchy is not valid, or the move would make a
      *         cycle
      */
-    public Written moveOrgUnit(String id, String parentId, LocalDate validFrom, String hierarchy) {
+    public Written moveOrgUnit(OrgUnitId id, OrgUnitId parentId, LocalDate validFrom, String hierarchy) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         rules.requireUnit(id);
         rules.versionOn(id, from);
@@ -387,7 +388,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit has changes, children, assignments, or roles on or after the date, does
      *         not exist before the date, has units that follow it, or a parent does not exist on the new dates
      */
-    public OrgUnitState endOrgUnit(String id, LocalDate validTo) {
+    public OrgUnitState endOrgUnit(OrgUnitId id, LocalDate validTo) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         rules.requireUnit(id);
         List<OrgUnitVersion> versions = store.versionsOf(id);
@@ -457,7 +458,7 @@ public class OrgUnitService {
      * @return the unit as it is on the last first date of its details
      * @throws FuhitoException when the unit does not exist, has units that follow it, or a parent ends
      */
-    public OrgUnitState removeEnd(String id) {
+    public OrgUnitState removeEnd(OrgUnitId id) {
         rules.requireUnit(id);
         OrgUnitVersion last = store.versionsOf(id).getLast();
         if (last.period().to() != null) {
@@ -468,7 +469,7 @@ public class OrgUnitService {
     }
 
     // The parents that ended with the unit go on with it, so each must exist on the new dates.
-    private void lengthenParentLinks(String id, OrgUnitVersion last, LocalDate to) {
+    private void lengthenParentLinks(OrgUnitId id, OrgUnitVersion last, LocalDate to) {
         LocalDate current = last.period().to();
         List<OrgUnitLink> ending = store.parentLinks(id).stream()
                 .filter(l -> current.equals(l.period().to()))
@@ -499,14 +500,14 @@ public class OrgUnitService {
      * @throws FuhitoException when no unit follows, a unit that follows is the unit itself or does not exist on the
      *         date, or the unit cannot end
      */
-    public OrgUnitState succeedOrgUnit(String id, LocalDate validTo, List<String> successorIds) {
+    public OrgUnitState succeedOrgUnit(OrgUnitId id, LocalDate validTo, List<OrgUnitId> successorIds) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         if (successorIds == null || successorIds.isEmpty()) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "successorIds"));
         }
         rules.requireUnit(id);
-        Set<String> successors = new LinkedHashSet<>(successorIds);
-        for (String successorId : successors) {
+        Set<OrgUnitId> successors = new LinkedHashSet<>(successorIds);
+        for (OrgUnitId successorId : successors) {
             Checks.requiredValue("successorIds", successorId);
             if (successorId.equals(id)) {
                 throw FuhitoException.invalidValue("org_unit.successor_self", Map.of("id", id));
@@ -535,7 +536,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit does not exist, a value is empty, only spaces, or has spaces around it,
      *         the time zone is unknown, or the day start is bad
      */
-    public OrgUnit setTime(String id, String timeZone, String dayStart) {
+    public OrgUnit setTime(OrgUnitId id, String timeZone, String dayStart) {
         OrgUnit unit = rules.requireUnit(id);
         Checks.unpaddedText("timeZone", Checks.optionalText("timeZone", timeZone));
         Checks.unpaddedText("dayStart", Checks.optionalText("dayStart", dayStart));

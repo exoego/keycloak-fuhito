@@ -9,6 +9,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -39,20 +41,20 @@ class LegalEntityEmployersTest {
         store.legalEntityTypes.add(itemId("type-company"));
     }
 
-    private String createUnit(String name, String unitType, LocalDate validFrom) {
+    private OrgUnitId createUnit(String name, String unitType, LocalDate validFrom) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), unitType, null, validFrom, null,
                 null, null, null)).unit().id();
     }
 
-    private String legalEntityOf(String requestedId, LocalDate date) {
+    private OrgUnitId legalEntityOf(OrgUnitId requestedId, LocalDate date) {
         return employers.employerOf(requestedId, null, date).legalEntityId();
     }
 
-    private FuhitoException rejectionOf(String requestedId, LocalDate date) {
+    private FuhitoException rejectionOf(OrgUnitId requestedId, LocalDate date) {
         return rejectionOf(requestedId, null, date);
     }
 
-    private FuhitoException rejectionOf(String requestedId, String externalEmployer, LocalDate date) {
+    private FuhitoException rejectionOf(OrgUnitId requestedId, String externalEmployer, LocalDate date) {
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> employers.employerOf(requestedId, externalEmployer, date));
         assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
@@ -62,7 +64,7 @@ class LegalEntityEmployersTest {
     @Test
     void aPeriodOfServiceEndsByTheEndOfItsEmployer() {
         Employer open = Employer.legalEntity(createUnit("Open", "company", LocalDate.parse("2020-04-01")));
-        String closingId = createUnit("Closing", "company", LocalDate.parse("2020-04-01"));
+        OrgUnitId closingId = createUnit("Closing", "company", LocalDate.parse("2020-04-01"));
         Employer closing = Employer.legalEntity(closingId);
         orgUnits.endOrgUnit(closingId, LocalDate.parse("2027-04-01"));
 
@@ -71,7 +73,7 @@ class LegalEntityEmployersTest {
         for (ValidPeriod tooLong : List.of(ValidPeriod.startingAt(DAY), new ValidPeriod(DAY, LocalDate.of(2027, 4, 2)))) {
             FuhitoException e = assertThrows(FuhitoException.class, () -> employers.requireCovers(closing, tooLong));
             assertEquals("period_of_service.employer_ends", e.errorCode());
-            assertEquals(Map.of("employerId", closingId, "date", "2027-04-01"), e.messageParams());
+            assertEquals(Map.of("employerId", closingId.value(), "date", "2027-04-01"), e.messageParams());
         }
     }
 
@@ -81,7 +83,7 @@ class LegalEntityEmployersTest {
         createUnit("Untyped", null, LocalDate.parse("2020-04-01"));
         assertEquals("period_of_service.no_legal_entity", rejectionOf(null, DAY).errorCode());
 
-        String company = createUnit("Company", "company", LocalDate.parse("2020-04-01"));
+        OrgUnitId company = createUnit("Company", "company", LocalDate.parse("2020-04-01"));
         assertEquals(company, legalEntityOf(null, DAY));
         // The company does not exist yet on this date.
         assertEquals("period_of_service.no_legal_entity", rejectionOf(null, LocalDate.of(2019, 4, 1)).errorCode());
@@ -93,10 +95,10 @@ class LegalEntityEmployersTest {
 
     @Test
     void aNamedEmployerMustBeALegalEntityOnTheDate() {
-        String company = createUnit("Company", "company", LocalDate.parse("2020-04-01"));
-        String second = createUnit("Second", "company", LocalDate.parse("2020-04-01"));
-        String ward = createUnit("Ward", "ward", LocalDate.parse("2020-04-01"));
-        String untyped = createUnit("Untyped", null, LocalDate.parse("2020-04-01"));
+        OrgUnitId company = createUnit("Company", "company", LocalDate.parse("2020-04-01"));
+        OrgUnitId second = createUnit("Second", "company", LocalDate.parse("2020-04-01"));
+        OrgUnitId ward = createUnit("Ward", "ward", LocalDate.parse("2020-04-01"));
+        OrgUnitId untyped = createUnit("Untyped", null, LocalDate.parse("2020-04-01"));
 
         assertEquals(company, legalEntityOf(company, DAY));
         assertEquals(second, legalEntityOf(second, DAY));
@@ -104,7 +106,7 @@ class LegalEntityEmployersTest {
         assertEquals("period_of_service.employer_not_legal_entity", notOne.errorCode());
         assertEquals("Ward", notOne.messageParams().get("name"));
         assertEquals("period_of_service.employer_not_legal_entity", rejectionOf(untyped, DAY).errorCode());
-        assertEquals("period_of_service.employer_unknown", rejectionOf("nope", DAY).errorCode());
+        assertEquals("period_of_service.employer_unknown", rejectionOf(unitId("nope"), DAY).errorCode());
         assertEquals("period_of_service.employer_unknown", rejectionOf(company, LocalDate.of(2019, 4, 1)).errorCode());
 
         // The ward becomes a company of its own in 2027.
@@ -134,7 +136,7 @@ class LegalEntityEmployersTest {
         FuhitoException inactive = rejectionOf(null, "closed", DAY);
         assertEquals("period_of_service.external_employer_inactive", inactive.errorCode());
         assertEquals(Map.of("externalEmployer", "closed"), inactive.messageParams());
-        FuhitoException twice = rejectionOf("company", "staffing", DAY);
+        FuhitoException twice = rejectionOf(unitId("company"), "staffing", DAY);
         assertEquals("period_of_service.employer_twice", twice.errorCode());
         assertEquals(Map.of("externalEmployer", "staffing"), twice.messageParams());
 

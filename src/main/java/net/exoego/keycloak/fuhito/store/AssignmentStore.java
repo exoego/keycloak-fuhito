@@ -8,6 +8,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
@@ -102,7 +103,7 @@ public interface AssignmentStore {
      * @param date the date
      * @return the number of assignments
      */
-    long assignmentsHoldingFrom(String orgUnitId, LocalDate date);
+    long assignmentsHoldingFrom(OrgUnitId orgUnitId, LocalDate date);
 
     /**
      * Lists the rows that are valid on a date in any of the given org units.
@@ -111,7 +112,7 @@ public interface AssignmentStore {
      * @param date the date
      * @return the rows
      */
-    List<Assignment> rowsOn(Collection<String> orgUnitIds, LocalDate date);
+    List<Assignment> rowsOn(Collection<OrgUnitId> orgUnitIds, LocalDate date);
 
     /**
      * Lists a page of the rows of the members of an org unit on a date.
@@ -201,7 +202,7 @@ public interface AssignmentStore {
      * @param kindId the ID of the assignment kind
      * @param date the date on which the rows hold
      */
-    record AssignmentFilter(String orgUnitId, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId,
+    record AssignmentFilter(OrgUnitId orgUnitId, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId,
             LocalDate date) {
     }
 

@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.store;
 import java.util.Collection;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
@@ -15,18 +16,18 @@ public interface PlaceStore {
     /** A realm with nothing below any unit, for a service that records no propagated change. */
     PlaceStore NONE = new PlaceStore() {
         @Override
-        public List<PlaceSpan> placesBelow(String orgUnitId, ValidPeriod period) {
+        public List<PlaceSpan> placesBelow(OrgUnitId orgUnitId, ValidPeriod period) {
             return List.of();
         }
 
         @Override
-        public List<PlaceRow> rowsTakingPlace(Collection<String> orgUnitIds, boolean workLocation,
+        public List<PlaceRow> rowsTakingPlace(Collection<OrgUnitId> orgUnitIds, boolean workLocation,
                 ValidPeriod period) {
             return List.of();
         }
 
         @Override
-        public void countUpUnits(Collection<String> ids) {
+        public void countUpUnits(Collection<OrgUnitId> ids) {
         }
 
         @Override
@@ -41,7 +42,7 @@ public interface PlaceStore {
      * @param orgUnitId the ID of the org unit
      * @param period the dates of the row
      */
-    record PlaceRow(String assignmentId, String orgUnitId, ValidPeriod period) {
+    record PlaceRow(String assignmentId, OrgUnitId orgUnitId, ValidPeriod period) {
     }
 
     /**
@@ -53,7 +54,7 @@ public interface PlaceStore {
      * @return the spans. The spans of one unit do not overlap. A unit that is not below on a date of the period has
      *         none.
      */
-    List<PlaceSpan> placesBelow(String orgUnitId, ValidPeriod period);
+    List<PlaceSpan> placesBelow(OrgUnitId orgUnitId, ValidPeriod period);
 
     /**
      * Lists the rows of the assignments to some org units that have no work location, or no cost center, of their
@@ -64,7 +65,7 @@ public interface PlaceStore {
      * @param period the dates
      * @return the rows
      */
-    List<PlaceRow> rowsTakingPlace(Collection<String> orgUnitIds, boolean workLocation, ValidPeriod period);
+    List<PlaceRow> rowsTakingPlace(Collection<OrgUnitId> orgUnitIds, boolean workLocation, ValidPeriod period);
 
     /**
      * Counts up the versions of org units whose reads a write changed without writing them, with one statement. A
@@ -72,7 +73,7 @@ public interface PlaceStore {
      *
      * @param ids the IDs of the units
      */
-    void countUpUnits(Collection<String> ids);
+    void countUpUnits(Collection<OrgUnitId> ids);
 
     /**
      * Counts up the versions of assignments whose reads a write changed without writing them, as

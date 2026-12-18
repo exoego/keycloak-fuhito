@@ -14,10 +14,12 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -59,7 +61,7 @@ public class OrgUnitReadService {
      * @return the unit on the date
      * @throws FuhitoException when the unit does not exist, or does not exist on the date
      */
-    public OrgUnitState getOrgUnit(String id, LocalDate asOf) {
+    public OrgUnitState getOrgUnit(OrgUnitId id, LocalDate asOf) {
         return getOrgUnit(id, asOf, null);
     }
 
@@ -72,16 +74,16 @@ public class OrgUnitReadService {
      * @return the unit on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public OrgUnitState getOrgUnit(String id, LocalDate asOf, String hierarchy) {
+    public OrgUnitState getOrgUnit(OrgUnitId id, LocalDate asOf, String hierarchy) {
         return stateInHierarchy(id, dateOrToday(asOf, id), hierarchyId(hierarchy), hierarchy);
     }
 
-    OrgUnitState stateInHierarchy(String id, LocalDate date, HierarchyId hierarchyId, String hierarchy) {
+    OrgUnitState stateInHierarchy(OrgUnitId id, LocalDate date, HierarchyId hierarchyId, String hierarchy) {
         OrgUnit unit = rules.requireUnit(id);
         OrgUnitVersion version = rules.versionOn(id, date);
         RefItem unitType = version.unitTypeId() == null ? null
                 : items.byId().apply(version.unitTypeId()).orElse(null);
-        String parentId = store.parentLinks(hierarchyId, id).stream()
+        OrgUnitId parentId = store.parentLinks(hierarchyId, id).stream()
                 .filter(link -> link.period().containsDate(date))
                 .map(OrgUnitLink::parentId)
                 .findFirst()
@@ -101,7 +103,7 @@ public class OrgUnitReadService {
      * @return the children of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> listChildren(String id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listChildren(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
         return toStates(store.treeStore().childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
                 page.max()), date, hierarchy);
@@ -117,7 +119,7 @@ public class OrgUnitReadService {
      * @return the number of children
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public long countChildren(String id, LocalDate asOf, String hierarchy, Boolean lateral) {
+    public long countChildren(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
         return store.treeStore().countChildrenOn(hierarchyId(hierarchy), id, lateral, date);
     }
@@ -134,7 +136,7 @@ public class OrgUnitReadService {
      * @return the units of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> listSubtree(String id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listSubtree(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
         LocalDate date = dateOfUnit(id, asOf);
         List<OrgUnitState> units = toStates(store.treeStore().treeOn(hierarchyId(hierarchy), id, lateral, date,
                 page.first(), page.max()), date, hierarchy);
@@ -152,7 +154,7 @@ public class OrgUnitReadService {
      * @return the number of units
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public long countSubtree(String id, LocalDate asOf, String hierarchy, Boolean lateral) {
+    public long countSubtree(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
         long count = store.treeStore().countTreeOn(hierarchyId(hierarchy), id, lateral, date);
         // A rollup unit has no child in the default hierarchy, so only a count of one can be the rollup unit.
@@ -221,14 +223,15 @@ public class OrgUnitReadService {
     // The cursor has only the ID. The details of the unit on the date give the other values of the order.
     private OrgUnitVersion versionAfter(String after, LocalDate date) {
         String id = Cursor.decodeValues(Cursor.ORG_UNITS, after).getFirst();
-        return store.versionsOf(id).stream()
+        List<OrgUnitVersion> versions = ExtensionId.hasForm(id) ? store.versionsOf(new OrgUnitId(id)) : List.of();
+        return versions.stream()
                 .filter(version -> version.period().containsDate(date))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.invalidValue("invalid.cursor_unit",
                         Map.of("field", "after", "id", id, "date", date.toString())));
     }
 
-    private LocalDate dateOfUnit(String id, LocalDate asOf) {
+    private LocalDate dateOfUnit(OrgUnitId id, LocalDate asOf) {
         rules.requireUnit(id);
         LocalDate date = dateOrToday(asOf, id);
         rules.versionOn(id, date);
@@ -263,7 +266,7 @@ public class OrgUnitReadService {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit does not exist, or does not exist on the date
      */
-    public List<OrgUnitState> pathOf(String id, LocalDate asOf) {
+    public List<OrgUnitState> pathOf(OrgUnitId id, LocalDate asOf) {
         return pathOf(id, asOf, null);
     }
 
@@ -277,7 +280,7 @@ public class OrgUnitReadService {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> pathOf(String id, LocalDate asOf, String hierarchy) {
+    public List<OrgUnitState> pathOf(OrgUnitId id, LocalDate asOf, String hierarchy) {
         rules.requireUnit(id);
         LocalDate date = dateOrToday(asOf, id);
         List<OrgUnitState> path = OrgUnitPaths.pathOn(store, refItems, hierarchyId(hierarchy), id, date);
@@ -296,7 +299,7 @@ public class OrgUnitReadService {
      * @return the details of every period and the parent of every period
      * @throws FuhitoException when the unit does not exist
      */
-    public OrgUnitHistory historyOf(String id) {
+    public OrgUnitHistory historyOf(OrgUnitId id) {
         OrgUnit unit = rules.requireUnit(id);
         Map<RefItemId, RefItem> unitTypes = new HashMap<>();
         refItems.listByKind(RefKind.UNIT_TYPE, true).forEach(item -> unitTypes.put(item.id(), item));
@@ -316,7 +319,7 @@ public class OrgUnitReadService {
      * @return the number that each write of the unit counts up
      * @throws FuhitoException when the unit does not exist
      */
-    public long versionOf(String id) {
+    public long versionOf(OrgUnitId id) {
         return rules.requireUnit(id).version();
     }
 
@@ -327,7 +330,7 @@ public class OrgUnitReadService {
      * @return the name of the system, or null when no system made the unit
      * @throws FuhitoException when the realm has no such unit
      */
-    public String sourceOf(String id) {
+    public String sourceOf(OrgUnitId id) {
         return rules.requireUnit(id).source();
     }
 
@@ -338,7 +341,7 @@ public class OrgUnitReadService {
      * @param workLocations the codes of the work locations that apply
      * @param costCenters the codes of the cost centers that apply
      */
-    public record ReplacedDetails(Set<String> parentIds, Set<String> workLocations, Set<String> costCenters) {
+    public record ReplacedDetails(Set<OrgUnitId> parentIds, Set<String> workLocations, Set<String> costCenters) {
     }
 
     /**
@@ -353,12 +356,12 @@ public class OrgUnitReadService {
      * @throws FuhitoException when the date is missing, the hierarchy does not exist, or the unit does not exist on
      *         the date
      */
-    public ReplacedDetails replacedDetails(String id, LocalDate validFrom, String hierarchy) {
+    public ReplacedDetails replacedDetails(OrgUnitId id, LocalDate validFrom, String hierarchy) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         HierarchyId parentHierarchyId = hierarchyId(hierarchy);
         rules.requireUnit(id);
         ValidPeriod replaced = new ValidPeriod(from, rules.versionOn(id, from).period().to());
-        Set<String> parentIds = store.parentLinks(parentHierarchyId, id).stream()
+        Set<OrgUnitId> parentIds = store.parentLinks(parentHierarchyId, id).stream()
                 .filter(link -> link.period().sharedPeriod(replaced).isPresent())
                 .map(OrgUnitLink::parentId)
                 .collect(Collectors.toUnmodifiableSet());
@@ -381,7 +384,7 @@ public class OrgUnitReadService {
      * @return the date, or empty for a unit with no end
      * @throws FuhitoException when the unit does not exist
      */
-    public Optional<LocalDate> endOf(String id) {
+    public Optional<LocalDate> endOf(OrgUnitId id) {
         rules.requireUnit(id);
         return Optional.ofNullable(store.versionsOf(id).getLast().period().to());
     }
@@ -409,7 +412,7 @@ public class OrgUnitReadService {
      * @param costCenter the code of the cost center of the change, or null
      * @return true when the change can change other reads
      */
-    public boolean changesPlaces(String id, LocalDate validFrom, String workLocation, String costCenter) {
+    public boolean changesPlaces(OrgUnitId id, LocalDate validFrom, String workLocation, String costCenter) {
         try {
             OrgUnitVersion current = rules.versionOn(id, Checks.requiredValue("validFrom", validFrom));
             Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems,
@@ -427,7 +430,7 @@ public class OrgUnitReadService {
      * @param id the ID
      * @return the first date, or empty when the realm has no such unit
      */
-    public Optional<LocalDate> firstDate(String id) {
+    public Optional<LocalDate> firstDate(OrgUnitId id) {
         return Optional.ofNullable(store.livesOf(List.of(id)).get(id)).map(ValidPeriod::from);
     }
 
@@ -438,7 +441,7 @@ public class OrgUnitReadService {
      * @return the links before and after the unit, oldest first, and by the ID of the other unit for one date
      * @throws FuhitoException when the unit does not exist
      */
-    public OrgUnitSuccessions successionsOf(String id) {
+    public OrgUnitSuccessions successionsOf(OrgUnitId id) {
         rules.requireUnit(id);
         List<OrgUnitSuccession> all = store.successionsOf(id);
         return new OrgUnitSuccessions(all.stream().filter(link -> link.successorId().equals(id)).toList(),
@@ -450,7 +453,7 @@ public class OrgUnitReadService {
     }
 
     // A read about one org unit uses the date of that unit. A read about the whole realm uses the date of the realm.
-    private LocalDate dateOrToday(LocalDate asOf, String orgUnitId) {
+    private LocalDate dateOrToday(LocalDate asOf, OrgUnitId orgUnitId) {
         if (asOf != null) {
             return asOf;
         }

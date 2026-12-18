@@ -439,7 +439,7 @@ public class CsvImportService {
     private ImportOrgUnitRow toOrgUnitRow(CsvRowCells cells, LocalDate date, String defaultSource) {
         String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.ORG_UNIT, cells,
                 defaultSource)
-                .flatMap(unit -> readQuietly(() -> orgUnitService.readService().getOrgUnit(unit, date)))
+                .flatMap(unit -> readQuietly(() -> orgUnitService.readService().getOrgUnit(new OrgUnitId(unit), date)))
                 .map(state -> state.version().names().primaryLanguage()));
         return new ImportOrgUnitRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("code"),
                 cells.textOf("primaryLanguage"),

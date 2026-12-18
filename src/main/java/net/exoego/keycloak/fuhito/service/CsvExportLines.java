@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -35,7 +36,7 @@ final class CsvExportLines {
      * @throws FuhitoException when another write gave the unit a name in a new language after the header was written,
      *         as the row would leave that name out
      */
-    static void requireInHeader(String unitId, Localized<?> names, Set<String> languages) {
+    static void requireInHeader(OrgUnitId unitId, Localized<?> names, Set<String> languages) {
         names.byLanguage().keySet().stream()
                 .filter(language -> !language.equals(names.primaryLanguage()) && !languages.contains(language))
                 .findFirst()

@@ -67,7 +67,7 @@ public class OrgUnitSubtreeResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> OrgUnitsResource.toRepresentations(
-                service.listSubtree(id.value(), limit.checkedDate(id.value(), asOf, service::firstDate), hierarchy,
+                service.listSubtree(id, limit.checkedDate(id, asOf, service::firstDate), hierarchy,
                         lateral, Page.ofRequest(first, max)),
                 context, externalIds, limit));
     }
@@ -89,7 +89,7 @@ public class OrgUnitSubtreeResource {
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id.value(),
-                limit.checkedDate(id.value(), asOf, service::firstDate), hierarchy, lateral)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id,
+                limit.checkedDate(id, asOf, service::firstDate), hierarchy, lateral)));
     }
 }

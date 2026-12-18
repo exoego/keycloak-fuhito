@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+
 /**
  * The values of a request to start a period of service. They are not checked yet.
  *
@@ -27,7 +29,7 @@ import java.util.Map;
 public record NewPeriodOfService(String personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
         String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
         LocalDate contractEndDate, Map<String, Object> attributes, String externalId, String source,
-        String employerId, String externalEmployer) {
+        OrgUnitId employerId, String externalEmployer) {
 
     /**
      * Makes a request that names no external employer.
@@ -50,7 +52,7 @@ public record NewPeriodOfService(String personId, LocalDate validFrom, LocalDate
     public NewPeriodOfService(String personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
             LocalDate contractEndDate, Map<String, Object> attributes, String externalId, String source,
-            String employerId) {
+            OrgUnitId employerId) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
                 contractEndDate, attributes, externalId, source, employerId, null);
     }
@@ -74,7 +76,7 @@ public record NewPeriodOfService(String personId, LocalDate validFrom, LocalDate
      */
     public NewPeriodOfService(String personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
-            Map<String, Object> attributes, String externalId, String source, String employerId) {
+            Map<String, Object> attributes, String externalId, String source, OrgUnitId employerId) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
                 null, attributes, externalId, source, employerId);
     }

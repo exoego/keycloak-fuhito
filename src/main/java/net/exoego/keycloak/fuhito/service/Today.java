@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+
 /**
  * What today is. The realm decides it, and an org unit can decide it for itself and the units below it.
  */
@@ -25,7 +27,7 @@ public interface Today {
      * @param orgUnitId the ID of the org unit
      * @return today for the org unit
      */
-    LocalDate ofUnit(String orgUnitId);
+    LocalDate ofUnit(OrgUnitId orgUnitId);
 
     /**
      * Returns the date of each of some org units, as {@link #ofUnit} does.
@@ -33,8 +35,8 @@ public interface Today {
      * @param orgUnitIds the IDs of the org units
      * @return today by the ID of the org unit
      */
-    default Map<String, LocalDate> ofUnits(Collection<String> orgUnitIds) {
-        Map<String, LocalDate> dates = new HashMap<>();
+    default Map<OrgUnitId, LocalDate> ofUnits(Collection<OrgUnitId> orgUnitIds) {
+        Map<OrgUnitId, LocalDate> dates = new HashMap<>();
         orgUnitIds.forEach(id -> dates.put(id, ofUnit(id)));
         return dates;
     }
@@ -69,7 +71,7 @@ public interface Today {
         }
 
         @Override
-        public LocalDate ofUnit(String orgUnitId) {
+        public LocalDate ofUnit(OrgUnitId orgUnitId) {
             return ofRealm();
         }
 

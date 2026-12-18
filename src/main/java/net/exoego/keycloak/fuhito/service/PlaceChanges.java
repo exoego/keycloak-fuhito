@@ -2,17 +2,19 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.NavigableSet;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -62,13 +64,14 @@ final class PlaceChanges {
      * @param after what applies after the write
      * @return the dates of the changes of each unit with a change, by the ID of the unit in order
      */
-    static Map<String, Changed> changedUnits(Applying before, Applying after) {
-        Map<String, List<PlaceSpan>> was = byUnit(before.spans());
-        Map<String, List<PlaceSpan>> now = byUnit(after.spans());
-        TreeSet<String> units = new TreeSet<>(was.keySet());
+    static Map<OrgUnitId, Changed> changedUnits(Applying before, Applying after) {
+        Map<OrgUnitId, List<PlaceSpan>> was = byUnit(before.spans());
+        Map<OrgUnitId, List<PlaceSpan>> now = byUnit(after.spans());
+        TreeSet<OrgUnitId> units = new TreeSet<>(Comparator.comparing(OrgUnitId::value));
+        units.addAll(was.keySet());
         units.addAll(now.keySet());
-        Map<String, Changed> changed = new TreeMap<>();
-        for (String unit : units) {
+        Map<OrgUnitId, Changed> changed = new LinkedHashMap<>();
+        for (OrgUnitId unit : units) {
             List<PlaceSpan> old = was.getOrDefault(unit, List.of());
             List<PlaceSpan> current = now.getOrDefault(unit, List.of());
             NavigableSet<LocalDate> dates = possibleChangeDates(old, current, before, after);
@@ -128,7 +131,7 @@ final class PlaceChanges {
         return dates;
     }
 
-    private static Map<String, List<PlaceSpan>> byUnit(List<PlaceSpan> spans) {
+    private static Map<OrgUnitId, List<PlaceSpan>> byUnit(List<PlaceSpan> spans) {
         return spans.stream().collect(Collectors.groupingBy(PlaceSpan::orgUnitId));
     }
 

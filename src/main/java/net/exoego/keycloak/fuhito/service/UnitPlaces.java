@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
@@ -46,7 +47,7 @@ final class UnitPlaces {
         if (states.isEmpty()) {
             return states;
         }
-        Map<String, UnitDefaults> applying = store.treeStore().defaultsOn(
+        Map<OrgUnitId, UnitDefaults> applying = store.treeStore().defaultsOn(
                 states.stream().map(s -> s.unit().id()).toList(), date);
         Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 states.stream().flatMap(state -> Stream.of(state.version().workLocationId(),
@@ -70,12 +71,12 @@ final class UnitPlaces {
      * @param period the dates
      * @return the values by the date from which they apply, until the next date
      */
-    static NavigableMap<LocalDate, UnitDefaults> applyingTo(OrgUnitStore store, String id, ValidPeriod period) {
+    static NavigableMap<LocalDate, UnitDefaults> applyingTo(OrgUnitStore store, OrgUnitId id, ValidPeriod period) {
         HierarchyId hierarchyId = store.defaultHierarchyId();
         Set<LocalDate> changes = new HashSet<>(List.of(period.from()));
-        Deque<Map.Entry<String, ValidPeriod>> line = new ArrayDeque<>(List.of(Map.entry(id, period)));
+        Deque<Map.Entry<OrgUnitId, ValidPeriod>> line = new ArrayDeque<>(List.of(Map.entry(id, period)));
         while (!line.isEmpty()) {
-            Map.Entry<String, ValidPeriod> unit = line.pop();
+            Map.Entry<OrgUnitId, ValidPeriod> unit = line.pop();
             ValidPeriod dates = unit.getValue();
             store.versionsOf(unit.getKey()).stream()
                     .map(version -> version.period().from())
@@ -105,7 +106,7 @@ final class UnitPlaces {
      * @param period the dates
      * @return the values by the date from which they apply, until the next date
      */
-    static NavigableMap<LocalDate, UnitDefaults> fromAbove(OrgUnitStore store, String id, ValidPeriod period) {
+    static NavigableMap<LocalDate, UnitDefaults> fromAbove(OrgUnitStore store, OrgUnitId id, ValidPeriod period) {
         NavigableMap<LocalDate, UnitDefaults> above = new TreeMap<>(Map.of(period.from(), UnitDefaults.NONE));
         for (OrgUnitLink link : store.parentLinks(store.defaultHierarchyId(), id)) {
             link.period().sharedPeriod(period).ifPresent(shared -> {
@@ -130,10 +131,10 @@ final class UnitPlaces {
      */
     static List<LocationAndCost> ofRows(List<Assignment> rows, Function<Assignment, LocalDate> dateOf,
             OrgUnitStore store, RefItemStore refItems) {
-        Map<LocalDate, Set<String>> unitsByDay = new HashMap<>();
+        Map<LocalDate, Set<OrgUnitId>> unitsByDay = new HashMap<>();
         rows.forEach(row -> unitsByDay.computeIfAbsent(row.period().nearestDate(dateOf.apply(row)),
                 day -> new HashSet<>()).add(row.orgUnitId()));
-        Map<LocalDate, Map<String, UnitDefaults>> defaults = new HashMap<>();
+        Map<LocalDate, Map<OrgUnitId, UnitDefaults>> defaults = new HashMap<>();
         unitsByDay.forEach((day, ids) -> defaults.put(day, store.treeStore().defaultsOn(ids, day)));
         Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 rows.stream().flatMap(row -> Stream.of(row.workLocationId(), row.costCenterId())),

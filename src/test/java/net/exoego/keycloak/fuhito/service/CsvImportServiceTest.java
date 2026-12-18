@@ -8,12 +8,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.PersonName;
@@ -85,6 +88,10 @@ class CsvImportServiceTest {
         return externalIdStore.idOf(kind, source, externalId).orElseThrow();
     }
 
+    private OrgUnitId storedUnitId(String source, String externalId) {
+        return new OrgUnitId(storedId(ExternalId.ResourceKind.ORG_UNIT, source, externalId));
+    }
+
     private CsvImportService.Result loadCsv(String list, LocalDate effectiveDate, String csv) {
         return service.applyCsv(list, csv, effectiveDate, false, null);
     }
@@ -95,7 +102,7 @@ class CsvImportServiceTest {
     }
 
     private OrgUnitState unitOn(String externalId, LocalDate asOf) {
-        return orgUnitReads.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", externalId), asOf);
+        return orgUnitReads.getOrgUnit(storedUnitId("import", externalId), asOf);
     }
 
     private void createItem(RefKind kind, String code) {
@@ -415,17 +422,17 @@ class CsvImportServiceTest {
 
     @Test
     void aBlankParentKeepsAParentThatHasNoExternalIdOfTheSource() {
-        String hospital = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Hospital"), null, null,
+        OrgUnitId hospital = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Hospital"), null, null,
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         // A parent with an ID of another system, which a unit of the source has too.
-        String clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Clinic"), null, null,
+        OrgUnitId clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Clinic"), null, null,
                 LocalDate.parse("2026-04-01"), null, null, "X", "hr")).unit().id();
         orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Not the parent"), null, null,
                 LocalDate.parse("2026-04-01"),
                 null, null, "X", "sheet"));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称,ソース\nW1,ja,1病棟,sheet\nW2,ja,2病棟,sheet\n");
-        String first = storedId(ExternalId.ResourceKind.ORG_UNIT, "sheet", "W1");
-        String second = storedId(ExternalId.ResourceKind.ORG_UNIT, "sheet", "W2");
+        OrgUnitId first = storedUnitId("sheet", "W1");
+        OrgUnitId second = storedUnitId("sheet", "W2");
         orgUnits.moveOrgUnit(first, hospital, LocalDate.parse("2026-04-01"));
         orgUnits.moveOrgUnit(second, clinic, LocalDate.parse("2026-04-01"));
 
@@ -505,7 +512,7 @@ class CsvImportServiceTest {
     @Test
     void aKeyWithSpacesAroundItFailsBeforeTheImportLooksItUp() {
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "externalId,primaryLanguage,name\nH,ja,病院\n");
-        String h = storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "H");
+        OrgUnitId h = storedUnitId("import", "H");
 
         CsvImportService.Result result = loadCsv("orgUnits", LocalDate.parse("2026-05-01"), """
                 id,externalId,primaryLanguage,name,parentExternalId,source
@@ -695,11 +702,9 @@ class CsvImportServiceTest {
                 OLD,2027-04-01,100\\|2024|C:\\\\200
                 """)));
 
-        assertEquals(List.of(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "100|2024"),
-                storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "C:\\200")).stream().sorted().toList(),
-                orgUnitReads.successionsOf(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "OLD")).successors()
-                        .stream()
-                        .map(OrgUnitSuccession::successorId).sorted().toList());
+        assertEquals(Set.of(storedUnitId("import", "100|2024"), storedUnitId("import", "C:\\200")),
+                orgUnitReads.successionsOf(storedUnitId("import", "OLD")).successors().stream()
+                        .map(OrgUnitSuccession::successorId).collect(Collectors.toSet()));
     }
 
     @Test
@@ -882,7 +887,7 @@ class CsvImportServiceTest {
                 false, "sheet");
 
         assertEquals(List.of(), errorsOf(result));
-        assertEquals("X", orgUnitReads.getOrgUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "sheet", "H"),
+        assertEquals("X", orgUnitReads.getOrgUnit(storedUnitId("sheet", "H"),
                 LocalDate.parse("2026-04-01")).version().names().primaryValue().name());
         assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.ORG_UNIT, "other", "K").isPresent());
     }
@@ -1018,7 +1023,7 @@ class CsvImportServiceTest {
         assertEquals(new Counts(0, 1, 0), cleared.report().countsByList().get("assignments"));
         assertNull(assignments.getAssignment(assignment).rows().getLast().kind());
         assertEquals(List.of(), errorsOf(times));
-        OrgUnit unit = orgUnitStore.findUnit(storedId(ExternalId.ResourceKind.ORG_UNIT, "import", "W")).orElseThrow();
+        OrgUnit unit = orgUnitStore.findUnit(storedUnitId("import", "W")).orElseThrow();
         assertNull(unit.timeZone());
         assertEquals("05:00", unit.dayStart());
     }

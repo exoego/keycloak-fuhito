@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -48,10 +50,10 @@ class MembershipServiceTest {
     private final MembershipService service = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore,
             refItems, knownUsers::contains, CLOCK);
 
-    private String hospital;
-    private String nursing;
-    private String ward;
-    private String otherHospital;
+    private OrgUnitId hospital;
+    private OrgUnitId nursing;
+    private OrgUnitId ward;
+    private OrgUnitId otherHospital;
     private String doctorPeriodOfService;
     private String nursePeriodOfService;
     private String clerkPeriodOfService;
@@ -88,11 +90,11 @@ class MembershipServiceTest {
                 legalEntity, false, lateral, rollup));
     }
 
-    private String createUnit(String name, String parentId) {
+    private OrgUnitId createUnit(String name, OrgUnitId parentId) {
         return createUnit(name, null, parentId);
     }
 
-    private String createUnit(String name, String unitType, String parentId) {
+    private OrgUnitId createUnit(String name, String unitType, OrgUnitId parentId) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), unitType, parentId,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null)).unit().id();
@@ -105,7 +107,7 @@ class MembershipServiceTest {
                 null, employmentType == null ? null : new BigDecimal("50"), null, null, null)).periodOfService().id();
     }
 
-    private String assignToUnit(String periodOfServiceId, String orgUnitId, LocalDate validFrom, String occupation,
+    private String assignToUnit(String periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom, String occupation,
             String jobTitle, boolean primary, Integer displayOrder) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, null, jobTitle,
                 occupation, "regular", jobTitle != null, primary, null, null, displayOrder, null, null, null)).view()
@@ -158,15 +160,15 @@ class MembershipServiceTest {
     @Test
     void anAssignmentIsASecondmentWhenItsUnitBelongsToAnotherLegalEntity() {
         // A holding company above company A, and company B beside them, below a group that is no legal entity.
-        String group = createUnit("Group", null);
-        String holding = createUnit("Holding", "company", group);
-        String companyA = createUnit("Company A", "company", holding);
-        String branchA = createUnit("A Branch", "branch", companyA);
-        String companyB = createUnit("Company B", "company", group);
-        String branchB = createUnit("B Branch", "branch", companyB);
-        String union = createUnit("Union", "union", null);
-        String kanto = createUnit("Kanto", "region", null);
-        String committee = createUnit("Committee", "union", hospital);
+        OrgUnitId group = createUnit("Group", null);
+        OrgUnitId holding = createUnit("Holding", "company", group);
+        OrgUnitId companyA = createUnit("Company A", "company", holding);
+        OrgUnitId branchA = createUnit("A Branch", "branch", companyA);
+        OrgUnitId companyB = createUnit("Company B", "company", group);
+        OrgUnitId branchB = createUnit("B Branch", "branch", companyB);
+        OrgUnitId union = createUnit("Union", "union", null);
+        OrgUnitId kanto = createUnit("Kanto", "region", null);
+        OrgUnitId committee = createUnit("Committee", "union", hospital);
         String ofA = periodsOfService.startPeriodOfService(new NewPeriodOfService("idle",
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, companyA)).periodOfService().id();
@@ -237,7 +239,7 @@ class MembershipServiceTest {
         return new MemberQuery(asOf, false, null, null, null, null, null, null, null, true, null, null);
     }
 
-    private Map<String, Boolean> secondedByUnit(String userId, LocalDate asOf) {
+    private Map<OrgUnitId, Boolean> secondedByUnit(String userId, LocalDate asOf) {
         return service.assignmentsOf(userId, asOf, false).stream()
                 .collect(Collectors.toMap(member -> member.assignment().orgUnitId(), Member::seconded));
     }
@@ -252,9 +254,9 @@ class MembershipServiceTest {
 
         Assignment first = all.get(0).assignment();
         Assignment second = all.get(1).assignment();
-        String afterFirst = Cursor.encodeValues(Cursor.MEMBERS, first.orgUnitId(),
+        String afterFirst = Cursor.encodeValues(Cursor.MEMBERS, first.orgUnitId().value(),
                 Integer.toString(first.displayOrder()), first.period().from().toString(), first.assignmentId());
-        String afterSecond = Cursor.encodeValues(Cursor.MEMBERS, second.orgUnitId(),
+        String afterSecond = Cursor.encodeValues(Cursor.MEMBERS, second.orgUnitId().value(),
                 Integer.toString(second.displayOrder()), second.period().from().toString(), second.assignmentId());
 
         assertEquals(List.of("clerk", "nurse"), userIds(service.listMembers(hospital,
@@ -276,15 +278,17 @@ class MembershipServiceTest {
                 null, 1, null, null,
                         afterFirst, null, null, null)))
                 .errorCode());
+        String unit = hospital.value();
         for (String bad : List.of(Cursor.encodeValues(Cursor.MEMBERS, "one"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "x", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, "u", "1", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "x", "2026-04-01", "a"),
                 // Java would read these as 1.
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "+1", "2026-04-01", "a"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "\uFF11", "2026-04-01", "a"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "2147483648", "2026-04-01", "a"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "1", "soon", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "+1", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "\uFF11", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "2147483648", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "1", "soon", "a"),
                 // The database cannot hold this date.
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "1", "-5000-01-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "1", "-5000-01-01", "a"),
                 // A cursor of the list of people does not fit this list.
                 Cursor.encodeValues(Cursor.PEOPLE, "p"))) {
             assertEquals("invalid.cursor", assertThrows(FuhitoException.class, () -> service.listMembers(hospital,
@@ -293,12 +297,12 @@ class MembershipServiceTest {
                     .errorCode());
         }
         // A unit outside the tree has no place to go on from.
-        String outside = Cursor.encodeValues(Cursor.MEMBERS, otherHospital, "1", "2026-04-01", "a");
+        String outside = Cursor.encodeValues(Cursor.MEMBERS, otherHospital.value(), "1", "2026-04-01", "a");
         FuhitoException gone = assertThrows(FuhitoException.class, () -> service.listMembers(hospital,
                 new MemberQuery(LocalDate.parse("2026-04-01"), true, null, null, null, null, null, null, outside, null,
                 null, null)));
         assertEquals("invalid.cursor_unit", gone.errorCode());
-        assertEquals(Map.of("field", "after", "id", otherHospital, "date", "2026-04-01"), gone.messageParams());
+        assertEquals(Map.of("field", "after", "id", otherHospital.value(), "date", "2026-04-01"), gone.messageParams());
     }
 
     private static MemberQuery queryOn(LocalDate asOf) {
@@ -436,7 +440,7 @@ class MembershipServiceTest {
     @Test
     void rejectsABadMemberQuery() {
         assertEquals("org_unit.not_found",
-                assertThrows(FuhitoException.class, () -> service.listMembers("nope",
+                assertThrows(FuhitoException.class, () -> service.listMembers(unitId("nope"),
                 queryOn(LocalDate.parse("2026-04-01"))))
                         .errorCode());
         assertEquals("org_unit.not_valid_on",
@@ -533,10 +537,10 @@ class MembershipServiceTest {
     @Test
     void keepsTheMembersByTheWorkLocationAndTheCostCenterThatApply() {
         // The company moves from Tokyo to Osaka in October. The sales division has its own cost center.
-        String company = placedUnit("Company", null, "tokyo", "cc-hq");
-        String sales = placedUnit("Sales", company, null, "cc-sales");
-        String branch = placedUnit("Branch", sales, "nagoya", null);
-        String team = placedUnit("Team", sales, null, null);
+        OrgUnitId company = placedUnit("Company", null, "tokyo", "cc-hq");
+        OrgUnitId sales = placedUnit("Sales", company, null, "cc-sales");
+        OrgUnitId branch = placedUnit("Branch", sales, "nagoya", null);
+        OrgUnitId team = placedUnit("Team", sales, null, null);
         orgUnits.changeDetails(company, new OrgUnitChange(LocalDate.parse("2026-10-01"), null, "ja",
                 jaNames("Company"), null,
                 "osaka", "cc-hq", null, null));
@@ -577,7 +581,7 @@ class MembershipServiceTest {
 
         // In another hierarchy, the team is below a project. Its values still come from the default hierarchy.
         orgUnitStore.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
-        String project = placedUnit("Project", null, "osaka", null);
+        OrgUnitId project = placedUnit("Project", null, "osaka", null);
         String inProject = assignAt(clerkPeriodOfService, project, null, null, false, 0);
         orgUnits.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), "matrix");
         assertEquals(List.of(inTeam, ownTokyo), assignmentIds(service.listMembers(project,
@@ -599,8 +603,8 @@ class MembershipServiceTest {
 
     @Test
     void eachMemberHasItsOwnValuesAndTheOnesThatApply() {
-        String company = placedUnit("Company", null, "tokyo", "cc-hq");
-        String sales = placedUnit("Sales", company, null, "cc-sales");
+        OrgUnitId company = placedUnit("Company", null, "tokyo", "cc-hq");
+        OrgUnitId sales = placedUnit("Sales", company, null, "cc-sales");
         assignAt(doctorPeriodOfService, company, null, null, true, 0);
         assignAt(nursePeriodOfService, sales, "home", null, true, 1);
         assignAt(clerkPeriodOfService, ward, null, null, true, 0);
@@ -619,12 +623,12 @@ class MembershipServiceTest {
                 queryOn(LocalDate.parse("2026-04-01"))).getFirst().places());
     }
 
-    private String placedUnit(String name, String parentId, String workLocation, String costCenter) {
+    private OrgUnitId placedUnit(String name, OrgUnitId parentId, String workLocation, String costCenter) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, workLocation, costCenter,
                 parentId, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }
 
-    private String assignAt(String periodOfServiceId, String orgUnitId, String workLocation, String costCenter,
+    private String assignAt(String periodOfServiceId, OrgUnitId orgUnitId, String workLocation, String costCenter,
             boolean primary, int displayOrder) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
                 LocalDate.parse("2026-04-01"), null, null,
@@ -638,7 +642,7 @@ class MembershipServiceTest {
                 costCenter);
     }
 
-    private List<String> membersPlaced(String orgUnitId, LocalDate asOf, String workLocation, String costCenter) {
+    private List<String> membersPlaced(OrgUnitId orgUnitId, LocalDate asOf, String workLocation, String costCenter) {
         return assignmentIds(service.listMembers(orgUnitId,
                 placesQuery(asOf, true, workLocation, costCenter, null, null)));
     }

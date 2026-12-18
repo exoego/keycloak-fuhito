@@ -12,6 +12,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
 /**
@@ -24,8 +25,8 @@ public class UnitDays implements Today {
     private final Clock base;
 
     // Only the units that set a time of their own. Most realms have none, and then nothing else is read.
-    private Map<String, OrgUnit> ownTime;
-    private final Map<String, LocalDate> cache = new HashMap<>();
+    private Map<OrgUnitId, OrgUnit> ownTime;
+    private final Map<OrgUnitId, LocalDate> cache = new HashMap<>();
     private HierarchyId hierarchyId;
 
     /**
@@ -47,7 +48,7 @@ public class UnitDays implements Today {
     }
 
     @Override
-    public LocalDate ofUnit(String orgUnitId) {
+    public LocalDate ofUnit(OrgUnitId orgUnitId) {
         if (ownTime().isEmpty()) {
             return ofRealm();
         }
@@ -56,15 +57,15 @@ public class UnitDays implements Today {
 
     // The lines of the units that are not known yet come with one read.
     @Override
-    public Map<String, LocalDate> ofUnits(Collection<String> orgUnitIds) {
-        Map<String, LocalDate> dates = new HashMap<>();
+    public Map<OrgUnitId, LocalDate> ofUnits(Collection<OrgUnitId> orgUnitIds) {
+        Map<OrgUnitId, LocalDate> dates = new HashMap<>();
         if (ownTime().isEmpty()) {
             orgUnitIds.forEach(id -> dates.put(id, ofRealm()));
             return dates;
         }
-        List<String> unknown = orgUnitIds.stream().distinct().filter(id -> !cache.containsKey(id)).toList();
+        List<OrgUnitId> unknown = orgUnitIds.stream().distinct().filter(id -> !cache.containsKey(id)).toList();
         if (!unknown.isEmpty()) {
-            Map<String, List<String>> lines = store.treeStore().linesOn(hierarchyId(), unknown, ofRealm());
+            Map<OrgUnitId, List<OrgUnitId>> lines = store.treeStore().linesOn(hierarchyId(), unknown, ofRealm());
             unknown.forEach(id -> cache.put(id, dateOf(lines.getOrDefault(id, List.of()))));
         }
         orgUnitIds.forEach(id -> dates.put(id, cache.get(id)));
@@ -79,7 +80,7 @@ public class UnitDays implements Today {
         return dates;
     }
 
-    private Map<String, OrgUnit> ownTime() {
+    private Map<OrgUnitId, OrgUnit> ownTime() {
         if (ownTime == null) {
             ownTime = new HashMap<>();
             store.unitsWithOwnTime().forEach(unit -> ownTime.put(unit.id(), unit));
@@ -87,11 +88,11 @@ public class UnitDays implements Today {
         return ownTime;
     }
 
-    private LocalDate resolveDate(String orgUnitId) {
+    private LocalDate resolveDate(OrgUnitId orgUnitId) {
         return dateOf(store.treeStore().lineOn(hierarchyId(), orgUnitId, ofRealm()));
     }
 
-    private LocalDate dateOf(List<String> line) {
+    private LocalDate dateOf(List<OrgUnitId> line) {
         return LocalDate.now(ruleOf(line).dateClock(base));
     }
 
@@ -105,10 +106,10 @@ public class UnitDays implements Today {
     // The tree can change on a date, and the date depends on the tree. The tree of the date of the realm is
     // used to find the units above.
     // The nearest time zone and the nearest day start are looked up one by one, so a unit can set only one.
-    private BusinessDay.Rule ruleOf(List<String> line) {
+    private BusinessDay.Rule ruleOf(List<OrgUnitId> line) {
         String timeZone = null;
         String dayStart = null;
-        for (String id : line) {
+        for (OrgUnitId id : line) {
             OrgUnit unit = ownTime.get(id);
             if (unit == null) {
                 continue;

@@ -144,7 +144,7 @@ final class MemberQueries {
      */
     static void bindParameters(TypedQuery<?> query, String realmId, MemberFilter filter, MemberCursor after) {
         query.setParameter("realmId", realmId)
-                .setParameter("rootId", filter.orgUnitId())
+                .setParameter("rootId", filter.orgUnitId().value())
                 .setParameter("date", filter.date());
         if (filter.includeDescendants()) {
             query.setParameter("hierarchyId", filter.hierarchyId().value());
@@ -175,7 +175,7 @@ final class MemberQueries {
                     .setParameter("afterFrom", after.validFrom())
                     .setParameter("afterId", after.assignmentId());
             if (filter.includeDescendants()) {
-                query.setParameter("afterUnit", after.orgUnitId());
+                query.setParameter("afterUnit", after.orgUnitId().value());
             }
         }
     }

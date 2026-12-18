@@ -70,7 +70,7 @@ public class OrgUnitRoleHoldersResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
-                unitRoles.listHolders(id.value(), role, nearest, asOf, Page.ofRequest(first, max)), externalIds));
+                unitRoles.listHolders(id, role, nearest, asOf, Page.ofRequest(first, max)), externalIds));
     }
 
     @GET
@@ -94,6 +94,6 @@ public class OrgUnitRoleHoldersResource {
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(unitRoles.countHolders(id.value(), role, nearest, asOf)));
+                () -> new CountRepresentation(unitRoles.countHolders(id, role, nearest, asOf)));
     }
 }

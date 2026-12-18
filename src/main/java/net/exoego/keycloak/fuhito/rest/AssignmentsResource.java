@@ -114,7 +114,7 @@ public class AssignmentsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             MembershipService.AssignmentQuery search = new MembershipService.AssignmentQuery(
-                    ExtensionId.textOf(orgUnitId), jobTitle, occupation, kind, asOf);
+                    orgUnitId, jobTitle, occupation, kind, asOf);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(members.searchAssignments(search, Page.ofRequest(first, max), after),
@@ -142,7 +142,7 @@ public class AssignmentsResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(members.countAssignments(
-                new MembershipService.AssignmentQuery(ExtensionId.textOf(orgUnitId), jobTitle, occupation, kind,
+                new MembershipService.AssignmentQuery(orgUnitId, jobTitle, occupation, kind,
                         asOf))));
     }
 

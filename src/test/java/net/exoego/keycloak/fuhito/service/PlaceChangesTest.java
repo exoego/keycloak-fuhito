@@ -7,12 +7,14 @@ import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,7 +33,7 @@ class PlaceChangesTest {
     }
 
     private static PlaceSpan newSpan(String unit, ValidPeriod period, String workLocation, String costCenter) {
-        return new PlaceSpan(unit, period, itemId(workLocation), itemId(costCenter));
+        return new PlaceSpan(unitId(unit), period, itemId(workLocation), itemId(costCenter));
     }
 
     // What the top unit takes from above, from each date.
@@ -56,12 +58,12 @@ class PlaceChangesTest {
                 newSpan("clinic", untilOctober, "osaka", "cc"), newSpan("clinic", periodFrom(OCTOBER), "osaka", "cc"));
         UnitDefaults tokyo = unitDefaults("tokyo", "cc");
 
-        Map<String, PlaceChanges.Changed> changed = PlaceChanges.changedUnits(
+        Map<OrgUnitId, PlaceChanges.Changed> changed = PlaceChanges.changedUnits(
                 new PlaceChanges.Applying(before, topValues(APRIL, tokyo)),
                 new PlaceChanges.Applying(after, topValues(APRIL, tokyo, OCTOBER, unitDefaults("kyoto", "cc"))));
 
-        assertEquals(Map.of("top", new PlaceChanges.Changed(List.of(periodFrom(OCTOBER)), List.of()),
-                "ward", new PlaceChanges.Changed(List.of(periodFrom(OCTOBER)), List.of())), changed);
+        assertEquals(Map.of(unitId("top"), new PlaceChanges.Changed(List.of(periodFrom(OCTOBER)), List.of()),
+                unitId("ward"), new PlaceChanges.Changed(List.of(periodFrom(OCTOBER)), List.of())), changed);
     }
 
     @Test
@@ -69,12 +71,13 @@ class PlaceChangesTest {
         // The ward has no cost center down from the top, so it takes the one that applies to the top.
         List<PlaceSpan> spans = List.of(newSpan("ward", periodFrom(APRIL), "tokyo", null));
 
-        Map<String, PlaceChanges.Changed> changed = PlaceChanges.changedUnits(
+        Map<OrgUnitId, PlaceChanges.Changed> changed = PlaceChanges.changedUnits(
                 new PlaceChanges.Applying(spans, topValues(APRIL, unitDefaults("osaka", "cc"))),
                 new PlaceChanges.Applying(spans, topValues(APRIL, unitDefaults("osaka", "cc"), OCTOBER,
                         unitDefaults("osaka", "cc-new"))));
 
-        assertEquals(Map.of("ward", new PlaceChanges.Changed(List.of(), List.of(periodFrom(OCTOBER)))), changed);
+        assertEquals(Map.of(unitId("ward"), new PlaceChanges.Changed(List.of(), List.of(periodFrom(OCTOBER)))),
+                changed);
     }
 
     @Test
@@ -85,7 +88,7 @@ class PlaceChangesTest {
         List<PlaceSpan> before = List.of(newSpan("ward", periodFrom(APRIL), "tokyo", "cc"));
         List<PlaceSpan> after = List.of(newSpan("ward", periodFrom(APRIL), "osaka", "cc"));
 
-        assertEquals(Map.of("ward", new PlaceChanges.Changed(List.of(periodFrom(APRIL)), List.of())),
+        assertEquals(Map.of(unitId("ward"), new PlaceChanges.Changed(List.of(periodFrom(APRIL)), List.of())),
                 PlaceChanges.changedUnits(new PlaceChanges.Applying(before, unread),
                         new PlaceChanges.Applying(after, unread)));
     }
@@ -97,7 +100,7 @@ class PlaceChangesTest {
         List<PlaceSpan> after = List.of(newSpan("ward", periodFrom(APRIL), "osaka", null));
         Supplier<NavigableMap<LocalDate, UnitDefaults>> top = topValues(APRIL, unitDefaults(null, "cc"));
 
-        assertEquals(Map.of("ward", new PlaceChanges.Changed(List.of(periodFrom(APRIL)), List.of())),
+        assertEquals(Map.of(unitId("ward"), new PlaceChanges.Changed(List.of(periodFrom(APRIL)), List.of())),
                 PlaceChanges.changedUnits(new PlaceChanges.Applying(before, top),
                         new PlaceChanges.Applying(after, top)));
     }
@@ -109,7 +112,7 @@ class PlaceChangesTest {
         List<PlaceSpan> after = List.of(newSpan("ward", new ValidPeriod(APRIL, OCTOBER), "tokyo", "cc"));
 
         PlaceChanges.Changed ward = PlaceChanges.changedUnits(new PlaceChanges.Applying(before, top),
-                new PlaceChanges.Applying(after, top)).get("ward");
+                new PlaceChanges.Applying(after, top)).get(unitId("ward"));
 
         assertEquals(new PlaceChanges.Changed(List.of(periodFrom(OCTOBER)), List.of(periodFrom(OCTOBER))), ward);
         assertEquals(List.of(periodFrom(OCTOBER)), ward.datesOf(false));

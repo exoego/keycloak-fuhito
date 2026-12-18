@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.store.WriteScopes;
 
 /**
@@ -82,8 +84,8 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Map<String, Set<String>> periodsOfEmployer(String employerId) {
-        return periodsOfService(OF_EMPLOYER, employerId);
+    public Map<String, Set<String>> periodsOfEmployer(OrgUnitId employerId) {
+        return periodsOfService(OF_EMPLOYER, ExtensionId.textOf(employerId));
     }
 
     @Override

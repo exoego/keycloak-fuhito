@@ -10,5 +10,5 @@ package net.exoego.keycloak.fuhito.domain;
  * @param workLocationId the ID of the work location, or null
  * @param costCenterId the ID of the cost center, or null
  */
-public record PlaceSpan(String orgUnitId, ValidPeriod period, RefItemId workLocationId, RefItemId costCenterId) {
+public record PlaceSpan(OrgUnitId orgUnitId, ValidPeriod period, RefItemId workLocationId, RefItemId costCenterId) {
 }

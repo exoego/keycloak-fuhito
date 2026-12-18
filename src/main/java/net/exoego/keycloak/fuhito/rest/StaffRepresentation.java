@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito.rest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
@@ -89,12 +88,12 @@ public record StaffRepresentation(
 
     NewPeriodOfService toNewPeriodOfService(String person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, null, null,
-                workPercent, contractEndDate, null, null, null, ExtensionId.textOf(employerId), externalEmployer);
+                workPercent, contractEndDate, null, null, null, employerId, externalEmployer);
     }
 
     // The first assignment of a new period of service is its primary one unless the request says otherwise.
     AssignmentValues toAssignment(String periodOfServiceId) {
-        return new AssignmentValues(periodOfServiceId, ExtensionId.textOf(orgUnitId), validFrom, validTo, jobTitle,
+        return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle,
                 occupation, null, workLocation, costCenter, head, primary == null || primary, null, null, null, null,
                 null, null);
     }

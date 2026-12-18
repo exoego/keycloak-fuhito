@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 
@@ -20,7 +21,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
  * @param places the work location and the cost center of the unit and the ones that apply to it, or
  *        {@link LocationAndCost#NONE} when a read does not need them
  */
-public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, String unitType, String hierarchy, String parentId,
+public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, String unitType, String hierarchy, OrgUnitId parentId,
         boolean legalEntity, boolean lateral, boolean rollup, LocationAndCost places) {
 
     /**
@@ -33,7 +34,7 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, String unitType
      * @return the state
      */
     public static OrgUnitState ofDefaultHierarchy(OrgUnit unit, OrgUnitVersion version, RefItem unitType,
-            String parentId) {
+            OrgUnitId parentId) {
         return new OrgUnitState(unit, version, unitType == null ? null : unitType.code(), Hierarchy.DEFAULT_CODE,
                 parentId, unitType != null && unitType.legalEntity(), unitType != null && unitType.lateral(),
                 unitType != null && unitType.rollup(), LocationAndCost.NONE);

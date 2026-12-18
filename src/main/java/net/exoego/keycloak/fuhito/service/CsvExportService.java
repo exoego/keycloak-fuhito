@@ -228,8 +228,9 @@ public class CsvExportService {
         Map<HierarchyId, List<OrgUnitLink>> links = orgUnits.parentLinks(others, date);
         for (Hierarchy hierarchy : others) {
             links.getOrDefault(hierarchy.id(), List.of()).stream()
-                    .sorted(Comparator.comparing(OrgUnitLink::childId))
-                    .forEach(link -> writeLine(csv, List.of(hierarchy.code(), link.childId(), link.parentId())));
+                    .map(link -> List.of(hierarchy.code(), link.childId().value(), link.parentId().value()))
+                    .sorted(Comparator.comparing(line -> line.get(1)))
+                    .forEach(line -> writeLine(csv, line));
         }
     }
 
@@ -396,7 +397,7 @@ public class CsvExportService {
                 Assignment row = current.row();
                 List<String> cells = new ArrayList<>(List.of(view.assignmentId(),
                         textOf(ids.externalIdOf(view.assignmentId(), row.source())), textOf(row.source()), row
-                        .periodOfServiceId(), row.orgUnitId(), textOf(current.jobTitle()),
+                        .periodOfServiceId(), row.orgUnitId().value(), textOf(current.jobTitle()),
                         textOf(current.occupation()), textOf(current.kind()), textOf(current.places().workLocation()),
                         textOf(current.places().costCenter()), Boolean.toString(row.head()),
                         Boolean.toString(row.primary()), plainNumber(row.allocationPercent()),
@@ -491,9 +492,9 @@ public class CsvExportService {
                     page.stream().map(view -> view.role().id()).toList());
             for (UnitRoleService.View view : page) {
                 UnitRole role = view.role();
-                writeLine(csv, withIds(ids, role.id(), role.periodOfServiceId(), role.orgUnitId(), textOf(view.code()),
-                        Boolean.toString(role.includesDescendants()), role.period().from().toString(),
-                        textOf(role.period().to())));
+                writeLine(csv, withIds(ids, role.id(), role.periodOfServiceId(), role.orgUnitId().value(),
+                        textOf(view.code()), Boolean.toString(role.includesDescendants()),
+                        role.period().from().toString(), textOf(role.period().to())));
             }
         });
     }
@@ -535,15 +536,17 @@ public class CsvExportService {
         writeHeader(csv, header);
         Function<String, List<OrgUnitState>> pageAfter = after -> orgUnits.listOrgUnits(
                 OrgUnitQuery.allOn(asOf), Page.ofRequest(0, ROWS_AT_A_TIME), after);
-        Function<OrgUnitState, String> cursorOf = last -> Cursor.encodeValues(Cursor.ORG_UNITS, last.unit().id());
+        Function<OrgUnitState, String> cursorOf = last -> Cursor.encodeValues(Cursor.ORG_UNITS,
+                last.unit().id().value());
         eachPage(pageAfter, cursorOf, page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,
-                    page.stream().map(unit -> unit.unit().id()).toList());
+                    page.stream().map(unit -> unit.unit().id().value()).toList());
             for (OrgUnitState unit : page) {
                 OrgUnitVersion version = unit.version();
+                String id = unit.unit().id().value();
                 requireInHeader(unit.unit().id(), version.names(), languages);
-                List<String> cells = new ArrayList<>(List.of(unit.unit().id(),
-                        textOf(ids.externalIdOf(unit.unit().id(), unit.unit().source())), textOf(unit.unit().source()),
+                List<String> cells = new ArrayList<>(List.of(id, textOf(ids.externalIdOf(id, unit.unit().source())),
+                        textOf(unit.unit().source()),
                         textOf(version.code()), version.names().primaryLanguage()));
                 cells.addAll(nameCells(version.names().primaryValue()));
                 languages.forEach(language -> cells.addAll(nameCells(otherLanguage(version.names(), language))));

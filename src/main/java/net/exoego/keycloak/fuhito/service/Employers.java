@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
 /**
@@ -23,7 +24,7 @@ public interface Employers {
      *         legal entity on the date, the realm has no active external employer with the code, or the request names
      *         neither and the realm does not have exactly one legal entity on the date
      */
-    Employer employerOf(String requestedId, String externalEmployer, LocalDate firstDate);
+    Employer employerOf(OrgUnitId requestedId, String externalEmployer, LocalDate firstDate);
 
     /**
      * Requires that an employer exists until the end of a period of a period of service. An external employer has no

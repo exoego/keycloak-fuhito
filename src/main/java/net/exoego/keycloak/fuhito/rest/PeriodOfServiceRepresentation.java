@@ -162,7 +162,7 @@ public record PeriodOfServiceRepresentation(
         var e = view.periodOfService();
         return new PeriodOfServiceRepresentation(new PeriodOfServiceId(e.id()), e.version(),
                 new EmploymentId(e.employmentId()), new PersonId(e.personId()), e.userId(),
-                ExtensionId.ofText(e.employer().legalEntityId(), OrgUnitId::new), view.externalEmployer(),
+                e.employer().legalEntityId(), view.externalEmployer(),
                 e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
                 ExtensionId.ofText(e.continuesPeriodOfServiceId(), PeriodOfServiceId::new),
@@ -177,7 +177,7 @@ public record PeriodOfServiceRepresentation(
     NewPeriodOfService toNewPeriodOfService(String person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, status,
                 leaveReason,
-                workPercent, contractEndDate, attributes, externalId, source, ExtensionId.textOf(employerId),
+                workPercent, contractEndDate, attributes, externalId, source, employerId,
                 externalEmployer);
     }
 

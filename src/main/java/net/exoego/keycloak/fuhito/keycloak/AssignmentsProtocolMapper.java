@@ -213,10 +213,11 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         Map<String, Object> entry = new LinkedHashMap<>();
         var row = member.assignment();
         entry.put("assignmentId", row.assignmentId());
-        entry.put("orgUnitId", row.orgUnitId());
+        entry.put("orgUnitId", row.orgUnitId().value());
         entry.put("orgUnitName", member.orgUnit().version().names().valueIn(language).name());
         entry.put("orgUnitPath", member.orgUnitPath().stream()
-                .map(unit -> Map.of("id", unit.unit().id(), "name", unit.version().names().valueIn(language).name()))
+                .map(unit -> Map.of("id", unit.unit().id().value(), "name",
+                        unit.version().names().valueIn(language).name()))
                 .toList());
         putIfPresent(entry, "orgUnitCode", member.orgUnit().version().code());
         putIfPresent(entry, "jobTitle", member.jobTitle());

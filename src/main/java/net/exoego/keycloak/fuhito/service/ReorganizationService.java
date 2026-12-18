@@ -13,8 +13,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 
 /**
@@ -120,12 +120,12 @@ public class ReorganizationService {
         lock.accept(stored.values().stream().map(step -> step.id().value()).distinct().toList());
         // Every version is checked before the first step counts one up.
         stored.forEach((i, step) -> atStep(i, () -> {
-            Checks.currentVersion(step.version(), orgUnits.readService().versionOf(step.id().value()));
+            Checks.currentVersion(step.version(), orgUnits.readService().versionOf(step.id()));
             return step;
         }));
         // Each step has an entry of its own write, so a step gives the units of the other steps no propagated change.
-        OrgUnitService units = orgUnits.alsoWriting(stored.values().stream().map(step -> step.id().value()).toList());
-        Map<String, String> created = new HashMap<>();
+        OrgUnitService units = orgUnits.alsoWriting(stored.values().stream().map(ReorganizationStep::id).toList());
+        Map<String, OrgUnitId> created = new HashMap<>();
         List<Result> results = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
             ReorganizationStep step = steps.get(i);
@@ -170,14 +170,14 @@ public class ReorganizationService {
     }
 
     private static Result applyStep(OrgUnitService orgUnits, LocalDate date, ReorganizationStep step,
-            Map<String, String> created) {
+            Map<String, OrgUnitId> created) {
         Checks.requiredValue("step", step);
         String op = Checks.requiredValue("op", step.op());
         return switch (op) {
             case "create" -> {
                 OrgUnitState unit = orgUnits.createOrgUnit(new NewOrgUnit(step.code(), step.primaryLanguage(),
                         step.names(), step.unitType(), step.workLocation(), step.costCenter(),
-                        resolveId("parent", ExtensionId.textOf(step.parentId()), step.parentRef(), created), date,
+                        resolveId("parent", step.parentId(), step.parentRef(), created), date,
                         step.displayOrder(), step.attributes(), null, null));
                 if (step.ref() != null && created.put(step.ref(), unit.unit().id()) != null) {
                     throw FuhitoException.invalidValue("reorganization.ref_taken", Map.of("ref", step.ref()));
@@ -188,13 +188,13 @@ public class ReorganizationService {
                     step.code(), step.primaryLanguage(), step.names(), step.unitType(), step.workLocation(),
                     step.costCenter(), step.displayOrder(), step.attributes())));
             case "move" -> new Result(op, orgUnits.moveOrgUnit(targetOf(step, created),
-                    resolveId("parent", ExtensionId.textOf(step.parentId()), step.parentRef(), created), date));
+                    resolveId("parent", step.parentId(), step.parentRef(), created), date));
             case "end" -> new Result(op, orgUnits.endOrgUnit(targetOf(step, created), date));
             case "succeed" -> {
-                String id = targetOf(step, created);
-                List<String> successors = new ArrayList<>();
+                OrgUnitId id = targetOf(step, created);
+                List<OrgUnitId> successors = new ArrayList<>();
                 if (step.successorIds() != null) {
-                    step.successorIds().forEach(successor -> successors.add(successor.value()));
+                    successors.addAll(step.successorIds());
                 }
                 if (step.successorRefs() != null) {
                     step.successorRefs().forEach(ref -> successors.add(resolveId("successor", null, ref, created)));
@@ -206,19 +206,19 @@ public class ReorganizationService {
         };
     }
 
-    private static String targetOf(ReorganizationStep step, Map<String, String> created) {
-        String id = resolveId("unit", ExtensionId.textOf(step.id()), step.unitRef(), created);
+    private static OrgUnitId targetOf(ReorganizationStep step, Map<String, OrgUnitId> created) {
+        OrgUnitId id = resolveId("unit", step.id(), step.unitRef(), created);
         if (id == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "id"));
         }
         return id;
     }
 
-    private static String resolveId(String what, String id, String ref, Map<String, String> created) {
+    private static OrgUnitId resolveId(String what, OrgUnitId id, String ref, Map<String, OrgUnitId> created) {
         if (ref == null) {
             return id;
         }
-        String resolved = created.get(ref);
+        OrgUnitId resolved = created.get(ref);
         if (resolved == null) {
             throw FuhitoException.invalidValue("reorganization.ref_unknown", Map.of("field", what + "Ref", "ref", ref));
         }

@@ -21,6 +21,7 @@ import jakarta.persistence.criteria.Selection;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -122,40 +123,40 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     // The versions are found by their units alone, for the reason in Rows.inRealm.
     @Override
-    public List<OrgUnitVersion> versionsOf(Collection<String> orgUnitIds) {
+    public List<OrgUnitVersion> versionsOf(Collection<OrgUnitId> orgUnitIds) {
         return JpaOrgUnitStore.withNames(em, realmId, em.createQuery("""
                         select v from OrgUnitVersionEntity v where %s
                         order by v.orgUnitId, v.validFrom""".formatted(ManyIds.isOneOf("v.orgUnitId", "ids")),
                         OrgUnitVersionEntity.class)
-                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
+                .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, v -> v.realmId))
                 .toList());
     }
 
     @Override
-    public List<OrgUnitLink> parentLinksOf(Collection<String> orgUnitIds) {
+    public List<OrgUnitLink> parentLinksOf(Collection<OrgUnitId> orgUnitIds) {
         return em.createQuery("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId and %s
                         order by l.childId, l.hierarchyId, l.validFrom"""
                         .formatted(ManyIds.isOneOf("l.childId", "ids")), OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
+                .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
                 .toList();
     }
 
     @Override
-    public List<OrgUnitSuccession> successionsOf(Collection<String> orgUnitIds) {
+    public List<OrgUnitSuccession> successionsOf(Collection<OrgUnitId> orgUnitIds) {
         return em.createQuery("""
                         select s from OrgUnitSuccessionEntity s where s.realmId = :realmId and %s
                         order by s.predecessorId, s.successorId""".formatted(ManyIds.isOneOf("s.predecessorId", "ids")),
                         OrgUnitSuccessionEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(orgUnitIds))
+                .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
-                .map(e -> new OrgUnitSuccession(e.id, e.predecessorId, e.successorId, e.effectiveDate))
+                .map(JpaOrgUnitStore::toDomain)
                 .toList();
     }
 
@@ -221,7 +222,8 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<UnitRole> unitRoles() {
-        return pageOf(UnitRoleEntity.class, e -> new UnitRole(e.id, e.periodOfServiceId, null, null, e.orgUnitId,
+        return pageOf(UnitRoleEntity.class, e -> new UnitRole(e.id, e.periodOfServiceId, null, null,
+                new OrgUnitId(e.orgUnitId),
                 StoredIds.refItemId(e.roleId), e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo),
                 e.version));
     }

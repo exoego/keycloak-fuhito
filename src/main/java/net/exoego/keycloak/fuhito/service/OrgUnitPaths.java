@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -35,7 +36,7 @@ final class OrgUnitPaths {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit does not exist on the date
      */
-    static List<OrgUnitState> pathOn(OrgUnitStore store, RefItemStore refItems, HierarchyId hierarchyId, String id,
+    static List<OrgUnitState> pathOn(OrgUnitStore store, RefItemStore refItems, HierarchyId hierarchyId, OrgUnitId id,
             LocalDate date) {
         return pathsOn(store, refItems, hierarchyId, List.of(id), date).get(id);
     }
@@ -52,16 +53,16 @@ final class OrgUnitPaths {
      * @return the path of each unit, with the root first and the unit last
      * @throws FuhitoException when a unit does not exist on the date
      */
-    static Map<String, List<OrgUnitState>> pathsOn(OrgUnitStore store, RefItemStore refItems, HierarchyId hierarchyId,
-            Collection<String> ids, LocalDate date) {
-        Map<String, List<PlacedOrgUnit>> paths = store.treeStore().pathsOn(hierarchyId, ids, date);
-        for (String id : ids) {
+    static Map<OrgUnitId, List<OrgUnitState>> pathsOn(OrgUnitStore store, RefItemStore refItems,
+            HierarchyId hierarchyId, Collection<OrgUnitId> ids, LocalDate date) {
+        Map<OrgUnitId, List<PlacedOrgUnit>> paths = store.treeStore().pathsOn(hierarchyId, ids, date);
+        for (OrgUnitId id : ids) {
             if (!paths.containsKey(id)) {
                 throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", date.toString()));
             }
         }
         Function<RefItemId, RefItem> unitType = unitTypes(paths.values().stream().flatMap(List::stream), refItems);
-        Map<String, List<OrgUnitState>> result = new HashMap<>();
+        Map<OrgUnitId, List<OrgUnitState>> result = new HashMap<>();
         ids.forEach(id -> result.put(id, toStates(paths.get(id), unitType)));
         return result;
     }

@@ -128,11 +128,11 @@ final class RestoreRules {
             Optional<RealmExport.Version> version = units.versionOn(e.employerId(), period.from());
             // The error names the row, so the name of the unit is not needed.
             checkRule("periods-of-service", e.id(), version.isPresent() ? "employerId" : "validFrom",
-                    () -> LegalEntityEmployers.requireLegalEntity(e.employerId().value(), period.from(),
+                    () -> LegalEntityEmployers.requireLegalEntity(e.employerId(), period.from(),
                             version.isPresent(), version.map(v -> units.legalEntity(v.unitTypeId())).orElse(false),
                             e.employerId()::value));
             checkRule("periods-of-service", e.id(), "validTo", () -> LegalEntityEmployers.requireEndsBy(
-                    e.employerId().value(), units.lifeOf(e.employerId()).to(), period));
+                    e.employerId(), units.lifeOf(e.employerId()).to(), period));
         }
         if (e.continuesPeriodOfServiceId() != null) {
             RealmExport.PeriodOfServiceRow previous = periodsOfService.get(e.continuesPeriodOfServiceId());
@@ -207,7 +207,7 @@ final class RestoreRules {
                     () -> AssignmentRules.requireInsidePeriodOfService(e.id().value(), periodOfService, period));
             ValidPeriod life = units.lifeOf(row.orgUnitId());
             checkRule("assignments", row.rowId(), dateOutside(period, life),
-                    () -> AssignmentRules.requireOrgUnitCovers(row.orgUnitId().value(), period, Optional.of(life)));
+                    () -> AssignmentRules.requireOrgUnitCovers(row.orgUnitId(), period, Optional.of(life)));
         }
     }
 
@@ -248,7 +248,7 @@ final class RestoreRules {
                 () -> UnitRoleService.requireInsidePeriodOfService(e.id().value(), periodOfService, period));
         ValidPeriod life = units.lifeOf(role.orgUnitId());
         checkRule("unit-roles", role.id(), dateOutside(period, life),
-                () -> UnitRoleService.requireInsideOrgUnit(role.orgUnitId().value(), life, period));
+                () -> UnitRoleService.requireInsideOrgUnit(role.orgUnitId(), life, period));
     }
 
     /**

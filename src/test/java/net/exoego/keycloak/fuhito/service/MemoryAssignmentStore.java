@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
@@ -35,7 +36,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
 
     @Override
     public List<Assignment> membersOn(MemberFilter filter, MemberCursor after, int first, int max) {
-        List<String> unitIds = filter.includeDescendants()
+        List<OrgUnitId> unitIds = filter.includeDescendants()
                 ? orgUnits.treeOn(filter.hierarchyId(), filter.orgUnitId(), null, filter.date(), 0,
                         Integer.MAX_VALUE)
                         .stream().map(placed -> placed.unit().id()).toList()
@@ -164,7 +165,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public long assignmentsHoldingFrom(String orgUnitId, LocalDate date) {
+    public long assignmentsHoldingFrom(OrgUnitId orgUnitId, LocalDate date) {
         return rows.stream()
                 .filter(r -> r.orgUnitId().equals(orgUnitId) && r.period().endsAfter(date))
                 .map(Assignment::assignmentId)
@@ -173,7 +174,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsOn(Collection<String> orgUnitIds, LocalDate date) {
+    public List<Assignment> rowsOn(Collection<OrgUnitId> orgUnitIds, LocalDate date) {
         return rows.stream().filter(r -> orgUnitIds.contains(r.orgUnitId()) && r.period().containsDate(date)).toList();
     }
 

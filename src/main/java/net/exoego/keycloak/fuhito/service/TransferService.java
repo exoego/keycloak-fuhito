@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -138,8 +139,8 @@ public class TransferService {
      */
     public List<Transfer> transferAll(TransferAllRequest request) {
         Checks.requiredValue("body", request);
-        String fromEmployerId = Checks.requiredValue("fromEmployerId", request.fromEmployerId());
-        String toEmployerId = Checks.requiredValue("toEmployerId", request.toEmployerId());
+        OrgUnitId fromEmployerId = Checks.requiredValue("fromEmployerId", request.fromEmployerId());
+        OrgUnitId toEmployerId = Checks.requiredValue("toEmployerId", request.toEmployerId());
         LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         Employer from = employers.employerOf(fromEmployerId, null, date);
         Employer to = employers.employerOf(toEmployerId, null, date);

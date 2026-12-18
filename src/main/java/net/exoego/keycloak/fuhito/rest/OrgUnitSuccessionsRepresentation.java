@@ -30,10 +30,10 @@ public record OrgUnitSuccessionsRepresentation(
     static OrgUnitSuccessionsRepresentation ofSuccessions(OrgUnitSuccessions successions) {
         return new OrgUnitSuccessionsRepresentation(
                 successions.predecessors().stream()
-                        .map(link -> new Link(link.predecessorId(), link.effectiveDate()))
+                        .map(link -> new Link(link.predecessorId().value(), link.effectiveDate()))
                         .toList(),
                 successions.successors().stream()
-                        .map(link -> new Link(link.successorId(), link.effectiveDate()))
+                        .map(link -> new Link(link.successorId().value(), link.effectiveDate()))
                         .toList());
     }
 }

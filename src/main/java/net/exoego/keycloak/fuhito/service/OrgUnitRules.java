@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -41,12 +42,12 @@ final class OrgUnitRules {
         this.attributeRules = attributeRules;
     }
 
-    OrgUnit requireUnit(String id) {
+    OrgUnit requireUnit(OrgUnitId id) {
         return store.findUnit(id)
                 .orElseThrow(() -> FuhitoException.notFound("org_unit.not_found", Map.of("id", id)));
     }
 
-    OrgUnitVersion versionOn(String id, LocalDate date) {
+    OrgUnitVersion versionOn(OrgUnitId id, LocalDate date) {
         return store.versionsOf(id).stream()
                 .filter(v -> v.period().containsDate(date))
                 .findFirst()
@@ -55,7 +56,7 @@ final class OrgUnitRules {
     }
 
     // A version may keep a work location or a cost center that was deactivated after the unit got it.
-    OrgUnitVersion buildVersion(String versionId, String unitId, ValidPeriod period, OrgUnitChange details,
+    OrgUnitVersion buildVersion(String versionId, OrgUnitId unitId, ValidPeriod period, OrgUnitChange details,
             RefItem unitType, OrgUnitVersion current) {
         return new OrgUnitVersion(versionId, unitId, period,
                 Checks.optionalCode("code", details.code()),
@@ -94,14 +95,14 @@ final class OrgUnitRules {
                         Map.of("unitType", code)));
     }
 
-    void requireFreeCode(String code, String unitId, ValidPeriod period) {
+    void requireFreeCode(String code, OrgUnitId unitId, ValidPeriod period) {
         if (code != null) {
             requireFreeCode(store.versionsWithCodes(List.of(code)), code, unitId, period);
         }
     }
 
     // No two org units have the same code on the same date. One unit keeps its code over many periods.
-    static void requireFreeCode(List<OrgUnitVersion> holders, String code, String unitId,
+    static void requireFreeCode(List<OrgUnitVersion> holders, String code, OrgUnitId unitId,
             ValidPeriod period) {
         if (holders.stream().anyMatch(v -> !v.orgUnitId().equals(unitId) && v.period().overlapsPeriod(period))) {
             throw FuhitoException.dataConflict("org_unit.code_taken", Map.of("code", code));
@@ -122,7 +123,7 @@ final class OrgUnitRules {
         }
     }
 
-    List<Nature> naturesOf(String unitId) {
+    List<Nature> naturesOf(OrgUnitId unitId) {
         return naturesOf(store.versionsOf(unitId));
     }
 
@@ -144,7 +145,7 @@ final class OrgUnitRules {
      * @param link the period of the link
      * @throws FuhitoException when the link breaks the rule on a date
      */
-    static void requireDefaultLink(String childId, List<Nature> child, String parentId, List<Nature> parent,
+    static void requireDefaultLink(OrgUnitId childId, List<Nature> child, OrgUnitId parentId, List<Nature> parent,
             ValidPeriod link) {
         for (Nature below : child) {
             for (Nature above : parent) {
@@ -153,7 +154,7 @@ final class OrgUnitRules {
                 if (both.isEmpty()) {
                     continue;
                 }
-                Map<String, String> params = Map.of("id", childId, "parentId", parentId,
+                Map<String, Object> params = Map.of("id", childId, "parentId", parentId,
                         "date", both.get().from().toString());
                 if (below.rollup()) {
                     throw FuhitoException.dataConflict("org_unit.rollup_has_parent", params);
@@ -168,7 +169,7 @@ final class OrgUnitRules {
         }
     }
 
-    void requireParentCovers(String parentId, ValidPeriod period) {
+    void requireParentCovers(OrgUnitId parentId, ValidPeriod period) {
         requireParentCovers(parentId, lifeOf(store.versionsOf(parentId)), period);
     }
 
@@ -186,7 +187,7 @@ final class OrgUnitRules {
      * @param period the period of the link
      * @throws FuhitoException when the parent does not exist on a date of the link
      */
-    static void requireParentCovers(String parentId, Optional<ValidPeriod> parentLife, ValidPeriod period) {
+    static void requireParentCovers(OrgUnitId parentId, Optional<ValidPeriod> parentLife, ValidPeriod period) {
         ValidPeriod life = parentLife.orElseThrow(
                 () -> FuhitoException.invalidValue("org_unit.parent_unknown", Map.of("parentId", parentId)));
         if (!life.enclosesPeriod(period)) {
@@ -195,7 +196,7 @@ final class OrgUnitRules {
         }
     }
 
-    void requireLaterThanPredecessors(String id, ValidPeriod life) {
+    void requireLaterThanPredecessors(OrgUnitId id, ValidPeriod life) {
         store.successionsOf(id).stream()
                 .filter(link -> link.successorId().equals(id))
                 .forEach(link -> requireFollows(id, life, link.effectiveDate()));
@@ -209,14 +210,14 @@ final class OrgUnitRules {
      * @param date the date of the succession
      * @throws FuhitoException when the unit does not exist on the date
      */
-    static void requireFollows(String id, ValidPeriod life, LocalDate date) {
+    static void requireFollows(OrgUnitId id, ValidPeriod life, LocalDate date) {
         if (!life.containsDate(date)) {
             throw FuhitoException.dataConflict("org_unit.follows_others", Map.of("id", id, "date", date.toString()));
         }
     }
 
     // A merger or a split names the date of the end. The end stays where the successions put it.
-    void requireNoSuccessors(String id) {
+    void requireNoSuccessors(OrgUnitId id) {
         if (store.successionsOf(id).stream().anyMatch(succession -> succession.predecessorId().equals(id))) {
             throw FuhitoException.dataConflict("org_unit.has_successors", Map.of("id", id));
         }
@@ -234,8 +235,8 @@ final class OrgUnitRules {
      * @param path the units of the walk so far
      * @throws FuhitoException when the child is above itself on a date
      */
-    static void requireNoCycle(Function<String, List<OrgUnitLink>> parentLinks, String movedId, String ancestorId,
-            ValidPeriod period, Set<String> path) {
+    static void requireNoCycle(Function<OrgUnitId, List<OrgUnitLink>> parentLinks, OrgUnitId movedId,
+            OrgUnitId ancestorId, ValidPeriod period, Set<OrgUnitId> path) {
         if (ancestorId.equals(movedId)) {
             throw FuhitoException.dataConflict("org_unit.cycle", Map.of("id", movedId));
         }

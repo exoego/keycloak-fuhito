@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -61,7 +62,7 @@ final class StructureLimit {
      * @param firstDate reads the first date of an org unit, or empty when the realm has no such unit
      * @return the same date
      */
-    LocalDate checkedDate(String id, LocalDate asOf, Function<String, Optional<LocalDate>> firstDate) {
+    LocalDate checkedDate(OrgUnitId id, LocalDate asOf, Function<OrgUnitId, Optional<LocalDate>> firstDate) {
         LocalDate date = checkedDate(asOf);
         if (hidesUnit(id, firstDate)) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", id));
@@ -136,7 +137,7 @@ final class StructureLimit {
      * @param firstDate reads the first date of an org unit, or empty when the realm has no such unit
      * @return true when the caller has a limit, and the realm has no such unit or the unit starts after the limit
      */
-    boolean hidesUnit(String id, Function<String, Optional<LocalDate>> firstDate) {
+    boolean hidesUnit(OrgUnitId id, Function<OrgUnitId, Optional<LocalDate>> firstDate) {
         Optional<LocalDate> lastDay = lastDay();
         return lastDay.isPresent() && firstDate.apply(id).filter(first -> !first.isAfter(lastDay.get())).isEmpty();
     }

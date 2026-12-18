@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -39,7 +40,7 @@ final class AssignmentRules {
     }
 
     // A row may keep a reference item that was deactivated after the row got it.
-    Assignment buildRow(String rowId, String assignmentId, String periodOfServiceId, String orgUnitId,
+    Assignment buildRow(String rowId, String assignmentId, String periodOfServiceId, OrgUnitId orgUnitId,
             ValidPeriod period, AssignmentValues values, Assignment current, String source) {
         return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
                 usableItemId(RefKind.JOB_TITLE, values.jobTitle(), current == null ? null : current.jobTitleId()),
@@ -119,11 +120,11 @@ final class AssignmentRules {
     }
 
     // The org unit must exist on every date of the assignment.
-    void requireOrgUnitCovers(String orgUnitId, ValidPeriod period) {
+    void requireOrgUnitCovers(OrgUnitId orgUnitId, ValidPeriod period) {
         requireOrgUnitCovers(orgUnitId, period, lifeOf(orgUnitId));
     }
 
-    Optional<ValidPeriod> lifeOf(String orgUnitId) {
+    Optional<ValidPeriod> lifeOf(OrgUnitId orgUnitId) {
         return Optional.ofNullable(orgUnits.livesOf(List.of(orgUnitId)).get(orgUnitId));
     }
 
@@ -151,7 +152,7 @@ final class AssignmentRules {
      * @param unitLife the life of the org unit, or empty when the realm has no such unit
      * @throws FuhitoException when the realm has no such unit, or it does not exist on a date of the row
      */
-    static void requireOrgUnitCovers(String orgUnitId, ValidPeriod period, Optional<ValidPeriod> unitLife) {
+    static void requireOrgUnitCovers(OrgUnitId orgUnitId, ValidPeriod period, Optional<ValidPeriod> unitLife) {
         ValidPeriod life = unitLife.orElseThrow(() -> FuhitoException.invalidValue("assignment.org_unit_unknown",
                 Map.of("orgUnitId", orgUnitId)));
         if (!life.enclosesPeriod(period)) {

@@ -32,7 +32,7 @@ final class RestoreUnits {
     private final Map<RefItemId, RealmExport.Item> items = new HashMap<>();
     private final Map<OrgUnitId, List<RealmExport.Version>> versions = new HashMap<>();
     private final Map<OrgUnitId, List<Nature>> natures = new HashMap<>();
-    private final Map<String, Map<String, List<OrgUnitLink>>> links = new HashMap<>();
+    private final Map<String, Map<OrgUnitId, List<OrgUnitLink>>> links = new HashMap<>();
 
     RestoreUnits(RealmExport document) {
         units = orEmpty(document.orgUnits());
@@ -43,10 +43,10 @@ final class RestoreUnits {
             versions.put(unit.id(), sorted);
             for (RealmExport.Parent parent : orEmpty(unit.parents())) {
                 links.computeIfAbsent(parent.hierarchy(), code -> new HashMap<>())
-                        .computeIfAbsent(unit.id().value(), id -> new ArrayList<>())
+                        .computeIfAbsent(unit.id(), id -> new ArrayList<>())
                         // The cycle check reads only the parent and the dates of a link.
-                        .add(new OrgUnitLink(parent.id().value(), null, unit.id().value(),
-                                parent.parentId().value(), new ValidPeriod(parent.validFrom(), parent.validTo())));
+                        .add(new OrgUnitLink(parent.id().value(), null, unit.id(), parent.parentId(),
+                                new ValidPeriod(parent.validFrom(), parent.validTo())));
             }
         }
     }
@@ -111,14 +111,14 @@ final class RestoreUnits {
             }
             ValidPeriod parentLife = lifeOf(parent.parentId());
             checkRule("org-unit-parents", parent.id(), dateOutside(link, parentLife),
-                    () -> OrgUnitRules.requireParentCovers(parent.parentId().value(), Optional.of(parentLife), link));
-            Map<String, List<OrgUnitLink>> ofHierarchy = links.get(parent.hierarchy());
+                    () -> OrgUnitRules.requireParentCovers(parent.parentId(), Optional.of(parentLife), link));
+            Map<OrgUnitId, List<OrgUnitLink>> ofHierarchy = links.get(parent.hierarchy());
             checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireNoCycle(
-                    id -> ofHierarchy.getOrDefault(id, List.of()), unit.id().value(), parent.parentId().value(), link,
+                    id -> ofHierarchy.getOrDefault(id, List.of()), unit.id(), parent.parentId(), link,
                     new HashSet<>()));
             if (Hierarchy.DEFAULT_CODE.equals(parent.hierarchy())) {
                 checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireDefaultLink(
-                        unit.id().value(), naturesOf(unit.id()), parent.parentId().value(),
+                        unit.id(), naturesOf(unit.id()), parent.parentId(),
                         naturesOf(parent.parentId()), link));
             }
         }
@@ -137,7 +137,7 @@ final class RestoreUnits {
                 throw brokenRule("org-unit-successions", succession.id(), "effectiveDate", "org_unit.has_successors");
             }
             checkRule("org-unit-successions", succession.id(), "effectiveDate", () -> OrgUnitRules.requireFollows(
-                    succession.successorId().value(), lifeOf(succession.successorId()), date));
+                    succession.successorId(), lifeOf(succession.successorId()), date));
         }
     }
 

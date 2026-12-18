@@ -63,7 +63,7 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> OrgUnitsResource.toRepresentations(
-                service.listChildren(id.value(), limit.checkedDate(id.value(), asOf, service::firstDate), hierarchy,
+                service.listChildren(id, limit.checkedDate(id, asOf, service::firstDate), hierarchy,
                         lateral, Page.ofRequest(first, max)),
                 context, externalIds, limit));
     }
@@ -83,7 +83,7 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id.value(),
-                limit.checkedDate(id.value(), asOf, service::firstDate), hierarchy, lateral)));
+        return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id,
+                limit.checkedDate(id, asOf, service::firstDate), hierarchy, lateral)));
     }
 }

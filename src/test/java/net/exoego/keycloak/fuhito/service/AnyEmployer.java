@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -13,7 +14,7 @@ import net.exoego.keycloak.fuhito.store.RefItemStore;
  */
 final class AnyEmployer implements Employers {
 
-    static final String DEFAULT = "employer";
+    static final OrgUnitId DEFAULT = TestIds.unitId("employer");
 
     private final Employers externals;
 
@@ -26,7 +27,7 @@ final class AnyEmployer implements Employers {
     }
 
     @Override
-    public Employer employerOf(String requestedId, String externalEmployer, LocalDate firstDate) {
+    public Employer employerOf(OrgUnitId requestedId, String externalEmployer, LocalDate firstDate) {
         if (externalEmployer != null) {
             return externals.employerOf(requestedId, externalEmployer, firstDate);
         }

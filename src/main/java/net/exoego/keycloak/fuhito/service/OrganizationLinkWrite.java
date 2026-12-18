@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -10,7 +11,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
  * @param organizationId the ID of the organization, or null for no link
  * @param version the version of the unit after the write
  */
-public record OrganizationLinkWrite(String orgUnitId, String organizationId, long version) implements Write {
+public record OrganizationLinkWrite(OrgUnitId orgUnitId, String organizationId, long version) implements Write {
 
     @Override
     public boolean isCreation() {
@@ -24,7 +25,7 @@ public record OrganizationLinkWrite(String orgUnitId, String organizationId, lon
 
     @Override
     public String resourceId() {
-        return orgUnitId;
+        return orgUnitId.value();
     }
 
     @Override

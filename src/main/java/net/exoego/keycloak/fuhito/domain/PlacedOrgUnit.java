@@ -7,5 +7,5 @@ package net.exoego.keycloak.fuhito.domain;
  * @param version the details on the date
  * @param parentId the ID of the parent on the date, or null for a root
  */
-public record PlacedOrgUnit(OrgUnit unit, OrgUnitVersion version, String parentId) {
+public record PlacedOrgUnit(OrgUnit unit, OrgUnitVersion version, OrgUnitId parentId) {
 }

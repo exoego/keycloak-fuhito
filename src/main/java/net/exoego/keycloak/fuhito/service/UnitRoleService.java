@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -58,7 +59,7 @@ public class UnitRoleService {
      * @param orgUnitId the ID of the org unit that the role is over. A unit above does not count.
      * @param asOf the date, or null for today of the realm
      */
-    public record UnitRoleQuery(String role, String orgUnitId, LocalDate asOf) {
+    public record UnitRoleQuery(String role, OrgUnitId orgUnitId, LocalDate asOf) {
     }
 
     /**
@@ -102,7 +103,7 @@ public class UnitRoleService {
      * @throws FuhitoException when a value is bad, the role is not inside the period of service or the life of the org
      *         unit, or the period of service holds the same role over the unit on the same dates already
      */
-    public View addUnitRole(String periodOfServiceId, String orgUnitId, String role, Boolean includesDescendants,
+    public View addUnitRole(String periodOfServiceId, OrgUnitId orgUnitId, String role, Boolean includesDescendants,
             LocalDate validFrom, LocalDate validTo) {
         Checks.requiredValue("periodOfServiceId", periodOfServiceId);
         Checks.requiredValue("orgUnitId", orgUnitId);
@@ -161,7 +162,7 @@ public class UnitRoleService {
      * @param period the period of the role
      * @throws FuhitoException when the org unit does not exist on a date of the role
      */
-    static void requireInsideOrgUnit(String orgUnitId, ValidPeriod life, ValidPeriod period) {
+    static void requireInsideOrgUnit(OrgUnitId orgUnitId, ValidPeriod life, ValidPeriod period) {
         if (!life.enclosesPeriod(period)) {
             throw FuhitoException.dataConflict("unit_role.org_unit_not_valid",
                     Map.of("orgUnitId", orgUnitId, "validFrom", period.from().toString()));
@@ -227,7 +228,7 @@ public class UnitRoleService {
         Map<RefItemId, RefItem> items = new HashMap<>();
         sources.refItems().listByKind(RefKind.UNIT_ROLE, true, filter.date())
                 .forEach(item -> items.put(item.id(), item));
-        Map<String, Localized<OrgUnitName>> unitNames = new HashMap<>();
+        Map<OrgUnitId, Localized<OrgUnitName>> unitNames = new HashMap<>();
         sources.orgUnits().treeStore().placedOn(sources.orgUnits().defaultHierarchyId(),
                         roles.stream().map(UnitRole::orgUnitId).distinct().toList(), filter.date())
                 .forEach(placed -> unitNames.put(placed.unit().id(), placed.version().names()));
@@ -308,7 +309,7 @@ public class UnitRoleService {
      * @return the roles of the page
      * @throws FuhitoException when the org unit does not exist or the role is unknown
      */
-    public List<View> listHolders(String orgUnitId, String role, boolean nearest, LocalDate asOf, Page page) {
+    public List<View> listHolders(OrgUnitId orgUnitId, String role, boolean nearest, LocalDate asOf, Page page) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
         return toViews(store.holdersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
                 read.date(), page.first(), page.max()));
@@ -324,7 +325,7 @@ public class UnitRoleService {
      * @return the number of roles
      * @throws FuhitoException when the org unit does not exist or the role is unknown
      */
-    public long countHolders(String orgUnitId, String role, boolean nearest, LocalDate asOf) {
+    public long countHolders(OrgUnitId orgUnitId, String role, boolean nearest, LocalDate asOf) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
         return store.countHoldersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
                 read.date());
@@ -333,7 +334,7 @@ public class UnitRoleService {
     private record OverUnit(RefItemId roleId, LocalDate date) {
     }
 
-    private OverUnit overUnit(String orgUnitId, String role, LocalDate asOf) {
+    private OverUnit overUnit(OrgUnitId orgUnitId, String role, LocalDate asOf) {
         if (sources.orgUnits().findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
