@@ -89,11 +89,11 @@ public class StaffResource {
             PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
                     () -> periodsOfService.startPeriodOfService(body.toNewPeriodOfService(personId)));
             var periodOfService = PeriodOfServiceRepresentation.ofView(started, externalIds.readLists(
-                    ExternalId.ResourceKind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id())));
+                    ExternalId.ResourceKind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id().value())));
             // A person who comes back has the assignments of the old periods of service.
-            context.lockRows(scopes.assignmentsOfPerson(periodOfService.id().value()));
+            context.lockRows(scopes.assignmentsOfPerson(periodOfService.id()));
             AssignmentService.Written added =
-                    assignments.addAssignment(body.toAssignment(periodOfService.id().value()));
+                    assignments.addAssignment(body.toAssignment(periodOfService.id()));
             var assignment = AssignmentsResource.toRepresentations(List.of(added.view()), externalIds).getFirst();
             context.recordChange(Change.CREATE, PeriodsOfServiceResource.RESOURCE_TYPE, periodOfService.id().value(),
                     "fuhito/periods-of-service/" + periodOfService.id(), periodOfService);

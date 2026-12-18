@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -57,9 +58,9 @@ class MembershipServiceTest {
     private OrgUnitId nursing;
     private OrgUnitId ward;
     private OrgUnitId otherHospital;
-    private String doctorPeriodOfService;
-    private String nursePeriodOfService;
-    private String clerkPeriodOfService;
+    private PeriodOfServiceId doctorPeriodOfService;
+    private PeriodOfServiceId nursePeriodOfService;
+    private PeriodOfServiceId clerkPeriodOfService;
 
     @BeforeEach
     void createTheHospital() {
@@ -103,14 +104,14 @@ class MembershipServiceTest {
                 null, null, null)).unit().id();
     }
 
-    private String employUser(String userId, String staffNumber, String employmentType, String grade) {
+    private PeriodOfServiceId employUser(String userId, String staffNumber, String employmentType, String grade) {
         return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
                 LocalDate.parse("2026-04-01"), null, staffNumber, employmentType, grade, null,
                 employmentType == null ? null : new BigDecimal("50"), null, null, null)).periodOfService().id();
     }
 
-    private String assignToUnit(String periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom, String occupation,
-            String jobTitle, boolean primary, Integer displayOrder) {
+    private String assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom,
+            String occupation, String jobTitle, boolean primary, Integer displayOrder) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, null, jobTitle,
                 occupation, "regular", jobTitle != null, primary, null, null, displayOrder, null, null, null)).view()
                         .assignmentId();
@@ -119,10 +120,10 @@ class MembershipServiceTest {
     @Test
     void aPersonWhoWorksOutsideTheEmployerIsSeconded() {
         // The hospital employs the nurse, and the other hospital employs the doctor. Both work in the ward.
-        String ownStaff = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
+        PeriodOfServiceId ownStaff = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null, null, null, null, null, null, null, hospital)).periodOfService().id();
-        String guest = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("doctor"),
+        PeriodOfServiceId guest = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("doctor"),
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, otherHospital)).periodOfService().id();
         assignToUnit(ownStaff, ward, LocalDate.parse("2026-04-01"), null, null, true, 1);
@@ -171,16 +172,16 @@ class MembershipServiceTest {
         OrgUnitId union = createUnit("Union", "union", null);
         OrgUnitId kanto = createUnit("Kanto", "region", null);
         OrgUnitId committee = createUnit("Committee", "union", hospital);
-        String ofA = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("idle"),
+        PeriodOfServiceId ofA = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("idle"),
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, companyA)).periodOfService().id();
-        String ofH = periodsOfService.startPeriodOfService(new NewPeriodOfService(CLERK,
+        PeriodOfServiceId ofH = periodsOfService.startPeriodOfService(new NewPeriodOfService(CLERK,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, holding)).periodOfService().id();
-        String ofHospital = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
+        PeriodOfServiceId ofHospital = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null, null, null, null, null, null, null, hospital)).periodOfService().id();
-        String guest = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("doctor"),
+        PeriodOfServiceId guest = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("doctor"),
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, otherHospital)).periodOfService().id();
         String inGroup = assignToUnit(ofA, group, LocalDate.parse("2026-04-01"), null, null, true, 0);
@@ -462,7 +463,7 @@ class MembershipServiceTest {
     @Test
     void withAPrimaryAssignmentInEachPeriodOfServiceTheOldestPeriodOfServiceComesFirst() {
         // The doctor works for the hospital from April, and also for the other hospital from May.
-        String second = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("doctor"),
+        PeriodOfServiceId second = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("doctor"),
                 LocalDate.parse("2026-05-01"), null, null,
                 null, null, null, null, null, null, null, null, otherHospital)).periodOfService().id();
         assignToUnit(second, otherHospital, LocalDate.parse("2026-05-01"), null, null, true, 0);
@@ -511,7 +512,7 @@ class MembershipServiceTest {
         String second = assignToUnit(clerkPeriodOfService, hospital, LocalDate.parse("2026-07-01"), null, null, false,
                 0);
         periodsOfService.endPeriodOfService(clerkPeriodOfService, LocalDate.parse("2027-04-01"), null);
-        String rehire = periodsOfService.startPeriodOfService(new NewPeriodOfService(CLERK,
+        PeriodOfServiceId rehire = periodsOfService.startPeriodOfService(new NewPeriodOfService(CLERK,
                 LocalDate.parse("2028-04-01"), null, null,
                 null, null, null, null, null, null, null)).periodOfService().id();
         String third = assignToUnit(rehire, ward, LocalDate.parse("2028-04-01"), null, null, true, 0);
@@ -546,7 +547,7 @@ class MembershipServiceTest {
         orgUnits.changeDetails(company, new OrgUnitChange(LocalDate.parse("2026-10-01"), null, "ja",
                 jaNames("Company"), null,
                 "osaka", "cc-hq", null, null));
-        String idlePeriodOfService = employUser("idle", null, null, null);
+        PeriodOfServiceId idlePeriodOfService = employUser("idle", null, null, null);
         String atTop = assignAt(doctorPeriodOfService, company, null, null, false, 0);
         String inTeam = assignAt(doctorPeriodOfService, team, null, null, true, 1);
         String atHome = assignAt(nursePeriodOfService, team, "home", null, true, 2);
@@ -630,8 +631,8 @@ class MembershipServiceTest {
                 parentId, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }
 
-    private String assignAt(String periodOfServiceId, OrgUnitId orgUnitId, String workLocation, String costCenter,
-            boolean primary, int displayOrder) {
+    private String assignAt(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, String workLocation,
+            String costCenter, boolean primary, int displayOrder) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, "regular", workLocation, costCenter, false, primary, null, null, displayOrder, null, null, null))

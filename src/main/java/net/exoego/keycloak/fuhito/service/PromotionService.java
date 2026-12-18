@@ -7,6 +7,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 
@@ -55,7 +56,7 @@ public class PromotionService {
      *         head flag for it, the period of service or the assignment does not hold on the date, the assignment is of
      *         another period of service, or a code is unknown
      */
-    public Promotion promotePeriodOfService(String periodOfServiceId, PromotionRequest request) {
+    public Promotion promotePeriodOfService(PeriodOfServiceId periodOfServiceId, PromotionRequest request) {
         Checks.requiredValue("body", request);
         LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         boolean changesAssignment = request.jobTitle() != null || request.head() != null;
@@ -97,7 +98,7 @@ public class PromotionService {
         return new Promotion(periodsOfService.getPeriodOfService(periodOfServiceId), assignment);
     }
 
-    private String assignmentOf(String periodOfServiceId, PromotionRequest request, LocalDate date) {
+    private String assignmentOf(PeriodOfServiceId periodOfServiceId, PromotionRequest request, LocalDate date) {
         return assignmentStore.rowsOfPeriodOfService(periodOfServiceId).stream()
                 .filter(row -> row.period().containsDate(date))
                 .filter(row -> request.assignmentId() == null ? row.primary()

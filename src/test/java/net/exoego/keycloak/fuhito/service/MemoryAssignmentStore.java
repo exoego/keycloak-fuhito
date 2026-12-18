@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -95,7 +96,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsOfPeriodOfService(String periodOfServiceId) {
+    public List<Assignment> rowsOfPeriodOfService(PeriodOfServiceId periodOfServiceId) {
         return rows.stream()
                 .filter(r -> r.periodOfServiceId().equals(periodOfServiceId))
                 .sorted(Comparator.comparing(r -> r.period().from()))
@@ -127,15 +128,16 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public Map<String, List<Assignment>> firstRowsOfPeople(Collection<String> periodOfServiceIds) {
-        Map<String, List<Assignment>> found = new HashMap<>();
+    public Map<PeriodOfServiceId,
+            List<Assignment>> firstRowsOfPeople(Collection<PeriodOfServiceId> periodOfServiceIds) {
+        Map<PeriodOfServiceId, List<Assignment>> found = new HashMap<>();
         List<Assignment> firsts = rows.stream()
                 .map(Assignment::assignmentId)
                 .distinct()
                 .sorted()
                 .map(id -> rowsOf(id).getFirst())
                 .toList();
-        for (String periodOfServiceId : periodOfServiceIds) {
+        for (PeriodOfServiceId periodOfServiceId : periodOfServiceIds) {
             String person = personOf(periodOfServiceId);
             List<Assignment> ofPerson = firsts.stream().filter(first -> personOf(first).equals(person)).toList();
             if (!ofPerson.isEmpty()) {
@@ -159,9 +161,10 @@ final class MemoryAssignmentStore implements AssignmentStore {
         return personOf(row.periodOfServiceId());
     }
 
-    private String personOf(String periodOfServiceId) {
-        return periodsOfService == null ? periodOfServiceId
-                : periodsOfService.findById(periodOfServiceId).map(e -> e.personId().value()).orElse(periodOfServiceId);
+    private String personOf(PeriodOfServiceId periodOfServiceId) {
+        return periodsOfService == null ? periodOfServiceId.value()
+                : periodsOfService.findById(periodOfServiceId).map(e -> e.personId().value())
+                        .orElse(periodOfServiceId.value());
     }
 
     @Override

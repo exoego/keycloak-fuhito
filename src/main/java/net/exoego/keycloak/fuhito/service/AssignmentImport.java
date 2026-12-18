@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -102,16 +103,17 @@ final class AssignmentImport {
         named.forEach(assignmentIds::addAll);
         Map<String, AssignmentView> found = service.findAll(assignmentIds);
         assignmentIds.forEach(id -> stored.put(id, Optional.ofNullable(found.get(id))));
-        Set<String> periodOfServiceIds = new HashSet<>();
+        Set<PeriodOfServiceId> periodOfServiceIds = new HashSet<>();
         Set<OrgUnitId> orgUnitIds = new HashSet<>();
         for (int i = 0; i < given.size(); i++) {
             ImportAssignmentRow row = given.get(i);
             if (row.periodOfServiceId() != null) {
-                periodOfServiceIds.add(row.periodOfServiceId().value());
+                periodOfServiceIds.add(row.periodOfServiceId());
             }
             if (named.get(i).stream().noneMatch(found::containsKey)) {
-                periodOfServiceIds.addAll(document.namedRecords(ids, null, ExternalId.ResourceKind.PERIOD_OF_SERVICE,
-                        row.source(), row.periodOfServiceExternalId()));
+                document.namedRecords(ids, null, ExternalId.ResourceKind.PERIOD_OF_SERVICE, row.source(),
+                                row.periodOfServiceExternalId())
+                        .forEach(id -> periodOfServiceIds.add(new PeriodOfServiceId(id)));
                 document.namedRecords(ids, ExtensionId.textOf(row.orgUnitId()), ExternalId.ResourceKind.ORG_UNIT,
                         row.source(), row.orgUnitExternalId()).forEach(id -> orgUnitIds.add(new OrgUnitId(id)));
             }
@@ -130,7 +132,7 @@ final class AssignmentImport {
                 ? ids.resourceForWrite(ExternalId.ResourceKind.ASSIGNMENT, source, row.externalId())
                 : Optional.of(byId(row, source));
         Optional<Assignment> firstRow = storedId.map(id -> findAssignment(id).orElseThrow().rows().getFirst().row());
-        String periodOfServiceId = periodOfServiceId(row, source, firstRow);
+        PeriodOfServiceId periodOfServiceId = periodOfServiceId(row, source, firstRow);
         OrgUnitId orgUnitId = orgUnitId(row, source, firstRow);
         if (storedId.isEmpty()) {
             LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
@@ -223,14 +225,14 @@ final class AssignmentImport {
     }
 
     // A row of a stored assignment that leaves out the period of service keeps the stored one.
-    private String periodOfServiceId(ImportAssignmentRow row, String source, Optional<Assignment> stored) {
+    private PeriodOfServiceId periodOfServiceId(ImportAssignmentRow row, String source, Optional<Assignment> stored) {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.period_of_service_twice",
                     Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId(),
                             "periodOfServiceId", row.periodOfServiceId()));
         }
         if (row.periodOfServiceId() != null) {
-            String id = row.periodOfServiceId().value();
+            PeriodOfServiceId id = row.periodOfServiceId();
             if (added.periodOfService(id).isEmpty()) {
                 throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", id));
             }
@@ -243,6 +245,7 @@ final class AssignmentImport {
         }
         String externalId = Checks.requiredValue("periodOfServiceExternalId", row.periodOfServiceExternalId());
         return ids.resourceForWrite(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, externalId)
+                .map(PeriodOfServiceId::new)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", externalId)));
     }

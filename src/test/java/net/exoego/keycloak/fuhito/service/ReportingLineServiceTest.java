@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -56,7 +57,7 @@ class ReportingLineServiceTest {
     private OrgUnitId ward;
     private String nurseA;
     private String nurseB;
-    private String nurseAPeriodOfService;
+    private PeriodOfServiceId nurseAPeriodOfService;
 
     @BeforeEach
     void createTheHospital() {
@@ -81,13 +82,13 @@ class ReportingLineServiceTest {
                 null, null, null)).unit().id();
     }
 
-    private String employUser(String userId) {
+    private PeriodOfServiceId employUser(String userId) {
         return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
                 LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null,
                 null)).periodOfService().id();
     }
 
-    private String assignToUnit(String periodOfServiceId, OrgUnitId orgUnitId, boolean head) {
+    private String assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, boolean head) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, head, null, null, null, null, null, null, null)).view().assignmentId();
@@ -168,7 +169,7 @@ class ReportingLineServiceTest {
 
     @Test
     void aUnitWithItsOwnHeadReportsThroughThatHead() {
-        String chargePeriodOfService = employUser("idle");
+        PeriodOfServiceId chargePeriodOfService = employUser("idle");
         assignToUnit(chargePeriodOfService, ward, true);
 
         assertEquals(List.of("idle SOLID derived"), summaryOf(service.managersOf("nurse-a", null)));
@@ -195,7 +196,7 @@ class ReportingLineServiceTest {
     @Test
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
         refItems.insertItem(MarkedItems.actingHeadKind(itemId("acting"), "acting", "Acting"));
-        String headNurse = periodOfServiceStore.findByPerson(personId("head-nurse")).getFirst().id();
+        PeriodOfServiceId headNurse = periodOfServiceStore.findByPerson(personId("head-nurse")).getFirst().id();
         String acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();

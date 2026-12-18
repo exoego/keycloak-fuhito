@@ -9,6 +9,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -63,16 +64,16 @@ class UserRetirementTest {
                         null, null)).unit().id();
     }
 
-    private String employUser(String userId, LocalDate from, LocalDate to) {
+    private PeriodOfServiceId employUser(String userId, LocalDate from, LocalDate to) {
         return employUser(userId, from, to, null);
     }
 
-    private String employUser(String userId, LocalDate from, LocalDate to, OrgUnitId employerId) {
+    private PeriodOfServiceId employUser(String userId, LocalDate from, LocalDate to, OrgUnitId employerId) {
         return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId), from, to, null, null,
                 null, null, null, null, null, null, null, employerId)).periodOfService().id();
     }
 
-    private String assignFrom(String periodOfServiceId, LocalDate from) {
+    private String assignFrom(PeriodOfServiceId periodOfServiceId, LocalDate from) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, unit, from, null, null, null, null,
                 null, null, null, null, null, null, null, null)).view().assignmentId();
     }
@@ -89,7 +90,7 @@ class UserRetirementTest {
                 .map(e -> e.period().from() + " " + e.period().to()).toList();
     }
 
-    private List<String> rowsOf(String periodOfServiceId) {
+    private List<String> rowsOf(PeriodOfServiceId periodOfServiceId) {
         return assignmentStore.rowsOfPeriodOfService(periodOfServiceId).stream()
                 .map(r -> r.period().from() + " " + r.period().to()).toList();
     }
@@ -101,16 +102,16 @@ class UserRetirementTest {
 
     @Test
     void endsWhatIsOpenTodayAndKeepsThePast() {
-        String past = employUser("alice", LocalDate.parse("2015-04-01"), LocalDate.parse("2020-04-01"));
+        PeriodOfServiceId past = employUser("alice", LocalDate.parse("2015-04-01"), LocalDate.parse("2020-04-01"));
         String pastAssignment = assignFrom(past, LocalDate.parse("2015-04-01"));
-        String open = employUser("alice", LocalDate.parse("2022-04-01"), null);
+        PeriodOfServiceId open = employUser("alice", LocalDate.parse("2022-04-01"), null);
         String openAssignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         periodsOfService.changeTerms(open, new TermsChange(LocalDate.parse("2024-04-01"), null, null, "ON_LEAVE", null,
                 null));
         String openLine = lineService.addReportingLine(openAssignment, BOSS, null, LocalDate.parse("2022-04-01"),
                 null).id();
         lineService.addReportingLine(pastAssignment, BOSS, null, LocalDate.parse("2015-04-01"), null);
-        String other = employUser("bob", LocalDate.parse("2022-04-01"), null);
+        PeriodOfServiceId other = employUser("bob", LocalDate.parse("2022-04-01"), null);
         assignFrom(other, LocalDate.parse("2022-04-01"));
 
         List<Write> written = retirement.retireUser("alice");
@@ -130,12 +131,12 @@ class UserRetirementTest {
 
     @Test
     void aPeriodOfServiceThatEndsLaterEndsTodayAndOneThatNeverHeldIsRemoved() {
-        String fixed = employUser("alice", LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"));
+        PeriodOfServiceId fixed = employUser("alice", LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"));
         String fixedAssignment = assignFrom(fixed, LocalDate.parse("2026-04-01"));
-        String startsToday = employUser("alice", LocalDate.parse("2026-06-15"), null, unitId("company-b"));
+        PeriodOfServiceId startsToday = employUser("alice", LocalDate.parse("2026-06-15"), null, unitId("company-b"));
         String todayAssignment = assignFrom(startsToday, LocalDate.parse("2026-06-15"));
         lineService.addReportingLine(todayAssignment, BOSS, null, LocalDate.parse("2026-06-15"), null);
-        String future = employUser("alice", LocalDate.parse("2027-04-01"), null);
+        PeriodOfServiceId future = employUser("alice", LocalDate.parse("2027-04-01"), null);
         assignFrom(future, LocalDate.parse("2027-04-01"));
 
         List<Write> written = retirement.retireUser("alice");
@@ -157,7 +158,7 @@ class UserRetirementTest {
 
     @Test
     void theEndOfAnOpenPeriodOfServiceGivesAWriteOfEachRecordThatItEndsOrRemoves() {
-        String open = employUser("alice", LocalDate.parse("2022-04-01"), null);
+        PeriodOfServiceId open = employUser("alice", LocalDate.parse("2022-04-01"), null);
         String assignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         String later = assignFrom(open, LocalDate.parse("2026-07-01"));
         String line = lineService.addReportingLine(assignment, BOSS, null, LocalDate.parse("2022-04-01"), null).id();
@@ -185,15 +186,15 @@ class UserRetirementTest {
 
     @Test
     void aPeriodOfServiceThatNeverHeldGoesWithItsRolesItsIdsAndWhatContinuesIt() {
-        String joins = employUser("alice", LocalDate.parse("2026-07-01"), null);
+        PeriodOfServiceId joins = employUser("alice", LocalDate.parse("2026-07-01"), null);
         String assignment = assignFrom(joins, LocalDate.parse("2026-07-01"));
         unitRoles.insertNew(new UnitRole("role-1", joins, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
-        externalIds.insertNew(new ExternalId("x-1", ExternalId.ResourceKind.PERIOD_OF_SERVICE, joins, "payroll", "P-1",
-                1));
+        externalIds.insertNew(new ExternalId("x-1", ExternalId.ResourceKind.PERIOD_OF_SERVICE, joins.value(), "payroll",
+                "P-1", 1));
         externalIds.insertNew(new ExternalId("x-2", ExternalId.ResourceKind.ASSIGNMENT, assignment, "payroll", "A-1",
                 1));
-        String next = periodsOfService.transferService().transferPeriodOfService(joins,
+        PeriodOfServiceId next = periodsOfService.transferService().transferPeriodOfService(joins,
                 new TransferRequest(unitId("other"), LocalDate.parse("2026-10-01"), null, null))
                 .started().periodOfService().id();
 
@@ -205,7 +206,7 @@ class UserRetirementTest {
         assertEquals(List.of(), externalIds.rows);
         assertEquals(0, assignmentStore.rows.size());
         // The entries of the period of service and of the assignment stand for their IDs.
-        List<String> known = List.of(next, joins, assignment, "role-1");
+        List<String> known = List.of(next.value(), joins.value(), assignment, "role-1");
         assertEquals(List.of("DELETE FUHITO_UNIT_ROLE", "DELETE FUHITO_ASSIGNMENT", "DELETE FUHITO_PERIOD_OF_SERVICE "
                 + next, "DELETE FUHITO_UNIT_ROLE role-1", "DELETE FUHITO_ASSIGNMENT " + assignment,
                 "DELETE FUHITO_PERIOD_OF_SERVICE " + joins), describeWrites(written).stream()
@@ -217,7 +218,7 @@ class UserRetirementTest {
     void aReasonThatWasStoredWithALaterEndStays() {
         refItems.insertItem(new RefItem(itemId("resignation"), RefKind.END_REASON, "resignation",
                 ItemNames.localizedEnglish("Resignation"), 0, Map.of(), true));
-        String periodOfService = employUser("alice", LocalDate.parse("2020-04-01"), null);
+        PeriodOfServiceId periodOfService = employUser("alice", LocalDate.parse("2020-04-01"), null);
         periodsOfService.endPeriodOfService(periodOfService, LocalDate.parse("2026-12-01"), "resignation");
 
         retirement.retireUser("alice");
@@ -229,7 +230,7 @@ class UserRetirementTest {
 
     @Test
     void theLinesToARemovedManagerEndToday() {
-        String periodOfService = employUser("alice", LocalDate.parse("2022-04-01"), null);
+        PeriodOfServiceId periodOfService = employUser("alice", LocalDate.parse("2022-04-01"), null);
         String assignment = assignFrom(periodOfService, LocalDate.parse("2022-04-01"));
         lineService.addReportingLine(assignment, BOSS, "SOLID", LocalDate.parse("2022-04-01"), null);
         lineService.addReportingLine(assignment, BOSS, "DOTTED", LocalDate.parse("2023-04-01"),

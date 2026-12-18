@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -422,7 +423,7 @@ public class AssignmentService {
         for (String id : ids) {
             dates.put(id, unitDates.get(rowsById.get(id).getFirst().orgUnitId()));
         }
-        Map<String, String> userIds = new HashMap<>();
+        Map<PeriodOfServiceId, String> userIds = new HashMap<>();
         periodsOfService.findAll(rowsById.values().stream().map(rows -> rows.getFirst().periodOfServiceId()).toList())
                 .forEach(periodOfService -> userIds.put(periodOfService.id(), periodOfService.userId()));
         List<Assignment> all = ids.stream().flatMap(id -> rowsById.get(id).stream()).toList();
@@ -481,8 +482,8 @@ public class AssignmentService {
                 .toList();
         Map<String, List<Assignment>> rowsById = store.rowsOf(ids).stream()
                 .collect(Collectors.groupingBy(Assignment::assignmentId));
-        Map<String, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(rowsById.values().stream()
-                        .map(rows -> rows.getFirst().periodOfServiceId()).distinct().toList()).stream()
+        Map<PeriodOfServiceId, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(rowsById.values()
+                        .stream().map(rows -> rows.getFirst().periodOfServiceId()).distinct().toList()).stream()
                 .collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
         Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, rowsById.values().stream()
                 .flatMap(List::stream)

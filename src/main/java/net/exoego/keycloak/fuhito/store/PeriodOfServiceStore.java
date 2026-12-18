@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
@@ -25,7 +26,7 @@ public interface PeriodOfServiceStore {
      * @param id the ID
      * @return the period of service, or empty when the realm has no such period of service
      */
-    Optional<PeriodOfService> findById(String id);
+    Optional<PeriodOfService> findById(PeriodOfServiceId id);
 
     /**
      * Lists the employments that have one of several staff numbers, at any employer.
@@ -102,7 +103,7 @@ public interface PeriodOfServiceStore {
      * @param ids the IDs
      * @return the periods of service that exist in the realm
      */
-    List<PeriodOfService> findAll(Collection<String> ids);
+    List<PeriodOfService> findAll(Collection<PeriodOfServiceId> ids);
 
     /**
      * Gives the user of each period of service with the given IDs.
@@ -111,8 +112,8 @@ public interface PeriodOfServiceStore {
      * @return the ID of the user by the ID of the period of service. A period of service whose person has no user is
      *         left out.
      */
-    default Map<String, String> usersOfPeriodsOfService(Collection<String> ids) {
-        Map<String, String> result = new HashMap<>();
+    default Map<PeriodOfServiceId, String> usersOfPeriodsOfService(Collection<PeriodOfServiceId> ids) {
+        Map<PeriodOfServiceId, String> result = new HashMap<>();
         findAll(ids).stream()
                 .filter(periodOfService -> periodOfService.userId() != null)
                 .forEach(periodOfService -> result.put(periodOfService.id(), periodOfService.userId()));
@@ -154,7 +155,7 @@ public interface PeriodOfServiceStore {
      * @param date the date
      * @return at most one set of terms for each period of service
      */
-    List<EmploymentTerms> termsOn(Collection<String> periodOfServiceIds, LocalDate date);
+    List<EmploymentTerms> termsOn(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate date);
 
     /**
      * Stores a new period of service.
@@ -178,7 +179,7 @@ public interface PeriodOfServiceStore {
      * @param periodOfServiceId the ID of the period of service
      * @return the terms
      */
-    List<EmploymentTerms> termsOf(String periodOfServiceId);
+    List<EmploymentTerms> termsOf(PeriodOfServiceId periodOfServiceId);
 
     /**
      * Stores new terms.
@@ -217,7 +218,7 @@ public interface PeriodOfServiceStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(PeriodOfServiceId id);
 
     /**
      * Removes terms.
@@ -295,5 +296,5 @@ public interface PeriodOfServiceStore {
      * @param periodOfServiceIds the IDs of the periods of service
      * @return the terms
      */
-    List<EmploymentTerms> termsOf(Collection<String> periodOfServiceIds);
+    List<EmploymentTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds);
 }

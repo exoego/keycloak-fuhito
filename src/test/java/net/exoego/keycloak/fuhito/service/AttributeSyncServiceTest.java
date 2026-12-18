@@ -24,6 +24,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -210,7 +211,8 @@ class AttributeSyncServiceTest {
             if (count > realmGoneAfter) {
                 throw FuhitoException.notFound("realm.not_found", Map.of("id", "removed"));
             }
-            Map<String, PeriodOfService> periodsOfService = new LinkedHashMap<>(periodOfServiceStore.periodsOfService);
+            Map<PeriodOfServiceId,
+                    PeriodOfService> periodsOfService = new LinkedHashMap<>(periodOfServiceStore.periodsOfService);
             List<Assignment> rows = List.copyOf(assignmentStore.rows);
             List<ReportingLine> lines = List.copyOf(lineStore.lines);
             try {
@@ -391,7 +393,7 @@ class AttributeSyncServiceTest {
         assertEquals("E-002", periodOfService.staffNumber());
         assertEquals("scim", periodOfService.source());
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id()));
+                externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id().value()));
         assertEquals(List.of("FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_PERSON",
                         "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_REPORTING_LINE"),
                 report.writes().stream().map(write -> write.resourceType().name()).toList());
@@ -405,7 +407,7 @@ class AttributeSyncServiceTest {
         var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
         // The person of alice lost the link to the Keycloak user.
         periodOfServiceStore.periodsOfService.put(periodOfService.id(), new PeriodOfService(periodOfService.id(),
-                periodOfService.id(), periodOfService.personId(), null, periodOfService.employer(),
+                periodOfService.employmentId(), periodOfService.personId(), null, periodOfService.employer(),
                 periodOfService.period(), periodOfService.staffNumber(), periodOfService.endReasonId(),
                 periodOfService.source(), periodOfService.continuesPeriodOfServiceId(), 1));
 
@@ -449,7 +451,7 @@ class AttributeSyncServiceTest {
         // The person of alice loses the link to the Keycloak user.
         Person person = people.findById(first.personId()).orElseThrow();
         people.updateExisting(new Person(person.id(), null, person.names(), person.attributes(), person.source(), 1));
-        periodOfServiceStore.periodsOfService.put(first.id(), new PeriodOfService(first.id(), first.id(),
+        periodOfServiceStore.periodsOfService.put(first.id(), new PeriodOfService(first.id(), first.employmentId(),
                 first.personId(), null, first.employer(), first.period(), first.staffNumber(), first.endReasonId(),
                 first.source(), first.continuesPeriodOfServiceId(), 1));
         nextDay();
@@ -667,7 +669,7 @@ class AttributeSyncServiceTest {
     @Test
     void usesAPeriodOfServiceThatExistsAndLeavesOtherAssignmentsAlone() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
+        PeriodOfServiceId periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"),
                 null, "OLD-1", null, null, null, null, null, null, null)).periodOfService().id();
         assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
@@ -956,7 +958,7 @@ class AttributeSyncServiceTest {
     @Test
     void aPrimaryAssignmentThatEndedDoesNotKeepTheFlag() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
+        PeriodOfServiceId periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"),
                 null, null, null, null, null, null, null, null, null)).periodOfService().id();
         assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
@@ -994,7 +996,7 @@ class AttributeSyncServiceTest {
     @Test
     void anAssignmentByHandThatIsNotPrimaryLeavesTheFlagToTheSync() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
+        PeriodOfServiceId periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"),
                 null, null, null, null, null, null, null, null, null)).periodOfService().id();
         assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),

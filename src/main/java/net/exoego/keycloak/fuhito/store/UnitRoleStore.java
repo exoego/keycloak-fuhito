@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -30,7 +31,7 @@ public interface UnitRoleStore {
      * @param periodOfServiceId the ID of the period of service
      * @return the roles
      */
-    List<UnitRole> findByPeriodOfService(String periodOfServiceId);
+    List<UnitRole> findByPeriodOfService(PeriodOfServiceId periodOfServiceId);
 
     /**
      * Lists the roles of several periods of service over all time. The roles of one period of service come oldest
@@ -39,7 +40,7 @@ public interface UnitRoleStore {
      * @param periodOfServiceIds the IDs of the periods of service
      * @return the roles
      */
-    default List<UnitRole> findByPeriodsOfService(Collection<String> periodOfServiceIds) {
+    default List<UnitRole> findByPeriodsOfService(Collection<PeriodOfServiceId> periodOfServiceIds) {
         return periodOfServiceIds.stream().distinct().flatMap(id -> findByPeriodOfService(id).stream()).toList();
     }
 

@@ -10,6 +10,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -86,18 +87,18 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> findByPeriodOfService(String periodOfServiceId) {
+    public List<UnitRole> findByPeriodOfService(PeriodOfServiceId periodOfServiceId) {
         return listByQuery(em.createQuery(WITH_PERSON.formatted(
                 "r.periodOfServiceId = :periodOfServiceId order by r.validFrom, r.id"),
-                Object[].class).setParameter("periodOfServiceId", periodOfServiceId));
+                Object[].class).setParameter("periodOfServiceId", periodOfServiceId.value()));
     }
 
     @Override
-    public List<UnitRole> findByPeriodsOfService(Collection<String> periodOfServiceIds) {
+    public List<UnitRole> findByPeriodsOfService(Collection<PeriodOfServiceId> periodOfServiceIds) {
         return listByQuery(em.createQuery(
                 WITH_PERSON.formatted(ManyIds.isOneOf("r.periodOfServiceId", "periodOfServiceIds")
                         + " order by r.periodOfServiceId, r.validFrom, r.id"), Object[].class)
-                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds)));
+                .setParameter("periodOfServiceIds", ManyIds.textsOf(periodOfServiceIds)));
     }
 
     @Override
@@ -107,7 +108,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(row -> new UnitRole((String) row[0], (String) row[1], new PersonId((String) row[2]),
+                .map(row -> new UnitRole((String) row[0], new PeriodOfServiceId((String) row[1]),
+                        new PersonId((String) row[2]),
                         (String) row[3], new OrgUnitId((String) row[4]), StoredIds.refItemId((String) row[5]),
                         (Boolean) row[6], new ValidPeriod((LocalDate) row[7], (LocalDate) row[8]), (Long) row[9]))
                 .toList();
@@ -161,7 +163,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .getResultList().stream()
                 .map(row -> {
                     UnitRoleEntity e = (UnitRoleEntity) row[0];
-                    return new UnitRole(e.id, e.periodOfServiceId, new PersonId((String) row[1]), (String) row[2],
+                    return new UnitRole(e.id, new PeriodOfServiceId(e.periodOfServiceId), new PersonId((String) row[1]),
+                            (String) row[2],
                             new OrgUnitId(e.orgUnitId),
                             StoredIds.refItemId(e.roleId), e.includesDescendants,
                             new ValidPeriod(e.validFrom, e.validTo), e.version);
@@ -221,7 +224,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
             UnitRoleEntity entity = new UnitRoleEntity();
             entity.id = role.id();
             entity.realmId = realmId;
-            entity.periodOfServiceId = role.periodOfServiceId();
+            entity.periodOfServiceId = role.periodOfServiceId().value();
             entity.orgUnitId = role.orgUnitId().value();
             entity.roleId = ExtensionId.textOf(role.roleId());
             entity.includesDescendants = role.includesDescendants();

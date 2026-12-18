@@ -67,7 +67,7 @@ public record UnitRoleRepresentation(
     static UnitRoleRepresentation ofView(UnitRoleService.View view, ExternalIdLists ids) {
         var role = view.role();
         return new UnitRoleRepresentation(new UnitRoleId(role.id()), role.version(),
-                new PeriodOfServiceId(role.periodOfServiceId()), role.personId(), role.userId(),
+                role.periodOfServiceId(), role.personId(), role.userId(),
                 role.orgUnitId(), view.code(), role.includesDescendants(),
                 role.period().from(), role.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id(), null)));

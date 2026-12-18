@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -95,6 +96,10 @@ class CsvImportServiceTest {
 
     private PersonId storedPersonId(String source, String externalId) {
         return new PersonId(storedId(ExternalId.ResourceKind.PERSON, source, externalId));
+    }
+
+    private PeriodOfServiceId storedPeriodOfServiceId(String source, String externalId) {
+        return new PeriodOfServiceId(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, externalId));
     }
 
     private CsvImportService.Result loadCsv(String list, LocalDate effectiveDate, String csv) {
@@ -390,8 +395,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of(), errorsOf(leave));
         assertEquals(List.of(), errorsOf(moved));
-        var periodOfService = periodsOfService.getPeriodOfService(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
-                "import", "E1"));
+        var periodOfService = periodsOfService.getPeriodOfService(storedPeriodOfServiceId("import", "E1"));
         assertEquals("user-nurse", periodOfService.periodOfService().userId());
         assertEquals("N-001", periodOfService.periodOfService().staffNumber());
         var terms = periodOfService.terms().get(1);
@@ -421,7 +425,7 @@ class CsvImportServiceTest {
                 """);
 
         assertEquals(List.of("line 4 row 2 period_of_service.continues_holds"), errorsOf(transfer));
-        assertEquals(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "D1"),
+        assertEquals(storedPeriodOfServiceId("import", "D1").value(),
                 transfer.errors().getFirst().error().messageParams().get("id"));
     }
 
@@ -551,7 +555,7 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(loadCsv("periodsOfService", LocalDate.parse("2028-04-01"),
                 "外部ID,状態\nE1,ACTIVE\n")));
 
-        var terms = periodsOfService.getPeriodOfService(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import",
+        var terms = periodsOfService.getPeriodOfService(storedPeriodOfServiceId("import",
                 "E1"))
                 .terms();
         assertEquals(Arrays.asList(null, "parental", null), terms.stream().map(t -> t.leaveReason()).toList());
@@ -731,7 +735,7 @@ class CsvImportServiceTest {
         assertEquals(new Localized<>("ja", Map.of("ja", new PersonName("山田 花子", "やまだ"),
                 "en", new PersonName("Hanako Yamada", null))), person.names());
         assertEquals(person.id(),
-                periodOfServiceStore.findById(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E1"))
+                periodOfServiceStore.findById(storedPeriodOfServiceId("import", "E1"))
                         .orElseThrow().personId());
         assertEquals(new Counts(0, 0, 1), loadCsv("periodsOfService", LocalDate.parse("2026-04-01"),
                 "外部ID,終了日\nE1,2000-04-01\n")

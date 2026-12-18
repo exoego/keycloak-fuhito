@@ -16,7 +16,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -162,7 +161,7 @@ public class AssignmentsResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            context.lockRows(scopes.assignmentsOfPerson(ExtensionId.textOf(body.periodOfServiceId())));
+            context.lockRows(scopes.assignmentsOfPerson(body.periodOfServiceId()));
             AssignmentService.Written added = service.addAssignment(body.toValues());
             var assignment = toRepresentation(added.view());
             // The list is known only once the assignment is there. A failure rolls the write back.

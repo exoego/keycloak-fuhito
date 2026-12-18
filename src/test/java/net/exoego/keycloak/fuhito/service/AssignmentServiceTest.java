@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
@@ -52,7 +54,7 @@ class AssignmentServiceTest {
             new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
     private final OrgUnitService orgUnitService = new OrgUnitService(orgUnits, externalIds, store, refItems, Clock.systemUTC());
 
-    private String periodOfService;
+    private PeriodOfServiceId periodOfService;
     private OrgUnitId xHospital;
     private OrgUnitId yHospital;
     private OrgUnitId ward;
@@ -267,7 +269,7 @@ class AssignmentServiceTest {
 
     @Test
     void anAssignmentLastsAsLongAsAFixedTermPeriodOfService() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
+        PeriodOfServiceId fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
 
@@ -281,7 +283,7 @@ class AssignmentServiceTest {
 
     @Test
     void rejectsAnAssignmentOutsideItsPeriodOfService() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
+        PeriodOfServiceId fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
 
@@ -295,7 +297,8 @@ class AssignmentServiceTest {
         }
         FuhitoException e = addFailure(assignmentTo(ward, LocalDate.parse("2026-03-31")));
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
-        assertEquals(Map.of("periodOfServiceId", periodOfService, "validFrom", "2026-03-31"), e.messageParams());
+        assertEquals(Map.of("periodOfServiceId", periodOfService.value(), "validFrom", "2026-03-31"),
+                e.messageParams());
     }
 
     @Test
@@ -331,9 +334,9 @@ class AssignmentServiceTest {
                 null, null, null, null, null, null, null, null, null)).errorCode());
         assertEquals("invalid.required", addFailure(assignmentTo(null, LocalDate.parse("2026-04-01"))).errorCode());
         assertEquals("invalid.required", addFailure(assignmentTo(ward, null)).errorCode());
-        assertEquals("assignment.period_of_service_unknown", addFailure(new AssignmentValues("nope", ward,
-                LocalDate.parse("2026-04-01"),
-                null, null, null, null, null, null, null, null, null, null, null, null)).errorCode());
+        assertEquals("assignment.period_of_service_unknown",
+                addFailure(new AssignmentValues(periodOfServiceId("nope"), ward, LocalDate.parse("2026-04-01"), null,
+                null, null, null, null, null, null, null, null, null, null, null)).errorCode());
         for (String[] codes : new String[][] {{"retired", null, null}, {"nurse", null, null}, {null, "nope", null},
                 {null, null, "nope"}}) {
             assertEquals("ref_item.unknown", addFailure(new AssignmentValues(periodOfService, ward,
@@ -502,8 +505,8 @@ class AssignmentServiceTest {
             FuhitoException e = assertThrows(FuhitoException.class, () -> service.endAssignment(old, date));
             assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
             assertEquals("assignment.primary_exists", e.errorCode());
-            assertEquals(Map.of("periodOfServiceId", periodOfService, "assignmentId", next, "validFrom", "2026-04-01"),
-                    e.messageParams());
+            assertEquals(Map.of("periodOfServiceId", periodOfService.value(), "assignmentId", next, "validFrom",
+                    "2026-04-01"), e.messageParams());
         }
         assertEquals("assignment.primary_exists",
                 assertThrows(FuhitoException.class, () -> service.removeEnd(old)).errorCode());
@@ -546,7 +549,7 @@ class AssignmentServiceTest {
 
     @Test
     void aLaterEndMustStayInsideThePeriodOfServiceAndTheOrgUnit() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
+        PeriodOfServiceId fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
         OrgUnitId ending = createUnit("Ending", null);
@@ -632,8 +635,8 @@ class AssignmentServiceTest {
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("assignment.primary_exists", e.errorCode());
-        assertEquals(Map.of("periodOfServiceId", periodOfService, "assignmentId", first, "validFrom", "2027-04-01"), e
-                .messageParams());
+        assertEquals(Map.of("periodOfServiceId", periodOfService.value(), "assignmentId", first, "validFrom",
+                "2027-04-01"), e.messageParams());
         assertEquals(1, store.rows.size());
     }
 
@@ -642,7 +645,7 @@ class AssignmentServiceTest {
         service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null));
         service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"), null, null));
-        String other = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
+        PeriodOfServiceId other = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null)).periodOfService().id();
 
@@ -995,10 +998,10 @@ class AssignmentServiceTest {
     @Test
     void aNewAssignmentChangesTheListOfAnotherPeriodOfServiceOfThePersonAndNotOfAnotherPerson() {
         store.periodsOfService = periodsOfService;
-        String second = employmentService.startPeriodOfService(new NewPeriodOfService(personId("alice"),
+        PeriodOfServiceId second = employmentService.startPeriodOfService(new NewPeriodOfService(personId("alice"),
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, unitId("company-b"))).periodOfService().id();
-        String ofBob = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
+        PeriodOfServiceId ofBob = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null)).periodOfService().id();
         String next = service.addAssignment(new AssignmentValues(second, xHospital, LocalDate.parse("2027-04-01"),

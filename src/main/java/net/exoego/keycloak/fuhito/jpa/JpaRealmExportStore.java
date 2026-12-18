@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
@@ -186,7 +187,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOf(Collection<String> periodOfServiceIds) {
+    public List<EmploymentTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds) {
         return new JpaPeriodOfServiceStore(em, realmId).termsOf(periodOfServiceIds);
     }
 
@@ -223,10 +224,10 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<UnitRole> unitRoles() {
-        return pageOf(UnitRoleEntity.class, e -> new UnitRole(e.id, e.periodOfServiceId, null, null,
-                new OrgUnitId(e.orgUnitId),
-                StoredIds.refItemId(e.roleId), e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo),
-                e.version));
+        return pageOf(UnitRoleEntity.class,
+                e -> new UnitRole(e.id, new PeriodOfServiceId(e.periodOfServiceId), null, null,
+                new OrgUnitId(e.orgUnitId), StoredIds.refItemId(e.roleId), e.includesDescendants,
+                new ValidPeriod(e.validFrom, e.validTo), e.version));
     }
 
     @Override

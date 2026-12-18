@@ -137,8 +137,8 @@ final class RestoreRules {
         if (e.continuesPeriodOfServiceId() != null) {
             RealmExport.PeriodOfServiceRow previous = periodsOfService.get(e.continuesPeriodOfServiceId());
             checkRule("periods-of-service", e.id(), "continuesPeriodOfServiceId",
-                    () -> EmploymentRules.requireSamePerson(previous.id().value(), previous.personId(), e.personId()));
-            EmploymentRules.stillHolds(previous.id().value(), new ValidPeriod(previous.validFrom(),
+                    () -> EmploymentRules.requireSamePerson(previous.id(), previous.personId(), e.personId()));
+            EmploymentRules.stillHolds(previous.id(), new ValidPeriod(previous.validFrom(),
                     previous.validTo()), period.from()).ifPresent(error -> {
                         throw brokenRule("periods-of-service", previous.id(), "validTo", error.errorCode())
                                 .causedBy(error);
@@ -203,7 +203,7 @@ final class RestoreRules {
             RealmExport.PeriodOfServiceRow e = periodsOfService.get(row.periodOfServiceId());
             ValidPeriod periodOfService = new ValidPeriod(e.validFrom(), e.validTo());
             checkRule("assignments", row.rowId(), dateOutside(period, periodOfService),
-                    () -> AssignmentRules.requireInsidePeriodOfService(e.id().value(), periodOfService, period));
+                    () -> AssignmentRules.requireInsidePeriodOfService(e.id(), periodOfService, period));
             ValidPeriod life = units.lifeOf(row.orgUnitId());
             checkRule("assignments", row.rowId(), dateOutside(period, life),
                     () -> AssignmentRules.requireOrgUnitCovers(row.orgUnitId(), period, Optional.of(life)));
@@ -244,7 +244,7 @@ final class RestoreRules {
         RealmExport.PeriodOfServiceRow e = periodsOfService.get(role.periodOfServiceId());
         ValidPeriod periodOfService = new ValidPeriod(e.validFrom(), e.validTo());
         checkRule("unit-roles", role.id(), dateOutside(period, periodOfService),
-                () -> UnitRoleService.requireInsidePeriodOfService(e.id().value(), periodOfService, period));
+                () -> UnitRoleService.requireInsidePeriodOfService(e.id(), periodOfService, period));
         ValidPeriod life = units.lifeOf(role.orgUnitId());
         checkRule("unit-roles", role.id(), dateOutside(period, life),
                 () -> UnitRoleService.requireInsideOrgUnit(role.orgUnitId(), life, period));

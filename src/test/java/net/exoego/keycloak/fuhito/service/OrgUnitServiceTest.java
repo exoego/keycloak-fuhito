@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
@@ -970,9 +971,9 @@ class OrgUnitServiceTest {
     }
 
     private void assignToUnit(String assignmentId, OrgUnitId orgUnitId, String from, String to) {
-        assignments.insertNew(new Assignment(assignmentId + "-" + from, assignmentId, "employment", orgUnitId,
-                new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null,
-                null, null, false, false, null, 0, Map.of(), null, 1));
+        assignments.insertNew(new Assignment(assignmentId + "-" + from, assignmentId, periodOfServiceId("employment"),
+                orgUnitId, new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null,
+                null, null, null, false, false, null, 0, Map.of(), null, 1));
     }
 
     @Test
@@ -1378,7 +1379,7 @@ class OrgUnitServiceTest {
         store.periodsOfService = periodsOfService;
         OrgUnitId company = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Company"), "company", null,
                 LocalDate.parse("2020-04-01"), null, null, null, null)).unit().id();
-        periodsOfService.insertNew(new PeriodOfService("e1", "e1", personId("alice"), null,
+        periodsOfService.insertNew(new PeriodOfService(periodOfServiceId("e1"), "e1", personId("alice"), null,
                 Employer.legalEntity(company), new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)),
                 null, null, null, null, 1));
         OrgUnitChange toDepartment = new OrgUnitChange(LocalDate.parse("2026-01-01"), null, "ja", jaNames("Company"),

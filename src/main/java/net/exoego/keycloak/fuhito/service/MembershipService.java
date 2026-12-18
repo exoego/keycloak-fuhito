@@ -26,6 +26,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.NumberText;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -211,7 +212,7 @@ public class MembershipService {
         // Each period of service can have a primary assignment. The one of the oldest period of service is the first.
         members.sort(Comparator.comparing((Member member) -> !member.assignment().primary())
                 .thenComparing(member -> member.periodOfService().period().from())
-                .thenComparing(member -> member.periodOfService().id())
+                .thenComparing(member -> member.periodOfService().id().value())
                 .thenComparing(member -> member.assignment().period().from())
                 .thenComparing(member -> member.assignment().assignmentId()));
         return members;
@@ -251,8 +252,8 @@ public class MembershipService {
     private UserHistory buildHistory(PersonId personId, String userId, List<PeriodOfService> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
         // The views are read together, so each read of them is one statement for all.
-        List<String> periodOfServiceIds = ofUser.stream().map(PeriodOfService::id).toList();
-        Map<String, PeriodOfServiceView> periodOfServiceViews = employmentService.getAll(periodOfServiceIds);
+        List<PeriodOfServiceId> periodOfServiceIds = ofUser.stream().map(PeriodOfService::id).toList();
+        Map<PeriodOfServiceId, PeriodOfServiceView> periodOfServiceViews = employmentService.getAll(periodOfServiceIds);
         List<AssignmentView> assignmentViews = assignmentService.getAll(
                 assignments.rowsOfPeriodsOfService(periodOfServiceIds).stream()
                         .map(Assignment::assignmentId)
@@ -280,11 +281,12 @@ public class MembershipService {
 
     private List<Member> toMembers(List<Assignment> rows, LocalDate date, Function<OrgUnitId, OrgUnitState> unitOf,
             Function<OrgUnitId, List<OrgUnitState>> pathOf) {
-        List<String> periodOfServiceIds = rows.stream().map(Assignment::periodOfServiceId).distinct().toList();
-        Map<String, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(periodOfServiceIds).stream()
-                .collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
-        Map<String, EmploymentTerms> termsByPeriodOfService = periodsOfService.termsOn(periodOfServiceIds, date).stream(
-                )
+        List<PeriodOfServiceId> periodOfServiceIds = rows.stream().map(Assignment::periodOfServiceId).distinct()
+                .toList();
+        Map<PeriodOfServiceId, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(periodOfServiceIds)
+                .stream().collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
+        Map<PeriodOfServiceId, EmploymentTerms> termsByPeriodOfService = periodsOfService.termsOn(periodOfServiceIds,
+                date).stream()
                 .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
         Map<OrgUnitId, OrgUnitId> legalEntities = orgUnits.treeStore().legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);

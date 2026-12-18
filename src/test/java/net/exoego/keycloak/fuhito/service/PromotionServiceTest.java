@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
@@ -48,7 +50,7 @@ class PromotionServiceTest {
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
     private final PromotionService service = new PromotionService(periodsOfService, assignments, assignmentStore);
 
-    private String periodOfService;
+    private PeriodOfServiceId periodOfService;
     private String ward;
     private String committee;
 
@@ -86,7 +88,7 @@ class PromotionServiceTest {
         return new PromotionRequest(validFrom, grade, jobTitle, assignmentId, head);
     }
 
-    private FuhitoException failureOf(String periodOfServiceId, PromotionRequest request) {
+    private FuhitoException failureOf(PeriodOfServiceId periodOfServiceId, PromotionRequest request) {
         return assertThrows(FuhitoException.class, () -> service.promotePeriodOfService(periodOfServiceId, request));
     }
 
@@ -146,10 +148,9 @@ class PromotionServiceTest {
 
     @Test
     void anAssignmentWithNoJobTitleAndNoHeadFailsAndWritesNothing() {
-        String otherPeriodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
-                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null, null,
-                unitId("company-b")))
-                        .periodOfService().id();
+        PeriodOfServiceId otherPeriodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(
+                personId("nurse"), LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null,
+                null, unitId("company-b"))).periodOfService().id();
         String ofOther = assignments.addAssignment(new AssignmentValues(otherPeriodOfService,
                 assignments.getAssignment(ward).rows().getFirst().row().orgUnitId(), LocalDate.parse("2026-04-01"),
                 null, null, null,
@@ -186,7 +187,8 @@ class PromotionServiceTest {
                 .errorCode());
         assertEquals("invalid.required", failureOf(periodOfService, null).errorCode());
         assertEquals("period_of_service.not_found",
-                failureOf("nope", newRequest(LocalDate.parse("2026-10-01"), "g2", null, null, null)).errorCode());
+                failureOf(periodOfServiceId("nope"),
+                        newRequest(LocalDate.parse("2026-10-01"), "g2", null, null, null)).errorCode());
         assertEquals("period_of_service.not_valid_on",
                 failureOf(periodOfService, newRequest(LocalDate.parse("2026-03-01"), "g2", null, null,
                 null)).errorCode());

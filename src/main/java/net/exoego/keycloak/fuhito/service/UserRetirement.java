@@ -10,6 +10,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -82,7 +83,7 @@ public class UserRetirement {
                 .forEach(periodOfService -> removeNeverHeld(periodOfService, written));
         // One write ends them all, as the end of one may remove an assignment that one of another continues. A
         // reason that was stored with a later end stays.
-        List<String> open = all.stream()
+        List<PeriodOfServiceId> open = all.stream()
                 .filter(periodOfService -> periodOfService.period().from().isBefore(today)
                         && periodOfService.period().endsAfter(today))
                 .map(PeriodOfService::id)
@@ -127,10 +128,10 @@ public class UserRetirement {
             removeExternalIds(ExternalId.ResourceKind.ASSIGNMENT, id);
             written.add(RemovalWrite.ofAssignment(id));
         });
-        removeExternalIds(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id());
+        removeExternalIds(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id().value());
         periodsOfService.termsOf(periodOfService.id()).forEach(terms -> periodsOfService.deleteTerms(terms.id()));
         periodsOfService.deleteById(periodOfService.id());
-        written.add(RemovalWrite.ofPeriodOfService(periodOfService.id()));
+        written.add(RemovalWrite.ofPeriodOfService(periodOfService.id().value()));
     }
 
     // The entry of the removed resource stands for its IDs.

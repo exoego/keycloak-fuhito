@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 
 /**
@@ -16,8 +17,8 @@ public interface WriteScopes {
 
     /**
      * Finds a person with the periods of service and the qualifications of the person, and with what
-     * {@link #periodOfService(String)} finds for each period of service. It also finds the reporting lines where the
-     * person is the manager. A mask and an erase change them.
+     * {@link #periodOfService(PeriodOfServiceId)} finds for each period of service. It also finds the reporting lines
+     * where the person is the manager. A mask and an erase change them.
      *
      * @param personId the ID of the person
      * @return the IDs
@@ -50,11 +51,11 @@ public interface WriteScopes {
      * @param periodOfServiceId the ID of the period of service
      * @return the IDs
      */
-    Map<String, Set<String>> periodOfService(String periodOfServiceId);
+    Map<String, Set<String>> periodOfService(PeriodOfServiceId periodOfServiceId);
 
     /**
-     * Finds the same as {@link #periodOfService(String)} for every period of service of an employer. A transfer of
-     * everyone of the employer ends them.
+     * Finds the same as {@link #periodOfService(PeriodOfServiceId)} for every period of service of an employer. A
+     * transfer of everyone of the employer ends them.
      *
      * @param employerId the ID of the org unit that employs
      * @return the IDs
@@ -69,7 +70,7 @@ public interface WriteScopes {
      * @param periodOfServiceId the ID of the period of service
      * @return the IDs
      */
-    Map<String, Set<String>> assignmentsOfPerson(String periodOfServiceId);
+    Map<String, Set<String>> assignmentsOfPerson(PeriodOfServiceId periodOfServiceId);
 
     /**
      * Finds the assignments of every period of service of the person of an assignment, with the assignment itself. A

@@ -126,7 +126,7 @@ public record MemberRepresentation(
             Map<String, List<Assignment>> endedOnStart) {
         var row = member.assignment();
         var terms = member.terms();
-        return new MemberRepresentation(row.assignmentId(), row.version(), row.periodOfServiceId(),
+        return new MemberRepresentation(row.assignmentId(), row.version(), row.periodOfServiceId().value(),
                 member.periodOfService().personId().value(), member.periodOfService().userId(),
                 ExtensionId.textOf(member.periodOfService().employer().legalEntityId()), member.externalEmployer(),
                 member.seconded(),

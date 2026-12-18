@@ -189,7 +189,7 @@ final class Writes {
             case PersonWrite person when kind == ExternalId.ResourceKind.PERSON -> person.state().person().id().value();
             case OrgUnitWrite unit when kind == ExternalId.ResourceKind.ORG_UNIT -> unit.state().unit().id().value();
             case PeriodOfServiceWrite periodOfService when kind == ExternalId.ResourceKind.PERIOD_OF_SERVICE ->
-                    periodOfService.state().periodOfService().id();
+                    periodOfService.state().periodOfService().id().value();
             case AssignmentWrite assignment when kind == ExternalId.ResourceKind.ASSIGNMENT ->
                     assignment.state().assignmentId();
             case QualificationWrite qualification when kind == ExternalId.ResourceKind.QUALIFICATION ->

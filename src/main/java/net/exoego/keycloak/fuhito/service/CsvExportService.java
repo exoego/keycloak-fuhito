@@ -346,19 +346,20 @@ public class CsvExportService {
                 new PeriodOfServiceQuery(null, null, date),
                 Page.ofRequest(0, ROWS_AT_A_TIME), after);
         Function<PeriodOfServiceView, String> cursorOf =
-                last -> Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, last.periodOfService().id());
+                last -> Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, last.periodOfService().id().value());
         eachPage(pageAfter, cursorOf, page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
-                    page.stream().map(view -> view.periodOfService().id()).toList());
+                    page.stream().map(view -> view.periodOfService().id().value()).toList());
             for (PeriodOfServiceView view : page) {
                 PeriodOfService periodOfService = view.periodOfService();
                 Optional<PeriodOfServiceView.TermsView> terms = view.terms().stream()
                         .filter(t -> t.terms().period().containsDate(date))
                         .findFirst();
-                List<String> cells = new ArrayList<>(List.of(periodOfService.id(),
-                        textOf(ids.externalIdOf(periodOfService.id(), periodOfService.source())), textOf(periodOfService
-                        .source()), periodOfService.personId().value(), textOf(periodOfService.staffNumber()),
-                        textOf(periodOfService.employer().legalEntityId()), textOf(view.externalEmployer())));
+                String id = periodOfService.id().value();
+                List<String> cells = new ArrayList<>(List.of(id, textOf(ids.externalIdOf(id, periodOfService.source())),
+                        textOf(periodOfService.source()), periodOfService.personId().value(),
+                        textOf(periodOfService.staffNumber()), textOf(periodOfService.employer().legalEntityId()),
+                        textOf(view.externalEmployer())));
                 cells.add(textOf(terms.map(PeriodOfServiceView.TermsView::employmentType).orElse(null)));
                 cells.add(textOf(terms.map(PeriodOfServiceView.TermsView::grade).orElse(null)));
                 cells.add(textOf(terms.map(t -> t.terms().status().name()).orElse(null)));
@@ -397,8 +398,8 @@ public class CsvExportService {
                         .orElseThrow();
                 Assignment row = current.row();
                 List<String> cells = new ArrayList<>(List.of(view.assignmentId(),
-                        textOf(ids.externalIdOf(view.assignmentId(), row.source())), textOf(row.source()), row
-                        .periodOfServiceId(), row.orgUnitId().value(), textOf(current.jobTitle()),
+                        textOf(ids.externalIdOf(view.assignmentId(), row.source())), textOf(row.source()),
+                        row.periodOfServiceId().value(), row.orgUnitId().value(), textOf(current.jobTitle()),
                         textOf(current.occupation()), textOf(current.kind()), textOf(current.places().workLocation()),
                         textOf(current.places().costCenter()), Boolean.toString(row.head()),
                         Boolean.toString(row.primary()), plainNumber(row.allocationPercent()),
@@ -493,7 +494,7 @@ public class CsvExportService {
                     page.stream().map(view -> view.role().id()).toList());
             for (UnitRoleService.View view : page) {
                 UnitRole role = view.role();
-                writeLine(csv, withIds(ids, role.id(), role.periodOfServiceId(), role.orgUnitId().value(),
+                writeLine(csv, withIds(ids, role.id(), role.periodOfServiceId().value(), role.orgUnitId().value(),
                         textOf(view.code()), Boolean.toString(role.includesDescendants()),
                         role.period().from().toString(), textOf(role.period().to())));
             }

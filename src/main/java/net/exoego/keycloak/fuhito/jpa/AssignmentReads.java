@@ -10,6 +10,7 @@ import java.util.Map;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
 /**
@@ -70,7 +71,7 @@ final class AssignmentReads {
     @SuppressWarnings("unchecked")
     static List<Assignment> ofValues(List<Object[]> rows) {
         return rows.stream()
-                .map(row -> new Assignment((String) row[0], (String) row[1], (String) row[2],
+                .map(row -> new Assignment((String) row[0], (String) row[1], new PeriodOfServiceId((String) row[2]),
                         new OrgUnitId((String) row[3]),
                         new ValidPeriod((LocalDate) row[4], (LocalDate) row[5]), StoredIds.refItemId((String) row[6]),
                         StoredIds.refItemId((String) row[7]), StoredIds.refItemId((String) row[8]),
@@ -98,7 +99,8 @@ final class AssignmentReads {
     }
 
     private static Assignment toAssignment(AssignmentEntity e, Map<String, Long> versions) {
-        return new Assignment(e.id, e.assignmentId, e.periodOfServiceId, new OrgUnitId(e.orgUnitId),
+        return new Assignment(e.id, e.assignmentId, new PeriodOfServiceId(e.periodOfServiceId),
+                new OrgUnitId(e.orgUnitId),
                 new ValidPeriod(e.validFrom, e.validTo), StoredIds.refItemId(e.jobTitleId),
                 StoredIds.refItemId(e.occupationId), StoredIds.refItemId(e.kindId),
                 StoredIds.refItemId(e.workLocationId), StoredIds.refItemId(e.costCenterId), e.head, e.primary,

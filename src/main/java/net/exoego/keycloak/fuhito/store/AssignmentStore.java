@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
@@ -38,7 +39,7 @@ public interface AssignmentStore {
      * @param periodOfServiceId the ID of the period of service
      * @return the rows
      */
-    List<Assignment> rowsOfPeriodOfService(String periodOfServiceId);
+    List<Assignment> rowsOfPeriodOfService(PeriodOfServiceId periodOfServiceId);
 
     /**
      * Lists all rows of all assignments of several periods of service. The rows of one period of service come oldest
@@ -47,7 +48,7 @@ public interface AssignmentStore {
      * @param periodOfServiceIds the IDs of the periods of service
      * @return the rows
      */
-    default List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds) {
+    default List<Assignment> rowsOfPeriodsOfService(Collection<PeriodOfServiceId> periodOfServiceIds) {
         return periodOfServiceIds.stream().distinct().flatMap(id -> rowsOfPeriodOfService(id).stream()).toList();
     }
 
@@ -60,7 +61,7 @@ public interface AssignmentStore {
      * @param last the last date of the range
      * @return the rows
      */
-    default List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds, LocalDate first,
+    default List<Assignment> rowsOfPeriodsOfService(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate first,
             LocalDate last) {
         return rowsOfPeriodsOfService(periodOfServiceIds).stream()
                 .filter(row -> !row.period().from().isAfter(last) && row.period().endsAfter(first))
@@ -86,7 +87,7 @@ public interface AssignmentStore {
      * @return the first rows by the ID of each of the periods of service. A period of service of a person with no
      *         assignment is left out.
      */
-    Map<String, List<Assignment>> firstRowsOfPeople(Collection<String> periodOfServiceIds);
+    Map<PeriodOfServiceId, List<Assignment>> firstRowsOfPeople(Collection<PeriodOfServiceId> periodOfServiceIds);
 
     /**
      * Counts up the versions of assignments whose read changed although no write changed their rows. An assignment

@@ -18,9 +18,9 @@ import java.util.Map;
  * @param contractEndDate the last day of the fixed-term contract in force, or null for an indefinite contract
  * @param attributes free values that the realm defines
  */
-public record EmploymentTerms(String id, String periodOfServiceId, ValidPeriod period, RefItemId employmentTypeId,
-        RefItemId gradeId, EmploymentStatus status, RefItemId leaveReasonId, BigDecimal workPercent,
-        LocalDate contractEndDate, Map<String, Object> attributes) {
+public record EmploymentTerms(String id, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
+        RefItemId employmentTypeId, RefItemId gradeId, EmploymentStatus status, RefItemId leaveReasonId,
+        BigDecimal workPercent, LocalDate contractEndDate, Map<String, Object> attributes) {
 
     /**
      * Returns the same conditions for another period.
@@ -40,7 +40,7 @@ public record EmploymentTerms(String id, String periodOfServiceId, ValidPeriod p
      * @param newPeriod the period
      * @return the terms
      */
-    public EmploymentTerms copyForPeriod(String newId, String newPeriodOfServiceId, ValidPeriod newPeriod) {
+    public EmploymentTerms copyForPeriod(String newId, PeriodOfServiceId newPeriodOfServiceId, ValidPeriod newPeriod) {
         return new EmploymentTerms(newId, newPeriodOfServiceId, newPeriod, employmentTypeId, gradeId, status,
                 leaveReasonId, workPercent, contractEndDate, attributes);
     }

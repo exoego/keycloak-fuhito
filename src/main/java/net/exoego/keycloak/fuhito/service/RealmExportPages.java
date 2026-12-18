@@ -18,7 +18,6 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -120,7 +119,7 @@ public final class RealmExportPages {
                             l.period().from(), l.period().to()));
             case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), UnitRole::id,
                     r -> new RealmExport.Role(new UnitRoleId(r.id()), r.version(),
-                            new PeriodOfServiceId(r.periodOfServiceId()), r.orgUnitId(),
+                            r.periodOfServiceId(), r.orgUnitId(),
                             r.roleId(), r.includesDescendants(), r.period().from(), r.period().to()));
             case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), Qualification::id,
                     q -> new QualificationRow(new QualificationId(q.id()), q.version(), q.personId(),
@@ -204,15 +203,15 @@ public final class RealmExportPages {
     }
 
     private ExportPage periodsOfService(List<PeriodOfService> found) {
-        Map<String, List<EmploymentTerms>> terms = found.isEmpty() ? Map.of()
+        Map<PeriodOfServiceId, List<EmploymentTerms>> terms = found.isEmpty() ? Map.of()
                 : export.termsOf(found.stream().map(PeriodOfService::id).toList()).stream()
                         .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
-        return toPage(found, PeriodOfService::id, e -> new PeriodOfServiceRow(new PeriodOfServiceId(e.id()),
+        return toPage(found, e -> e.id().value(), e -> new PeriodOfServiceRow(e.id(),
                 e.version(), new EmploymentId(e.employmentId()), e.personId(),
                 e.employer().legalEntityId(),
                 e.employer().externalEmployerId(), e.period().from(), e.period().to(), e.staffNumber(),
                 e.endReasonId(), e.source(),
-                ExtensionId.ofText(e.continuesPeriodOfServiceId(), PeriodOfServiceId::new),
+                e.continuesPeriodOfServiceId(),
                 terms.getOrDefault(e.id(), List.of()).stream()
                         .map(t -> new RealmExport.Terms(new EmploymentTermsId(t.id()), t.period().from(),
                                 t.period().to(), t.employmentTypeId(), t.gradeId(),
@@ -228,7 +227,7 @@ public final class RealmExportPages {
         return toPage(ids, Function.identity(), id -> new AssignmentRows(new AssignmentId(id),
                 rows.get(id).getFirst().version(), rows.get(id).stream()
                         .map(a -> new RealmExport.Period(new AssignmentRowId(a.rowId()),
-                                new PeriodOfServiceId(a.periodOfServiceId()), a.orgUnitId(),
+                                a.periodOfServiceId(), a.orgUnitId(),
                                 a.period().from(), a.period().to(), a.jobTitleId(),
                                 a.occupationId(), a.kindId(), a.workLocationId(),
                                 a.costCenterId(), a.head(), a.primary(), a.allocationPercent(),

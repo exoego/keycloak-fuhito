@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.store.WriteScopes;
 
@@ -81,8 +82,8 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Map<String, Set<String>> periodOfService(String periodOfServiceId) {
-        return periodsOfService(ONE, periodOfServiceId);
+    public Map<String, Set<String>> periodOfService(PeriodOfServiceId periodOfServiceId) {
+        return periodsOfService(ONE, periodOfServiceId.value());
     }
 
     @Override
@@ -91,8 +92,8 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Map<String, Set<String>> assignmentsOfPerson(String periodOfServiceId) {
-        return Map.of("assignments", idsByQuery(ofPeople(ONE), periodOfServiceId));
+    public Map<String, Set<String>> assignmentsOfPerson(PeriodOfServiceId periodOfServiceId) {
+        return Map.of("assignments", idsByQuery(ofPeople(ONE), periodOfServiceId.value()));
     }
 
     @Override
