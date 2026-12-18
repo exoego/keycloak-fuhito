@@ -320,8 +320,9 @@ tasks.check {
 // The benchmarks of src/jmh. CodSpeed runs them in CI with `./gradlew jmh`, see .github/workflows/codspeed.yml.
 // They use the stores in memory of the unit tests, so they measure the extension without a database.
 jmh {
-    // The version of the CodSpeed fork of JMH in third-party/codspeed-jvm. settings.gradle.kts builds it from there.
-    jmhVersion.set("0.2.1")
+    // The plugin adds jmh-core and its generator of this version. settings.gradle.kts swaps them for the CodSpeed fork
+    // of JMH in third-party/codspeed-jvm.
+    jmhVersion.set("1.37")
     includeTests.set(true)
     fork.set(1)
     warmupIterations.set(3)
@@ -332,7 +333,7 @@ jmh {
     forceGC.set(true)
 }
 
-// Without the submodule, the benchmarks would get the JMH 0.2.1 of 2013 from Maven Central.
+// Without the submodule, the benchmarks would get JMH from Maven Central, which reports nothing to CodSpeed.
 gradle.taskGraph.whenReady {
     if (allTasks.any { it.project == project && it.name.startsWith("jmh") } &&
         !file("third-party/codspeed-jvm/jmh-fork/settings.gradle.kts").exists()) {
