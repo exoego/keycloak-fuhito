@@ -173,7 +173,7 @@ final class MemberQueries {
         if (after != null) {
             query.setParameter("afterOrder", after.displayOrder())
                     .setParameter("afterFrom", after.validFrom())
-                    .setParameter("afterId", after.assignmentId());
+                    .setParameter("afterId", after.assignmentId().value());
             if (filter.includeDescendants()) {
                 query.setParameter("afterUnit", after.orgUnitId().value());
             }
