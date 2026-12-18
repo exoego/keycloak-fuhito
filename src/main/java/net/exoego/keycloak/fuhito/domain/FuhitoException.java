@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -42,13 +43,24 @@ public class FuhitoException extends RuntimeException {
      *
      * @param reason the broad reason
      * @param code the stable error code, which is also the key of the message
-     * @param params the values that the message refers to
+     * @param params the values that the message refers to, each a text or an ID
+     * @throws IllegalArgumentException when a value is neither
      */
-    public FuhitoException(Reason reason, String code, Map<String, String> params) {
+    public FuhitoException(Reason reason, String code, Map<String, ?> params) {
         super(code + " " + params);
         this.reason = reason;
         this.code = code;
-        this.params = Map.copyOf(params);
+        this.params = textsOf(params);
+    }
+
+    private static Map<String, String> textsOf(Map<String, ?> params) {
+        Map<String, String> texts = new HashMap<>();
+        params.forEach((name, value) -> texts.put(name, switch (value) {
+            case String text -> text;
+            case ExtensionId id -> id.value();
+            default -> throw new IllegalArgumentException("Not a text or an ID: " + name);
+        }));
+        return Map.copyOf(texts);
     }
 
     /**
@@ -66,10 +78,10 @@ public class FuhitoException extends RuntimeException {
      * Creates an exception for a bad value.
      *
      * @param code the stable error code
-     * @param params the values that the message refers to
+     * @param params the values that the message refers to, each a text or an ID
      * @return the exception
      */
-    public static FuhitoException invalidValue(String code, Map<String, String> params) {
+    public static FuhitoException invalidValue(String code, Map<String, ?> params) {
         return new FuhitoException(Reason.INVALID, code, params);
     }
 
@@ -77,10 +89,10 @@ public class FuhitoException extends RuntimeException {
      * Creates an exception for a missing target.
      *
      * @param code the stable error code
-     * @param params the values that the message refers to
+     * @param params the values that the message refers to, each a text or an ID
      * @return the exception
      */
-    public static FuhitoException notFound(String code, Map<String, String> params) {
+    public static FuhitoException notFound(String code, Map<String, ?> params) {
         return new FuhitoException(Reason.NOT_FOUND, code, params);
     }
 
@@ -88,10 +100,10 @@ public class FuhitoException extends RuntimeException {
      * Creates an exception for a conflict with existing data.
      *
      * @param code the stable error code
-     * @param params the values that the message refers to
+     * @param params the values that the message refers to, each a text or an ID
      * @return the exception
      */
-    public static FuhitoException dataConflict(String code, Map<String, String> params) {
+    public static FuhitoException dataConflict(String code, Map<String, ?> params) {
         return new FuhitoException(Reason.CONFLICT, code, params);
     }
 
@@ -99,10 +111,10 @@ public class FuhitoException extends RuntimeException {
      * Creates an exception for a target that the caller may not read.
      *
      * @param code the stable error code
-     * @param params the values that the message refers to
+     * @param params the values that the message refers to, each a text or an ID
      * @return the exception
      */
-    public static FuhitoException forbiddenTarget(String code, Map<String, String> params) {
+    public static FuhitoException forbiddenTarget(String code, Map<String, ?> params) {
         return new FuhitoException(Reason.FORBIDDEN, code, params);
     }
 
@@ -110,10 +122,10 @@ public class FuhitoException extends RuntimeException {
      * Creates an exception for a target that is no longer kept.
      *
      * @param code the stable error code
-     * @param params the values that the message refers to
+     * @param params the values that the message refers to, each a text or an ID
      * @return the exception
      */
-    public static FuhitoException goneTarget(String code, Map<String, String> params) {
+    public static FuhitoException goneTarget(String code, Map<String, ?> params) {
         return new FuhitoException(Reason.GONE, code, params);
     }
 

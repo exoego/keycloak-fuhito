@@ -149,7 +149,7 @@ final class UnitRoleImport {
     private String orgUnitId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
-                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId().value()));
+                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
         }
         if (row.orgUnitId() != null) {
             return row.orgUnitId().value();

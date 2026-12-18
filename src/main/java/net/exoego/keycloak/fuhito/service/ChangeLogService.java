@@ -120,7 +120,7 @@ public class ChangeLogService {
 
     private void requireChangeOrder(ChangeOrderId changeOrderId) {
         if (changeOrders.findById(changeOrderId).isEmpty()) {
-            throw FuhitoException.notFound("change_order.not_found", Map.of("id", changeOrderId.value()));
+            throw FuhitoException.notFound("change_order.not_found", Map.of("id", changeOrderId));
         }
     }
 }

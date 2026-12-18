@@ -348,7 +348,7 @@ final class PeriodOfServiceImport {
     private String employerId(ImportPeriodOfServiceRow row, String source) {
         if (row.employerExternalId() != null && row.employerId() != null) {
             throw FuhitoException.invalidValue("import.employer_twice",
-                    Map.of("employerExternalId", row.employerExternalId(), "employerId", row.employerId().value()));
+                    Map.of("employerExternalId", row.employerExternalId(), "employerId", row.employerId()));
         }
         if (row.externalEmployer() != null && (row.employerExternalId() != null || row.employerId() != null)) {
             throw FuhitoException.invalidValue("period_of_service.employer_twice",
@@ -387,13 +387,13 @@ final class PeriodOfServiceImport {
         boolean namesUser = row.userId() != null || row.username() != null;
         if (row.personExternalId() != null && row.personId() != null) {
             throw FuhitoException.invalidValue("import.person_twice",
-                    Map.of("personExternalId", row.personExternalId(), "personId", row.personId().value()));
+                    Map.of("personExternalId", row.personExternalId(), "personId", row.personId()));
         }
         if (row.personExternalId() != null || row.personId() != null) {
             String id = row.personId() != null
                     ? started.findPerson(row.personId().value()).map(Person::id)
                             .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown",
-                                    Map.of("id", row.personId().value())))
+                                    Map.of("id", row.personId())))
                     : ids.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.personExternalId())
                             .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                                     Map.of("personExternalId", row.personExternalId())));

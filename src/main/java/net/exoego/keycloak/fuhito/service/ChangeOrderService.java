@@ -78,7 +78,7 @@ public class ChangeOrderService {
                 .filter(field -> before.announcedAt() != null || changeLog.existsForChangeOrder(id))
                 .ifPresent(field -> {
                     throw FuhitoException.dataConflict("change_order.value_fixed",
-                            Map.of("id", id.value(), "field", field));
+                            Map.of("id", id, "field", field));
                 });
         store.updateExisting(after);
         return getChangeOrder(id);
@@ -121,7 +121,7 @@ public class ChangeOrderService {
         ChangeOrder before = getChangeOrder(id);
         if (before.announcedAt() != null) {
             throw FuhitoException.dataConflict("change_order.already_announced",
-                    Map.of("id", id.value(), "announcedAt", before.announcedAt().toString()));
+                    Map.of("id", id, "announcedAt", before.announcedAt().toString()));
         }
         store.updateExisting(new ChangeOrder(id, before.number(), before.kind(), before.title(), before.note(),
                 before.orderDate(), before.effectiveDate(), before.approverUserId(), before.requesterUserId(),
@@ -139,7 +139,7 @@ public class ChangeOrderService {
      */
     public ChangeOrder getChangeOrder(ChangeOrderId id) {
         return store.findById(id)
-                .orElseThrow(() -> FuhitoException.notFound("change_order.not_found", Map.of("id", id.value())));
+                .orElseThrow(() -> FuhitoException.notFound("change_order.not_found", Map.of("id", id)));
     }
 
     /**
@@ -189,7 +189,7 @@ public class ChangeOrderService {
     public void deleteChangeOrder(ChangeOrderId id) {
         getChangeOrder(id);
         if (changeLog.existsForChangeOrder(id)) {
-            throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id.value()));
+            throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id));
         }
         store.deleteById(id);
     }

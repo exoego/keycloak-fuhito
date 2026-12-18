@@ -235,7 +235,7 @@ final class OrgUnitImport {
     private String parentId(ImportOrgUnitRow row, String source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
-                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId().value()));
+                    Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));
         }
         if (row.parentExternalId() == null) {
             String parentId = ExtensionId.textOf(row.parentId());
