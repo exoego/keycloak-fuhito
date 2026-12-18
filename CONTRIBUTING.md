@@ -53,6 +53,24 @@ Write a test for it, or remove it. The domain package must be covered in full by
 The compiler runs with every warning turned on, and with [Error Prone](https://errorprone.info/).
 A warning fails the build. Fix the cause. When a warning is wrong, use `@SuppressWarnings` with the name of the check, and say why in a comment.
 
+## Benchmarks
+
+The JMH benchmarks in `src/jmh` measure the reading of CSV files and the CSV import of org units and people.
+The import runs on the stores in memory of the unit tests, so the numbers are the work of the extension without the database.
+`scripts/bench/run.sh` measures the reads with a database, as [docs/performance.md](docs/performance.md) says.
+
+They use the CodSpeed fork of JMH, which is in the submodule `third-party/codspeed-jvm`. Check it out once, then run them.
+
+```sh
+git submodule update --init third-party/codspeed-jvm
+git -C third-party/codspeed-jvm submodule update --init jmh-fork/jmh-core/native-instrument-hooks/instrument-hooks
+./gradlew jmh
+```
+
+`check` does not build them, so a checkout without the submodule builds and tests as before.
+The CodSpeed workflow runs them on each pull request and on `main`, and [CodSpeed](https://app.codspeed.io/exoego/keycloak-fuhito) compares the numbers with those of `main`.
+The workflow runs on a shared GitHub runner, so a change of a few percent can be noise.
+
 ## API document
 
 `docs/openapi.yaml` is generated from the annotations of the REST resources. Do not edit it.
