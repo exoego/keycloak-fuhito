@@ -50,5 +50,4 @@ keycloak-provided = [
 [plugins]
 smallrye-openapi = { id = "io.smallrye.openapi", version = "4.4.1" }
 errorprone = { id = "net.ltgt.errorprone", version = "5.2.0" }
-jmh = { id = "me.champeau.jmh", version = "0.7.4" }
 nexus-publish = { id = "io.github.gradle-nexus.publish-plugin", version = "2.0.0" }
