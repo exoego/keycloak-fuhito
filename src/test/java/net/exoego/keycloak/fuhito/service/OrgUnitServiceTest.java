@@ -1116,6 +1116,9 @@ class OrgUnitServiceTest {
                         Cursor.encodeValues(Cursor.ORG_UNITS, later.value())));
         assertEquals("invalid.cursor_unit", gone.errorCode());
         assertEquals(Map.of("field", "after", "id", later.value(), "date", "2026-04-01"), gone.messageParams());
+        FuhitoException badForm = assertThrows(FuhitoException.class,
+                () -> reads.listOrgUnits(on, Page.ofRequest(null, 2), Cursor.encodeValues(Cursor.ORG_UNITS, "u")));
+        assertEquals(Map.of("field", "after", "id", "u", "date", "2026-04-01"), badForm.messageParams());
     }
 
     @Test

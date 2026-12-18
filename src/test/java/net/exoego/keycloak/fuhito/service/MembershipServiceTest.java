@@ -278,15 +278,17 @@ class MembershipServiceTest {
                 null, 1, null, null,
                         afterFirst, null, null, null)))
                 .errorCode());
+        String unit = hospital.value();
         for (String bad : List.of(Cursor.encodeValues(Cursor.MEMBERS, "one"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "x", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, "u", "1", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "x", "2026-04-01", "a"),
                 // Java would read these as 1.
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "+1", "2026-04-01", "a"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "\uFF11", "2026-04-01", "a"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "2147483648", "2026-04-01", "a"),
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "1", "soon", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "+1", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "\uFF11", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "2147483648", "2026-04-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "1", "soon", "a"),
                 // The database cannot hold this date.
-                Cursor.encodeValues(Cursor.MEMBERS, "u", "1", "-5000-01-01", "a"),
+                Cursor.encodeValues(Cursor.MEMBERS, unit, "1", "-5000-01-01", "a"),
                 // A cursor of the list of people does not fit this list.
                 Cursor.encodeValues(Cursor.PEOPLE, "p"))) {
             assertEquals("invalid.cursor", assertThrows(FuhitoException.class, () -> service.listMembers(hospital,
