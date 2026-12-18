@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -327,7 +328,7 @@ public class ReportingLineService {
     private final class Snapshot {
 
         private final LocalDate date;
-        private final Map<String, Optional<PeriodOfService>> periodsOfService = new HashMap<>();
+        private final Map<PeriodOfServiceId, Optional<PeriodOfService>> periodsOfService = new HashMap<>();
 
         Snapshot(LocalDate date) {
             this.date = date;

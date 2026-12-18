@@ -35,7 +35,7 @@ public record PeriodOfServiceWrite(boolean isCreation, String suffix, PeriodOfSe
 
     @Override
     public String resourceId() {
-        return state.periodOfService().id();
+        return state.periodOfService().id().value();
     }
 
     @Override

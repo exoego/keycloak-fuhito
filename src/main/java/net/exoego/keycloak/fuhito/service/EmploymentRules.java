@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -37,8 +38,8 @@ final class EmploymentRules {
     }
 
     // Terms may keep a reference item that was deactivated after they got it.
-    EmploymentTerms buildTerms(String termsId, String periodOfServiceId, ValidPeriod period, TermsChange values,
-            EmploymentTerms current) {
+    EmploymentTerms buildTerms(String termsId, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
+            TermsChange values, EmploymentTerms current) {
         EmploymentStatus status = Checks.optionalEnum("status", EmploymentStatus.class, values.status(),
                 EmploymentStatus.ACTIVE);
         RefItem employmentType = usableItem(RefKind.EMPLOYMENT_TYPE, values.employmentType(),
@@ -96,7 +97,8 @@ final class EmploymentRules {
      * @param personId the ID of the person of the period of service that continues it
      * @throws FuhitoException when they are two people
      */
-    static void requireSamePerson(String continuesPeriodOfServiceId, PersonId previousPersonId, PersonId personId) {
+    static void requireSamePerson(PeriodOfServiceId continuesPeriodOfServiceId, PersonId previousPersonId,
+            PersonId personId) {
         if (!previousPersonId.equals(personId)) {
             throw FuhitoException.invalidValue("period_of_service.continues_other", Map.of("id",
                     continuesPeriodOfServiceId));
@@ -161,7 +163,7 @@ final class EmploymentRules {
      * @param from the start of the period of service that continues it
      * @return the error when the period of service still holds on that start
      */
-    static Optional<FuhitoException> stillHolds(String id, ValidPeriod period, LocalDate from) {
+    static Optional<FuhitoException> stillHolds(PeriodOfServiceId id, ValidPeriod period, LocalDate from) {
         if (!period.endsAfter(from)) {
             return Optional.empty();
         }

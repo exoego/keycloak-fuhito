@@ -28,7 +28,7 @@ import java.util.Map;
  * @param version the number that each write of the assignment counts up. It is the version of the whole
  *        assignment, so the rows of one assignment carry the same one. A new assignment has 1.
  */
-public record Assignment(String rowId, String assignmentId, String periodOfServiceId, OrgUnitId orgUnitId,
+public record Assignment(String rowId, String assignmentId, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId,
         ValidPeriod period, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId, RefItemId workLocationId,
         RefItemId costCenterId, boolean head, boolean primary, BigDecimal allocationPercent, int displayOrder,
         Map<String, Object> attributes, String source, long version) {

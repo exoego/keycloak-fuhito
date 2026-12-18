@@ -3,11 +3,13 @@ package net.exoego.keycloak.fuhito.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
@@ -18,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -28,6 +31,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -80,7 +84,7 @@ class EmploymentServiceTest {
     void startsAPeriodOfServiceWithOnlyAUserAndADate() {
         PeriodOfServiceView view = service.startPeriodOfService(minimalRequest("alice", LocalDate.parse("2026-04-01")));
 
-        assertEquals(36, view.periodOfService().id().length());
+        assertEquals(36, view.periodOfService().id().value().length());
         assertEquals("alice", view.periodOfService().userId());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), view.periodOfService().period());
         assertNull(view.periodOfService().staffNumber());
@@ -114,7 +118,7 @@ class EmploymentServiceTest {
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), view.periodOfService().period(
                 ));
         assertEquals("000123", view.periodOfService().staffNumber());
-        assertEquals(Optional.of(view.periodOfService().id()),
+        assertEquals(Optional.of(view.periodOfService().id().value()),
                 externalIds.idOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "hr", "E-1"));
         assertEquals("hr", view.periodOfService().source());
         PeriodOfServiceView.TermsView terms = view.terms().getFirst();
@@ -130,18 +134,18 @@ class EmploymentServiceTest {
 
     @Test
     void aUserCanBeRehiredAndHoldsOnePeriodOfServiceAtOneEmployerOnADate() {
-        String first = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
-                LocalDate.parse("2024-04-01"),
-                "000123", null, null, null, null, null, null, null)).periodOfService().id();
+        PeriodOfServiceId first = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), LocalDate.parse("2024-04-01"), "000123", null, null, null, null, null,
+                null, null)).periodOfService().id();
 
         // A rehire keeps the staff number. A second contract at the same employer would share dates with it.
-        String rehire = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
-                null, "000123", null,
-                null, null, null, null, null, null)).periodOfService().id();
+        PeriodOfServiceId rehire = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2026-04-01"), null, "000123", null, null, null, null, null, null,
+                null)).periodOfService().id();
         FuhitoException second = failureOf(minimalRequest("alice", LocalDate.parse("2026-10-01")));
         assertEquals("period_of_service.overlap", second.errorCode());
-        assertEquals(Map.of("id", rehire), second.messageParams());
-        // A later end or no end of the first one would share dates with the rehire too.
+        assertEquals(Map.of("id", rehire.value()), second.messageParams());
+        // A later end or no end of the first one would share dates with the rehire.value() too.
         assertEquals("period_of_service.overlap", assertThrows(FuhitoException.class,
                 () -> service.endPeriodOfService(first, LocalDate.parse("2027-04-01"), null)).errorCode());
         assertEquals("period_of_service.overlap", assertThrows(FuhitoException.class,
@@ -156,18 +160,16 @@ class EmploymentServiceTest {
 
     @Test
     void listsPeriodsOfServiceByStaffNumberEmployerAndDate() {
-        String a = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
+        PeriodOfServiceId a = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
                 LocalDate.parse("2025-04-01"), "1001",
                 null, null, null, null, null, null, null, null, COMPANY_A)).periodOfService().id();
-        String b = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2024-04-01"), null,
-                "1002", null, null,
-                null, null, null, null, null, null, COMPANY_A)).periodOfService().id();
-        String c = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2024-04-01"), null,
-                "1001", null, null,
-                null, null, null, null, null, null, COMPANY_B)).periodOfService().id();
+        PeriodOfServiceId b = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2024-04-01"),
+                null, "1002", null, null, null, null, null, null, null, null, COMPANY_A)).periodOfService().id();
+        PeriodOfServiceId c = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2024-04-01"),
+                null, "1001", null, null, null, null, null, null, null, null, COMPANY_B)).periodOfService().id();
         Page all = Page.ofRequest(null, null);
 
-        assertEquals(List.of(a, c).stream().sorted().toList(),
+        assertEquals(Stream.of(a, c).sorted(Comparator.comparing(PeriodOfServiceId::value)).toList(),
                 service.listPeriodsOfService(new PeriodOfServiceQuery("1001", null, null), all, null)
                         .stream()
                         .map(view -> view.periodOfService().id()).toList());
@@ -181,7 +183,7 @@ class EmploymentServiceTest {
                 .getFirst();
         assertEquals(1, first.terms().size());
         assertEquals(2, service.listPeriodsOfService(new PeriodOfServiceQuery(null, null, null), all,
-                Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, first.periodOfService().id())).size());
+                Cursor.encodeValues(Cursor.PERIODS_OF_SERVICE, first.periodOfService().id().value())).size());
         createItem(RefKind.GRADE, "g9", true);
         service.changeTerms(b, new TermsChange(LocalDate.parse("2025-04-01"), null, "g9", null, null, null));
         assertEquals(List.of("g9"), service.listPeriodsOfService(new PeriodOfServiceQuery(null,
@@ -191,7 +193,7 @@ class EmploymentServiceTest {
                 .toList());
     }
 
-    private String fixedTerm(PersonId personId, LocalDate validFrom, LocalDate contractEnd) {
+    private PeriodOfServiceId fixedTerm(PersonId personId, LocalDate validFrom, LocalDate contractEnd) {
         return service.startPeriodOfService(new NewPeriodOfService(personId, validFrom, null, null, null, null, null,
                 null, null, contractEnd, null, null, null, null)).periodOfService().id();
     }
@@ -202,7 +204,7 @@ class EmploymentServiceTest {
 
     @Test
     void aFixedTermContractHasAnEndThatARenewalMovesWithoutEndingThePeriodOfService() {
-        String id = fixedTerm(ALICE, LocalDate.parse("2025-04-01"), LocalDate.parse("2026-03-31"));
+        PeriodOfServiceId id = fixedTerm(ALICE, LocalDate.parse("2025-04-01"), LocalDate.parse("2026-03-31"));
         assertEquals(LocalDate.of(2026, 3, 31),
                 service.getPeriodOfService(id).terms().getFirst().terms().contractEndDate());
 
@@ -221,7 +223,7 @@ class EmploymentServiceTest {
 
     @Test
     void aContractEndIsNotBeforeTheStartOfItsTerms() {
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2025-04-01"))).periodOfService().id();
 
         // A contract can end on its first day.
@@ -236,8 +238,8 @@ class EmploymentServiceTest {
 
     @Test
     void listsThePeriodsOfServiceWhoseContractEndsInARange() {
-        String a = fixedTerm(ALICE, LocalDate.parse("2025-04-01"), LocalDate.parse("2026-03-31"));
-        String b = fixedTerm(BOB, LocalDate.parse("2025-04-01"), LocalDate.parse("2026-04-30"));
+        PeriodOfServiceId a = fixedTerm(ALICE, LocalDate.parse("2025-04-01"), LocalDate.parse("2026-03-31"));
+        PeriodOfServiceId b = fixedTerm(BOB, LocalDate.parse("2025-04-01"), LocalDate.parse("2026-04-30"));
         service.startPeriodOfService(minimalRequest("carol", LocalDate.parse("2025-04-01")));
         service.changeTerms(a, contractChange(LocalDate.parse("2026-04-01"), LocalDate.parse("2027-03-31")));
         LocalDate today = LocalDate.of(2026, 3, 1);
@@ -259,7 +261,7 @@ class EmploymentServiceTest {
                         LocalDate.parse("2026-04-01"), LocalDate.parse("2026-04-01"), today))).errorCode());
     }
 
-    private List<String> listIds(PeriodOfServiceQuery search, Page page) {
+    private List<PeriodOfServiceId> listIds(PeriodOfServiceQuery search, Page page) {
         return service.listPeriodsOfService(search, page, null).stream().map(view -> view.periodOfService().id())
                 .toList();
     }
@@ -345,17 +347,17 @@ class EmploymentServiceTest {
 
     @Test
     void aTransferToAnEmployerWhereThePersonIsFails() {
-        String atA = service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2020-04-01"), null,
+        PeriodOfServiceId atA = service.startPeriodOfService(atCompanyA(ALICE, LocalDate.parse("2020-04-01"), null,
                 null)).periodOfService().id();
-        String atB = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2021-04-01"), null,
-                null, null, null,
-                null, null, null, null, null, null, COMPANY_B)).periodOfService().id();
+        PeriodOfServiceId atB = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2021-04-01"), null, null, null, null, null, null, null, null, null, null,
+                COMPANY_B)).periodOfService().id();
 
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> transferService.transferPeriodOfService(atA,
                         new TransferRequest(COMPANY_B, LocalDate.parse("2027-04-01"), null, null)));
         assertEquals("period_of_service.overlap", e.errorCode());
-        assertEquals(Map.of("id", atB), e.messageParams());
+        assertEquals(Map.of("id", atB.value()), e.messageParams());
         assertNull(service.getPeriodOfService(atA).periodOfService().period().to());
     }
 
@@ -429,7 +431,7 @@ class EmploymentServiceTest {
     void eachExternalEmployerGivesItsOwnStaffNumbers() {
         createItem(RefKind.EXTERNAL_EMPLOYER, "staffing", true);
         createItem(RefKind.EXTERNAL_EMPLOYER, "contracting", true);
-        String first = service.startPeriodOfService(atAgency(ALICE, LocalDate.parse("2026-04-01"), "1001",
+        PeriodOfServiceId first = service.startPeriodOfService(atAgency(ALICE, LocalDate.parse("2026-04-01"), "1001",
                 "staffing"))
                 .periodOfService().id();
 
@@ -450,9 +452,8 @@ class EmploymentServiceTest {
     @Test
     void aPeriodOfServiceWithAnExternalEmployerIsNotTransferredButEndsAndStartsAnother() {
         RefItem staffing = createItem(RefKind.EXTERNAL_EMPLOYER, "staffing", true);
-        String id = service.startPeriodOfService(atAgency(ALICE, LocalDate.parse("2026-04-01"), "S-1",
-                "staffing")).periodOfService()
-                .id();
+        PeriodOfServiceId id = service.startPeriodOfService(atAgency(ALICE, LocalDate.parse("2026-04-01"), "S-1",
+                "staffing")).periodOfService().id();
         insertAssignment("ward-row", "ward", id, "2026-04-01", null);
 
         FuhitoException e = assertThrows(FuhitoException.class,
@@ -460,7 +461,7 @@ class EmploymentServiceTest {
                         new TransferRequest(COMPANY_X, LocalDate.parse("2027-04-01"), null, null)));
         assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
         assertEquals("period_of_service.transfer_external", e.errorCode());
-        assertEquals(Map.of("id", id), e.messageParams());
+        assertEquals(Map.of("id", id.value()), e.messageParams());
         // A merger reads the periods of service of an org unit, so it never finds one of an agency.
         assertEquals(List.of(), transferService.transferAll(new TransferAllRequest(
                 new OrgUnitId(staffing.id().value()), COMPANY_X, LocalDate.parse("2027-04-01"), null, true, null)));
@@ -552,7 +553,7 @@ class EmploymentServiceTest {
 
     @Test
     void aLeaveAndAReturnSplitTheTerms() {
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
 
         service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
@@ -567,7 +568,7 @@ class EmploymentServiceTest {
 
     @Test
     void aChangeInsideOlderTermsKeepsTheLaterOnes() {
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         service.changeTerms(id, statusChange(LocalDate.parse("2027-04-01"), "SUSPENDED"));
 
@@ -581,7 +582,7 @@ class EmploymentServiceTest {
 
     @Test
     void aChangeOnTheFirstDateOfTermsCorrectsThem() {
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         String termsId = store.termsOf(id).getFirst().id();
 
@@ -596,9 +597,9 @@ class EmploymentServiceTest {
         createItem(RefKind.EMPLOYMENT_TYPE, "part-time", true);
         RefItem fullTime = createItem(RefKind.EMPLOYMENT_TYPE, "full-time", true);
         RefItem grade = createItem(RefKind.GRADE, "g4", true);
-        String id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null,
-                null, "part-time",
-                null, null, new BigDecimal("50"), Map.of("note", "x"), null, null)).periodOfService().id();
+        PeriodOfServiceId id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
+                null, null, "part-time", null, null, new BigDecimal("50"), Map.of("note", "x"), null,
+                null)).periodOfService().id();
 
         PeriodOfServiceView view = service.changeTerms(id, new TermsChange(LocalDate.parse("2026-10-01"), "full-time",
                 "g4", null,
@@ -624,7 +625,7 @@ class EmploymentServiceTest {
 
     @Test
     void termsOfAFixedTermPeriodOfServiceEndWithIt() {
-        String id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
+        PeriodOfServiceId id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"), null, null,
                 null, null, null, null, null, null)).periodOfService().id();
 
@@ -636,7 +637,7 @@ class EmploymentServiceTest {
                     () -> service.changeTerms(id, statusChange(outside, "ACTIVE")));
             assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
             assertEquals("period_of_service.not_valid_on", e.errorCode());
-            assertEquals(Map.of("id", id, "date", outside.toString()), e.messageParams());
+            assertEquals(Map.of("id", id.value(), "date", outside.toString()), e.messageParams());
         }
     }
 
@@ -644,9 +645,8 @@ class EmploymentServiceTest {
     void termsMayKeepADeactivatedItemButNotTakeANewOne() {
         RefItem old = createItem(RefKind.EMPLOYMENT_TYPE, "old-type", true);
         createItem(RefKind.GRADE, "retired-grade", false);
-        String id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null,
-                null, "old-type",
-                null, null, null, null, null, null)).periodOfService().id();
+        PeriodOfServiceId id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
+                null, null, "old-type", null, null, null, null, null, null)).periodOfService().id();
         refItems.updateExisting(
                 new RefItem(old.id(), RefKind.EMPLOYMENT_TYPE, "old-type", ItemNames.localizedEnglish("old"), 0,
                         Map.of(), false));
@@ -662,7 +662,7 @@ class EmploymentServiceTest {
 
     @Test
     void rejectsABadChangeOfTermsAndWritesNothing() {
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
 
         assertEquals("invalid.required",
@@ -671,7 +671,8 @@ class EmploymentServiceTest {
                 assertThrows(FuhitoException.class, () -> service.changeTerms(id, statusChange(null, "ACTIVE")))
                         .errorCode());
         assertEquals("period_of_service.not_found", assertThrows(FuhitoException.class,
-                () -> service.changeTerms("nope", statusChange(LocalDate.parse("2026-10-01"), "ACTIVE"))).errorCode());
+                () -> service.changeTerms(periodOfServiceId("nope"),
+                        statusChange(LocalDate.parse("2026-10-01"), "ACTIVE"))).errorCode());
         assertEquals("invalid.choice", assertThrows(FuhitoException.class,
                 () -> service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "GONE"))).errorCode());
         assertEquals("invalid.percent", assertThrows(FuhitoException.class, () -> service.changeTerms(id,
@@ -684,12 +685,10 @@ class EmploymentServiceTest {
     void aTransferEndsOnePeriodOfServiceAndStartsTheNextWithWhatHoldsOnTheDate() {
         createItem(RefKind.EMPLOYMENT_TYPE, "full-time", true);
         createItem(RefKind.END_REASON, "transfer", true);
-        String old = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
-                LocalDate.parse("2030-04-01"), "Y-1001",
-                "full-time", null, null, null, new BigDecimal("80"), LocalDate.parse("2030-03-31"), Map.of("desk",
-                "3F"), "HR-1", "hr",
-                COMPANY_Y))
-                .periodOfService().id();
+        PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), LocalDate.parse("2030-04-01"), "Y-1001", "full-time", null, null, null,
+                new BigDecimal("80"), LocalDate.parse("2030-03-31"), Map.of("desk", "3F"), "HR-1", "hr",
+                COMPANY_Y)).periodOfService().id();
         service.changeTerms(old, statusChange(LocalDate.parse("2029-04-01"), "ON_LEAVE"));
         insertAssignment("ward-row", "ward", old, "2020-04-01", null);
         insertAssignment("past-row", "past", old, "2020-04-01", "2025-04-01");
@@ -712,7 +711,8 @@ class EmploymentServiceTest {
         assertEquals("X-2040", started.staffNumber());
         assertEquals(old, started.continuesPeriodOfServiceId());
         assertNull(started.source());
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, started.id()));
+        assertEquals(List.of(),
+                externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, started.id().value()));
         // The new period of service lasts as long as the old one would have. It keeps the leave that was stored for
         // 2029.
         assertEquals(new ValidPeriod(LocalDate.of(2027, 4, 1), LocalDate.of(2030, 4, 1)), started.period());
@@ -748,25 +748,24 @@ class EmploymentServiceTest {
 
     @Test
     void aMergerMovesEveryPersonOfOneEmployerToAnother() {
-        String alice = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
-                null, "1001", null,
-                null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
-        String bob = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2021-04-01"), null,
-                "1002", null, null,
-                null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId alice = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), null, "1001", null, null, null, null, null, null, null, null,
+                COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId bob = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2021-04-01"),
+                null, "1002", null, null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
         // These stay. One left before the date, one starts on the date, and one has another employer.
-        String left = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2010-04-01"),
-                LocalDate.parse("2015-04-01"), "0900",
-                null, null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
-        String starting = service.startPeriodOfService(new NewPeriodOfService(personId("carol"),
+        PeriodOfServiceId left = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2010-04-01"), LocalDate.parse("2015-04-01"), "0900", null, null, null, null, null,
+                null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId starting = service.startPeriodOfService(new NewPeriodOfService(personId("carol"),
                 LocalDate.parse("2027-04-01"), null, "1003", null, null, null, null, null, null, null, null,
                 COMPANY_Y)).periodOfService().id();
-        String elsewhere = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2020-04-01"),
-                null, "5000", null,
-                null, null, null, null, null, null, null, COMPANY_Z)).periodOfService().id();
+        PeriodOfServiceId elsewhere = service.startPeriodOfService(new NewPeriodOfService(BOB,
+                LocalDate.parse("2020-04-01"), null, "5000", null, null, null, null, null, null, null, null,
+                COMPANY_Z)).periodOfService().id();
 
         List<TransferService.Transfer> transfers = transferService.transferAll(new TransferAllRequest(
-                COMPANY_Y, COMPANY_X, LocalDate.parse("2027-04-01"), null, true, Map.of(bob, "X-2")));
+                COMPANY_Y, COMPANY_X, LocalDate.parse("2027-04-01"), null, true, Map.of(bob.value(), "X-2")));
 
         assertEquals(List.of(alice, bob), transfers.stream().map(t -> t.ended().periodOfService().id()).toList());
         assertEquals(List.of(COMPANY_X, COMPANY_X),
@@ -774,7 +773,7 @@ class EmploymentServiceTest {
         // Alice keeps her number, and Bob gets the one that the request names.
         assertEquals(List.of("1001", "X-2"),
                 transfers.stream().map(t -> t.started().periodOfService().staffNumber()).toList());
-        for (String untouched : List.of(left, starting, elsewhere)) {
+        for (PeriodOfServiceId untouched : List.of(left, starting, elsewhere)) {
             assertEquals(store.periodsOfService.get(untouched).period(),
                     service.getPeriodOfService(untouched).periodOfService()
                     .period());
@@ -783,9 +782,9 @@ class EmploymentServiceTest {
         assertEquals(7, store.periodsOfService.size());
 
         // Without the wish to keep them, the people get no staff number.
-        String carol = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2028-04-01"),
-                null, "7001", null,
-                null, null, null, null, null, null, null, COMPANY_Z)).periodOfService().id();
+        PeriodOfServiceId carol = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2028-04-01"), null, "7001", null, null, null, null, null, null, null, null,
+                COMPANY_Z)).periodOfService().id();
         assertNull(transferService.transferAll(new TransferAllRequest(COMPANY_Z, COMPANY_W,
                 LocalDate.parse("2029-04-01"), null,
                 false, null)).stream().filter(t -> t.ended().periodOfService().id().equals(carol)).findFirst()
@@ -794,9 +793,9 @@ class EmploymentServiceTest {
 
     @Test
     void aMergerIsRejectedAsAWholeWhenOnePartCannotHappen() {
-        String alice = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
-                null, "1001", null,
-                null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId alice = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), null, "1001", null, null, null, null, null, null, null, null,
+                COMPANY_Y)).periodOfService().id();
         service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2020-04-01"), null, "1001", null,
                 null, null, null,
                 null, null, null, null, COMPANY_X));
@@ -810,13 +809,12 @@ class EmploymentServiceTest {
                 LocalDate.parse("2027-04-01"), null,
                         false, Map.of("nope", "1")))).errorCode());
         // An earlier part of the same merger takes the number first.
-        String bob = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2021-04-01"), null,
-                "1002", null, null,
-                null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId bob = service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2021-04-01"),
+                null, "1002", null, null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
         assertEquals("employment.staff_number_taken", assertThrows(FuhitoException.class,
                 () -> transferService.transferAll(new TransferAllRequest(COMPANY_Y, COMPANY_W,
                 LocalDate.parse("2027-04-01"), null,
-                        false, Map.of(alice, "W-1", bob, "W-1")))).errorCode());
+                        false, Map.of(alice.value(), "W-1", bob.value(), "W-1")))).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
                 () -> transferService.transferAll(new TransferAllRequest(null, COMPANY_X,
                 LocalDate.parse("2027-04-01"), null, false,
@@ -849,25 +847,25 @@ class EmploymentServiceTest {
         service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"), null, "1001", null,
                 null, null, null,
                 null, null, null, null, COMPANY_Y));
-        String atX = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2021-04-01"), null,
-                "2001", null,
-                null, null, null, null, null, null, null, COMPANY_X)).periodOfService().id();
+        PeriodOfServiceId atX = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2021-04-01"), null, "2001", null, null, null, null, null, null, null, null,
+                COMPANY_X)).periodOfService().id();
 
         FuhitoException e = assertThrows(FuhitoException.class,
                 () -> transferService.transferAll(new TransferAllRequest(COMPANY_Y, COMPANY_X,
                 LocalDate.parse("2027-04-01"), null,
                         true, null)));
         assertEquals("period_of_service.overlap", e.errorCode());
-        assertEquals(Map.of("id", atX), e.messageParams());
+        assertEquals(Map.of("id", atX.value()), e.messageParams());
         assertEquals(2, store.periodsOfService.size());
     }
 
 
     @Test
     void aTransferIsRejectedWhenItCannotHappen() {
-        String old = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
-                LocalDate.parse("2030-04-01"), "1001",
-                null, null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), LocalDate.parse("2030-04-01"), "1001", null, null, null, null, null,
+                null, null, null, COMPANY_Y)).periodOfService().id();
         service.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2020-04-01"), null, "2040", null,
                 null, null, null,
                 null, null, null, null, COMPANY_X));
@@ -892,7 +890,7 @@ class EmploymentServiceTest {
                 LocalDate.parse("2027-04-01"), null, null)))
                         .errorCode());
         assertEquals("period_of_service.not_found", assertThrows(FuhitoException.class,
-                () -> transferService.transferPeriodOfService("nope",
+                () -> transferService.transferPeriodOfService(periodOfServiceId("nope"),
                         new TransferRequest(COMPANY_X, LocalDate.parse("2027-04-01"), null, null))).errorCode());
         assertEquals(2, store.periodsOfService.size());
         assertEquals(LocalDate.of(2030, 4, 1), store.periodsOfService.get(old).period().to());
@@ -900,9 +898,9 @@ class EmploymentServiceTest {
 
     @Test
     void aMoveThatIsPlannedAfterATransferStaysAMoveBetweenTheCopies() {
-        String old = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"), null,
-                null, null, null,
-                null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, null,
+                COMPANY_Y)).periodOfService().id();
         insertAssignment("first-row", "first", old, "2020-04-01", "2027-07-01");
         // The move to the ward is planned for July, and the transfer comes in April.
         assignments.insertNew(new Assignment("moved-row", "moved", old, unitId("ward"), ValidPeriod.startingAt(
@@ -935,9 +933,9 @@ class EmploymentServiceTest {
 
     @Test
     void aLineAndARoleThatTheTransferRemovesGiveTheirIdsToTheirCopies() {
-        String old = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"), null,
-                null, null, null,
-                null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, null,
+                COMPANY_Y)).periodOfService().id();
         insertAssignment("ward-row", "ward", old, "2020-04-01", null);
         lines.insertNew(new ReportingLine("held", "ward", BOB, "bob", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
@@ -985,7 +983,7 @@ class EmploymentServiceTest {
 
     @Test
     void anEndGivesTheRecordsOfThePeriodOfServiceThatItEndsOrRemoves() {
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         insertAssignment("open-row", "open", id, "2026-04-01", null);
         insertAssignment("later-row", "later", id, "2028-04-01", null);
@@ -1016,8 +1014,8 @@ class EmploymentServiceTest {
         assertEquals(CutRecords.NONE, service.endPeriodOfService(id, LocalDate.parse("2029-04-01"), null).cut());
     }
 
-    private Assignment insertAssignment(String rowId, String assignmentId, String periodOfServiceId, String from,
-            String to) {
+    private Assignment insertAssignment(String rowId, String assignmentId, PeriodOfServiceId periodOfServiceId,
+            String from, String to) {
         Assignment row = new Assignment(rowId, assignmentId, periodOfServiceId, unitId("unit"), new ValidPeriod(
                 LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null, null, null, false,
                 false, null, 0, Map.of(), null, 1);
@@ -1035,7 +1033,7 @@ class EmploymentServiceTest {
     @Test
     void leavingEndsThePeriodOfServiceItsTermsAndItsAssignments() {
         RefItem resignation = createItem(RefKind.END_REASON, "resignation", true);
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
         service.changeTerms(id, statusChange(LocalDate.parse("2028-04-01"), "ACTIVE"));
@@ -1045,7 +1043,7 @@ class EmploymentServiceTest {
         insertAssignment("changed-1", "a4", id, "2026-04-01", "2027-10-01");
         insertAssignment("changed-2", "a4", id, "2027-10-01", null);
         insertAssignment("future", "a5", id, "2028-04-01", null);
-        String other = service.startPeriodOfService(minimalRequest("bob",
+        PeriodOfServiceId other = service.startPeriodOfService(minimalRequest("bob",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         insertAssignment("other", "a6", other, "2026-04-01", null);
 
@@ -1066,7 +1064,7 @@ class EmploymentServiceTest {
 
     @Test
     void aLaterEndExtendsAFixedTermPeriodOfServiceAndItsLastTerms() {
-        String id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
+        PeriodOfServiceId id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"), null, null,
                 null, null, null, null, null, null)).periodOfService().id();
         service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
@@ -1084,7 +1082,7 @@ class EmploymentServiceTest {
     @Test
     void removingTheEndTakesBackAResignation() {
         createItem(RefKind.END_REASON, "resignation", true);
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         insertAssignment("open", "a1", id, "2026-04-01", null);
         service.endPeriodOfService(id, LocalDate.parse("2027-04-01"), "resignation");
@@ -1096,14 +1094,14 @@ class EmploymentServiceTest {
         assertEquals(List.of("2026-04-01 null ACTIVE"), statusesOf(view));
         assertEquals(List.of("open 2026-04-01 2027-04-01"), assignmentPeriods());
         assertEquals("period_of_service.not_found",
-                assertThrows(FuhitoException.class, () -> service.removeEnd("nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.removeEnd(periodOfServiceId("nope"))).errorCode());
     }
 
     @Test
     void anEndDoesNotPassTheStartOfThePeriodOfServiceThatContinuesIt() {
-        String old = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId old = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
-        String next = transferService.transferPeriodOfService(old,
+        PeriodOfServiceId next = transferService.transferPeriodOfService(old,
                 new TransferRequest(COMPANY_X, LocalDate.parse("2027-04-01"), null, null))
                 .started()
                 .periodOfService().id();
@@ -1112,7 +1110,7 @@ class EmploymentServiceTest {
             FuhitoException e = assertThrows(FuhitoException.class, () -> service.endPeriodOfService(old, date, null));
             assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
             assertEquals("period_of_service.continues_holds", e.errorCode());
-            assertEquals(Map.of("id", old, "date", "2027-04-01"), e.messageParams());
+            assertEquals(Map.of("id", old.value(), "date", "2027-04-01"), e.messageParams());
         }
         assertEquals("period_of_service.continues_holds",
                 assertThrows(FuhitoException.class, () -> service.removeEnd(old)).errorCode());
@@ -1135,7 +1133,7 @@ class EmploymentServiceTest {
     @Test
     void aSecondEndMayKeepADeactivatedReason() {
         RefItem reason = createItem(RefKind.END_REASON, "old-reason", true);
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         service.endPeriodOfService(id, LocalDate.parse("2027-04-01"), "old-reason");
         refItems.updateExisting(
@@ -1150,13 +1148,13 @@ class EmploymentServiceTest {
     @Test
     void rejectsABadEnd() {
         createItem(RefKind.END_REASON, "retired-reason", false);
-        String id = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
 
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.endPeriodOfService(id, null, null)).errorCode());
         assertEquals("period_of_service.not_found",
-                assertThrows(FuhitoException.class, () -> service.endPeriodOfService("nope",
+                assertThrows(FuhitoException.class, () -> service.endPeriodOfService(periodOfServiceId("nope"),
                 LocalDate.parse("2027-04-01"), null))
                         .errorCode());
         for (LocalDate date : List.of(LocalDate.parse("2026-04-01"), LocalDate.parse("2026-03-01"))) {
@@ -1175,7 +1173,8 @@ class EmploymentServiceTest {
 
     @Test
     void rejectsAnUnknownPeriodOfService() {
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.getPeriodOfService("nope"));
+        FuhitoException e = assertThrows(FuhitoException.class,
+                () -> service.getPeriodOfService(periodOfServiceId("nope")));
 
         assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
         assertEquals("period_of_service.not_found", e.errorCode());
@@ -1184,9 +1183,8 @@ class EmploymentServiceTest {
     @Test
     void readsAPeriodOfServiceWhoseReferenceItemWasRemoved() {
         RefItem type = createItem(RefKind.EMPLOYMENT_TYPE, "temporary", true);
-        String id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null,
-                null, "temporary",
-                null, null, null, null, null, null)).periodOfService().id();
+        PeriodOfServiceId id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
+                null, null, "temporary", null, null, null, null, null, null)).periodOfService().id();
         refItems.deleteById(type.id());
 
         assertNull(service.getPeriodOfService(id).terms().getFirst().employmentType());
@@ -1201,12 +1199,12 @@ class EmploymentServiceTest {
     @Test
     void anEndChangesTheListsOfTheAssignmentsOfAnotherPeriodOfServiceOfThePerson() {
         assignments.periodsOfService = store;
-        String first = service.startPeriodOfService(minimalRequest("alice",
+        PeriodOfServiceId first = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2020-04-01"))).periodOfService().id();
         // A second contract at another employer.
-        String second = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
-                null, null, null,
-                null, null, null, null, null, null, null, COMPANY_B)).periodOfService().id();
+        PeriodOfServiceId second = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, null,
+                COMPANY_B)).periodOfService().id();
         insertAssignment("ward-row", "ward", first, "2020-04-01", "2028-04-01");
         insertAssignment("early-row", "early", second, "2027-04-01", null);
         insertAssignment("next-row", "next", second, "2028-04-01", null);
@@ -1225,12 +1223,12 @@ class EmploymentServiceTest {
     @Test
     void aTransferGivesTheAssignmentThatStartsOnTheOldEndTheCopy() {
         assignments.periodsOfService = store;
-        String old = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"),
-                LocalDate.parse("2028-04-01"), null,
-                null, null, null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
-        String later = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2028-04-01"),
-                null, null, null,
-                null, null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), LocalDate.parse("2028-04-01"), null, null, null, null, null, null, null,
+                null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId later = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2028-04-01"), null, null, null, null, null, null, null, null, null, null, null,
+                COMPANY_Y)).periodOfService().id();
         insertAssignment("ward-row", "ward", old, "2020-04-01", "2028-04-01");
         insertAssignment("next-row", "next", later, "2028-04-01", null);
 
@@ -1266,9 +1264,9 @@ class EmploymentServiceTest {
     @Test
     void aTransferGivesTheIdsToTheCopiesAndAsksForNoSystem() {
         List<String> asked = new ArrayList<>();
-        String old = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"), null,
-                null, null, null,
-                null, null, null, null, null, "HR-1", "hr", COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, "HR-1", "hr",
+                COMPANY_Y)).periodOfService().id();
         insertAssignment("ward-row", "ward", old, "2020-04-01", null);
         externalIds.insertNew(new ExternalId("row-a", ExternalId.ResourceKind.ASSIGNMENT, "ward", "hr", "A-1", 1));
 
@@ -1286,9 +1284,9 @@ class EmploymentServiceTest {
     void aMaskedPersonTakesNoStaffNumberNoReasonNoAttributeAndNoIdOfAPeriodOfService() {
         createItem(RefKind.LEAVE_REASON, "sick", true);
         createItem(RefKind.END_REASON, "resignation", true);
-        String old = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"), null,
-                null, null, null,
-                null, null, null, null, null, null, null, COMPANY_Y)).periodOfService().id();
+        PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, null, null,
+                COMPANY_Y)).periodOfService().id();
         EmploymentService guarding = service.withGuards(new MaskedOnly("alice").toGuards());
 
         assertEquals("alice staffNumber",

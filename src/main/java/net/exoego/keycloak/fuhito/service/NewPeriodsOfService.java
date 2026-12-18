@@ -13,9 +13,11 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -44,10 +46,10 @@ final class NewPeriodsOfService {
     private final Guards guards;
     private final Map<PersonId, Optional<Person>> persons = new HashMap<>();
     private final EmploymentsByStaffNumber employments;
-    private final Map<String, PeriodOfService> started = new LinkedHashMap<>();
+    private final Map<PeriodOfServiceId, PeriodOfService> started = new LinkedHashMap<>();
     private final List<EmploymentTerms> terms = new ArrayList<>();
     private final List<ExternalId> rows = new ArrayList<>();
-    private final List<String> inserted = new ArrayList<>();
+    private final List<PeriodOfServiceId> inserted = new ArrayList<>();
 
     NewPeriodsOfService(EmploymentService service, EmploymentRules rules, ExternalIdWrites ids,
             PeriodOfServiceStore store, ExternalIdStore externalIds, PersonStore people, Employers employers,
@@ -88,14 +90,14 @@ final class NewPeriodsOfService {
 
     /**
      * Checks a new period of service as
-     * {@link EmploymentService#startPeriodOfService(NewPeriodOfService, String)} does, and keeps it for
+     * {@link EmploymentService#startPeriodOfService(NewPeriodOfService, PeriodOfServiceId)} does, and keeps it for
      * {@link #insertNew}.
      *
      * @param request the values of the request
      * @param continuesPeriodOfServiceId the ID of the period of service that the new one continues, or null
      * @return the new period of service
      */
-    PeriodOfService startPeriodOfService(NewPeriodOfService request, String continuesPeriodOfServiceId) {
+    PeriodOfService startPeriodOfService(NewPeriodOfService request, PeriodOfServiceId continuesPeriodOfServiceId) {
         Checks.requiredValue("body", request);
         PersonId personId = Checks.requiredValue("personId", request.personId());
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
@@ -124,12 +126,13 @@ final class NewPeriodsOfService {
         }
 
         employments.keepNew(employment);
-        PeriodOfService periodOfService = new PeriodOfService(newId(), employment.id(), personId, person.userId(),
+        PeriodOfService periodOfService = new PeriodOfService(ExtensionId.randomId(PeriodOfServiceId::new),
+                employment.id(), personId, person.userId(),
                 employer, period, staffNumber, null, Checks.optionalCode("source", request.source()),
                 continuesPeriodOfServiceId, 1);
         started.put(periodOfService.id(), periodOfService);
         terms.add(first.copyForPeriod(first.id(), periodOfService.id(), first.period()));
-        ids.forNew(periodOfService.id(), externalId).ifPresent(rows::add);
+        ids.forNew(periodOfService.id().value(), externalId).ifPresent(rows::add);
         return periodOfService;
     }
 
@@ -141,7 +144,7 @@ final class NewPeriodsOfService {
      * @param endReason the code of the end reason
      * @throws FuhitoException when the realm has no active end reason with the code
      */
-    void endReason(String id, String endReason) {
+    void endReason(PeriodOfServiceId id, String endReason) {
         PeriodOfService periodOfService = started.get(id);
         RefItemId reasonId = rules.usableItem(RefKind.END_REASON, endReason, null).id();
         started.put(id, new PeriodOfService(id, periodOfService.employmentId(), periodOfService.personId(),
@@ -169,7 +172,7 @@ final class NewPeriodsOfService {
      *
      * @return the periods of service, by ID
      */
-    Map<String, PeriodOfServiceView> readViews() {
+    Map<PeriodOfServiceId, PeriodOfServiceView> readViews() {
         return service.getAll(inserted);
     }
 }

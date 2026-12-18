@@ -19,10 +19,12 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -109,7 +111,7 @@ public class TransferService {
      *         and on the date, its terms of the date have a contract that ends before the date, the new employer is not
      *         a legal entity, is the old one, or ends before the new period of service, or a value is bad
      */
-    public Transfer transferPeriodOfService(String id, TransferRequest request) {
+    public Transfer transferPeriodOfService(PeriodOfServiceId id, TransferRequest request) {
         Checks.requiredValue("body", request);
         LocalDate date = Checks.requiredValue("validFrom", request.validFrom());
         PeriodOfService old = periodsOfService.getPeriodOfService(id).periodOfService();
@@ -151,7 +153,7 @@ public class TransferService {
                 .filter(e -> e.period().containsDate(date) && e.period().from().isBefore(date))
                 .toList();
         Map<String, String> staffNumbers = request.staffNumbers() == null ? Map.of() : request.staffNumbers();
-        Set<String> movingIds = moving.stream().map(PeriodOfService::id).collect(Collectors.toSet());
+        Set<String> movingIds = moving.stream().map(e -> e.id().value()).collect(Collectors.toSet());
         for (String id : staffNumbers.keySet()) {
             if (!movingIds.contains(id)) {
                 throw FuhitoException.invalidValue("period_of_service.not_transferred",
@@ -164,8 +166,8 @@ public class TransferService {
             return List.of();
         }
         List<Move> moves = moving.stream()
-                .map(periodOfService -> new Move(periodOfService, staffNumbers.containsKey(periodOfService.id())
-                        ? staffNumbers.get(periodOfService.id())
+                .map(periodOfService -> new Move(periodOfService, staffNumbers.containsKey(periodOfService.id().value())
+                        ? staffNumbers.get(periodOfService.id().value())
                         : request.keepStaffNumbers() ? periodOfService.staffNumber() : null))
                 .toList();
         return transferMoves(moves, to, date, request.endReason());
@@ -176,8 +178,9 @@ public class TransferService {
 
     // What the periods of service have from the date on, read before the end cuts it and removes what would start
     // later. The rows of an assignment are all there, also the ones that end before the date.
-    private record Holding(Map<String, List<EmploymentTerms>> terms, Map<String, List<Assignment>> rows,
-            Map<String, List<UnitRole>> roles, Map<String, List<ReportingLine>> lines) {
+    private record Holding(Map<PeriodOfServiceId, List<EmploymentTerms>> terms,
+            Map<PeriodOfServiceId, List<Assignment>> rows, Map<PeriodOfServiceId, List<UnitRole>> roles,
+            Map<String, List<ReportingLine>> lines) {
     }
 
     // What the new period of service of a transfer gets. Gone has each old resource that the end removes, with its
@@ -191,7 +194,7 @@ public class TransferService {
     private List<Transfer> transferMoves(List<Move> moves, Employer employer, LocalDate date, String endReason) {
         Optional<RefItem> reason = Optional.ofNullable(endReason)
                 .flatMap(code -> refItems.findByCode(RefKind.END_REASON, code));
-        List<String> ids = moves.stream().map(move -> move.periodOfService().id()).toList();
+        List<PeriodOfServiceId> ids = moves.stream().map(move -> move.periodOfService().id()).toList();
         Holding holding = readHolding(ids, date);
         EmploymentsByStaffNumber employments = new EmploymentsByStaffNumber(store);
         List<Employment> joined = checkMoves(moves, employer, date, holding, endReason, reason, employments);
@@ -209,7 +212,8 @@ public class TransferService {
         List<Copy> copies = new ArrayList<>();
         for (int i = 0; i < moves.size(); i++) {
             PeriodOfService old = moves.get(i).periodOfService();
-            copies.add(copyHolding(old, new PeriodOfService(newId(), joined.get(i).id(), old.personId(), old.userId(),
+            copies.add(copyHolding(old, new PeriodOfService(ExtensionId.randomId(PeriodOfServiceId::new),
+                    joined.get(i).id(), old.personId(), old.userId(),
                     employer, periodFrom(date, old.period()), joined.get(i).staffNumber(), null, null, old.id(), 1),
                     date, holding, newAssignmentIds));
         }
@@ -224,7 +228,7 @@ public class TransferService {
                 gone.computeIfAbsent(kind, any -> new HashMap<>()).putAll(copyIds)));
         externalIds.moveAll(gone);
         EndedOnStartChanges endings = new EndedOnStartChanges(assignments);
-        Map<String, CutRecords> ended = ends.writeEnd(olds, date, any -> reasonId, rows, endings);
+        Map<PeriodOfServiceId, CutRecords> ended = ends.writeEnd(olds, date, any -> reasonId, rows, endings);
         employments.insertNew();
         store.insertAll(copies.stream().map(Copy::started).toList());
         copies.forEach(copy -> copy.terms().forEach(store::insertTerms));
@@ -234,14 +238,14 @@ public class TransferService {
         copies.forEach(copy -> copy.lines().forEach(reportingLines::insertNew));
         unitRoles.insertAll(copies.stream().flatMap(copy -> copy.roles().stream()).toList());
         // A copy belongs to the transfer of the period of service that it copies.
-        Map<String, String> periodOfServiceOf = periodOfServiceOf(rows);
+        Map<String, PeriodOfServiceId> periodOfServiceOf = periodOfServiceOf(rows);
         copies.forEach(copy -> copy.rows().forEach(row -> periodOfServiceOf.put(row.assignmentId(),
                 copy.started().continuesPeriodOfServiceId())));
-        Map<String, CutRecords> cuts = withPropagated(ended, endings.changedBy(), periodOfServiceOf);
+        Map<PeriodOfServiceId, CutRecords> cuts = withPropagated(ended, endings.changedBy(), periodOfServiceOf);
 
-        List<String> both = new ArrayList<>(ids);
+        List<PeriodOfServiceId> both = new ArrayList<>(ids);
         copies.forEach(copy -> both.add(copy.started().id()));
-        Map<String, PeriodOfServiceView> views = periodsOfService.getAll(both);
+        Map<PeriodOfServiceId, PeriodOfServiceView> views = periodsOfService.getAll(both);
         Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, copies.stream()
                 .flatMap(copy -> copy.roles().stream()).map(UnitRole::roleId));
         List<Transfer> transfers = new ArrayList<>();
@@ -274,7 +278,8 @@ public class TransferService {
                     .forEach(terms -> requireContractEnd(terms.contractEndDate(),
                             periodFrom(date, terms.period()).from()));
             covers.accept(periodFrom(date, old.period()));
-            PeriodOfService moved = new PeriodOfService(old.id() + "-moved", null, old.personId(), null, employer,
+            PeriodOfService moved = new PeriodOfService(ExtensionId.randomId(PeriodOfServiceId::new), null,
+                    old.personId(), null, employer,
                     periodFrom(date, old.period()), null, null, null, null, 1);
             findOverlap(held, moved).ifPresent(e -> {
                 throw e;
@@ -291,8 +296,8 @@ public class TransferService {
         return joined;
     }
 
-    private Holding readHolding(List<String> periodOfServiceIds, LocalDate date) {
-        Map<String, List<Assignment>> rows = assignments.rowsOfPeriodsOfService(periodOfServiceIds).stream()
+    private Holding readHolding(List<PeriodOfServiceId> periodOfServiceIds, LocalDate date) {
+        Map<PeriodOfServiceId, List<Assignment>> rows = assignments.rowsOfPeriodsOfService(periodOfServiceIds).stream()
                 .collect(Collectors.groupingBy(Assignment::periodOfServiceId));
         Set<String> assignmentIds = rows.values().stream()
                 .flatMap(List::stream)

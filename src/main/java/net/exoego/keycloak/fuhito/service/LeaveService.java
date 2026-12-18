@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 
 /**
@@ -38,7 +39,7 @@ public class LeaveService {
      * @throws FuhitoException when the period of service does not hold on a date, the person is on leave already,
      *         a change of terms is stored for a later date, or the reason is unknown
      */
-    public PeriodOfServiceView startLeave(String periodOfServiceId, LocalDate validFrom, LocalDate validTo,
+    public PeriodOfServiceView startLeave(PeriodOfServiceId periodOfServiceId, LocalDate validFrom, LocalDate validTo,
             String reason) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         if (validTo != null) {
@@ -80,7 +81,7 @@ public class LeaveService {
      * @return the period of service with all its terms
      * @throws FuhitoException when the period of service does not hold on the date or the person is not on leave
      */
-    public PeriodOfServiceView endLeave(String periodOfServiceId, LocalDate validFrom) {
+    public PeriodOfServiceView endLeave(PeriodOfServiceId periodOfServiceId, LocalDate validFrom) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         TermsView current = termsOn(periodsOfService.getPeriodOfService(periodOfServiceId).terms(), periodOfServiceId,
                 from);
@@ -92,7 +93,7 @@ public class LeaveService {
                 null));
     }
 
-    private static TermsView termsOn(List<TermsView> all, String periodOfServiceId, LocalDate date) {
+    private static TermsView termsOn(List<TermsView> all, PeriodOfServiceId periodOfServiceId, LocalDate date) {
         return all.stream()
                 .filter(terms -> terms.terms().period().containsDate(date))
                 .findFirst()

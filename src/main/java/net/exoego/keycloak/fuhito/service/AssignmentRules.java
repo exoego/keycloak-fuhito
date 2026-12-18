@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -40,7 +41,7 @@ final class AssignmentRules {
     }
 
     // A row may keep a reference item that was deactivated after the row got it.
-    Assignment buildRow(String rowId, String assignmentId, String periodOfServiceId, OrgUnitId orgUnitId,
+    Assignment buildRow(String rowId, String assignmentId, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId,
             ValidPeriod period, AssignmentValues values, Assignment current, String source) {
         return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
                 usableItemId(RefKind.JOB_TITLE, values.jobTitle(), current == null ? null : current.jobTitleId()),
@@ -136,7 +137,7 @@ final class AssignmentRules {
      * @param period the period of the row
      * @throws FuhitoException when the row is not inside the period of service
      */
-    static void requireInsidePeriodOfService(String periodOfServiceId, ValidPeriod periodOfService,
+    static void requireInsidePeriodOfService(PeriodOfServiceId periodOfServiceId, ValidPeriod periodOfService,
             ValidPeriod period) {
         if (!periodOfService.enclosesPeriod(period)) {
             throw FuhitoException.dataConflict("assignment.outside_period_of_service", Map.of("periodOfServiceId",

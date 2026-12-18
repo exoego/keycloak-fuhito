@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -160,12 +159,12 @@ public record PeriodOfServiceRepresentation(
      */
     public static PeriodOfServiceRepresentation ofView(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
-        return new PeriodOfServiceRepresentation(new PeriodOfServiceId(e.id()), e.version(),
+        return new PeriodOfServiceRepresentation(e.id(), e.version(),
                 new EmploymentId(e.employmentId()), e.personId(), e.userId(),
                 e.employer().legalEntityId(), view.externalEmployer(),
                 e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
-                ExtensionId.ofText(e.continuesPeriodOfServiceId(), PeriodOfServiceId::new),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id().value(), e.source())),
+                e.continuesPeriodOfServiceId(),
                 null, null, null, null, null, null, null, view.terms().stream()
                         .map(t -> new Terms(null, t.terms().period().from(), t.terms().period().to(),
                                 t.employmentType(), t.grade(), t.terms().status().name(), t.leaveReason(),

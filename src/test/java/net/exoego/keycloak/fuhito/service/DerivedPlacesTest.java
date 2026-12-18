@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -61,7 +62,7 @@ class DerivedPlacesTest {
     }
 
     private void assignToUnit(String id, OrgUnitId orgUnitId, RefItemId workLocationId) {
-        assignments.rows.add(new Assignment(id + "-row", id, id + "-employment", orgUnitId,
+        assignments.rows.add(new Assignment(id + "-row", id, periodOfServiceId(id + "-employment"), orgUnitId,
                 ValidPeriod.startingAt(LocalDate.parse("2026-04-01")), null, null, null, workLocationId, null, false,
                 true, null, 0, Map.of(), null, 1));
     }

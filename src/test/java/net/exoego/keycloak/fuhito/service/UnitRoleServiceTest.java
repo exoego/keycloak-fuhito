@@ -12,12 +12,14 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
@@ -49,8 +51,8 @@ class UnitRoleServiceTest {
 
     private OrgUnitId division;
     private OrgUnitId ward;
-    private String alice;
-    private String bob;
+    private PeriodOfServiceId alice;
+    private PeriodOfServiceId bob;
 
     @BeforeEach
     void createTheDivision() {
@@ -73,7 +75,7 @@ class UnitRoleServiceTest {
                 null, null, null)).unit().id();
     }
 
-    private String employUser(String userId) {
+    private PeriodOfServiceId employUser(String userId) {
         return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
                 LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null,
                 null)).periodOfService().id();
@@ -203,13 +205,14 @@ class UnitRoleServiceTest {
         assertEquals("ref_item.unknown",
                 errorCodeOf(() -> service.countUnitRoles(new UnitRoleService.UnitRoleQuery("nurse", null, null))));
         assertEquals("invalid.cursor", errorCodeOf(() -> service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null,
-                null, null), Page.ofRequest(null, null), Cursor.encodeValues(Cursor.PEOPLE, alice))));
+                null, null), Page.ofRequest(null, null), Cursor.encodeValues(Cursor.PEOPLE, alice.value()))));
     }
 
     @Test
     void rejectsARoleThatDoesNotFit() {
-        assertEquals("unit_role.period_of_service_unknown", errorCodeOf(() -> service.addUnitRole("nope", division,
-                "approver", null, LocalDate.parse("2026-04-01"), null)));
+        assertEquals("unit_role.period_of_service_unknown",
+                errorCodeOf(() -> service.addUnitRole(periodOfServiceId("nope"), division, "approver", null,
+                LocalDate.parse("2026-04-01"), null)));
         assertEquals("unit_role.outside_period_of_service", errorCodeOf(() -> service.addUnitRole(alice, division,
                 "approver", null, LocalDate.parse("2026-03-01"), null)));
         assertEquals("unit_role.org_unit_unknown",
@@ -262,7 +265,7 @@ class UnitRoleServiceTest {
 
         TransferService.Transfer moved = periodsOfService.transferService().transferPeriodOfService(bob,
                 new TransferRequest(unitId("other"), LocalDate.parse("2026-09-01"), null, null));
-        String next = moved.started().periodOfService().id();
+        PeriodOfServiceId next = moved.started().periodOfService().id();
         assertEquals("2026-09-01", store.findByPeriodOfService(bob).getFirst().period().to().toString());
         assertEquals(List.of("2026-09-01"), store.findByPeriodOfService(next).stream()
                 .map(role -> role.period().from().toString()).toList());

@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.jpa;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 
 /**
@@ -70,25 +72,25 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsOfPeriodOfService(String periodOfServiceId) {
+    public List<Assignment> rowsOfPeriodOfService(PeriodOfServiceId periodOfServiceId) {
         return rowsOfPeriodsOfService(List.of(periodOfServiceId));
     }
 
     @Override
-    public List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds) {
+    public List<Assignment> rowsOfPeriodsOfService(Collection<PeriodOfServiceId> periodOfServiceIds) {
         return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
                         order by a.periodOfServiceId, a.validFrom, a.id"""
                         .formatted(ManyIds.isOneOf("a.periodOfServiceId", "periodOfServiceIds")),
                         AssignmentEntity.class)
-                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds))
+                .setParameter("periodOfServiceIds", ManyIds.textsOf(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, a -> a.realmId))
                 .toList());
     }
 
     @Override
-    public List<Assignment> rowsOfPeriodsOfService(Collection<String> periodOfServiceIds, LocalDate first,
+    public List<Assignment> rowsOfPeriodsOfService(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate first,
             LocalDate last) {
         return AssignmentReads.ofRows(em, em.createQuery("""
                         select a from AssignmentEntity a where %s
@@ -96,7 +98,7 @@ public class JpaAssignmentStore implements AssignmentStore {
                         order by a.periodOfServiceId, a.validFrom, a.id"""
                         .formatted(ManyIds.isOneOf("a.periodOfServiceId", "periodOfServiceIds")),
                         AssignmentEntity.class)
-                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds))
+                .setParameter("periodOfServiceIds", ManyIds.textsOf(periodOfServiceIds))
                 .setParameter("first", first)
                 .setParameter("last", last)
                 .getResultList().stream()
@@ -131,11 +133,13 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public Map<String, List<Assignment>> firstRowsOfPeople(Collection<String> periodOfServiceIds) {
+    public Map<PeriodOfServiceId,
+            List<Assignment>> firstRowsOfPeople(Collection<PeriodOfServiceId> periodOfServiceIds) {
         if (periodOfServiceIds.isEmpty()) {
             return Map.of();
         }
-        return AssignmentReads.byKey(em, em.createQuery("""
+        Map<PeriodOfServiceId, List<Assignment>> found = new LinkedHashMap<>();
+        AssignmentReads.byKey(em, em.createQuery("""
                         select e.id, x from AssignmentEntity x
                         join PeriodOfServiceEntity ex on ex.id = x.periodOfServiceId
                         join PeriodOfServiceEntity e on e.personId = ex.personId
@@ -144,10 +148,11 @@ public class JpaAssignmentStore implements AssignmentStore {
                         and older.validFrom < x.validFrom)
                         order by e.id, x.assignmentId"""
                         .formatted(ManyIds.isOneOf("e.id", "periodOfServiceIds")), Object[].class)
-                .setParameter("periodOfServiceIds", ManyIds.arrayOf(periodOfServiceIds))
+                .setParameter("periodOfServiceIds", ManyIds.textsOf(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> ((AssignmentEntity) row[1]).realmId))
-                .toList(), 1);
+                .toList(), 1).forEach((id, rows) -> found.put(new PeriodOfServiceId(id), rows));
+        return found;
     }
 
     @Override
@@ -277,7 +282,7 @@ public class JpaAssignmentStore implements AssignmentStore {
             entity.id = row.rowId();
             entity.realmId = realmId;
             entity.assignmentId = row.assignmentId();
-            entity.periodOfServiceId = row.periodOfServiceId();
+            entity.periodOfServiceId = row.periodOfServiceId().value();
             entity.orgUnitId = row.orgUnitId().value();
             entity.source = row.source();
             copyToEntity(row, entity);

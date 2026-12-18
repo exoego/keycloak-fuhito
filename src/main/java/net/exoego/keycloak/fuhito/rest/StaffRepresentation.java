@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
@@ -92,7 +93,7 @@ public record StaffRepresentation(
     }
 
     // The first assignment of a new period of service is its primary one unless the request says otherwise.
-    AssignmentValues toAssignment(String periodOfServiceId) {
+    AssignmentValues toAssignment(PeriodOfServiceId periodOfServiceId) {
         return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle,
                 occupation, null, workLocation, costCenter, head, primary == null || primary, null, null, null, null,
                 null, null);

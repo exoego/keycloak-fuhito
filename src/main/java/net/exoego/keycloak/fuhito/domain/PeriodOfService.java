@@ -19,9 +19,9 @@ package net.exoego.keycloak.fuhito.domain;
  *        employer, or null
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record PeriodOfService(String id, String employmentId, PersonId personId, String userId, Employer employer,
-        ValidPeriod period, String staffNumber, RefItemId endReasonId, String source, String continuesPeriodOfServiceId,
-        long version) {
+public record PeriodOfService(PeriodOfServiceId id, String employmentId, PersonId personId, String userId,
+        Employer employer, ValidPeriod period, String staffNumber, RefItemId endReasonId, String source,
+        PeriodOfServiceId continuesPeriodOfServiceId, long version) {
 
     /**
      * Tells whether a person of this period of service works in an org unit as a secondment. That is when the unit

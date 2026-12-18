@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -166,7 +167,7 @@ public class EmploymentService {
      * @throws FuhitoException as {@link #startPeriodOfService(NewPeriodOfService)} does, and when the period of
      *         service to continue does not exist or is of another person
      */
-    PeriodOfServiceView startPeriodOfService(NewPeriodOfService request, String continuesPeriodOfServiceId) {
+    PeriodOfServiceView startPeriodOfService(NewPeriodOfService request, PeriodOfServiceId continuesPeriodOfServiceId) {
         NewPeriodsOfService starts = newPeriodsOfService(
                 new ExternalIdWrites(externalIds, ExternalId.ResourceKind.PERIOD_OF_SERVICE, guards));
         PeriodOfService started = starts.startPeriodOfService(request, continuesPeriodOfServiceId);
@@ -213,7 +214,7 @@ public class EmploymentService {
      * @return the period of service with all its terms
      * @throws FuhitoException when the period of service does not exist on the date or a value is bad
      */
-    public PeriodOfServiceView changeTerms(String id, TermsChange request) {
+    public PeriodOfServiceView changeTerms(PeriodOfServiceId id, TermsChange request) {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         PersonId personId = getPeriodOfService(id).periodOfService().personId();
@@ -281,12 +282,12 @@ public class EmploymentService {
      *         another period of service of the person at the same employer, or the request gives a masked person a
      *         reason
      */
-    public Ended endPeriodOfService(String id, LocalDate validTo, String endReason) {
+    public Ended endPeriodOfService(PeriodOfServiceId id, LocalDate validTo, String endReason) {
         return endPeriodOfService(id, validTo, endReason, true);
     }
 
     /**
-     * Sets the end of a period of service, as {@link #endPeriodOfService(String, LocalDate, String)} does.
+     * Sets the end of a period of service, as {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, String)} does.
      *
      * @param id the ID of the period of service
      * @param validTo the first date on which the period of service no longer holds
@@ -294,9 +295,9 @@ public class EmploymentService {
      * @param checkOthers false when the caller checks the other periods of service of the person itself, those that
      *        continue this one and those at the same employer
      * @return the period of service with all its terms, and the records of it that the end changed
-     * @throws FuhitoException as {@link #endPeriodOfService(String, LocalDate, String)} does
+     * @throws FuhitoException as {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, String)} does
      */
-    Ended endPeriodOfService(String id, LocalDate validTo, String endReason, boolean checkOthers) {
+    Ended endPeriodOfService(PeriodOfServiceId id, LocalDate validTo, String endReason, boolean checkOthers) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         PeriodOfService periodOfService = getPeriodOfService(id).periodOfService();
         if (!to.isAfter(periodOfService.period().from())) {
@@ -314,7 +315,7 @@ public class EmploymentService {
 
     /**
      * Ends some periods of service on one date in one write, as
-     * {@link #endPeriodOfService(String, LocalDate, String)} does for each. Each keeps its end reason.
+     * {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, String)} does for each. Each keeps its end reason.
      *
      * @param ids the IDs of periods of service that start before the date and hold on it
      * @param to the date
@@ -322,12 +323,12 @@ public class EmploymentService {
      *         of the IDs
      * @throws FuhitoException when an employer does not exist until the end
      */
-    List<Ended> endAll(List<String> ids, LocalDate to) {
+    List<Ended> endAll(List<PeriodOfServiceId> ids, LocalDate to) {
         if (ids.isEmpty()) {
             return List.of();
         }
-        Map<String, CutRecords> cuts = ends.setEnd(store.findAll(ids), to, PeriodOfService::endReasonId);
-        Map<String, PeriodOfServiceView> ended = getAll(ids);
+        Map<PeriodOfServiceId, CutRecords> cuts = ends.setEnd(store.findAll(ids), to, PeriodOfService::endReasonId);
+        Map<PeriodOfServiceId, PeriodOfServiceView> ended = getAll(ids);
         return ids.stream().map(id -> new Ended(ended.get(id), cuts.get(id))).toList();
     }
 
@@ -339,7 +340,7 @@ public class EmploymentService {
      * @return the periods of service that continue one of them
      */
     List<PeriodOfService> findContinuing(Collection<PeriodOfService> periodsOfService) {
-        Set<String> ids = periodsOfService.stream().map(PeriodOfService::id).collect(Collectors.toSet());
+        Set<PeriodOfServiceId> ids = periodsOfService.stream().map(PeriodOfService::id).collect(Collectors.toSet());
         Set<PersonId> personIds = periodsOfService.stream().map(PeriodOfService::personId).collect(Collectors.toSet());
         return store.findByPeople(personIds).stream()
                 .filter(periodOfService -> ids.contains(periodOfService.continuesPeriodOfServiceId()))
@@ -370,20 +371,20 @@ public class EmploymentService {
      * @throws FuhitoException when the period of service does not exist, another period of service continues it, or
      *         it would share a date with another period of service of the person at the same employer
      */
-    public PeriodOfServiceView removeEnd(String id) {
+    public PeriodOfServiceView removeEnd(PeriodOfServiceId id) {
         return removeEnd(id, true);
     }
 
     /**
-     * Removes the end of a period of service, as {@link #removeEnd(String)} does.
+     * Removes the end of a period of service, as {@link #removeEnd(PeriodOfServiceId)} does.
      *
      * @param id the ID of the period of service
      * @param checkOthers false when the caller checks the periods of service of the person at the same employer
      *        itself
      * @return the period of service with all its terms
-     * @throws FuhitoException as {@link #removeEnd(String)} does
+     * @throws FuhitoException as {@link #removeEnd(PeriodOfServiceId)} does
      */
-    PeriodOfServiceView removeEnd(String id, boolean checkOthers) {
+    PeriodOfServiceView removeEnd(PeriodOfServiceId id, boolean checkOthers) {
         PeriodOfService periodOfService = getPeriodOfService(id).periodOfService();
         requireEndsByNext(periodOfService, null);
         if (checkOthers) {
@@ -415,7 +416,7 @@ public class EmploymentService {
      * @return the period of service
      * @throws FuhitoException when the period of service does not exist
      */
-    public PeriodOfServiceView getPeriodOfService(String id) {
+    public PeriodOfServiceView getPeriodOfService(PeriodOfServiceId id) {
         PeriodOfService periodOfService = store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_found", Map.of("id", id)));
         return toViews(List.of(periodOfService), Map.of(id, store.termsOf(id))).getFirst();
@@ -428,8 +429,8 @@ public class EmploymentService {
      * @param ids the IDs of the periods of service
      * @return the periods of service that the realm has, by ID
      */
-    Map<String, PeriodOfServiceView> getAll(Collection<String> ids) {
-        Map<String, PeriodOfServiceView> found = new HashMap<>();
+    Map<PeriodOfServiceId, PeriodOfServiceView> getAll(Collection<PeriodOfServiceId> ids) {
+        Map<PeriodOfServiceId, PeriodOfServiceView> found = new HashMap<>();
         toViews(store.findAll(ids)).forEach(view -> found.put(view.periodOfService().id(), view));
         return found;
     }
@@ -454,8 +455,8 @@ public class EmploymentService {
                 .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId)));
     }
 
-    private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService, Map<String,
-            List<EmploymentTerms>> terms) {
+    private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService,
+            Map<PeriodOfServiceId, List<EmploymentTerms>> terms) {
         Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 periodsOfService.stream().flatMap(e -> Stream.of(e.employer().externalEmployerId(), e.endReasonId())),
                 terms.values().stream().flatMap(List::stream)

@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -49,32 +50,32 @@ final class PeriodOfServiceEnds {
         this.unitRoles = unitRoles;
     }
 
-    Map<String, CutRecords> setEnd(List<PeriodOfService> periodsOfService, LocalDate to,
+    Map<PeriodOfServiceId, CutRecords> setEnd(List<PeriodOfService> periodsOfService, LocalDate to,
             Function<PeriodOfService, RefItemId> endReasonId) {
         checkEnd(periodsOfService, to);
         List<Assignment> rows = to == null ? List.of()
                 : assignments.rowsOfPeriodsOfService(periodsOfService.stream().map(PeriodOfService::id).toList());
         EndedOnStartChanges endings = new EndedOnStartChanges(assignments);
-        Map<String, CutRecords> cuts = writeEnd(periodsOfService, to, endReasonId, rows, endings);
+        Map<PeriodOfServiceId, CutRecords> cuts = writeEnd(periodsOfService, to, endReasonId, rows, endings);
         return withPropagated(cuts, endings.changedBy(), periodOfServiceOf(rows));
     }
 
-    static Map<String, String> periodOfServiceOf(List<Assignment> rows) {
-        Map<String, String> periodOfServiceOf = new HashMap<>();
+    static Map<String, PeriodOfServiceId> periodOfServiceOf(List<Assignment> rows) {
+        Map<String, PeriodOfServiceId> periodOfServiceOf = new HashMap<>();
         rows.forEach(row -> periodOfServiceOf.put(row.assignmentId(), row.periodOfServiceId()));
         return periodOfServiceOf;
     }
 
     // The records of each end get the propagated changes that the assignments of its period of service caused.
-    static Map<String, CutRecords> withPropagated(Map<String, CutRecords> cuts,
-            Map<String, List<PropagatedChange>> changed, Map<String, String> periodOfServiceOf) {
+    static Map<PeriodOfServiceId, CutRecords> withPropagated(Map<PeriodOfServiceId, CutRecords> cuts,
+            Map<String, List<PropagatedChange>> changed, Map<String, PeriodOfServiceId> periodOfServiceOf) {
         if (changed.isEmpty()) {
             return cuts;
         }
-        Map<String, List<PropagatedChange>> byPeriodOfService = new HashMap<>();
+        Map<PeriodOfServiceId, List<PropagatedChange>> byPeriodOfService = new HashMap<>();
         changed.forEach((assignmentId, propagated) -> byPeriodOfService.computeIfAbsent(periodOfServiceOf.get(
                 assignmentId), any -> new ArrayList<>()).addAll(propagated));
-        Map<String, CutRecords> all = new HashMap<>();
+        Map<PeriodOfServiceId, CutRecords> all = new HashMap<>();
         cuts.forEach((id, cut) -> all.put(id, new CutRecords(cut.assignmentIds(), cut.others(),
                 List.copyOf(byPeriodOfService.getOrDefault(id, List.of())))));
         return all;
@@ -92,7 +93,7 @@ final class PeriodOfServiceEnds {
     }
 
     // The records that the end changed, by the ID of their period of service. Without an end, there are none.
-    Map<String, CutRecords> writeEnd(List<PeriodOfService> periodsOfService, LocalDate to,
+    Map<PeriodOfServiceId, CutRecords> writeEnd(List<PeriodOfService> periodsOfService, LocalDate to,
             Function<PeriodOfService, RefItemId> endReasonId, List<Assignment> rows, EndedOnStartChanges endings) {
         for (PeriodOfService periodOfService : periodsOfService) {
             store.updateExisting(new PeriodOfService(periodOfService.id(), periodOfService.employmentId(),
@@ -101,12 +102,12 @@ final class PeriodOfServiceEnds {
                     endReasonId.apply(periodOfService), periodOfService.source(),
                     periodOfService.continuesPeriodOfServiceId(), periodOfService.version()));
         }
-        List<String> ids = periodsOfService.stream().map(PeriodOfService::id).toList();
+        List<PeriodOfServiceId> ids = periodsOfService.stream().map(PeriodOfService::id).toList();
         endTerms(ids, to);
         if (to == null) {
             return Map.of();
         }
-        Map<String, List<Write>> others = new HashMap<>();
+        Map<PeriodOfServiceId, List<Write>> others = new HashMap<>();
         ids.forEach(id -> others.put(id, new ArrayList<>()));
         List<String> removedRoles = new ArrayList<>();
         List<UnitRole> endedRoles = new ArrayList<>();
@@ -148,27 +149,27 @@ final class PeriodOfServiceEnds {
         assignments.deleteAll(removedRows);
         assignments.updateAll(endedRows);
         // An assignment that had a row on the date or later changed. With no row before the date, it is gone.
-        Map<String, List<String>> cutAssignments = new HashMap<>();
+        Map<PeriodOfServiceId, List<String>> cutAssignments = new HashMap<>();
         rowsById.forEach((assignmentId, ofAssignment) -> {
-            String periodOfServiceId = ofAssignment.getFirst().periodOfServiceId();
+            PeriodOfServiceId periodOfServiceId = ofAssignment.getFirst().periodOfServiceId();
             if (ofAssignment.stream().allMatch(row -> !row.period().from().isBefore(to))) {
                 others.get(periodOfServiceId).add(RemovalWrite.ofAssignment(assignmentId));
             } else if (ofAssignment.stream().anyMatch(row -> row.period().endsAfter(to))) {
                 cutAssignments.computeIfAbsent(periodOfServiceId, any -> new ArrayList<>()).add(assignmentId);
             }
         });
-        Map<String, CutRecords> cuts = new HashMap<>();
+        Map<PeriodOfServiceId, CutRecords> cuts = new HashMap<>();
         ids.forEach(id -> cuts.put(id, new CutRecords(cutAssignments.getOrDefault(id, List.of()), others.get(id),
                 List.of())));
         return cuts;
     }
 
-    private void endTerms(List<String> periodOfServiceIds, LocalDate to) {
-        Map<String, List<EmploymentTerms>> terms = store.termsOf(periodOfServiceIds).stream()
+    private void endTerms(List<PeriodOfServiceId> periodOfServiceIds, LocalDate to) {
+        Map<PeriodOfServiceId, List<EmploymentTerms>> terms = store.termsOf(periodOfServiceIds).stream()
                 .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
         List<String> removed = new ArrayList<>();
         List<EmploymentTerms> ended = new ArrayList<>();
-        for (String id : periodOfServiceIds) {
+        for (PeriodOfServiceId id : periodOfServiceIds) {
             List<EmploymentTerms> of = terms.getOrDefault(id, List.of());
             if (to != null) {
                 of.stream().filter(t -> !t.period().from().isBefore(to)).forEach(t -> removed.add(t.id()));

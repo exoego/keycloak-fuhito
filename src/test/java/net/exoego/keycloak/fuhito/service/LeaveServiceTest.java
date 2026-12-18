@@ -9,6 +9,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -31,7 +33,7 @@ class LeaveServiceTest {
             new MemoryUnitRoleStore(), new AnyEmployer());
     private final LeaveService service = new LeaveService(periodsOfService);
 
-    private String periodOfService;
+    private PeriodOfServiceId periodOfService;
 
     @BeforeEach
     void employTheNurse() {
@@ -126,7 +128,8 @@ class LeaveServiceTest {
     @Test
     void rejectsALeaveOrAReturnThatDoesNotFit() {
         assertEquals("period_of_service.not_found",
-                errorCodeOf(() -> service.startLeave("nope", LocalDate.parse("2026-10-01"), null, null)));
+                errorCodeOf(() -> service.startLeave(periodOfServiceId("nope"), LocalDate.parse("2026-10-01"), null,
+                        null)));
         assertEquals("period_of_service.not_valid_on", errorCodeOf(() -> service.startLeave(periodOfService,
                 LocalDate.parse("2026-03-01"), null, null)));
         assertEquals("period_of_service.not_valid_on", errorCodeOf(() -> service.startLeave(periodOfService,

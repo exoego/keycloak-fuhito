@@ -56,7 +56,7 @@ public record EmploymentRepresentation(
         return new EmploymentRepresentation(e.id(), e.personId().value(), view.userId(),
                 ExtensionId.textOf(e.employer().legalEntityId()), view.externalEmployer(), e.staffNumber(),
                 view.periodsOfService().stream()
-                        .map(p -> new Period(p.id(), p.period().from(), p.period().to()))
+                        .map(p -> new Period(p.id().value(), p.period().from(), p.period().to()))
                         .toList());
     }
 }

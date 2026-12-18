@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -299,7 +300,7 @@ public class AttributeSyncService {
         }
         List<Assignment> rows = List.copyOf(byAssignment.values());
         // A person with no Keycloak user has no attributes to follow, so the sync leaves their rows alone.
-        Map<String, String> userByPeriodOfService = from.periodsOfService()
+        Map<PeriodOfServiceId, String> userByPeriodOfService = from.periodsOfService()
                 .usersOfPeriodsOfService(rows.stream().map(Assignment::periodOfServiceId).distinct().toList());
         Map<String, Assignment> result = new HashMap<>();
         rows.stream()
@@ -310,7 +311,7 @@ public class AttributeSyncService {
 
     private void syncUser(Values user, OrgUnitId orgUnitId, RefItem title, Assignment current, LocalDate unitDate) {
         PeriodOfService periodOfService = periodOfServiceOf(user, unitDate);
-        String periodOfServiceId = periodOfService.id();
+        PeriodOfServiceId periodOfServiceId = periodOfService.id();
         // A period of service that started on the date of another org unit can start after the date of this one.
         // Nothing can be assigned before the period of service starts.
         LocalDate today = laterOf(unitDate, periodOfService.period().from());

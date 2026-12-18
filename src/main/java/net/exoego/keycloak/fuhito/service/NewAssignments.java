@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -45,9 +46,9 @@ final class NewAssignments {
     private final PeriodOfServiceStore periodsOfService;
     private final OrgUnitStore orgUnits;
     private final Guards guards;
-    private final Map<String, Optional<PeriodOfService>> periodsOfServiceById = new HashMap<>();
+    private final Map<PeriodOfServiceId, Optional<PeriodOfService>> periodsOfServiceById = new HashMap<>();
     private final Map<OrgUnitId, Optional<ValidPeriod>> lives = new HashMap<>();
-    private final Map<String, List<Assignment>> ofPeriodOfService = new HashMap<>();
+    private final Map<PeriodOfServiceId, List<Assignment>> ofPeriodOfService = new HashMap<>();
     private final Map<String, Assignment> added = new LinkedHashMap<>();
     private final List<ExternalId> rows = new ArrayList<>();
     private final List<String> inserted = new ArrayList<>();
@@ -73,10 +74,9 @@ final class NewAssignments {
      * @param periodOfServiceIds the IDs of the periods of service
      * @param orgUnitIds the IDs of the org units
      */
-    void readAhead(Collection<String> periodOfServiceIds, Collection<OrgUnitId> orgUnitIds) {
-        List<String> unread = periodOfServiceIds.stream().distinct().filter(id -> !ofPeriodOfService.containsKey(
-                id))
-                .toList();
+    void readAhead(Collection<PeriodOfServiceId> periodOfServiceIds, Collection<OrgUnitId> orgUnitIds) {
+        List<PeriodOfServiceId> unread = periodOfServiceIds.stream().distinct()
+                .filter(id -> !ofPeriodOfService.containsKey(id)).toList();
         if (!unread.isEmpty()) {
             unread.forEach(id -> {
                 periodsOfServiceById.put(id, Optional.empty());
@@ -99,7 +99,7 @@ final class NewAssignments {
      * @param id the ID of the period of service
      * @return the period of service, or empty when the realm has none with the ID
      */
-    Optional<PeriodOfService> periodOfService(String id) {
+    Optional<PeriodOfService> periodOfService(PeriodOfServiceId id) {
         return periodsOfServiceById.computeIfAbsent(id, periodsOfService::findById);
     }
 
@@ -109,7 +109,7 @@ final class NewAssignments {
      * @param periodOfServiceId the ID of the period of service
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the whole map, not only this removal
-    void forgetStoredRows(String periodOfServiceId) {
+    void forgetStoredRows(PeriodOfServiceId periodOfServiceId) {
         ofPeriodOfService.remove(periodOfServiceId);
     }
 
@@ -122,7 +122,7 @@ final class NewAssignments {
      */
     String addAssignment(AssignmentValues request) {
         Checks.requiredValue("body", request);
-        String periodOfServiceId = Checks.requiredValue("periodOfServiceId", request.periodOfServiceId());
+        PeriodOfServiceId periodOfServiceId = Checks.requiredValue("periodOfServiceId", request.periodOfServiceId());
         OrgUnitId orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         PeriodOfService periodOfService = periodOfService(periodOfServiceId).orElseThrow(() -> FuhitoException
@@ -151,7 +151,7 @@ final class NewAssignments {
         return assignmentId;
     }
 
-    private List<Assignment> rowsOf(String periodOfServiceId) {
+    private List<Assignment> rowsOf(PeriodOfServiceId periodOfServiceId) {
         return ofPeriodOfService.computeIfAbsent(periodOfServiceId,
                 id -> new ArrayList<>(store.rowsOfPeriodOfService(id)));
     }

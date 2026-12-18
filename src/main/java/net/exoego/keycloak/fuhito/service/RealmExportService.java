@@ -204,7 +204,7 @@ public class RealmExportService {
                                 ReportingLine.LineKind.valueOf(l.kind()), new ValidPeriod(l.validFrom(), l.validTo()),
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),
-                r -> stores.unitRoles().insertNew(new UnitRole(r.id().value(), r.periodOfServiceId().value(), null,
+                r -> stores.unitRoles().insertNew(new UnitRole(r.id().value(), r.periodOfServiceId(), null,
                         null, r.orgUnitId(), r.roleId(), r.includesDescendants(),
                         new ValidPeriod(r.validFrom(), r.validTo()), versionOrFirst(r.version())))));
         counts.put("qualifications", writeEach("qualifications", document.qualifications(),
@@ -341,12 +341,12 @@ public class RealmExportService {
                 e.personId(), employerOf(e), e.staffNumber())));
         stores.periodsOfService().insertEmployments(List.copyOf(employments.values()));
         for (PeriodOfServiceRow e : ordered) {
-            stores.periodsOfService().insertNew(new PeriodOfService(e.id().value(), e.employmentId().value(),
+            stores.periodsOfService().insertNew(new PeriodOfService(e.id(), e.employmentId().value(),
                     e.personId(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
                     e.staffNumber(), e.endReasonId(), e.source(),
-                    ExtensionId.textOf(e.continuesPeriodOfServiceId()), versionOrFirst(e.version())));
+                    e.continuesPeriodOfServiceId(), versionOrFirst(e.version())));
             e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id().value(),
-                    e.id().value(), new ValidPeriod(t.validFrom(), t.validTo()),
+                    e.id(), new ValidPeriod(t.validFrom(), t.validTo()),
                     t.employmentTypeId(), t.gradeId(),
                     EmploymentStatus.valueOf(t.status()), t.leaveReasonId(), t.workPercent(),
                     t.contractEndDate(), t.attributes())));
@@ -367,7 +367,7 @@ public class RealmExportService {
         assignments.forEach(a -> a.periods().forEach(r -> assignmentOfRow.put(r.rowId(), a)));
         for (RealmExport.Period r : rows) {
             stores.assignments().insertNew(new Assignment(r.rowId().value(),
-                    assignmentOfRow.get(r.rowId()).assignmentId().value(), r.periodOfServiceId().value(),
+                    assignmentOfRow.get(r.rowId()).assignmentId().value(), r.periodOfServiceId(),
                     r.orgUnitId(), new ValidPeriod(r.validFrom(), r.validTo()),
                     r.jobTitleId(), r.occupationId(),
                     r.kindId(), r.workLocationId(),

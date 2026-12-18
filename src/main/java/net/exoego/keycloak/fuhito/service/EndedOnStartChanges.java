@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 
@@ -31,7 +32,7 @@ import net.exoego.keycloak.fuhito.store.AssignmentStore;
 public final class EndedOnStartChanges {
 
     // The last row of an assignment, as the lists of the other assignments see it.
-    private record Ending(String periodOfServiceId, LocalDate to, boolean primary) {
+    private record Ending(PeriodOfServiceId periodOfServiceId, LocalDate to, boolean primary) {
 
         static Ending ofRows(List<Assignment> rows) {
             Assignment last = rows.stream().max(Comparator.comparing(row -> row.period().from())).orElseThrow();
@@ -108,10 +109,11 @@ public final class EndedOnStartChanges {
         if (changed.isEmpty()) {
             return Map.of();
         }
-        Map<String, String> periodOfServiceOf = new LinkedHashMap<>();
+        Map<String, PeriodOfServiceId> periodOfServiceOf = new LinkedHashMap<>();
         changed.forEach((id, was) -> periodOfServiceOf.put(id,
                 was.or(() -> Optional.ofNullable(after.get(id))).orElseThrow().periodOfServiceId()));
-        Map<String, List<Assignment>> firsts = store.firstRowsOfPeople(new LinkedHashSet<>(periodOfServiceOf.values()));
+        Map<PeriodOfServiceId, List<Assignment>> firsts = store.firstRowsOfPeople(
+                new LinkedHashSet<>(periodOfServiceOf.values()));
         Map<String, String> causes = new LinkedHashMap<>();
         changed.forEach((id, was) -> {
             Optional<Ending> now = Optional.ofNullable(after.get(id));

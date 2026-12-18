@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -104,8 +105,8 @@ public class UnitRoleService {
      * @throws FuhitoException when a value is bad, the role is not inside the period of service or the life of the org
      *         unit, or the period of service holds the same role over the unit on the same dates already
      */
-    public View addUnitRole(String periodOfServiceId, OrgUnitId orgUnitId, String role, Boolean includesDescendants,
-            LocalDate validFrom, LocalDate validTo) {
+    public View addUnitRole(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, String role,
+            Boolean includesDescendants, LocalDate validFrom, LocalDate validTo) {
         Checks.requiredValue("periodOfServiceId", periodOfServiceId);
         Checks.requiredValue("orgUnitId", orgUnitId);
         Checks.requiredValue("role", role);
@@ -147,7 +148,7 @@ public class UnitRoleService {
      * @param period the period of the role
      * @throws FuhitoException when the role is not inside the period of service
      */
-    static void requireInsidePeriodOfService(String periodOfServiceId, ValidPeriod periodOfService,
+    static void requireInsidePeriodOfService(PeriodOfServiceId periodOfServiceId, ValidPeriod periodOfService,
             ValidPeriod period) {
         if (!periodOfService.enclosesPeriod(period)) {
             throw FuhitoException.dataConflict("unit_role.outside_period_of_service",
@@ -197,7 +198,7 @@ public class UnitRoleService {
      * @param periodOfServiceId the ID of the period of service
      * @return the roles
      */
-    public List<View> ofPeriodOfService(String periodOfServiceId) {
+    public List<View> ofPeriodOfService(PeriodOfServiceId periodOfServiceId) {
         return toViews(store.findByPeriodOfService(periodOfServiceId));
     }
 

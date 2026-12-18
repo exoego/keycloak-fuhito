@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.jpa;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
@@ -31,6 +32,16 @@ final class StoredIds {
      */
     static OrgUnitId orgUnitId(String text) {
         return ExtensionId.ofText(text, OrgUnitId::new);
+    }
+
+    /**
+     * Takes the ID of a period of service.
+     *
+     * @param text the text of the ID, or null
+     * @return the ID, or null for no text
+     */
+    static PeriodOfServiceId periodOfServiceId(String text) {
+        return ExtensionId.ofText(text, PeriodOfServiceId::new);
     }
 
     /**

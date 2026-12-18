@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
@@ -46,6 +47,16 @@ final class TestIds {
      */
     static OrgUnitId unitId(String name) {
         return RestoreDocument.idNamed(name, OrgUnitId::new);
+    }
+
+    /**
+     * Gives the ID of a period of service of a name.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static PeriodOfServiceId periodOfServiceId(String name) {
+        return RestoreDocument.idNamed(name, PeriodOfServiceId::new);
     }
 
     /**
