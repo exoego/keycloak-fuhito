@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -55,7 +56,7 @@ public record ChangeLogRepresentation(
     static ChangeLogRepresentation ofEntry(ChangeLogEntry entry) {
         return new ChangeLogRepresentation(entry.id(), entry.sequence(), entry.recordedAt().toString(),
                 entry.kind().name(), entry.actorUserId(), entry.resourceType().name(), entry.resourceId(),
-                entry.operation(), entry.resourcePath(), entry.changeOrderId(),
+                entry.operation(), entry.resourcePath(), ExtensionId.textOf(entry.changeOrderId()),
                 entry.cause() == null ? null : entry.cause().name(), entry.causeSequence());
     }
 }

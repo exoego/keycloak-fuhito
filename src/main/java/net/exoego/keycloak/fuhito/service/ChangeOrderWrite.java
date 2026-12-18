@@ -19,7 +19,7 @@ public record ChangeOrderWrite(boolean isCreation, ChangeOrder state) implements
 
     @Override
     public String resourceId() {
-        return state.id();
+        return state.id().value();
     }
 
     @Override

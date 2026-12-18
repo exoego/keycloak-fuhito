@@ -7,12 +7,14 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -23,8 +25,9 @@ class ChangeLogServiceTest {
     private final ChangeLogService service = new ChangeLogService(store, changeOrders);
 
     private static final Instant APRIL = Instant.parse("2026-04-01T00:00:00Z");
+    private static final ChangeOrderId ORDER = idNamed("order", ChangeOrderId::new);
 
-    private void appendWrite(String resourceId, String operation, String changeOrderId) {
+    private void appendWrite(String resourceId, String operation, ChangeOrderId changeOrderId) {
         store.appendEntry(ChangeLogEntry.ofWrite("entry-" + store.entries.size(), APRIL, "admin",
                 ResourceType.FUHITO_ORG_UNIT, resourceId, operation, "fuhito/org-units/" + resourceId,
                 changeOrderId));
@@ -50,7 +53,7 @@ class ChangeLogServiceTest {
     void listsTheWritesToAResourceOldestFirst() {
         appendWrite("u1", "CREATE", null);
         appendWrite("u2", "CREATE", null);
-        appendWrite("u1", "UPDATE", "order");
+        appendWrite("u1", "UPDATE", ORDER);
 
         List<ChangeLogEntry> entries = service.listEntries(null, "FUHITO_ORG_UNIT", "u1", null, null, null);
 
@@ -61,7 +64,7 @@ class ChangeLogServiceTest {
         assertEquals("admin", update.actorUserId());
         assertEquals(ResourceType.FUHITO_ORG_UNIT, update.resourceType());
         assertEquals("fuhito/org-units/u1", update.resourcePath());
-        assertEquals("order", update.changeOrderId());
+        assertEquals(ORDER, update.changeOrderId());
         assertEquals(List.of(), service.listEntries(null, "FUHITO_REF_ITEM", "u1", null, null, null));
     }
 
@@ -78,15 +81,16 @@ class ChangeLogServiceTest {
 
     @Test
     void listsTheWritesOfAChangeOrder() {
-        changeOrders.insertNew(new ChangeOrder("order", null, null, "Order", null, null,
+        changeOrders.insertNew(new ChangeOrder(ORDER, null, null, "Order", null, null,
                 LocalDate.of(2026, 4, 1), null, null, null, Instant.EPOCH, null, null, 1));
-        appendWrite("u1", "CREATE", "order");
+        appendWrite("u1", "CREATE", ORDER);
         appendWrite("u2", "CREATE", null);
-        appendWrite("u3", "UPDATE", "order");
+        appendWrite("u3", "UPDATE", ORDER);
 
-        assertEquals(List.of("1 u1 CREATE", "3 u3 UPDATE"), summaryOf(service.ofChangeOrder("order", null, null)));
-        assertEquals(List.of("3 u3 UPDATE"), summaryOf(service.ofChangeOrder("order", 1, 5)));
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.ofChangeOrder("nope", null, null));
+        assertEquals(List.of("1 u1 CREATE", "3 u3 UPDATE"), summaryOf(service.ofChangeOrder(ORDER, null, null)));
+        assertEquals(List.of("3 u3 UPDATE"), summaryOf(service.ofChangeOrder(ORDER, 1, 5)));
+        FuhitoException e = assertThrows(FuhitoException.class,
+                () -> service.ofChangeOrder(idNamed("nope", ChangeOrderId::new), null, null));
         assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
         assertEquals("change_order.not_found", e.errorCode());
     }

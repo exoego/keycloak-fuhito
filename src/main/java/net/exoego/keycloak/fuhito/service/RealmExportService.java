@@ -213,7 +213,7 @@ public class RealmExportService {
                                 versionOrFirst(q.version())))));
         counts.put("change-orders", writeEach("change-orders", document.changeOrders(),
                 o -> stores.changeOrders().insertNew(new ChangeOrder(
-                        o.id().value(), o.number(), o.kind(), o.title(), o.note(), o.orderDate(),
+                        o.id(), o.number(), o.kind(), o.title(), o.note(), o.orderDate(),
                         o.effectiveDate(), users.get(o.approver()), users.get(o.requester()),
                         o.externalReference(), parseInstant(o.createdAt()), parseInstant(o.announcedAt()),
                         users.get(o.announcedBy()), versionOrFirst(o.version())))));

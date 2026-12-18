@@ -428,10 +428,10 @@ public class CsvExportService {
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<ChangeOrder> page = changeOrders.listChangeOrders(null, null, first, ROWS_AT_A_TIME);
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.CHANGE_ORDER,
-                    page.stream().map(ChangeOrder::id).toList());
-            page.forEach(order -> writeLine(csv, withIds(ids, order.id(), textOf(order.number()), textOf(order.kind()),
-                    order.title(), textOf(order.note()), textOf(order.orderDate()), order.effectiveDate().toString(),
-                    textOf(order.approverUserId()), textOf(order.requesterUserId()),
+                    page.stream().map(order -> order.id().value()).toList());
+            page.forEach(order -> writeLine(csv, withIds(ids, order.id().value(), textOf(order.number()),
+                    textOf(order.kind()), order.title(), textOf(order.note()), textOf(order.orderDate()),
+                    order.effectiveDate().toString(), textOf(order.approverUserId()), textOf(order.requesterUserId()),
                     textOf(order.externalReference()))));
             pages.pageDone();
             if (page.size() < ROWS_AT_A_TIME) {

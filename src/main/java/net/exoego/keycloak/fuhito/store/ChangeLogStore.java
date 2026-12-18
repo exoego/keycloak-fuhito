@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 
 /**
@@ -94,7 +95,7 @@ public interface ChangeLogStore {
      * @param max the largest number of entries to return
      * @return the entries
      */
-    List<ChangeLogEntry> listByChangeOrder(String changeOrderId, int first, int max);
+    List<ChangeLogEntry> listByChangeOrder(ChangeOrderId changeOrderId, int first, int max);
 
     /**
      * Counts the entries of one change order.
@@ -102,7 +103,7 @@ public interface ChangeLogStore {
      * @param changeOrderId the ID of the change order
      * @return the number of entries
      */
-    long countByChangeOrder(String changeOrderId);
+    long countByChangeOrder(ChangeOrderId changeOrderId);
 
     /**
      * Tells whether any entry belongs to a change order.
@@ -110,5 +111,5 @@ public interface ChangeLogStore {
      * @param changeOrderId the ID of the change order
      * @return true when the change order has entries
      */
-    boolean existsForChangeOrder(String changeOrderId);
+    boolean existsForChangeOrder(ChangeOrderId changeOrderId);
 }

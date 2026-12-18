@@ -8,14 +8,15 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
 
 final class MemoryChangeOrderStore implements ChangeOrderStore {
 
-    final Map<String, ChangeOrder> orders = new LinkedHashMap<>();
+    final Map<ChangeOrderId, ChangeOrder> orders = new LinkedHashMap<>();
 
     @Override
-    public Optional<ChangeOrder> findById(String id) {
+    public Optional<ChangeOrder> findById(ChangeOrderId id) {
         return Optional.ofNullable(orders.get(id));
     }
 
@@ -51,7 +52,7 @@ final class MemoryChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public void deleteById(String id) {
+    public void deleteById(ChangeOrderId id) {
         orders.remove(id);
     }
 }

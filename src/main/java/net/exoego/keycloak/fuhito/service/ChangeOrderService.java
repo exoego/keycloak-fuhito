@@ -8,10 +8,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
@@ -54,7 +55,7 @@ public class ChangeOrderService {
      */
     public ChangeOrder createChangeOrder(ChangeOrderValues request) {
         // The database keeps microseconds, so the returned time is cut to what a later read returns.
-        ChangeOrder order = checkedOrder(UUID.randomUUID().toString(), request,
+        ChangeOrder order = checkedOrder(ExtensionId.randomId(ChangeOrderId::new), request,
                 Instant.now(clock).truncatedTo(ChronoUnit.MILLIS), null);
         store.insertNew(order);
         return order;
@@ -70,13 +71,14 @@ public class ChangeOrderService {
      *         changes the effective date, the approver, or the requester of an order that was announced or that an
      *         entry of the change log names
      */
-    public ChangeOrder updateChangeOrder(String id, ChangeOrderValues request) {
+    public ChangeOrder updateChangeOrder(ChangeOrderId id, ChangeOrderValues request) {
         ChangeOrder before = getChangeOrder(id);
         ChangeOrder after = checkedOrder(id, request, before.createdAt(), before);
         changedFixedValue(before, after)
                 .filter(field -> before.announcedAt() != null || changeLog.existsForChangeOrder(id))
                 .ifPresent(field -> {
-                    throw FuhitoException.dataConflict("change_order.value_fixed", Map.of("id", id, "field", field));
+                    throw FuhitoException.dataConflict("change_order.value_fixed",
+                            Map.of("id", id.value(), "field", field));
                 });
         store.updateExisting(after);
         return getChangeOrder(id);
@@ -115,11 +117,11 @@ public class ChangeOrderService {
      * @return the changed order
      * @throws FuhitoException when the order does not exist or was announced before
      */
-    public ChangeOrder announceChangeOrder(String id, String byUserId) {
+    public ChangeOrder announceChangeOrder(ChangeOrderId id, String byUserId) {
         ChangeOrder before = getChangeOrder(id);
         if (before.announcedAt() != null) {
             throw FuhitoException.dataConflict("change_order.already_announced",
-                    Map.of("id", id, "announcedAt", before.announcedAt().toString()));
+                    Map.of("id", id.value(), "announcedAt", before.announcedAt().toString()));
         }
         store.updateExisting(new ChangeOrder(id, before.number(), before.kind(), before.title(), before.note(),
                 before.orderDate(), before.effectiveDate(), before.approverUserId(), before.requesterUserId(),
@@ -135,9 +137,9 @@ public class ChangeOrderService {
      * @return the order
      * @throws FuhitoException when the realm has no such order
      */
-    public ChangeOrder getChangeOrder(String id) {
+    public ChangeOrder getChangeOrder(ChangeOrderId id) {
         return store.findById(id)
-                .orElseThrow(() -> FuhitoException.notFound("change_order.not_found", Map.of("id", id)));
+                .orElseThrow(() -> FuhitoException.notFound("change_order.not_found", Map.of("id", id.value())));
     }
 
     /**
@@ -147,7 +149,7 @@ public class ChangeOrderService {
      * @return the order, or empty when the realm has no such order
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
-    public Optional<ChangeOrder> findChangeOrder(String id) {
+    public Optional<ChangeOrder> findChangeOrder(ChangeOrderId id) {
         return store.findById(id);
     }
 
@@ -184,16 +186,17 @@ public class ChangeOrderService {
      * @param id the ID
      * @throws FuhitoException when the order does not exist or has writes
      */
-    public void deleteChangeOrder(String id) {
+    public void deleteChangeOrder(ChangeOrderId id) {
         getChangeOrder(id);
         if (changeLog.existsForChangeOrder(id)) {
-            throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id));
+            throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id.value()));
         }
         store.deleteById(id);
     }
 
     // A replace keeps the announcement. Only the operation for it sets it.
-    private ChangeOrder checkedOrder(String id, ChangeOrderValues request, Instant createdAt, ChangeOrder before) {
+    private ChangeOrder checkedOrder(ChangeOrderId id, ChangeOrderValues request, Instant createdAt,
+            ChangeOrder before) {
         Checks.requiredValue("body", request);
         String number = Checks.optionalCode("number", request.number());
         ChangeOrder order = new ChangeOrder(id, number, Checks.optionalCode("kind", request.kind()),

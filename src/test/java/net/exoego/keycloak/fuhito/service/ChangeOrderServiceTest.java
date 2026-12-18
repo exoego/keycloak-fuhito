@@ -11,11 +11,13 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,7 +28,7 @@ class ChangeOrderServiceTest {
     private static final Instant NOW = Instant.parse("2026-03-20T01:02:03.123456789Z");
 
     private final MemoryChangeOrderStore store = new MemoryChangeOrderStore();
-    private final Set<String> ordersWithWrites = new HashSet<>();
+    private final Set<ChangeOrderId> ordersWithWrites = new HashSet<>();
     private final ChangeLogStore changeLog = new ChangeLogStore() {
         @Override
         public List<ChangeLogEntry> appendAll(List<ChangeLogEntry> entries) {
@@ -60,17 +62,17 @@ class ChangeOrderServiceTest {
         }
 
         @Override
-        public List<ChangeLogEntry> listByChangeOrder(String changeOrderId, int first, int max) {
+        public List<ChangeLogEntry> listByChangeOrder(ChangeOrderId changeOrderId, int first, int max) {
             return List.of();
         }
 
         @Override
-        public long countByChangeOrder(String changeOrderId) {
+        public long countByChangeOrder(ChangeOrderId changeOrderId) {
             return 0;
         }
 
         @Override
-        public boolean existsForChangeOrder(String changeOrderId) {
+        public boolean existsForChangeOrder(ChangeOrderId changeOrderId) {
             return ordersWithWrites.contains(changeOrderId);
         }
     };
@@ -89,7 +91,7 @@ class ChangeOrderServiceTest {
     void createsAnOrderWithOnlyATitleAndAnEffectiveDate() {
         ChangeOrder order = service.createChangeOrder(titledOrder("April transfers", LocalDate.parse("2026-04-01")));
 
-        assertEquals(36, order.id().length());
+        assertEquals(36, order.id().value().length());
         assertEquals("April transfers", order.title());
         assertEquals(LocalDate.of(2026, 4, 1), order.effectiveDate());
         assertNull(order.number());
@@ -160,7 +162,8 @@ class ChangeOrderServiceTest {
         assertEquals(FuhitoException.Reason.CONFLICT, again.failureReason());
         assertEquals("2026-03-20T01:02:03.123Z", again.messageParams().get("announcedAt"));
         assertEquals("change_order.not_found",
-                assertThrows(FuhitoException.class, () -> service.announceChangeOrder("nope", "hr")).errorCode());
+                assertThrows(FuhitoException.class,
+                        () -> service.announceChangeOrder(idNamed("nope", ChangeOrderId::new), "hr")).errorCode());
     }
 
     @Test
@@ -191,7 +194,7 @@ class ChangeOrderServiceTest {
                         () -> service.updateChangeOrder(order.id(), change));
                 assertEquals("change_order.value_fixed", fixed.errorCode());
                 assertEquals(FuhitoException.Reason.CONFLICT, fixed.failureReason());
-                assertEquals(Map.of("id", order.id(), "field", field), fixed.messageParams());
+                assertEquals(Map.of("id", order.id().value(), "field", field), fixed.messageParams());
             });
             // Every other value still changes.
             ChangeOrder changed = service.updateChangeOrder(order.id(), new ChangeOrderValues("N-9" + order.number(),

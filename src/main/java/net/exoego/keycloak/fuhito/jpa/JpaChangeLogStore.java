@@ -12,7 +12,9 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 
@@ -69,7 +71,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
             entity.resourceId = entry.resourceId();
             entity.operation = entry.operation();
             entity.resourcePath = entry.resourcePath();
-            entity.changeOrderId = entry.changeOrderId();
+            entity.changeOrderId = ExtensionId.textOf(entry.changeOrderId());
             entity.cause = entry.cause() == null ? null : entry.cause().name();
             entity.causeSequence = entry.causeSequence();
             em.persist(entity);
@@ -224,10 +226,10 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public List<ChangeLogEntry> listByChangeOrder(String changeOrderId, int first, int max) {
+    public List<ChangeLogEntry> listByChangeOrder(ChangeOrderId changeOrderId, int first, int max) {
         return em.createQuery(LIST_OF_CHANGE_ORDER, ChangeLogEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("changeOrderId", changeOrderId)
+                .setParameter("changeOrderId", changeOrderId.value())
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
@@ -236,21 +238,22 @@ public class JpaChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public long countByChangeOrder(String changeOrderId) {
+    public long countByChangeOrder(ChangeOrderId changeOrderId) {
         return em.createQuery(COUNT_OF_CHANGE_ORDER, Long.class)
                 .setParameter("realmId", realmId)
-                .setParameter("changeOrderId", changeOrderId)
+                .setParameter("changeOrderId", changeOrderId.value())
                 .getSingleResult();
     }
 
     @Override
-    public boolean existsForChangeOrder(String changeOrderId) {
+    public boolean existsForChangeOrder(ChangeOrderId changeOrderId) {
         return countByChangeOrder(changeOrderId) > 0;
     }
 
     private static ChangeLogEntry toDomain(ChangeLogEntity e) {
         return new ChangeLogEntry(e.id, e.sequence, e.recordedAt, ChangeLogEntry.EntryKind.valueOf(e.kind),
                 e.actorUserId, ResourceType.valueOf(e.resourceType), e.resourceId, e.operation, e.resourcePath,
-                e.changeOrderId, e.cause == null ? null : ChangeLogEntry.Cause.valueOf(e.cause), e.causeSequence);
+                StoredIds.changeOrderId(e.changeOrderId),
+                e.cause == null ? null : ChangeLogEntry.Cause.valueOf(e.cause), e.causeSequence);
     }
 }

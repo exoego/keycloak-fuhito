@@ -79,7 +79,7 @@ public class ChangeOrdersResource {
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.runOperation(context, () -> changeLog.ofChangeOrder(id.value(), first, max).stream()
+        return Calls.runOperation(context, () -> changeLog.ofChangeOrder(id, first, max).stream()
                 .map(ChangeLogRepresentation::ofEntry)
                 .toList());
     }
@@ -96,7 +96,7 @@ public class ChangeOrdersResource {
     public CountRepresentation countChangeOrderChanges(
             @Parameter(ref = "id") @PathParam("id") ChangeOrderId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(changeLog.countOfChangeOrder(id.value())));
+        return Calls.runOperation(context, () -> new CountRepresentation(changeLog.countOfChangeOrder(id)));
     }
 
     @GET
@@ -145,7 +145,7 @@ public class ChangeOrdersResource {
     public ChangeOrderRepresentation getChangeOrder(
             @Parameter(ref = "id") @PathParam("id") ChangeOrderId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getChangeOrder(id.value())));
+        return Calls.runOperation(context, () -> toRepresentation(service.getChangeOrder(id)));
     }
 
     @POST
@@ -165,7 +165,8 @@ public class ChangeOrdersResource {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             var order = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.CHANGE_ORDER, body.source(),
-                    body.externalId(), () -> service.createChangeOrder(body.toValues()), ChangeOrder::id));
+                    body.externalId(), () -> service.createChangeOrder(body.toValues()),
+                            created -> created.id().value()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, order.id().value(), pathOf(order.id()), order);
             return Response.status(Response.Status.CREATED).entity(order).build();
         });
@@ -195,10 +196,10 @@ public class ChangeOrdersResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             Writes.requireNoSource(body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id.value())),
+            Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id)),
                     ChangeOrderRepresentation.READ_ONLY);
             var order = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.CHANGE_ORDER, id.value(),
-                    body.source(), body.externalId(), () -> service.updateChangeOrder(id.value(), body.toValues())));
+                    body.source(), body.externalId(), () -> service.updateChangeOrder(id, body.toValues())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), order);
             return order;
         });
@@ -224,7 +225,7 @@ public class ChangeOrdersResource {
             VersionCheckRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var order = toRepresentation(service.announceChangeOrder(id.value(), context.callerUserId()));
+            var order = toRepresentation(service.announceChangeOrder(id, context.callerUserId()));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/announce", order);
             return order;
         });
@@ -249,7 +250,7 @@ public class ChangeOrdersResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteChangeOrder(id.value());
+            service.deleteChangeOrder(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
@@ -262,7 +263,7 @@ public class ChangeOrdersResource {
     // The IDs of every order of a list are read with one query.
     private List<ChangeOrderRepresentation> toRepresentations(List<ChangeOrder> orders) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.CHANGE_ORDER,
-                orders.stream().map(ChangeOrder::id).toList());
+                orders.stream().map(order -> order.id().value()).toList());
         return orders.stream().map(order -> ChangeOrderRepresentation.ofOrder(order, ids)).toList();
     }
 
@@ -271,6 +272,6 @@ public class ChangeOrdersResource {
     }
 
     private long currentVersion(ChangeOrderId id) {
-        return service.getChangeOrder(id.value()).version();
+        return service.getChangeOrder(id).version();
     }
 }

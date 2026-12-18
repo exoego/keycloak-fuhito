@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 
 /**
  * Storage of the change orders of one realm.
@@ -17,7 +18,7 @@ public interface ChangeOrderStore {
      * @param id the ID
      * @return the order, or empty when the realm has no such order
      */
-    Optional<ChangeOrder> findById(String id);
+    Optional<ChangeOrder> findById(ChangeOrderId id);
 
     /**
      * Finds a change order by number.
@@ -64,5 +65,5 @@ public interface ChangeOrderStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(ChangeOrderId id);
 }

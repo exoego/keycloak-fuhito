@@ -12,33 +12,34 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class ChangeLogEntryTest {
 
     private static final Instant AT = Instant.parse("2026-04-01T00:00:00Z");
+    private static final ChangeOrderId ORDER = new ChangeOrderId("00000000-0000-4000-8000-0000000000c0");
 
     @Test
     void aWriteHasItsUserAndNoCause() {
         ChangeLogEntry entry = ChangeLogEntry.ofWrite("e1", AT, "admin", ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE",
-                "fuhito/org-units/u1", "order");
+                "fuhito/org-units/u1", ORDER);
 
         assertEquals(new ChangeLogEntry("e1", 0, AT, ChangeLogEntry.EntryKind.WRITE, "admin",
-                ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE", "fuhito/org-units/u1", "order", null, null), entry);
+                ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE", "fuhito/org-units/u1", ORDER, null, null), entry);
     }
 
     @Test
     void aPropagatedChangeHasNoUserAndThePathOfItsResource() {
         ChangeLogEntry entry = ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1",
-                ChangeLogEntry.Cause.WRITE, 41L, "order");
+                ChangeLogEntry.Cause.WRITE, 41L, ORDER);
 
         assertEquals(new ChangeLogEntry("e2", 0, AT, ChangeLogEntry.EntryKind.PROPAGATED, null,
-                ResourceType.FUHITO_ORG_UNIT, "u1", "UPDATE", "fuhito/org-units/u1", "order",
+                ResourceType.FUHITO_ORG_UNIT, "u1", "UPDATE", "fuhito/org-units/u1", ORDER,
                 ChangeLogEntry.Cause.WRITE, 41L), entry);
     }
 
     @Test
     void aWriteMakesThePropagatedChangeOfAReadThatItChangedWithItsTimeAndItsChangeOrder() {
         ChangeLogEntry write = new ChangeLogEntry("e1", 41, AT, ChangeLogEntry.EntryKind.WRITE, "admin",
-                ResourceType.FUHITO_PERSON, "p1", "UPDATE", "fuhito/people/p1", "order", null, null);
+                ResourceType.FUHITO_PERSON, "p1", "UPDATE", "fuhito/people/p1", ORDER, null, null);
 
         assertEquals(ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.ASSIGNMENT_USER_ID, "a1",
-                ChangeLogEntry.Cause.WRITE, 41L, "order"),
+                ChangeLogEntry.Cause.WRITE, 41L, ORDER),
                 write.causedChange("e2", new PropagatedChange(DerivedValue.ASSIGNMENT_USER_ID, "a1")));
     }
 
