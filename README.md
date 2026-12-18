@@ -1,6 +1,7 @@
 # keycloak-fuhito
 
 [![codecov](https://codecov.io/gh/exoego/keycloak-fuhito/graph/badge.svg?token=7xvNfUdlJX)](https://codecov.io/gh/exoego/keycloak-fuhito)
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/exoego/keycloak-fuhito?utm_source=badge)
 
 A Keycloak extension that stores organization structure and its history for each realm.
 

@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.nexus.publish)
     alias(libs.plugins.errorprone)
     alias(libs.plugins.smallrye.openapi)
+    alias(libs.plugins.jmh)
 }
 
 group = "net.exoego"
@@ -314,6 +315,30 @@ tasks.jacocoTestCoverageVerification {
 
 tasks.check {
     dependsOn(tasks.jacocoTestCoverageVerification)
+}
+
+// The benchmarks of src/jmh. CodSpeed runs them in CI with `./gradlew jmh`, see .github/workflows/codspeed.yml.
+// They use the stores in memory of the unit tests, so they measure the extension without a database.
+jmh {
+    // The version of the CodSpeed fork of JMH in third-party/codspeed-jvm. settings.gradle.kts builds it from there.
+    jmhVersion.set("0.2.1")
+    includeTests.set(true)
+    fork.set(1)
+    warmupIterations.set(3)
+    warmup.set("1s")
+    iterations.set(5)
+    timeOnIteration.set("1s")
+    // A collection of garbage between iterations keeps a pause that the last one caused out of the next.
+    forceGC.set(true)
+}
+
+// Without the submodule, the benchmarks would get the JMH 0.2.1 of 2013 from Maven Central.
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project && it.name.startsWith("jmh") } &&
+        !file("third-party/codspeed-jvm/jmh-fork/settings.gradle.kts").exists()) {
+        throw GradleException("The benchmarks need the CodSpeed fork of JMH. " +
+            "Check out the submodule third-party/codspeed-jvm as the section Benchmarks of CONTRIBUTING.md says.")
+    }
 }
 
 nexusPublishing {
