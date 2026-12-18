@@ -2,9 +2,11 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
@@ -13,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -21,6 +24,7 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -75,12 +79,12 @@ class PersonServiceTest {
                 Map.of("派遣元", "A社"), "P-1", "hr"));
 
         Person person = view.person();
-        assertEquals(36, person.id().length());
+        assertEquals(36, person.id().value().length());
         assertNull(person.userId());
         assertEquals(new Localized<>("JA", Map.of("JA", new PersonName("山田 太郎", "やまだ たろう"), "en",
                 new PersonName("Taro Yamada", null))), person.names());
         assertEquals(Map.of("派遣元", "A社"), person.attributes());
-        assertEquals(Optional.of(person.id()), externalIds.idOf(ExternalId.ResourceKind.PERSON, "hr", "P-1"));
+        assertEquals(Optional.of(person.id().value()), externalIds.idOf(ExternalId.ResourceKind.PERSON, "hr", "P-1"));
         assertEquals("hr", person.source());
         assertEquals(new PersonName("山田 太郎", "やまだ たろう"), view.namesFor(null));
         assertEquals(new PersonName("Taro Yamada", null), view.namesFor("en-US"));
@@ -118,7 +122,7 @@ class PersonServiceTest {
 
     @Test
     void replacesTheNamesAndTheLinkAndAddsTheIdOfAnotherSystem() {
-        String id = service.createPerson(new PersonValues(null, "ja", japaneseNames("山田 太郎"), Map.of("a", 1), "P-1",
+        PersonId id = service.createPerson(new PersonValues(null, "ja", japaneseNames("山田 太郎"), Map.of("a", 1), "P-1",
                 "hr"))
                 .person().id();
 
@@ -130,8 +134,8 @@ class PersonServiceTest {
         assertEquals(Localized.ofLanguage("en", new PersonName("Taro", "やまだ")), changed.person().names());
         assertEquals(NameSource.RECORD, changed.nameSource());
         assertEquals(Map.of(), changed.person().attributes());
-        assertEquals(Optional.of(id), externalIds.idOf(ExternalId.ResourceKind.PERSON, "hr", "P-1"));
-        assertEquals(Optional.of(id), externalIds.idOf(ExternalId.ResourceKind.PERSON, "payroll", "E-9"));
+        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalId.ResourceKind.PERSON, "hr", "P-1"));
+        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalId.ResourceKind.PERSON, "payroll", "E-9"));
         assertEquals("hr", changed.person().source());
 
         // With no names of its own, the person shows the name of Keycloak again.
@@ -146,7 +150,7 @@ class PersonServiceTest {
 
     @Test
     void aLinkAnUnlinkAndAnotherUserCountUpTheRecordsOfThePersonAndKeepingTheUserDoesNot() {
-        String id = service.createPerson(namedPerson("山田 太郎")).person().id();
+        PersonId id = service.createPerson(namedPerson("山田 太郎")).person().id();
         List<PropagatedChange> records = List.of(new PropagatedChange(DerivedValue.PERIOD_OF_SERVICE_USER_ID, "e1"),
                 new PropagatedChange(DerivedValue.REPORTING_LINE_MANAGER_USER_ID, "l1"));
         store.readsOfUser.put(id, records);
@@ -162,10 +166,10 @@ class PersonServiceTest {
 
     @Test
     void listsEveryoneInPagesOrOnlyThePersonOfAUser() {
-        String a = service.createPerson(namedPerson("A")).person().id();
-        String b = service.createPerson(linkedPerson("hanako", null)).person().id();
-        String c = service.createPerson(namedPerson("C")).person().id();
-        List<String> sorted = List.of(a, b, c).stream().sorted().toList();
+        PersonId a = service.createPerson(namedPerson("A")).person().id();
+        PersonId b = service.createPerson(linkedPerson("hanako", null)).person().id();
+        PersonId c = service.createPerson(namedPerson("C")).person().id();
+        List<PersonId> sorted = Stream.of(a, b, c).sorted(Comparator.comparing(PersonId::value)).toList();
 
         assertEquals(sorted, service.listPeople(null, null, null).stream().map(v -> v.person().id()).toList());
         assertEquals(sorted.subList(1, 2),
@@ -184,21 +188,22 @@ class PersonServiceTest {
 
         // A cursor goes on after the person that it names.
         assertEquals(sorted.subList(1, 3),
-                service.listPeople(null, null, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0))).stream()
+                service.listPeople(null, null, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0).value())).stream()
                 .map(v -> v.person().id()).toList());
         assertEquals(sorted.subList(2, 3),
-                service.listPeople(null, null, 1, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(1))).stream()
+                service.listPeople(null, null, 1, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(1).value())).stream()
                 .map(v -> v.person().id()).toList());
-        assertTrue(service.listPeople(null, null, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(2))).isEmpty());
+        assertTrue(service.listPeople(null, null, null,
+                Cursor.encodeValues(Cursor.PEOPLE, sorted.get(2).value())).isEmpty());
         assertEquals("invalid.cursor", failureOf(() -> service.listPeople(null, null, null, "!")).errorCode());
         assertEquals("invalid.cursor_with_first",
-                failureOf(() -> service.listPeople(null, 1, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0))))
-                        .errorCode());
+                failureOf(() -> service.listPeople(null, 1, null,
+                        Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0).value()))).errorCode());
     }
 
     @Test
     void deletesAPerson() {
-        String id = service.createPerson(namedPerson("A")).person().id();
+        PersonId id = service.createPerson(namedPerson("A")).person().id();
 
         service.deletePerson(id);
 
@@ -222,7 +227,7 @@ class PersonServiceTest {
 
     @Test
     void aPersonWithAPeriodOfServiceCannotBeDeleted() {
-        String id = service.forUser("taro").person().id();
+        PersonId id = service.forUser("taro").person().id();
         periodsOfService.insertNew(new PeriodOfService("e1", "e1", id, "taro", Employer.legalEntity(unitId("employer")),
                 ValidPeriod.startingAt(LocalDate.parse("2020-04-01")), null, null, null, null, 1));
 
@@ -232,7 +237,7 @@ class PersonServiceTest {
     @Test
     void rejectsBadValues() {
         service.createPerson(new PersonValues("taro", null, null, null, "P-1", "hr"));
-        String other = service.createPerson(namedPerson("Other")).person().id();
+        PersonId other = service.createPerson(namedPerson("Other")).person().id();
 
         assertEquals("invalid.required", failureOf(() -> service.createPerson(null)).errorCode());
         assertEquals("invalid.required", failureOf(() -> service.replacePerson(other, null)).errorCode());
@@ -259,7 +264,8 @@ class PersonServiceTest {
                 Map.of(), null, null, null))).errorCode());
         assertEquals("invalid.name", failureOf(() -> service.createPerson(new PersonValues(null, "ja",
                 Map.of("ja", new PersonName("X", "x".repeat(256))), null, null, null))).errorCode());
-        assertEquals("person.not_found", failureOf(() -> service.replacePerson("nope", namedPerson("X"))).errorCode());
+        assertEquals("person.not_found",
+                failureOf(() -> service.replacePerson(personId("nope"), namedPerson("X"))).errorCode());
     }
 
     @Test
@@ -268,8 +274,8 @@ class PersonServiceTest {
 
         assertEquals("payroll", service.createPerson(withIds("B", "P-1", "payroll")).person().source());
         assertEquals("invalid.required", failureOf(() -> service.createPerson(withIds("C", "P-1", null))).errorCode());
-        String withSourceOnly = service.createPerson(withIds("D", null, "hr")).person().id();
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.PERSON, withSourceOnly));
+        PersonId withSourceOnly = service.createPerson(withIds("D", null, "hr")).person().id();
+        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.PERSON, withSourceOnly.value()));
     }
 
     @Test
@@ -277,7 +283,7 @@ class PersonServiceTest {
         List<String> asked = new ArrayList<>();
         PersonService checking = service.withGuards(Guards.NONE.withCaller(asked::add));
 
-        String id = checking.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
+        PersonId id = checking.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
         checking.createPerson(withIds("佐藤 花子", null, "sheet"));
         checking.createPerson(namedPerson("鈴木 一郎"));
         // The stored system and the stored ID use no system.
@@ -296,7 +302,7 @@ class PersonServiceTest {
         PersonService denying = service.withGuards(Guards.NONE.withCaller(source -> {
             throw new IllegalStateException(source);
         }));
-        String id = service.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
+        PersonId id = service.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
 
         assertEquals("hr", assertThrows(IllegalStateException.class,
                 () -> denying.createPerson(withIds("佐藤 花子", "P-2", "hr"))).getMessage());
@@ -310,7 +316,7 @@ class PersonServiceTest {
 
     @Test
     void aMaskedPersonTakesNoNameNoAttributeAndNoId() {
-        String id = service.createPerson(linkedPerson("taro", null)).person().id();
+        PersonId id = service.createPerson(linkedPerson("taro", null)).person().id();
         PersonService guarding = service.withGuards(new MaskedOnly(id).toGuards());
 
         assertEquals(id + " names",
@@ -324,15 +330,15 @@ class PersonServiceTest {
 
         // A write that gives none of them passes, and so does a write of another person.
         guarding.replacePerson(id, linkedPerson("taro", null));
-        String other = guarding.createPerson(namedPerson("佐藤 花子")).person().id();
+        PersonId other = guarding.createPerson(namedPerson("佐藤 花子")).person().id();
         guarding.replacePerson(other, withIds("佐藤 はな", "P-2", "hr"));
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.PERSON, id));
+        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.PERSON, id.value()));
     }
 
     @Test
     void noPersonIsMadeForOrLinkedToAUserWhosePersonWasErased() {
-        String other = service.createPerson(namedPerson("山田 太郎")).person().id();
-        String ofHanako = service.createPerson(linkedPerson("hanako", "佐藤 花子")).person().id();
+        PersonId other = service.createPerson(namedPerson("山田 太郎")).person().id();
+        PersonId ofHanako = service.createPerson(linkedPerson("hanako", "佐藤 花子")).person().id();
         // Every user that is asked for was erased.
         List<String> asked = new ArrayList<>();
         PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE,
@@ -363,7 +369,7 @@ class PersonServiceTest {
 
     @Test
     void noPersonTakesAnIdThatAMaskOrAnEraseRemoved() {
-        String id = service.createPerson(withIds("山田 太郎", "P-2", "hr")).person().id();
+        PersonId id = service.createPerson(withIds("山田 太郎", "P-2", "hr")).person().id();
         List<String> asked = new ArrayList<>();
         PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, MaskedPeople.NONE,
                 (source, externalId) -> asked.add(source + " " + externalId) && externalId.equals("P-1"),

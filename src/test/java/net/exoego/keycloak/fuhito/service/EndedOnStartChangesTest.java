@@ -8,11 +8,13 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -25,12 +27,12 @@ class EndedOnStartChangesTest {
     @BeforeEach
     void employTwoPeople() {
         store.periodsOfService = periodsOfService;
-        employPerson("e1", "alice");
-        employPerson("e2", "alice");
-        employPerson("e3", "bob");
+        employPerson("e1", personId("alice"));
+        employPerson("e2", personId("alice"));
+        employPerson("e3", personId("bob"));
     }
 
-    private void employPerson(String id, String personId) {
+    private void employPerson(String id, PersonId personId) {
         periodsOfService.periodsOfService.put(id,
                 new PeriodOfService(id, id, personId, null, Employer.legalEntity(unitId("x")),
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), null, null, null, null, 1));

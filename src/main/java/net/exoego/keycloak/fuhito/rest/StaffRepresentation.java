@@ -86,7 +86,7 @@ public record StaffRepresentation(
         @Schema(readOnly = true)
         AssignmentRepresentation assignment) {
 
-    NewPeriodOfService toNewPeriodOfService(String person) {
+    NewPeriodOfService toNewPeriodOfService(PersonId person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, null, null,
                 workPercent, contractEndDate, null, null, null, employerId, externalEmployer);
     }

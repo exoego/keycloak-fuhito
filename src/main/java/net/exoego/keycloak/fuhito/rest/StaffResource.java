@@ -10,8 +10,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
@@ -83,10 +83,9 @@ public class StaffResource {
             Calls.checkedBody(body);
             // The org unit is checked first, so that a request without it does not get as far as the period of service.
             Checks.requiredValue("orgUnitId", body.orgUnitId());
-            String personId = Writes.personId(context, people, "personId", ExtensionId.textOf(body.personId()),
-                    "userId", body.userId());
+            PersonId personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
             // The new period of service is checked against the others of the person, so the write locks the person.
-            context.lockRows(Map.of("people", Set.of(personId)));
+            context.lockRows(Map.of("people", Set.of(personId.value())));
             PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
                     () -> periodsOfService.startPeriodOfService(body.toNewPeriodOfService(personId)));
             var periodOfService = PeriodOfServiceRepresentation.ofView(started, externalIds.readLists(

@@ -16,9 +16,10 @@ class PeriodOfServiceTest {
     private static final RefItemId AGENCY = new RefItemId("00000000-0000-4000-8000-00000000000a");
     private static final OrgUnitId COMPANY_A = new OrgUnitId("00000000-0000-4000-8000-0000000000a1");
     private static final OrgUnitId COMPANY_B = new OrgUnitId("00000000-0000-4000-8000-0000000000b1");
+    private static final PersonId PERSON = new PersonId("00000000-0000-4000-8000-0000000000e1");
 
     private static PeriodOfService serviceWith(Employer employer) {
-        return new PeriodOfService("e1", "e1", "p1", null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)),
+        return new PeriodOfService("e1", "e1", PERSON, null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)),
                 null,
                 null, null, null, 1);
     }

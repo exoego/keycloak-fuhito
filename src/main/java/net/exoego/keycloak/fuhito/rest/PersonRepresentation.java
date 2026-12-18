@@ -91,13 +91,13 @@ public record PersonRepresentation(
     static PersonRepresentation ofView(PersonView view, ExternalIdLists ids, String language) {
         var p = view.person();
         PersonName read = view.namesFor(language);
-        return new PersonRepresentation(new PersonId(p.id()), p.version(), p.userId(),
+        return new PersonRepresentation(p.id(), p.version(), p.userId(),
                 read == null ? null : read.name(),
                 view.nameSource() == null ? null : view.nameSource().name(),
                 read == null ? null : read.phoneticName(),
                 p.names() == null ? null : p.names().primaryLanguage(),
                 p.names() == null ? Map.of() : p.names().byLanguage(), p.attributes(), null, p.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(p.id(), p.source())));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(p.id().value(), p.source())));
     }
 
     PersonValues toValues() {

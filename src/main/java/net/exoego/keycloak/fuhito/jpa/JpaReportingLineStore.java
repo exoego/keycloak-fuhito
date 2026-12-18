@@ -10,6 +10,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
@@ -172,10 +173,10 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public List<ReportingLine> findByManager(String managerPersonId) {
+    public List<ReportingLine> findByManager(PersonId managerPersonId) {
         return listByQuery("""
                 select l from ReportingLineEntity l where l.managerPersonId = :value
-                order by l.validFrom, l.id""", managerPersonId);
+                order by l.validFrom, l.id""", managerPersonId.value());
     }
 
     private List<ReportingLine> listByQuery(String query, String value) {
@@ -209,9 +210,9 @@ public class JpaReportingLineStore implements ReportingLineStore {
         entity.id = line.id();
         entity.realmId = realmId;
         entity.assignmentId = line.assignmentId();
-        entity.managerPersonId = line.managerPersonId();
+        entity.managerPersonId = line.managerPersonId().value();
         // The same session reads the row back, and it then needs the person.
-        entity.manager = em.getReference(PersonEntity.class, line.managerPersonId());
+        entity.manager = em.getReference(PersonEntity.class, line.managerPersonId().value());
         entity.kind = line.kind().name();
         entity.validFrom = line.period().from();
         entity.validTo = line.period().to();
@@ -249,35 +250,35 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     static ReportingLine toDomain(ReportingLineEntity e, String userId) {
-        return new ReportingLine(e.id, e.assignmentId, e.managerPersonId, userId,
+        return new ReportingLine(e.id, e.assignmentId, new PersonId(e.managerPersonId), userId,
                 ReportingLine.LineKind.valueOf(e.kind),
                 new ValidPeriod(e.validFrom, e.validTo), e.version);
     }
 
     @Override
-    public List<DirectReport> reportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date, int first,
+    public List<DirectReport> reportsOn(HierarchyId hierarchyId, PersonId managerPersonId, LocalDate date, int first,
             int max) {
         return reportsQuery(REPORTS, hierarchyId, managerPersonId, date, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(row -> new DirectReport((String) row[6], (String) row[7],
+                .map(row -> new DirectReport(new PersonId((String) row[6]), (String) row[7],
                         ReportingLine.LineKind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
                         (String) row[4], (String) row[3], new OrgUnitId((String) row[2])))
                 .toList();
     }
 
     @Override
-    public long countReportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date) {
+    public long countReportsOn(HierarchyId hierarchyId, PersonId managerPersonId, LocalDate date) {
         return reportsQuery(COUNT_REPORTS, hierarchyId, managerPersonId, date, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> reportsQuery(String text, HierarchyId hierarchyId, String managerPersonId, LocalDate date,
-            Class<T> type) {
+    private <T> TypedQuery<T> reportsQuery(String text, HierarchyId hierarchyId, PersonId managerPersonId,
+            LocalDate date, Class<T> type) {
         return em.createQuery(text, type)
                 .setParameter("realmId", realmId)
                 .setParameter("hierarchyId", hierarchyId.value())
-                .setParameter("managerId", managerPersonId)
+                .setParameter("managerId", managerPersonId.value())
                 .setParameter("date", date);
     }
 }

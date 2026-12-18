@@ -16,6 +16,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.store.PersonStore;
@@ -40,8 +41,8 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public Optional<Person> findById(String id) {
-        return findEntity(id).map(entity -> withNames(em, realmId, List.of(entity)).getFirst());
+    public Optional<Person> findById(PersonId id) {
+        return findEntity(id.value()).map(entity -> withNames(em, realmId, List.of(entity)).getFirst());
     }
 
     @Override
@@ -58,10 +59,10 @@ public class JpaPersonStore implements PersonStore {
 
     // The people are found by their IDs alone, for the reason in Rows.inRealm.
     @Override
-    public List<Person> findAll(Collection<String> ids) {
+    public List<Person> findAll(Collection<PersonId> ids) {
         return ids.isEmpty() ? List.of() : withNames(em, realmId, em.createQuery("select p from PersonEntity p where %s"
                         .formatted(ManyIds.isOneOf("p.id", "ids")), PersonEntity.class)
-                .setParameter("ids", ManyIds.arrayOf(ids))
+                .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, p -> p.realmId))
                 .toList());
@@ -161,7 +162,7 @@ public class JpaPersonStore implements PersonStore {
     @Override
     public void insertNew(Person person) {
         PersonEntity entity = new PersonEntity();
-        entity.id = person.id();
+        entity.id = person.id().value();
         entity.realmId = realmId;
         entity.source = person.source();
         entity.version = person.version();
@@ -173,16 +174,16 @@ public class JpaPersonStore implements PersonStore {
 
     @Override
     public void updateExisting(Person person) {
-        PersonEntity entity = findEntity(person.id()).orElseThrow();
+        PersonEntity entity = findEntity(person.id().value()).orElseThrow();
         copyToEntity(person, entity);
         PersonNames.replaceNames(em, realmId, person.id(), person.names());
         entity.countUp();
     }
 
     @Override
-    public void deleteById(String id) {
-        findEntity(id).ifPresent(entity -> {
-            ExternalIds.deleteOf(em, realmId, "PERSON", id);
+    public void deleteById(PersonId id) {
+        findEntity(id.value()).ifPresent(entity -> {
+            ExternalIds.deleteOf(em, realmId, "PERSON", id.value());
             PersonNames.replaceNames(em, realmId, id, null);
             em.remove(entity);
         });
@@ -190,7 +191,7 @@ public class JpaPersonStore implements PersonStore {
 
     // The rows of the person are found by IDs alone, for the reason in Rows.inRealm.
     @Override
-    public List<PropagatedChange> countUpReadsOfUser(String personId) {
+    public List<PropagatedChange> countUpReadsOfUser(PersonId personId) {
         List<PropagatedChange> changed = new ArrayList<>();
         List<String> periodOfServiceIds = new ArrayList<>();
         for (PeriodOfServiceEntity periodOfService : ofPerson(
@@ -235,9 +236,9 @@ public class JpaPersonStore implements PersonStore {
         return changed;
     }
 
-    private <T> List<T> ofPerson(String query, Class<T> type, String personId, Function<T, String> realmOf) {
+    private <T> List<T> ofPerson(String query, Class<T> type, PersonId personId, Function<T, String> realmOf) {
         return em.createQuery(query, type)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, realmOf))
                 .toList();
@@ -263,10 +264,13 @@ public class JpaPersonStore implements PersonStore {
      * @return the people in the same order
      */
     static List<Person> withNames(EntityManager em, String realmId, List<PersonEntity> entities) {
-        Map<String, Localized<PersonName>> names = PersonNames.readByIds(em, realmId,
-                entities.stream().map(e -> e.id).toList());
+        Map<PersonId, Localized<PersonName>> names = PersonNames.readByIds(em, realmId,
+                entities.stream().map(e -> new PersonId(e.id)).toList());
         return entities.stream()
-                .map(e -> new Person(e.id, e.userId, names.get(e.id), e.attributes, e.source, e.version))
+                .map(e -> {
+                    PersonId id = new PersonId(e.id);
+                    return new Person(id, e.userId, names.get(id), e.attributes, e.source, e.version);
+                })
                 .toList();
     }
 }

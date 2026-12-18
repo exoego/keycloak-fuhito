@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
 
@@ -26,7 +27,7 @@ final class MemoryQualificationStore implements QualificationStore {
     }
 
     @Override
-    public List<Qualification> findByPerson(String personId) {
+    public List<Qualification> findByPerson(PersonId personId) {
         return rows.stream().filter(q -> q.personId().equals(personId)).toList();
     }
 

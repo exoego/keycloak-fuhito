@@ -16,6 +16,6 @@ import java.util.Map;
  *        apart.
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record Qualification(String id, String personId, String userId, RefItemId kindId, String number,
+public record Qualification(String id, PersonId personId, String userId, RefItemId kindId, String number,
         ValidPeriod period, Map<String, Object> attributes, String source, long version) {
 }

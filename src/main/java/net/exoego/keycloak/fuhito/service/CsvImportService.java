@@ -455,6 +455,7 @@ public class CsvImportService {
     private ImportPersonRow toPersonRow(CsvRowCells cells, String defaultSource) {
         String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.PERSON, cells,
                 defaultSource)
+                .map(PersonId::new)
                 .flatMap(people.personService()::findPerson)
                 .map(Person::names)
                 .map(Localized::primaryLanguage));

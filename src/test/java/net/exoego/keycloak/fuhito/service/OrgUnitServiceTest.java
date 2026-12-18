@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -1377,8 +1378,9 @@ class OrgUnitServiceTest {
         store.periodsOfService = periodsOfService;
         OrgUnitId company = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Company"), "company", null,
                 LocalDate.parse("2020-04-01"), null, null, null, null)).unit().id();
-        periodsOfService.insertNew(new PeriodOfService("e1", "e1", "alice", null, Employer.legalEntity(company),
-                new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)), null, null, null, null, 1));
+        periodsOfService.insertNew(new PeriodOfService("e1", "e1", personId("alice"), null,
+                Employer.legalEntity(company), new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)),
+                null, null, null, null, 1));
         OrgUnitChange toDepartment = new OrgUnitChange(LocalDate.parse("2026-01-01"), null, "ja", jaNames("Company"),
                 "department",
                 null, null);

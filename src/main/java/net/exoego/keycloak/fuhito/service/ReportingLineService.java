@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -76,8 +77,8 @@ public class ReportingLineService {
      * @throws FuhitoException when a value is bad, the line is not inside the assignment, the manager is the
      *         person, or the assignment has a solid line on the same dates already
      */
-    public ReportingLine addReportingLine(String assignmentId, String managerPersonId, String kind, LocalDate validFrom,
-            LocalDate validTo) {
+    public ReportingLine addReportingLine(String assignmentId, PersonId managerPersonId, String kind,
+            LocalDate validFrom, LocalDate validTo) {
         Checks.requiredValue("assignmentId", assignmentId);
         Checks.requiredValue("managerPersonId", managerPersonId);
         LineKind lineKind = Checks.optionalEnum("kind", LineKind.class, kind, LineKind.SOLID);
@@ -215,11 +216,11 @@ public class ReportingLineService {
      * @param asOf the date, or null for today
      * @return the managers
      */
-    public List<Reporting> managersOfPerson(String personId, LocalDate asOf) {
+    public List<Reporting> managersOfPerson(PersonId personId, LocalDate asOf) {
         return managersOn(personId, dateOrToday(asOf));
     }
 
-    private List<Reporting> managersOn(String personId, LocalDate date) {
+    private List<Reporting> managersOn(PersonId personId, LocalDate date) {
         Snapshot snapshot = new Snapshot(date);
         List<Reporting> result = new ArrayList<>();
         for (Assignment row : snapshot.rowsOfPerson(personId)) {
@@ -260,7 +261,7 @@ public class ReportingLineService {
      * @param page the part of the list to return
      * @return the direct reports of the page
      */
-    public List<Reporting> reportsOfPerson(String personId, LocalDate asOf, Page page) {
+    public List<Reporting> reportsOfPerson(PersonId personId, LocalDate asOf, Page page) {
         return reportsOn(personId, dateOrToday(asOf), page);
     }
 
@@ -285,15 +286,15 @@ public class ReportingLineService {
      * @param asOf the date, or null for today
      * @return the number of direct reports
      */
-    public long countReportsOfPerson(String personId, LocalDate asOf) {
+    public long countReportsOfPerson(PersonId personId, LocalDate asOf) {
         return countReports(personId, dateOrToday(asOf));
     }
 
-    private long countReports(String personId, LocalDate date) {
+    private long countReports(PersonId personId, LocalDate date) {
         return store.countReportsOn(sources.orgUnits().defaultHierarchyId(), personId, date);
     }
 
-    private List<Reporting> reportsOn(String personId, LocalDate date, Page page) {
+    private List<Reporting> reportsOn(PersonId personId, LocalDate date, Page page) {
         return store.reportsOn(sources.orgUnits().defaultHierarchyId(), personId, date, page.first(), page.max())
                 .stream()
                 .map(report -> new Reporting(report.personId(), report.userId(), report.kind(), report.derived(),
@@ -306,7 +307,7 @@ public class ReportingLineService {
     }
 
     // A user with no person has no period of service, so nobody reports to them and they report to nobody.
-    private Optional<String> personOf(String userId) {
+    private Optional<PersonId> personOf(String userId) {
         return sources.people().findByUser(userId).map(Person::id);
     }
 
@@ -336,7 +337,7 @@ public class ReportingLineService {
             return periodsOfService.computeIfAbsent(row.periodOfServiceId(), id -> periodOfServiceOf(row));
         }
 
-        String personOf(Assignment row) {
+        PersonId personOf(Assignment row) {
             return periodOfService(row).map(PeriodOfService::personId).orElse(null);
         }
 
@@ -344,7 +345,7 @@ public class ReportingLineService {
             return periodOfService(row).map(PeriodOfService::userId).orElse(null);
         }
 
-        List<Assignment> rowsOfPerson(String personId) {
+        List<Assignment> rowsOfPerson(PersonId personId) {
             return sources.periodsOfService().findByPerson(personId).stream()
                     .flatMap(periodOfService -> sources.assignments().rowsOfPeriodOfService(periodOfService.id())
                     .stream())
@@ -377,13 +378,13 @@ public class ReportingLineService {
         }
 
         // A head looks above the unit, also when an acting head leads it in the head's place.
-        private boolean looksAbove(OrgUnitId orgUnitId, String personId) {
+        private boolean looksAbove(OrgUnitId orgUnitId, PersonId personId) {
             return sources.assignments().rowsOn(List.of(orgUnitId), date).stream()
                     .anyMatch(row -> row.head() && personId.equals(personOf(row)));
         }
 
         // The heads of the unit, or of the nearest unit above that has a head. A head looks above its own unit.
-        List<Assignment> headsAbove(OrgUnitId orgUnitId, String personId) {
+        List<Assignment> headsAbove(OrgUnitId orgUnitId, PersonId personId) {
             List<OrgUnitState> path = OrgUnitPaths.pathOn(sources.orgUnits(), sources.refItems(),
                     sources.orgUnits().defaultHierarchyId(), orgUnitId, date);
             // A lateral unit is outside the line organization. No line unit is below a lateral unit, so the rest of

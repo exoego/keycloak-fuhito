@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
 final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
@@ -79,7 +80,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<PeriodOfService> findByPerson(String personId) {
+    public List<PeriodOfService> findByPerson(PersonId personId) {
         return periodsOfService.values().stream().filter(e -> e.personId().equals(personId)).toList();
     }
 

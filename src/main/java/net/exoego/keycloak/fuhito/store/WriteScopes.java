@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 
 /**
  * Finds the stored resources that a write changes besides the one that its path names, so that the write can lock
@@ -21,10 +22,10 @@ public interface WriteScopes {
      * @param personId the ID of the person
      * @return the IDs
      */
-    Map<String, Set<String>> personData(String personId);
+    Map<String, Set<String>> personData(PersonId personId);
 
     /**
-     * Finds the same as {@link #personData(String)} for the person of a user.
+     * Finds the same as {@link #personData(PersonId)} for the person of a user.
      *
      * @param userId the ID of the Keycloak user
      * @return the IDs, or none when the user has no person
@@ -38,7 +39,7 @@ public interface WriteScopes {
      * @param personId the ID of the person
      * @return the ID of the user, or empty when the person has none or does not exist
      */
-    Optional<String> userOfPerson(String personId);
+    Optional<String> userOfPerson(PersonId personId);
 
     /**
      * Finds a period of service with its assignments, the reporting lines of the assignments, and its roles over org

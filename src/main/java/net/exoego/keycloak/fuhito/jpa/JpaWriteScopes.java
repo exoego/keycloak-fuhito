@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.store.WriteScopes;
 
 /**
@@ -39,14 +40,15 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Map<String, Set<String>> personData(String personId) {
-        Map<String, Set<String>> all = periodsOfService(OF_PERSON, personId);
+    public Map<String, Set<String>> personData(PersonId personId) {
+        Map<String, Set<String>> all = periodsOfService(OF_PERSON, ExtensionId.textOf(personId));
         if (personId != null) {
-            all.put("people", Set.of(personId));
+            all.put("people", Set.of(personId.value()));
             all.put("qualifications", idsByQuery("""
-                    select q.realmId, q.id from QualificationEntity q where q.personId = :id""", personId));
+                    select q.realmId, q.id from QualificationEntity q where q.personId = :id""", personId.value()));
             all.get("reporting-lines").addAll(idsByQuery("""
-                    select l.realmId, l.id from ReportingLineEntity l where l.managerPersonId = :id""", personId));
+                    select l.realmId, l.id from ReportingLineEntity l where l.managerPersonId = :id""",
+                    personId.value()));
         }
         return all;
     }
@@ -62,18 +64,18 @@ public class JpaWriteScopes implements WriteScopes {
                 .setParameter("realmId", realmId)
                 .setParameter("id", userId)
                 .getResultList()
-                .forEach(personId -> personData(personId).forEach((collection, ids) -> all
+                .forEach(personId -> personData(new PersonId(personId)).forEach((collection, ids) -> all
                         .computeIfAbsent(collection, any -> new HashSet<>()).addAll(ids)));
         return all;
     }
 
     @Override
-    public Optional<String> userOfPerson(String personId) {
+    public Optional<String> userOfPerson(PersonId personId) {
         return em.createQuery("""
                         select p.userId from PersonEntity p where p.realmId = :realmId and p.id = :id
                         and p.userId is not null""", String.class)
                 .setParameter("realmId", realmId)
-                .setParameter("id", personId)
+                .setParameter("id", personId.value())
                 .getResultList().stream()
                 .findFirst();
     }

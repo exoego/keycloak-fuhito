@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,9 +74,9 @@ class UnitRoleServiceTest {
     }
 
     private String employUser(String userId) {
-        return periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, LocalDate.parse("2026-04-01"),
-                null, null, null,
-                null, null, null, null, null, null)).periodOfService().id();
+        return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
+                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null,
+                null)).periodOfService().id();
     }
 
     private static List<String> summaryOf(List<UnitRoleService.View> views) {
@@ -112,7 +113,7 @@ class UnitRoleServiceTest {
         assertEquals(List.of("alice hr-contact"), summaryOf(service.listHolders(ward, null, true,
                 LocalDate.parse("2026-04-15"),
                 Page.ofRequest(null, null))));
-        assertEquals(List.of("bob approver", "bob hr-contact"), summaryOf(service.ofPerson("bob", null,
+        assertEquals(List.of("bob approver", "bob hr-contact"), summaryOf(service.ofPerson(personId("bob"), null,
                 Page.ofRequest(null, null))));
     }
 

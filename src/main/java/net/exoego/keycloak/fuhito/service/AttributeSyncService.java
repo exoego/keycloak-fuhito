@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -375,7 +376,7 @@ public class AttributeSyncService {
         if (active.isPresent()) {
             return active.get();
         }
-        String personId = personOf(user.userId());
+        PersonId personId = personOf(user.userId());
         PeriodOfServiceView started;
         try {
             started = startPeriodOfService(personId, user.employeeNumber(), today);
@@ -389,7 +390,7 @@ public class AttributeSyncService {
     }
 
     // The person of a user. It is created when the user has none.
-    private String personOf(String userId) {
+    private PersonId personOf(String userId) {
         PersonService.Resolved person = from.personService().forUser(userId);
         if (person.created() != null) {
             record.accept(new PersonWrite(person.created()));
@@ -399,7 +400,7 @@ public class AttributeSyncService {
 
     // The sync finds a period of service by its user, so it needs no external ID. An ID would block a user who comes
     // back, because the old period of service keeps it.
-    private PeriodOfServiceView startPeriodOfService(String personId, String staffNumber, LocalDate today) {
+    private PeriodOfServiceView startPeriodOfService(PersonId personId, String staffNumber, LocalDate today) {
         return from.employmentService().startPeriodOfService(new NewPeriodOfService(personId, today, null,
                 staffNumber, null, null, null, null, null, null, null, SOURCE, employerId));
     }
@@ -462,7 +463,7 @@ public class AttributeSyncService {
         if (Objects.equals(wanted, current.map(ReportingLine::managerUserId).orElse(null))) {
             return;
         }
-        String managerPersonId = wanted == null ? null : personOf(wanted);
+        PersonId managerPersonId = wanted == null ? null : personOf(wanted);
         if (current.isPresent()) {
             String id = current.get().id();
             if (current.get().period().from().equals(today)) {

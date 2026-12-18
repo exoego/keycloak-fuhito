@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.rest.UsersResource.MaskRepresentation;
@@ -26,11 +27,11 @@ final class PersonData {
     private final RequestContext context;
     private final UserMaskingService masking;
     private final UserDirectory users;
-    private final Consumer<String> erase;
+    private final Consumer<PersonId> erase;
     private final PersonService people;
     private final WriteScopes scopes;
 
-    PersonData(RequestContext context, UserMaskingService masking, UserDirectory users, Consumer<String> erase,
+    PersonData(RequestContext context, UserMaskingService masking, UserDirectory users, Consumer<PersonId> erase,
             PersonService people, WriteScopes scopes) {
         this.scopes = scopes;
         this.context = context;
@@ -40,7 +41,7 @@ final class PersonData {
         this.people = people;
     }
 
-    String userOf(String personId) {
+    String userOf(PersonId personId) {
         return scopes.userOfPerson(personId).orElse(null);
     }
 
@@ -53,29 +54,31 @@ final class PersonData {
         if (clearKeycloakName && person.userId() != null) {
             context.requireManageUser(person.userId());
         }
-        String id = person.id();
+        PersonId id = person.id();
         String maskedAt = masking.maskPerson(id).toString();
         boolean cleared = clearKeycloakName && person.userId() != null && users.clearName(person.userId());
-        var mask = new MaskRepresentation(id, people.getPerson(id).person().version(), person.userId(), maskedAt,
-                cleared);
-        context.recordChange(Change.UPDATE, RESOURCE_TYPE, id, "fuhito/people/" + id + "/mask", mask);
+        var mask = new MaskRepresentation(id.value(), people.getPerson(id).person().version(), person.userId(),
+                maskedAt, cleared);
+        context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/people/" + id + "/mask", mask);
         return mask;
     }
 
     // The entry is an update, as the one of a mask is. A delete tells of an erase.
-    void unmaskPerson(String personId) {
+    void unmaskPerson(PersonId personId) {
         masking.unmaskPerson(personId);
-        context.recordChange(Change.UPDATE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/mask", null);
+        context.recordChange(Change.UPDATE, RESOURCE_TYPE, personId.value(),
+                "fuhito/people/" + personId + "/mask", null);
     }
 
-    void erasePerson(String personId) {
+    void erasePerson(PersonId personId) {
         erase.accept(personId);
         // The entry says that data was erased and by whom. It has nothing about the person but the ID.
-        context.recordChange(Change.DELETE, RESOURCE_TYPE, personId, "fuhito/people/" + personId + "/data", null);
+        context.recordChange(Change.DELETE, RESOURCE_TYPE, personId.value(),
+                "fuhito/people/" + personId + "/data", null);
     }
 
     // sloplint-allow(slop/passthrough-wrapper): the callers would get mask writes that skip the change record
-    Optional<Instant> maskedAt(String personId) {
+    Optional<Instant> maskedAt(PersonId personId) {
         return masking.maskedAt(personId);
     }
 }

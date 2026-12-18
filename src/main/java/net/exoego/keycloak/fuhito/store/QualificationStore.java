@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
@@ -34,7 +35,7 @@ public interface QualificationStore {
      * @param personId the ID of the person
      * @return the qualifications
      */
-    List<Qualification> findByPerson(String personId);
+    List<Qualification> findByPerson(PersonId personId);
 
     /**
      * Stores a new qualification.

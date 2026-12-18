@@ -313,11 +313,12 @@ public class CsvExportService {
         writeHeader(csv, header);
         eachPageOfPeople(page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.PERSON,
-                    page.stream().map(Person::id).toList());
+                    page.stream().map(person -> person.id().value()).toList());
             for (Person person : page) {
                 Localized<PersonName> names = person.names();
-                List<String> cells = new ArrayList<>(List.of(person.id(),
-                        textOf(ids.externalIdOf(person.id(), person.source())), textOf(person.source()),
+                String id = person.id().value();
+                List<String> cells = new ArrayList<>(List.of(id, textOf(ids.externalIdOf(id, person.source())),
+                        textOf(person.source()),
                         names == null ? "" : names.primaryLanguage()));
                 cells.addAll(nameCells(names == null ? null : names.primaryValue()));
                 languages.forEach(language -> cells.addAll(nameCells(names == null ? null
@@ -356,7 +357,7 @@ public class CsvExportService {
                         .findFirst();
                 List<String> cells = new ArrayList<>(List.of(periodOfService.id(),
                         textOf(ids.externalIdOf(periodOfService.id(), periodOfService.source())), textOf(periodOfService
-                        .source()), periodOfService.personId(), textOf(periodOfService.staffNumber()),
+                        .source()), periodOfService.personId().value(), textOf(periodOfService.staffNumber()),
                         textOf(periodOfService.employer().legalEntityId()), textOf(view.externalEmployer())));
                 cells.add(textOf(terms.map(PeriodOfServiceView.TermsView::employmentType).orElse(null)));
                 cells.add(textOf(terms.map(PeriodOfServiceView.TermsView::grade).orElse(null)));
@@ -418,7 +419,7 @@ public class CsvExportService {
         eachPage(after -> reportingLines.listOn(date, after, ROWS_AT_A_TIME), ReportingLine::id, page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REPORTING_LINE,
                     page.stream().map(ReportingLine::id).toList());
-            page.forEach(l -> writeLine(csv, withIds(ids, l.id(), l.assignmentId(), l.managerPersonId(),
+            page.forEach(l -> writeLine(csv, withIds(ids, l.id(), l.assignmentId(), l.managerPersonId().value(),
                     l.kind().name(), l.period().from().toString(), textOf(l.period().to()))));
         });
     }
@@ -473,7 +474,7 @@ public class CsvExportService {
                 Qualification q = view.qualification();
                 List<String> cells = new ArrayList<>(List.of(q.id(), textOf(ids.externalIdOf(q.id(), q.source())),
                         textOf(q.source()),
-                        q.personId(), textOf(view.kind()), textOf(q.number()), q.period().from().toString(),
+                        q.personId().value(), textOf(view.kind()), textOf(q.number()), q.period().from().toString(),
                         textOf(q.period().to())));
                 attributes.forEach(attribute -> cells.add(textOf(Optional.ofNullable(q.attributes())
                         .map(values -> values.get(attribute)).orElse(null))));
@@ -500,7 +501,7 @@ public class CsvExportService {
     }
 
     private void eachPageOfPeople(Consumer<List<Person>> each) {
-        eachPage(after -> people.listAfter(after, ROWS_AT_A_TIME), Person::id, each);
+        eachPage(after -> people.listAfter(after, ROWS_AT_A_TIME), person -> person.id().value(), each);
     }
 
     private <T> void eachPage(Function<String, List<T>> pageAfter, Function<T, String> cursorOf,

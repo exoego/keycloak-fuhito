@@ -15,7 +15,6 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
@@ -146,7 +145,7 @@ public class QualificationsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             var qualification = toRepresentation(service.addQualification(body.toValues(
-                    Writes.personId(context, people, "personId", ExtensionId.textOf(body.personId()), "userId",
+                    Writes.personId(context, people, "personId", body.personId(), "userId",
                             body.userId()))));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, qualification.id().value(), pathOf(qualification.id()),
                     qualification);
@@ -189,7 +188,7 @@ public class QualificationsResource {
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             QualificationView view = service.getQualification(id.value());
             Qualification stored = view.qualification();
-            Checks.fixedValue("personId", stored.personId(), ExtensionId.textOf(body.personId()));
+            Checks.fixedValue("personId", stored.personId(), body.personId());
             Checks.fixedValue("userId", stored.userId(), body.userId());
             Writes.requireSource(stored.source(), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(view), QualificationRepresentation.READ_ONLY);

@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
@@ -25,8 +26,8 @@ final class ReportingLineImport {
 
     static final String REPORTING_LINES = "reportingLines";
 
-    private record Line(ImportReportingLineRow row, String source, String assignmentId, String managerId, LineKind kind,
-            Optional<ReportingLine> stored) {
+    private record Line(ImportReportingLineRow row, String source, String assignmentId, PersonId managerId,
+            LineKind kind, Optional<ReportingLine> stored) {
     }
 
     private final ReportingLineService lines;
@@ -82,7 +83,7 @@ final class ReportingLineImport {
         Optional<ReportingLine> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
         String assignmentId = assignmentId(row, source, stored);
-        String managerId = managerId(row, source, stored);
+        PersonId managerId = managerId(row, source, stored);
         LineKind kind = Checks.optionalEnum("kind", LineKind.class, row.kind(),
                 stored.filter(line -> !row.isNull("kind")).map(ReportingLine::kind).orElse(LineKind.SOLID));
         stored.ifPresent(line -> {
@@ -140,17 +141,18 @@ final class ReportingLineImport {
     }
 
     // A user who has no person yet gets one, as for a period of service.
-    private String managerId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
+    private PersonId managerId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
         long given = Stream.of(row.managerPersonExternalId(), row.managerPersonId(),
                 row.managerUsername()).filter(Objects::nonNull).count();
         if (given > 1) {
             throw FuhitoException.invalidValue("import.manager_twice", Map.of());
         }
         if (row.managerPersonId() != null) {
-            return row.managerPersonId().value();
+            return row.managerPersonId();
         }
         if (row.managerPersonExternalId() != null) {
             return externalIds.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.managerPersonExternalId())
+                    .map(PersonId::new)
                     .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                             Map.of("personExternalId", row.managerPersonExternalId())));
         }

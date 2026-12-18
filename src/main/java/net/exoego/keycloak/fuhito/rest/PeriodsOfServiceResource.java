@@ -21,10 +21,10 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
@@ -203,10 +203,9 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            String personId = Writes.personId(context, people, "personId", ExtensionId.textOf(body.personId()),
-                    "userId", body.userId());
+            PersonId personId = Writes.personId(context, people, "personId", body.personId(), "userId", body.userId());
             // The new period of service is checked against the others of the person, so the write locks the person.
-            context.lockRows(Map.of("people", Set.of(personId)));
+            context.lockRows(Map.of("people", Set.of(personId.value())));
             var periodOfService = toRepresentation(Calls.staffNumberFree(context, body.staffNumber(),
                     () -> service.startPeriodOfService(body.toNewPeriodOfService(personId))));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, periodOfService.id().value(),

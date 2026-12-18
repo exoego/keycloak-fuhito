@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 
@@ -80,7 +81,7 @@ public interface UnitRoleStore {
      * @param max the largest number of roles to return
      * @return the roles of the page
      */
-    List<UnitRole> ofPersonOn(String personId, LocalDate date, int first, int max);
+    List<UnitRole> ofPersonOn(PersonId personId, LocalDate date, int first, int max);
 
     /**
      * Counts the roles that {@link #ofPersonOn} lists on all pages together.
@@ -89,7 +90,7 @@ public interface UnitRoleStore {
      * @param date the date
      * @return the number of roles
      */
-    long countOfPersonOn(String personId, LocalDate date);
+    long countOfPersonOn(PersonId personId, LocalDate date);
 
     /**
      * Stores a new role.

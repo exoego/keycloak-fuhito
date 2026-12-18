@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.ErasedUsers;
 import net.exoego.keycloak.fuhito.service.RemovedIdHash;
 import net.exoego.keycloak.fuhito.service.RemovedIdService;
@@ -65,16 +66,16 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
     }
 
     // A mask calls this before it removes the IDs that systems have for the person.
-    void rememberIdsOf(String personId) {
+    void rememberIdsOf(PersonId personId) {
         rememberHashes(idsOf(personId));
     }
 
     // An erase calls this before it removes the person. A masked person stays the person of its user, so only an
     // erase remembers the user.
-    void rememberErased(String personId) {
+    void rememberErased(PersonId personId) {
         List<Function<byte[], String>> hashes = new ArrayList<>(idsOf(personId));
         em.createQuery("select p.userId from PersonEntity p where p.id = :id and p.realmId = :realmId", String.class)
-                .setParameter("id", personId)
+                .setParameter("id", personId.value())
                 .setParameter("realmId", realmId)
                 .getResultList().stream()
                 .filter(userId -> userId != null)
@@ -82,12 +83,12 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         rememberHashes(hashes);
     }
 
-    private List<Function<byte[], String>> idsOf(String personId) {
+    private List<Function<byte[], String>> idsOf(PersonId personId) {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERSON'
                         and x.resourceId = :personId""", ExternalIdEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .<Function<byte[], String>>map(row -> secret -> RemovedIdHash.ofPerson(secret, row.source,
                         row.externalId))

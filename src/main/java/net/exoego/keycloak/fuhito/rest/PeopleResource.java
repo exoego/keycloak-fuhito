@@ -155,7 +155,7 @@ public class PeopleResource {
     public PersonRepresentation getPerson(
             @Parameter(ref = "id") @PathParam("id") PersonId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getPerson(id.value())));
+        return Calls.runOperation(context, () -> toRepresentation(service.getPerson(id)));
     }
 
     @PUT
@@ -183,11 +183,11 @@ public class PeopleResource {
         context.requireWrite();
         // A change of the user writes the versions of the records of the person too.
         return Calls.runGuarded(context, body, () -> currentVersion(id),
-                () -> scopes.personData(id.value()), () -> {
-            PersonView stored = service.getPerson(id.value());
+                () -> scopes.personData(id), () -> {
+            PersonView stored = service.getPerson(id);
             Writes.requireSource(stored.person().source(), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), PersonRepresentation.READ_ONLY);
-            PersonService.Replaced replaced = service.replacePerson(id.value(), body.toValues());
+            PersonService.Replaced replaced = service.replacePerson(id, body.toValues());
             var person = toRepresentation(replaced.view());
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), person, replaced.propagated());
             return person;
@@ -207,7 +207,7 @@ public class PeopleResource {
             @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deletePerson(id.value());
+            service.deletePerson(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
@@ -234,7 +234,7 @@ public class PeopleResource {
         context.requireRead();
         String language = context.nameLanguage();
         return Calls.runOperation(context, () -> MemberRepresentation.ofMembers(reads.membership()
-                .assignmentsOfPerson(service.getPerson(id.value()).person().id(), asOf, includePath), language,
+                .assignmentsOfPerson(service.getPerson(id).person().id(), asOf, includePath), language,
                         reads.membership()));
     }
 
@@ -251,9 +251,9 @@ public class PeopleResource {
             @Parameter(ref = "id") @PathParam("id") PersonId id) {
         context.requireRead();
         return Calls.runOperation(context, () -> UserHistoryRepresentation.ofHistory(
-                reads.membership().historyOfPerson(service.getPerson(id.value()).person(), reads.periodsOfService(),
+                reads.membership().historyOfPerson(service.getPerson(id).person(), reads.periodsOfService(),
                         reads.assignments()),
-                data.maskedAt(id.value()), reads.externalIds()));
+                data.maskedAt(id), reads.externalIds()));
     }
 
     @GET
@@ -270,7 +270,7 @@ public class PeopleResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(reads.unitRoles()
-                .ofPerson(service.getPerson(id.value()).person().id(), asOf, Page.ofRequest(first, max)),
+                .ofPerson(service.getPerson(id).person().id(), asOf, Page.ofRequest(first, max)),
                 reads.externalIds()));
     }
 
@@ -288,7 +288,7 @@ public class PeopleResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reads.unitRoles()
-                .countOfPerson(service.getPerson(id.value()).person().id(), asOf)));
+                .countOfPerson(service.getPerson(id).person().id(), asOf)));
     }
 
     @GET
@@ -307,7 +307,7 @@ public class PeopleResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> reads.reportingLines()
-                .managersOfPerson(service.getPerson(id.value()).person().id(), asOf).stream()
+                .managersOfPerson(service.getPerson(id).person().id(), asOf).stream()
                 .map(ReportingRepresentation::ofReporting)
                 .toList());
     }
@@ -326,7 +326,7 @@ public class PeopleResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> reads.reportingLines()
-                .reportsOfPerson(service.getPerson(id.value()).person().id(), asOf, Page.ofRequest(first, max)).stream()
+                .reportsOfPerson(service.getPerson(id).person().id(), asOf, Page.ofRequest(first, max)).stream()
                 .map(ReportingRepresentation::ofReporting)
                 .toList());
     }
@@ -345,7 +345,7 @@ public class PeopleResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reads.reportingLines()
-                .countReportsOfPerson(service.getPerson(id.value()).person().id(), asOf)));
+                .countReportsOfPerson(service.getPerson(id).person().id(), asOf)));
     }
 
     @GET
@@ -371,7 +371,7 @@ public class PeopleResource {
             @QueryParam("all") boolean all) {
         context.requireRead();
         return Calls.runOperation(context, () -> QualificationsResource.toRepresentations(reads.qualifications()
-                .ofPerson(service.getPerson(id.value()).person().id(), asOf, all), reads.externalIds()));
+                .ofPerson(service.getPerson(id).person().id(), asOf, all), reads.externalIds()));
     }
 
     @POST
@@ -406,9 +406,9 @@ public class PeopleResource {
             @QueryParam("clearKeycloakName") boolean clearKeycloakName,
             VersionCheckRepresentation body) {
         String user = context.requireWriteOfUser(
-                () -> clearKeycloakName ? data.userOf(id.value()) : null);
-        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.personData(id.value()),
-                () -> data.maskPerson(service.getPerson(id.value()).person(), clearKeycloakName, user));
+                () -> clearKeycloakName ? data.userOf(id) : null);
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.personData(id),
+                () -> data.maskPerson(service.getPerson(id).person(), clearKeycloakName, user));
     }
 
     @DELETE
@@ -429,8 +429,8 @@ public class PeopleResource {
             @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id),
-                () -> scopes.personData(id.value()), () -> {
-            data.unmaskPerson(service.getPerson(id.value()).person().id());
+                () -> scopes.personData(id), () -> {
+            data.unmaskPerson(service.getPerson(id).person().id());
             return Response.noContent().build();
         });
     }
@@ -455,8 +455,8 @@ public class PeopleResource {
             @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireErase();
         return Calls.runGuarded(context, version, () -> currentVersion(id),
-                () -> scopes.personData(id.value()), () -> {
-            data.erasePerson(service.getPerson(id.value()).person().id());
+                () -> scopes.personData(id), () -> {
+            data.erasePerson(service.getPerson(id).person().id());
             return Response.noContent().build();
         });
     }
@@ -468,7 +468,7 @@ public class PeopleResource {
     // The IDs of every person of a page are read with one query.
     private List<PersonRepresentation> toRepresentations(List<PersonView> views) {
         ExternalIdLists ids = reads.externalIds().readLists(ExternalId.ResourceKind.PERSON,
-                views.stream().map(view -> view.person().id()).toList());
+                views.stream().map(view -> view.person().id().value()).toList());
         String language = context.nameLanguage();
         return views.stream().map(view -> PersonRepresentation.ofView(view, ids, language)).toList();
     }
@@ -478,6 +478,6 @@ public class PeopleResource {
     }
 
     private long currentVersion(PersonId id) {
-        return service.getPerson(id.value()).person().version();
+        return service.getPerson(id).person().version();
     }
 }

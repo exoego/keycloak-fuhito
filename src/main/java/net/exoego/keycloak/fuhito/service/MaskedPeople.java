@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 
 /**
  * Tells whose data is masked. A masked person takes no value that a mask clears, and neither does a record of the
@@ -18,12 +19,12 @@ public interface MaskedPeople {
      */
     MaskedPeople NONE = new MaskedPeople() {
         @Override
-        public boolean isMasked(String personId) {
+        public boolean isMasked(PersonId personId) {
             return false;
         }
 
         @Override
-        public Optional<String> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
+        public Optional<PersonId> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
             return Optional.empty();
         }
     };
@@ -34,7 +35,7 @@ public interface MaskedPeople {
      * @param personId the ID of the person
      * @return whether it is masked
      */
-    boolean isMasked(String personId);
+    boolean isMasked(PersonId personId);
 
     /**
      * Finds the masked person that a record belongs to. A period of service, an assignment, a qualification, and a role
@@ -44,7 +45,7 @@ public interface MaskedPeople {
      * @param resourceId the ID of the record
      * @return the ID of the masked person, or empty when the record belongs to none
      */
-    Optional<String> ownerOf(ExternalId.ResourceKind kind, String resourceId);
+    Optional<PersonId> ownerOf(ExternalId.ResourceKind kind, String resourceId);
 
     /**
      * Requires that a write gives a person no value that a mask clears, unless the data of the person is not
@@ -55,7 +56,7 @@ public interface MaskedPeople {
      * @param value the value that the write gives, or null, an empty map, or an empty collection for none
      * @throws FuhitoException when the write gives a value and the data of the person is masked
      */
-    default void requireNone(String personId, String field, Object value) {
+    default void requireNone(PersonId personId, String field, Object value) {
         if (!hasNoValue(value) && isMasked(personId)) {
             throw refusedError(personId, field);
         }
@@ -84,7 +85,7 @@ public interface MaskedPeople {
                 || (value instanceof Collection<?> collection && collection.isEmpty());
     }
 
-    private static FuhitoException refusedError(String personId, String field) {
+    private static FuhitoException refusedError(PersonId personId, String field) {
         return FuhitoException.dataConflict("person.masked", Map.of("id", personId, "field", field));
     }
 }

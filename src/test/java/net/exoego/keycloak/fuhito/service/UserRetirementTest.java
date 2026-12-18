@@ -9,6 +9,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -19,12 +20,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class UserRetirementTest {
 
+    private static final PersonId BOSS = personId("boss");
     // Today is 2026-06-15 in Tokyo.
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneId.of("Asia/Tokyo"));
 
@@ -65,8 +68,8 @@ class UserRetirementTest {
     }
 
     private String employUser(String userId, LocalDate from, LocalDate to, OrgUnitId employerId) {
-        return periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, from, to, null, null, null, null,
-                null, null, null, null, null, employerId)).periodOfService().id();
+        return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId), from, to, null, null,
+                null, null, null, null, null, null, null, employerId)).periodOfService().id();
     }
 
     private String assignFrom(String periodOfServiceId, LocalDate from) {
@@ -104,9 +107,9 @@ class UserRetirementTest {
         String openAssignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         periodsOfService.changeTerms(open, new TermsChange(LocalDate.parse("2024-04-01"), null, null, "ON_LEAVE", null,
                 null));
-        String openLine = lineService.addReportingLine(openAssignment, "boss", null, LocalDate.parse("2022-04-01"),
+        String openLine = lineService.addReportingLine(openAssignment, BOSS, null, LocalDate.parse("2022-04-01"),
                 null).id();
-        lineService.addReportingLine(pastAssignment, "boss", null, LocalDate.parse("2015-04-01"), null);
+        lineService.addReportingLine(pastAssignment, BOSS, null, LocalDate.parse("2015-04-01"), null);
         String other = employUser("bob", LocalDate.parse("2022-04-01"), null);
         assignFrom(other, LocalDate.parse("2022-04-01"));
 
@@ -131,7 +134,7 @@ class UserRetirementTest {
         String fixedAssignment = assignFrom(fixed, LocalDate.parse("2026-04-01"));
         String startsToday = employUser("alice", LocalDate.parse("2026-06-15"), null, unitId("company-b"));
         String todayAssignment = assignFrom(startsToday, LocalDate.parse("2026-06-15"));
-        lineService.addReportingLine(todayAssignment, "boss", null, LocalDate.parse("2026-06-15"), null);
+        lineService.addReportingLine(todayAssignment, BOSS, null, LocalDate.parse("2026-06-15"), null);
         String future = employUser("alice", LocalDate.parse("2027-04-01"), null);
         assignFrom(future, LocalDate.parse("2027-04-01"));
 
@@ -157,8 +160,8 @@ class UserRetirementTest {
         String open = employUser("alice", LocalDate.parse("2022-04-01"), null);
         String assignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         String later = assignFrom(open, LocalDate.parse("2026-07-01"));
-        String line = lineService.addReportingLine(assignment, "boss", null, LocalDate.parse("2022-04-01"), null).id();
-        String laterLine = lineService.addReportingLine(later, "boss", null, LocalDate.parse("2026-07-01"), null).id();
+        String line = lineService.addReportingLine(assignment, BOSS, null, LocalDate.parse("2022-04-01"), null).id();
+        String laterLine = lineService.addReportingLine(later, BOSS, null, LocalDate.parse("2026-07-01"), null).id();
         unitRoles.insertNew(new UnitRole("role-1", open, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2022-04-01")), 1));
         unitRoles.insertNew(new UnitRole("role-2", open, null, "alice", unit, itemId("hr-contact"), false,
@@ -228,12 +231,12 @@ class UserRetirementTest {
     void theLinesToARemovedManagerEndToday() {
         String periodOfService = employUser("alice", LocalDate.parse("2022-04-01"), null);
         String assignment = assignFrom(periodOfService, LocalDate.parse("2022-04-01"));
-        lineService.addReportingLine(assignment, "boss", "SOLID", LocalDate.parse("2022-04-01"), null);
-        lineService.addReportingLine(assignment, "boss", "DOTTED", LocalDate.parse("2023-04-01"),
+        lineService.addReportingLine(assignment, BOSS, "SOLID", LocalDate.parse("2022-04-01"), null);
+        lineService.addReportingLine(assignment, BOSS, "DOTTED", LocalDate.parse("2023-04-01"),
                 LocalDate.parse("2024-04-01"));
-        ReportingLine future = lineService.addReportingLine(assignment, "boss", "DOTTED",
+        ReportingLine future = lineService.addReportingLine(assignment, BOSS, "DOTTED",
                 LocalDate.parse("2027-04-01"), null);
-        lineService.addReportingLine(assignment, "other", "DOTTED", LocalDate.parse("2022-04-01"), null);
+        lineService.addReportingLine(assignment, personId("other"), "DOTTED", LocalDate.parse("2022-04-01"), null);
 
         assertEquals(List.of("UPDATE FUHITO_REPORTING_LINE", "DELETE FUHITO_REPORTING_LINE " + future.id()),
                 describeWrites(retirement.retireUser("boss")).stream()
@@ -242,7 +245,7 @@ class UserRetirementTest {
 
         assertEquals(List.of("boss 2022-04-01 2026-06-15", "boss 2023-04-01 2024-04-01", "other 2022-04-01 null"),
                 allLines());
-        assertEquals(List.of(), lines.findByManager("boss").stream().filter(l -> l.id().equals(future.id())).toList());
+        assertEquals(List.of(), lines.findByManager(BOSS).stream().filter(l -> l.id().equals(future.id())).toList());
         assertEquals(List.of("2022-04-01 null"), periodsOfServiceOf("alice"));
     }
 

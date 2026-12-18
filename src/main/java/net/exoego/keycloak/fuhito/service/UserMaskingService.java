@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.UserDataMasker;
 
@@ -46,7 +47,7 @@ public class UserMaskingService {
      * @return the time of the first masking
      * @throws FuhitoException when the person has a period of service that is open today or starts later
      */
-    public Instant maskPerson(String personId) {
+    public Instant maskPerson(PersonId personId) {
         LocalDate today = LocalDate.now(clock);
         boolean active = periodsOfService.findByPerson(personId).stream()
                 .anyMatch(periodOfService -> periodOfService.period().endsAfter(today));
@@ -65,7 +66,7 @@ public class UserMaskingService {
      * @param personId the ID of the person
      * @throws FuhitoException when the data of the person is not masked
      */
-    public void unmaskPerson(String personId) {
+    public void unmaskPerson(PersonId personId) {
         if (!masker.unmaskPerson(personId)) {
             throw FuhitoException.notFound("person.not_masked", Map.of("id", personId));
         }
@@ -78,7 +79,7 @@ public class UserMaskingService {
      * @return the time of the masking, or empty when the data was never masked
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
-    public Optional<Instant> maskedAt(String personId) {
+    public Optional<Instant> maskedAt(PersonId personId) {
         return masker.maskedAt(personId);
     }
 }

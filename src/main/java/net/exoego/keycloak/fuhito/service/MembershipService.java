@@ -27,6 +27,7 @@ import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.NumberText;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -181,7 +182,7 @@ public class MembershipService {
      * @param includePath true to return each org unit with its path from the root
      * @return the assignments of the person on the date
      */
-    public List<Member> assignmentsOfPerson(String personId, LocalDate asOf, boolean includePath) {
+    public List<Member> assignmentsOfPerson(PersonId personId, LocalDate asOf, boolean includePath) {
         return assignmentsOf(periodsOfService.findByPerson(personId), asOf, includePath);
     }
 
@@ -247,7 +248,7 @@ public class MembershipService {
                 assignmentService);
     }
 
-    private UserHistory buildHistory(String personId, String userId, List<PeriodOfService> ofUser,
+    private UserHistory buildHistory(PersonId personId, String userId, List<PeriodOfService> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
         // The views are read together, so each read of them is one statement for all.
         List<String> periodOfServiceIds = ofUser.stream().map(PeriodOfService::id).toList();

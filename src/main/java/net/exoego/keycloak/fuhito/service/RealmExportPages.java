@@ -116,14 +116,14 @@ public final class RealmExportPages {
             case "assignments" -> assignmentsPage(export.assignmentIds().readPage(afterId, max));
             case "reporting-lines" -> toPage(export.reportingLines().readPage(afterId, max), ReportingLine::id,
                     l -> new RealmExport.Line(new ReportingLineId(l.id()), l.version(),
-                            new AssignmentId(l.assignmentId()), new PersonId(l.managerPersonId()), l.kind().name(),
+                            new AssignmentId(l.assignmentId()), l.managerPersonId(), l.kind().name(),
                             l.period().from(), l.period().to()));
             case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), UnitRole::id,
                     r -> new RealmExport.Role(new UnitRoleId(r.id()), r.version(),
                             new PeriodOfServiceId(r.periodOfServiceId()), r.orgUnitId(),
                             r.roleId(), r.includesDescendants(), r.period().from(), r.period().to()));
             case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), Qualification::id,
-                    q -> new QualificationRow(new QualificationId(q.id()), q.version(), new PersonId(q.personId()),
+                    q -> new QualificationRow(new QualificationId(q.id()), q.version(), q.personId(),
                             q.kindId(), q.number(), q.period().from(), q.period().to(),
                             q.attributes(), q.source()));
             case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), ExternalId::id,
@@ -131,8 +131,7 @@ public final class RealmExportPages {
                             new ResourceId(x.resourceId()), x.source(), x.externalId()));
             case "change-orders" -> changeOrders(export.changeOrders().readPage(afterId, max));
             case "erasures" -> toPage(export.recordedErasures().readPage(afterId, max),
-                    RealmExportStore.Erasure::personId,
-                    e -> new RealmExport.Erasure(new PersonId(e.personId()), e.erasedAt().toString()));
+                    e -> e.personId().value(), e -> new RealmExport.Erasure(e.personId(), e.erasedAt().toString()));
             default -> throw FuhitoException.notFound("export.list_unknown", Map.of("list", list));
         };
     }
@@ -194,11 +193,11 @@ public final class RealmExportPages {
     }
 
     private ExportPage peoplePage(List<Person> found) {
-        Map<String, Instant> masks = found.isEmpty() ? Map.of()
+        Map<PersonId, Instant> masks = found.isEmpty() ? Map.of()
                 : export.maskedAt(found.stream().map(Person::id).toList());
         Map<String, String> usernames = found.isEmpty() ? Map.of()
                 : users.usernamesOf(found.stream().map(Person::userId).filter(Objects::nonNull).toList());
-        return toPage(found, Person::id, p -> new PersonRow(new PersonId(p.id()), p.version(),
+        return toPage(found, p -> p.id().value(), p -> new PersonRow(p.id(), p.version(),
                 usernames.get(p.userId()), p.names() == null ? null : p.names().primaryLanguage(),
                 p.names() == null ? null : p.names().byLanguage(), p.attributes(), p.source(),
                 Optional.ofNullable(masks.get(p.id())).map(Instant::toString).orElse(null)));
@@ -209,7 +208,7 @@ public final class RealmExportPages {
                 : export.termsOf(found.stream().map(PeriodOfService::id).toList()).stream()
                         .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
         return toPage(found, PeriodOfService::id, e -> new PeriodOfServiceRow(new PeriodOfServiceId(e.id()),
-                e.version(), new EmploymentId(e.employmentId()), new PersonId(e.personId()),
+                e.version(), new EmploymentId(e.employmentId()), e.personId(),
                 e.employer().legalEntityId(),
                 e.employer().externalEmployerId(), e.period().from(), e.period().to(), e.staffNumber(),
                 e.endReasonId(), e.source(),

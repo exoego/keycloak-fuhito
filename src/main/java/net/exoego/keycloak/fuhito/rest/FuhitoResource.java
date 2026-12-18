@@ -13,6 +13,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.service.AttributeSyncService;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -73,7 +74,7 @@ public class FuhitoResource {
     private final RequestContext context;
     private final RealmServices services;
     private final UserAttributeSource userAttributes;
-    private final Consumer<String> erasePerson;
+    private final Consumer<PersonId> erasePerson;
     private final Pieces pieces;
 
     /**
@@ -93,7 +94,7 @@ public class FuhitoResource {
     public FuhitoResource(String realmId, RequestContext context, SourceAccess sources, EntityManager entityManager,
             BusinessDay.Rule rule, UserDirectory users,
             OrganizationDirectory organizations,
-            UserAttributeSource userAttributes, Consumer<String> erasePerson, Pieces pieces) {
+            UserAttributeSource userAttributes, Consumer<PersonId> erasePerson, Pieces pieces) {
         this.pieces = pieces;
         this.userAttributes = userAttributes;
         this.erasePerson = erasePerson;

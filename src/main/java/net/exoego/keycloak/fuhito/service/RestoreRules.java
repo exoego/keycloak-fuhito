@@ -137,8 +137,7 @@ final class RestoreRules {
         if (e.continuesPeriodOfServiceId() != null) {
             RealmExport.PeriodOfServiceRow previous = periodsOfService.get(e.continuesPeriodOfServiceId());
             checkRule("periods-of-service", e.id(), "continuesPeriodOfServiceId",
-                    () -> EmploymentRules.requireSamePerson(previous.id().value(), previous.personId().value(),
-                            e.personId().value()));
+                    () -> EmploymentRules.requireSamePerson(previous.id().value(), previous.personId(), e.personId()));
             EmploymentRules.stillHolds(previous.id().value(), new ValidPeriod(previous.validFrom(),
                     previous.validTo()), period.from()).ifPresent(error -> {
                         throw brokenRule("periods-of-service", previous.id(), "validTo", error.errorCode())
@@ -219,7 +218,7 @@ final class RestoreRules {
                 () -> ReportingLineService.requireInsideAssignment(line.assignmentId().value(), life, period));
         PersonId personId = periodsOfService.get(sorted.getFirst().periodOfServiceId()).personId();
         checkRule("reporting-lines", line.id(), "managerPersonId",
-                () -> ReportingLineRules.requireNotSelf(line.managerPersonId().value(), personId.value()));
+                () -> ReportingLineRules.requireNotSelf(line.managerPersonId(), personId));
     }
 
     // Of two solid lines that share a date, the one that starts later breaks the rule.
@@ -235,8 +234,8 @@ final class RestoreRules {
                 checkRule("reporting-lines", line.id(), "kind",
                         () -> ReportingLineRules.requireNoOtherSolid(line.assignmentId().value(), period, others));
             }
-            others.add(new ReportingLine(line.id().value(), line.assignmentId().value(),
-                    line.managerPersonId().value(), null, kind, period, 1));
+            others.add(new ReportingLine(line.id().value(), line.assignmentId().value(), line.managerPersonId(), null,
+                    kind, period, 1));
         }
     }
 

@@ -161,7 +161,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
 
     private String personOf(String periodOfServiceId) {
         return periodsOfService == null ? periodOfServiceId
-                : periodsOfService.findById(periodOfServiceId).map(PeriodOfService::personId).orElse(periodOfServiceId);
+                : periodsOfService.findById(periodOfServiceId).map(e -> e.personId().value()).orElse(periodOfServiceId);
     }
 
     @Override

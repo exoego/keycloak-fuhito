@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -150,7 +151,7 @@ public interface RealmExportStore {
      * @param personIds the IDs
      * @return the time for each person who was masked
      */
-    Map<String, Instant> maskedAt(Collection<String> personIds);
+    Map<PersonId, Instant> maskedAt(Collection<PersonId> personIds);
 
     /**
      * Pages through the periods of service.
@@ -263,7 +264,7 @@ public interface RealmExportStore {
      * @param personId the ID of the person
      * @param erasedAt the time of the erase
      */
-    record Erasure(String personId, Instant erasedAt) {
+    record Erasure(PersonId personId, Instant erasedAt) {
     }
 
     /**
@@ -272,5 +273,5 @@ public interface RealmExportStore {
      * @param personId the ID of the person
      * @param maskedAt the time
      */
-    void restoreMask(String personId, Instant maskedAt);
+    void restoreMask(PersonId personId, Instant maskedAt);
 }

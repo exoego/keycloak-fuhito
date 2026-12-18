@@ -12,6 +12,6 @@ import java.util.Map;
  * @param source the name of the system that made the person, or null. Its IDs in each system are stored apart.
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record Person(String id, String userId, Localized<PersonName> names, Map<String, Object> attributes,
+public record Person(PersonId id, String userId, Localized<PersonName> names, Map<String, Object> attributes,
         String source, long version) {
 }

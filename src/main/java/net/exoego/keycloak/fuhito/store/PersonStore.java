@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 
 /**
@@ -18,7 +19,7 @@ public interface PersonStore {
      * @param id the ID
      * @return the person, or empty when the realm has no such person
      */
-    Optional<Person> findById(String id);
+    Optional<Person> findById(PersonId id);
 
     /**
      * Finds the person that is linked to a Keycloak user.
@@ -34,7 +35,7 @@ public interface PersonStore {
      * @param ids the IDs
      * @return the people that exist in the realm, in no order
      */
-    default List<Person> findAll(Collection<String> ids) {
+    default List<Person> findAll(Collection<PersonId> ids) {
         return ids.stream().distinct().map(this::findById).flatMap(Optional::stream).toList();
     }
 
@@ -102,7 +103,7 @@ public interface PersonStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(PersonId id);
 
     /**
      * Counts up the version of each record whose read gives the Keycloak user of a person. These are the periods of
@@ -113,5 +114,5 @@ public interface PersonStore {
      * @param personId the ID of the person
      * @return the records
      */
-    List<PropagatedChange> countUpReadsOfUser(String personId);
+    List<PropagatedChange> countUpReadsOfUser(PersonId personId);
 }

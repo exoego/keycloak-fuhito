@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -28,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ReportingLineServiceTest {
 
+    private static final PersonId DIRECTOR = personId("director");
+    private static final PersonId PROJECT_LEAD = personId("project-lead");
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneId.of("Asia/Tokyo"));
 
@@ -78,9 +82,9 @@ class ReportingLineServiceTest {
     }
 
     private String employUser(String userId) {
-        return periodsOfService.startPeriodOfService(new NewPeriodOfService(userId, LocalDate.parse("2026-04-01"),
-                null, null, null,
-                null, null, null, null, null, null)).periodOfService().id();
+        return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
+                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null,
+                null)).periodOfService().id();
     }
 
     private String assignToUnit(String periodOfServiceId, OrgUnitId orgUnitId, boolean head) {
@@ -98,7 +102,7 @@ class ReportingLineServiceTest {
 
     private FuhitoException addFailure(String assignmentId, String manager, String kind, LocalDate from, LocalDate to) {
         return assertThrows(FuhitoException.class,
-                () -> service.addReportingLine(assignmentId, manager, kind, from, to));
+                () -> service.addReportingLine(assignmentId, personId(manager), kind, from, to));
     }
 
     @Test
@@ -121,15 +125,15 @@ class ReportingLineServiceTest {
                 summaryOf(service.reportsOf("director", null, Page.ofRequest(null, null))));
         assertEquals(List.of(), summaryOf(service.reportsOf("nurse-a", null, Page.ofRequest(null, null))));
         // The same lists are read by person.
-        assertEquals(service.managersOf("nurse-a", null), service.managersOfPerson("nurse-a", null));
+        assertEquals(service.managersOf("nurse-a", null), service.managersOfPerson(personId("nurse-a"), null));
         assertEquals(service.reportsOf("head-nurse", null, Page.ofRequest(null, null)),
-                service.reportsOfPerson("head-nurse", null, Page.ofRequest(null, null)));
+                service.reportsOfPerson(personId("head-nurse"), null, Page.ofRequest(null, null)));
         assertEquals(List.of(), summaryOf(service.reportsOf("idle", null, Page.ofRequest(null, null))));
     }
 
     @Test
     void aStoredSolidLineReplacesTheDerivedManagerFromItsDate() {
-        ReportingLine line = service.addReportingLine(nurseA, "director", null, LocalDate.parse("2026-10-01"), null);
+        ReportingLine line = service.addReportingLine(nurseA, DIRECTOR, null, LocalDate.parse("2026-10-01"), null);
 
         assertEquals(36, line.id().length());
         assertEquals(ReportingLine.LineKind.SOLID, line.kind());
@@ -148,9 +152,9 @@ class ReportingLineServiceTest {
 
     @Test
     void aDottedLineAddsAManagerAndKeepsTheDerivedOne() {
-        service.addReportingLine(nurseA, "project-lead", "DOTTED", LocalDate.parse("2026-04-01"),
+        service.addReportingLine(nurseA, PROJECT_LEAD, "DOTTED", LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"));
-        service.addReportingLine(nurseA, "director", "DOTTED", LocalDate.parse("2026-04-01"), null);
+        service.addReportingLine(nurseA, DIRECTOR, "DOTTED", LocalDate.parse("2026-04-01"), null);
 
         assertEquals(List.of("director DOTTED stored", "head-nurse SOLID derived", "project-lead DOTTED stored"),
                 summaryOf(service.managersOf("nurse-a", null)));
@@ -191,7 +195,7 @@ class ReportingLineServiceTest {
     @Test
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
         refItems.insertItem(MarkedItems.actingHeadKind(itemId("acting"), "acting", "Acting"));
-        String headNurse = periodOfServiceStore.findByPerson("head-nurse").getFirst().id();
+        String headNurse = periodOfServiceStore.findByPerson(personId("head-nurse")).getFirst().id();
         String acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();
@@ -262,7 +266,7 @@ class ReportingLineServiceTest {
 
     @Test
     void anAssignmentHasOneSolidLineAtATime() {
-        ReportingLine first = service.addReportingLine(nurseA, "director", "SOLID", LocalDate.parse("2026-04-01"),
+        ReportingLine first = service.addReportingLine(nurseA, DIRECTOR, "SOLID", LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"));
 
         FuhitoException e = addFailure(nurseA, "project-lead", "SOLID", LocalDate.parse("2026-10-01"), null);
@@ -270,8 +274,8 @@ class ReportingLineServiceTest {
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("reporting_line.solid_exists", e.errorCode());
         assertEquals(Map.of("assignmentId", nurseA, "lineId", first.id()), e.messageParams());
-        service.addReportingLine(nurseA, "project-lead", "SOLID", LocalDate.parse("2027-04-01"), null);
-        service.addReportingLine(nurseB, "project-lead", "SOLID", LocalDate.parse("2026-10-01"), null);
+        service.addReportingLine(nurseA, PROJECT_LEAD, "SOLID", LocalDate.parse("2027-04-01"), null);
+        service.addReportingLine(nurseB, PROJECT_LEAD, "SOLID", LocalDate.parse("2026-10-01"), null);
         assertEquals(3, store.lines.size());
     }
 
@@ -305,7 +309,7 @@ class ReportingLineServiceTest {
 
     @Test
     void endsAndDeletesALine() {
-        ReportingLine line = service.addReportingLine(nurseA, "director", null, LocalDate.parse("2026-10-01"), null);
+        ReportingLine line = service.addReportingLine(nurseA, DIRECTOR, null, LocalDate.parse("2026-10-01"), null);
 
         assertEquals(LocalDate.of(2027, 4, 1), service.endReportingLine(line.id(),
                 LocalDate.parse("2027-04-01")).period().to());
@@ -334,7 +338,7 @@ class ReportingLineServiceTest {
     void aLineInsideAFixedAssignmentEndsWithIt() {
         assignments.endAssignment(nurseA, LocalDate.parse("2027-04-01"));
 
-        ReportingLine line = service.addReportingLine(nurseA, "director", null, LocalDate.parse("2026-10-01"), null);
+        ReportingLine line = service.addReportingLine(nurseA, DIRECTOR, null, LocalDate.parse("2026-10-01"), null);
 
         assertEquals(LocalDate.of(2027, 4, 1), line.period().to());
         assertEquals("reporting_line.outside_assignment",
@@ -344,12 +348,12 @@ class ReportingLineServiceTest {
 
     @Test
     void endingAnAssignmentOrAPeriodOfServiceEndsItsLines() {
-        ReportingLine open = service.addReportingLine(nurseA, "director", null, LocalDate.parse("2026-10-01"), null);
-        ReportingLine future = service.addReportingLine(nurseA, "project-lead", "DOTTED",
+        ReportingLine open = service.addReportingLine(nurseA, DIRECTOR, null, LocalDate.parse("2026-10-01"), null);
+        ReportingLine future = service.addReportingLine(nurseA, PROJECT_LEAD, "DOTTED",
                 LocalDate.parse("2028-04-01"), null);
-        ReportingLine past = service.addReportingLine(nurseA, "project-lead", "DOTTED", LocalDate.parse("2026-04-01"),
+        ReportingLine past = service.addReportingLine(nurseA, PROJECT_LEAD, "DOTTED", LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2026-10-01"));
-        ReportingLine other = service.addReportingLine(nurseB, "director", null, LocalDate.parse("2026-10-01"), null);
+        ReportingLine other = service.addReportingLine(nurseB, DIRECTOR, null, LocalDate.parse("2026-10-01"), null);
 
         assignments.endAssignment(nurseA, LocalDate.parse("2028-01-01"));
         assertEquals(LocalDate.of(2028, 1, 1), service.getReportingLine(open.id()).period().to());
@@ -365,9 +369,9 @@ class ReportingLineServiceTest {
 
     @Test
     void aDottedLineDoesNotBlockASolidOneForTheSamePeriod() {
-        service.addReportingLine(nurseA, "project-lead", "DOTTED", LocalDate.parse("2026-04-01"), null);
+        service.addReportingLine(nurseA, PROJECT_LEAD, "DOTTED", LocalDate.parse("2026-04-01"), null);
 
-        ReportingLine solid = service.addReportingLine(nurseA, "director", "SOLID", LocalDate.parse("2026-04-01"),
+        ReportingLine solid = service.addReportingLine(nurseA, DIRECTOR, "SOLID", LocalDate.parse("2026-04-01"),
                 null);
 
         assertEquals(ReportingLine.LineKind.SOLID, solid.kind());

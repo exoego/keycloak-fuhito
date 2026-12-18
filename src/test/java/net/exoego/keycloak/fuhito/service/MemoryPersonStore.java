@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -11,39 +12,40 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 
 final class MemoryPersonStore implements PersonStore {
-    private final Map<String, Person> people = new TreeMap<>();
+    private final Map<PersonId, Person> people = new TreeMap<>(Comparator.comparing(PersonId::value));
     private boolean everyIdIsAPerson;
 
     /** The records of each person whose read gives the user of the person. */
-    final Map<String, List<PropagatedChange>> readsOfUser = new HashMap<>();
+    final Map<PersonId, List<PropagatedChange>> readsOfUser = new HashMap<>();
 
     /** The people whose records had their versions counted up, in order. */
-    final List<String> countedUp = new ArrayList<>();
+    final List<PersonId> countedUp = new ArrayList<>();
 
-    /** A store with one person for each user. The ID of the person is the ID of the user. */
+    /** A store with one person for each user. The ID of the person is the one of the name of the user. */
     static MemoryPersonStore linkedTo(Collection<String> userIds) {
         MemoryPersonStore store = new MemoryPersonStore();
-        userIds.forEach(id -> store.insertNew(personOf(id)));
+        userIds.forEach(id -> store.insertNew(personOf(TestIds.personId(id))));
         return store;
     }
 
-    /** A store where any ID is a person that is linked to the user with the same ID. */
+    /** A store where any ID is a person that is linked to the user of its name. */
     static MemoryPersonStore anyUser() {
         MemoryPersonStore store = new MemoryPersonStore();
         store.everyIdIsAPerson = true;
         return store;
     }
 
-    private static Person personOf(String id) {
-        return new Person(id, id, null, Map.of(), null, 1);
+    private static Person personOf(PersonId id) {
+        return new Person(id, TestIds.personName(id.value()), null, Map.of(), null, 1);
     }
 
     @Override
-    public Optional<Person> findById(String id) {
+    public Optional<Person> findById(PersonId id) {
         if (everyIdIsAPerson) {
             people.putIfAbsent(id, personOf(id));
         }
@@ -58,8 +60,7 @@ final class MemoryPersonStore implements PersonStore {
     @Override
     public List<Person> listPage(String afterId, int first, int max) {
         return people.values().stream()
-                .sorted(java.util.Comparator.comparing(Person::id))
-                .filter(person -> afterId == null || person.id().compareTo(afterId) > 0)
+                .filter(person -> afterId == null || person.id().value().compareTo(afterId) > 0)
                 .skip(first).limit(max).toList();
     }
 
@@ -93,12 +94,12 @@ final class MemoryPersonStore implements PersonStore {
     }
 
     @Override
-    public void deleteById(String id) {
+    public void deleteById(PersonId id) {
         people.remove(id);
     }
 
     @Override
-    public List<PropagatedChange> countUpReadsOfUser(String personId) {
+    public List<PropagatedChange> countUpReadsOfUser(PersonId personId) {
         countedUp.add(personId);
         return readsOfUser.getOrDefault(personId, List.of());
     }

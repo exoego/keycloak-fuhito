@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -114,7 +115,7 @@ public class QualificationService {
      */
     public QualificationView addQualification(QualificationValues request) {
         Checks.requiredValue("body", request);
-        String personId = Checks.requiredValue("personId", request.personId());
+        PersonId personId = Checks.requiredValue("personId", request.personId());
         Person person = people.findById(personId).orElseThrow(
                 () -> FuhitoException.invalidValue("qualification.person_unknown", Map.of("personId", personId)));
         ExternalId.Pair externalId = externalIds.checkPair(null, request.source(), request.externalId());
@@ -209,7 +210,7 @@ public class QualificationService {
      * @return the qualifications
      * @throws FuhitoException when the request gives a date and {@code all}
      */
-    public List<QualificationView> ofPerson(String personId, LocalDate asOf, boolean all) {
+    public List<QualificationView> ofPerson(PersonId personId, LocalDate asOf, boolean all) {
         LocalDate date = dateOrToday(asOf, all);
         return toViews(store.findByPerson(personId).stream()
                 .filter(qualification -> all || qualification.period().containsDate(date))

@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
@@ -76,7 +77,7 @@ public interface PeriodOfServiceStore {
      * @param externalEmployerId the ID of the reference item of the external employer
      * @param personId the ID of the person
      */
-    record EmploymentSearch(String staffNumber, OrgUnitId employerId, RefItemId externalEmployerId, String personId) {
+    record EmploymentSearch(String staffNumber, OrgUnitId employerId, RefItemId externalEmployerId, PersonId personId) {
     }
 
     /**
@@ -134,7 +135,7 @@ public interface PeriodOfServiceStore {
      * @param personId the ID of the person
      * @return the periods of service
      */
-    List<PeriodOfService> findByPerson(String personId);
+    List<PeriodOfService> findByPerson(PersonId personId);
 
     /**
      * Lists the periods of service of several people.
@@ -142,7 +143,7 @@ public interface PeriodOfServiceStore {
      * @param personIds the IDs of the people
      * @return the periods of service of those people
      */
-    default List<PeriodOfService> findByPeople(Collection<String> personIds) {
+    default List<PeriodOfService> findByPeople(Collection<PersonId> personIds) {
         return personIds.stream().distinct().flatMap(id -> findByPerson(id).stream()).toList();
     }
 
