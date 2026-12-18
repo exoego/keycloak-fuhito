@@ -321,7 +321,7 @@ tasks.check {
 // They use the stores in memory of the unit tests, so they measure the extension without a database.
 jmh {
     // The version of the CodSpeed fork of JMH in third-party/codspeed-jvm. settings.gradle.kts builds it from there.
-    jmhVersion.set("0.2.1")
+    jmhVersion.set("1.37")
     includeTests.set(true)
     fork.set(1)
     warmupIterations.set(3)
