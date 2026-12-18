@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -92,7 +93,7 @@ public class AttributeSyncService {
     private Tally tally;
     // What the users of the piece that runs now need, read for all of them at once.
     private Map<String, List<PeriodOfService>> periodsOfServiceOfUsers = Map.of();
-    private Map<String, List<ReportingLine>> linesOfAssignments = Map.of();
+    private Map<AssignmentId, List<ReportingLine>> linesOfAssignments = Map.of();
     private Set<String> usersFound = Set.of();
 
     private final Tally total = new Tally();
@@ -284,7 +285,7 @@ public class AttributeSyncService {
     // An assignment counts when it holds somewhere in the realm today, and did not end on the date of its own
     // org unit. So one that the sync wrote from the date of another unit is found again.
     private Map<String, Assignment> ownedByUser() {
-        Map<String, Assignment> byAssignment = new LinkedHashMap<>();
+        Map<AssignmentId, Assignment> byAssignment = new LinkedHashMap<>();
         for (LocalDate date : today.datesEverywhere()) {
             for (Assignment row : from.assignments().rowsBySourceOn(SOURCE, date)) {
                 LocalDate unitDate = today.ofUnit(row.orgUnitId());
@@ -320,7 +321,7 @@ public class AttributeSyncService {
             unknownDepartment(user);
             return;
         }
-        String assignmentId;
+        AssignmentId assignmentId;
         if (current == null) {
             assignmentId = addAssignment(periodOfService, orgUnitId, titleCode(user, title, null), today);
             tally.assignmentsAdded++;
@@ -408,7 +409,7 @@ public class AttributeSyncService {
 
     // The assignment of the sync is the primary one, unless the user has a primary assignment from elsewhere.
     // It ends with its org unit, because the unit must exist on every date of the assignment.
-    private String addAssignment(PeriodOfService periodOfService, OrgUnitId orgUnitId, String jobTitle,
+    private AssignmentId addAssignment(PeriodOfService periodOfService, OrgUnitId orgUnitId, String jobTitle,
             LocalDate today) {
         boolean hasPrimary = from.assignments().rowsOfPeriodOfService(periodOfService.id()).stream()
                 .anyMatch(row -> row.primary() && row.period().overlapsPeriod(ValidPeriod.startingAt(today)));
@@ -451,7 +452,7 @@ public class AttributeSyncService {
         ended.others().forEach(record);
     }
 
-    private void syncManager(Values user, String assignmentId, LocalDate today) {
+    private void syncManager(Values user, AssignmentId assignmentId, LocalDate today) {
         String wanted = user.managerUserId();
         if (wanted != null && (wanted.equals(user.userId()) || !userExists(wanted))) {
             tally.unmatched.add(new Unmatched(user.userId(), "manager", wanted, "unknown"));

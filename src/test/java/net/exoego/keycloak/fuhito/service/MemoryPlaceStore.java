@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.Deque;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -22,7 +23,7 @@ final class MemoryPlaceStore implements PlaceStore {
     final List<OrgUnitId> countedUnits = new ArrayList<>();
 
     /** The assignments whose versions a write counted up for a read that it changed, in order. */
-    final List<String> countedAssignments = new ArrayList<>();
+    final List<AssignmentId> countedAssignments = new ArrayList<>();
 
     MemoryPlaceStore(MemoryOrgUnitStore units, MemoryAssignmentStore assignments) {
         this.units = units;
@@ -71,7 +72,7 @@ final class MemoryPlaceStore implements PlaceStore {
     }
 
     @Override
-    public void countUpAssignments(Collection<String> assignmentIds) {
+    public void countUpAssignments(Collection<AssignmentId> assignmentIds) {
         countedAssignments.addAll(assignmentIds);
     }
 }

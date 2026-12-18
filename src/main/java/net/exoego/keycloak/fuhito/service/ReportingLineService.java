@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -78,7 +79,7 @@ public class ReportingLineService {
      * @throws FuhitoException when a value is bad, the line is not inside the assignment, the manager is the
      *         person, or the assignment has a solid line on the same dates already
      */
-    public ReportingLine addReportingLine(String assignmentId, PersonId managerPersonId, String kind,
+    public ReportingLine addReportingLine(AssignmentId assignmentId, PersonId managerPersonId, String kind,
             LocalDate validFrom, LocalDate validTo) {
         Checks.requiredValue("assignmentId", assignmentId);
         Checks.requiredValue("managerPersonId", managerPersonId);
@@ -114,7 +115,7 @@ public class ReportingLineService {
      * @param period the period of the line
      * @throws FuhitoException when the line is not inside the assignment
      */
-    static void requireInsideAssignment(String assignmentId, ValidPeriod life, ValidPeriod period) {
+    static void requireInsideAssignment(AssignmentId assignmentId, ValidPeriod life, ValidPeriod period) {
         if (!life.enclosesPeriod(period)) {
             throw FuhitoException.dataConflict("reporting_line.outside_assignment",
                     Map.of("assignmentId", assignmentId, "validFrom", period.from().toString()));
@@ -354,7 +355,7 @@ public class ReportingLineService {
                     .toList();
         }
 
-        List<ReportingLine> linesOf(String assignmentId) {
+        List<ReportingLine> linesOf(AssignmentId assignmentId) {
             return store.findByAssignment(assignmentId).stream()
                     .filter(line -> line.period().containsDate(date))
                     .toList();

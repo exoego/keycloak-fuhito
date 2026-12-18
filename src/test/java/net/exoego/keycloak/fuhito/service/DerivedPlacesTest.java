@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
@@ -62,9 +63,9 @@ class DerivedPlacesTest {
     }
 
     private void assignToUnit(String id, OrgUnitId orgUnitId, RefItemId workLocationId) {
-        assignments.rows.add(new Assignment(id + "-row", id, periodOfServiceId(id + "-employment"), orgUnitId,
-                ValidPeriod.startingAt(LocalDate.parse("2026-04-01")), null, null, null, workLocationId, null, false,
-                true, null, 0, Map.of(), null, 1));
+        assignments.rows.add(new Assignment(id + "-row", assignmentId(id), periodOfServiceId(id + "-employment"),
+                orgUnitId, ValidPeriod.startingAt(LocalDate.parse("2026-04-01")), null, null, null, workLocationId,
+                null, false, true, null, 0, Map.of(), null, 1));
     }
 
     private static OrgUnitChange detailsWith(String name, String workLocation, LocalDate validFrom) {
@@ -79,9 +80,10 @@ class DerivedPlacesTest {
                 LocalDate.parse("2026-05-01"))).propagated();
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ORG_UNIT_EFFECTIVE_WORK_LOCATION, ward.value()),
-                new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "nurse")), propagated);
+                new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, assignmentId("nurse").value())),
+                propagated);
         assertEquals(List.of(ward), places.countedUnits);
-        assertEquals(List.of("nurse"), places.countedAssignments);
+        assertEquals(List.of(assignmentId("nurse")), places.countedAssignments);
         assertEquals(version + 1, store.units.get(ward).version());
     }
 
@@ -98,8 +100,8 @@ class DerivedPlacesTest {
                 new OrgUnitChange(LocalDate.parse("2026-05-01"), null, "ja",
                 jaNames("Full"), null, "osaka", "cc", null, null)).propagated();
 
-        assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "full")),
-                propagated);
+        assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION,
+                assignmentId("full").value())), propagated);
         // The read of the unit in the answer is the only one.
         assertEquals(reads + 1, store.defaultsReads);
     }
@@ -123,8 +125,8 @@ class DerivedPlacesTest {
         List<PropagatedChange> propagated = service.moveOrgUnit(annex, ward,
                 LocalDate.parse("2026-05-01")).propagated();
 
-        assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "clerk")),
-                propagated);
+        assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION,
+                assignmentId("clerk").value())), propagated);
     }
 
     @Test
@@ -132,8 +134,8 @@ class DerivedPlacesTest {
         List<PropagatedChange> propagated = service.alsoWriting(Set.of(ward))
                 .changeDetails(hospital, detailsWith("Hospital", "kyoto", LocalDate.parse("2026-04-01"))).propagated();
 
-        assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "nurse")),
-                propagated);
+        assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION,
+                assignmentId("nurse").value())), propagated);
     }
 
     @Test
@@ -146,7 +148,7 @@ class DerivedPlacesTest {
                 ids -> { });
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ORG_UNIT_EFFECTIVE_WORK_LOCATION, ward.value()),
-                new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, "nurse")),
+                new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION, assignmentId("nurse").value())),
                 results.getFirst().propagated());
         assertTrue(ReorganizationService.changesOtherReads(List.of(new ReorganizationStep("move", null, ward,
                 null, 1L, null, null, null, null, null, null, null, null, null, null, null, null))));

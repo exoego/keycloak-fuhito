@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -97,8 +98,8 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Map<String, Set<String>> assignmentsBeside(String assignmentId) {
-        return Map.of("assignments", idsByQuery(ofPeople(OF_ASSIGNMENT), assignmentId));
+    public Map<String, Set<String>> assignmentsBeside(AssignmentId assignmentId) {
+        return Map.of("assignments", idsByQuery(ofPeople(OF_ASSIGNMENT), assignmentId.value()));
     }
 
     // The assignments of every period of service of the people of the periods of service that a condition names.

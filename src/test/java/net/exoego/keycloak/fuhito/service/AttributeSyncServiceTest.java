@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
@@ -239,7 +240,8 @@ class AttributeSyncServiceTest {
         setAttributes("bob", "med", null, null, null);
         setAttributes("carol", "med", null, null, null);
         runSync();
-        String ofBob = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("bob").getFirst().id())
+        AssignmentId ofBob = assignmentStore
+                .rowsOfPeriodOfService(periodOfServiceStore.findByUser("bob").getFirst().id())
                 .getFirst().assignmentId();
         // Someone plans a new title for bob from July. The sync cannot end the assignment before that change.
         assignmentService().changeDetails(ofBob, new AssignmentValues(null, null, LocalDate.parse("2026-07-01"), null,
@@ -927,7 +929,7 @@ class AttributeSyncServiceTest {
         putSurgeryOnTheNextDate();
         setAttributes("boss", "med", "staff", null, null);
         runSync();
-        String assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 14)).getFirst()
+        AssignmentId assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 14)).getFirst()
                 .assignmentId();
         // Someone plans a new title from the next day. That day already started for Surgery, not for this unit.
         assignmentService().changeDetails(assignment, new AssignmentValues(null, null, LocalDate.parse("2026-06-15"),
@@ -976,7 +978,7 @@ class AttributeSyncServiceTest {
         setAttributes("boss", "med", null, null, null);
         setAttributes("alice", "med", null, "boss", null);
         runSync();
-        String assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 15)).stream()
+        AssignmentId assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 15)).stream()
                 .filter(row -> unitName(row).equals("Internal Medicine"))
                 .map(Assignment::assignmentId)
                 .filter(id -> !lineStore.findByAssignment(id).isEmpty())

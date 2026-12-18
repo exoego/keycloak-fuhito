@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -90,7 +91,7 @@ public class TransferService {
      * @param unitRoles the roles over org units that the new period of service got
      * @param cut the records of the old period of service that the end ended on the date or removed
      */
-    public record Transfer(PeriodOfServiceView ended, PeriodOfServiceView started, List<String> assignmentIds,
+    public record Transfer(PeriodOfServiceView ended, PeriodOfServiceView started, List<AssignmentId> assignmentIds,
             List<ReportingLine> reportingLines, List<UnitRoleService.View> unitRoles, CutRecords cut) {
     }
 
@@ -180,13 +181,13 @@ public class TransferService {
     // later. The rows of an assignment are all there, also the ones that end before the date.
     private record Holding(Map<PeriodOfServiceId, List<EmploymentTerms>> terms,
             Map<PeriodOfServiceId, List<Assignment>> rows, Map<PeriodOfServiceId, List<UnitRole>> roles,
-            Map<String, List<ReportingLine>> lines) {
+            Map<AssignmentId, List<ReportingLine>> lines) {
     }
 
     // What the new period of service of a transfer gets. Gone has each old resource that the end removes, with its
     // copy, by kind.
     private record Copy(PeriodOfService started, List<EmploymentTerms> terms, List<Assignment> rows,
-            List<String> assignmentIds, List<ReportingLine> lines, List<UnitRole> roles,
+            List<AssignmentId> assignmentIds, List<ReportingLine> lines, List<UnitRole> roles,
             Map<ExternalId.ResourceKind, Map<String, String>> gone) {
     }
 
@@ -204,11 +205,12 @@ public class TransferService {
             guards.masked().requireNone(move.periodOfService().personId(), "endReason", reasonId);
         });
         // Each old assignment becomes one new assignment, with every period from the date on.
-        Map<String, String> newAssignmentIds = new HashMap<>();
+        Map<AssignmentId, AssignmentId> newAssignmentIds = new HashMap<>();
         holding.rows().values().stream()
                 .flatMap(List::stream)
                 .filter(row -> row.period().endsAfter(date))
-                .forEach(row -> newAssignmentIds.computeIfAbsent(row.assignmentId(), oldId -> newId()));
+                .forEach(row -> newAssignmentIds.computeIfAbsent(row.assignmentId(),
+                        oldId -> ExtensionId.randomId(AssignmentId::new)));
         List<Copy> copies = new ArrayList<>();
         for (int i = 0; i < moves.size(); i++) {
             PeriodOfService old = moves.get(i).periodOfService();
@@ -238,7 +240,7 @@ public class TransferService {
         copies.forEach(copy -> copy.lines().forEach(reportingLines::insertNew));
         unitRoles.insertAll(copies.stream().flatMap(copy -> copy.roles().stream()).toList());
         // A copy belongs to the transfer of the period of service that it copies.
-        Map<String, PeriodOfServiceId> periodOfServiceOf = periodOfServiceOf(rows);
+        Map<AssignmentId, PeriodOfServiceId> periodOfServiceOf = periodOfServiceOf(rows);
         copies.forEach(copy -> copy.rows().forEach(row -> periodOfServiceOf.put(row.assignmentId(),
                 copy.started().continuesPeriodOfServiceId())));
         Map<PeriodOfServiceId, CutRecords> cuts = withPropagated(ended, endings.changedBy(), periodOfServiceOf);
@@ -299,7 +301,7 @@ public class TransferService {
     private Holding readHolding(List<PeriodOfServiceId> periodOfServiceIds, LocalDate date) {
         Map<PeriodOfServiceId, List<Assignment>> rows = assignments.rowsOfPeriodsOfService(periodOfServiceIds).stream()
                 .collect(Collectors.groupingBy(Assignment::periodOfServiceId));
-        Set<String> assignmentIds = rows.values().stream()
+        Set<AssignmentId> assignmentIds = rows.values().stream()
                 .flatMap(List::stream)
                 .filter(row -> row.period().endsAfter(date))
                 .map(Assignment::assignmentId)
@@ -318,21 +320,25 @@ public class TransferService {
     }
 
     private Copy copyHolding(PeriodOfService old, PeriodOfService started, LocalDate date, Holding holding,
-            Map<String, String> newAssignmentIds) {
+            Map<AssignmentId, AssignmentId> newAssignmentIds) {
         List<EmploymentTerms> terms = holding.terms().getOrDefault(old.id(), List.of()).stream()
                 .map(t -> t.copyForPeriod(newId(), started.id(), periodFrom(date, t.period())))
                 .toList();
         List<Assignment> all = holding.rows().getOrDefault(old.id(), List.of());
         List<Assignment> moved = all.stream().filter(row -> row.period().endsAfter(date)).toList();
         // An assignment that started before the date stays with its history. The end removes any other one.
-        Set<String> kept = all.stream()
+        Set<AssignmentId> kept = all.stream()
                 .filter(row -> row.period().from().isBefore(date))
                 .map(Assignment::assignmentId)
                 .collect(Collectors.toSet());
-        Map<String, String> ofPeriodOfService = new LinkedHashMap<>();
+        Map<AssignmentId, AssignmentId> ofPeriodOfService = new LinkedHashMap<>();
         moved.forEach(row -> ofPeriodOfService.put(row.assignmentId(), newAssignmentIds.get(row.assignmentId())));
-        Map<String, String> goneAssignments = new HashMap<>(ofPeriodOfService);
-        goneAssignments.keySet().removeAll(kept);
+        Map<String, String> goneAssignments = new HashMap<>();
+        ofPeriodOfService.forEach((oldId, copyId) -> {
+            if (!kept.contains(oldId)) {
+                goneAssignments.put(oldId.value(), copyId.value());
+            }
+        });
         // A copy of an assignment that the end removed takes the system that made it.
         List<Assignment> rows = moved.stream().map(row -> new Assignment(newId(),
                 newAssignmentIds.get(row.assignmentId()), started.id(), row.orgUnitId(), periodFrom(date, row.period()),

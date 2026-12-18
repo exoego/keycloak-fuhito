@@ -388,17 +388,19 @@ public class CsvExportService {
                 "allocationPercent", "displayOrder", "validFrom", "validTo"), japanese);
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         writeHeader(csv, header);
-        eachPage(after -> assignments.listOn(date, after, ROWS_AT_A_TIME), AssignmentView::assignmentId, page -> {
+        Function<AssignmentView, String> cursorOf = last -> last.assignmentId().value();
+        eachPage(after -> assignments.listOn(date, after, ROWS_AT_A_TIME), cursorOf, page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
-                    page.stream().map(AssignmentView::assignmentId).toList());
+                    page.stream().map(view -> view.assignmentId().value()).toList());
             for (AssignmentView view : page) {
                 AssignmentView.Row current = view.rows().stream()
                         .filter(r -> r.row().period().containsDate(date))
                         .findFirst()
                         .orElseThrow();
                 Assignment row = current.row();
-                List<String> cells = new ArrayList<>(List.of(view.assignmentId(),
-                        textOf(ids.externalIdOf(view.assignmentId(), row.source())), textOf(row.source()),
+                String id = view.assignmentId().value();
+                List<String> cells = new ArrayList<>(List.of(id, textOf(ids.externalIdOf(id, row.source())),
+                        textOf(row.source()),
                         row.periodOfServiceId().value(), row.orgUnitId().value(), textOf(current.jobTitle()),
                         textOf(current.occupation()), textOf(current.kind()), textOf(current.places().workLocation()),
                         textOf(current.places().costCenter()), Boolean.toString(row.head()),
@@ -420,7 +422,7 @@ public class CsvExportService {
         eachPage(after -> reportingLines.listOn(date, after, ROWS_AT_A_TIME), ReportingLine::id, page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REPORTING_LINE,
                     page.stream().map(ReportingLine::id).toList());
-            page.forEach(l -> writeLine(csv, withIds(ids, l.id(), l.assignmentId(), l.managerPersonId().value(),
+            page.forEach(l -> writeLine(csv, withIds(ids, l.id(), l.assignmentId().value(), l.managerPersonId().value(),
                     l.kind().name(), l.period().from().toString(), textOf(l.period().to()))));
         });
     }

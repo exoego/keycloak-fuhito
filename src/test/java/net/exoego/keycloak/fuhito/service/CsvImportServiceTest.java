@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -100,6 +101,10 @@ class CsvImportServiceTest {
 
     private PeriodOfServiceId storedPeriodOfServiceId(String source, String externalId) {
         return new PeriodOfServiceId(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, externalId));
+    }
+
+    private AssignmentId storedAssignmentId(String source, String externalId) {
+        return new AssignmentId(storedId(ExternalId.ResourceKind.ASSIGNMENT, source, externalId));
     }
 
     private CsvImportService.Result loadCsv(String list, LocalDate effectiveDate, String csv) {
@@ -403,7 +408,7 @@ class CsvImportServiceTest {
         assertEquals("part-time", terms.employmentType());
         assertEquals(0, new BigDecimal("50").compareTo(terms.terms().workPercent()));
         assertEquals("2028-03-31", terms.terms().contractEndDate().toString());
-        var old = assignments.getAssignment(storedId(ExternalId.ResourceKind.ASSIGNMENT, "import", "A1"));
+        var old = assignments.getAssignment(storedAssignmentId("import", "A1"));
         assertEquals("2027-04-01", old.period().to().toString());
         assertTrue(old.rows().getFirst().row().head());
         assertEquals("nurse", old.rows().getFirst().occupation());
@@ -1016,7 +1021,7 @@ class CsvImportServiceTest {
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称,タイムゾーン,日の始まり\nW,ja,1病棟,Asia/Tokyo,05:00\n");
         loadCsv("periodsOfService", LocalDate.parse("2026-04-01"), "外部ID,ユーザー名\nE1,nurse\n");
         loadCsv("assignments", LocalDate.parse("2026-04-01"), "外部ID,在籍期間の外部ID,組織の外部ID,所属区分\nA1,E1,W,concurrent\n");
-        String assignment = storedId(ExternalId.ResourceKind.ASSIGNMENT, "import", "A1");
+        AssignmentId assignment = storedAssignmentId("import", "A1");
 
         CsvImportService.Result kept = loadCsv("assignments", LocalDate.parse("2026-05-01"),
                 "externalId,assignmentKind\nA1,\n");

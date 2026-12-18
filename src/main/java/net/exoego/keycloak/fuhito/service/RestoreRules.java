@@ -215,7 +215,7 @@ final class RestoreRules {
         List<RealmExport.Period> sorted = rows.get(line.assignmentId());
         ValidPeriod life = new ValidPeriod(sorted.getFirst().validFrom(), sorted.getLast().validTo());
         checkRule("reporting-lines", line.id(), dateOutside(period, life),
-                () -> ReportingLineService.requireInsideAssignment(line.assignmentId().value(), life, period));
+                () -> ReportingLineService.requireInsideAssignment(line.assignmentId(), life, period));
         PersonId personId = periodsOfService.get(sorted.getFirst().periodOfServiceId()).personId();
         checkRule("reporting-lines", line.id(), "managerPersonId",
                 () -> ReportingLineRules.requireNotSelf(line.managerPersonId(), personId));
@@ -232,9 +232,9 @@ final class RestoreRules {
             List<ReportingLine> others = earlier.computeIfAbsent(line.assignmentId(), id -> new ArrayList<>());
             if (kind == ReportingLine.LineKind.SOLID) {
                 checkRule("reporting-lines", line.id(), "kind",
-                        () -> ReportingLineRules.requireNoOtherSolid(line.assignmentId().value(), period, others));
+                        () -> ReportingLineRules.requireNoOtherSolid(line.assignmentId(), period, others));
             }
-            others.add(new ReportingLine(line.id().value(), line.assignmentId().value(), line.managerPersonId(), null,
+            others.add(new ReportingLine(line.id().value(), line.assignmentId(), line.managerPersonId(), null,
                     kind, period, 1));
         }
     }

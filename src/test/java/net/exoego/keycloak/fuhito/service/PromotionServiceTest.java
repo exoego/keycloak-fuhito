@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -21,6 +22,7 @@ import net.exoego.keycloak.fuhito.service.PromotionService.Promotion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
@@ -51,8 +53,8 @@ class PromotionServiceTest {
     private final PromotionService service = new PromotionService(periodsOfService, assignments, assignmentStore);
 
     private PeriodOfServiceId periodOfService;
-    private String ward;
-    private String committee;
+    private AssignmentId ward;
+    private AssignmentId committee;
 
     @BeforeEach
     void employTheNurse() {
@@ -83,8 +85,8 @@ class PromotionServiceTest {
                 null, null, null, false, false, null, null, null, null, null, null)).view().assignmentId();
     }
 
-    private static PromotionRequest newRequest(LocalDate validFrom, String grade, String jobTitle, String assignmentId,
-            Boolean head) {
+    private static PromotionRequest newRequest(LocalDate validFrom, String grade, String jobTitle,
+            AssignmentId assignmentId, Boolean head) {
         return new PromotionRequest(validFrom, grade, jobTitle, assignmentId, head);
     }
 
@@ -151,18 +153,18 @@ class PromotionServiceTest {
         PeriodOfServiceId otherPeriodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(
                 personId("nurse"), LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null,
                 null, unitId("company-b"))).periodOfService().id();
-        String ofOther = assignments.addAssignment(new AssignmentValues(otherPeriodOfService,
+        AssignmentId ofOther = assignments.addAssignment(new AssignmentValues(otherPeriodOfService,
                 assignments.getAssignment(ward).rows().getFirst().row().orgUnitId(), LocalDate.parse("2026-04-01"),
                 null, null, null,
                 null, null, false, null, null, null, null, null, null)).view().assignmentId();
 
-        for (String assignmentId : List.of(ward, committee, ofOther, "nope")) {
+        for (AssignmentId assignmentId : List.of(ward, committee, ofOther, assignmentId("nope"))) {
             for (String grade : new String[] {"g2", null}) {
                 FuhitoException e = failureOf(periodOfService,
                         newRequest(LocalDate.parse("2026-10-01"), grade, null, assignmentId, null));
                 assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
                 assertEquals("period_of_service.promotion_assignment_unused", e.errorCode());
-                assertEquals(Map.of("assignmentId", assignmentId), e.messageParams());
+                assertEquals(Map.of("assignmentId", assignmentId.value()), e.messageParams());
             }
         }
 
@@ -170,7 +172,7 @@ class PromotionServiceTest {
         assertEquals(1, assignments.getAssignment(ward).rows().size());
         assertEquals(1, assignments.getAssignment(committee).rows().size());
         // With a job title, the assignment must be one of the period of service on the date.
-        for (String assignmentId : List.of(ofOther, "nope")) {
+        for (AssignmentId assignmentId : List.of(ofOther, assignmentId("nope"))) {
             assertEquals("period_of_service.assignment_not_on",
                     failureOf(periodOfService, newRequest(LocalDate.parse("2026-10-01"), "g2", "chief", assignmentId,
                     null))
@@ -194,9 +196,9 @@ class PromotionServiceTest {
                 null)).errorCode());
         // The grade is good and the assignment is not. Nothing is written.
         FuhitoException other = failureOf(periodOfService, newRequest(LocalDate.parse("2026-10-01"), "g2", "chief",
-                "nope", null));
+                assignmentId("nope"), null));
         assertEquals("period_of_service.assignment_not_on", other.errorCode());
-        assertEquals("nope", other.messageParams().get("assignmentId"));
+        assertEquals(assignmentId("nope").value(), other.messageParams().get("assignmentId"));
         assertEquals(1, periodsOfService.getPeriodOfService(periodOfService).terms().size());
         assertEquals("ref_item.unknown",
                 failureOf(periodOfService, newRequest(LocalDate.parse("2026-10-01"), "g9", null, null,

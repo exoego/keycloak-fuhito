@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
 /**
@@ -15,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
  * @param endedOnStart the last row of each assignment of the same person that ends on the start of this one with
  *        the same primary flag, by the ID of the assignment
  */
-public record AssignmentView(String assignmentId, String userId, ValidPeriod period, List<Row> rows,
+public record AssignmentView(AssignmentId assignmentId, String userId, ValidPeriod period, List<Row> rows,
         List<Assignment> endedOnStart) {
 
     /**

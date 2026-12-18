@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -149,15 +150,15 @@ public class JpaReportingLineStore implements ReportingLineStore {
 
     // The lines of these reads are found by an ID alone, for the reason in Rows.inRealm.
     @Override
-    public List<ReportingLine> findByAssignment(String assignmentId) {
+    public List<ReportingLine> findByAssignment(AssignmentId assignmentId) {
         return listByQuery("""
                 select l from ReportingLineEntity l where l.assignmentId = :value
-                order by l.validFrom, l.id""", assignmentId);
+                order by l.validFrom, l.id""", assignmentId.value());
     }
 
     // The manager comes in the same query, because each line reads the user of its manager.
     @Override
-    public List<ReportingLine> findByAssignments(Collection<String> assignmentIds) {
+    public List<ReportingLine> findByAssignments(Collection<AssignmentId> assignmentIds) {
         if (assignmentIds.isEmpty()) {
             return List.of();
         }
@@ -165,7 +166,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                         select l from ReportingLineEntity l join fetch l.manager where %s
                         order by l.validFrom, l.id""".formatted(ManyIds.isOneOf("l.assignmentId", "ids")),
                         ReportingLineEntity.class)
-                .setParameter("ids", ManyIds.arrayOf(assignmentIds))
+                .setParameter("ids", ManyIds.textsOf(assignmentIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, l -> l.realmId))
                 .map(JpaReportingLineStore::toDomain)
@@ -209,7 +210,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
         ReportingLineEntity entity = new ReportingLineEntity();
         entity.id = line.id();
         entity.realmId = realmId;
-        entity.assignmentId = line.assignmentId();
+        entity.assignmentId = line.assignmentId().value();
         entity.managerPersonId = line.managerPersonId().value();
         // The same session reads the row back, and it then needs the person.
         entity.manager = em.getReference(PersonEntity.class, line.managerPersonId().value());
@@ -250,7 +251,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     static ReportingLine toDomain(ReportingLineEntity e, String userId) {
-        return new ReportingLine(e.id, e.assignmentId, new PersonId(e.managerPersonId), userId,
+        return new ReportingLine(e.id, new AssignmentId(e.assignmentId), new PersonId(e.managerPersonId), userId,
                 ReportingLine.LineKind.valueOf(e.kind),
                 new ValidPeriod(e.validFrom, e.validTo), e.version);
     }
@@ -264,7 +265,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .getResultList().stream()
                 .map(row -> new DirectReport(new PersonId((String) row[6]), (String) row[7],
                         ReportingLine.LineKind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
-                        (String) row[4], (String) row[3], new OrgUnitId((String) row[2])))
+                        (String) row[4], new AssignmentId((String) row[3]), new OrgUnitId((String) row[2])))
                 .toList();
     }
 

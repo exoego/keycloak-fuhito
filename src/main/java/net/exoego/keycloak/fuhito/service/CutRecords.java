@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -23,7 +24,7 @@ import net.exoego.keycloak.fuhito.store.ReportingLineStore;
  * @param propagated the other assignments of the person whose {@code endedOnStart} the write changed. Their versions
  *        are counted up already.
  */
-public record CutRecords(List<String> assignmentIds, List<Write> others, List<PropagatedChange> propagated) {
+public record CutRecords(List<AssignmentId> assignmentIds, List<Write> others, List<PropagatedChange> propagated) {
 
     /** No record. */
     static final CutRecords NONE = new CutRecords(List.of(), List.of(), List.of());
@@ -47,7 +48,7 @@ public record CutRecords(List<String> assignmentIds, List<Write> others, List<Pr
      * @return the writes of each end, in the order of the ends
      */
     public static List<List<Write>> toWritesOfEach(List<CutRecords> cuts, AssignmentService assignments) {
-        List<String> ids = cuts.stream().flatMap(cut -> cut.assignmentIds().stream()).toList();
+        List<AssignmentId> ids = cuts.stream().flatMap(cut -> cut.assignmentIds().stream()).toList();
         Iterator<AssignmentView> views = ids.isEmpty() ? List.<AssignmentView>of().iterator()
                 : assignments.getAll(ids).iterator();
         List<List<Write>> writes = new ArrayList<>();
@@ -68,9 +69,9 @@ public record CutRecords(List<String> assignmentIds, List<Write> others, List<Pr
      * @param to the first date on which no line of the assignments holds
      * @return the write of each line that changed, by the ID of its assignment
      */
-    static Map<String, List<Write>> cutLines(ReportingLineStore lines, Collection<String> assignmentIds,
+    static Map<AssignmentId, List<Write>> cutLines(ReportingLineStore lines, Collection<AssignmentId> assignmentIds,
             LocalDate to) {
-        Map<String, List<Write>> writes = new LinkedHashMap<>();
+        Map<AssignmentId, List<Write>> writes = new LinkedHashMap<>();
         List<String> removed = new ArrayList<>();
         Map<String, ReportingLine> ended = new LinkedHashMap<>();
         for (ReportingLine line : lines.findByAssignments(assignmentIds)) {

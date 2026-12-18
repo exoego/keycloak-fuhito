@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -84,8 +85,8 @@ class RestoreRulesTest {
                 null, null, null, null, null, null, false, false, null, 0, Map.of(), null)));
     }
 
-    private static RealmExport.Line newLine(String id, String assignmentId, String kind) {
-        return new RealmExport.Line(idNamed(id, ReportingLineId::new), 1L, idNamed(assignmentId, AssignmentId::new),
+    private static RealmExport.Line newLine(String id, AssignmentId assignmentId, String kind) {
+        return new RealmExport.Line(idNamed(id, ReportingLineId::new), 1L, assignmentId,
                 idNamed("p-2", PersonId::new), kind, LocalDate.parse("2020-04-01"), null);
     }
 
@@ -161,7 +162,7 @@ class RestoreRulesTest {
     void aSolidLineMayShareDatesWithADottedLineOrALineOfAnotherAssignment() {
         assertDoesNotThrow(() -> RestoreRules.checkDocument(documentWith(List.of(periodOfService("e-1", "p-1", "u-1",
                 null)), List.of(newAssignment("a-1"), newAssignment("a-2")),
-                List.of(newLine("rl-1", "a-1", "SOLID"), newLine("rl-2", "a-1", "DOTTED"),
-                        newLine("rl-3", "a-2", "SOLID")))));
+                List.of(newLine("rl-1", assignmentId("a-1"), "SOLID"), newLine("rl-2", assignmentId("a-1"), "DOTTED"),
+                        newLine("rl-3", assignmentId("a-2"), "SOLID")))));
     }
 }

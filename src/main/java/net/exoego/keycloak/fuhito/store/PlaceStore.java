@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.store;
 import java.util.Collection;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -31,7 +32,7 @@ public interface PlaceStore {
         }
 
         @Override
-        public void countUpAssignments(Collection<String> assignmentIds) {
+        public void countUpAssignments(Collection<AssignmentId> assignmentIds) {
         }
     };
 
@@ -42,7 +43,7 @@ public interface PlaceStore {
      * @param orgUnitId the ID of the org unit
      * @param period the dates of the row
      */
-    record PlaceRow(String assignmentId, OrgUnitId orgUnitId, ValidPeriod period) {
+    record PlaceRow(AssignmentId assignmentId, OrgUnitId orgUnitId, ValidPeriod period) {
     }
 
     /**
@@ -81,5 +82,5 @@ public interface PlaceStore {
      *
      * @param assignmentIds the IDs of the assignments
      */
-    void countUpAssignments(Collection<String> assignmentIds);
+    void countUpAssignments(Collection<AssignmentId> assignmentIds);
 }

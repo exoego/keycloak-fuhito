@@ -12,7 +12,9 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -35,7 +37,7 @@ import static net.exoego.keycloak.fuhito.service.AssignmentRules.requireOrgUnitC
  */
 final class NewAssignments {
 
-    final Set<String> switched = new LinkedHashSet<>();
+    final Set<AssignmentId> switched = new LinkedHashSet<>();
     final EndedOnStartChanges endings;
 
     private final AssignmentService service;
@@ -49,9 +51,9 @@ final class NewAssignments {
     private final Map<PeriodOfServiceId, Optional<PeriodOfService>> periodsOfServiceById = new HashMap<>();
     private final Map<OrgUnitId, Optional<ValidPeriod>> lives = new HashMap<>();
     private final Map<PeriodOfServiceId, List<Assignment>> ofPeriodOfService = new HashMap<>();
-    private final Map<String, Assignment> added = new LinkedHashMap<>();
+    private final Map<AssignmentId, Assignment> added = new LinkedHashMap<>();
     private final List<ExternalId> rows = new ArrayList<>();
-    private final List<String> inserted = new ArrayList<>();
+    private final List<AssignmentId> inserted = new ArrayList<>();
 
     NewAssignments(AssignmentService service, AssignmentRules rules, ExternalIdWrites ids, AssignmentStore store,
             ExternalIdStore externalIdStore, PeriodOfServiceStore periodsOfService, OrgUnitStore orgUnits,
@@ -120,7 +122,7 @@ final class NewAssignments {
      * @param request the values of the request
      * @return the ID of the new assignment
      */
-    String addAssignment(AssignmentValues request) {
+    AssignmentId addAssignment(AssignmentValues request) {
         Checks.requiredValue("body", request);
         PeriodOfServiceId periodOfServiceId = Checks.requiredValue("periodOfServiceId", request.periodOfServiceId());
         OrgUnitId orgUnitId = Checks.requiredValue("orgUnitId", request.orgUnitId());
@@ -134,12 +136,12 @@ final class NewAssignments {
         requireOrgUnitCovers(orgUnitId, period, lives.computeIfAbsent(orgUnitId, rules::lifeOf));
         ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
 
-        String assignmentId = newId();
+        AssignmentId assignmentId = ExtensionId.randomId(AssignmentId::new);
         Assignment row = rules.buildRow(newId(), assignmentId, periodOfServiceId, orgUnitId, period, request, null,
                 Checks.optionalCode("source", request.source()));
         guards.masked().requireNone(periodOfService.personId(), "attributes", row.attributes());
         guards.masked().requireNone(periodOfService.personId(), "externalId", externalId);
-        List<String> holders = rules.claimPrimary(row, request, rowsOf(periodOfServiceId), endings);
+        List<AssignmentId> holders = rules.claimPrimary(row, request, rowsOf(periodOfServiceId), endings);
         if (!holders.isEmpty()) {
             switched.addAll(holders);
             forgetStoredRows(periodOfServiceId);
@@ -147,7 +149,7 @@ final class NewAssignments {
         rowsOf(periodOfServiceId).add(row);
         added.put(assignmentId, row);
         endings.noteNew(List.of(row));
-        ids.forNew(assignmentId, externalId).ifPresent(rows::add);
+        ids.forNew(assignmentId.value(), externalId).ifPresent(rows::add);
         return assignmentId;
     }
 
@@ -172,7 +174,7 @@ final class NewAssignments {
      *
      * @return the assignments, by ID
      */
-    Map<String, AssignmentView> readViews() {
+    Map<AssignmentId, AssignmentView> readViews() {
         return service.findAll(inserted);
     }
 
@@ -182,7 +184,7 @@ final class NewAssignments {
      *
      * @return the propagated changes by the ID of the new assignment that caused them
      */
-    Map<String, List<PropagatedChange>> changedBy() {
+    Map<AssignmentId, List<PropagatedChange>> changedBy() {
         return endings.changedBy();
     }
 }

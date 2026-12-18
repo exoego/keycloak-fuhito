@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -79,5 +80,5 @@ public interface WriteScopes {
      * @param assignmentId the ID of the assignment
      * @return the IDs
      */
-    Map<String, Set<String>> assignmentsBeside(String assignmentId);
+    Map<String, Set<String>> assignmentsBeside(AssignmentId assignmentId);
 }

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -73,7 +74,7 @@ public class PromotionService {
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
                         Map.of("id", periodOfServiceId, "date", date.toString())));
         // The assignment is found first, so that a bad request fails before anything is written.
-        String assignmentId = changesAssignment ? assignmentOf(periodOfServiceId, request, date) : null;
+        AssignmentId assignmentId = changesAssignment ? assignmentOf(periodOfServiceId, request, date) : null;
 
         if (request.grade() != null) {
             EmploymentTerms terms = current.terms();
@@ -98,7 +99,7 @@ public class PromotionService {
         return new Promotion(periodsOfService.getPeriodOfService(periodOfServiceId), assignment);
     }
 
-    private String assignmentOf(PeriodOfServiceId periodOfServiceId, PromotionRequest request, LocalDate date) {
+    private AssignmentId assignmentOf(PeriodOfServiceId periodOfServiceId, PromotionRequest request, LocalDate date) {
         return assignmentStore.rowsOfPeriodOfService(periodOfServiceId).stream()
                 .filter(row -> row.period().containsDate(date))
                 .filter(row -> request.assignmentId() == null ? row.primary()

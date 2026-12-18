@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
@@ -46,8 +47,8 @@ public final class EndedOnStartChanges {
 
     private final AssignmentStore store;
     // The ending of each noted assignment before the write. It is empty for an assignment that the write creates.
-    private final Map<String, Optional<Ending>> before = new LinkedHashMap<>();
-    private final Set<String> created = new HashSet<>();
+    private final Map<AssignmentId, Optional<Ending>> before = new LinkedHashMap<>();
+    private final Set<AssignmentId> created = new HashSet<>();
 
     EndedOnStartChanges(AssignmentStore store) {
         this.store = store;
@@ -94,13 +95,13 @@ public final class EndedOnStartChanges {
      * @return the propagated changes by the ID of the noted assignment whose change caused them. An assignment that
      *         several of them changed is named once, under the first.
      */
-    Map<String, List<PropagatedChange>> changedBy() {
+    Map<AssignmentId, List<PropagatedChange>> changedBy() {
         if (before.isEmpty()) {
             return Map.of();
         }
-        Map<String, Ending> after = new HashMap<>();
+        Map<AssignmentId, Ending> after = new HashMap<>();
         byAssignment(store.rowsOf(before.keySet())).forEach((id, rows) -> after.put(id, Ending.ofRows(rows)));
-        Map<String, Optional<Ending>> changed = new LinkedHashMap<>();
+        Map<AssignmentId, Optional<Ending>> changed = new LinkedHashMap<>();
         before.forEach((id, was) -> {
             if (!was.equals(Optional.ofNullable(after.get(id)))) {
                 changed.put(id, was);
@@ -109,16 +110,16 @@ public final class EndedOnStartChanges {
         if (changed.isEmpty()) {
             return Map.of();
         }
-        Map<String, PeriodOfServiceId> periodOfServiceOf = new LinkedHashMap<>();
+        Map<AssignmentId, PeriodOfServiceId> periodOfServiceOf = new LinkedHashMap<>();
         changed.forEach((id, was) -> periodOfServiceOf.put(id,
                 was.or(() -> Optional.ofNullable(after.get(id))).orElseThrow().periodOfServiceId()));
         Map<PeriodOfServiceId, List<Assignment>> firsts = store.firstRowsOfPeople(
                 new LinkedHashSet<>(periodOfServiceOf.values()));
-        Map<String, String> causes = new LinkedHashMap<>();
+        Map<AssignmentId, AssignmentId> causes = new LinkedHashMap<>();
         changed.forEach((id, was) -> {
             Optional<Ending> now = Optional.ofNullable(after.get(id));
             for (Assignment first : firsts.getOrDefault(periodOfServiceOf.get(id), List.of())) {
-                String other = first.assignmentId();
+                AssignmentId other = first.assignmentId();
                 if (!other.equals(id) && !created.contains(other)
                         && was.filter(ending -> ending.endsOnStartOf(first)).isPresent()
                                 != now.filter(ending -> ending.endsOnStartOf(first)).isPresent()) {
@@ -130,13 +131,13 @@ public final class EndedOnStartChanges {
             return Map.of();
         }
         store.countUp(causes.keySet());
-        Map<String, List<PropagatedChange>> byCause = new LinkedHashMap<>();
+        Map<AssignmentId, List<PropagatedChange>> byCause = new LinkedHashMap<>();
         causes.forEach((other, cause) -> byCause.computeIfAbsent(cause, any -> new ArrayList<>())
-                .add(new PropagatedChange(DerivedValue.ASSIGNMENT_ENDED_ON_START, other)));
+                .add(new PropagatedChange(DerivedValue.ASSIGNMENT_ENDED_ON_START, other.value())));
         return byCause;
     }
 
-    private static Map<String, List<Assignment>> byAssignment(Collection<Assignment> rows) {
+    private static Map<AssignmentId, List<Assignment>> byAssignment(Collection<Assignment> rows) {
         return rows.stream().collect(Collectors.groupingBy(Assignment::assignmentId, LinkedHashMap::new,
                 Collectors.toList()));
     }

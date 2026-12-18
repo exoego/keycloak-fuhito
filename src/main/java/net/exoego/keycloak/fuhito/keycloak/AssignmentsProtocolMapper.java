@@ -212,7 +212,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
             boolean status) {
         Map<String, Object> entry = new LinkedHashMap<>();
         var row = member.assignment();
-        entry.put("assignmentId", row.assignmentId());
+        entry.put("assignmentId", row.assignmentId().value());
         entry.put("orgUnitId", row.orgUnitId().value());
         entry.put("orgUnitName", member.orgUnit().version().names().valueIn(language).name());
         entry.put("orgUnitPath", member.orgUnitPath().stream()

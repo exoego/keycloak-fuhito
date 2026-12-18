@@ -13,7 +13,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -82,8 +82,8 @@ public class ReportingLinesResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            String assignmentId = ExtensionId.textOf(body.assignmentId());
-            Writes.lockParent(context, "assignments", assignmentId);
+            AssignmentId assignmentId = body.assignmentId();
+            Writes.lockParent(context, "assignments", assignmentId.value());
             PersonId manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
                     "managerUserId", body.managerUserId());
             var line = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.REPORTING_LINE, body.source(),

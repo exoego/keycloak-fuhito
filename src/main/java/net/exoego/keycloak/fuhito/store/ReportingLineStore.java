@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -29,7 +30,7 @@ public interface ReportingLineStore {
      * @param assignmentId the ID of the assignment
      * @return the lines
      */
-    List<ReportingLine> findByAssignment(String assignmentId);
+    List<ReportingLine> findByAssignment(AssignmentId assignmentId);
 
     /**
      * Lists the lines of several assignments, oldest first.
@@ -37,7 +38,7 @@ public interface ReportingLineStore {
      * @param assignmentIds the IDs of the assignments
      * @return the lines of those assignments
      */
-    List<ReportingLine> findByAssignments(Collection<String> assignmentIds);
+    List<ReportingLine> findByAssignments(Collection<AssignmentId> assignmentIds);
 
     /**
      * Lists the reporting lines to a manager, oldest first.

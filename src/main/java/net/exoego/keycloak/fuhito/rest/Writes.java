@@ -191,7 +191,7 @@ final class Writes {
             case PeriodOfServiceWrite periodOfService when kind == ExternalId.ResourceKind.PERIOD_OF_SERVICE ->
                     periodOfService.state().periodOfService().id().value();
             case AssignmentWrite assignment when kind == ExternalId.ResourceKind.ASSIGNMENT ->
-                    assignment.state().assignmentId();
+                    assignment.state().assignmentId().value();
             case QualificationWrite qualification when kind == ExternalId.ResourceKind.QUALIFICATION ->
                     qualification.state().qualification().id();
             case ReportingLineWrite line when kind == ExternalId.ResourceKind.REPORTING_LINE -> line.state().id();
