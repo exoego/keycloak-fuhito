@@ -115,7 +115,7 @@ public class JpaQualificationStore implements QualificationStore {
         entity.realmId = realmId;
         entity.personId = qualification.personId().value();
         // The same session reads the row back, and it then needs the person.
-        entity.person = em.getReference(PersonEntity.class, qualification.personId());
+        entity.person = em.getReference(PersonEntity.class, qualification.personId().value());
         entity.source = qualification.source();
         entity.version = qualification.version();
         entity.counted = true;

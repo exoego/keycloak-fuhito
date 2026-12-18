@@ -212,7 +212,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
         entity.assignmentId = line.assignmentId();
         entity.managerPersonId = line.managerPersonId().value();
         // The same session reads the row back, and it then needs the person.
-        entity.manager = em.getReference(PersonEntity.class, line.managerPersonId());
+        entity.manager = em.getReference(PersonEntity.class, line.managerPersonId().value());
         entity.kind = line.kind().name();
         entity.validFrom = line.period().from();
         entity.validTo = line.period().to();

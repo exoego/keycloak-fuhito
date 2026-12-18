@@ -386,7 +386,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.externalEmployerId = ExtensionId.textOf(periodOfService.employer().externalEmployerId());
             entity.continuesPeriodOfServiceId = periodOfService.continuesPeriodOfServiceId();
             // The same session reads the row back, and it then needs the person.
-            entity.person = em.getReference(PersonEntity.class, periodOfService.personId());
+            entity.person = em.getReference(PersonEntity.class, periodOfService.personId().value());
             entity.validFrom = periodOfService.period().from();
             entity.validTo = periodOfService.period().to();
             // The column is the one of the employment. The same session reads the row back with it.
