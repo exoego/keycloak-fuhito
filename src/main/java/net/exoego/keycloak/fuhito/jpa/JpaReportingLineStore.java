@@ -268,7 +268,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .getResultList().stream()
                 .map(row -> new DirectReport(new PersonId((String) row[6]), (String) row[7],
                         ReportingLine.LineKind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
-                        new ReportingLineId((String) row[4]), new AssignmentId((String) row[3]),
+                        StoredIds.reportingLineId((String) row[4]), new AssignmentId((String) row[3]),
                         new OrgUnitId((String) row[2])))
                 .toList();
     }
