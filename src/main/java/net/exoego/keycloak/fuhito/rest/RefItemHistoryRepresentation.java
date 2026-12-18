@@ -44,8 +44,8 @@ public record RefItemHistoryRepresentation(
     static RefItemHistoryRepresentation ofHistory(RefItemService.History history, ExternalIdLists ids,
             String language) {
         var item = history.item();
-        return new RefItemHistoryRepresentation(item.id(), item.version(), item.kind(), item.code(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)),
+        return new RefItemHistoryRepresentation(item.id().value(), item.version(), item.kind(), item.code(),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id().value(), null)),
                 history.names().stream()
                         .map(period -> new Names(period.validFrom(),
                                 period.validTo(), period.names().valueIn(language).name(),

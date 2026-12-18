@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -141,7 +142,7 @@ final class NewPeriodsOfService {
      */
     void endReason(String id, String endReason) {
         PeriodOfService periodOfService = started.get(id);
-        String reasonId = rules.usableItem(RefKind.END_REASON, endReason, null).id();
+        RefItemId reasonId = rules.usableItem(RefKind.END_REASON, endReason, null).id();
         started.put(id, new PeriodOfService(id, periodOfService.employmentId(), periodOfService.personId(),
                 periodOfService.userId(), periodOfService.employer(), periodOfService.period(),
                 periodOfService.staffNumber(), reasonId, periodOfService.source(),

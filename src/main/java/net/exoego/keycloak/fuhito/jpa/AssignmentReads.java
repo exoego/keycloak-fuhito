@@ -70,8 +70,10 @@ final class AssignmentReads {
     static List<Assignment> ofValues(List<Object[]> rows) {
         return rows.stream()
                 .map(row -> new Assignment((String) row[0], (String) row[1], (String) row[2], (String) row[3],
-                        new ValidPeriod((LocalDate) row[4], (LocalDate) row[5]), (String) row[6], (String) row[7],
-                        (String) row[8], (String) row[9], (String) row[10], (Boolean) row[11], (Boolean) row[12],
+                        new ValidPeriod((LocalDate) row[4], (LocalDate) row[5]), StoredIds.refItemId((String) row[6]),
+                        StoredIds.refItemId((String) row[7]), StoredIds.refItemId((String) row[8]),
+                        StoredIds.refItemId((String) row[9]), StoredIds.refItemId((String) row[10]), (Boolean) row[11],
+                        (Boolean) row[12],
                         (BigDecimal) row[13], (Integer) row[14], (Map<String, Object>) row[15], (String) row[16],
                         (Long) row[17]))
                 .toList();
@@ -95,8 +97,10 @@ final class AssignmentReads {
 
     private static Assignment toAssignment(AssignmentEntity e, Map<String, Long> versions) {
         return new Assignment(e.id, e.assignmentId, e.periodOfServiceId, e.orgUnitId,
-                new ValidPeriod(e.validFrom, e.validTo), e.jobTitleId, e.occupationId, e.kindId, e.workLocationId,
-                e.costCenterId, e.head, e.primary, e.allocationPercent, e.displayOrder, e.attributes, e.source,
+                new ValidPeriod(e.validFrom, e.validTo), StoredIds.refItemId(e.jobTitleId),
+                StoredIds.refItemId(e.occupationId), StoredIds.refItemId(e.kindId),
+                StoredIds.refItemId(e.workLocationId), StoredIds.refItemId(e.costCenterId), e.head, e.primary,
+                e.allocationPercent, e.displayOrder, e.attributes, e.source,
                 versions.get(e.assignmentId));
     }
 }

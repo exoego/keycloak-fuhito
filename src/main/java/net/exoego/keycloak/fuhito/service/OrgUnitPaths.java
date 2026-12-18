@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -58,7 +59,7 @@ final class OrgUnitPaths {
                 throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", date.toString()));
             }
         }
-        Function<String, RefItem> unitType = unitTypes(paths.values().stream().flatMap(List::stream), refItems);
+        Function<RefItemId, RefItem> unitType = unitTypes(paths.values().stream().flatMap(List::stream), refItems);
         Map<String, List<OrgUnitState>> result = new HashMap<>();
         ids.forEach(id -> result.put(id, toStates(paths.get(id), unitType)));
         return result;
@@ -75,14 +76,14 @@ final class OrgUnitPaths {
         return toStates(placed, unitTypes(placed.stream(), refItems));
     }
 
-    private static List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, Function<String, RefItem> unitType) {
+    private static List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, Function<RefItemId, RefItem> unitType) {
         return placed.stream()
                 .map(row -> OrgUnitState.ofDefaultHierarchy(row.unit(), row.version(),
                         unitType.apply(row.version().unitTypeId()), row.parentId()))
                 .toList();
     }
 
-    private static Function<String, RefItem> unitTypes(Stream<PlacedOrgUnit> placed, RefItemStore refItems) {
+    private static Function<RefItemId, RefItem> unitTypes(Stream<PlacedOrgUnit> placed, RefItemStore refItems) {
         return RefItemLookup.itemLookup(refItems, placed.map(row -> row.version().unitTypeId()));
     }
 }

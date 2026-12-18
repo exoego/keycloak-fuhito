@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -358,9 +359,9 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         entity.validFrom = version.period().from();
         entity.validTo = version.period().to();
         entity.code = version.code();
-        entity.unitTypeId = version.unitTypeId();
-        entity.workLocationId = version.workLocationId();
-        entity.costCenterId = version.costCenterId();
+        entity.unitTypeId = ExtensionId.textOf(version.unitTypeId());
+        entity.workLocationId = ExtensionId.textOf(version.workLocationId());
+        entity.costCenterId = ExtensionId.textOf(version.costCenterId());
         entity.displayOrder = version.displayOrder();
         entity.attributes = version.attributes();
     }
@@ -527,6 +528,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     private static OrgUnitVersion toDomain(OrgUnitVersionEntity e, Localized<OrgUnitName> names) {
         return new OrgUnitVersion(e.id, e.orgUnitId, new ValidPeriod(e.validFrom, e.validTo), e.code, names,
-                e.unitTypeId, e.workLocationId, e.costCenterId, e.displayOrder, e.attributes);
+                StoredIds.refItemId(e.unitTypeId), StoredIds.refItemId(e.workLocationId),
+                StoredIds.refItemId(e.costCenterId), e.displayOrder, e.attributes);
     }
 }

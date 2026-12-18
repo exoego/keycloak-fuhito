@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 
 /**
@@ -52,7 +53,7 @@ public interface UnitRoleStore {
      * @param max the largest number of roles to return
      * @return the roles of the page
      */
-    List<UnitRole> holdersOn(String hierarchyId, String orgUnitId, String roleId, boolean nearest, LocalDate date,
+    List<UnitRole> holdersOn(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest, LocalDate date,
             int first, int max);
 
     /**
@@ -65,7 +66,7 @@ public interface UnitRoleStore {
      * @param date the date
      * @return the number of roles
      */
-    long countHoldersOn(String hierarchyId, String orgUnitId, String roleId, boolean nearest, LocalDate date);
+    long countHoldersOn(String hierarchyId, String orgUnitId, RefItemId roleId, boolean nearest, LocalDate date);
 
     /**
      * Lists a page of the roles of a person on a date, in the order of the start, then the ID.
@@ -110,7 +111,7 @@ public interface UnitRoleStore {
      * @param orgUnitId the ID of the org unit that the role is over. A unit above does not count.
      * @param date the date on which the roles hold
      */
-    record UnitRoleFilter(String roleId, String orgUnitId, LocalDate date) {
+    record UnitRoleFilter(RefItemId roleId, String orgUnitId, LocalDate date) {
     }
 
     /**

@@ -23,7 +23,7 @@ import java.util.Map;
  * @param validFrom the first date of the names, or null when they hold from the start
  * @param validTo the first date after the names, or null when they have no end
  */
-public record RefItem(String id, String kind, String code, Localized<RefItemName> names, int displayOrder,
+public record RefItem(RefItemId id, String kind, String code, Localized<RefItemName> names, int displayOrder,
         Map<String, Object> attributes, boolean active, boolean legalEntity, boolean actingHead,
         boolean lateral, boolean rollup, long version, LocalDate validFrom, LocalDate validTo) {
 
@@ -59,7 +59,7 @@ public record RefItem(String id, String kind, String code, Localized<RefItemName
      * @param attributes free values that the realm defines
      * @param active false when the item must not be used for new data
      */
-    public RefItem(String id, RefKind kind, String code, Localized<RefItemName> names, int displayOrder,
+    public RefItem(RefItemId id, RefKind kind, String code, Localized<RefItemName> names, int displayOrder,
             Map<String, Object> attributes, boolean active) {
         this(id, kind.name(), code, names, displayOrder, attributes, active, false, false, false, false, 1, null, null);
     }

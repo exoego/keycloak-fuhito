@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,10 +33,10 @@ class LegalEntityEmployersTest {
 
     @BeforeEach
     void defineTheUnitTypes() {
-        refItems.insertItem(MarkedItems.legalEntityType("type-company", "company", "Company"));
-        refItems.insertItem(new RefItem("type-ward", RefKind.UNIT_TYPE, "ward", ItemNames.localizedEnglish("Ward"), 0,
-                Map.of(), true));
-        store.legalEntityTypes.add("type-company");
+        refItems.insertItem(MarkedItems.legalEntityType(itemId("type-company"), "company", "Company"));
+        refItems.insertItem(new RefItem(itemId("type-ward"), RefKind.UNIT_TYPE, "ward",
+                ItemNames.localizedEnglish("Ward"), 0, Map.of(), true));
+        store.legalEntityTypes.add(itemId("type-company"));
     }
 
     private String createUnit(String name, String unitType, LocalDate validFrom) {
@@ -118,14 +119,14 @@ class LegalEntityEmployersTest {
     // The realm has no legal entity here, so the rule never looks at the org units for an external employer.
     @Test
     void aNamedExternalEmployerMustBeAnActiveItemOfItsKind() {
-        refItems.insertItem(new RefItem("agency", RefKind.EXTERNAL_EMPLOYER, "staffing",
+        refItems.insertItem(new RefItem(itemId("agency"), RefKind.EXTERNAL_EMPLOYER, "staffing",
                 ItemNames.localizedEnglish("Staffing"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem("closed", RefKind.EXTERNAL_EMPLOYER, "closed",
+        refItems.insertItem(new RefItem(itemId("closed"), RefKind.EXTERNAL_EMPLOYER, "closed",
                 ItemNames.localizedEnglish("Closed"), 0, Map.of(), false));
-        refItems.insertItem(new RefItem("grade", RefKind.GRADE, "g1", ItemNames.localizedEnglish("G1"), 0, Map.of(),
-                true));
+        refItems.insertItem(new RefItem(itemId("grade"), RefKind.GRADE, "g1", ItemNames.localizedEnglish("G1"), 0,
+                Map.of(), true));
 
-        assertEquals(Employer.externalEmployer("agency"), employers.employerOf(null, "staffing", DAY));
+        assertEquals(Employer.externalEmployer(itemId("agency")), employers.employerOf(null, "staffing", DAY));
         FuhitoException unknown = rejectionOf(null, "nope", DAY);
         assertEquals("period_of_service.external_employer_unknown", unknown.errorCode());
         assertEquals(Map.of("externalEmployer", "nope"), unknown.messageParams());
@@ -138,6 +139,6 @@ class LegalEntityEmployersTest {
         assertEquals(Map.of("externalEmployer", "staffing"), twice.messageParams());
 
         // An external employer has no end.
-        employers.requireCovers(Employer.externalEmployer("agency"), ValidPeriod.startingAt(DAY));
+        employers.requireCovers(Employer.externalEmployer(itemId("agency")), ValidPeriod.startingAt(DAY));
     }
 }

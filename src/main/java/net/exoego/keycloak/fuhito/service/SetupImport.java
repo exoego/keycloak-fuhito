@@ -16,7 +16,9 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -96,16 +98,17 @@ final class SetupImport {
         RealmKindService kinds = setup.kinds();
         String source = checkedSource(row.source());
         Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> kinds.codeOf(id).isPresent());
+                id -> kinds.codeOf(new RefKindId(id)).isPresent());
         if (stored.isEmpty()) {
             Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
             report.addWrite(new RefKindWrite(true, match.createWithId(source, row.externalId(),
-                    () -> kinds.createKind(row.code(), row.primaryLanguage(), names), RealmKindService.View::id)));
+                    () -> kinds.createKind(row.code(), row.primaryLanguage(), names), view -> view.id().value())));
             return Outcome.CREATED;
         }
         String id = stored.get();
         ImportMatch.checkSource(id, null, row.source(), row.externalId());
-        String code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(id).orElseThrow(), row.code());
+        String code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(new RefKindId(id)).orElseThrow(),
+                row.code());
         Localized<RefKindName> before = kinds.getKind(code).names();
         String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(), before.primaryLanguage());
         Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
@@ -184,7 +187,7 @@ final class SetupImport {
         String source = checkedSource(row.source());
         LocalDate date = row.validFrom() == null ? effectiveDate : row.validFrom();
         Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                date.toString(), id -> refItems.findById(id).isPresent());
+                date.toString(), id -> refItems.findById(new RefItemId(id)).isPresent());
         if (stored.isEmpty()) {
             RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
                     row.rollup());
@@ -192,14 +195,14 @@ final class SetupImport {
             RefItem item = match.createWithId(source, row.externalId(), () -> refItemService.createItem(
                     Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM),
-                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), RefItem::id);
+                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), created -> created.id().value());
             report.addWrite(new RefItemWrite(true, item));
             return Outcome.CREATED;
         }
-        RefItem before = refItems.findById(stored.get(), date).orElseThrow();
-        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
-        ImportMatch.checkFixed(row, before.id(), "kind", before.kind(), row.kind());
-        ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
+        RefItem before = refItems.findById(new RefItemId(stored.get()), date).orElseThrow();
+        ImportMatch.checkSource(before.id().value(), null, row.source(), row.externalId());
+        ImportMatch.checkFixed(row, before.id().value(), "kind", before.kind(), row.kind());
+        ImportMatch.checkFixed(row, before.id().value(), "code", before.code(), row.code());
         String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(),
                 before.names().primaryLanguage());
         Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), before.names().byLanguage(),

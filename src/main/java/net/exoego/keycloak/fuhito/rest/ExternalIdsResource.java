@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ExternalIdsWrite;
@@ -197,8 +198,8 @@ public class ExternalIdsResource {
             return;
         }
         // The rows of a kind of reference data are locked by the code that its path names.
-        List<String> ids = kind == ExternalId.ResourceKind.REF_KIND ? refKinds.codeOf(resourceId).stream().toList()
-                : List.of(resourceId);
+        List<String> ids = kind == ExternalId.ResourceKind.REF_KIND
+                ? refKinds.codeOf(new RefKindId(resourceId)).stream().toList() : List.of(resourceId);
         context.lockRows(Map.of(ExternalIdsWrite.collectionOf(kind), ids));
     }
 

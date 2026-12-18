@@ -8,7 +8,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param externalEmployerId the ID of the reference item of the kind {@link RefKind#EXTERNAL_EMPLOYER}, or null for a
  *        legal entity
  */
-public record Employer(String legalEntityId, String externalEmployerId) {
+public record Employer(String legalEntityId, RefItemId externalEmployerId) {
 
     /**
      * Makes an employer.
@@ -39,7 +39,7 @@ public record Employer(String legalEntityId, String externalEmployerId) {
      * @param refItemId the ID of the reference item of the kind {@link RefKind#EXTERNAL_EMPLOYER}
      * @return the employer
      */
-    public static Employer externalEmployer(String refItemId) {
+    public static Employer externalEmployer(RefItemId refItemId) {
         return new Employer(null, refItemId);
     }
 

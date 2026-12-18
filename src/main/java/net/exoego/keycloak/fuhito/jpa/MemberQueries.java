@@ -150,10 +150,10 @@ final class MemberQueries {
             query.setParameter("hierarchyId", filter.hierarchyId());
         }
         if (filter.occupationId() != null) {
-            query.setParameter("occupationId", filter.occupationId());
+            query.setParameter("occupationId", filter.occupationId().value());
         }
         if (filter.jobTitleId() != null) {
-            query.setParameter("jobTitleId", filter.jobTitleId());
+            query.setParameter("jobTitleId", filter.jobTitleId().value());
         }
         if (filter.status() != null) {
             query.setParameter("status", filter.status().name());
@@ -164,10 +164,10 @@ final class MemberQueries {
         if (filter.places() != null) {
             query.setParameter("placesHierarchyId", filter.places().hierarchyId());
             if (filter.places().workLocationId() != null) {
-                query.setParameter("workLocationId", filter.places().workLocationId());
+                query.setParameter("workLocationId", filter.places().workLocationId().value());
             }
             if (filter.places().costCenterId() != null) {
-                query.setParameter("costCenterId", filter.places().costCenterId());
+                query.setParameter("costCenterId", filter.places().costCenterId().value());
             }
         }
         if (after != null) {

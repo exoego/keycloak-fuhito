@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -204,7 +205,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     }
 
     /** The IDs of the unit types that mark a legal entity. A test of legal entities sets them. */
-    final Set<String> legalEntityTypes = new HashSet<>();
+    final Set<RefItemId> legalEntityTypes = new HashSet<>();
 
     /** The roles over org units. A test of roles sets it. */
     MemoryUnitRoleStore unitRoles;
@@ -260,8 +261,8 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
         defaultsReads++;
         Map<String, UnitDefaults> result = new LinkedHashMap<>();
         for (String id : ids) {
-            String workLocationId = null;
-            String costCenterId = null;
+            RefItemId workLocationId = null;
+            RefItemId costCenterId = null;
             for (String unitId : lineOf(defaultHierarchyId(), id, date)) {
                 Optional<OrgUnitVersion> version = storedVersions(unitId).stream()
                         .filter(v -> v.period().containsDate(date))

@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -203,7 +204,7 @@ public class OrgUnitReadService {
     }
 
     private OrgUnitTreeStore.OrgUnitFilter storeSearch(OrgUnitQuery search, String hierarchyId) {
-        String unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
+        RefItemId unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
                         search.unitType())
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
@@ -296,7 +297,7 @@ public class OrgUnitReadService {
      */
     public OrgUnitHistory historyOf(String id) {
         OrgUnit unit = rules.requireUnit(id);
-        Map<String, RefItem> unitTypes = new HashMap<>();
+        Map<RefItemId, RefItem> unitTypes = new HashMap<>();
         refItems.listByKind(RefKind.UNIT_TYPE, true).forEach(item -> unitTypes.put(item.id(), item));
         List<OrgUnitState> versions = UnitPlaces.withOwnPlaces(store.versionsOf(id).stream()
                 .map(version -> OrgUnitState.ofDefaultHierarchy(unit, version, unitTypes.get(version.unitTypeId()),
@@ -361,7 +362,7 @@ public class OrgUnitReadService {
                 .map(OrgUnitLink::parentId)
                 .collect(Collectors.toUnmodifiableSet());
         Collection<UnitDefaults> applyingOnDates = UnitPlaces.applyingTo(store, id, replaced).values();
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, applyingOnDates.stream()
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, applyingOnDates.stream()
                 .flatMap(applying -> Stream.of(applying.workLocationId(), applying.costCenterId())));
         Set<String> workLocations = new HashSet<>();
         Set<String> costCenters = new HashSet<>();
@@ -410,7 +411,7 @@ public class OrgUnitReadService {
     public boolean changesPlaces(String id, LocalDate validFrom, String workLocation, String costCenter) {
         try {
             OrgUnitVersion current = rules.versionOn(id, Checks.requiredValue("validFrom", validFrom));
-            Function<String, String> code = RefItemLookup.codeLookup(refItems,
+            Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems,
                     Stream.of(current.workLocationId(), current.costCenterId()));
             return !Objects.equals(code.apply(current.workLocationId()), workLocation)
                     || !Objects.equals(code.apply(current.costCenterId()), costCenter);

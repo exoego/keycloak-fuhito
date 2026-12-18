@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -54,7 +55,7 @@ class UnitRoleServiceTest {
         store.refItems = refItems;
         orgUnitStore.unitRoles = store;
         for (String code : List.of("hr-contact", "approver")) {
-            refItems.insertItem(new RefItem(code, RefKind.UNIT_ROLE, code, ItemNames.localizedEnglish(code), 0,
+            refItems.insertItem(new RefItem(itemId(code), RefKind.UNIT_ROLE, code, ItemNames.localizedEnglish(code), 0,
                     Map.of(), true));
         }
         division = createUnit("Division", null);
@@ -123,7 +124,7 @@ class UnitRoleServiceTest {
 
     @Test
     void listsTheRolesOfADateAcrossTheRealmByIdWithTheirNames() {
-        refItems.insertItem(new RefItem("safety", RefKind.UNIT_ROLE, "safety-officer",
+        refItems.insertItem(new RefItem(itemId("safety"), RefKind.UNIT_ROLE, "safety-officer",
                 ItemNames.localizedEnglish("Safety officer"), 0, Map.of(), true));
         String contact = service.addUnitRole(alice, division, "hr-contact", true, LocalDate.parse("2026-04-01"),
                 null).role().id();

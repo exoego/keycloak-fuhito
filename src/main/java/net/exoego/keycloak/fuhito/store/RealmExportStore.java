@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -88,7 +89,7 @@ public interface RealmExportStore {
      * @param refItemIds the IDs
      * @return the periods, oldest first
      */
-    List<RefItemPeriod> namesOf(Collection<String> refItemIds);
+    List<RefItemPeriod> namesOf(Collection<RefItemId> refItemIds);
 
     /**
      * Pages through the definitions of free attributes.

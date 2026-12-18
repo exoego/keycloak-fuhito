@@ -29,8 +29,8 @@ import java.util.Map;
  *        assignment, so the rows of one assignment carry the same one. A new assignment has 1.
  */
 public record Assignment(String rowId, String assignmentId, String periodOfServiceId, String orgUnitId,
-        ValidPeriod period, String jobTitleId, String occupationId, String kindId, String workLocationId,
-        String costCenterId, boolean head, boolean primary, BigDecimal allocationPercent, int displayOrder,
+        ValidPeriod period, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId, RefItemId workLocationId,
+        RefItemId costCenterId, boolean head, boolean primary, BigDecimal allocationPercent, int displayOrder,
         Map<String, Object> attributes, String source, long version) {
 
     /**

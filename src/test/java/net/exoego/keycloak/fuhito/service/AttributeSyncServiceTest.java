@@ -34,6 +34,7 @@ import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -92,10 +93,10 @@ class AttributeSyncServiceTest {
         surgery = orgUnits.createOrgUnit(newUnit(null, "Surgery", hospital)).unit().id();
         orgUnits.createOrgUnit(newUnit(null, "Office", hospital));
         orgUnits.createOrgUnit(newUnit(null, "Office", medicine));
-        refItems.insertItem(new RefItem("t1", RefKind.JOB_TITLE, "director", ItemNames.localizedEnglish("Director"), 0,
-                Map.of(), true));
-        refItems.insertItem(new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("t1"), RefKind.JOB_TITLE, "director",
+                ItemNames.localizedEnglish("Director"), 0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("t2"), RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"),
+                0, Map.of(), true));
     }
 
     private static NewOrgUnit newUnit(String code, String name, String parentId) {
@@ -497,10 +498,10 @@ class AttributeSyncServiceTest {
 
     @Test
     void aNewTitleKeepsTheWorkLocationAndTheCostCenterOfTheAssignment() {
-        refItems.insertItem(new RefItem("home", RefKind.WORK_LOCATION, "home", ItemNames.localizedEnglish("Home"), 0,
+        refItems.insertItem(new RefItem(itemId("home"), RefKind.WORK_LOCATION, "home",
+                ItemNames.localizedEnglish("Home"), 0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("cc"), RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("CC"), 0,
                 Map.of(), true));
-        refItems.insertItem(new RefItem("cc", RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("CC"), 0, Map.of(),
-                true));
         setAttributes("boss", "med", null, null, null);
         runSync();
         Assignment row = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("boss").getFirst().id())
@@ -514,9 +515,9 @@ class AttributeSyncServiceTest {
         runSync();
 
         Assignment last = assignmentStore.rowsOf(row.assignmentId()).getLast();
-        assertEquals("t1", last.jobTitleId());
-        assertEquals("home", last.workLocationId());
-        assertEquals("cc", last.costCenterId());
+        assertEquals(itemId("t1"), last.jobTitleId());
+        assertEquals(itemId("home"), last.workLocationId());
+        assertEquals(itemId("cc"), last.costCenterId());
     }
 
     @Test
@@ -841,8 +842,8 @@ class AttributeSyncServiceTest {
 
     @Test
     void aTitleWithANameThatTwoJobTitlesShareMatchesTheFirst() {
-        refItems.insertItem(new RefItem("t3", RefKind.JOB_TITLE, "staff-2", ItemNames.localizedEnglish("Staff"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("t3"), RefKind.JOB_TITLE, "staff-2", ItemNames.localizedEnglish("Staff"),
+                0, Map.of(), true));
         setAttributes("alice", "med", "Staff", null, null);
 
         runSync();
@@ -857,7 +858,8 @@ class AttributeSyncServiceTest {
         setAttributes("carol", "med", "staff", null, null);
         runSync();
         refItems.updateExisting(
-                new RefItem("t2", RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"), 0, Map.of(), false));
+                new RefItem(itemId("t2"), RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"), 0, Map.of(),
+                        false));
         nextDay();
         setAttributes("carol", "Surgery", "staff", null, null);
         setAttributes("dave", "med", "Staff", null, null);

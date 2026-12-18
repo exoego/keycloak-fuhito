@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -46,7 +47,7 @@ final class UnitPlaces {
         }
         Map<String, UnitDefaults> applying = store.treeStore().defaultsOn(
                 states.stream().map(s -> s.unit().id()).toList(), date);
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 states.stream().flatMap(state -> Stream.of(state.version().workLocationId(),
                         state.version().costCenterId())),
                 applying.values().stream().flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -133,7 +134,7 @@ final class UnitPlaces {
                 day -> new HashSet<>()).add(row.orgUnitId()));
         Map<LocalDate, Map<String, UnitDefaults>> defaults = new HashMap<>();
         unitsByDay.forEach((day, ids) -> defaults.put(day, store.treeStore().defaultsOn(ids, day)));
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
                 rows.stream().flatMap(row -> Stream.of(row.workLocationId(), row.costCenterId())),
                 defaults.values().stream().flatMap(units -> units.values().stream())
                         .flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -155,7 +156,7 @@ final class UnitPlaces {
      * @param code the lookup of the code of a reference item
      * @return the values of the row
      */
-    static LocationAndCost ownOfRow(Assignment row, Function<String, String> code) {
+    static LocationAndCost ownOfRow(Assignment row, Function<RefItemId, String> code) {
         return new LocationAndCost(code.apply(row.workLocationId()), code.apply(row.costCenterId()), null, null);
     }
 
@@ -167,7 +168,7 @@ final class UnitPlaces {
      * @return the units with their own values, in the same order
      */
     static List<OrgUnitState> withOwnPlaces(List<OrgUnitState> states, RefItemStore refItems) {
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, states.stream()
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, states.stream()
                 .flatMap(state -> Stream.of(state.version().workLocationId(), state.version().costCenterId())));
         return states.stream().map(state -> state.withPlaces(new LocationAndCost(
                 code.apply(state.version().workLocationId()), code.apply(state.version().costCenterId()), null,

@@ -33,6 +33,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -100,8 +101,8 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public List<RefItemPeriod> namesOf(Collection<String> refItemIds) {
-        return JpaRefItemStore.periodsOf(em, realmId, refItemIds);
+    public List<RefItemPeriod> namesOf(Collection<RefItemId> refItemIds) {
+        return JpaRefItemStore.periodsOf(em, realmId, refItemIds.stream().map(RefItemId::value).toList());
     }
 
     @Override
@@ -221,7 +222,8 @@ public class JpaRealmExportStore implements RealmExportStore {
     @Override
     public Page<UnitRole> unitRoles() {
         return pageOf(UnitRoleEntity.class, e -> new UnitRole(e.id, e.periodOfServiceId, null, null, e.orgUnitId,
-                e.roleId, e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo), e.version));
+                StoredIds.refItemId(e.roleId), e.includesDescendants, new ValidPeriod(e.validFrom, e.validTo),
+                e.version));
     }
 
     @Override

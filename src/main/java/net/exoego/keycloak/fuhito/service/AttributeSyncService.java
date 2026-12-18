@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -342,7 +343,7 @@ public class AttributeSyncService {
 
     // A deactivated title stays on an assignment that has it. Any other assignment gets no title, as when nothing
     // has the title.
-    private String titleCode(Values user, RefItem title, String currentId) {
+    private String titleCode(Values user, RefItem title, RefItemId currentId) {
         if (title != null && (title.active() || title.id().equals(currentId))) {
             return title.code();
         }
@@ -487,7 +488,7 @@ public class AttributeSyncService {
         record.accept(new AssignmentWrite(created, suffix, written.view(), written.propagated()));
     }
 
-    private String codeOf(String refItemId) {
+    private String codeOf(RefItemId refItemId) {
         return Optional.ofNullable(refItemId).flatMap(from.refItems()::findById).map(RefItem::code).orElse(null);
     }
 

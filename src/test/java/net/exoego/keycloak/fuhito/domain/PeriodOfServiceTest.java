@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PeriodOfServiceTest {
 
+    private static final RefItemId AGENCY = new RefItemId("00000000-0000-4000-8000-00000000000a");
+
     private static PeriodOfService serviceWith(Employer employer) {
         return new PeriodOfService("e1", "e1", "p1", null, employer, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)),
                 null,
@@ -30,7 +32,7 @@ class PeriodOfServiceTest {
 
     @Test
     void aPeriodOfServiceWithAnExternalEmployerIsNeverASecondment() {
-        PeriodOfService ofAgency = serviceWith(Employer.externalEmployer("agency"));
+        PeriodOfService ofAgency = serviceWith(Employer.externalEmployer(AGENCY));
         assertFalse(ofAgency.secondedTo("company-a"));
         assertFalse(ofAgency.secondedTo("agency"));
         assertFalse(ofAgency.secondedTo(null));
@@ -39,16 +41,16 @@ class PeriodOfServiceTest {
     @Test
     void anEmployerIsALegalEntityOrAnExternalEmployer() {
         Employer company = Employer.legalEntity("company-a");
-        Employer agency = Employer.externalEmployer("agency");
+        Employer agency = Employer.externalEmployer(AGENCY);
         assertEquals("company-a", company.legalEntityId());
         assertNull(company.externalEmployerId());
         assertFalse(company.isExternal());
         assertNull(agency.legalEntityId());
-        assertEquals("agency", agency.externalEmployerId());
+        assertEquals(AGENCY, agency.externalEmployerId());
         assertTrue(agency.isExternal());
         // An org unit and a reference item with the same ID are two employers.
-        assertNotEquals(Employer.legalEntity("x"), Employer.externalEmployer("x"));
+        assertNotEquals(Employer.legalEntity(AGENCY.value()), Employer.externalEmployer(AGENCY));
         assertThrows(IllegalArgumentException.class, () -> new Employer(null, null));
-        assertThrows(IllegalArgumentException.class, () -> new Employer("company-a", "agency"));
+        assertThrows(IllegalArgumentException.class, () -> new Employer("company-a", AGENCY));
     }
 }

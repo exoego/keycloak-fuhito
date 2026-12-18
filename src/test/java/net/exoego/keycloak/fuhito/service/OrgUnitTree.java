@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -42,7 +43,7 @@ final class OrgUnitTree {
         this.date = date;
         Map<String, OrgUnit> units = store.allUnits().stream()
                 .collect(Collectors.toMap(OrgUnit::id, Function.identity()));
-        Map<String, RefItem> unitTypes = refItems.listByKind(RefKind.UNIT_TYPE, true).stream()
+        Map<RefItemId, RefItem> unitTypes = refItems.listByKind(RefKind.UNIT_TYPE, true).stream()
                 .collect(Collectors.toMap(RefItem::id, Function.identity()));
         Map<String, String> parents = store.linksOn(hierarchyId, date).stream()
                 .collect(Collectors.toMap(OrgUnitLink::childId, OrgUnitLink::parentId));

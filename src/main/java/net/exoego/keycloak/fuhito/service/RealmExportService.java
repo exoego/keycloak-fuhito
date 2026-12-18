@@ -165,7 +165,7 @@ public class RealmExportService {
         requireFreeIds(document);
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put("ref-kinds", writeEach("ref-kinds", document.refKinds(), k -> stores.refKinds().insertNew(
-                new RealmKind(k.id().value(), k.code(), RefKindName.checkedNames(k.primaryLanguage(), k.names()),
+                new RealmKind(k.id(), k.code(), RefKindName.checkedNames(k.primaryLanguage(), k.names()),
                         versionOrFirst(k.version())))));
         counts.put("ref-items", writeEach("ref-items", document.refItems(), this::restoreRefItem));
         counts.put("attribute-definitions", writeEach("attribute-definitions", document.attributeDefinitions(),
@@ -204,11 +204,11 @@ public class RealmExportService {
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),
                 r -> stores.unitRoles().insertNew(new UnitRole(r.id().value(), r.periodOfServiceId().value(), null,
-                        null, r.orgUnitId().value(), r.roleId().value(), r.includesDescendants(),
+                        null, r.orgUnitId().value(), r.roleId(), r.includesDescendants(),
                         new ValidPeriod(r.validFrom(), r.validTo()), versionOrFirst(r.version())))));
         counts.put("qualifications", writeEach("qualifications", document.qualifications(),
                 q -> stores.qualifications().insertNew(
-                        new Qualification(q.id().value(), q.personId().value(), null, q.kindId().value(), q.number(),
+                        new Qualification(q.id().value(), q.personId().value(), null, q.kindId(), q.number(),
                                 new ValidPeriod(q.validFrom(), q.validTo()), q.attributes(), q.source(),
                                 versionOrFirst(q.version())))));
         counts.put("change-orders", writeEach("change-orders", document.changeOrders(),
@@ -292,11 +292,11 @@ public class RealmExportService {
     }
 
     private void restoreRefItem(RealmExport.Item i) {
-        RefItem item = new RefItem(i.id().value(), i.kind(), i.code(), null, i.displayOrder(), i.attributes(),
+        RefItem item = new RefItem(i.id(), i.kind(), i.code(), null, i.displayOrder(), i.attributes(),
                 i.active(), i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(), versionOrFirst(i.version()),
                 null, null);
         stores.refItems().insertNew(item, Checks.requiredValue("versions", i.versions()).stream()
-                .map(n -> new RefItemPeriod(n.id().value(), i.id().value(), n.validFrom(), n.validTo(),
+                .map(n -> new RefItemPeriod(n.id(), i.id(), n.validFrom(), n.validTo(),
                         RefItemName.checkedNames(n.primaryLanguage(), n.names())))
                 .toList());
     }
@@ -315,8 +315,8 @@ public class RealmExportService {
             u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id().value(), u.id().value(),
                     new ValidPeriod(v.validFrom(), v.validTo()), v.code(),
                     Localized.checkedValues(v.primaryLanguage(), v.names(), (field, name) -> name.checkedAt(field)),
-                    ExtensionId.textOf(v.unitTypeId()), ExtensionId.textOf(v.workLocationId()),
-                    ExtensionId.textOf(v.costCenterId()), v.displayOrder(), v.attributes())));
+                    v.unitTypeId(), v.workLocationId(),
+                    v.costCenterId(), v.displayOrder(), v.attributes())));
             longWrite.rowDone();
         }
         for (RealmExport.Unit u : units) {
@@ -342,12 +342,12 @@ public class RealmExportService {
         for (PeriodOfServiceRow e : ordered) {
             stores.periodsOfService().insertNew(new PeriodOfService(e.id().value(), e.employmentId().value(),
                     e.personId().value(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
-                    e.staffNumber(), ExtensionId.textOf(e.endReasonId()), e.source(),
+                    e.staffNumber(), e.endReasonId(), e.source(),
                     ExtensionId.textOf(e.continuesPeriodOfServiceId()), versionOrFirst(e.version())));
             e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id().value(),
                     e.id().value(), new ValidPeriod(t.validFrom(), t.validTo()),
-                    ExtensionId.textOf(t.employmentTypeId()), ExtensionId.textOf(t.gradeId()),
-                    EmploymentStatus.valueOf(t.status()), ExtensionId.textOf(t.leaveReasonId()), t.workPercent(),
+                    t.employmentTypeId(), t.gradeId(),
+                    EmploymentStatus.valueOf(t.status()), t.leaveReasonId(), t.workPercent(),
                     t.contractEndDate(), t.attributes())));
             longWrite.rowDone();
         }
@@ -355,7 +355,7 @@ public class RealmExportService {
     }
 
     private static Employer employerOf(PeriodOfServiceRow e) {
-        return new Employer(ExtensionId.textOf(e.employerId()), ExtensionId.textOf(e.externalEmployerId()));
+        return new Employer(ExtensionId.textOf(e.employerId()), e.externalEmployerId());
     }
 
     private void restoreAssignments(List<AssignmentRows> assignments, Map<String, Integer> counts) {
@@ -368,9 +368,9 @@ public class RealmExportService {
             stores.assignments().insertNew(new Assignment(r.rowId().value(),
                     assignmentOfRow.get(r.rowId()).assignmentId().value(), r.periodOfServiceId().value(),
                     r.orgUnitId().value(), new ValidPeriod(r.validFrom(), r.validTo()),
-                    ExtensionId.textOf(r.jobTitleId()), ExtensionId.textOf(r.occupationId()),
-                    ExtensionId.textOf(r.kindId()), ExtensionId.textOf(r.workLocationId()),
-                    ExtensionId.textOf(r.costCenterId()), r.head(), r.primary(), r.allocationPercent(),
+                    r.jobTitleId(), r.occupationId(),
+                    r.kindId(), r.workLocationId(),
+                    r.costCenterId(), r.head(), r.primary(), r.allocationPercent(),
                     r.displayOrder(), r.attributes(), r.source(),
                     versionOrFirst(assignmentOfRow.get(r.rowId()).version())));
             longWrite.rowDone();

@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.NumberText;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -142,8 +143,8 @@ public class MembershipService {
             throw FuhitoException.notFound("org_unit.not_valid_on",
                     Map.of("id", orgUnitId, "date", date.toString()));
         }
-        String workLocationId = filterId(RefKind.WORK_LOCATION, query.workLocation());
-        String costCenterId = filterId(RefKind.COST_CENTER, query.costCenter());
+        RefItemId workLocationId = filterId(RefKind.WORK_LOCATION, query.workLocation());
+        RefItemId costCenterId = filterId(RefKind.COST_CENTER, query.costCenter());
         return new MemberFilter(hierarchy, orgUnitId, query.includeDescendants(), date,
                 filterId(RefKind.OCCUPATION, query.occupation()), filterId(RefKind.JOB_TITLE, query.jobTitle()),
                 Checks.optionalEnum("status", EmploymentStatus.class, query.status(), null),
@@ -283,7 +284,7 @@ public class MembershipService {
                 .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
         Map<String, String> legalEntities = orgUnits.treeStore().legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
-        Function<String, String> code = RefItemLookup.codeLookup(refItems, Stream.of(
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
                 periodsOfServiceById.values().stream().map(periodOfService -> periodOfService.employer()
                 .externalEmployerId()),
@@ -385,7 +386,7 @@ public class MembershipService {
                 date);
     }
 
-    private String filterId(RefKind kind, String code) {
+    private RefItemId filterId(RefKind kind, String code) {
         if (code == null) {
             return null;
         }

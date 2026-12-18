@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -57,17 +58,17 @@ final class EmploymentRules {
         guards.masked().requireNone(personId, "attributes", terms.attributes());
     }
 
-    RefItem usableItem(RefKind kind, String code, String currentId) {
+    RefItem usableItem(RefKind kind, String code, RefItemId currentId) {
         return code == null ? null : requireUsable(kind, code, refItems.findByCode(kind, code), currentId);
     }
 
-    static RefItem requireUsable(RefKind kind, String code, Optional<RefItem> found, String currentId) {
+    static RefItem requireUsable(RefKind kind, String code, Optional<RefItem> found, RefItemId currentId) {
         return found.filter(item -> item.active() || item.id().equals(currentId))
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", kind.name(), "code", code)));
     }
 
-    static String idOf(RefItem item) {
+    static RefItemId idOf(RefItem item) {
         return item == null ? null : item.id();
     }
 

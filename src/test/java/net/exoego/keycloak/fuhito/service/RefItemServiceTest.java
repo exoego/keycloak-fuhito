@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.ItemNames.englishNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -38,7 +39,7 @@ class RefItemServiceTest {
     void createsAnActiveItemWithDefaults() {
         RefItem item = createItem("hospital", null);
 
-        assertEquals(36, item.id().length());
+        assertEquals(36, item.id().value().length());
         assertEquals("UNIT_TYPE", item.kind());
         assertTrue(item.isOfKind(RefKind.UNIT_TYPE));
         assertEquals("hospital", item.code());
@@ -213,10 +214,10 @@ class RefItemServiceTest {
     @Test
     void rejectsAnUnknownId() {
         assertEquals("ref_item.not_found",
-                assertThrows(FuhitoException.class,
-                        () -> service.updateItem("nope", "en", englishNames("x"), null, null, null)).errorCode());
+                assertThrows(FuhitoException.class, () -> service.updateItem(itemId("nope"), "en", englishNames("x"),
+                        null, null, null)).errorCode());
         assertEquals("ref_item.not_found",
-                assertThrows(FuhitoException.class, () -> service.deleteItem("nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> service.deleteItem(itemId("nope"))).errorCode());
     }
 
     @Test
@@ -432,8 +433,8 @@ class RefItemServiceTest {
         assertEquals(1, dated.versionOf(item.id()));
         assertEquals(item.id(), dated.historyOf(item.id()).item().id());
         assertEquals("ref_item.not_found",
-                assertThrows(FuhitoException.class, () -> dated.versionOf("nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> dated.versionOf(itemId("nope"))).errorCode());
         assertEquals("ref_item.not_found",
-                assertThrows(FuhitoException.class, () -> dated.historyOf("nope")).errorCode());
+                assertThrows(FuhitoException.class, () -> dated.historyOf(itemId("nope"))).errorCode());
     }
 }

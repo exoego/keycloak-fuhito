@@ -122,12 +122,12 @@ public record RefItemRepresentation(
     }
 
     static RefItemRepresentation ofItem(RefItem item, ExternalIdLists ids, String language) {
-        return new RefItemRepresentation(new RefItemId(item.id()), item.version(), item.kind(), item.code(),
+        return new RefItemRepresentation(item.id(), item.version(), item.kind(), item.code(),
                 item.names().valueIn(language).name(), item.names().primaryLanguage(), item.names().byLanguage(),
                 item.displayOrder(), item.attributes(), item.active(),
                 item.legalEntity() ? Boolean.TRUE : null, item.actingHead() ? Boolean.TRUE : null,
                 item.lateral() ? Boolean.TRUE : null, item.rollup() ? Boolean.TRUE : null,
                 item.validFrom(), item.validTo(), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id().value(), null)));
     }
 }

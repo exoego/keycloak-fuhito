@@ -19,7 +19,7 @@ public record RefItemWrite(boolean isCreation, RefItem state) implements Write {
 
     @Override
     public String resourceId() {
-        return state.id();
+        return state.id().value();
     }
 
     @Override

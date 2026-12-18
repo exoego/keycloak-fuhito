@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -82,7 +83,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.realmId = realmId;
             entity.personId = employment.personId();
             entity.employerId = employment.employer().legalEntityId();
-            entity.externalEmployerId = employment.employer().externalEmployerId();
+            entity.externalEmployerId = ExtensionId.textOf(employment.employer().externalEmployerId());
             entity.staffNumber = employment.staffNumber();
             em.persist(entity);
         }
@@ -100,7 +101,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         Map<String, String> values = new LinkedHashMap<>();
         values.put("staffNumber", search.staffNumber());
         values.put("employerId", search.employerId());
-        values.put("externalEmployerId", search.externalEmployerId());
+        values.put("externalEmployerId", ExtensionId.textOf(search.externalEmployerId()));
         values.put("personId", search.personId());
         values.values().removeIf(Objects::isNull);
         values.keySet().forEach(name -> text.append(" and m.%1$s = :%1$s".formatted(name)));
@@ -300,7 +301,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             query.setParameter("employerId", search.employerId());
         }
         if (search.externalEmployerId() != null) {
-            query.setParameter("externalEmployerId", search.externalEmployerId());
+            query.setParameter("externalEmployerId", search.externalEmployerId().value());
         }
         if (search.date() != null) {
             query.setParameter("date", search.date());
@@ -380,7 +381,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.employmentId = periodOfService.employmentId();
             entity.personId = periodOfService.personId();
             entity.employerId = periodOfService.employer().legalEntityId();
-            entity.externalEmployerId = periodOfService.employer().externalEmployerId();
+            entity.externalEmployerId = ExtensionId.textOf(periodOfService.employer().externalEmployerId());
             entity.continuesPeriodOfServiceId = periodOfService.continuesPeriodOfServiceId();
             // The same session reads the row back, and it then needs the person.
             entity.person = em.getReference(PersonEntity.class, periodOfService.personId());
@@ -388,7 +389,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.validTo = periodOfService.period().to();
             // The column is the one of the employment. The same session reads the row back with it.
             entity.staffNumber = periodOfService.staffNumber();
-            entity.endReasonId = periodOfService.endReasonId();
+            entity.endReasonId = ExtensionId.textOf(periodOfService.endReasonId());
             entity.source = periodOfService.source();
             entity.version = periodOfService.version();
             entity.counted = true;
@@ -405,7 +406,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
                 realmId, found -> found.realmId);
         entity.validFrom = periodOfService.period().from();
         entity.validTo = periodOfService.period().to();
-        entity.endReasonId = periodOfService.endReasonId();
+        entity.endReasonId = ExtensionId.textOf(periodOfService.endReasonId());
         entity.countUp();
     }
 
@@ -488,10 +489,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     private static void copyToEntity(EmploymentTerms terms, EmploymentTermsEntity entity) {
         entity.validFrom = terms.period().from();
         entity.validTo = terms.period().to();
-        entity.employmentTypeId = terms.employmentTypeId();
-        entity.gradeId = terms.gradeId();
+        entity.employmentTypeId = ExtensionId.textOf(terms.employmentTypeId());
+        entity.gradeId = ExtensionId.textOf(terms.gradeId());
         entity.status = terms.status().name();
-        entity.leaveReasonId = terms.leaveReasonId();
+        entity.leaveReasonId = ExtensionId.textOf(terms.leaveReasonId());
         entity.workPercent = terms.workPercent();
         entity.contractEndDate = terms.contractEndDate();
         entity.attributes = terms.attributes();
@@ -503,18 +504,20 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     static PeriodOfService toDomain(PeriodOfServiceEntity e, String userId) {
         return new PeriodOfService(e.id, e.employmentId, e.personId, userId,
-                new Employer(e.employerId, e.externalEmployerId),
-                new ValidPeriod(e.validFrom, e.validTo), e.staffNumber, e.endReasonId, e.source,
+                new Employer(e.employerId, StoredIds.refItemId(e.externalEmployerId)),
+                new ValidPeriod(e.validFrom, e.validTo), e.staffNumber, StoredIds.refItemId(e.endReasonId), e.source,
                 e.continuesPeriodOfServiceId, e.version);
     }
 
     static Employment toDomain(EmploymentEntity m) {
-        return new Employment(m.id, m.personId, new Employer(m.employerId, m.externalEmployerId), m.staffNumber);
+        return new Employment(m.id, m.personId, new Employer(m.employerId, StoredIds.refItemId(m.externalEmployerId)),
+                m.staffNumber);
     }
 
     static EmploymentTerms toDomain(EmploymentTermsEntity e) {
         return new EmploymentTerms(e.id, e.periodOfServiceId, new ValidPeriod(e.validFrom, e.validTo),
-                e.employmentTypeId, e.gradeId, EmploymentStatus.valueOf(e.status), e.leaveReasonId, e.workPercent,
+                StoredIds.refItemId(e.employmentTypeId), StoredIds.refItemId(e.gradeId),
+                EmploymentStatus.valueOf(e.status), StoredIds.refItemId(e.leaveReasonId), e.workPercent,
                 e.contractEndDate, e.attributes);
     }
 }

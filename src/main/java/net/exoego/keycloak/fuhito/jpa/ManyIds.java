@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.util.Collection;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
+
 /**
  * A condition on many IDs that binds them as one array.
  * A list after {@code in} binds one value for each ID, and PostgreSQL takes at most 65,535 values in a statement.
@@ -44,5 +46,15 @@ final class ManyIds {
      */
     static String[] arrayOf(Collection<String> ids) {
         return ids.toArray(String[]::new);
+    }
+
+    /**
+     * The value to bind for IDs of a type.
+     *
+     * @param ids the IDs
+     * @return their texts as an array
+     */
+    static String[] textsOf(Collection<? extends ExtensionId> ids) {
+        return ids.stream().map(ExtensionId::value).toArray(String[]::new);
     }
 }

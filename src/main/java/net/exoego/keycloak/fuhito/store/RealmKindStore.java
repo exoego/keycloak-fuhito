@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.RealmKind;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 
 /**
  * Storage of the kinds of reference data that one realm added.
@@ -31,7 +32,7 @@ public interface RealmKindStore {
      * @param id the ID
      * @return the code, or empty when the realm has no kind with the ID
      */
-    Optional<String> codeOf(String id);
+    Optional<String> codeOf(RefKindId id);
 
     /**
      * Stores a new kind.
@@ -52,5 +53,5 @@ public interface RealmKindStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(RefKindId id);
 }

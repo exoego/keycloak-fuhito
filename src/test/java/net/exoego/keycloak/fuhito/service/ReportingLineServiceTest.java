@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -187,7 +188,7 @@ class ReportingLineServiceTest {
 
     @Test
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
-        refItems.insertItem(MarkedItems.actingHeadKind("acting", "acting", "Acting"));
+        refItems.insertItem(MarkedItems.actingHeadKind(itemId("acting"), "acting", "Acting"));
         String headNurse = periodOfServiceStore.findByPerson("head-nurse").getFirst().id();
         String acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing,
                 LocalDate.parse("2026-04-01"), null,
@@ -219,7 +220,7 @@ class ReportingLineServiceTest {
 
     @Test
     void aLateralUnitGivesNoManager() {
-        refItems.insertItem(MarkedItems.lateralType("committee", "committee", "Committee"));
+        refItems.insertItem(MarkedItems.lateralType(itemId("committee"), "committee", "Committee"));
         orgUnitStore.refItems = refItems;
         String committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Safety"), "committee",
                 hospital, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
@@ -235,7 +236,7 @@ class ReportingLineServiceTest {
 
     @Test
     void theHeadOfARollupUnitIsTheManagerOfItsMembersAndHasNoManagerAbove() {
-        refItems.insertItem(MarkedItems.rollupType("region", "region", "Region"));
+        refItems.insertItem(MarkedItems.rollupType(itemId("region"), "region", "Region"));
         orgUnitStore.refItems = refItems;
         orgUnitStore.hierarchyCodes.put("region-id", "region");
         String kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"), "region", null,

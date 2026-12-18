@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -223,7 +224,7 @@ public class UnitRoleService {
         UnitRoleStore.UnitRoleFilter filter = toFilter(search);
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.UNIT_ROLES, after).getFirst();
         List<UnitRole> roles = store.searchOn(filter, afterId, page.first(), page.max());
-        Map<String, RefItem> items = new HashMap<>();
+        Map<RefItemId, RefItem> items = new HashMap<>();
         sources.refItems().listByKind(RefKind.UNIT_ROLE, true, filter.date())
                 .forEach(item -> items.put(item.id(), item));
         Map<String, Localized<OrgUnitName>> unitNames = new HashMap<>();
@@ -257,7 +258,7 @@ public class UnitRoleService {
     }
 
     // A filter may name a role that is no longer active, because old rows may still use it.
-    private String roleId(String role) {
+    private RefItemId roleId(String role) {
         return role == null ? null : sources.refItems().findByCode(RefKind.UNIT_ROLE, role)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
@@ -329,14 +330,14 @@ public class UnitRoleService {
                 read.date());
     }
 
-    private record OverUnit(String roleId, LocalDate date) {
+    private record OverUnit(RefItemId roleId, LocalDate date) {
     }
 
     private OverUnit overUnit(String orgUnitId, String role, LocalDate asOf) {
         if (sources.orgUnits().findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
-        String roleId = roleId(role);
+        RefItemId roleId = roleId(role);
         return new OverUnit(roleId, asOf == null ? today.ofUnit(orgUnitId) : asOf);
     }
 
@@ -364,7 +365,7 @@ public class UnitRoleService {
     }
 
     private List<View> toViews(List<UnitRole> roles) {
-        Function<String, String> code = RefItemLookup.codeLookup(sources.refItems(),
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(sources.refItems(),
                 roles.stream().map(UnitRole::roleId));
         return roles.stream().map(role -> new View(role, code.apply(role.roleId()))).toList();
     }

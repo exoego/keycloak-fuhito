@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -55,7 +56,7 @@ final class AssignmentRules {
                 source, current == null ? 1 : current.version());
     }
 
-    String usableItemId(RefKind kind, String code, String currentId) {
+    RefItemId usableItemId(RefKind kind, String code, RefItemId currentId) {
         if (code == null) {
             return null;
         }

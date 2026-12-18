@@ -12,13 +12,15 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
+import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 final class MemoryRefItemStore implements RefItemStore {
-    private final Map<String, RefItem> items = new LinkedHashMap<>();
-    private final Map<String, List<RefItemPeriod>> names = new LinkedHashMap<>();
-    final Set<String> inUse = new HashSet<>();
+    private final Map<RefItemId, RefItem> items = new LinkedHashMap<>();
+    private final Map<RefItemId, List<RefItemPeriod>> names = new LinkedHashMap<>();
+    final Set<RefItemId> inUse = new HashSet<>();
 
     @Override
     public List<RefItem> listByKind(String kind, boolean includeInactive) {
@@ -44,12 +46,12 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> findById(String id) {
+    public Optional<RefItem> findById(RefItemId id) {
         return Optional.ofNullable(items.get(id)).map(i -> i.withNames(namesOf(id).getLast()));
     }
 
     @Override
-    public Optional<RefItem> findById(String id, LocalDate date) {
+    public Optional<RefItem> findById(RefItemId id, LocalDate date) {
         return Optional.ofNullable(items.get(id)).map(i -> i.withNames(RefItemPeriod.shownOn(namesOf(id), date)));
     }
 
@@ -68,22 +70,22 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public List<RefItemPeriod> namesOf(String id) {
+    public List<RefItemPeriod> namesOf(RefItemId id) {
         return names.getOrDefault(id, List.of()).stream()
                 .sorted(Comparator.comparing(RefItemPeriod::validFrom, Comparator.nullsFirst(Comparator.naturalOrder())))
                 .toList();
     }
 
     /** The unit types that make an employer a legal entity. A test of employers sets them. */
-    final Set<String> typesOfEmployers = new HashSet<>();
+    final Set<RefItemId> typesOfEmployers = new HashSet<>();
 
     @Override
-    public boolean isTypeOfAnEmployer(String id) {
+    public boolean isTypeOfAnEmployer(RefItemId id) {
         return typesOfEmployers.contains(id);
     }
 
     @Override
-    public boolean isInUse(String id) {
+    public boolean isInUse(RefItemId id) {
         return inUse.contains(id);
     }
 
@@ -97,7 +99,8 @@ final class MemoryRefItemStore implements RefItemStore {
 
     /** Stores a new item whose names hold for every date. */
     void insertItem(RefItem item) {
-        insertNew(item, List.of(new RefItemPeriod(item.id(), item.id(), null, null, item.names())));
+        insertNew(item, List.of(new RefItemPeriod(new RefItemPeriodId(item.id().value()), item.id(), null, null,
+                item.names())));
     }
 
     @Override
@@ -123,7 +126,7 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public void deleteById(String id) {
+    public void deleteById(RefItemId id) {
         items.remove(id);
         names.remove(id);
     }

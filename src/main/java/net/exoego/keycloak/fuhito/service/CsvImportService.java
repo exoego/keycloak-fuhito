@@ -342,6 +342,7 @@ public class CsvImportService {
         RealmKindService kinds = importService.setupServices().kinds();
         String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.REF_KIND, cells,
                 defaultSource)
+                .map(RefKindId::new)
                 .flatMap(kinds::codeOf)
                 .flatMap(kinds::findKind)
                 .map(view -> view.names().primaryLanguage()));
@@ -423,7 +424,7 @@ public class CsvImportService {
         String primaryLanguage = cells.primaryLanguage(() -> {
             LocalDate date = validFrom == null ? effectiveDate : validFrom;
             return storedId(ExternalId.ResourceKind.REF_ITEM, cells, defaultSource)
-                    .flatMap(id -> refItems.findById(id, date))
+                    .flatMap(id -> refItems.findById(new RefItemId(id), date))
                     .map(item -> item.names().primaryLanguage());
         });
         return new ImportRefItemRow(cells.idOf("id", RefItemId::new), cells.textOf("source"),

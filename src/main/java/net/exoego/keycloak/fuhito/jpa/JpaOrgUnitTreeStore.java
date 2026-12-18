@@ -281,7 +281,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             query.setParameter("code", search.code());
         }
         if (search.unitTypeId() != null) {
-            query.setParameter("unitTypeId", search.unitTypeId());
+            query.setParameter("unitTypeId", search.unitTypeId().value());
         }
         if (Boolean.TRUE.equals(search.legalEntity())) {
             query.setParameter("legalEntityTypes", ManyIds.arrayOf(em.createQuery("""
@@ -340,7 +340,8 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
                 .setParameter("date", date)
                 .getResultList().stream()
                 .filter(row -> row[1] != null || row[2] != null)
-                .forEach(row -> result.merge((String) row[0], new UnitDefaults((String) row[1], (String) row[2]),
+                .forEach(row -> result.merge((String) row[0], new UnitDefaults(StoredIds.refItemId((String) row[1]),
+                                StoredIds.refItemId((String) row[2])),
                         (near, far) -> new UnitDefaults(
                                 near.workLocationId() == null ? far.workLocationId() : near.workLocationId(),
                                 near.costCenterId() == null ? far.costCenterId() : near.costCenterId())));

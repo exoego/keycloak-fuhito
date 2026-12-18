@@ -7,6 +7,7 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
 
@@ -51,11 +52,11 @@ public class JpaRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public Optional<String> codeOf(String id) {
+    public Optional<String> codeOf(RefKindId id) {
         return em.createQuery("select k.code from RealmKindEntity k where k.realmId = :realmId and k.id = :id",
                         String.class)
                 .setParameter("realmId", realmId)
-                .setParameter("id", id)
+                .setParameter("id", id.value())
                 .getResultList().stream()
                 .findFirst();
     }
@@ -63,30 +64,30 @@ public class JpaRealmKindStore implements RealmKindStore {
     @Override
     public void insertNew(RealmKind kind) {
         RealmKindEntity entity = new RealmKindEntity();
-        entity.id = kind.id();
+        entity.id = kind.id().value();
         entity.realmId = realmId;
         entity.code = kind.code();
         entity.version = kind.version();
         entity.counted = true;
         em.persist(entity);
-        RefKindNames.insertNames(em, realmId, kind.id(), kind.names());
+        RefKindNames.insertNames(em, realmId, kind.id().value(), kind.names());
         em.flush();
     }
 
     @Override
     public void updateExisting(RealmKind kind) {
-        RealmKindEntity entity = Rows.requireInRealm(em, RealmKindEntity.class, kind.id(), realmId,
+        RealmKindEntity entity = Rows.requireInRealm(em, RealmKindEntity.class, kind.id().value(), realmId,
                 found -> found.realmId);
-        RefKindNames.replaceNames(em, realmId, kind.id(), kind.names());
+        RefKindNames.replaceNames(em, realmId, kind.id().value(), kind.names());
         entity.countUp();
     }
 
     @Override
-    public void deleteById(String id) {
-        RealmKindEntity entity = em.find(RealmKindEntity.class, id);
+    public void deleteById(RefKindId id) {
+        RealmKindEntity entity = em.find(RealmKindEntity.class, id.value());
         if (entity != null && entity.realmId.equals(realmId)) {
-            RefKindNames.deleteNames(em, realmId, id);
-            ExternalIds.deleteOf(em, realmId, "REF_KIND", id);
+            RefKindNames.deleteNames(em, realmId, id.value());
+            ExternalIds.deleteOf(em, realmId, "REF_KIND", id.value());
             em.remove(entity);
             em.flush();
         }
@@ -104,7 +105,7 @@ public class JpaRealmKindStore implements RealmKindStore {
         Map<String, Localized<RefKindName>> names = RefKindNames.readByIds(em, realmId,
                 entities.stream().map(e -> e.id).toList());
         return entities.stream()
-                .map(e -> new RealmKind(e.id, e.code, names.get(e.id), e.version))
+                .map(e -> new RealmKind(new RefKindId(e.id), e.code, names.get(e.id), e.version))
                 .toList();
     }
 }

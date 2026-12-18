@@ -16,7 +16,7 @@ import java.time.LocalDate;
  * @param places the work location and the cost center to keep, or null for all
  */
 public record MemberFilter(String hierarchyId, String orgUnitId, boolean includeDescendants, LocalDate date,
-        String occupationId, String jobTitleId, EmploymentStatus status, Seconded seconded, Places places) {
+        RefItemId occupationId, RefItemId jobTitleId, EmploymentStatus status, Seconded seconded, Places places) {
 
     /**
      * A filter on whether a person works outside the legal entity that employs them.
@@ -35,6 +35,6 @@ public record MemberFilter(String hierarchyId, String orgUnitId, boolean include
      * @param costCenterId the ID of a cost center to keep, or null for all
      * @param hierarchyId the ID of the default hierarchy, which says which units are above
      */
-    public record Places(String workLocationId, String costCenterId, String hierarchyId) {
+    public record Places(RefItemId workLocationId, RefItemId costCenterId, String hierarchyId) {
     }
 }

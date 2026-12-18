@@ -15,7 +15,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
 public record UnitRole(String id, String periodOfServiceId, String personId, String userId, String orgUnitId,
-        String roleId, boolean includesDescendants, ValidPeriod period, long version) {
+        RefItemId roleId, boolean includesDescendants, ValidPeriod period, long version) {
 
     /**
      * Returns the same role for another period.

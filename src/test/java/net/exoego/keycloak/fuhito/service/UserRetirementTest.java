@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -156,9 +157,9 @@ class UserRetirementTest {
         String later = assignFrom(open, LocalDate.parse("2026-07-01"));
         String line = lineService.addReportingLine(assignment, "boss", null, LocalDate.parse("2022-04-01"), null).id();
         String laterLine = lineService.addReportingLine(later, "boss", null, LocalDate.parse("2026-07-01"), null).id();
-        unitRoles.insertNew(new UnitRole("role-1", open, null, "alice", unit, "hr-contact", false,
+        unitRoles.insertNew(new UnitRole("role-1", open, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2022-04-01")), 1));
-        unitRoles.insertNew(new UnitRole("role-2", open, null, "alice", unit, "hr-contact", false,
+        unitRoles.insertNew(new UnitRole("role-2", open, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
 
         List<Write> written = retirement.retireUser("alice");
@@ -181,7 +182,7 @@ class UserRetirementTest {
     void aPeriodOfServiceThatNeverHeldGoesWithItsRolesItsIdsAndWhatContinuesIt() {
         String joins = employUser("alice", LocalDate.parse("2026-07-01"), null);
         String assignment = assignFrom(joins, LocalDate.parse("2026-07-01"));
-        unitRoles.insertNew(new UnitRole("role-1", joins, null, "alice", unit, "hr-contact", false,
+        unitRoles.insertNew(new UnitRole("role-1", joins, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
         externalIds.insertNew(new ExternalId("x-1", ExternalId.ResourceKind.PERIOD_OF_SERVICE, joins, "payroll", "P-1",
                 1));
@@ -209,7 +210,7 @@ class UserRetirementTest {
 
     @Test
     void aReasonThatWasStoredWithALaterEndStays() {
-        refItems.insertItem(new RefItem("resignation", RefKind.END_REASON, "resignation",
+        refItems.insertItem(new RefItem(itemId("resignation"), RefKind.END_REASON, "resignation",
                 ItemNames.localizedEnglish("Resignation"), 0, Map.of(), true));
         String periodOfService = employUser("alice", LocalDate.parse("2020-04-01"), null);
         periodsOfService.endPeriodOfService(periodOfService, LocalDate.parse("2026-12-01"), "resignation");

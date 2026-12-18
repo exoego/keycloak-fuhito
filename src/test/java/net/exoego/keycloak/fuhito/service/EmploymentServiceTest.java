@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -50,7 +51,7 @@ class EmploymentServiceTest {
     }
 
     private RefItem createItem(RefKind kind, String code, boolean active) {
-        RefItem item = new RefItem(kind + "-" + code, kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
+        RefItem item = new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
                 active);
         refItems.insertItem(item);
         return item;
@@ -446,7 +447,7 @@ class EmploymentServiceTest {
         assertEquals("period_of_service.transfer_external", e.errorCode());
         assertEquals(Map.of("id", id), e.messageParams());
         // A merger reads the periods of service of an org unit, so it never finds one of an agency.
-        assertEquals(List.of(), transferService.transferAll(new TransferAllRequest(staffing.id(), "company-x",
+        assertEquals(List.of(), transferService.transferAll(new TransferAllRequest(staffing.id().value(), "company-x",
                 LocalDate.parse("2027-04-01"), null, true, null)));
         assertNull(service.getPeriodOfService(id).periodOfService().period().to());
         assertNull(assignments.rowsOf("ward").getFirst().period().to());
@@ -889,7 +890,8 @@ class EmploymentServiceTest {
         insertAssignment("first-row", "first", old, "2020-04-01", "2027-07-01");
         // The move to the ward is planned for July, and the transfer comes in April.
         assignments.insertNew(new Assignment("moved-row", "moved", old, "ward", ValidPeriod.startingAt(
-                LocalDate.of(2027, 7, 1)), null, null, null, "home", "cc", false, false, null, 0, Map.of(), "hr", 1));
+                LocalDate.of(2027, 7, 1)), null, null, null, itemId("home"), itemId("cc"), false,
+                false, null, 0, Map.of(), "hr", 1));
         externalIds.insertNew(new ExternalId("x-moved", ExternalId.ResourceKind.ASSIGNMENT, "moved", "hr", "M-1", 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
@@ -909,8 +911,8 @@ class EmploymentServiceTest {
                 externalIds.idOf(ExternalId.ResourceKind.ASSIGNMENT, "hr", "M-1"));
         assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.ASSIGNMENT, "moved"));
         // A transfer keeps the work location and the cost center.
-        assertEquals("home", moved.workLocationId());
-        assertEquals("cc", moved.costCenterId());
+        assertEquals(itemId("home"), moved.workLocationId());
+        assertEquals(itemId("cc"), moved.costCenterId());
         assertEquals("hr", moved.source());
         assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.ASSIGNMENT, first));
     }
@@ -925,9 +927,9 @@ class EmploymentServiceTest {
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
         lines.insertNew(new ReportingLine("planned", "ward", "bob", "bob", ReportingLine.LineKind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        roles.insertNew(new UnitRole("holds", old, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("holds", old, "alice", "alice", "unit", itemId("approver"), false,
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
-        roles.insertNew(new UnitRole("starts", old, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("starts", old, "alice", "alice", "unit", itemId("approver"), false,
                 ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
         externalIds.insertNew(new ExternalId("x-held", ExternalId.ResourceKind.REPORTING_LINE, "held", "hr", "L-1", 1));
         externalIds.insertNew(new ExternalId("x-planned", ExternalId.ResourceKind.REPORTING_LINE, "planned", "hr",
@@ -980,11 +982,11 @@ class EmploymentServiceTest {
                 ValidPeriod.startingAt(LocalDate.of(2028, 4, 1)), 1));
         lines.insertNew(new ReportingLine("past", "ended", "bob", "bob", ReportingLine.LineKind.SOLID,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
-        roles.insertNew(new UnitRole("holds", id, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("holds", id, "alice", "alice", "unit", itemId("approver"), false,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        roles.insertNew(new UnitRole("starts", id, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("starts", id, "alice", "alice", "unit", itemId("approver"), false,
                 ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        roles.insertNew(new UnitRole("held", id, "alice", "alice", "unit", "approver", false,
+        roles.insertNew(new UnitRole("held", id, "alice", "alice", "unit", itemId("approver"), false,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         CutRecords cut = service.endPeriodOfService(id, LocalDate.parse("2027-04-01"), null).cut();

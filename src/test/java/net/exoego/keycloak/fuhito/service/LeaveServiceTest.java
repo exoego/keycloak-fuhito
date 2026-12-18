@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -35,7 +36,7 @@ class LeaveServiceTest {
     void employTheNurse() {
         for (String[] item : new String[][] {{"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g1"}, {"GRADE", "g2"},
                 {"LEAVE_REASON", "parental"}}) {
-            refItems.insertItem(new RefItem(item[0] + "-" + item[1], RefKind.valueOf(item[0]), item[1],
+            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), item[1],
                     ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService("nurse",

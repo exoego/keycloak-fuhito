@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import java.util.UUID;
 import java.util.function.Function;
 
 /**
@@ -41,6 +42,17 @@ public sealed interface ExtensionId permits AssignmentId, AssignmentRowId, Attri
      */
     static <T extends ExtensionId> T ofText(String text, Function<String, T> kind) {
         return text == null ? null : kind.apply(text);
+    }
+
+    /**
+     * Makes a new ID from a random UUID.
+     *
+     * @param kind the constructor of the type of the ID
+     * @param <T> the type of the ID
+     * @return the new ID
+     */
+    static <T extends ExtensionId> T randomId(Function<String, T> kind) {
+        return kind.apply(UUID.randomUUID().toString());
     }
 
     /**

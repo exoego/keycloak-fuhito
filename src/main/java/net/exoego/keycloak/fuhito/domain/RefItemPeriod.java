@@ -12,7 +12,7 @@ import java.util.List;
  * @param validTo the first date after the names, or null when they have no end
  * @param names the names by language tag
  */
-public record RefItemPeriod(String id, String refItemId, LocalDate validFrom, LocalDate validTo,
+public record RefItemPeriod(RefItemPeriodId id, RefItemId refItemId, LocalDate validFrom, LocalDate validTo,
         Localized<RefItemName> names) {
 
     /**

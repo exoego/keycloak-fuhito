@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -32,7 +33,7 @@ public record ExternalIdsWrite(ExternalId.ResourceKind kind, String resourceId, 
                 written.resourceId());
         // The path of a kind of reference data names its code.
         String id = written.kind() == ExternalId.ResourceKind.REF_KIND
-                ? refKinds.codeOf(written.resourceId()).orElseThrow() : written.resourceId();
+                ? refKinds.codeOf(new RefKindId(written.resourceId())).orElseThrow() : written.resourceId();
         return new ExternalIdsWrite(written.kind(), id, state);
     }
 

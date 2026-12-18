@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -69,7 +70,7 @@ class MembershipServiceTest {
                 {"ASSIGNMENT_KIND", "regular"}, {"WORK_LOCATION", "tokyo"}, {"WORK_LOCATION", "osaka"},
                 {"WORK_LOCATION", "nagoya"}, {"WORK_LOCATION", "home"}, {"COST_CENTER", "cc-hq"},
                 {"COST_CENTER", "cc-sales"}}) {
-            refItems.insertItem(new RefItem(item[0] + "-" + item[1], RefKind.valueOf(item[0]), item[1],
+            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), item[1],
                     ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
         hospital = createUnit("Hospital", "company", null);
@@ -82,8 +83,8 @@ class MembershipServiceTest {
     }
 
     private void unitType(String code, boolean legalEntity, boolean lateral, boolean rollup) {
-        refItems.insertItem(MarkedItems.markedItem("UNIT_TYPE-" + code, RefKind.UNIT_TYPE, code, code, legalEntity,
-                false, lateral, rollup));
+        refItems.insertItem(MarkedItems.markedItem(itemId("UNIT_TYPE-" + code), RefKind.UNIT_TYPE, code, code,
+                legalEntity, false, lateral, rollup));
     }
 
     private String createUnit(String name, String parentId) {
@@ -648,7 +649,7 @@ class MembershipServiceTest {
     @Test
     void readsAMemberWhoseReferenceItemWasRemoved() {
         assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-04-01"), "physician", null, true, 0);
-        refItems.deleteById("OCCUPATION-physician");
+        refItems.deleteById(itemId("OCCUPATION-physician"));
 
         assertNull(service.listMembers(ward, queryOn(LocalDate.parse("2026-04-01"))).getFirst().occupation());
     }
