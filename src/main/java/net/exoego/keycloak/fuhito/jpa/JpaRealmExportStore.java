@@ -31,6 +31,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -167,15 +168,15 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Map<String, Instant> maskedAt(Collection<String> personIds) {
-        Map<String, Instant> result = new HashMap<>();
+    public Map<PersonId, Instant> maskedAt(Collection<PersonId> personIds) {
+        Map<PersonId, Instant> result = new HashMap<>();
         em.createQuery("""
                         select m from UserMaskEntity m where m.realmId = :realmId and %s"""
                         .formatted(ManyIds.isOneOf("m.personId", "ids")), UserMaskEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(personIds))
+                .setParameter("ids", ManyIds.textsOf(personIds))
                 .getResultList().stream()
-                .forEach(mask -> result.put(mask.personId, mask.maskedAt));
+                .forEach(mask -> result.put(new PersonId(mask.personId), mask.maskedAt));
         return result;
     }
 
@@ -370,7 +371,7 @@ public class JpaRealmExportStore implements RealmExportStore {
                 .setParameter("after", afterId == null ? "" : afterId)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(e -> new Erasure(e.personId, e.erasedAt))
+                .map(e -> new Erasure(new PersonId(e.personId), e.erasedAt))
                 .toList();
     }
 
@@ -388,15 +389,15 @@ public class JpaRealmExportStore implements RealmExportStore {
                         String.class)
                 .setParameter("realmId", realmId)
                 .getResultList()
-                .forEach(personId -> RealmData.deletePerson(em, realmId, personId));
+                .forEach(personId -> RealmData.deletePerson(em, realmId, new PersonId(personId)));
     }
 
     @Override
-    public void restoreMask(String personId, Instant maskedAt) {
+    public void restoreMask(PersonId personId, Instant maskedAt) {
         UserMaskEntity mark = new UserMaskEntity();
         mark.id = UUID.randomUUID().toString();
         mark.realmId = realmId;
-        mark.personId = personId;
+        mark.personId = personId.value();
         mark.maskedAt = maskedAt;
         em.persist(mark);
     }

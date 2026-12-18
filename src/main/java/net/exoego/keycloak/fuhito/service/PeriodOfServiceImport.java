@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -103,16 +104,16 @@ final class PeriodOfServiceImport {
         named.forEach(periodOfServiceIds::addAll);
         Map<String, PeriodOfServiceView> found = service.getAll(periodOfServiceIds);
         periodOfServiceIds.forEach(id -> stored.put(id, Optional.ofNullable(found.get(id))));
-        Set<String> personIds = new HashSet<>();
+        Set<PersonId> personIds = new HashSet<>();
         Set<String> staffNumbers = new HashSet<>();
         for (int i = 0; i < given.size(); i++) {
             ImportPeriodOfServiceRow row = given.get(i);
             if (row.personId() != null) {
-                personIds.add(row.personId().value());
+                personIds.add(row.personId());
             }
             if (named.get(i).stream().noneMatch(found::containsKey)) {
-                personIds.addAll(document.namedRecords(ids, null, ExternalId.ResourceKind.PERSON, row.source(),
-                        row.personExternalId()));
+                document.namedRecords(ids, null, ExternalId.ResourceKind.PERSON, row.source(), row.personExternalId())
+                        .forEach(id -> personIds.add(new PersonId(id)));
                 if (row.staffNumber() != null) {
                     staffNumbers.add(row.staffNumber());
                 }
@@ -134,7 +135,7 @@ final class PeriodOfServiceImport {
                 ? ids.resourceForWrite(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, row.externalId())
                         .flatMap(this::findPeriodOfService)
                 : Optional.of(byId(row, source));
-        String personId = personId(row, name, source, before);
+        PersonId personId = personId(row, name, source, before);
         OrgUnitId employerId = employerId(row, source);
         String continues = continuedId(row, source);
         if (before.isEmpty()) {
@@ -166,7 +167,7 @@ final class PeriodOfServiceImport {
     }
 
     private Outcome changeStored(ImportPeriodOfServiceRow row, int index, String name, PeriodOfServiceView before,
-            String personId, OrgUnitId employerId, String continues) {
+            PersonId personId, OrgUnitId employerId, String continues) {
         PeriodOfService periodOfService = before.periodOfService();
         String id = periodOfService.id();
         if (!periodOfService.personId().equals(personId)) {
@@ -384,7 +385,7 @@ final class PeriodOfServiceImport {
 
     // A row names a person of the list of people, or a Keycloak user. The person of a user is used, and created
     // when the user has none. A row for a stored period of service may name nobody.
-    private String personId(ImportPeriodOfServiceRow row, String name, String source,
+    private PersonId personId(ImportPeriodOfServiceRow row, String name, String source,
             Optional<PeriodOfServiceView> before) {
         boolean namesUser = row.userId() != null || row.username() != null;
         if (row.personExternalId() != null && row.personId() != null) {
@@ -392,11 +393,12 @@ final class PeriodOfServiceImport {
                     Map.of("personExternalId", row.personExternalId(), "personId", row.personId()));
         }
         if (row.personExternalId() != null || row.personId() != null) {
-            String id = row.personId() != null
-                    ? started.findPerson(row.personId().value()).map(Person::id)
+            PersonId id = row.personId() != null
+                    ? started.findPerson(row.personId()).map(Person::id)
                             .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown",
                                     Map.of("id", row.personId())))
                     : ids.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.personExternalId())
+                            .map(PersonId::new)
                             .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                                     Map.of("personExternalId", row.personExternalId())));
             if (namesUser && !document.userId(row.userId(), row.username())

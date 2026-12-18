@@ -187,11 +187,11 @@ public class RealmExportService {
         writeList("org-units", () -> restoreOrgUnits(Optional.ofNullable(document.orgUnits()).orElse(List.of()),
                 hierarchyIds, organizations, counts));
         counts.put("people", writeEach("people", document.people(), p -> {
-            stores.people().insertNew(new Person(p.id().value(), users.get(p.username()),
+            stores.people().insertNew(new Person(p.id(), users.get(p.username()),
                     PersonName.checkedNames(p.primaryLanguage(), p.names()), p.attributes(), p.source(),
                     versionOrFirst(p.version())));
             if (p.maskedAt() != null) {
-                stores.export().restoreMask(p.id().value(), Instant.parse(p.maskedAt()));
+                stores.export().restoreMask(p.id(), Instant.parse(p.maskedAt()));
             }
         }));
         writeList("periods-of-service", () -> restorePeriodsOfService(Optional.ofNullable(document.periodsOfService())
@@ -200,7 +200,7 @@ public class RealmExportService {
                 .orElse(List.of()), counts));
         counts.put("reporting-lines", writeEach("reporting-lines", document.reportingLines(),
                 l -> stores.reportingLines().insertNew(
-                        new ReportingLine(l.id().value(), l.assignmentId().value(), l.managerPersonId().value(), null,
+                        new ReportingLine(l.id().value(), l.assignmentId().value(), l.managerPersonId(), null,
                                 ReportingLine.LineKind.valueOf(l.kind()), new ValidPeriod(l.validFrom(), l.validTo()),
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),
@@ -209,7 +209,7 @@ public class RealmExportService {
                         new ValidPeriod(r.validFrom(), r.validTo()), versionOrFirst(r.version())))));
         counts.put("qualifications", writeEach("qualifications", document.qualifications(),
                 q -> stores.qualifications().insertNew(
-                        new Qualification(q.id().value(), q.personId().value(), null, q.kindId(), q.number(),
+                        new Qualification(q.id().value(), q.personId(), null, q.kindId(), q.number(),
                                 new ValidPeriod(q.validFrom(), q.validTo()), q.attributes(), q.source(),
                                 versionOrFirst(q.version())))));
         counts.put("change-orders", writeEach("change-orders", document.changeOrders(),
@@ -225,7 +225,7 @@ public class RealmExportService {
                         x.source(),
                         x.externalId(), versionOrFirst(x.version())))));
         counts.put("erasures", writeEach("erasures", document.erasures(), e -> stores.export().restoreErasure(
-                new RealmExportStore.Erasure(e.personId().value(), Instant.parse(e.erasedAt())))));
+                new RealmExportStore.Erasure(e.personId(), Instant.parse(e.erasedAt())))));
         stores.export().eraseAgain();
         return counts;
     }
@@ -338,11 +338,11 @@ public class RealmExportService {
                 .thenComparing(PeriodOfServiceRow::validFrom));
         Map<EmploymentId, Employment> employments = new LinkedHashMap<>();
         ordered.forEach(e -> employments.putIfAbsent(e.employmentId(), new Employment(e.employmentId().value(),
-                e.personId().value(), employerOf(e), e.staffNumber())));
+                e.personId(), employerOf(e), e.staffNumber())));
         stores.periodsOfService().insertEmployments(List.copyOf(employments.values()));
         for (PeriodOfServiceRow e : ordered) {
             stores.periodsOfService().insertNew(new PeriodOfService(e.id().value(), e.employmentId().value(),
-                    e.personId().value(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
+                    e.personId(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
                     e.staffNumber(), e.endReasonId(), e.source(),
                     ExtensionId.textOf(e.continuesPeriodOfServiceId()), versionOrFirst(e.version())));
             e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id().value(),

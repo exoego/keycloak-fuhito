@@ -4,6 +4,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -18,7 +19,7 @@ import net.exoego.keycloak.fuhito.store.RefItemStore;
  * @param externalEmployer the code of the external employer
  * @param personId the ID of the person
  */
-public record EmploymentSearch(String staffNumber, OrgUnitId employerId, String externalEmployer, String personId) {
+public record EmploymentSearch(String staffNumber, OrgUnitId employerId, String externalEmployer, PersonId personId) {
 
     PeriodOfServiceStore.EmploymentSearch toStore(RefItemStore refItems) {
         RefItemId externalEmployerId = externalEmployer == null ? null

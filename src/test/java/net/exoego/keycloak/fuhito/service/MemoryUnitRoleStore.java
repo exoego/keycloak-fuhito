@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.store.UnitRoleStore;
@@ -63,12 +64,12 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public long countOfPersonOn(String personId, LocalDate date) {
+    public long countOfPersonOn(PersonId personId, LocalDate date) {
         return ofPersonOn(personId, date, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public List<UnitRole> ofPersonOn(String personId, LocalDate date, int first, int max) {
+    public List<UnitRole> ofPersonOn(PersonId personId, LocalDate date, int first, int max) {
         return roles.stream()
                 .filter(r -> r.personId().equals(personId) && r.period().containsDate(date))
                 .sorted(Comparator.comparing((UnitRole r) -> r.period().from()).thenComparing(UnitRole::id))

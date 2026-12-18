@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -53,7 +54,7 @@ final class EmploymentRules {
                 attributeRules.checkAttributes(AttributeDefinition.Target.EMPLOYMENT_TERMS, values.attributes()));
     }
 
-    void requireUnmasked(String personId, EmploymentTerms terms) {
+    void requireUnmasked(PersonId personId, EmploymentTerms terms) {
         guards.masked().requireNone(personId, "leaveReason", terms.leaveReasonId());
         guards.masked().requireNone(personId, "attributes", terms.attributes());
     }
@@ -81,7 +82,7 @@ final class EmploymentRules {
      * @param holders the IDs of the people who have the number at the employer
      * @throws FuhitoException when another person has the number
      */
-    static void requireOwnStaffNumber(String staffNumber, String personId, Collection<String> holders) {
+    static void requireOwnStaffNumber(String staffNumber, PersonId personId, Collection<PersonId> holders) {
         if (holders.stream().anyMatch(holder -> !holder.equals(personId))) {
             throw FuhitoException.dataConflict("employment.staff_number_taken", Map.of("staffNumber", staffNumber));
         }
@@ -95,7 +96,7 @@ final class EmploymentRules {
      * @param personId the ID of the person of the period of service that continues it
      * @throws FuhitoException when they are two people
      */
-    static void requireSamePerson(String continuesPeriodOfServiceId, String previousPersonId, String personId) {
+    static void requireSamePerson(String continuesPeriodOfServiceId, PersonId previousPersonId, PersonId personId) {
         if (!previousPersonId.equals(personId)) {
             throw FuhitoException.invalidValue("period_of_service.continues_other", Map.of("id",
                     continuesPeriodOfServiceId));

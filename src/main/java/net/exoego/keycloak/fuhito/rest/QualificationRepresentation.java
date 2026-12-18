@@ -76,12 +76,12 @@ public record QualificationRepresentation(
 
     static QualificationRepresentation ofView(QualificationView view, ExternalIdLists ids) {
         var q = view.qualification();
-        return new QualificationRepresentation(new QualificationId(q.id()), q.version(), new PersonId(q.personId()),
+        return new QualificationRepresentation(new QualificationId(q.id()), q.version(), q.personId(),
                 q.userId(), view.kind(), q.number(), q.period().from(), q.period().to(), q.attributes(), null,
                 q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
     }
 
-    QualificationValues toValues(String person) {
+    QualificationValues toValues(PersonId person) {
         return new QualificationValues(person, kind, number, validFrom, validTo, attributes, externalId, source);
     }
 }

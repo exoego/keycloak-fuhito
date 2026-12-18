@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -41,7 +42,7 @@ final class NewPeriodsOfService {
     private final PersonStore people;
     private final Employers employers;
     private final Guards guards;
-    private final Map<String, Optional<Person>> persons = new HashMap<>();
+    private final Map<PersonId, Optional<Person>> persons = new HashMap<>();
     private final EmploymentsByStaffNumber employments;
     private final Map<String, PeriodOfService> started = new LinkedHashMap<>();
     private final List<EmploymentTerms> terms = new ArrayList<>();
@@ -68,8 +69,8 @@ final class NewPeriodsOfService {
      * @param personIds the IDs of the people
      * @param staffNumbers the staff numbers
      */
-    void readAhead(Collection<String> personIds, Collection<String> staffNumbers) {
-        List<String> unreadPeople = personIds.stream().distinct().filter(id -> !persons.containsKey(id)).toList();
+    void readAhead(Collection<PersonId> personIds, Collection<String> staffNumbers) {
+        List<PersonId> unreadPeople = personIds.stream().distinct().filter(id -> !persons.containsKey(id)).toList();
         unreadPeople.forEach(id -> persons.put(id, Optional.empty()));
         people.findAll(unreadPeople).forEach(person -> persons.put(person.id(), Optional.of(person)));
         employments.readAhead(staffNumbers);
@@ -81,7 +82,7 @@ final class NewPeriodsOfService {
      * @param id the ID of the person
      * @return the person, or empty when the realm has none with the ID
      */
-    Optional<Person> findPerson(String id) {
+    Optional<Person> findPerson(PersonId id) {
         return persons.computeIfAbsent(id, people::findById);
     }
 
@@ -96,7 +97,7 @@ final class NewPeriodsOfService {
      */
     PeriodOfService startPeriodOfService(NewPeriodOfService request, String continuesPeriodOfServiceId) {
         Checks.requiredValue("body", request);
-        String personId = Checks.requiredValue("personId", request.personId());
+        PersonId personId = Checks.requiredValue("personId", request.personId());
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         ValidPeriod period = Checks.validPeriod(from, request.validTo());
         String staffNumber = Checks.optionalCode("staffNumber", request.staffNumber());

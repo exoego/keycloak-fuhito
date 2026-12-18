@@ -32,7 +32,7 @@ public record PersonWrite(boolean isCreation, PersonView state,
 
     @Override
     public String resourceId() {
-        return state.person().id();
+        return state.person().id().value();
     }
 
     @Override

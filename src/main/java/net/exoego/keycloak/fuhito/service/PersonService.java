@@ -7,16 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -51,7 +52,7 @@ public class PersonService {
     private final ExternalIdStore externalIdStore;
     private final ExternalIdWrites externalIds;
     private final UserDirectory users;
-    private final Predicate<String> inUse;
+    private final Predicate<PersonId> inUse;
     private final AttributeRules attributeRules;
     private final Guards guards;
 
@@ -64,7 +65,7 @@ public class PersonService {
      * @param inUse tells whether a period of service, a qualification, or a reporting line names the person with an ID
      */
     public PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
-            Predicate<String> inUse) {
+            Predicate<PersonId> inUse) {
         this(store, externalIds, users, inUse, AttributeRules.NONE);
     }
 
@@ -78,12 +79,12 @@ public class PersonService {
      * @param attributeRules the check of free attributes against the definitions of the realm
      */
     public PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
-            Predicate<String> inUse, AttributeRules attributeRules) {
+            Predicate<PersonId> inUse, AttributeRules attributeRules) {
         this(store, externalIds, users, inUse, attributeRules, Guards.NONE);
     }
 
     private PersonService(PersonStore store, ExternalIdStore externalIds, UserDirectory users,
-            Predicate<String> inUse, AttributeRules attributeRules, Guards guards) {
+            Predicate<PersonId> inUse, AttributeRules attributeRules, Guards guards) {
         this.attributeRules = attributeRules;
         this.store = store;
         this.externalIdStore = externalIds;
@@ -155,7 +156,7 @@ public class PersonService {
      * @return the person, or empty when the realm has none with the ID
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
-    public Optional<Person> findPerson(String id) {
+    public Optional<Person> findPerson(PersonId id) {
         return store.findById(id);
     }
 
@@ -165,8 +166,8 @@ public class PersonService {
      * @param ids the IDs of the people
      * @return the people that the realm has, by ID
      */
-    Map<String, Person> findAll(Collection<String> ids) {
-        Map<String, Person> found = new HashMap<>();
+    Map<PersonId, Person> findAll(Collection<PersonId> ids) {
+        Map<PersonId, Person> found = new HashMap<>();
         store.findAll(ids).forEach(person -> found.put(person.id(), person));
         return found;
     }
@@ -253,13 +254,13 @@ public class PersonService {
         PersonView createPerson(PersonValues request) {
             Checks.requiredValue("body", request);
             ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
-            Person person = checkedPerson(UUID.randomUUID().toString(), request,
+            Person person = checkedPerson(ExtensionId.randomId(PersonId::new), request,
                     Checks.optionalCode("source", request.source()), 1, this::ofUser);
             people.add(person);
             if (person.userId() != null) {
                 byUser.put(person.userId(), Optional.of(person));
             }
-            ids.forNew(person.id(), externalId).ifPresent(rows::add);
+            ids.forNew(person.id().value(), externalId).ifPresent(rows::add);
             return toView(person);
         }
 
@@ -285,15 +286,15 @@ public class PersonService {
      * @throws FuhitoException when the person does not exist, a value is bad, or the external ID belongs to another
      *         person
      */
-    public Replaced replacePerson(String id, PersonValues request) {
+    public Replaced replacePerson(PersonId id, PersonValues request) {
         Checks.requiredValue("body", request);
         Person current = getPerson(id).person();
-        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
+        ExternalId.Pair externalId = externalIds.checkPair(id.value(), request.source(), request.externalId());
         Person replaced = checkedPerson(id, request, current.source(), current.version(), store::findByUser);
         guards.masked().requireNone(id, "names", replaced.names());
         guards.masked().requireNone(id, "attributes", replaced.attributes());
         store.updateExisting(replaced);
-        externalIds.storePair(id, externalId);
+        externalIds.storePair(id.value(), externalId);
         List<PropagatedChange> propagated = Objects.equals(current.userId(), replaced.userId()) ? List.of()
                 : store.countUpReadsOfUser(id);
         return new Replaced(getPerson(id), propagated);
@@ -306,7 +307,7 @@ public class PersonService {
      * @return the person
      * @throws FuhitoException when the realm has no such person
      */
-    public PersonView getPerson(String id) {
+    public PersonView getPerson(PersonId id) {
         return store.findById(id).map(this::toView)
                 .orElseThrow(() -> FuhitoException.notFound("person.not_found", Map.of("id", id)));
     }
@@ -317,7 +318,7 @@ public class PersonService {
      * @param id the ID
      * @throws FuhitoException when the person does not exist or something still names the person
      */
-    public void deletePerson(String id) {
+    public void deletePerson(PersonId id) {
         getPerson(id);
         if (inUse.test(id)) {
             throw FuhitoException.dataConflict("person.in_use", Map.of("id", id));
@@ -409,7 +410,7 @@ public class PersonService {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
-    private Person checkedPerson(String id, PersonValues request, String source, long version,
+    private Person checkedPerson(PersonId id, PersonValues request, String source, long version,
             Function<String, Optional<Person>> ofUser) {
         Localized<PersonName> names = PersonName.checkedNames(request.primaryLanguage(), request.names());
         String userId = request.userId();

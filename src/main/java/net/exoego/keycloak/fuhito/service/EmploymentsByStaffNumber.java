@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.newId;
@@ -40,7 +41,7 @@ final class EmploymentsByStaffNumber {
     }
 
     // Fails when another person has the number at the employer.
-    Employment employmentOf(String personId, Employer employer, String staffNumber) {
+    Employment employmentOf(PersonId personId, Employer employer, String staffNumber) {
         if (staffNumber == null) {
             return new Employment(newId(), personId, employer, null);
         }

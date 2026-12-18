@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Localized;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 
 /**
@@ -26,8 +27,8 @@ final class PersonNames {
      * @param personIds the IDs of the people
      * @return the names by the ID of the person. A person with no names is not in it.
      */
-    static Map<String, Localized<PersonName>> readByIds(EntityManager em, String realmId,
-            Collection<String> personIds) {
+    static Map<PersonId, Localized<PersonName>> readByIds(EntityManager em, String realmId,
+            Collection<PersonId> personIds) {
         return personIds.isEmpty() ? Map.of() : toNames(rowsOfNames(em, realmId, personIds));
     }
 
@@ -39,13 +40,13 @@ final class PersonNames {
      * @param personId the ID of the person
      * @param names the names, or null for none
      */
-    static void insertNames(EntityManager em, String realmId, String personId, Localized<PersonName> names) {
+    static void insertNames(EntityManager em, String realmId, PersonId personId, Localized<PersonName> names) {
         if (names == null) {
             return;
         }
         names.byLanguage().forEach((language, name) -> {
             PersonNameEntity row = new PersonNameEntity();
-            row.personId = personId;
+            row.personId = personId.value();
             row.language = language;
             row.realmId = realmId;
             row.primary = language.equals(names.primaryLanguage());
@@ -63,7 +64,7 @@ final class PersonNames {
      * @param personId the ID of the person
      * @param names the names, or null to remove them all
      */
-    static void replaceNames(EntityManager em, String realmId, String personId, Localized<PersonName> names) {
+    static void replaceNames(EntityManager em, String realmId, PersonId personId, Localized<PersonName> names) {
         List<PersonNameEntity> stored = rowsOfNames(em, realmId, List.of(personId));
         if (Objects.equals(names, toNames(stored).get(personId))) {
             return;
@@ -74,7 +75,7 @@ final class PersonNames {
         insertNames(em, realmId, personId, names);
     }
 
-    private static Map<String, Localized<PersonName>> toNames(List<PersonNameEntity> rows) {
+    private static Map<PersonId, Localized<PersonName>> toNames(List<PersonNameEntity> rows) {
         Map<String, Map<String, PersonName>> byPerson = new HashMap<>();
         Map<String, String> primary = new HashMap<>();
         for (PersonNameEntity row : rows) {
@@ -84,17 +85,19 @@ final class PersonNames {
                 primary.put(row.personId, row.language);
             }
         }
-        Map<String, Localized<PersonName>> result = new HashMap<>();
-        byPerson.forEach((personId, names) -> result.put(personId, new Localized<>(primary.get(personId), names)));
+        Map<PersonId, Localized<PersonName>> result = new HashMap<>();
+        byPerson.forEach((personId, names) -> result.put(new PersonId(personId),
+                new Localized<>(primary.get(personId), names)));
         return result;
     }
 
-    private static List<PersonNameEntity> rowsOfNames(EntityManager em, String realmId, Collection<String> personIds) {
+    private static List<PersonNameEntity> rowsOfNames(EntityManager em, String realmId,
+            Collection<PersonId> personIds) {
         return em.createQuery("""
                         select n from PersonNameEntity n where n.realmId = :realmId and %s"""
                         .formatted(ManyIds.isOneOf("n.personId", "ids")), PersonNameEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(personIds))
+                .setParameter("ids", ManyIds.textsOf(personIds))
                 .getResultList();
     }
 }

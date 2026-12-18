@@ -10,6 +10,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -106,9 +107,9 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(row -> new UnitRole((String) row[0], (String) row[1], (String) row[2], (String) row[3],
-                        new OrgUnitId((String) row[4]), StoredIds.refItemId((String) row[5]), (Boolean) row[6],
-                        new ValidPeriod((LocalDate) row[7], (LocalDate) row[8]), (Long) row[9]))
+                .map(row -> new UnitRole((String) row[0], (String) row[1], new PersonId((String) row[2]),
+                        (String) row[3], new OrgUnitId((String) row[4]), StoredIds.refItemId((String) row[5]),
+                        (Boolean) row[6], new ValidPeriod((LocalDate) row[7], (LocalDate) row[8]), (Long) row[9]))
                 .toList();
     }
 
@@ -134,24 +135,24 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> ofPersonOn(String personId, LocalDate date, int first, int max) {
+    public List<UnitRole> ofPersonOn(PersonId personId, LocalDate date, int first, int max) {
         return listByQuery(ofPersonQuery(WITH_PERSON, " order by r.validFrom, r.id", personId, date, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max));
     }
 
     @Override
-    public long countOfPersonOn(String personId, LocalDate date) {
+    public long countOfPersonOn(PersonId personId, LocalDate date) {
         return ofPersonQuery("select count(r)" + FROM_PERSON, "", personId, date, Long.class)
                 .setParameter("realmId", realmId)
                 .getSingleResult();
     }
 
-    private <T> TypedQuery<T> ofPersonQuery(String select, String order, String personId, LocalDate date,
+    private <T> TypedQuery<T> ofPersonQuery(String select, String order, PersonId personId, LocalDate date,
             Class<T> type) {
         return em.createQuery(select.formatted("e.personId = :personId and r." + TreeQuery.onDate("r") + order),
                         type)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .setParameter("date", date);
     }
 
@@ -160,7 +161,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .getResultList().stream()
                 .map(row -> {
                     UnitRoleEntity e = (UnitRoleEntity) row[0];
-                    return new UnitRole(e.id, e.periodOfServiceId, (String) row[1], (String) row[2],
+                    return new UnitRole(e.id, e.periodOfServiceId, new PersonId((String) row[1]), (String) row[2],
                             new OrgUnitId(e.orgUnitId),
                             StoredIds.refItemId(e.roleId), e.includesDescendants,
                             new ValidPeriod(e.validFrom, e.validTo), e.version);

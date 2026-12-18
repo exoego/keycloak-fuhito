@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
@@ -33,7 +34,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public List<ReportingLine> findByManager(String managerPersonId) {
+    public List<ReportingLine> findByManager(PersonId managerPersonId) {
         return lines.stream().filter(l -> l.managerPersonId().equals(managerPersonId))
                 .sorted(Comparator.comparing(l -> l.period().from())).toList();
     }
@@ -79,12 +80,12 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public long countReportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date) {
+    public long countReportsOn(HierarchyId hierarchyId, PersonId managerPersonId, LocalDate date) {
         return reportsOn(hierarchyId, managerPersonId, date, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public List<DirectReport> reportsOn(HierarchyId hierarchyId, String managerPersonId, LocalDate date, int first,
+    public List<DirectReport> reportsOn(HierarchyId hierarchyId, PersonId managerPersonId, LocalDate date, int first,
             int max) {
         if (assignments == null) {
             return List.of();
@@ -114,7 +115,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
 
     // In the unit of the manager and in units below with no head, the members report to the manager.
     // In a unit below that has a head, only those who look above it do.
-    private void collectReports(OrgUnitTree tree, OrgUnitId orgUnitId, int depth, String managerPersonId,
+    private void collectReports(OrgUnitTree tree, OrgUnitId orgUnitId, int depth, PersonId managerPersonId,
             LocalDate date, List<Found> found) {
         List<Assignment> rows = assignments.rowsOn(List.of(orgUnitId), date).stream()
                 .filter(row -> !managerPersonId.equals(personOf(row)))
@@ -161,7 +162,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         return row.head() && isPresent(row, date) && (isActing(row) || !actingPresent(row, date));
     }
 
-    private String personOf(Assignment row) {
+    private PersonId personOf(Assignment row) {
         return periodsOfService.findById(row.periodOfServiceId()).map(PeriodOfService::personId).orElse(null);
     }
 

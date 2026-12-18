@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -350,7 +351,7 @@ public class UnitRoleService {
      * @param page the part of the list to return
      * @return the roles of the page, in the order of their start
      */
-    public List<View> ofPerson(String personId, LocalDate asOf, Page page) {
+    public List<View> ofPerson(PersonId personId, LocalDate asOf, Page page) {
         return toViews(store.ofPersonOn(personId, dateOfRealm(asOf), page.first(), page.max()));
     }
 
@@ -361,7 +362,7 @@ public class UnitRoleService {
      * @param asOf the date, or null for today of the realm
      * @return the number of roles
      */
-    public long countOfPerson(String personId, LocalDate asOf) {
+    public long countOfPerson(PersonId personId, LocalDate asOf) {
         return store.countOfPersonOn(personId, dateOfRealm(asOf));
     }
 

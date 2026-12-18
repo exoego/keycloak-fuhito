@@ -36,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -45,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AttributeSyncServiceTest {
 
+    private static final PersonId ALICE = personId("alice");
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
 
@@ -621,10 +623,10 @@ class AttributeSyncServiceTest {
         setAttributes("bob", "med", null, null, null);
         setAttributes("carol", "clinic", null, null, null);
         setAttributes("dave", "clinic", null, null, null);
-        periodsOfService().startPeriodOfService(new NewPeriodOfService("carol", LocalDate.parse("2020-04-01"),
+        periodsOfService().startPeriodOfService(new NewPeriodOfService(personId("carol"), LocalDate.parse("2020-04-01"),
                 LocalDate.parse("2026-06-20"), null, null,
                 null, null, null, null, null, null));
-        periodsOfService().startPeriodOfService(new NewPeriodOfService("dave", LocalDate.parse("2020-04-01"),
+        periodsOfService().startPeriodOfService(new NewPeriodOfService(personId("dave"), LocalDate.parse("2020-04-01"),
                 LocalDate.parse("2027-04-01"), null, null,
                 null, null, null, null, null, null));
         runSync();
@@ -664,7 +666,7 @@ class AttributeSyncServiceTest {
     @Test
     void usesAPeriodOfServiceThatExistsAndLeavesOtherAssignmentsAlone() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice",
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"),
                 null, "OLD-1", null, null, null, null, null, null, null)).periodOfService().id();
         assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
@@ -688,7 +690,7 @@ class AttributeSyncServiceTest {
 
     @Test
     void aMaskedUserStartsWithNoStaffNumberAndStaysMasked() {
-        masked = new MaskedOnly(people.findById("alice").orElseThrow().id());
+        masked = new MaskedOnly(people.findById(ALICE).orElseThrow().id());
         setAttributes("alice", "med", null, null, "E-1");
 
         SyncReport report = runSync();
@@ -938,7 +940,7 @@ class AttributeSyncServiceTest {
         runSync();
         nextDay();
         // An older period of service that was entered later. It is the first one of the user now.
-        periodsOfService().startPeriodOfService(new NewPeriodOfService("alice", LocalDate.parse("2020-04-01"), null,
+        periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"), null,
                 "OLD-1", null, null,
                 null, null, null, null, null));
 
@@ -953,7 +955,7 @@ class AttributeSyncServiceTest {
     @Test
     void aPrimaryAssignmentThatEndedDoesNotKeepTheFlag() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice",
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"),
                 null, null, null, null, null, null, null, null, null)).periodOfService().id();
         assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
@@ -976,8 +978,8 @@ class AttributeSyncServiceTest {
                 .map(Assignment::assignmentId)
                 .filter(id -> !lineStore.findByAssignment(id).isEmpty())
                 .findFirst().orElseThrow();
-        lineStore.insertNew(new ReportingLine("dotted", assignment, "boss", "boss", ReportingLine.LineKind.DOTTED,
-                ValidPeriod.startingAt(LocalDate.of(2026, 6, 15)), 1));
+        lineStore.insertNew(new ReportingLine("dotted", assignment, personId("boss"), "boss",
+                ReportingLine.LineKind.DOTTED, ValidPeriod.startingAt(LocalDate.of(2026, 6, 15)), 1));
         nextDay();
         setAttributes("alice", "med", null, null, null);
         assertEquals(1, runSync().reportingLinesChanged());
@@ -991,7 +993,7 @@ class AttributeSyncServiceTest {
     @Test
     void anAssignmentByHandThatIsNotPrimaryLeavesTheFlagToTheSync() {
         setAttributes("alice", "med", null, null, null);
-        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService("alice",
+        String periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"),
                 null, null, null, null, null, null, null, null, null)).periodOfService().id();
         assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -66,7 +67,7 @@ class PromotionServiceTest {
                 null, null, null, null)).unit().id();
         OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Committee"), null, null,
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
-        periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService("nurse",
+        periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"), null,
                 "N-1", "part-time", "g1", "ON_LEAVE", null, new BigDecimal("50"), LocalDate.parse("2027-03-31"),
                 Map.of("shift", "night"), null, null, null))
@@ -145,7 +146,7 @@ class PromotionServiceTest {
 
     @Test
     void anAssignmentWithNoJobTitleAndNoHeadFailsAndWritesNothing() {
-        String otherPeriodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService("nurse",
+        String otherPeriodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null, null,
                 unitId("company-b")))
                         .periodOfService().id();

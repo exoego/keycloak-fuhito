@@ -3,6 +3,8 @@ package net.exoego.keycloak.fuhito.store;
 import java.time.Instant;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.PersonId;
+
 /**
  * Removes what identifies a person from the stored data about one user, and keeps the records.
  */
@@ -14,7 +16,7 @@ public interface UserDataMasker {
      * @param personId the ID of the person
      * @return the time of the masking, or empty when the data was never masked
      */
-    Optional<Instant> maskedAt(String personId);
+    Optional<Instant> maskedAt(PersonId personId);
 
     /**
      * Clears the names of a person, and the staff numbers, the leave reasons, the end reasons, the numbers of
@@ -24,7 +26,7 @@ public interface UserDataMasker {
      * @param personId the ID of the person
      * @param now the time to record as the time of the masking
      */
-    void maskPerson(String personId, Instant now);
+    void maskPerson(PersonId personId, Instant now);
 
     /**
      * Takes the mask of a person away. What the mask cleared stays cleared.
@@ -32,5 +34,5 @@ public interface UserDataMasker {
      * @param personId the ID of the person
      * @return whether the data of the person was masked
      */
-    boolean unmaskPerson(String personId);
+    boolean unmaskPerson(PersonId personId);
 }

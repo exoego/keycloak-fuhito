@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.store.UserDataMasker;
 
 /**
@@ -32,23 +33,23 @@ public class JpaUserDataMasker implements UserDataMasker {
     }
 
     @Override
-    public Optional<Instant> maskedAt(String personId) {
+    public Optional<Instant> maskedAt(PersonId personId) {
         return em.createQuery("""
                         select m.maskedAt from UserMaskEntity m where m.realmId = :realmId
                         and m.personId = :personId""", Instant.class)
                 .setParameter("realmId", realmId)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .findFirst();
     }
 
     // The rows of the person are found by IDs alone, for the reason in Rows.inRealm.
     @Override
-    public void maskPerson(String personId, Instant now) {
+    public void maskPerson(PersonId personId, Instant now) {
         List<PeriodOfServiceEntity> periodsOfService = em.createQuery("""
                         select e from PeriodOfServiceEntity e where e.personId =
                         :personId""", PeriodOfServiceEntity.class)
-                .setParameter("personId", personId).getResultList().stream()
+                .setParameter("personId", personId.value()).getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId)).toList();
         List<String> periodOfServiceIds = new ArrayList<>();
         for (PeriodOfServiceEntity periodOfService : periodsOfService) {
@@ -58,7 +59,7 @@ public class JpaUserDataMasker implements UserDataMasker {
             periodOfService.countUp();
         }
         em.createQuery("select m from EmploymentEntity m where m.personId = :personId", EmploymentEntity.class)
-                .setParameter("personId", personId).getResultList().stream()
+                .setParameter("personId", personId.value()).getResultList().stream()
                 .filter(Rows.inRealm(realmId, m -> m.realmId))
                 .forEach(employment -> employment.staffNumber = null);
         List<String> assignmentIds = new ArrayList<>();
@@ -84,19 +85,20 @@ public class JpaUserDataMasker implements UserDataMasker {
         List<String> qualificationIds = new ArrayList<>();
         for (QualificationEntity qualification : em.createQuery("""
                         select q from QualificationEntity q where q.personId = :personId""", QualificationEntity.class)
-                .setParameter("personId", personId).getResultList().stream()
+                .setParameter("personId", personId.value()).getResultList().stream()
                 .filter(Rows.inRealm(realmId, q -> q.realmId)).toList()) {
             qualificationIds.add(qualification.id);
             qualification.number = null;
             qualification.attributes = new LinkedHashMap<>();
             qualification.countUp();
         }
-        PersonEntity person = Rows.requireInRealm(em, PersonEntity.class, personId, realmId, found -> found.realmId);
+        PersonEntity person = Rows.requireInRealm(em, PersonEntity.class, personId.value(), realmId,
+                found -> found.realmId);
         PersonNames.replaceNames(em, realmId, personId, null);
         person.attributes = new LinkedHashMap<>();
         person.countUp();
         new JpaRemovedIds(em, realmId).rememberIdsOf(personId);
-        removeExternalIds("PERSON", List.of(personId));
+        removeExternalIds("PERSON", List.of(personId.value()));
         removeExternalIds("PERIOD_OF_SERVICE", periodOfServiceIds);
         removeExternalIds("ASSIGNMENT", assignmentIds);
         removeExternalIds("QUALIFICATION", qualificationIds);
@@ -110,7 +112,7 @@ public class JpaUserDataMasker implements UserDataMasker {
             UserMaskEntity mark = new UserMaskEntity();
             mark.id = UUID.randomUUID().toString();
             mark.realmId = realmId;
-            mark.personId = personId;
+            mark.personId = personId.value();
             mark.maskedAt = now;
             em.persist(mark);
         }
@@ -118,26 +120,26 @@ public class JpaUserDataMasker implements UserDataMasker {
     }
 
     @Override
-    public boolean unmaskPerson(String personId) {
+    public boolean unmaskPerson(PersonId personId) {
         int removed = em.createQuery("""
                         delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId""")
                 .setParameter("realmId", realmId)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .executeUpdate();
         if (removed > 0) {
-            Rows.requireInRealm(em, PersonEntity.class, personId, realmId, found -> found.realmId).countUp();
+            Rows.requireInRealm(em, PersonEntity.class, personId.value(), realmId, found -> found.realmId).countUp();
             em.flush();
         }
         return removed > 0;
     }
 
     // Lines where the person is the manager, and lines where the person reports. Each read takes its own index.
-    private List<String> lineIds(String personId, List<String> assignmentIds) {
+    private List<String> lineIds(PersonId personId, List<String> assignmentIds) {
         Set<String> ids = new LinkedHashSet<>();
         em.createQuery("""
                         select l.realmId, l.id from ReportingLineEntity l where l.managerPersonId = :personId""",
                         Object[].class)
-                .setParameter("personId", personId).getResultList().stream()
+                .setParameter("personId", personId.value()).getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                 .forEach(row -> ids.add((String) row[1]));
         if (!assignmentIds.isEmpty()) {

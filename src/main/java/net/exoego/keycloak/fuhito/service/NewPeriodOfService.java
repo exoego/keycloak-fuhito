@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 
 /**
  * The values of a request to start a period of service. They are not checked yet.
@@ -26,7 +27,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
  *        the request names an external employer
  * @param externalEmployer the code of the external employer that employs the person, or null
  */
-public record NewPeriodOfService(String personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
         String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
         LocalDate contractEndDate, Map<String, Object> attributes, String externalId, String source,
         OrgUnitId employerId, String externalEmployer) {
@@ -49,7 +50,7 @@ public record NewPeriodOfService(String personId, LocalDate validFrom, LocalDate
      * @param source the name of the system that makes the period of service, or null
      * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
      */
-    public NewPeriodOfService(String personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
             LocalDate contractEndDate, Map<String, Object> attributes, String externalId, String source,
             OrgUnitId employerId) {
@@ -74,7 +75,7 @@ public record NewPeriodOfService(String personId, LocalDate validFrom, LocalDate
      * @param source the name of the system that makes the period of service, or null
      * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
      */
-    public NewPeriodOfService(String personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
             Map<String, Object> attributes, String externalId, String source, OrgUnitId employerId) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
@@ -96,7 +97,7 @@ public record NewPeriodOfService(String personId, LocalDate validFrom, LocalDate
      * @param externalId the ID of the period of service in the system that the source names, or null
      * @param source the name of the system that makes the period of service, or null
      */
-    public NewPeriodOfService(String personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, BigDecimal workPercent,
             Map<String, Object> attributes, String externalId, String source) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, null, workPercent,

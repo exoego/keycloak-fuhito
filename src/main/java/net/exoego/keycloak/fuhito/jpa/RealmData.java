@@ -11,6 +11,8 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaDelete;
 
+import net.exoego.keycloak.fuhito.domain.PersonId;
+
 /**
  * Removal of the rows of this extension that belong to one realm or to one person.
  */
@@ -141,7 +143,7 @@ public final class RealmData {
      * @param personId the ID of the person
      * @param erasedAt the time of the erase
      */
-    public static void erasePerson(EntityManager em, String realmId, String personId, Instant erasedAt) {
+    public static void erasePerson(EntityManager em, String realmId, PersonId personId, Instant erasedAt) {
         deletePerson(em, realmId, personId);
         recordErasure(em, realmId, personId, erasedAt);
     }
@@ -154,19 +156,19 @@ public final class RealmData {
      * @param personId the ID of the person
      * @param erasedAt the time of the erase
      */
-    static void recordErasure(EntityManager em, String realmId, String personId, Instant erasedAt) {
+    static void recordErasure(EntityManager em, String realmId, PersonId personId, Instant erasedAt) {
         boolean recorded = !em.createQuery("""
                         select e.id from ErasureEntity e where e.realmId = :realmId and e.personId = :personId""",
                         String.class)
                 .setParameter("realmId", realmId)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .getResultList()
                 .isEmpty();
         if (!recorded) {
             ErasureEntity record = new ErasureEntity();
             record.id = UUID.randomUUID().toString();
             record.realmId = realmId;
-            record.personId = personId;
+            record.personId = personId.value();
             record.erasedAt = erasedAt;
             em.persist(record);
         }
@@ -183,7 +185,7 @@ public final class RealmData {
      * @param realmId the ID of the realm
      * @param personId the ID of the person
      */
-    public static void deletePerson(EntityManager em, String realmId, String personId) {
+    public static void deletePerson(EntityManager em, String realmId, PersonId personId) {
         new JpaRemovedIds(em, realmId).rememberErased(personId);
         // The versions of the assignments go after the rows that refer to them. A version left behind would give a
         // later assignment with the same ID the old version. The IDs come from rows of the realm, so the delete finds
@@ -191,14 +193,14 @@ public final class RealmData {
         List<String> assignmentIds = em.createQuery("""
                         select distinct a.realmId, a.assignmentId from AssignmentEntity a
                         where a.periodOfServiceId in (%s)""".formatted(PERIODS_OF_SERVICE), Object[].class)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                 .map(row -> (String) row[1])
                 .toList();
         PERSON_DELETES.forEach(query -> em.createQuery(query)
                 .setParameter("realmId", realmId)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .executeUpdate());
         if (!assignmentIds.isEmpty()) {
             em.createQuery("delete from AssignmentVersionEntity v where %s".formatted(ManyIds.isOneOf("v.id", "ids")))

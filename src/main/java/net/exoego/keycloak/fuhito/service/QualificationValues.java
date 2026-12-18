@@ -3,6 +3,8 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.PersonId;
+
 /**
  * The values of a request to add or replace a qualification. They are not checked yet.
  *
@@ -15,6 +17,6 @@ import java.util.Map;
  * @param externalId the ID in the system that the source names, or null to keep the IDs as they are
  * @param source the name of the system. A new qualification keeps it as the system that made it.
  */
-public record QualificationValues(String personId, String kind, String number, LocalDate validFrom, LocalDate validTo,
+public record QualificationValues(PersonId personId, String kind, String number, LocalDate validFrom, LocalDate validTo,
         Map<String, Object> attributes, String externalId, String source) {
 }

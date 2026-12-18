@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
@@ -71,7 +72,7 @@ final class QualificationImport {
                     Map.of("externalId", Objects.requireNonNullElse(row.externalId(), id)));
         }
         Optional<QualificationView> stored = findStored(row, source);
-        String personId = personId(row, source, stored);
+        PersonId personId = personId(row, source, stored);
         if (stored.isEmpty()) {
             LocalDate from = row.validFrom() == null ? effectiveDate : row.validFrom();
             report.addWrite(new QualificationWrite(true,
@@ -125,12 +126,12 @@ final class QualificationImport {
     }
 
     // A row of a stored qualification may leave out the person. A user who has no person yet gets one.
-    private String personId(ImportQualificationRow row, String source, Optional<QualificationView> stored) {
+    private PersonId personId(ImportQualificationRow row, String source, Optional<QualificationView> stored) {
         if (Stream.of(row.personExternalId(), row.personId(), row.username()).filter(Objects::nonNull).count() > 1) {
             throw FuhitoException.invalidValue("import.person_ways", Map.of());
         }
         if (row.personId() != null) {
-            String id = row.personId().value();
+            PersonId id = row.personId();
             if (people.personService().findPerson(id).isEmpty()) {
                 throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", id));
             }
@@ -138,6 +139,7 @@ final class QualificationImport {
         }
         if (row.personExternalId() != null) {
             return externalIds.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.personExternalId())
+                    .map(PersonId::new)
                     .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                             Map.of("personExternalId", row.personExternalId())));
         }

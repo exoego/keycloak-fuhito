@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
@@ -22,7 +23,7 @@ final class ReportingLineRules {
      * @param personId the ID of the person of the assignment, or null when its period of service is not found
      * @throws FuhitoException when the manager is the person
      */
-    static void requireNotSelf(String managerPersonId, String personId) {
+    static void requireNotSelf(PersonId managerPersonId, PersonId personId) {
         if (managerPersonId.equals(personId)) {
             throw FuhitoException.invalidValue("reporting_line.self", Map.of("managerPersonId", managerPersonId));
         }

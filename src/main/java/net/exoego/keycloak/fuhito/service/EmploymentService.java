@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -215,7 +216,7 @@ public class EmploymentService {
     public PeriodOfServiceView changeTerms(String id, TermsChange request) {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
-        String personId = getPeriodOfService(id).periodOfService().personId();
+        PersonId personId = getPeriodOfService(id).periodOfService().personId();
         EmploymentTerms current = store.termsOf(id).stream()
                 .filter(t -> t.period().containsDate(from))
                 .findFirst()
@@ -339,7 +340,7 @@ public class EmploymentService {
      */
     List<PeriodOfService> findContinuing(Collection<PeriodOfService> periodsOfService) {
         Set<String> ids = periodsOfService.stream().map(PeriodOfService::id).collect(Collectors.toSet());
-        Set<String> personIds = periodsOfService.stream().map(PeriodOfService::personId).collect(Collectors.toSet());
+        Set<PersonId> personIds = periodsOfService.stream().map(PeriodOfService::personId).collect(Collectors.toSet());
         return store.findByPeople(personIds).stream()
                 .filter(periodOfService -> ids.contains(periodOfService.continuesPeriodOfServiceId()))
                 .toList();

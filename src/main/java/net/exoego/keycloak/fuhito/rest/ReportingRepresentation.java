@@ -28,7 +28,7 @@ public record ReportingRepresentation(
         String orgUnitId) {
 
     static ReportingRepresentation ofReporting(Reporting reporting) {
-        return new ReportingRepresentation(reporting.personId(), reporting.userId(), reporting.kind().name(), reporting.derived(),
-                reporting.lineId(), reporting.assignmentId(), reporting.orgUnitId().value());
+        return new ReportingRepresentation(reporting.personId().value(), reporting.userId(), reporting.kind().name(),
+                reporting.derived(), reporting.lineId(), reporting.assignmentId(), reporting.orgUnitId().value());
     }
 }

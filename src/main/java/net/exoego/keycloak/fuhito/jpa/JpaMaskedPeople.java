@@ -12,6 +12,7 @@ import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.service.MaskedPeople;
 
 /**
@@ -53,10 +54,10 @@ public class JpaMaskedPeople implements MaskedPeople {
 
     private final EntityManager em;
     private final String realmId;
-    private final Map<String, Boolean> people = new HashMap<>();
-    private Set<String> everyPerson;
+    private final Map<PersonId, Boolean> people = new HashMap<>();
+    private Set<PersonId> everyPerson;
     private final Set<ExternalId.ResourceKind> asked = EnumSet.noneOf(ExternalId.ResourceKind.class);
-    private final Map<ExternalId.ResourceKind, Map<String, String>> records = new EnumMap<>(
+    private final Map<ExternalId.ResourceKind, Map<String, PersonId>> records = new EnumMap<>(
             ExternalId.ResourceKind.class);
 
     /**
@@ -71,7 +72,7 @@ public class JpaMaskedPeople implements MaskedPeople {
     }
 
     @Override
-    public boolean isMasked(String personId) {
+    public boolean isMasked(PersonId personId) {
         if (everyPerson != null) {
             return everyPerson.contains(personId);
         }
@@ -80,36 +81,38 @@ public class JpaMaskedPeople implements MaskedPeople {
                             select m.id from UserMaskEntity m where m.realmId = :realmId
                             and m.personId = :personId""", String.class)
                     .setParameter("realmId", realmId)
-                    .setParameter("personId", id)
+                    .setParameter("personId", id.value())
                     .getResultList().isEmpty());
         }
         everyPerson = new HashSet<>(em.createQuery(MASKED.substring(1, MASKED.length() - 1), String.class)
                 .setParameter("realmId", realmId)
-                .getResultList());
+                .getResultList().stream()
+                .map(PersonId::new)
+                .toList());
         return everyPerson.contains(personId);
     }
 
     @Override
-    public Optional<String> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
+    public Optional<PersonId> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
         if (kind == ExternalId.ResourceKind.PERSON) {
-            return Optional.of(resourceId).filter(this::isMasked);
+            return Optional.of(new PersonId(resourceId)).filter(this::isMasked);
         }
         if (!OWNERS.containsKey(kind)) {
             return Optional.empty();
         }
         if (asked.add(kind)) {
             return rowsOfRecords(kind, 0, "= :id", "id", resourceId).stream()
-                    .map(row -> (String) row[2])
+                    .map(row -> new PersonId((String) row[2]))
                     .filter(this::isMasked)
                     .findFirst();
         }
         return Optional.ofNullable(records.computeIfAbsent(kind, this::ofMasked).get(resourceId));
     }
 
-    private Map<String, String> ofMasked(ExternalId.ResourceKind kind) {
-        Map<String, String> owners = new HashMap<>();
+    private Map<String, PersonId> ofMasked(ExternalId.ResourceKind kind) {
+        Map<String, PersonId> owners = new HashMap<>();
         rowsOfRecords(kind, 1, "in " + MASKED, "realmId", realmId)
-                .forEach(row -> owners.put((String) row[1], (String) row[2]));
+                .forEach(row -> owners.put((String) row[1], new PersonId((String) row[2])));
         return owners;
     }
 

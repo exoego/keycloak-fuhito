@@ -1,13 +1,19 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
  * IDs of names for the tests. A name always has the same ID.
  */
 final class TestIds {
+
+    private static final Map<String, String> PERSON_NAMES = new ConcurrentHashMap<>();
 
     private TestIds() {
     }
@@ -40,5 +46,30 @@ final class TestIds {
      */
     static OrgUnitId unitId(String name) {
         return RestoreDocument.idNamed(name, OrgUnitId::new);
+    }
+
+    /**
+     * Gives the ID of a person of a name. The tests name a person as its user, so the name is kept for
+     * {@link #personName}.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static PersonId personId(String name) {
+        PersonId id = RestoreDocument.idNamed(name, PersonId::new);
+        if (id != null) {
+            PERSON_NAMES.put(id.value(), name);
+        }
+        return id;
+    }
+
+    /**
+     * Gives the name of a person that {@link #personId} gave the ID of.
+     *
+     * @param text the text of the ID
+     * @return the name, or the text when no test named the person
+     */
+    static String personName(String text) {
+        return PERSON_NAMES.getOrDefault(text, text);
     }
 }

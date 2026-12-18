@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -90,6 +91,10 @@ class CsvImportServiceTest {
 
     private OrgUnitId storedUnitId(String source, String externalId) {
         return new OrgUnitId(storedId(ExternalId.ResourceKind.ORG_UNIT, source, externalId));
+    }
+
+    private PersonId storedPersonId(String source, String externalId) {
+        return new PersonId(storedId(ExternalId.ResourceKind.PERSON, source, externalId));
     }
 
     private CsvImportService.Result loadCsv(String list, LocalDate effectiveDate, String csv) {
@@ -278,7 +283,7 @@ class CsvImportServiceTest {
                 P,ja,山田,やまだ,Yamada,yamada
                 """);
         Localized<OrgUnitName> unitNames = unitOn("U", LocalDate.parse("2027-04-01")).version().names();
-        String person = storedId(ExternalId.ResourceKind.PERSON, "import", "P");
+        PersonId person = storedPersonId("import", "P");
         Localized<PersonName> personNames = personStore.findById(person).orElseThrow().names();
 
         // The order of the columns does not matter, and #CLEAR counts as a cell.
@@ -722,7 +727,7 @@ class CsvImportServiceTest {
         // A blank cell keeps the stored name.
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"), "外部ID,よみがな\nP1,やまだ\n")));
 
-        var person = personStore.findById(storedId(ExternalId.ResourceKind.PERSON, "import", "P1")).orElseThrow();
+        var person = personStore.findById(storedPersonId("import", "P1")).orElseThrow();
         assertEquals(new Localized<>("ja", Map.of("ja", new PersonName("山田 花子", "やまだ"),
                 "en", new PersonName("Hanako Yamada", null))), person.names());
         assertEquals(person.id(),
@@ -747,9 +752,9 @@ class CsvImportServiceTest {
     void aFileOfAnotherSystemFindsAPersonByTheIdThatSystemHasForIt() {
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"),
                 "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
-        String person = storedId(ExternalId.ResourceKind.PERSON, "import", "P1");
-        externalIdStore.insertNew(new ExternalId("row-pay", ExternalId.ResourceKind.PERSON, person, "payroll", "PAY-1",
-                1));
+        PersonId person = storedPersonId("import", "P1");
+        externalIdStore.insertNew(new ExternalId("row-pay", ExternalId.ResourceKind.PERSON, person.value(), "payroll",
+                "PAY-1", 1));
 
         CsvImportService.Result result = service.applyCsv("people", "externalId,name\nPAY-1,山田 華子\n",
                 LocalDate.parse("2026-04-01"),
@@ -771,8 +776,7 @@ class CsvImportServiceTest {
                 "externalId,username\nP2,nurse\n");
 
         assertEquals(List.of("line 2 row 0 import.user_taken"), errorsOf(taken));
-        assertEquals(Map.of("userId", "user-nurse", "personId",
-                storedId(ExternalId.ResourceKind.PERSON, "import", "P1")),
+        assertEquals(Map.of("userId", "user-nurse", "personId", storedPersonId("import", "P1").value()),
                 taken.errors().getFirst().error().messageParams());
         assertEquals(new Counts(0, 0, 1), loadCsv("people", LocalDate.parse("2026-04-01"),
                 "externalId,username\nP1,nurse\n")

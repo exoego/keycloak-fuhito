@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AssignmentServiceTest {
 
+    private static final PersonId BOB = personId("bob");
+    private static final PersonId BOSS = personId("boss");
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private final MemoryAssignmentStore store = new MemoryAssignmentStore();
     private final MemoryPeriodOfServiceStore periodsOfService = new MemoryPeriodOfServiceStore();
@@ -55,7 +58,7 @@ class AssignmentServiceTest {
 
     @BeforeEach
     void createAPeriodOfServiceAndUnits() {
-        periodOfService = employmentService.startPeriodOfService(new NewPeriodOfService("alice",
+        periodOfService = employmentService.startPeriodOfService(new NewPeriodOfService(personId("alice"),
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null, null, null, null, null, null)).periodOfService().id();
         xHospital = createUnit("X Hospital", null);
@@ -131,7 +134,7 @@ class AssignmentServiceTest {
                 "head-nurse", "nurse", null, true, true, null, new BigDecimal("60"), 3, Map.of("shift", "night"), "A-1",
                 "hr"))
                 .view().assignmentId();
-        lines.insertNew(new ReportingLine("line", old, "boss", "boss", ReportingLine.LineKind.SOLID,
+        lines.insertNew(new ReportingLine("line", old, BOSS, "boss", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
 
         AssignmentService.Move move = service.moveAssignment(old,
@@ -263,7 +266,7 @@ class AssignmentServiceTest {
 
     @Test
     void anAssignmentLastsAsLongAsAFixedTermPeriodOfService() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
 
@@ -277,7 +280,7 @@ class AssignmentServiceTest {
 
     @Test
     void rejectsAnAssignmentOutsideItsPeriodOfService() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
 
@@ -468,11 +471,11 @@ class AssignmentServiceTest {
     @Test
     void anEarlierEndEndsTheLinesOfTheAssignmentAndRemovesTheOnesThatStartLater() {
         String id = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view().assignmentId();
-        lines.insertNew(new ReportingLine("held", id, "boss", "boss", ReportingLine.LineKind.SOLID,
+        lines.insertNew(new ReportingLine("held", id, BOSS, "boss", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        lines.insertNew(new ReportingLine("planned", id, "boss", "boss", ReportingLine.LineKind.DOTTED,
+        lines.insertNew(new ReportingLine("planned", id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        lines.insertNew(new ReportingLine("past", id, "boss", "boss", ReportingLine.LineKind.DOTTED,
+        lines.insertNew(new ReportingLine("past", id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         AssignmentService.Written ended = service.endAssignment(id, LocalDate.parse("2027-04-01"));
@@ -542,7 +545,7 @@ class AssignmentServiceTest {
 
     @Test
     void aLaterEndMustStayInsideThePeriodOfServiceAndTheOrgUnit() {
-        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+        String fixed = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null, null, null, null, null, null, null, null)).periodOfService().id();
         OrgUnitId ending = createUnit("Ending", null);
@@ -638,7 +641,7 @@ class AssignmentServiceTest {
         service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), LocalDate.parse("2027-04-01"),
                 null));
         service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2027-04-01"), null, null));
-        String other = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+        String other = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null)).periodOfService().id();
 
@@ -991,10 +994,10 @@ class AssignmentServiceTest {
     @Test
     void aNewAssignmentChangesTheListOfAnotherPeriodOfServiceOfThePersonAndNotOfAnotherPerson() {
         store.periodsOfService = periodsOfService;
-        String second = employmentService.startPeriodOfService(new NewPeriodOfService("alice",
+        String second = employmentService.startPeriodOfService(new NewPeriodOfService(personId("alice"),
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null, null, unitId("company-b"))).periodOfService().id();
-        String ofBob = employmentService.startPeriodOfService(new NewPeriodOfService("bob",
+        String ofBob = employmentService.startPeriodOfService(new NewPeriodOfService(BOB,
                 LocalDate.parse("2026-04-01"), null, null,
                 null, null, null, null, null, null, null)).periodOfService().id();
         String next = service.addAssignment(new AssignmentValues(second, xHospital, LocalDate.parse("2027-04-01"),

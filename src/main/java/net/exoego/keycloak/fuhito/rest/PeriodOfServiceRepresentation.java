@@ -161,7 +161,7 @@ public record PeriodOfServiceRepresentation(
     public static PeriodOfServiceRepresentation ofView(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
         return new PeriodOfServiceRepresentation(new PeriodOfServiceId(e.id()), e.version(),
-                new EmploymentId(e.employmentId()), new PersonId(e.personId()), e.userId(),
+                new EmploymentId(e.employmentId()), e.personId(), e.userId(),
                 e.employer().legalEntityId(), view.externalEmployer(),
                 e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
@@ -174,7 +174,7 @@ public record PeriodOfServiceRepresentation(
                         .toList());
     }
 
-    NewPeriodOfService toNewPeriodOfService(String person) {
+    NewPeriodOfService toNewPeriodOfService(PersonId person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, status,
                 leaveReason,
                 workPercent, contractEndDate, attributes, externalId, source, employerId,

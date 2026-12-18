@@ -127,7 +127,7 @@ public record MemberRepresentation(
         var row = member.assignment();
         var terms = member.terms();
         return new MemberRepresentation(row.assignmentId(), row.version(), row.periodOfServiceId(),
-                member.periodOfService().personId(), member.periodOfService().userId(),
+                member.periodOfService().personId().value(), member.periodOfService().userId(),
                 ExtensionId.textOf(member.periodOfService().employer().legalEntityId()), member.externalEmployer(),
                 member.seconded(),
                 member.periodOfService().staffNumber(), row.orgUnitId().value(),

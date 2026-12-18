@@ -6,6 +6,7 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
@@ -96,11 +97,11 @@ public class JpaQualificationStore implements QualificationStore {
 
     // The qualifications are found by the person alone, for the reason in Rows.inRealm.
     @Override
-    public List<Qualification> findByPerson(String personId) {
+    public List<Qualification> findByPerson(PersonId personId) {
         return em.createQuery("""
                         select q from QualificationEntity q where q.personId = :personId
                         order by q.validFrom, q.id""", QualificationEntity.class)
-                .setParameter("personId", personId)
+                .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, q -> q.realmId))
                 .map(JpaQualificationStore::toDomain)
@@ -112,7 +113,7 @@ public class JpaQualificationStore implements QualificationStore {
         QualificationEntity entity = new QualificationEntity();
         entity.id = qualification.id();
         entity.realmId = realmId;
-        entity.personId = qualification.personId();
+        entity.personId = qualification.personId().value();
         // The same session reads the row back, and it then needs the person.
         entity.person = em.getReference(PersonEntity.class, qualification.personId());
         entity.source = qualification.source();
@@ -156,7 +157,7 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     static Qualification toDomain(QualificationEntity e, String userId) {
-        return new Qualification(e.id, e.personId, userId, StoredIds.refItemId(e.kindId), e.number,
+        return new Qualification(e.id, new PersonId(e.personId), userId, StoredIds.refItemId(e.kindId), e.number,
                 new ValidPeriod(e.validFrom, e.validTo), e.attributes, e.source, e.version);
     }
 }

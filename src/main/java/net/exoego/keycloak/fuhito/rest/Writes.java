@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.rest.RequestContext.ChangeRecord;
@@ -52,7 +53,7 @@ final class Writes {
 
     // A write may name a person by the ID of a Keycloak user. The person is created when the user has none. A read
     // has both IDs, so a write can give both. A person that does not exist fails later, in the write that names it.
-    static String personId(RequestContext context, PersonService people, String field, String personId,
+    static PersonId personId(RequestContext context, PersonService people, String field, PersonId personId,
             String userField, String userId) {
         if (personId != null) {
             if (userId != null) {
@@ -185,7 +186,7 @@ final class Writes {
 
     private static String recordOf(Write write, ExternalId.ResourceKind kind) {
         return switch (write) {
-            case PersonWrite person when kind == ExternalId.ResourceKind.PERSON -> person.state().person().id();
+            case PersonWrite person when kind == ExternalId.ResourceKind.PERSON -> person.state().person().id().value();
             case OrgUnitWrite unit when kind == ExternalId.ResourceKind.ORG_UNIT -> unit.state().unit().id().value();
             case PeriodOfServiceWrite periodOfService when kind == ExternalId.ResourceKind.PERIOD_OF_SERVICE ->
                     periodOfService.state().periodOfService().id();

@@ -124,12 +124,12 @@ class RestoreCheckTest {
     }
 
     private static RealmExport erasureExport(String erasedAt) {
-        return erasureExport(PERSON, erasedAt);
+        return erasureExport(new PersonId(PERSON), erasedAt);
     }
 
-    private static RealmExport erasureExport(String personId, String erasedAt) {
+    private static RealmExport erasureExport(PersonId personId, String erasedAt) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, List.of(new RealmExport.Erasure(ExtensionId.ofText(personId, PersonId::new), erasedAt)));
+                null, null, List.of(new RealmExport.Erasure(personId, erasedAt)));
     }
 
     private static RealmExport externalId(String value) {
