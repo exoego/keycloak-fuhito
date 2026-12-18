@@ -10,7 +10,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.Page;
-import net.exoego.keycloak.fuhito.service.RealmExportService;
+import net.exoego.keycloak.fuhito.service.RealmExportPages;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.headers.Header;
@@ -30,17 +30,17 @@ public class ExportResource {
     private static final Cursor.Format CURSOR = new Cursor.Format("export.v1", 1);
 
     private final RequestContext context;
-    private final RealmExportService service;
+    private final RealmExportPages pages;
 
     /**
      * Creates the resource for one request.
      *
      * @param context the request and its caller
-     * @param service the export of the realm
+     * @param pages the reads of the export of the realm
      */
-    public ExportResource(RequestContext context, RealmExportService service) {
+    public ExportResource(RequestContext context, RealmExportPages pages) {
         this.context = context;
-        this.service = service;
+        this.pages = pages;
     }
 
     @GET
@@ -78,7 +78,7 @@ public class ExportResource {
         return Calls.runOperation(context, () -> {
             int size = Page.ofRequest(null, max).max();
             String afterId = after == null ? null : Cursor.decodeValues(CURSOR, after).getFirst();
-            RealmExportService.ExportPage page = service.readPage(list, afterId, size);
+            RealmExportPages.ExportPage page = pages.readPage(list, afterId, size);
             Response.ResponseBuilder response = Response.ok(page.rows());
             if (size > 0 && page.rows().size() == size) {
                 response.header("Link", "<" + context.nextPage(Cursor.encodeValues(CURSOR, page.lastId()))

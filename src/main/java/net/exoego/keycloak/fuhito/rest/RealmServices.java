@@ -54,6 +54,7 @@ import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
 import net.exoego.keycloak.fuhito.service.PersonService;
 import net.exoego.keycloak.fuhito.service.PromotionService;
 import net.exoego.keycloak.fuhito.service.QualificationService;
+import net.exoego.keycloak.fuhito.service.RealmExportPages;
 import net.exoego.keycloak.fuhito.service.RealmExportService;
 import net.exoego.keycloak.fuhito.service.RealmKindService;
 import net.exoego.keycloak.fuhito.service.RefItemService;
@@ -280,6 +281,11 @@ final class RealmServices {
                 new JpaUnitRoleStore(entityManager, realmId), new JpaQualificationStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaChangeOrderStore(entityManager, realmId),
                 users, organizations), new JpaLongWrite(entityManager), Clock.systemUTC());
+    }
+
+    RealmExportPages exportPages() {
+        return new RealmExportPages(new JpaRealmExportStore(entityManager, realmId),
+                new JpaOrgUnitStore(entityManager, realmId), users, organizations);
     }
 
     WriteScopes writeScopes() {
