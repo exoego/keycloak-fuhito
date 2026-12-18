@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
@@ -39,7 +40,7 @@ class EndedOnStartChangesTest {
     private void employPerson(String name, PersonId personId) {
         PeriodOfServiceId id = periodOfServiceId(name);
         periodsOfService.periodsOfService.put(id,
-                new PeriodOfService(id, name, personId, null, Employer.legalEntity(unitId("x")),
+                new PeriodOfService(id, employmentId(name), personId, null, Employer.legalEntity(unitId("x")),
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), null, null, null, null, 1));
     }
 

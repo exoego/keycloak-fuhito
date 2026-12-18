@@ -11,10 +11,11 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
-import static net.exoego.keycloak.fuhito.service.EmploymentRules.newId;
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.requireOwnStaffNumber;
 
 /**
@@ -27,7 +28,7 @@ final class EmploymentsByStaffNumber {
     private final PeriodOfServiceStore store;
     // Each employer gives its own numbers, so two of them may give the same number to two people.
     private final Map<String, List<Employment>> byNumber = new HashMap<>();
-    private final Map<String, Employment> made = new LinkedHashMap<>();
+    private final Map<EmploymentId, Employment> made = new LinkedHashMap<>();
 
     EmploymentsByStaffNumber(PeriodOfServiceStore store) {
         this.store = store;
@@ -43,13 +44,14 @@ final class EmploymentsByStaffNumber {
     // Fails when another person has the number at the employer.
     Employment employmentOf(PersonId personId, Employer employer, String staffNumber) {
         if (staffNumber == null) {
-            return new Employment(newId(), personId, employer, null);
+            return new Employment(ExtensionId.randomId(EmploymentId::new), personId, employer, null);
         }
         readAhead(List.of(staffNumber));
         List<Employment> holders = byNumber.get(staffNumber);
         Optional<Employment> found = holders.stream().filter(e -> employer.equals(e.employer())).findFirst();
         requireOwnStaffNumber(staffNumber, personId, found.map(Employment::personId).stream().toList());
-        return found.orElseGet(() -> new Employment(newId(), personId, employer, staffNumber));
+        return found.orElseGet(() -> new Employment(ExtensionId.randomId(EmploymentId::new), personId, employer,
+                staffNumber));
     }
 
     // A new employment is stored once a period of service that passed its checks joins it.

@@ -19,7 +19,7 @@ package net.exoego.keycloak.fuhito.domain;
  *        employer, or null
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record PeriodOfService(PeriodOfServiceId id, String employmentId, PersonId personId, String userId,
+public record PeriodOfService(PeriodOfServiceId id, EmploymentId employmentId, PersonId personId, String userId,
         Employer employer, ValidPeriod period, String staffNumber, RefItemId endReasonId, String source,
         PeriodOfServiceId continuesPeriodOfServiceId, long version) {
 

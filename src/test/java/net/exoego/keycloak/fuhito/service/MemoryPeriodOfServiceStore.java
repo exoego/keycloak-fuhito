@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -20,7 +21,7 @@ import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
 
     final Map<PeriodOfServiceId, PeriodOfService> periodsOfService = new LinkedHashMap<>();
-    final Map<String, Employment> employments = new LinkedHashMap<>();
+    final Map<EmploymentId, Employment> employments = new LinkedHashMap<>();
     final List<EmploymentTerms> terms = new ArrayList<>();
 
     @Override
@@ -36,7 +37,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<Employment> findEmployments(Collection<String> ids) {
+    public List<Employment> findEmployments(Collection<EmploymentId> ids) {
         return employments.values().stream().filter(e -> ids.contains(e.id())).toList();
     }
 
@@ -53,13 +54,13 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
                 .filter(e -> search.externalEmployerId() == null
                         || search.externalEmployerId().equals(e.employer().externalEmployerId()))
                 .filter(e -> search.personId() == null || search.personId().equals(e.personId()))
-                .filter(e -> afterId == null || e.id().compareTo(afterId) > 0)
-                .sorted(Comparator.comparing(Employment::id))
+                .filter(e -> afterId == null || e.id().value().compareTo(afterId) > 0)
+                .sorted(Comparator.comparing(e -> e.id().value()))
                 .skip(first).limit(max).toList();
     }
 
     @Override
-    public List<PeriodOfService> findByEmployments(Collection<String> employmentIds) {
+    public List<PeriodOfService> findByEmployments(Collection<EmploymentId> employmentIds) {
         return periodsOfService.values().stream()
                 .filter(e -> employmentIds.contains(e.employmentId()))
                 .sorted(Comparator.comparing((PeriodOfService e) -> e.period().from())

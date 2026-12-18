@@ -337,11 +337,11 @@ public class RealmExportService {
         ordered.sort(Comparator.comparing((PeriodOfServiceRow e) -> e.continuesPeriodOfServiceId() != null)
                 .thenComparing(PeriodOfServiceRow::validFrom));
         Map<EmploymentId, Employment> employments = new LinkedHashMap<>();
-        ordered.forEach(e -> employments.putIfAbsent(e.employmentId(), new Employment(e.employmentId().value(),
+        ordered.forEach(e -> employments.putIfAbsent(e.employmentId(), new Employment(e.employmentId(),
                 e.personId(), employerOf(e), e.staffNumber())));
         stores.periodsOfService().insertEmployments(List.copyOf(employments.values()));
         for (PeriodOfServiceRow e : ordered) {
-            stores.periodsOfService().insertNew(new PeriodOfService(e.id(), e.employmentId().value(),
+            stores.periodsOfService().insertNew(new PeriodOfService(e.id(), e.employmentId(),
                     e.personId(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
                     e.staffNumber(), e.endReasonId(), e.source(),
                     e.continuesPeriodOfServiceId(), versionOrFirst(e.version())));

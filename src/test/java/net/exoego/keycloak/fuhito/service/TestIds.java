@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -58,6 +59,16 @@ final class TestIds {
      */
     static AssignmentId assignmentId(String name) {
         return RestoreDocument.idNamed(name, AssignmentId::new);
+    }
+
+    /**
+     * Gives the ID of an employment of a name.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static EmploymentId employmentId(String name) {
+        return RestoreDocument.idNamed(name, EmploymentId::new);
     }
 
     /**
