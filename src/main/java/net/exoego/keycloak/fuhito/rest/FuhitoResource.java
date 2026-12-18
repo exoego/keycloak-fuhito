@@ -238,7 +238,7 @@ public class FuhitoResource {
      */
     @Path("export")
     public ExportResource exportResource() {
-        return new ExportResource(context, services.realmExport());
+        return new ExportResource(context, services.exportPages());
     }
 
     /**
