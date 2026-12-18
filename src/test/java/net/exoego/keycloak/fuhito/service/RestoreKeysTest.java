@@ -5,9 +5,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -17,20 +27,23 @@ class RestoreKeysTest {
     private static RealmExport termsExport(LocalDate... periods) {
         List<RealmExport.Terms> terms = new ArrayList<>();
         for (int i = 0; i < periods.length; i += 2) {
-            terms.add(new RealmExport.Terms("t-" + i, periods[i], periods[i + 1], null, null, "ACTIVE", null, null,
-                    null, Map.of()));
+            terms.add(new RealmExport.Terms(idNamed("t-" + i, EmploymentTermsId::new), periods[i], periods[i + 1], null,
+                    null, "ACTIVE", null, null, null, Map.of()));
         }
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null,
-                List.of(new RealmExport.PeriodOfServiceRow("e-1", 1L, "e-1", "p-1", "u-1", null,
-                        LocalDate.parse("2020-04-01"), null, null, null, null, null, terms)),
+                List.of(new RealmExport.PeriodOfServiceRow(idNamed("e-1", PeriodOfServiceId::new), 1L,
+                        idNamed("e-1", EmploymentId::new), idNamed("p-1", PersonId::new),
+                        idNamed("u-1", OrgUnitId::new), null, LocalDate.parse("2020-04-01"), null, null, null, null,
+                        null, terms)),
                 null, null, null, null, null, null, null);
     }
 
     private static RealmExport namesExport(LocalDate firstTo, LocalDate secondFrom) {
-        return new RealmExport(RealmExport.FORMAT, null, List.of(new RealmExport.Item("i-1", 1L, "JOB_TITLE",
-                "chief", 0, Map.of(), true, false, false, false, false, List.of(
-                        new RealmExport.ItemNames("n-1", null, firstTo, "ja", Map.of()),
-                        new RealmExport.ItemNames("n-2", secondFrom, null, "ja", Map.of())))),
+        return new RealmExport(RealmExport.FORMAT, null,
+                List.of(new RealmExport.Item(idNamed("i-1", RefItemId::new), 1L, "JOB_TITLE", "chief", 0, Map.of(),
+                true, false, false, false, false,
+                List.of(new RealmExport.ItemNames(idNamed("n-1", RefItemPeriodId::new), null, firstTo, "ja", Map.of()),
+                new RealmExport.ItemNames(idNamed("n-2", RefItemPeriodId::new), secondFrom, null, "ja", Map.of())))),
                 null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
@@ -40,16 +53,15 @@ class RestoreKeysTest {
     }
 
     private static RealmExport.Order newOrder(String id, String number) {
-        return new RealmExport.Order(id, 1L, number, null, "X", null, null, LocalDate.parse("2024-04-01"), null, null,
-                null,
-                "2024-03-01T00:00:00Z", null, null);
+        return new RealmExport.Order(idNamed(id, ChangeOrderId::new), 1L, number, null, "X", null, null,
+                LocalDate.parse("2024-04-01"), null, null, null, "2024-03-01T00:00:00Z", null, null);
     }
 
     private static void assertError(String code, RealmExport document, String list, String id, String field,
             String other) {
         FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreKeys.checkDocument(document));
         assertEquals(code, e.errorCode());
-        assertEquals(Map.of("list", list, "id", id, "field", field, "other", other), e.messageParams());
+        assertEquals(Map.of("list", list, "id", uuidOf(id), "field", field, "other", uuidOf(other)), e.messageParams());
     }
 
     @Test

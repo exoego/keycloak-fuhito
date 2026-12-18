@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -24,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -40,8 +40,7 @@ import net.exoego.keycloak.fuhito.domain.ReportingLine;
  * choices and names is one that a write takes, and its period ends after it starts. A write stores some values in one
  * form, and a restore stores a value as the export has it. So such a value must be in that form already. A time
  * must be in the form that an export gives, because a restore stores the moment and not the text. It must not be in
- * the future, because each time is of something that happened. An ID must be in the form that the extension gives to
- * a new resource, also where a row names another row by it.
+ * the future, because each time is of something that happened.
  */
 final class RestoreCheck {
 
@@ -78,8 +77,8 @@ final class RestoreCheck {
         refKinds = idsOf(document.refKinds(), RealmExport.ExportRefKind::id);
         hierarchies = idsOf(document.hierarchies(), RealmExport.HierarchyRow::id);
         // Every realm has the default hierarchy, so a link may name it with no row.
-        hierarchyCodes = idsOf(document.hierarchies(), RealmExport.HierarchyRow::code);
-        hierarchyCodes.add(Hierarchy.DEFAULT_CODE);
+        hierarchyCodes = new HashSet<>(Set.of(Hierarchy.DEFAULT_CODE));
+        orEmpty(document.hierarchies()).forEach(hierarchy -> hierarchyCodes.add(hierarchy.code()));
         definitions = idsOf(document.attributeDefinitions(), RealmExport.Definition::id);
     }
 
@@ -89,8 +88,7 @@ final class RestoreCheck {
      * text must fit its column, and a value that a write checks by a rule of its own, such as a code, a date, or a
      * name with no spaces around it, must pass the rule. A choice, such as the status of terms, and the names of a row
      * must be ones that a write takes. A time in another form than an export gives, such as a time with an offset,
-     * fails too. So does a time in the future. So does an ID in another form than the extension gives to a new
-     * resource, which is the text of a UUID in lower case. A version must be from 1 to
+     * fails too. So does a time in the future. A version must be from 1 to
      * {@link RealmExport#LARGEST_VERSION}, so that a write can count it up.
      * The {@code validTo} of a row must be after its {@code validFrom}, as in a write. A row inside a row,
      * such as a version of an org unit, is named by its ID and by the list that {@code restore.id_taken} names for it.
@@ -157,7 +155,7 @@ final class RestoreCheck {
 
     // Only invalid.primary_language names no field, and it is about primaryLanguage. A write stores the names that
     // the check gives back. A person may have none.
-    private static <T extends Record> void checkNames(String list, String id, Map<String, T> names,
+    private static <T extends Record> void checkNames(String list, ExtensionId id, Map<String, T> names,
             Supplier<Localized<T>> check) {
         Localized<T> stored;
         try {
@@ -194,7 +192,8 @@ final class RestoreCheck {
                     fields.put(component.getName(), EmptyValues.valueOf(component, row));
                 }
                 Map<String, String> params = new HashMap<>(Map.of("list", list));
-                Optional.ofNullable(fields.get(needed[0])).ifPresent(id -> params.put("id", id.toString()));
+                ExtensionId id = (ExtensionId) fields.get(needed[0]);
+                Optional.ofNullable(id).ifPresent(given -> params.put("id", given.value()));
                 for (String field : needed) {
                     if (fields.get(field) == null) {
                         params.put("field", field);
@@ -211,7 +210,7 @@ final class RestoreCheck {
                 fields.forEach((field, value) -> {
                     requireFit(params, field, value, longest.get(field), now);
                     if (value instanceof String text) {
-                        RestoreRules.checkRule(list, params.get("id"), field, () -> checkChoice(list, field, text));
+                        RestoreRules.checkRule(list, id, field, () -> checkChoice(list, field, text));
                     }
                 });
                 requireOrder(params, (LocalDate) fields.get("validFrom"), (LocalDate) fields.get("validTo"));
@@ -284,15 +283,8 @@ final class RestoreCheck {
                 ANY_DAY.withUnitSettings(null, Checks.unpaddedText(field, (String) value));
                 yield value;
             }
-            default -> field.equals("id") || field.endsWith("Id") ? checkedId((String) value) : value;
+            default -> value;
         };
-    }
-
-    // The extension makes every ID as a UUID, and other code relies on that form. A cursor joins its values with
-    // "__", and a path names a resource by its ID. Java also reads 1-2-3-4-5 as a UUID, and gives it back in the one
-    // form that the extension makes.
-    private static String checkedId(String value) {
-        return UUID.fromString(value).toString();
     }
 
     // A write gives 1 to a new resource and counts it up by one.
@@ -417,10 +409,14 @@ final class RestoreCheck {
         }
     }
 
-    private static void checkOptional(String list, String field, String value, Set<String> known) {
+    private static void checkOptional(String list, String field, ExtensionId value, Set<String> known) {
         if (value != null) {
             checkRequired(list, field, value, known);
         }
+    }
+
+    private static void checkRequired(String list, String field, ExtensionId value, Set<String> known) {
+        checkRequired(list, field, ExtensionId.textOf(value), known);
     }
 
     private static void checkRequired(String list, String field, String value, Set<String> known) {
@@ -430,9 +426,9 @@ final class RestoreCheck {
         }
     }
 
-    private static <T> Set<String> idsOf(List<T> rows, Function<T, String> id) {
+    private static <T> Set<String> idsOf(List<T> rows, Function<T, ? extends ExtensionId> id) {
         Set<String> ids = new HashSet<>();
-        orEmpty(rows).forEach(row -> ids.add(id.apply(row)));
+        orEmpty(rows).forEach(row -> ids.add(ExtensionId.textOf(id.apply(row))));
         return ids;
     }
 

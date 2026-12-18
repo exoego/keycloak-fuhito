@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
@@ -31,10 +32,10 @@ final class RestoreKeys {
     record Ids(String list, String field, List<String> ids) {
     }
 
-    private record Child<T>(String parentId, T row) {
+    private record Child<T>(ExtensionId parentId, T row) {
     }
 
-    private record Dated(String id, Object group, ValidPeriod period) {
+    private record Dated(ExtensionId id, Object group, ValidPeriod period) {
     }
 
     private RestoreKeys() {
@@ -65,7 +66,8 @@ final class RestoreKeys {
                 idsOf("periods-of-service", "id", document.periodsOfService(), RealmExport.PeriodOfServiceRow::id),
                 // Several periods of service share an employment, so its ID counts once.
                 new Ids("periods-of-service", "employmentId", orEmpty(document.periodsOfService()).stream()
-                        .map(RealmExport.PeriodOfServiceRow::employmentId).distinct().toList()),
+                        .map(RealmExport.PeriodOfServiceRow::employmentId).map(ExtensionId::textOf).distinct()
+                        .toList()),
                 idsOf("employment-terms", "id",
                         flatRows(document.periodsOfService(), RealmExport.PeriodOfServiceRow::terms),
                         RealmExport.Terms::id),
@@ -92,24 +94,25 @@ final class RestoreKeys {
         for (Ids ids : idsOfLists(document)) {
             checkUnique(ids.list(), ids.field(), ids.ids(), Function.identity(), Function.identity());
         }
-        checkUnique("erasures", "personId", orEmpty(document.erasures()), RealmExport.Erasure::personId,
+        checkUnique("erasures", "personId", orEmpty(document.erasures()), textOf(RealmExport.Erasure::personId),
                 RealmExport.Erasure::personId);
-        checkUnique("ref-kinds", "code", orEmpty(document.refKinds()), RealmExport.ExportRefKind::id,
+        checkUnique("ref-kinds", "code", orEmpty(document.refKinds()), textOf(RealmExport.ExportRefKind::id),
                 RealmExport.ExportRefKind::code);
-        checkUnique("ref-items", "code", orEmpty(document.refItems()), RealmExport.Item::id,
+        checkUnique("ref-items", "code", orEmpty(document.refItems()), textOf(RealmExport.Item::id),
                 i -> List.of(i.kind(), i.code()));
         checkUnique("attribute-definitions", "name", orEmpty(document.attributeDefinitions()),
-                RealmExport.Definition::id, d -> List.of(d.target(), d.name()));
-        checkUnique("hierarchies", "code", orEmpty(document.hierarchies()), RealmExport.HierarchyRow::id,
+                textOf(RealmExport.Definition::id), d -> List.of(d.target(), d.name()));
+        checkUnique("hierarchies", "code", orEmpty(document.hierarchies()), textOf(RealmExport.HierarchyRow::id),
                 RealmExport.HierarchyRow::code);
         checkUnique("org-unit-successions", "successorId", childrenOf(document.orgUnits(), RealmExport.Unit::id,
-                RealmExport.Unit::successors), c -> c.row().id(), c -> List.of(c.parentId(), c.row().successorId()));
-        checkUnique("change-orders", "number", orEmpty(document.changeOrders()), RealmExport.Order::id,
+                RealmExport.Unit::successors), c -> c.row().id().value(),
+                c -> List.of(c.parentId(), c.row().successorId()));
+        checkUnique("change-orders", "number", orEmpty(document.changeOrders()), textOf(RealmExport.Order::id),
                 RealmExport.Order::number);
         List<RealmExport.ExternalIdRow> externalIds = orEmpty(document.externalIds());
-        checkUnique("external-ids", "externalId", externalIds, RealmExport.ExternalIdRow::id,
+        checkUnique("external-ids", "externalId", externalIds, textOf(RealmExport.ExternalIdRow::id),
                 x -> List.of(x.resourceType(), x.source(), x.externalId()));
-        checkUnique("external-ids", "source", externalIds, RealmExport.ExternalIdRow::id,
+        checkUnique("external-ids", "source", externalIds, textOf(RealmExport.ExternalIdRow::id),
                 x -> List.of(x.resourceType(), x.resourceId(), x.source()));
         requireApart(document);
     }
@@ -177,27 +180,31 @@ final class RestoreKeys {
             group.sort(Comparator.comparing((Dated row) -> row.period().from()));
             for (int i = 1; i < group.size(); i++) {
                 if (group.get(i - 1).period().overlapsPeriod(group.get(i).period())) {
-                    throw FuhitoException.invalidValue("restore.overlap", Map.of("list", list, "id", group.get(i).id(),
-                            "field", field, "other", group.get(i - 1).id()));
+                    throw FuhitoException.invalidValue("restore.overlap", Map.of("list", list,
+                            "id", group.get(i).id().value(), "field", field, "other", group.get(i - 1).id().value()));
                 }
             }
         }
     }
 
     // Names with no start hold from the start.
-    private static Dated toDated(String id, Object group, LocalDate from, LocalDate to) {
+    private static Dated toDated(ExtensionId id, Object group, LocalDate from, LocalDate to) {
         return new Dated(id, group, new ValidPeriod(Objects.requireNonNullElse(from, LocalDate.MIN), to));
     }
 
-    private static <T> Ids idsOf(String list, String field, List<T> rows, Function<T, String> id) {
-        return new Ids(list, field, orEmpty(rows).stream().map(id).toList());
+    private static <T> Ids idsOf(String list, String field, List<T> rows, Function<T, ? extends ExtensionId> id) {
+        return new Ids(list, field, orEmpty(rows).stream().map(textOf(id)).toList());
+    }
+
+    private static <T> Function<T, String> textOf(Function<T, ? extends ExtensionId> id) {
+        return row -> ExtensionId.textOf(id.apply(row));
     }
 
     private static <P, T> List<T> flatRows(List<P> parents, Function<P, List<T>> rows) {
         return orEmpty(parents).stream().flatMap(p -> orEmpty(rows.apply(p)).stream()).toList();
     }
 
-    private static <P, T> List<Child<T>> childrenOf(List<P> parents, Function<P, String> id,
+    private static <P, T> List<Child<T>> childrenOf(List<P> parents, Function<P, ? extends ExtensionId> id,
             Function<P, List<T>> rows) {
         return orEmpty(parents).stream()
                 .flatMap(p -> orEmpty(rows.apply(p)).stream().map(row -> new Child<>(id.apply(p), row)))

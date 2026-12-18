@@ -518,7 +518,7 @@ A write used to look such a text up and fail with the error of a missing resourc
 The ID of a Keycloak user, organization, or realm can have another form, so the reader takes it as a text.
 A JSON import reads the IDs of its rows with the same reader, so a bad one fails the whole document with its path, such as `orgUnits[0].parentId`.
 A CSV import checks the same form for each cell of an ID, and a bad one fails its row.
-A restore reads its IDs as texts, and answers a bad one with errors of its own.
+A restore reads the IDs of its rows with the same reader, so a bad one fails the whole document with its path, such as `orgUnits[0].versions[0].id`.
 
 Other bad JSON fails as it does in Keycloak.
 

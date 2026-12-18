@@ -5,10 +5,31 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
+import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.OrgUnitSuccessionId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
+import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
+import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
@@ -71,12 +92,12 @@ public record RealmExport(
             "qualifications", "external-ids", "change-orders", "erasures");
 
     @Schema(name = "ExportRefKind")
-    public record ExportRefKind(String id, Long version, String code, String primaryLanguage,
+    public record ExportRefKind(RefKindId id, Long version, String code, String primaryLanguage,
             Map<String, RefKindName> names) {
     }
 
     @Schema(name = "ExportRefItem", description = "A reference item with every period of its names.")
-    public record Item(String id, Long version, String kind, String code, int displayOrder,
+    public record Item(RefItemId id, Long version, String kind, String code, int displayOrder,
             Map<String, Object> attributes, boolean active, boolean legalEntity, boolean actingHead, boolean lateral,
             boolean rollup,
             @Schema(description = "The names of each period, oldest first.")
@@ -85,48 +106,49 @@ public record RealmExport(
 
     @Schema(name = "ExportRefItemNames", description = "The names of a reference item for a period. A missing "
             + "`validFrom` means that they hold from the start.")
-    public record ItemNames(String id, LocalDate validFrom, LocalDate validTo, String primaryLanguage,
+    public record ItemNames(RefItemPeriodId id, LocalDate validFrom, LocalDate validTo, String primaryLanguage,
             Map<String, RefItemName> names) {
     }
 
     @Schema(name = "ExportAttributeDefinition")
-    public record Definition(String id, Long version, String target, String name, String type, String refKind,
-            boolean multiple, boolean required) {
+    public record Definition(AttributeDefinitionId id, Long version, String target, String name, String type,
+            String refKind, boolean multiple, boolean required) {
     }
 
     @Schema(name = "ExportHierarchy")
-    public record HierarchyRow(String id, Long version, String code, String name) {
+    public record HierarchyRow(HierarchyId id, Long version, String code, String name) {
     }
 
     @Schema(name = "ExportOrgUnit", description = "An org unit. It names its Keycloak organization by alias, "
             + "because the IDs of organizations differ between servers.")
-    public record Unit(String id, Long version, String source, String timeZone, String dayStart,
+    public record Unit(OrgUnitId id, Long version, String source, String timeZone, String dayStart,
             List<Version> versions, List<Parent> parents, List<Succession> successors,
             @Schema(description = "The alias of the Keycloak organization that the unit is linked to.")
             String organizationAlias) {
     }
 
     @Schema(name = "ExportOrgUnitVersion")
-    public record Version(String id, LocalDate validFrom, LocalDate validTo, String code, String primaryLanguage,
-            Map<String, OrgUnitName> names, String unitTypeId, String workLocationId, String costCenterId,
-            int displayOrder, Map<String, Object> attributes) {
+    public record Version(OrgUnitVersionId id, LocalDate validFrom, LocalDate validTo, String code,
+            String primaryLanguage, Map<String, OrgUnitName> names, RefItemId unitTypeId, RefItemId workLocationId,
+            RefItemId costCenterId, int displayOrder, Map<String, Object> attributes) {
     }
 
     @Schema(name = "ExportOrgUnitParent", description = "A parent link. It names its hierarchy by code.")
-    public record Parent(String id, String hierarchy, String parentId, LocalDate validFrom, LocalDate validTo) {
+    public record Parent(OrgUnitLinkId id, String hierarchy, OrgUnitId parentId, LocalDate validFrom,
+            LocalDate validTo) {
     }
 
     @Schema(name = "ExportOrgUnitSuccession")
-    public record Succession(String id, String successorId, LocalDate effectiveDate) {
+    public record Succession(OrgUnitSuccessionId id, OrgUnitId successorId, LocalDate effectiveDate) {
     }
 
     @Schema(name = "ExportErasure", description = "A person whose data was erased. A restore erases the person "
             + "again, also when an older export has the data.")
-    public record Erasure(String personId, String erasedAt) {
+    public record Erasure(PersonId personId, String erasedAt) {
     }
 
     @Schema(name = "ExportPerson", description = "A person. It names its Keycloak user by username.")
-    public record PersonRow(String id, Long version, String username, String primaryLanguage,
+    public record PersonRow(PersonId id, Long version, String username, String primaryLanguage,
             Map<String, PersonName> names, Map<String, Object> attributes, String source,
             @Schema(description = "The time of the mask, for a person who was masked.")
             String maskedAt) {
@@ -134,55 +156,55 @@ public record RealmExport(
 
     @Schema(name = "ExportPeriodOfService",
             description = "A period of service. It has `employerId` or `externalEmployerId`, never both.")
-    public record PeriodOfServiceRow(String id, Long version,
+    public record PeriodOfServiceRow(PeriodOfServiceId id, Long version,
             @Schema(description = "The ID of the employment. Rows of one employment have the same person, employer, "
                     + "and staff number.")
-            String employmentId, String personId, String employerId,
+            EmploymentId employmentId, PersonId personId, OrgUnitId employerId,
             @Schema(description = "The ID of the reference item of the external employer.")
-            String externalEmployerId, LocalDate validFrom, LocalDate validTo, String staffNumber, String endReasonId,
-            String source, String continuesPeriodOfServiceId, List<Terms> terms) {
+            RefItemId externalEmployerId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+            RefItemId endReasonId, String source, PeriodOfServiceId continuesPeriodOfServiceId, List<Terms> terms) {
     }
 
     @Schema(name = "ExportEmploymentTerms")
-    public record Terms(String id, LocalDate validFrom, LocalDate validTo, String employmentTypeId, String gradeId,
-            String status, String leaveReasonId, BigDecimal workPercent, LocalDate contractEndDate,
-            Map<String, Object> attributes) {
+    public record Terms(EmploymentTermsId id, LocalDate validFrom, LocalDate validTo, RefItemId employmentTypeId,
+            RefItemId gradeId, String status, RefItemId leaveReasonId, BigDecimal workPercent,
+            LocalDate contractEndDate, Map<String, Object> attributes) {
     }
 
     @Schema(name = "ExportAssignment", description = "An assignment with the rows of every period.")
-    public record AssignmentRows(String assignmentId, Long version, List<Period> periods) {
+    public record AssignmentRows(AssignmentId assignmentId, Long version, List<Period> periods) {
     }
 
     @Schema(name = "ExportAssignmentPeriod")
-    public record Period(String rowId, String periodOfServiceId, String orgUnitId, LocalDate validFrom,
-            LocalDate validTo, String jobTitleId, String occupationId, String kindId, String workLocationId,
-            String costCenterId, boolean head, boolean primary, BigDecimal allocationPercent, int displayOrder,
-            Map<String, Object> attributes, String source) {
+    public record Period(AssignmentRowId rowId, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId,
+            LocalDate validFrom, LocalDate validTo, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId,
+            RefItemId workLocationId, RefItemId costCenterId, boolean head, boolean primary,
+            BigDecimal allocationPercent, int displayOrder, Map<String, Object> attributes, String source) {
     }
 
     @Schema(name = "ExportReportingLine")
-    public record Line(String id, Long version, String assignmentId, String managerPersonId, String kind,
-            LocalDate validFrom, LocalDate validTo) {
+    public record Line(ReportingLineId id, Long version, AssignmentId assignmentId, PersonId managerPersonId,
+            String kind, LocalDate validFrom, LocalDate validTo) {
     }
 
     @Schema(name = "ExportUnitRole")
-    public record Role(String id, Long version, String periodOfServiceId, String orgUnitId, String roleId,
-            boolean includesDescendants, LocalDate validFrom, LocalDate validTo) {
+    public record Role(UnitRoleId id, Long version, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId,
+            RefItemId roleId, boolean includesDescendants, LocalDate validFrom, LocalDate validTo) {
     }
 
     @Schema(name = "ExportQualification")
-    public record QualificationRow(String id, Long version, String personId, String kindId, String number,
+    public record QualificationRow(QualificationId id, Long version, PersonId personId, RefItemId kindId, String number,
             LocalDate validFrom, LocalDate validTo, Map<String, Object> attributes, String source) {
     }
 
     @Schema(name = "ExportExternalId", description = "The ID that one system has for a resource. A resource names "
             + "only the system that made it in `source`. Its IDs are all here.")
-    public record ExternalIdRow(String id, Long version, String resourceType, String resourceId, String source,
-            String externalId) {
+    public record ExternalIdRow(ExternalIdRowId id, Long version, String resourceType, ResourceId resourceId,
+            String source, String externalId) {
     }
 
     @Schema(name = "ExportChangeOrder", description = "A change order. It names its users by username.")
-    public record Order(String id, Long version, String number, String kind, String title, String note,
+    public record Order(ChangeOrderId id, Long version, String number, String kind, String title, String note,
             LocalDate orderDate, LocalDate effectiveDate, String approver, String requester, String externalReference,
             String createdAt, String announcedAt, String announcedBy) {
     }

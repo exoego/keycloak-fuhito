@@ -9,28 +9,32 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Employment;
+import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.Person;
+import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
@@ -161,7 +165,7 @@ public class RealmExportService {
         requireFreeIds(document);
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put("ref-kinds", writeEach("ref-kinds", document.refKinds(), k -> stores.refKinds().insertNew(
-                new RealmKind(k.id(), k.code(), RefKindName.checkedNames(k.primaryLanguage(), k.names()),
+                new RealmKind(k.id().value(), k.code(), RefKindName.checkedNames(k.primaryLanguage(), k.names()),
                         versionOrFirst(k.version())))));
         counts.put("ref-items", writeEach("ref-items", document.refItems(), this::restoreRefItem));
         counts.put("attribute-definitions", writeEach("attribute-definitions", document.attributeDefinitions(),
@@ -175,17 +179,18 @@ public class RealmExportService {
             if (h.code().equals(Hierarchy.DEFAULT_CODE)) {
                 stores.hierarchies().deleteById(hierarchyIds.get(Hierarchy.DEFAULT_CODE));
             }
-            stores.hierarchies().insertNew(new Hierarchy(h.id(), h.code(), h.name(), versionOrFirst(h.version())));
-            hierarchyIds.put(h.code(), h.id());
+            stores.hierarchies().insertNew(new Hierarchy(h.id().value(), h.code(), h.name(),
+                    versionOrFirst(h.version())));
+            hierarchyIds.put(h.code(), h.id().value());
         }));
         writeList("org-units", () -> restoreOrgUnits(Optional.ofNullable(document.orgUnits()).orElse(List.of()),
                 hierarchyIds, organizations, counts));
         counts.put("people", writeEach("people", document.people(), p -> {
-            stores.people().insertNew(new Person(p.id(), users.get(p.username()),
+            stores.people().insertNew(new Person(p.id().value(), users.get(p.username()),
                     PersonName.checkedNames(p.primaryLanguage(), p.names()), p.attributes(), p.source(),
                     versionOrFirst(p.version())));
             if (p.maskedAt() != null) {
-                stores.export().restoreMask(p.id(), Instant.parse(p.maskedAt()));
+                stores.export().restoreMask(p.id().value(), Instant.parse(p.maskedAt()));
             }
         }));
         writeList("periods-of-service", () -> restorePeriodsOfService(Optional.ofNullable(document.periodsOfService())
@@ -194,31 +199,32 @@ public class RealmExportService {
                 .orElse(List.of()), counts));
         counts.put("reporting-lines", writeEach("reporting-lines", document.reportingLines(),
                 l -> stores.reportingLines().insertNew(
-                        new ReportingLine(l.id(), l.assignmentId(), l.managerPersonId(), null,
+                        new ReportingLine(l.id().value(), l.assignmentId().value(), l.managerPersonId().value(), null,
                                 ReportingLine.LineKind.valueOf(l.kind()), new ValidPeriod(l.validFrom(), l.validTo()),
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),
-                r -> stores.unitRoles().insertNew(new UnitRole(r.id(),
-                        r.periodOfServiceId(), null, null, r.orgUnitId(), r.roleId(), r.includesDescendants(),
+                r -> stores.unitRoles().insertNew(new UnitRole(r.id().value(), r.periodOfServiceId().value(), null,
+                        null, r.orgUnitId().value(), r.roleId().value(), r.includesDescendants(),
                         new ValidPeriod(r.validFrom(), r.validTo()), versionOrFirst(r.version())))));
         counts.put("qualifications", writeEach("qualifications", document.qualifications(),
                 q -> stores.qualifications().insertNew(
-                        new Qualification(q.id(), q.personId(), null, q.kindId(), q.number(),
+                        new Qualification(q.id().value(), q.personId().value(), null, q.kindId().value(), q.number(),
                                 new ValidPeriod(q.validFrom(), q.validTo()), q.attributes(), q.source(),
                                 versionOrFirst(q.version())))));
         counts.put("change-orders", writeEach("change-orders", document.changeOrders(),
                 o -> stores.changeOrders().insertNew(new ChangeOrder(
-                        o.id(), o.number(), o.kind(), o.title(), o.note(), o.orderDate(),
+                        o.id().value(), o.number(), o.kind(), o.title(), o.note(), o.orderDate(),
                         o.effectiveDate(), users.get(o.approver()), users.get(o.requester()),
                         o.externalReference(), parseInstant(o.createdAt()), parseInstant(o.announcedAt()),
                         users.get(o.announcedBy()), versionOrFirst(o.version())))));
         // An ID of another system needs the resource that has it.
         counts.put("external-ids", writeEach("external-ids", document.externalIds(),
                 x -> stores.externalIds().insertNew(new ExternalId(
-                        x.id(), ExternalId.ResourceKind.valueOf(x.resourceType()), x.resourceId(), x.source(),
+                        x.id().value(), ExternalId.ResourceKind.valueOf(x.resourceType()), x.resourceId().value(),
+                        x.source(),
                         x.externalId(), versionOrFirst(x.version())))));
         counts.put("erasures", writeEach("erasures", document.erasures(), e -> stores.export().restoreErasure(
-                new RealmExportStore.Erasure(Objects.requireNonNull(e.personId()), Instant.parse(e.erasedAt())))));
+                new RealmExportStore.Erasure(e.personId().value(), Instant.parse(e.erasedAt())))));
         stores.export().eraseAgain();
         return counts;
     }
@@ -226,7 +232,7 @@ public class RealmExportService {
     // The IDs of the organizations by alias. One organization has one org unit.
     private Map<String, String> organizationIdsByAlias(RealmExport document) {
         Map<String, String> ids = new HashMap<>();
-        Map<String, String> unitOfOrganization = new HashMap<>();
+        Map<String, OrgUnitId> unitOfOrganization = new HashMap<>();
         for (RealmExport.Unit unit : Optional.ofNullable(document.orgUnits()).orElse(List.of())) {
             String alias = unit.organizationAlias();
             if (alias == null) {
@@ -234,10 +240,10 @@ public class RealmExportService {
             }
             String id = ids.computeIfAbsent(alias, a -> stores.organizations().idOfAlias(a).orElseThrow(
                     () -> FuhitoException.invalidValue("restore.organization_unknown", Map.of("list", "org-units", "id",
-                            unit.id(), "field", "organizationAlias", "alias", a))));
-            String other = unitOfOrganization.putIfAbsent(id, unit.id());
+                            unit.id().value(), "field", "organizationAlias", "alias", a))));
+            OrgUnitId other = unitOfOrganization.putIfAbsent(id, unit.id());
             if (other != null) {
-                throw RestoreKeys.duplicateError("org-units", unit.id(), "organizationAlias", other);
+                throw RestoreKeys.duplicateError("org-units", unit.id().value(), "organizationAlias", other.value());
             }
         }
         return ids;
@@ -247,15 +253,15 @@ public class RealmExportService {
     // user by a username in any case, so two usernames can name one user.
     private Map<String, String> userIdsByUsername(RealmExport document) {
         Map<String, String> ids = new HashMap<>();
-        Map<String, String> personOfUser = new HashMap<>();
+        Map<String, PersonId> personOfUser = new HashMap<>();
         for (PersonRow person : Optional.ofNullable(document.people()).orElse(List.of())) {
             if (person.username() == null) {
                 continue;
             }
             String id = userId(ids, "people", person.id(), "username", person.username());
-            String other = personOfUser.putIfAbsent(id, person.id());
+            PersonId other = personOfUser.putIfAbsent(id, person.id());
             if (other != null) {
-                throw RestoreKeys.duplicateError("people", person.id(), "username", other);
+                throw RestoreKeys.duplicateError("people", person.id().value(), "username", other.value());
             }
         }
         for (RealmExport.Order order : Optional.ofNullable(document.changeOrders()).orElse(List.of())) {
@@ -266,13 +272,13 @@ public class RealmExportService {
         return ids;
     }
 
-    private String userId(Map<String, String> ids, String list, String id, String field, String username) {
+    private String userId(Map<String, String> ids, String list, ExtensionId id, String field, String username) {
         if (username == null) {
             return null;
         }
         return ids.computeIfAbsent(username, name -> stores.users().findIdByUsername(name).orElseThrow(
-                () -> FuhitoException.invalidValue("restore.username_unknown", Map.of("list", list, "id", id, "field",
-                        field, "username", name))));
+                () -> FuhitoException.invalidValue("restore.username_unknown", Map.of("list", list, "id", id.value(),
+                        "field", field, "username", name))));
     }
 
     // A copy into a second realm of the same database names the rows of the first one by their IDs. The error does
@@ -286,10 +292,11 @@ public class RealmExportService {
     }
 
     private void restoreRefItem(RealmExport.Item i) {
-        RefItem item = new RefItem(i.id(), i.kind(), i.code(), null, i.displayOrder(), i.attributes(), i.active(),
-                i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(), versionOrFirst(i.version()), null, null);
+        RefItem item = new RefItem(i.id().value(), i.kind(), i.code(), null, i.displayOrder(), i.attributes(),
+                i.active(), i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(), versionOrFirst(i.version()),
+                null, null);
         stores.refItems().insertNew(item, Checks.requiredValue("versions", i.versions()).stream()
-                .map(n -> new RefItemPeriod(n.id(), i.id(), n.validFrom(), n.validTo(),
+                .map(n -> new RefItemPeriod(n.id().value(), i.id().value(), n.validFrom(), n.validTo(),
                         RefItemName.checkedNames(n.primaryLanguage(), n.names())))
                 .toList());
     }
@@ -299,23 +306,25 @@ public class RealmExportService {
             Map<String, String> organizations, Map<String, Integer> counts) {
         OrgUnitStore store = stores.orgUnits();
         for (RealmExport.Unit u : units) {
-            store.insertUnit(new OrgUnit(u.id(), u.source(),
+            store.insertUnit(new OrgUnit(u.id().value(), u.source(),
                     u.organizationAlias() == null ? null : organizations.get(u.organizationAlias()), u.timeZone(),
                     u.dayStart(), versionOrFirst(u.version())));
             longWrite.rowDone();
         }
         for (RealmExport.Unit u : units) {
-            u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id(), u.id(),
+            u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id().value(), u.id().value(),
                     new ValidPeriod(v.validFrom(), v.validTo()), v.code(),
                     Localized.checkedValues(v.primaryLanguage(), v.names(), (field, name) -> name.checkedAt(field)),
-                    v.unitTypeId(), v.workLocationId(), v.costCenterId(), v.displayOrder(), v.attributes())));
+                    ExtensionId.textOf(v.unitTypeId()), ExtensionId.textOf(v.workLocationId()),
+                    ExtensionId.textOf(v.costCenterId()), v.displayOrder(), v.attributes())));
             longWrite.rowDone();
         }
         for (RealmExport.Unit u : units) {
-            u.parents().forEach(p -> store.insertLink(new OrgUnitLink(p.id(), hierarchyIds.get(p.hierarchy()),
-                    u.id(), p.parentId(), new ValidPeriod(p.validFrom(), p.validTo()))));
-            u.successors().forEach(s -> store.insertSuccession(new OrgUnitSuccession(s.id(), u.id(),
-                    s.successorId(), s.effectiveDate())));
+            u.parents().forEach(p -> store.insertLink(new OrgUnitLink(p.id().value(),
+                    hierarchyIds.get(p.hierarchy()), u.id().value(), p.parentId().value(),
+                    new ValidPeriod(p.validFrom(), p.validTo()))));
+            u.successors().forEach(s -> store.insertSuccession(new OrgUnitSuccession(s.id().value(), u.id().value(),
+                    s.successorId().value(), s.effectiveDate())));
             longWrite.rowDone();
         }
         counts.put("org-units", units.size());
@@ -326,35 +335,42 @@ public class RealmExportService {
         List<PeriodOfServiceRow> ordered = new ArrayList<>(rows);
         ordered.sort(Comparator.comparing((PeriodOfServiceRow e) -> e.continuesPeriodOfServiceId() != null)
                 .thenComparing(PeriodOfServiceRow::validFrom));
-        Map<String, Employment> employments = new LinkedHashMap<>();
-        ordered.forEach(e -> employments.putIfAbsent(e.employmentId(), new Employment(e.employmentId(), e.personId(),
-                new Employer(e.employerId(), e.externalEmployerId()), e.staffNumber())));
+        Map<EmploymentId, Employment> employments = new LinkedHashMap<>();
+        ordered.forEach(e -> employments.putIfAbsent(e.employmentId(), new Employment(e.employmentId().value(),
+                e.personId().value(), employerOf(e), e.staffNumber())));
         stores.periodsOfService().insertEmployments(List.copyOf(employments.values()));
         for (PeriodOfServiceRow e : ordered) {
-            stores.periodsOfService().insertNew(new PeriodOfService(e.id(), e.employmentId(), e.personId(), null,
-                    new Employer(e.employerId(), e.externalEmployerId()),
-                    new ValidPeriod(e.validFrom(), e.validTo()), e.staffNumber(), e.endReasonId(), e.source(),
-                    e.continuesPeriodOfServiceId(), versionOrFirst(e.version())));
-            e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id(), e.id(),
-                    new ValidPeriod(t.validFrom(), t.validTo()), t.employmentTypeId(), t.gradeId(),
-                    EmploymentStatus.valueOf(t.status()), t.leaveReasonId(), t.workPercent(),
+            stores.periodsOfService().insertNew(new PeriodOfService(e.id().value(), e.employmentId().value(),
+                    e.personId().value(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
+                    e.staffNumber(), ExtensionId.textOf(e.endReasonId()), e.source(),
+                    ExtensionId.textOf(e.continuesPeriodOfServiceId()), versionOrFirst(e.version())));
+            e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id().value(),
+                    e.id().value(), new ValidPeriod(t.validFrom(), t.validTo()),
+                    ExtensionId.textOf(t.employmentTypeId()), ExtensionId.textOf(t.gradeId()),
+                    EmploymentStatus.valueOf(t.status()), ExtensionId.textOf(t.leaveReasonId()), t.workPercent(),
                     t.contractEndDate(), t.attributes())));
             longWrite.rowDone();
         }
         counts.put("periods-of-service", rows.size());
     }
 
+    private static Employer employerOf(PeriodOfServiceRow e) {
+        return new Employer(ExtensionId.textOf(e.employerId()), ExtensionId.textOf(e.externalEmployerId()));
+    }
+
     private void restoreAssignments(List<AssignmentRows> assignments, Map<String, Integer> counts) {
         List<RealmExport.Period> rows = new ArrayList<>(assignments.stream()
                 .flatMap(a -> a.periods().stream()).toList());
         rows.sort(Comparator.comparing(RealmExport.Period::validFrom));
-        Map<String, AssignmentRows> assignmentOfRow = new HashMap<>();
+        Map<AssignmentRowId, AssignmentRows> assignmentOfRow = new HashMap<>();
         assignments.forEach(a -> a.periods().forEach(r -> assignmentOfRow.put(r.rowId(), a)));
         for (RealmExport.Period r : rows) {
-            stores.assignments().insertNew(new Assignment(r.rowId(),
-                    assignmentOfRow.get(r.rowId()).assignmentId(), r.periodOfServiceId(), r.orgUnitId(),
-                    new ValidPeriod(r.validFrom(), r.validTo()), r.jobTitleId(), r.occupationId(), r.kindId(),
-                    r.workLocationId(), r.costCenterId(), r.head(), r.primary(), r.allocationPercent(),
+            stores.assignments().insertNew(new Assignment(r.rowId().value(),
+                    assignmentOfRow.get(r.rowId()).assignmentId().value(), r.periodOfServiceId().value(),
+                    r.orgUnitId().value(), new ValidPeriod(r.validFrom(), r.validTo()),
+                    ExtensionId.textOf(r.jobTitleId()), ExtensionId.textOf(r.occupationId()),
+                    ExtensionId.textOf(r.kindId()), ExtensionId.textOf(r.workLocationId()),
+                    ExtensionId.textOf(r.costCenterId()), r.head(), r.primary(), r.allocationPercent(),
                     r.displayOrder(), r.attributes(), r.source(),
                     versionOrFirst(assignmentOfRow.get(r.rowId()).version())));
             longWrite.rowDone();
@@ -387,7 +403,7 @@ public class RealmExportService {
      * @return the definition
      */
     static AttributeDefinition toDefinition(RealmExport.Definition d) {
-        return new AttributeDefinition(d.id(), AttributeDefinition.Target.valueOf(d.target()), d.name(),
+        return new AttributeDefinition(d.id().value(), AttributeDefinition.Target.valueOf(d.target()), d.name(),
                 AttributeDefinition.Type.valueOf(d.type()), d.refKind(), d.multiple(), d.required(),
                 versionOrFirst(d.version()));
     }
