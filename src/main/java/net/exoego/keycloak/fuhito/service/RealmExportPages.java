@@ -112,8 +112,8 @@ public final class RealmExportPages {
             case "people" -> peoplePage(export.allPeople().readPage(afterId, max));
             case "periods-of-service" -> periodsOfService(export.periodsOfService().readPage(afterId, max));
             case "assignments" -> assignmentsPage(export.assignmentIds().readPage(afterId, max));
-            case "reporting-lines" -> toPage(export.reportingLines().readPage(afterId, max), ReportingLine::id,
-                    l -> new RealmExport.Line(new ReportingLineId(l.id()), l.version(),
+            case "reporting-lines" -> toPage(export.reportingLines().readPage(afterId, max), line -> line.id().value(),
+                    l -> new RealmExport.Line(l.id(), l.version(),
                             l.assignmentId(), l.managerPersonId(), l.kind().name(),
                             l.period().from(), l.period().to()));
             case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), UnitRole::id,

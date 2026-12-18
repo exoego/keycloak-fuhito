@@ -419,11 +419,12 @@ public class CsvExportService {
         List<String> header = headersOf(List.of("id", "externalId", "source", "assignmentId", "managerPersonId", "kind",
                 "validFrom", "validTo"), japanese);
         writeHeader(csv, header);
-        eachPage(after -> reportingLines.listOn(date, after, ROWS_AT_A_TIME), ReportingLine::id, page -> {
+        eachPage(after -> reportingLines.listOn(date, after, ROWS_AT_A_TIME), line -> line.id().value(), page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REPORTING_LINE,
-                    page.stream().map(ReportingLine::id).toList());
-            page.forEach(l -> writeLine(csv, withIds(ids, l.id(), l.assignmentId().value(), l.managerPersonId().value(),
-                    l.kind().name(), l.period().from().toString(), textOf(l.period().to()))));
+                    page.stream().map(line -> line.id().value()).toList());
+            page.forEach(l -> writeLine(csv, withIds(ids, l.id().value(), l.assignmentId().value(),
+                    l.managerPersonId().value(), l.kind().name(), l.period().from().toString(),
+                    textOf(l.period().to()))));
         });
     }
 

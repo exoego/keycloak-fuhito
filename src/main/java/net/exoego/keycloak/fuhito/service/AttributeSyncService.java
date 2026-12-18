@@ -29,6 +29,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.service.SyncReport.Failed;
@@ -467,7 +468,7 @@ public class AttributeSyncService {
         }
         PersonId managerPersonId = wanted == null ? null : personOf(wanted);
         if (current.isPresent()) {
-            String id = current.get().id();
+            ReportingLineId id = current.get().id();
             if (current.get().period().from().equals(today)) {
                 from.lineService().deleteReportingLine(id);
                 record.accept(RemovalWrite.ofLine(id));

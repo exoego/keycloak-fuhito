@@ -29,7 +29,7 @@ public record ReportingRepresentation(
 
     static ReportingRepresentation ofReporting(Reporting reporting) {
         return new ReportingRepresentation(reporting.personId().value(), reporting.userId(), reporting.kind().name(),
-                reporting.derived(), reporting.lineId(), reporting.assignmentId().value(),
+                reporting.derived(), reporting.lineId().value(), reporting.assignmentId().value(),
                         reporting.orgUnitId().value());
     }
 }

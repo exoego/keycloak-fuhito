@@ -139,7 +139,7 @@ class ReportingLineServiceTest {
     void aStoredSolidLineReplacesTheDerivedManagerFromItsDate() {
         ReportingLine line = service.addReportingLine(nurseA, DIRECTOR, null, LocalDate.parse("2026-10-01"), null);
 
-        assertEquals(36, line.id().length());
+        assertEquals(36, line.id().value().length());
         assertEquals(ReportingLine.LineKind.SOLID, line.kind());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 10, 1)), line.period());
         assertEquals(line, service.getReportingLine(line.id()));
@@ -277,7 +277,7 @@ class ReportingLineServiceTest {
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("reporting_line.solid_exists", e.errorCode());
-        assertEquals(Map.of("assignmentId", nurseA.value(), "lineId", first.id()), e.messageParams());
+        assertEquals(Map.of("assignmentId", nurseA.value(), "lineId", first.id().value()), e.messageParams());
         service.addReportingLine(nurseA, PROJECT_LEAD, "SOLID", LocalDate.parse("2027-04-01"), null);
         service.addReportingLine(nurseB, PROJECT_LEAD, "SOLID", LocalDate.parse("2026-10-01"), null);
         assertEquals(3, store.lines.size());

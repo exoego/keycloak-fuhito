@@ -12,8 +12,8 @@ package net.exoego.keycloak.fuhito.domain;
  * @param period the dates when the link holds
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record ReportingLine(String id, AssignmentId assignmentId, PersonId managerPersonId, String managerUserId,
-        LineKind kind, ValidPeriod period, long version) {
+public record ReportingLine(ReportingLineId id, AssignmentId assignmentId, PersonId managerPersonId,
+        String managerUserId, LineKind kind, ValidPeriod period, long version) {
 
     /**
      * The kind of a reporting line.

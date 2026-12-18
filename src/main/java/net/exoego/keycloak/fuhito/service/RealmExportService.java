@@ -200,7 +200,7 @@ public class RealmExportService {
                 .orElse(List.of()), counts));
         counts.put("reporting-lines", writeEach("reporting-lines", document.reportingLines(),
                 l -> stores.reportingLines().insertNew(
-                        new ReportingLine(l.id().value(), l.assignmentId(), l.managerPersonId(), null,
+                        new ReportingLine(l.id(), l.assignmentId(), l.managerPersonId(), null,
                                 ReportingLine.LineKind.valueOf(l.kind()), new ValidPeriod(l.validFrom(), l.validTo()),
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),

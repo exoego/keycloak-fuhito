@@ -60,6 +60,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
+import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
@@ -1259,9 +1260,9 @@ class ImportServiceTest {
                 errorsOf(importAssignments(placementRow(null, null, null, null, hospital, null, assignment))));
     }
 
-    private static ImportReportingLineRow lineRow(String id, String externalId, String assignment,
+    private static ImportReportingLineRow lineRow(ReportingLineId id, String externalId, String assignment,
             String managerExternalId, String managerUsername, LocalDate validTo) {
-        return new ImportReportingLineRow(ExtensionId.ofText(id, ReportingLineId::new), null, externalId, assignment,
+        return new ImportReportingLineRow(id, null, externalId, assignment,
                 null, managerExternalId, null, managerUsername, null, null, validTo);
     }
 
@@ -1287,9 +1288,9 @@ class ImportServiceTest {
         assertEquals(List.of(), errorsOf(first));
         assertEquals(Map.of("reportingLines", new Counts(1, 0, 0)), first.countsByList());
         assertEquals(Map.of("reportingLines", new Counts(0, 0, 1)), again.countsByList());
-        String doctor = lineStore.lines.getFirst().id();
+        ReportingLineId doctor = lineStore.lines.getFirst().id();
         assertEquals(List.of("reportingLines[0] reporting_line.solid_exists"), errorsOf(second));
-        assertEquals(doctor, second.rowErrors().getFirst().error().messageParams().get("lineId"));
+        assertEquals(doctor.value(), second.rowErrors().getFirst().error().messageParams().get("lineId"));
         assertEquals(List.of(), second.allWrites());
 
         // The row that ends the stored line can come after the new line, and the same file loads again.
@@ -1305,8 +1306,8 @@ class ImportServiceTest {
                 .sorted(java.util.Comparator.comparing(l -> l.period().from()))
                 .toList();
         assertEquals("2026-05-01", stored.getFirst().period().to().toString());
-        String chiefLine = stored.getLast().id();
-        assertEquals(chiefLine, storedId(ExternalId.ResourceKind.REPORTING_LINE, "import", "L2"));
+        ReportingLineId chiefLine = stored.getLast().id();
+        assertEquals(chiefLine.value(), storedId(ExternalId.ResourceKind.REPORTING_LINE, "import", "L2"));
         assertEquals(storedPersonId("import", "P3"), stored.getLast().managerPersonId());
         assertEquals("fuhito/reporting-lines/" + doctor + "/end", next.allWrites().getFirst().resourcePath());
 
@@ -1323,7 +1324,7 @@ class ImportServiceTest {
                 errorsOf(importLines(LocalDate.parse("2026-05-01"), lineRow(null, "X0", "NOPE", "P3", null, null),
                         lineRow(null, "X1", "A1", "P3", "doctor", null),
                         lineRow(null, "X2", "A1", null, "nobody", null),
-                        lineRow(uuidOf("nope"), null, null, null, null, null),
+                        lineRow(lineId("nope"), null, null, null, null, null),
                                 lineRow(null, "X4", "A1", "NOPE", null, null),
                         lineRow(null, "X5", "A1", null, null, null), lineRow(null, null, "A1", "P3", null, null))));
         AssignmentId a1 = storedAssignmentId("import", "A1");
@@ -1335,7 +1336,7 @@ class ImportServiceTest {
                 lineRow(chiefLine, "L1", null, null, null, null),
                 lineRow(null, "L2", null, null, "doctor", null),
                 lineRow(null, "L2", null, null, null, null),
-                new ImportReportingLineRow(new ReportingLineId(doctor), null, null, null, null, null, null, null,
+                new ImportReportingLineRow(doctor, null, null, null, null, null, null, null,
                         "DOTTED", null, null));
         assertEquals(List.of("reportingLines[0] import.assignment_twice", "reportingLines[1] import.id_mismatch",
                 "reportingLines[2] import.value_fixed", "reportingLines[3] import.duplicate_row",

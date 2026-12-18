@@ -20,7 +20,7 @@ public record ReportingLineWrite(boolean isCreation, String suffix, ReportingLin
 
     @Override
     public String resourceId() {
-        return state.id();
+        return state.id().value();
     }
 
     @Override

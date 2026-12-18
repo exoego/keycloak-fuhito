@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 
 /**
  * IDs of names for the tests. A name always has the same ID.
@@ -69,6 +70,16 @@ final class TestIds {
      */
     static EmploymentId employmentId(String name) {
         return RestoreDocument.idNamed(name, EmploymentId::new);
+    }
+
+    /**
+     * Gives the ID of a reporting line of a name.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static ReportingLineId lineId(String name) {
+        return RestoreDocument.idNamed(name, ReportingLineId::new);
     }
 
     /**

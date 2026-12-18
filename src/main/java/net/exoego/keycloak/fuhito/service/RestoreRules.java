@@ -234,7 +234,7 @@ final class RestoreRules {
                 checkRule("reporting-lines", line.id(), "kind",
                         () -> ReportingLineRules.requireNoOtherSolid(line.assignmentId(), period, others));
             }
-            others.add(new ReportingLine(line.id().value(), line.assignmentId(), line.managerPersonId(), null,
+            others.add(new ReportingLine(line.id(), line.assignmentId(), line.managerPersonId(), null,
                     kind, period, 1));
         }
     }
