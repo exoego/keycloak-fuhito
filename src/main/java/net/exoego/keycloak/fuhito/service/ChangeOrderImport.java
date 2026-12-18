@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -56,7 +57,8 @@ final class ChangeOrderImport {
     private Outcome applyRow(ImportChangeOrderRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<ChangeOrder> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> orders.findChangeOrder(id).isPresent()).map(orders::getChangeOrder);
+                id -> orders.findChangeOrder(new ChangeOrderId(id)).isPresent()).map(ChangeOrderId::new)
+                .map(orders::getChangeOrder);
         String approver = userId(row.approverUserId(), row.approverUsername(), "approverUserId");
         String requester = userId(row.requesterUserId(), row.requesterUsername(), "requesterUserId");
         if (stored.isEmpty()) {
@@ -64,11 +66,11 @@ final class ChangeOrderImport {
                     row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
                     requester, row.externalReference());
             report.addWrite(new ChangeOrderWrite(true, match.createWithId(source, row.externalId(),
-                    () -> orders.createChangeOrder(values), ChangeOrder::id)));
+                    () -> orders.createChangeOrder(values), order -> order.id().value())));
             return Outcome.CREATED;
         }
         ChangeOrder before = stored.get();
-        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
+        ImportMatch.checkSource(before.id().value(), null, row.source(), row.externalId());
         // A row that leaves out both keys of a user keeps the stored user. An effective date that the row clears is
         // the one of the import, as for a new order.
         boolean keepsApprover = !row.givesKey("approverUserId", row.approverUserId())

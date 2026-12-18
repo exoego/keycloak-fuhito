@@ -56,6 +56,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.ItemIds.itemId;
 import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -1663,7 +1664,7 @@ class ImportServiceTest {
                         null, List.of("H\n"), null, null, null, null, null, null),
                 new ImportOrgUnitRow("h r", "H", null, "ja", jaNames("Hospital"), null, null, null, null, null, null,
                         null, new OrgUnitId(h)));
-        ImportReport orders = importOrders(orderRow(o, "O-1　", null, "April", null, null));
+        ImportReport orders = importOrders(orderRow(new ChangeOrderId(o), "O-1　", null, "April", null, null));
         ImportReport people = service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-05-01"), false, null,
                 "people",
                 List.of(new ImportPersonRow(null, " P1", null, null, "ja", japaneseNames("山田"), null,
@@ -1710,9 +1711,9 @@ class ImportServiceTest {
                 "UPDATE FUHITO_REF_KIND site fuhito/ref-kinds/site []"), idWrites(removed));
     }
 
-    private static ImportChangeOrderRow orderRow(String id, String externalId, String number, String title,
+    private static ImportChangeOrderRow orderRow(ChangeOrderId id, String externalId, String number, String title,
             String approverUserId, String approverUsername) {
-        return new ImportChangeOrderRow(ExtensionId.ofText(id, ChangeOrderId::new), null, externalId, number, null,
+        return new ImportChangeOrderRow(id, null, externalId, number, null,
                 title, null, null, null, approverUserId, approverUsername, null, null, null);
     }
 
@@ -1727,7 +1728,7 @@ class ImportServiceTest {
     @Test
     void keepsTheEffectiveDateOfAStoredChangeOrderWhenARowHasNone() {
         importOrders(orderRow(null, "O1", "2026-01", "異動", null, null));
-        String id = orderStore.findByNumber("2026-01").orElseThrow().id();
+        ChangeOrderId id = orderStore.findByNumber("2026-01").orElseThrow().id();
 
         ImportReport changed = importOrders(LocalDate.parse("2026-05-01"), orderRow(null, "O1", "2026-01", "人事異動",
                 null, null));
@@ -1777,13 +1778,13 @@ class ImportServiceTest {
         assertEquals("user-doctor", stored.approverUserId());
         assertEquals("2026-04-01", stored.effectiveDate().toString());
         assertEquals("fuhito/change-orders/" + stored.id(), changed.allWrites().getFirst().resourcePath());
-        assertEquals(stored.id(), storedId(ExternalId.ResourceKind.CHANGE_ORDER, "import", "O1"));
+        assertEquals(stored.id().value(), storedId(ExternalId.ResourceKind.CHANGE_ORDER, "import", "O1"));
         // The number is a value. A new order with a taken number fails, and a stored order can take another one.
         assertEquals(List.of("changeOrders[0] invalid.required", "changeOrders[1] import.id_unknown",
                 "changeOrders[2] import.user_twice", "changeOrders[3] import.username_unknown",
                 "changeOrders[5] import.duplicate_row", "changeOrders[6] change_order.number_taken"),
                 errorsOf(importOrders(orderRow(null, null, "2026-09", "X", null, null),
-                        orderRow(uuidOf("nope"), null, null, "X", null, null),
+                        orderRow(idNamed("nope", ChangeOrderId::new), null, null, "X", null, null),
                         orderRow(null, "O2", "2026-02", "X", "user-doctor", "doctor"),
                         orderRow(null, "O3", "2026-03", "X", null, "nobody"),
                         orderRow(stored.id(), null, "2026-01", "人事異動", "user-doctor", null),

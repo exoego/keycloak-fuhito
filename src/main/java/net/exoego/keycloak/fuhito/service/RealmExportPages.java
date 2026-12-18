@@ -16,7 +16,6 @@ import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
-import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
@@ -246,7 +245,7 @@ public final class RealmExportPages {
         Map<String, String> usernames = found.isEmpty() ? Map.of() : users.usernamesOf(found.stream()
                 .flatMap(o -> Stream.of(o.approverUserId(), o.requesterUserId(), o.announcedByUserId()))
                 .filter(Objects::nonNull).distinct().toList());
-        return toPage(found, ChangeOrder::id, o -> new RealmExport.Order(new ChangeOrderId(o.id()), o.version(),
+        return toPage(found, o -> o.id().value(), o -> new RealmExport.Order(o.id(), o.version(),
                 o.number(), o.kind(), o.title(), o.note(), o.orderDate(), o.effectiveDate(),
                 usernames.get(o.approverUserId()), usernames.get(o.requesterUserId()), o.externalReference(),
                 textOf(o.createdAt()), textOf(o.announcedAt()),

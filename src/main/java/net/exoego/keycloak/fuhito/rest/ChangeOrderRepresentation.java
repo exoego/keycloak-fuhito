@@ -100,11 +100,11 @@ public record ChangeOrderRepresentation(
             "externalIds");
 
     static ChangeOrderRepresentation ofOrder(ChangeOrder order, ExternalIdLists ids) {
-        return new ChangeOrderRepresentation(new ChangeOrderId(order.id()), order.version(), order.number(),
+        return new ChangeOrderRepresentation(order.id(), order.version(), order.number(),
                 order.kind(), order.title(), order.note(), order.orderDate(), order.effectiveDate(),
                 order.approverUserId(), order.requesterUserId(), order.externalReference(),
                 order.createdAt().toString(), Objects.toString(order.announcedAt(), null), order.announcedByUserId(),
-                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id(), null)));
+                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id().value(), null)));
     }
 
     ChangeOrderValues toValues() {

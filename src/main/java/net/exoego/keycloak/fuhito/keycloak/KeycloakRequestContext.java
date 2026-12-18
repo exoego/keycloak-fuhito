@@ -24,6 +24,8 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Messages;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
@@ -206,11 +208,11 @@ final class KeycloakRequestContext implements RequestContext {
         runStoppable(() -> {
             // Before the check, so that it finds a change order that a bulk write added.
             lockRealm(alone);
-            String changeOrderId = changeOrderId();
+            ChangeOrderId changeOrderId = changeOrderId();
             if (changeOrderId != null
                     && new JpaChangeOrderStore(entityManager, realm.getId()).findById(changeOrderId).isEmpty()) {
                 throw failureWith(errorResponse(Response.Status.BAD_REQUEST, "change_order.not_found",
-                        Map.of("id", changeOrderId)));
+                        Map.of("id", changeOrderId.value())));
             }
             return null;
         });
@@ -376,7 +378,7 @@ final class KeycloakRequestContext implements RequestContext {
     @Override
     public void recordChanges(List<ChangeRecord> changes) {
         String actorUserId = callerUserId();
-        String changeOrderId = changeOrderId();
+        ChangeOrderId changeOrderId = changeOrderId();
         List<ChangeLogEntry> entries = new ArrayList<>();
         for (ChangeRecord change : changes) {
             adminEvent.operation(OperationType.valueOf(change.change().name()))
@@ -426,8 +428,10 @@ final class KeycloakRequestContext implements RequestContext {
                 .toString();
     }
 
-    private String changeOrderId() {
-        return session.getContext().getUri().getQueryParameters().getFirst(CHANGE_ORDER_PARAMETER);
+    // The query filter checked its form.
+    private ChangeOrderId changeOrderId() {
+        return ExtensionId.ofText(session.getContext().getUri().getQueryParameters().getFirst(CHANGE_ORDER_PARAMETER),
+                ChangeOrderId::new);
     }
 
     /**

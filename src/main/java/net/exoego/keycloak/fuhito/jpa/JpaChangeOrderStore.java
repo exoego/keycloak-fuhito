@@ -7,6 +7,7 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
 
 /**
@@ -29,8 +30,8 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     @Override
-    public Optional<ChangeOrder> findById(String id) {
-        return findEntity(id).map(JpaChangeOrderStore::toDomain);
+    public Optional<ChangeOrder> findById(ChangeOrderId id) {
+        return findEntity(id.value()).map(JpaChangeOrderStore::toDomain);
     }
 
     @Override
@@ -75,7 +76,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     @Override
     public void insertNew(ChangeOrder order) {
         ChangeOrderEntity entity = new ChangeOrderEntity();
-        entity.id = order.id();
+        entity.id = order.id().value();
         entity.realmId = realmId;
         entity.createdAt = order.createdAt();
         entity.version = order.version();
@@ -89,15 +90,15 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
 
     @Override
     public void updateExisting(ChangeOrder order) {
-        ChangeOrderEntity entity = findEntity(order.id()).orElseThrow();
+        ChangeOrderEntity entity = findEntity(order.id().value()).orElseThrow();
         copyToEntity(order, entity);
         entity.countUp();
     }
 
     @Override
-    public void deleteById(String id) {
-        findEntity(id).ifPresent(entity -> {
-            ExternalIds.deleteOf(em, realmId, "CHANGE_ORDER", id);
+    public void deleteById(ChangeOrderId id) {
+        findEntity(id.value()).ifPresent(entity -> {
+            ExternalIds.deleteOf(em, realmId, "CHANGE_ORDER", id.value());
             em.remove(entity);
         });
     }
@@ -123,7 +124,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     static ChangeOrder toDomain(ChangeOrderEntity e) {
-        return new ChangeOrder(e.id, e.number, e.kind, e.title, e.note, e.orderDate, e.effectiveDate,
+        return new ChangeOrder(new ChangeOrderId(e.id), e.number, e.kind, e.title, e.note, e.orderDate, e.effectiveDate,
                 e.approverUserId, e.requesterUserId, e.externalReference, e.createdAt, e.announcedAt,
                 e.announcedByUserId, e.version);
     }

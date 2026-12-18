@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -99,7 +100,7 @@ public class ChangeLogService {
      * @return the entries
      * @throws FuhitoException when the realm has no such change order
      */
-    public List<ChangeLogEntry> ofChangeOrder(String changeOrderId, Integer first, Integer max) {
+    public List<ChangeLogEntry> ofChangeOrder(ChangeOrderId changeOrderId, Integer first, Integer max) {
         requireChangeOrder(changeOrderId);
         Page page = Page.ofRequest(first, max);
         return store.listByChangeOrder(changeOrderId, page.first(), page.max());
@@ -112,14 +113,14 @@ public class ChangeLogService {
      * @return the number of entries
      * @throws FuhitoException when the realm has no such change order
      */
-    public long countOfChangeOrder(String changeOrderId) {
+    public long countOfChangeOrder(ChangeOrderId changeOrderId) {
         requireChangeOrder(changeOrderId);
         return store.countByChangeOrder(changeOrderId);
     }
 
-    private void requireChangeOrder(String changeOrderId) {
+    private void requireChangeOrder(ChangeOrderId changeOrderId) {
         if (changeOrders.findById(changeOrderId).isEmpty()) {
-            throw FuhitoException.notFound("change_order.not_found", Map.of("id", changeOrderId));
+            throw FuhitoException.notFound("change_order.not_found", Map.of("id", changeOrderId.value()));
         }
     }
 }

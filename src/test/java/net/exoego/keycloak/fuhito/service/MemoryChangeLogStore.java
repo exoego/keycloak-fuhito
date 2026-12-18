@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 
@@ -61,18 +62,18 @@ class MemoryChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public List<ChangeLogEntry> listByChangeOrder(String changeOrderId, int first, int max) {
+    public List<ChangeLogEntry> listByChangeOrder(ChangeOrderId changeOrderId, int first, int max) {
         return entries.stream().filter(e -> changeOrderId.equals(e.changeOrderId())).skip(first).limit(max)
                 .toList();
     }
 
     @Override
-    public long countByChangeOrder(String changeOrderId) {
+    public long countByChangeOrder(ChangeOrderId changeOrderId) {
         return listByChangeOrder(changeOrderId, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public boolean existsForChangeOrder(String changeOrderId) {
+    public boolean existsForChangeOrder(ChangeOrderId changeOrderId) {
         return entries.stream().anyMatch(e -> changeOrderId.equals(e.changeOrderId()));
     }
 }
