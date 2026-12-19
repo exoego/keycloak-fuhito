@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
 
 /**
@@ -16,7 +17,7 @@ final class MemoryQualificationStore implements QualificationStore {
     final List<Qualification> rows = new ArrayList<>();
 
     @Override
-    public Optional<Qualification> findById(String id) {
+    public Optional<Qualification> findById(QualificationId id) {
         return rows.stream().filter(q -> q.id().equals(id)).findFirst();
     }
 
@@ -42,7 +43,7 @@ final class MemoryQualificationStore implements QualificationStore {
     }
 
     @Override
-    public void deleteById(String id) {
+    public void deleteById(QualificationId id) {
         rows.removeIf(q -> q.id().equals(id));
     }
 
@@ -51,8 +52,8 @@ final class MemoryQualificationStore implements QualificationStore {
         return rows.stream()
                 .filter(q -> search.kindId() == null || search.kindId().equals(q.kindId()))
                 .filter(q -> search.date() == null || q.period().containsDate(search.date()))
-                .filter(q -> afterId == null || q.id().compareTo(afterId) > 0)
-                .sorted(Comparator.comparing(Qualification::id))
+                .filter(q -> afterId == null || q.id().value().compareTo(afterId) > 0)
+                .sorted(Comparator.comparing(q -> q.id().value()))
                 .skip(first).limit(max).toList();
     }
 

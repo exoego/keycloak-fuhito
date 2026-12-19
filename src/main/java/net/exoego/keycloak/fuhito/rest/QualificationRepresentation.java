@@ -76,9 +76,9 @@ public record QualificationRepresentation(
 
     static QualificationRepresentation ofView(QualificationView view, ExternalIdLists ids) {
         var q = view.qualification();
-        return new QualificationRepresentation(new QualificationId(q.id()), q.version(), q.personId(),
+        return new QualificationRepresentation(q.id(), q.version(), q.personId(),
                 q.userId(), view.kind(), q.number(), q.period().from(), q.period().to(), q.attributes(), null,
-                q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
+                q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id().value(), q.source())));
     }
 
     QualificationValues toValues(PersonId person) {

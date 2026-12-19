@@ -33,8 +33,6 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
-import net.exoego.keycloak.fuhito.domain.Qualification;
-import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
@@ -116,8 +114,8 @@ public final class RealmExportPages {
                     r -> new RealmExport.Role(r.id(), r.version(),
                             r.periodOfServiceId(), r.orgUnitId(),
                             r.roleId(), r.includesDescendants(), r.period().from(), r.period().to()));
-            case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), Qualification::id,
-                    q -> new QualificationRow(new QualificationId(q.id()), q.version(), q.personId(),
+            case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), q -> q.id().value(),
+                    q -> new QualificationRow(q.id(), q.version(), q.personId(),
                             q.kindId(), q.number(), q.period().from(), q.period().to(),
                             q.attributes(), q.source()));
             case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), ExternalId::id,

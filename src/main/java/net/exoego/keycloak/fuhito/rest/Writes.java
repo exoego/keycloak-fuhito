@@ -193,7 +193,7 @@ final class Writes {
             case AssignmentWrite assignment when kind == ExternalId.ResourceKind.ASSIGNMENT ->
                     assignment.state().assignmentId().value();
             case QualificationWrite qualification when kind == ExternalId.ResourceKind.QUALIFICATION ->
-                    qualification.state().qualification().id();
+                    qualification.state().qualification().id().value();
             case ReportingLineWrite line when kind == ExternalId.ResourceKind.REPORTING_LINE ->
                     line.state().id().value();
             case UnitRoleWrite role when kind == ExternalId.ResourceKind.UNIT_ROLE -> role.state().role().id().value();

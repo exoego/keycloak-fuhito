@@ -209,7 +209,7 @@ public class RealmExportService {
                         new ValidPeriod(r.validFrom(), r.validTo()), versionOrFirst(r.version())))));
         counts.put("qualifications", writeEach("qualifications", document.qualifications(),
                 q -> stores.qualifications().insertNew(
-                        new Qualification(q.id().value(), q.personId(), null, q.kindId(), q.number(),
+                        new Qualification(q.id(), q.personId(), null, q.kindId(), q.number(),
                                 new ValidPeriod(q.validFrom(), q.validTo()), q.attributes(), q.source(),
                                 versionOrFirst(q.version())))));
         counts.put("change-orders", writeEach("change-orders", document.changeOrders(),

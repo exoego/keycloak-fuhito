@@ -5,16 +5,17 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -119,11 +120,12 @@ public class QualificationService {
         Person person = people.findById(personId).orElseThrow(
                 () -> FuhitoException.invalidValue("qualification.person_unknown", Map.of("personId", personId)));
         ExternalId.Pair externalId = externalIds.checkPair(null, request.source(), request.externalId());
-        Qualification qualification = checkedQualification(UUID.randomUUID().toString(), person, request, null,
+        Qualification qualification = checkedQualification(ExtensionId.randomId(QualificationId::new), person, request,
+                null,
                 Checks.optionalCode("source", request.source()), 1);
         guards.masked().requireNone(personId, "externalId", externalId);
         store.insertNew(qualification);
-        externalIds.storePair(qualification.id(), externalId);
+        externalIds.storePair(qualification.id().value(), externalId);
         return toView(qualification);
     }
 
@@ -138,14 +140,14 @@ public class QualificationService {
      * @throws FuhitoException when the qualification does not exist, a value is bad, or the external ID belongs to
      *         another qualification
      */
-    public QualificationView replaceQualification(String id, QualificationValues request) {
+    public QualificationView replaceQualification(QualificationId id, QualificationValues request) {
         Checks.requiredValue("body", request);
         Qualification current = getQualification(id).qualification();
-        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
+        ExternalId.Pair externalId = externalIds.checkPair(id.value(), request.source(), request.externalId());
         store.updateExisting(checkedQualification(id,
                 new Person(current.personId(), current.userId(), null, Map.of(), null, 0),
                 request, current.kindId(), current.source(), current.version()));
-        externalIds.storePair(id, externalId);
+        externalIds.storePair(id.value(), externalId);
         return getQualification(id);
     }
 
@@ -156,7 +158,7 @@ public class QualificationService {
      * @return the qualification
      * @throws FuhitoException when the realm has no such qualification
      */
-    public QualificationView getQualification(String id) {
+    public QualificationView getQualification(QualificationId id) {
         return store.findById(id).map(this::toView)
                 .orElseThrow(() -> FuhitoException.notFound("qualification.not_found", Map.of("id", id)));
     }
@@ -167,7 +169,7 @@ public class QualificationService {
      * @param id the ID
      * @return the qualification, or empty when the realm has no such qualification
      */
-    public Optional<QualificationView> findQualification(String id) {
+    public Optional<QualificationView> findQualification(QualificationId id) {
         return store.findById(id).map(this::toView);
     }
 
@@ -177,7 +179,7 @@ public class QualificationService {
      * @param id the ID
      * @throws FuhitoException when the qualification does not exist
      */
-    public void deleteQualification(String id) {
+    public void deleteQualification(QualificationId id) {
         getQualification(id);
         store.deleteById(id);
     }
@@ -225,7 +227,7 @@ public class QualificationService {
         return asOf == null ? LocalDate.now(clock) : asOf;
     }
 
-    private Qualification checkedQualification(String id, Person person, QualificationValues request,
+    private Qualification checkedQualification(QualificationId id, Person person, QualificationValues request,
             RefItemId currentKindId, String source, long version) {
         String kind = Checks.requiredValue("kind", request.kind());
         // A qualification may keep a kind that was deactivated after it got it.

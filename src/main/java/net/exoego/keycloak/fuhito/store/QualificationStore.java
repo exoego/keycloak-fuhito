@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 
 /**
@@ -19,7 +20,7 @@ public interface QualificationStore {
      * @param id the ID
      * @return the qualification, or empty when the realm has no such qualification
      */
-    Optional<Qualification> findById(String id);
+    Optional<Qualification> findById(QualificationId id);
 
     /**
      * Lists the qualifications of a user, oldest first.
@@ -56,7 +57,7 @@ public interface QualificationStore {
      *
      * @param id the ID
      */
-    void deleteById(String id);
+    void deleteById(QualificationId id);
 
     /**
      * What a list of qualifications keeps. A value that is null keeps everything.

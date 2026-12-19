@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -86,14 +87,14 @@ class QualificationServiceTest {
                 "Q-1", "hr"));
 
         Qualification q = view.qualification();
-        assertEquals(36, q.id().length());
+        assertEquals(36, q.id().value().length());
         assertEquals("doctor", q.userId());
         assertEquals(itemId("kind-narcotics-license"), q.kindId());
         assertEquals("narcotics-license", view.kind());
         assertEquals("第12345号", q.number());
         assertEquals(new ValidPeriod(LocalDate.of(2024, 4, 1), LocalDate.of(2027, 1, 1)), q.period());
         assertEquals(Map.of("issuer", "Tokyo"), q.attributes());
-        assertEquals(Optional.of(q.id()), externalIds.idOf(ExternalId.ResourceKind.QUALIFICATION, "hr", "Q-1"));
+        assertEquals(Optional.of(q.id().value()), externalIds.idOf(ExternalId.ResourceKind.QUALIFICATION, "hr", "Q-1"));
         assertEquals("hr", q.source());
         assertEquals(view, service.getQualification(q.id()));
     }
@@ -142,7 +143,7 @@ class QualificationServiceTest {
 
     @Test
     void replacesEverythingButTheUserAndTheSourceAndAddsTheIdOfAnotherSystem() {
-        String id = service.addQualification(new QualificationValues(DOCTOR, "specialist", "A-1",
+        QualificationId id = service.addQualification(new QualificationValues(DOCTOR, "specialist", "A-1",
                 LocalDate.parse("2018-04-01"),
                 LocalDate.parse("2023-04-01"), Map.of("k", "v"), "Q-1", "hr")).qualification().id();
 
@@ -156,11 +157,12 @@ class QualificationServiceTest {
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2019, 4, 1)), q.period());
         assertEquals(Map.of(), q.attributes());
         assertEquals("hr", q.source());
-        assertEquals(List.of("hr Q-1", "payroll P-7"), externalIds.ofResource(ExternalId.ResourceKind.QUALIFICATION, id)
-                .stream().map(row -> row.source() + " " + row.externalId()).toList());
+        assertEquals(List.of("hr Q-1", "payroll P-7"),
+                externalIds.ofResource(ExternalId.ResourceKind.QUALIFICATION, id.value()).stream()
+                        .map(row -> row.source() + " " + row.externalId()).toList());
         assertEquals(changed, service.getQualification(id));
         // Another qualification cannot take an ID that names this one.
-        String other = service.addQualification(new QualificationValues(DOCTOR, "specialist", null,
+        QualificationId other = service.addQualification(new QualificationValues(DOCTOR, "specialist", null,
                 LocalDate.parse("2018-04-01"),
                 null, null, null, null)).qualification().id();
         assertEquals("external_id.taken", assertThrows(FuhitoException.class, () -> service.replaceQualification(other,
@@ -171,9 +173,8 @@ class QualificationServiceTest {
 
     @Test
     void aQualificationMayKeepADeactivatedKindButNotTakeANewOne() {
-        String id = service.addQualification(valuesOf("doctor", "specialist", null, LocalDate.parse("2018-04-01"),
-                null)).qualification()
-                .id();
+        QualificationId id = service.addQualification(valuesOf("doctor", "specialist", null,
+                LocalDate.parse("2018-04-01"), null)).qualification().id();
         refItems.updateExisting(new RefItem(itemId("kind-specialist"), RefKind.QUALIFICATION, "specialist",
                 ItemNames.localizedEnglish("x"), 0, Map.of(), false));
 
@@ -188,9 +189,8 @@ class QualificationServiceTest {
 
     @Test
     void deletesAQualification() {
-        String id = service.addQualification(valuesOf("doctor", "specialist", null, LocalDate.parse("2018-04-01"),
-                null)).qualification()
-                .id();
+        QualificationId id = service.addQualification(valuesOf("doctor", "specialist", null,
+                LocalDate.parse("2018-04-01"), null)).qualification().id();
 
         service.deleteQualification(id);
 
@@ -230,9 +230,8 @@ class QualificationServiceTest {
         assertEquals(FuhitoException.Reason.INVALID, user.failureReason());
         assertEquals("qualification.person_unknown", user.errorCode());
         assertTrue(store.rows.isEmpty());
-        String id = service.addQualification(valuesOf("doctor", "specialist", null, LocalDate.parse("2018-04-01"),
-                null)).qualification()
-                .id();
+        QualificationId id = service.addQualification(valuesOf("doctor", "specialist", null,
+                LocalDate.parse("2018-04-01"), null)).qualification().id();
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.replaceQualification(id, null)).errorCode());
 
@@ -247,7 +246,7 @@ class QualificationServiceTest {
         List<String> asked = new ArrayList<>();
         QualificationService checking = service.withGuards(Guards.NONE.withCaller(asked::add));
 
-        String id = checking.addQualification(new QualificationValues(DOCTOR, "specialist", "A-1",
+        QualificationId id = checking.addQualification(new QualificationValues(DOCTOR, "specialist", "A-1",
                 LocalDate.parse("2018-04-01"), null,
                 null, "Q-1", "hr")).qualification().id();
         checking.addQualification(new QualificationValues(DOCTOR, "narcotics-license", null,
@@ -267,11 +266,10 @@ class QualificationServiceTest {
 
     @Test
     void aMaskedPersonTakesNoNumberNoAttributeAndNoIdOfAQualification() {
-        String stored = service.addQualification(valuesOf("doctor", "specialist", null, LocalDate.parse("2018-04-01"),
-                null))
-                .qualification().id();
+        QualificationId stored = service.addQualification(valuesOf("doctor", "specialist", null,
+                LocalDate.parse("2018-04-01"), null)).qualification().id();
         QualificationService guarding = service.withGuards(
-                new MaskedOnly("doctor").withRecord(ExternalId.ResourceKind.QUALIFICATION, stored, "doctor")
+                new MaskedOnly("doctor").withRecord(ExternalId.ResourceKind.QUALIFICATION, stored.value(), "doctor")
                         .toGuards());
 
         assertEquals("doctor number", MaskedOnly.refusedField(
