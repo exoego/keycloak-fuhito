@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.store;
 
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
+
 /**
  * The Keycloak organizations of one realm.
  */
@@ -14,7 +16,7 @@ public interface OrganizationDirectory {
      * @param organizationId the ID of the organization
      * @return true when the organization exists
      */
-    boolean organizationExists(String organizationId);
+    boolean organizationExists(OrganizationId organizationId);
 
     /**
      * Returns the alias of a Keycloak organization.
@@ -22,7 +24,7 @@ public interface OrganizationDirectory {
      * @param organizationId the ID of the organization
      * @return the alias, or empty when the realm has no such organization
      */
-    default Optional<String> aliasOf(String organizationId) {
+    default Optional<String> aliasOf(OrganizationId organizationId) {
         return Optional.empty();
     }
 
@@ -32,7 +34,7 @@ public interface OrganizationDirectory {
      * @param alias the alias of the organization
      * @return the ID, or empty when the realm has no such organization
      */
-    default Optional<String> idOfAlias(String alias) {
+    default Optional<OrganizationId> idOfAlias(String alias) {
         return Optional.empty();
     }
 }

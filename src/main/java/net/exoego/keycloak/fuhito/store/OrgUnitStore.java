@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
 /**
@@ -82,7 +83,7 @@ public interface OrgUnitStore {
      * @param organizationId the ID of the organization
      * @return the unit, or empty when no unit is linked to it
      */
-    Optional<OrgUnit> findUnitByOrganizationId(String organizationId);
+    Optional<OrgUnit> findUnitByOrganizationId(OrganizationId organizationId);
 
     /**
      * Stores the new state of an existing org unit.

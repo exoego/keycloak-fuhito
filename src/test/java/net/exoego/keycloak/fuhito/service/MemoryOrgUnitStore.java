@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
@@ -119,7 +120,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     }
 
     @Override
-    public Optional<OrgUnit> findUnitByOrganizationId(String organizationId) {
+    public Optional<OrgUnit> findUnitByOrganizationId(OrganizationId organizationId) {
         return units.values().stream().filter(u -> organizationId.equals(u.keycloakOrganizationId())).findFirst();
     }
 

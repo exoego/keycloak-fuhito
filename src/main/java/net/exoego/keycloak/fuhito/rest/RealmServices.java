@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaAttributeDefinitionStore;
 import net.exoego.keycloak.fuhito.jpa.JpaAttributeValues;
@@ -225,7 +226,7 @@ final class RealmServices {
      * @param requireManageOrganization checks that the caller may manage an organization, by its ID
      * @return the services
      */
-    Imports importServices(Consumer<String> requireManageOrganization) {
+    Imports importServices(Consumer<OrganizationId> requireManageOrganization) {
         var refItemStore = new JpaRefItemStore(entityManager, realmId);
         var orgUnitStore = new JpaOrgUnitStore(entityManager, realmId);
         var people = new ImportService.People(employmentService(), new JpaPeriodOfServiceStore(entityManager, realmId),

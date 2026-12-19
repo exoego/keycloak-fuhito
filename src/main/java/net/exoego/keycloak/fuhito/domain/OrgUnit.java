@@ -12,7 +12,7 @@ package net.exoego.keycloak.fuhito.domain;
  *        or null to use the one from above
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record OrgUnit(OrgUnitId id, String source, String keycloakOrganizationId,
+public record OrgUnit(OrgUnitId id, String source, OrganizationId keycloakOrganizationId,
         String timeZone, String dayStart, long version) {
 
     /**
@@ -22,7 +22,7 @@ public record OrgUnit(OrgUnitId id, String source, String keycloakOrganizationId
      * @param source the name of the system that made the unit, or null
      * @param keycloakOrganizationId the ID of the linked Keycloak organization, or null
      */
-    public OrgUnit(OrgUnitId id, String source, String keycloakOrganizationId) {
+    public OrgUnit(OrgUnitId id, String source, OrganizationId keycloakOrganizationId) {
         this(id, source, keycloakOrganizationId, null, null, 1);
     }
 }

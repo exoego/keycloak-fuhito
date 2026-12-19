@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.keycloak;
 
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.ModelException;
@@ -21,12 +22,12 @@ final class KeycloakOrganizations implements OrganizationDirectory {
     }
 
     @Override
-    public boolean organizationExists(String organizationId) {
+    public boolean organizationExists(OrganizationId organizationId) {
         return enabledProvider().flatMap(provider -> findOrganization(provider, organizationId)).isPresent();
     }
 
     @Override
-    public Optional<String> aliasOf(String organizationId) {
+    public Optional<String> aliasOf(OrganizationId organizationId) {
         return enabledProvider().flatMap(provider -> findOrganization(provider, organizationId))
                 .map(OrganizationModel::getAlias);
     }
@@ -38,9 +39,9 @@ final class KeycloakOrganizations implements OrganizationDirectory {
      * @param organizationId the ID of the organization
      * @return the organization, or empty when the realm has none with the ID
      */
-    static Optional<OrganizationModel> findOrganization(OrganizationProvider provider, String organizationId) {
+    static Optional<OrganizationModel> findOrganization(OrganizationProvider provider, OrganizationId organizationId) {
         try {
-            return Optional.ofNullable(provider.getById(organizationId));
+            return Optional.ofNullable(provider.getById(organizationId.value()));
         } catch (ModelException e) {
             // Keycloak throws for an organization of another realm. A caller must not tell it from no organization.
             return Optional.empty();
@@ -48,8 +49,9 @@ final class KeycloakOrganizations implements OrganizationDirectory {
     }
 
     @Override
-    public Optional<String> idOfAlias(String alias) {
-        return enabledProvider().map(provider -> provider.getByAlias(alias)).map(OrganizationModel::getId);
+    public Optional<OrganizationId> idOfAlias(String alias) {
+        return enabledProvider().map(provider -> provider.getByAlias(alias)).map(OrganizationModel::getId)
+                .map(OrganizationId::new);
     }
 
     // There is no provider when the server runs with the organization feature off.

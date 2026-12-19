@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -351,12 +352,12 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public List<String> linkedOrganizations() {
+    public List<OrganizationId> linkedOrganizations() {
         return em.createQuery("""
                         select u.keycloakOrganizationId from OrgUnitEntity u
                         where u.realmId = :realmId and u.keycloakOrganizationId is not null""", String.class)
                 .setParameter("realmId", realmId)
-                .getResultList();
+                .getResultList().stream().map(OrganizationId::new).toList();
     }
 
     @Override

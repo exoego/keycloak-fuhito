@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.LongWrite;
@@ -80,7 +81,7 @@ public class ImportService {
      * @param manage checks that the caller may manage an organization, by its ID
      */
     public record Organizations(OrganizationLinkService links, OrganizationDirectory directory,
-            Consumer<String> manage) {
+            Consumer<OrganizationId> manage) {
     }
 
     /**

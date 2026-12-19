@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -118,16 +119,16 @@ class ImportServiceTest {
     private final RealmKindService kinds = new RealmKindService(new MemoryRealmKindStore(), refItems, definitionStore);
     private final MemoryAttributeValueStore values = new MemoryAttributeValueStore();
     private final HierarchyService hierarchies = new HierarchyService(new MemoryHierarchyStore());
-    private final List<String> managed = new ArrayList<>();
+    private final List<OrganizationId> managed = new ArrayList<>();
     private final OrganizationDirectory organizations = new OrganizationDirectory() {
         @Override
-        public boolean organizationExists(String organizationId) {
-            return organizationId.startsWith("org-");
+        public boolean organizationExists(OrganizationId organizationId) {
+            return organizationId.value().startsWith("org-");
         }
 
         @Override
-        public Optional<String> idOfAlias(String alias) {
-            return alias.startsWith("x-") ? Optional.of("org-" + alias) : Optional.empty();
+        public Optional<OrganizationId> idOfAlias(String alias) {
+            return alias.startsWith("x-") ? Optional.of(new OrganizationId("org-" + alias)) : Optional.empty();
         }
     };
     private final AttributeDefinitionService definitions =
@@ -528,9 +529,10 @@ class ImportServiceTest {
         assertEquals("fuhito/org-units/" + h + "/organization", first.allWrites().get(1).resourcePath());
         assertEquals(List.of("orgUnits[2] import.organization_unknown"), errorsOf(moved));
         assertEquals(null, orgUnitStore.findUnit(h).orElseThrow().keycloakOrganizationId());
-        assertEquals("org-x-hospital", orgUnitStore.findUnit(k).orElseThrow().keycloakOrganizationId());
+        OrganizationId hospital = new OrganizationId("org-x-hospital");
+        assertEquals(hospital, orgUnitStore.findUnit(k).orElseThrow().keycloakOrganizationId());
         // The first link, then the old organization of the unlink, then the new one of the second link.
-        assertEquals(List.of("org-x-hospital", "org-x-hospital", "org-x-hospital"), managed);
+        assertEquals(List.of(hospital, hospital, hospital), managed);
     }
 
     @Test

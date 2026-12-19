@@ -28,6 +28,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Messages;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeOrderStore;
@@ -236,7 +237,7 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public void requireManageOrganization(String organizationId) {
+    public void requireManageOrganization(OrganizationId organizationId) {
         OrganizationProvider provider = session.getProvider(OrganizationProvider.class);
         if (provider != null && organizationId != null) {
             KeycloakOrganizations.findOrganization(provider, organizationId).ifPresent(auth.orgs()::requireManage);

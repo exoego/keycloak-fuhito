@@ -58,6 +58,7 @@ public class FuhitoException extends RuntimeException {
         params.forEach((name, value) -> texts.put(name, switch (value) {
             case String text -> text;
             case ExtensionId id -> id.value();
+            case KeycloakId id -> id.value();
             default -> throw new IllegalArgumentException("Not a text or an ID: " + name);
         }));
         return Map.copyOf(texts);

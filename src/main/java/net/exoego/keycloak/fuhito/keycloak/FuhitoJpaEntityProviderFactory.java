@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.keycloak;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.jpa.JpaHierarchyStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
@@ -116,7 +117,8 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
                 case OrganizationModel.OrganizationRemovedEvent removed -> {
                     KeycloakSession session = removed.getKeycloakSession();
                     OrganizationRemovalHandler.unlinkOrganization(entityManager(session),
-                            session.getContext().getRealm().getId(), removed.getOrganization().getId(),
+                            session.getContext().getRealm().getId(),
+                            new OrganizationId(removed.getOrganization().getId()),
                             lockWaitSeconds);
                 }
                 default -> { }

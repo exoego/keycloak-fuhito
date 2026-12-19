@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
@@ -134,11 +135,11 @@ public class RealmExportService {
      *         kind, an item has a mark that its kind cannot have, a row breaks a rule between rows of the writes or
      *         between the fields of one row, a username has no user, or the realm has no organization with an alias
      */
-    public Map<String, Integer> restoreRealm(RealmExport document, boolean replace, Consumer<String> linking) {
+    public Map<String, Integer> restoreRealm(RealmExport document, boolean replace, Consumer<OrganizationId> linking) {
         return longWrite.runWrite(() -> restoreLists(document, replace, linking));
     }
 
-    private Map<String, Integer> restoreLists(RealmExport document, boolean replace, Consumer<String> linking) {
+    private Map<String, Integer> restoreLists(RealmExport document, boolean replace, Consumer<OrganizationId> linking) {
         Checks.requiredValue("body", document);
         if (!RealmExport.FORMAT.equals(document.format())) {
             throw FuhitoException.invalidValue("restore.format", Map.of("format", String.valueOf(document.format())));
@@ -152,7 +153,7 @@ public class RealmExportService {
         RestoreKinds.checkDocument(document);
         RestoreAttributes.checkDocument(document);
         RestoreRules.checkDocument(document);
-        Map<String, String> organizations = organizationIdsByAlias(document);
+        Map<String, OrganizationId> organizations = organizationIdsByAlias(document);
         Map<String, String> users = userIdsByUsername(document);
         if (replace) {
             stores.export().linkedOrganizations().stream()
@@ -231,15 +232,15 @@ public class RealmExportService {
     }
 
     // The IDs of the organizations by alias. One organization has one org unit.
-    private Map<String, String> organizationIdsByAlias(RealmExport document) {
-        Map<String, String> ids = new HashMap<>();
-        Map<String, OrgUnitId> unitOfOrganization = new HashMap<>();
+    private Map<String, OrganizationId> organizationIdsByAlias(RealmExport document) {
+        Map<String, OrganizationId> ids = new HashMap<>();
+        Map<OrganizationId, OrgUnitId> unitOfOrganization = new HashMap<>();
         for (RealmExport.Unit unit : Optional.ofNullable(document.orgUnits()).orElse(List.of())) {
             String alias = unit.organizationAlias();
             if (alias == null) {
                 continue;
             }
-            String id = ids.computeIfAbsent(alias, a -> stores.organizations().idOfAlias(a).orElseThrow(
+            OrganizationId id = ids.computeIfAbsent(alias, a -> stores.organizations().idOfAlias(a).orElseThrow(
                     () -> FuhitoException.invalidValue("restore.organization_unknown", Map.of("list", "org-units", "id",
                             unit.id(), "field", "organizationAlias", "alias", a))));
             OrgUnitId other = unitOfOrganization.putIfAbsent(id, unit.id());
@@ -304,7 +305,7 @@ public class RealmExportService {
 
     // Every unit comes first, so that a parent or a successor exists when a link names it.
     private void restoreOrgUnits(List<RealmExport.Unit> units, Map<String, HierarchyId> hierarchyIds,
-            Map<String, String> organizations, Map<String, Integer> counts) {
+            Map<String, OrganizationId> organizations, Map<String, Integer> counts) {
         OrgUnitStore store = stores.orgUnits();
         for (RealmExport.Unit u : units) {
             store.insertUnit(new OrgUnit(u.id(), u.source(),

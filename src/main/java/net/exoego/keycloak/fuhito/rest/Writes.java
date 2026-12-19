@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
@@ -229,7 +230,7 @@ final class Writes {
             case TimeSettingsWrite time -> new TimeSettingsRepresentation(time.orgUnitId(),
                     time.version(), time.timeZone(), time.dayStart());
             case OrganizationLinkWrite link -> new OrganizationLinkRepresentation(link.orgUnitId(),
-                    link.version(), link.organizationId());
+                    link.version(), KeycloakId.textOf(link.organizationId()));
             case PeriodOfServiceWrite periodOfService -> PeriodOfServiceRepresentation.ofView(
                     periodOfService.state(), ids.apply(ExternalId.ResourceKind.PERIOD_OF_SERVICE));
             case AssignmentWrite assignment -> AssignmentRepresentation.ofView(assignment.state(),

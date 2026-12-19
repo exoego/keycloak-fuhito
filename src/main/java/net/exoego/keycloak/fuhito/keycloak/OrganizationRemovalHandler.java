@@ -8,6 +8,7 @@ import java.util.UUID;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 
@@ -20,7 +21,8 @@ final class OrganizationRemovalHandler {
     private OrganizationRemovalHandler() {
     }
 
-    static void unlinkOrganization(EntityManager em, String realmId, String organizationId, int lockWaitSeconds) {
+    static void unlinkOrganization(EntityManager em, String realmId, OrganizationId organizationId,
+            int lockWaitSeconds) {
         RealmLock.shareLock(em, realmId, lockWaitSeconds);
         List<String> unitIds = RealmData.unlinkOrganization(em, realmId, organizationId);
         if (!unitIds.isEmpty()) {

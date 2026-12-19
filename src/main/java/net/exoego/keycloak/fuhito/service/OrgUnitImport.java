@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -397,9 +398,9 @@ final class OrgUnitImport {
         if (!row.givesKey("organizationAlias", alias)) {
             return false;
         }
-        String wanted = alias == null ? null : organizations.directory().idOfAlias(alias).orElseThrow(
+        OrganizationId wanted = alias == null ? null : organizations.directory().idOfAlias(alias).orElseThrow(
                 () -> FuhitoException.invalidValue("import.organization_unknown", Map.of("alias", alias)));
-        String current = units.findUnit(id).orElseThrow().keycloakOrganizationId();
+        OrganizationId current = units.findUnit(id).orElseThrow().keycloakOrganizationId();
         if (Objects.equals(current, wanted)) {
             return false;
         }
