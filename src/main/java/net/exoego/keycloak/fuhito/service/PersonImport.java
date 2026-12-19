@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
 /**
@@ -67,12 +68,12 @@ final class PersonImport {
                 row.externalId()));
         ids.readWanted();
         Set<PersonId> personIds = new HashSet<>();
-        Set<String> userIds = new HashSet<>();
+        Set<UserId> userIds = new HashSet<>();
         for (ImportPersonRow row : given) {
             document.namedRecords(ids, ExtensionId.textOf(row.id()), ExternalId.ResourceKind.PERSON, row.source(),
                     row.externalId()).forEach(id -> personIds.add(new PersonId(id)));
             if (row.userId() != null) {
-                userIds.add(row.userId());
+                userIds.add(new UserId(row.userId()));
             }
         }
         Map<PersonId, Person> found = service.findAll(personIds);
@@ -86,7 +87,7 @@ final class PersonImport {
 
     private Outcome applyRow(ImportPersonRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
-        String userId = row.userId() != null || row.username() != null
+        UserId userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
         Optional<Person> before = row.id() == null
                 ? ids.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.externalId())
@@ -112,7 +113,7 @@ final class PersonImport {
         Person person = before.get();
         // A row that leaves out the user keeps the link, and null removes it.
         boolean keepsUser = !row.givesKey("userId", row.userId()) && !row.givesKey("username", row.username());
-        String linked = keepsUser ? person.userId() : userId;
+        UserId linked = keepsUser ? person.userId() : userId;
         Localized<PersonName> names = person.names();
         PersonValues wanted = new PersonValues(linked,
                 row.givenOr("primaryLanguage", row.primaryLanguage(), names == null ? null : names.primaryLanguage()),

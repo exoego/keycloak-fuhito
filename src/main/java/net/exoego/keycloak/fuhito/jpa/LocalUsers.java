@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Reads users of a realm from the tables of Keycloak with one query, for a page of a list. Keycloak has no read of
@@ -34,8 +35,8 @@ public final class LocalUsers {
      * @return the row by the ID of the user. A user of a user storage provider, or one that the realm does not
      *         have, is left out.
      */
-    public static Map<String, Row> readByIds(EntityManager em, String realmId, Collection<String> userIds) {
-        Map<String, Row> rows = new HashMap<>();
+    public static Map<UserId, Row> readByIds(EntityManager em, String realmId, Collection<UserId> userIds) {
+        Map<UserId, Row> rows = new HashMap<>();
         if (userIds.isEmpty()) {
             return rows;
         }
@@ -44,9 +45,9 @@ public final class LocalUsers {
                         where u.realmId = :realmId and u.federationLink is null and %s"""
                         .formatted(ManyIds.isOneOf("u.id", "ids")), Object[].class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(userIds))
+                .setParameter("ids", ManyIds.textsOfKeycloakIds(userIds))
                 .getResultList()
-                .forEach(row -> rows.put((String) row[0], new Row((String) row[1], (String) row[2],
+                .forEach(row -> rows.put(new UserId((String) row[0]), new Row((String) row[1], (String) row[2],
                         (String) row[3])));
         return rows;
     }

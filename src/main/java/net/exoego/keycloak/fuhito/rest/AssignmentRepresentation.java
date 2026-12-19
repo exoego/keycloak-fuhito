@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
@@ -183,7 +184,7 @@ public record AssignmentRepresentation(
     static AssignmentRepresentation ofView(AssignmentView view, ExternalIdLists ids) {
         var first = view.rows().getFirst().row();
         return new AssignmentRepresentation(view.assignmentId(), first.version(),
-                first.periodOfServiceId(), view.userId(), first.orgUnitId(),
+                first.periodOfServiceId(), KeycloakId.textOf(view.userId()), first.orgUnitId(),
                 view.period().from(), view.period().to(), null,
                 first.source(),
                         ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId().value(), first.source())),

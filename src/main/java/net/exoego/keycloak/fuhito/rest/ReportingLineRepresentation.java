@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
@@ -68,7 +69,7 @@ public record ReportingLineRepresentation(
      */
     public static ReportingLineRepresentation ofLine(ReportingLine line, ExternalIdLists ids) {
         return new ReportingLineRepresentation(line.id(), line.version(),
-                line.assignmentId(), line.managerPersonId(), line.managerUserId(),
+                line.assignmentId(), line.managerPersonId(), KeycloakId.textOf(line.managerUserId()),
                 line.kind().name(), line.period().from(), line.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id().value(), null)));
     }

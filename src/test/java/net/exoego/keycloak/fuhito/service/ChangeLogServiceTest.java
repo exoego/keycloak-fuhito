@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -28,7 +29,7 @@ class ChangeLogServiceTest {
     private static final ChangeOrderId ORDER = idNamed("order", ChangeOrderId::new);
 
     private void appendWrite(String resourceId, String operation, ChangeOrderId changeOrderId) {
-        store.appendEntry(ChangeLogEntry.ofWrite("entry-" + store.entries.size(), APRIL, "admin",
+        store.appendEntry(ChangeLogEntry.ofWrite("entry-" + store.entries.size(), APRIL, userId("admin"),
                 ResourceType.FUHITO_ORG_UNIT, resourceId, operation, "fuhito/org-units/" + resourceId,
                 changeOrderId));
     }
@@ -61,7 +62,7 @@ class ChangeLogServiceTest {
         ChangeLogEntry update = entries.get(1);
         assertEquals("entry-2", update.id());
         assertEquals(Instant.parse("2026-04-01T00:00:00Z"), update.recordedAt());
-        assertEquals("admin", update.actorUserId());
+        assertEquals(userId("admin"), update.actorUserId());
         assertEquals(ResourceType.FUHITO_ORG_UNIT, update.resourceType());
         assertEquals("fuhito/org-units/u1", update.resourcePath());
         assertEquals(ORDER, update.changeOrderId());

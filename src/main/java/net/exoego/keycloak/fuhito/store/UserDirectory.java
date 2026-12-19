@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.UserId;
+
 /**
  * The users of one realm.
  */
@@ -16,7 +18,7 @@ public interface UserDirectory {
      * @param userId the ID of the user
      * @return true when the user exists
      */
-    boolean userExists(String userId);
+    boolean userExists(UserId userId);
 
     /**
      * Tells whether the ID is of a user of the realm, or of a removed user that the extension still has data
@@ -25,7 +27,7 @@ public interface UserDirectory {
      * @param userId the ID of the user
      * @return true when the user exists or left data behind
      */
-    default boolean isKnown(String userId) {
+    default boolean isKnown(UserId userId) {
         return userExists(userId);
     }
 
@@ -35,7 +37,7 @@ public interface UserDirectory {
      * @param username the username
      * @return the ID, or empty when the realm has no such user
      */
-    default Optional<String> findIdByUsername(String username) {
+    default Optional<UserId> findIdByUsername(String username) {
         return Optional.empty();
     }
 
@@ -45,7 +47,7 @@ public interface UserDirectory {
      * @param userId the ID of the user
      * @return the username, or empty when the realm has no such user
      */
-    default Optional<String> usernameOf(String userId) {
+    default Optional<String> usernameOf(UserId userId) {
         return Optional.empty();
     }
 
@@ -55,7 +57,7 @@ public interface UserDirectory {
      * @param userId the ID of the user
      * @return the name, or empty when the user does not exist or has no name
      */
-    default Optional<String> displayName(String userId) {
+    default Optional<String> displayName(UserId userId) {
         return Optional.empty();
     }
 
@@ -65,8 +67,8 @@ public interface UserDirectory {
      * @param userIds the IDs of the users
      * @return the username by the ID of the user. A user that the realm does not have is left out.
      */
-    default Map<String, String> usernamesOf(Collection<String> userIds) {
-        Map<String, String> found = new HashMap<>();
+    default Map<UserId, String> usernamesOf(Collection<UserId> userIds) {
+        Map<UserId, String> found = new HashMap<>();
         userIds.forEach(id -> usernameOf(id).ifPresent(name -> found.put(id, name)));
         return found;
     }
@@ -78,8 +80,8 @@ public interface UserDirectory {
      * @param userIds the IDs of the users
      * @return the name by the ID of the user. A user that does not exist or has no name is left out.
      */
-    default Map<String, String> displayNames(Collection<String> userIds) {
-        Map<String, String> found = new HashMap<>();
+    default Map<UserId, String> displayNames(Collection<UserId> userIds) {
+        Map<UserId, String> found = new HashMap<>();
         userIds.forEach(id -> displayName(id).ifPresent(name -> found.put(id, name)));
         return found;
     }
@@ -91,7 +93,7 @@ public interface UserDirectory {
      * @return false when the realm has no such user
      * @throws net.exoego.keycloak.fuhito.domain.FuhitoException when the user cannot be changed
      */
-    default boolean clearName(String userId) {
+    default boolean clearName(UserId userId) {
         return false;
     }
 }

@@ -12,6 +12,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * What a resource needs to know about the current request and its caller.
@@ -84,7 +85,7 @@ public interface RequestContext {
      * @param userId finds the ID of the user, or gives null when the write changes no user
      * @return the ID that it found, or null
      */
-    String requireWriteOfUser(Supplier<String> userId);
+    UserId requireWriteOfUser(Supplier<UserId> userId);
 
     /**
      * Requires the permission of Keycloak to manage a user. Throws when the caller lacks it.
@@ -92,7 +93,7 @@ public interface RequestContext {
      *
      * @param userId the ID of the Keycloak user
      */
-    void requireManageUser(String userId);
+    void requireManageUser(UserId userId);
 
     /**
      * Requires the permission to manage a Keycloak organization. Throws when the caller lacks it.
@@ -115,7 +116,7 @@ public interface RequestContext {
      *
      * @return the ID of the Keycloak user of the caller
      */
-    String callerUserId();
+    UserId callerUserId();
 
     /**
      * Returns the language for messages. It is the tag of {@link #nameLanguage()}, or English when there is none.

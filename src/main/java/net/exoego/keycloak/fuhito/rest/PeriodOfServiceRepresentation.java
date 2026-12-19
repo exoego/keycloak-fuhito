@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -160,7 +161,7 @@ public record PeriodOfServiceRepresentation(
     public static PeriodOfServiceRepresentation ofView(PeriodOfServiceView view, ExternalIdLists ids) {
         var e = view.periodOfService();
         return new PeriodOfServiceRepresentation(e.id(), e.version(),
-                e.employmentId(), e.personId(), e.userId(),
+                e.employmentId(), e.personId(), KeycloakId.textOf(e.userId()),
                 e.employer().legalEntityId(), view.externalEmployer(),
                 e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id().value(), e.source())),

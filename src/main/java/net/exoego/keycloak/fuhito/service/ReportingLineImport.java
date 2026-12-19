@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
 /**
@@ -162,7 +163,7 @@ final class ReportingLineImport {
                             Map.of("personExternalId", row.managerPersonExternalId())));
         }
         if (row.managerUsername() != null) {
-            String userId = people.users().findIdByUsername(row.managerUsername()).orElseThrow(() ->
+            UserId userId = people.users().findIdByUsername(row.managerUsername()).orElseThrow(() ->
                     FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.managerUsername())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {

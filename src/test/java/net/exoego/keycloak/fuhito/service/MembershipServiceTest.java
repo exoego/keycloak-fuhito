@@ -29,6 +29,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -54,7 +55,7 @@ class MembershipServiceTest {
             new MemoryReportingLineStore());
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
     private final MembershipService service = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore,
-            refItems, knownUsers::contains, CLOCK);
+            refItems, id -> knownUsers.contains(id.value()), CLOCK);
 
     private OrgUnitId hospital;
     private OrgUnitId nursing;
@@ -147,7 +148,7 @@ class MembershipServiceTest {
         assertEquals(List.of(), userIds(service.listMembers(otherHospital, secondedQuery(true, true))));
 
         // The doctor is seconded in the ward, and not in the hospital that employs the doctor.
-        List<Member> ofDoctor = service.assignmentsOf("doctor", LocalDate.parse("2026-04-01"), false);
+        List<Member> ofDoctor = service.assignmentsOf(userId("doctor"), LocalDate.parse("2026-04-01"), false);
         assertEquals(List.of(otherHospital, ward), ofDoctor.stream().map(m -> m.orgUnit().unit().id()).toList());
         assertEquals(List.of(false, true), ofDoctor.stream().map(Member::seconded).toList());
     }
@@ -245,7 +246,7 @@ class MembershipServiceTest {
     }
 
     private Map<OrgUnitId, Boolean> secondedByUnit(String userId, LocalDate asOf) {
-        return service.assignmentsOf(userId, asOf, false).stream()
+        return service.assignmentsOf(userId(userId), asOf, false).stream()
                 .collect(Collectors.toMap(member -> member.assignment().orgUnitId(), Member::seconded));
     }
 
@@ -322,7 +323,7 @@ class MembershipServiceTest {
     }
 
     private static List<String> userIds(List<Member> members) {
-        return members.stream().map(m -> m.periodOfService().userId()).toList();
+        return members.stream().map(m -> m.periodOfService().userId().value()).toList();
     }
 
     @Test
@@ -477,7 +478,7 @@ class MembershipServiceTest {
         assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-06-01"), null, null, true, 0);
         assignToUnit(doctorPeriodOfService, nursing, LocalDate.parse("2026-06-01"), null, null, false, 0);
 
-        List<Member> july = service.assignmentsOf("doctor", LocalDate.parse("2026-07-01"), false);
+        List<Member> july = service.assignmentsOf(userId("doctor"), LocalDate.parse("2026-07-01"), false);
 
         assertEquals(List.of(ward, otherHospital, nursing, hospital),
                 july.stream().map(m -> m.assignment().orgUnitId()).toList());
@@ -491,7 +492,7 @@ class MembershipServiceTest {
                 "director", true, 0);
         assignToUnit(doctorPeriodOfService, hospital, LocalDate.parse("2027-04-01"), null, null, false, 0);
 
-        List<Member> today = service.assignmentsOf("doctor", null, true);
+        List<Member> today = service.assignmentsOf(userId("doctor"), null, true);
 
         assertEquals(List.of(ward, otherHospital), today.stream().map(m -> m.assignment().orgUnitId()).toList());
         assertEquals(primary, today.getFirst().assignment().assignmentId());
@@ -499,11 +500,13 @@ class MembershipServiceTest {
                 today.getFirst().orgUnitPath().stream().map(s -> s.version().names().primaryValue().name()).toList());
         assertEquals(List.of("Other Hospital"),
                 today.get(1).orgUnitPath().stream().map(s -> s.version().names().primaryValue().name()).toList());
-        assertNull(service.assignmentsOf("doctor", LocalDate.parse("2026-06-15"), false).getFirst().orgUnitPath());
-        assertEquals(1, service.assignmentsOf("doctor", LocalDate.parse("2026-04-15"), false).size());
-        assertEquals(3, service.assignmentsOf("doctor", LocalDate.parse("2027-04-01"), false).size());
-        assertEquals(List.of(), service.assignmentsOf("idle", null, false));
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.assignmentsOf("nope", null, false));
+        assertNull(service.assignmentsOf(userId("doctor"), LocalDate.parse("2026-06-15"), false).getFirst()
+                .orgUnitPath());
+        assertEquals(1, service.assignmentsOf(userId("doctor"), LocalDate.parse("2026-04-15"), false).size());
+        assertEquals(3, service.assignmentsOf(userId("doctor"), LocalDate.parse("2027-04-01"), false).size());
+        assertEquals(List.of(), service.assignmentsOf(userId("idle"), null, false));
+        FuhitoException e = assertThrows(FuhitoException.class,
+                () -> service.assignmentsOf(userId("nope"), null, false));
         assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
         assertEquals("user.not_found", e.errorCode());
     }
@@ -523,14 +526,14 @@ class MembershipServiceTest {
                 null, null, null, null, null, null, null)).periodOfService().id();
         AssignmentId third = assignToUnit(rehire, ward, LocalDate.parse("2028-04-01"), null, null, true, 0);
 
-        UserHistory history = service.historyOf("clerk", periodsOfService, assignments);
+        UserHistory history = service.historyOf(userId("clerk"), periodsOfService, assignments);
 
-        assertEquals("clerk", history.userId());
+        assertEquals(userId("clerk"), history.userId());
         assertEquals(CLERK, history.personId());
         // The same history is read by person.
-        Person clerk = new Person(CLERK, "clerk", null, Map.of(), null, 1);
+        Person clerk = new Person(CLERK, userId("clerk"), null, Map.of(), null, 1);
         assertEquals(history, service.historyOfPerson(clerk, periodsOfService, assignments));
-        assertEquals(service.assignmentsOf("clerk", LocalDate.parse("2026-06-01"), true),
+        assertEquals(service.assignmentsOf(userId("clerk"), LocalDate.parse("2026-06-01"), true),
                 service.assignmentsOfPerson(CLERK, LocalDate.parse("2026-06-01"), true));
         assertEquals(List.of(), service.assignmentsOfPerson(personId("nope"), null, false));
         assertEquals(List.of(clerkPeriodOfService, rehire),
@@ -538,9 +541,9 @@ class MembershipServiceTest {
         assertEquals(List.of(first, second, third),
                 history.assignments().stream().map(AssignmentView::assignmentId).toList());
         assertEquals(2, history.assignments().getFirst().rows().size());
-        assertEquals(List.of(), service.historyOf("idle", periodsOfService, assignments).periodsOfService());
+        assertEquals(List.of(), service.historyOf(userId("idle"), periodsOfService, assignments).periodsOfService());
         assertEquals("user.not_found", assertThrows(FuhitoException.class,
-                () -> service.historyOf("nope", periodsOfService, assignments)).errorCode());
+                () -> service.historyOf(userId("nope"), periodsOfService, assignments)).errorCode());
     }
 
     @Test
@@ -626,7 +629,7 @@ class MembershipServiceTest {
         assertEquals(List.of(new LocationAndCost(null, null, "tokyo", "cc-hq"),
                 new LocationAndCost("home", null, "home", "cc-sales")), members.stream().map(Member::places).toList());
         assertEquals(new LocationAndCost("home", null, "home", "cc-sales"),
-                service.assignmentsOf("nurse", LocalDate.parse("2026-04-01"), true).getFirst().places());
+                service.assignmentsOf(userId("nurse"), LocalDate.parse("2026-04-01"), true).getFirst().places());
         // A unit with no values above it gives none.
         assertEquals(LocationAndCost.NONE, service.listMembers(ward,
                 queryOn(LocalDate.parse("2026-04-01"))).getFirst().places());
@@ -682,16 +685,17 @@ class MembershipServiceTest {
                 "physician", null, true, 0);
         assignToUnit(nursePeriodOfService, otherHospital, LocalDate.parse("2026-07-01"), "nurse", null, false, 0);
         MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
-                knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.realmRule("Asia/Tokyo", null), base));
+                id -> knownUsers.contains(id.value()),
+                new UnitDays(orgUnitStore, BusinessDay.realmRule("Asia/Tokyo", null), base));
 
-        List<Member> today = zoned.assignmentsOf("doctor", null, true);
+        List<Member> today = zoned.assignmentsOf(userId("doctor"), null, true);
 
         // The one in New York holds until its June 30 ends. The one in Tokyo started on its July 1.
         assertEquals(List.of(startsInJuly, endsInJune),
                 today.stream().map(m -> m.assignment().assignmentId()).toList());
         assertEquals(List.of("Hospital"), today.getFirst().orgUnitPath().stream().map(s -> s.version().names().primaryValue().name()).toList());
         assertEquals(List.of(startsInJuly),
-                zoned.assignmentsOf("doctor", LocalDate.parse("2026-07-01"), false).stream()
+                zoned.assignmentsOf(userId("doctor"), LocalDate.parse("2026-07-01"), false).stream()
                         .map(m -> m.assignment().assignmentId()).toList());
         assertEquals(List.of("doctor"), userIds(zoned.listMembers(otherHospital, queryOn(null))));
         assertEquals(List.of("nurse"), userIds(zoned.listMembers(otherHospital,
@@ -712,10 +716,11 @@ class MembershipServiceTest {
                 null, false, 0);
         assignments.endAssignment(ended, LocalDate.parse("2026-06-28"));
         MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
-                knownUsers::contains, new UnitDays(orgUnitStore, BusinessDay.realmRule("+18:00", null), base));
+                id -> knownUsers.contains(id.value()),
+                new UnitDays(orgUnitStore, BusinessDay.realmRule("+18:00", null), base));
 
-        assertEquals(List.of(endsInJune), zoned.assignmentsOf("doctor", null, false).stream()
+        assertEquals(List.of(endsInJune), zoned.assignmentsOf(userId("doctor"), null, false).stream()
                 .map(m -> m.assignment().assignmentId()).toList());
-        assertEquals(List.of(), zoned.assignmentsOf("nurse", null, false));
+        assertEquals(List.of(), zoned.assignmentsOf(userId("nurse"), null, false));
     }
 }

@@ -14,6 +14,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -101,7 +102,7 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public MaskRepresentation maskUser(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(
                     description = """
                             True to also empty the first and the last name of the linked Keycloak user. \
@@ -113,7 +114,8 @@ public class UsersResource {
                             and nothing is written.""",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("clearKeycloakName") boolean clearKeycloakName) {
-        String user = context.requireWriteOfUser(
+        UserId userId = new UserId(userText);
+        UserId user = context.requireWriteOfUser(
                 () -> clearKeycloakName && Calls.storableId(context) ? userId : null);
         return Calls.runOperation(context, () -> {
             // The check reads the person, so the lock comes first.
@@ -163,7 +165,8 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public Response unmaskUser(
-            @Parameter(ref = "userId") @PathParam("userId") String userId) {
+            @Parameter(ref = "userId") @PathParam("userId") String userText) {
+        UserId userId = new UserId(userText);
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             context.lockRows(scopes.userData(userId));
@@ -191,7 +194,8 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public Response eraseUserData(
-            @Parameter(ref = "userId") @PathParam("userId") String userId) {
+            @Parameter(ref = "userId") @PathParam("userId") String userText) {
+        UserId userId = new UserId(userText);
         context.requireErase();
         return Calls.runOperation(context, () -> {
             context.lockRows(scopes.userData(userId));
@@ -213,8 +217,9 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<ReportingRepresentation> listUserManagers(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context, () -> reportingLines.managersOf(userId, asOf).stream()
                 .map(ReportingRepresentation::ofReporting)
@@ -229,10 +234,11 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<ReportingRepresentation> listUserReports(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context,
                 () -> reportingLines.reportsOf(userId, asOf, Page.ofRequest(first, max)).stream()
@@ -250,8 +256,9 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countUserReports(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(reportingLines.countReportsOf(userId, asOf)));
     }
@@ -264,7 +271,7 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<QualificationRepresentation> listUserQualifications(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(
                     description = "The date to read. The default is today in the time zone of the realm. It cannot be "
                             + "used with `all=true`.")
@@ -275,6 +282,7 @@ public class UsersResource {
                             + "`invalid.not_together`.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("all") boolean all) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context,
                 () -> QualificationsResource.toRepresentations(qualifications.ofUser(userId, asOf, all), externalIds));
@@ -291,13 +299,14 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<MemberRepresentation> listUserAssignments(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(description = "The date to read. The default is today for the org unit of each assignment.")
             @QueryParam("asOf") LocalDate asOf,
             @Parameter(
                     description = "True to return each org unit with its path from the root.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("includePath") boolean includePath) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         String language = context.nameLanguage();
         return Calls.runOperation(context,
@@ -315,7 +324,8 @@ public class UsersResource {
     @BadRequest
     @ApiErrors
     public UserHistoryRepresentation getUserHistory(
-            @Parameter(ref = "userId") @PathParam("userId") String userId) {
+            @Parameter(ref = "userId") @PathParam("userId") String userText) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context,
                 () -> UserHistoryRepresentation.ofHistory(membership.historyOf(userId, periodsOfService, assignments),
@@ -330,10 +340,11 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public List<UnitRoleRepresentation> listUserUnitRoles(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context, () -> {
             requireKnown(userId);
@@ -354,8 +365,9 @@ public class UsersResource {
     @NotFound
     @ApiErrors
     public CountRepresentation countUserUnitRoles(
-            @Parameter(ref = "userId") @PathParam("userId") String userId,
+            @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
+        UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context, () -> {
             requireKnown(userId);
@@ -365,7 +377,7 @@ public class UsersResource {
         });
     }
 
-    private void requireKnown(String userId) {
+    private void requireKnown(UserId userId) {
         if (!users.isKnown(userId)) {
             throw FuhitoException.notFound("user.not_found", Map.of("userId", userId));
         }

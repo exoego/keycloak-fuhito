@@ -11,6 +11,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
 /**
@@ -88,12 +89,12 @@ final class PeopleImport {
         }
     }
 
-    String userId(String userId, String username) {
+    UserId userId(String userId, String username) {
         if (userId != null && username != null) {
             throw FuhitoException.invalidValue("import.user_twice", Map.of("field", "userId"));
         }
         if (userId != null) {
-            return userId;
+            return new UserId(userId);
         }
         String name = Checks.requiredValue("username", username);
         return people.users().findIdByUsername(name)

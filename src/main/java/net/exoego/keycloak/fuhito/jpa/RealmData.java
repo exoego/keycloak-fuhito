@@ -13,6 +13,7 @@ import jakarta.persistence.criteria.CriteriaDelete;
 
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Removal of the rows of this extension that belong to one realm or to one person.
@@ -248,14 +249,14 @@ public final class RealmData {
      * @param userId the ID of the user
      * @return the ID of the person, or empty when the user has no person or the person has names
      */
-    public static Optional<String> personNamedByUser(EntityManager em, String realmId, String userId) {
+    public static Optional<String> personNamedByUser(EntityManager em, String realmId, UserId userId) {
         return em.createQuery("""
                         select p.id from PersonEntity p
                         where p.realmId = :realmId and p.userId = :userId
                         and not exists (select n.personId from PersonNameEntity n where n.personId = p.id)""",
                         String.class)
                 .setParameter("realmId", realmId)
-                .setParameter("userId", userId)
+                .setParameter("userId", userId.value())
                 .getResultList().stream()
                 .findFirst();
     }

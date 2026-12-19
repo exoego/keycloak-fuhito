@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.service.SyncReport.Failed;
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -63,9 +65,9 @@ class AttributeSyncServiceTest {
     private final List<Collection<String>> usersAsked = new ArrayList<>();
     private final UserAttributeSource source = new UserAttributeSource() {
         @Override
-        public Set<String> usersAmong(Collection<String> userIds) {
-            usersAsked.add(List.copyOf(userIds));
-            return userIds.stream().filter(attributes::containsKey).collect(Collectors.toSet());
+        public Set<UserId> usersAmong(Collection<UserId> userIds) {
+            usersAsked.add(userIds.stream().map(UserId::value).toList());
+            return userIds.stream().filter(id -> attributes.containsKey(id.value())).collect(Collectors.toSet());
         }
 
         @Override
@@ -113,7 +115,8 @@ class AttributeSyncServiceTest {
     }
 
     private void setAttributes(String userId, String department, String title, String manager, String employeeNumber) {
-        attributes.put(userId, new UserAttributeSource.Values(userId, department, title, manager, employeeNumber));
+        attributes.put(userId, new UserAttributeSource.Values(userId(userId), department, title, userId(manager),
+                employeeNumber));
     }
 
     private final MemoryPersonStore people = MemoryPersonStore.anyUser();
@@ -145,8 +148,8 @@ class AttributeSyncServiceTest {
         return rule == null ? Today.ofClock(clock) : new UnitDays(orgUnitStore, rule, clock);
     }
 
-    private boolean isKnown(String userId) {
-        return attributes.containsKey(userId) || federated.contains(userId);
+    private boolean isKnown(UserId userId) {
+        return attributes.containsKey(userId.value()) || federated.contains(userId.value());
     }
 
     private SyncWork.Sources newSources() {
@@ -203,7 +206,7 @@ class AttributeSyncServiceTest {
         private Optional<String> stopped = Optional.empty();
 
         @Override
-        public Optional<String> codeOfStopped(String userId, RuntimeException error) {
+        public Optional<String> codeOfStopped(UserId userId, RuntimeException error) {
             return stopped;
         }
 
@@ -242,7 +245,7 @@ class AttributeSyncServiceTest {
         setAttributes("carol", "med", null, null, null);
         runSync();
         AssignmentId ofBob = assignmentStore
-                .rowsOfPeriodOfService(periodOfServiceStore.findByUser("bob").getFirst().id())
+                .rowsOfPeriodOfService(periodOfServiceStore.findByUser(userId("bob")).getFirst().id())
                 .getFirst().assignmentId();
         // Someone plans a new title for bob from July. The sync cannot end the assignment before that change.
         assignmentService().changeDetails(ofBob, new AssignmentValues(null, null, LocalDate.parse("2026-07-01"), null,
@@ -270,7 +273,7 @@ class AttributeSyncServiceTest {
 
     @Test
     void aUserWhosePersonWasErasedIsReportedAndThePieceGoesOn() {
-        erased = "bob"::equals;
+        erased = userId("bob")::equals;
         setAttributes("alice", "med", null, null, null);
         setAttributes("bob", "med", null, null, null);
         setAttributes("carol", "med", null, null, null);
@@ -280,8 +283,8 @@ class AttributeSyncServiceTest {
 
         assertEquals(List.of(new Failed("bob", "person.user_erased")), report.failed());
         assertEquals(2, report.assignmentsAdded());
-        assertEquals(List.of(), periodOfServiceStore.findByUser("bob"));
-        assertEquals(Optional.empty(), people.findByUser("bob"));
+        assertEquals(List.of(), periodOfServiceStore.findByUser(userId("bob")));
+        assertEquals(Optional.empty(), people.findByUser(userId("bob")));
         // The plan, and one piece. No user of the piece runs a second time.
         assertEquals(2, work.count);
 
@@ -317,7 +320,7 @@ class AttributeSyncServiceTest {
         attributes.clear();
         Transactions work = new Transactions();
         work.rejected = write -> write instanceof AssignmentWrite ended
-                && "bob".equals(ended.state().userId());
+                && userId("bob").equals(ended.state().userId());
 
         SyncReport report = new AttributeSyncService(work).runSync();
 
@@ -343,7 +346,7 @@ class AttributeSyncServiceTest {
         attributes.clear();
         Transactions work = new Transactions();
         work.rejected = write -> write instanceof AssignmentWrite ended
-                && "bob".equals(ended.state().userId());
+                && userId("bob").equals(ended.state().userId());
         work.stopped = Optional.of("write.aborted");
 
         SyncReport report = new AttributeSyncService(work).runSync();
@@ -354,8 +357,8 @@ class AttributeSyncServiceTest {
 
     private List<String> assignmentsOf(String userId) {
         List<String> result = new ArrayList<>();
-        periodOfServiceStore.findByUser(userId).forEach(e -> assignmentStore.rowsOfPeriodOfService(e.id()).forEach(
-                row -> result.add(unitName(row) + " " + row.period().from() + " " + row.period().to() + " "
+        periodOfServiceStore.findByUser(userId(userId)).forEach(e -> assignmentStore.rowsOfPeriodOfService(e.id())
+                .forEach(row -> result.add(unitName(row) + " " + row.period().from() + " " + row.period().to() + " "
                         + (row.jobTitleId() == null ? "-" : refItems.findById(row.jobTitleId()).orElseThrow().code())
                         + (row.primary() ? " primary" : ""))));
         return result;
@@ -367,8 +370,8 @@ class AttributeSyncServiceTest {
 
     private List<String> managersOf(String userId) {
         List<String> result = new ArrayList<>();
-        periodOfServiceStore.findByUser(userId).forEach(e -> assignmentStore.rowsOfPeriodOfService(e.id()).forEach(
-                row -> lineStore.findByAssignment(row.assignmentId()).forEach(line -> {
+        periodOfServiceStore.findByUser(userId(userId)).forEach(e -> assignmentStore.rowsOfPeriodOfService(e.id())
+                .forEach(row -> lineStore.findByAssignment(row.assignmentId()).forEach(line -> {
                     String entry = line.managerUserId() + " " + line.period().from() + " " + line.period().to();
                     if (!result.contains(entry)) {
                         result.add(entry);
@@ -392,7 +395,7 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("Internal Medicine 2026-06-15 null director primary"), assignmentsOf("boss"));
         assertEquals(List.of("Internal Medicine 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
-        var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
+        var periodOfService = periodOfServiceStore.findByUser(userId("alice")).getFirst();
         assertEquals("E-002", periodOfService.staffNumber());
         assertEquals("scim", periodOfService.source());
         assertEquals(List.of(),
@@ -407,7 +410,7 @@ class AttributeSyncServiceTest {
         setAttributes("boss", "med", "director", null, null);
         setAttributes("alice", "med", null, "boss", null);
         runSync();
-        var periodOfService = periodOfServiceStore.findByUser("alice").getFirst();
+        var periodOfService = periodOfServiceStore.findByUser(userId("alice")).getFirst();
         // The person of alice lost the link to the Keycloak user.
         periodOfServiceStore.periodsOfService.put(periodOfService.id(), new PeriodOfService(periodOfService.id(),
                 periodOfService.employmentId(), periodOfService.personId(), null, periodOfService.employer(),
@@ -424,7 +427,7 @@ class AttributeSyncServiceTest {
     void aUserWhosePeriodOfServiceEndedGetsANewOneWhenTheyComeBack() {
         setAttributes("alice", "med", null, null, "E-002");
         runSync();
-        PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
+        PeriodOfService first = periodOfServiceStore.findByUser(userId("alice")).getFirst();
         // Alice leaves on June 16 and comes back on June 17.
         nextDay();
         periodsOfService().endPeriodOfService(first.id(), LocalDate.parse("2026-06-16"), null);
@@ -434,7 +437,7 @@ class AttributeSyncServiceTest {
 
         assertEquals(1, back.periodsOfServiceStarted());
         assertEquals(1, back.assignmentsAdded());
-        List<PeriodOfService> both = periodOfServiceStore.findByUser("alice");
+        List<PeriodOfService> both = periodOfServiceStore.findByUser(userId("alice"));
         assertEquals(List.of(new ValidPeriod(LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 16)),
                 ValidPeriod.startingAt(LocalDate.of(2026, 6, 17))), both.stream().map(PeriodOfService::period).toList(
                 ));
@@ -450,7 +453,7 @@ class AttributeSyncServiceTest {
     void aUserWhosePersonLostTheLinkGetsANewPersonWhenTheyComeBack() {
         setAttributes("alice", "med", null, null, null);
         runSync();
-        PeriodOfService first = periodOfServiceStore.findByUser("alice").getFirst();
+        PeriodOfService first = periodOfServiceStore.findByUser(userId("alice")).getFirst();
         // The person of alice loses the link to the Keycloak user.
         Person person = people.findById(first.personId()).orElseThrow();
         people.updateExisting(new Person(person.id(), null, person.names(), person.attributes(), person.source(), 1));
@@ -462,7 +465,7 @@ class AttributeSyncServiceTest {
         SyncReport back = runSync();
 
         assertEquals(1, back.periodsOfServiceStarted());
-        PeriodOfService second = periodOfServiceStore.findByUser("alice").getFirst();
+        PeriodOfService second = periodOfServiceStore.findByUser(userId("alice")).getFirst();
         assertNotEquals(first.personId(), second.personId());
         assertEquals(List.of("Internal Medicine 2026-06-16 null - primary"), assignmentsOf("alice"));
         // The old person keeps what the sync gave them.
@@ -513,8 +516,8 @@ class AttributeSyncServiceTest {
                 Map.of(), true));
         setAttributes("boss", "med", null, null, null);
         runSync();
-        Assignment row = assignmentStore.rowsOfPeriodOfService(periodOfServiceStore.findByUser("boss").getFirst().id())
-                .getFirst();
+        Assignment row = assignmentStore.rowsOfPeriodOfService(
+                periodOfServiceStore.findByUser(userId("boss")).getFirst().id()).getFirst();
         assignmentService().changeDetails(row.assignmentId(), new AssignmentValues(null, null,
                 row.period().from(), null, null, null, null, "home", "cc", row.head(), row.primary(), false,
                 null, null, null, null, null));
@@ -703,7 +706,7 @@ class AttributeSyncServiceTest {
 
         assertEquals(List.of(), report.failed());
         assertEquals(1, report.periodsOfServiceStarted());
-        assertNull(periodOfServiceStore.findByUser("alice").getFirst().staffNumber());
+        assertNull(periodOfServiceStore.findByUser(userId("alice")).getFirst().staffNumber());
     }
 
     @Test
@@ -715,9 +718,9 @@ class AttributeSyncServiceTest {
         SyncReport report = runSync();
 
         assertEquals(3, report.periodsOfServiceStarted());
-        assertEquals("E-1", periodOfServiceStore.findByUser("alice").getFirst().staffNumber());
-        assertEquals(null, periodOfServiceStore.findByUser("bob").getFirst().staffNumber());
-        assertEquals(null, periodOfServiceStore.findByUser("carol").getFirst().staffNumber());
+        assertEquals("E-1", periodOfServiceStore.findByUser(userId("alice")).getFirst().staffNumber());
+        assertEquals(null, periodOfServiceStore.findByUser(userId("bob")).getFirst().staffNumber());
+        assertEquals(null, periodOfServiceStore.findByUser(userId("carol")).getFirst().staffNumber());
     }
 
     @Test
@@ -764,7 +767,8 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("Internal Medicine 2026-06-14 null - primary"), assignmentsOf("boss"));
         assertEquals(List.of("Surgery 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
-        assertEquals(LocalDate.of(2026, 6, 15), periodOfServiceStore.findByUser("alice").getFirst().period().from());
+        assertEquals(LocalDate.of(2026, 6, 15),
+                periodOfServiceStore.findByUser(userId("alice")).getFirst().period().from());
         assertEquals(new SyncReport(2, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());
     }
 
@@ -814,7 +818,7 @@ class AttributeSyncServiceTest {
 
         assertEquals(2, moved.assignmentsMoved());
         assertEquals(0, moved.periodsOfServiceStarted());
-        assertEquals(1, periodOfServiceStore.findByUser("alice").size());
+        assertEquals(1, periodOfServiceStore.findByUser(userId("alice")).size());
         assertEquals(List.of("Internal Medicine 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("Internal Medicine 2026-06-14 2026-06-15 - primary", "Surgery 2026-06-15 null - primary"),
                 assignmentsOf("bob"));
@@ -984,7 +988,7 @@ class AttributeSyncServiceTest {
                 .map(Assignment::assignmentId)
                 .filter(id -> !lineStore.findByAssignment(id).isEmpty())
                 .findFirst().orElseThrow();
-        lineStore.insertNew(new ReportingLine(lineId("dotted"), assignment, personId("boss"), "boss",
+        lineStore.insertNew(new ReportingLine(lineId("dotted"), assignment, personId("boss"), userId("boss"),
                 ReportingLine.LineKind.DOTTED, ValidPeriod.startingAt(LocalDate.of(2026, 6, 15)), 1));
         nextDay();
         setAttributes("alice", "med", null, null, null);

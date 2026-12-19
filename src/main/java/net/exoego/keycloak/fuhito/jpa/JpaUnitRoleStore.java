@@ -112,7 +112,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .getResultList().stream()
                 .map(row -> new UnitRole(new UnitRoleId((String) row[0]), new PeriodOfServiceId((String) row[1]),
                         new PersonId((String) row[2]),
-                        (String) row[3], new OrgUnitId((String) row[4]), StoredIds.refItemId((String) row[5]),
+                        StoredIds.userId((String) row[3]), new OrgUnitId((String) row[4]),
+                        StoredIds.refItemId((String) row[5]),
                         (Boolean) row[6], new ValidPeriod((LocalDate) row[7], (LocalDate) row[8]), (Long) row[9]))
                 .toList();
     }
@@ -167,7 +168,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                     UnitRoleEntity e = (UnitRoleEntity) row[0];
                     return new UnitRole(new UnitRoleId(e.id), new PeriodOfServiceId(e.periodOfServiceId),
                             new PersonId((String) row[1]),
-                            (String) row[2],
+                            StoredIds.userId((String) row[2]),
                             new OrgUnitId(e.orgUnitId),
                             StoredIds.refItemId(e.roleId), e.includesDescendants,
                             new ValidPeriod(e.validFrom, e.validTo), e.version);

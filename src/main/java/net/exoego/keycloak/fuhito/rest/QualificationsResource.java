@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -189,7 +190,7 @@ public class QualificationsResource {
             QualificationView view = service.getQualification(id);
             Qualification stored = view.qualification();
             Checks.fixedValue("personId", stored.personId(), body.personId());
-            Checks.fixedValue("userId", stored.userId(), body.userId());
+            Checks.fixedValue("userId", KeycloakId.textOf(stored.userId()), body.userId());
             Writes.requireSource(stored.source(), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(view), QualificationRepresentation.READ_ONLY);
             var qualification = toRepresentation(service.replaceQualification(id, body.toValues(null)));

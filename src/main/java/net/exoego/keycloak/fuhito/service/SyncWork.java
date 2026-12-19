@@ -6,6 +6,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -92,7 +93,7 @@ public interface SyncWork {
      * @param error the error of the user, which has no code of its own
      * @return the code, or empty when the database stopped no statement
      */
-    default Optional<String> codeOfStopped(String userId, RuntimeException error) {
+    default Optional<String> codeOfStopped(UserId userId, RuntimeException error) {
         return Optional.empty();
     }
 }

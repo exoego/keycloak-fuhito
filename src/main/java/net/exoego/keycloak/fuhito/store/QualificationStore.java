@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Storage of the qualifications of one realm.
@@ -28,7 +29,7 @@ public interface QualificationStore {
      * @param userId the ID of the user
      * @return the qualifications
      */
-    List<Qualification> findByUser(String userId);
+    List<Qualification> findByUser(UserId userId);
 
     /**
      * Lists the qualifications of a person, oldest first.

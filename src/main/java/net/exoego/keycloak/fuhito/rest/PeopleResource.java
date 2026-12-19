@@ -15,8 +15,10 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -97,7 +99,8 @@ public class PeopleResource {
             @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> Pages.ofEntries(context,
-                toRepresentations(service.listPeople(userId, q, staffNumber, first, max, after)),
+                toRepresentations(service.listPeople(KeycloakId.ofText(userId, UserId::new), q, staffNumber, first, max,
+                        after)),
                 Page.ofRequest(first, max).max(), person -> Cursor.encodeValues(Cursor.PEOPLE, person.id().value())));
     }
 
@@ -117,7 +120,8 @@ public class PeopleResource {
             @Parameter(description = "A staff number that a period of service of the person has.")
             @QueryParam("staffNumber") String staffNumber) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countPeople(userId, q, staffNumber)));
+        return Calls.runOperation(context, () -> new CountRepresentation(
+                service.countPeople(KeycloakId.ofText(userId, UserId::new), q, staffNumber)));
     }
 
     @POST
@@ -405,7 +409,7 @@ public class PeopleResource {
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("clearKeycloakName") boolean clearKeycloakName,
             VersionCheckRepresentation body) {
-        String user = context.requireWriteOfUser(
+        UserId user = context.requireWriteOfUser(
                 () -> clearKeycloakName ? data.userOf(id) : null);
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.personData(id),
                 () -> data.maskPerson(service.getPerson(id).person(), clearKeycloakName, user));

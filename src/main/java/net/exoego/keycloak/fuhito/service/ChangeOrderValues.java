@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.UserId;
+
 /**
  * The values of a request to create or replace a change order. They are not checked yet.
  *
@@ -16,5 +18,5 @@ import java.time.LocalDate;
  * @param externalReference a reference to the order in another system, or null
  */
 public record ChangeOrderValues(String number, String kind, String title, String note, LocalDate orderDate,
-        LocalDate effectiveDate, String approverUserId, String requesterUserId, String externalReference) {
+        LocalDate effectiveDate, UserId approverUserId, UserId requesterUserId, String externalReference) {
 }

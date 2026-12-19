@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PersonStore;
@@ -193,7 +194,7 @@ public class QualificationService {
      * @return the qualifications
      * @throws FuhitoException when the request gives a date and {@code all}, or the user does not exist
      */
-    public List<QualificationView> ofUser(String userId, LocalDate asOf, boolean all) {
+    public List<QualificationView> ofUser(UserId userId, LocalDate asOf, boolean all) {
         LocalDate date = dateOrToday(asOf, all);
         if (!users.isKnown(userId)) {
             throw FuhitoException.notFound("user.not_found", Map.of("userId", userId));

@@ -7,9 +7,11 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.rest.UsersResource.MaskRepresentation;
 import net.exoego.keycloak.fuhito.service.PersonService;
@@ -41,11 +43,11 @@ final class PersonData {
         this.people = people;
     }
 
-    String userOf(PersonId personId) {
+    UserId userOf(PersonId personId) {
         return scopes.userOfPerson(personId).orElse(null);
     }
 
-    MaskRepresentation maskPerson(Person person, boolean clearKeycloakName, String lockedUserId) {
+    MaskRepresentation maskPerson(Person person, boolean clearKeycloakName, UserId lockedUserId) {
         // The user was read before the locks. A restore keeps the versions of its export, so it can link the person
         // to another user since then and keep the version.
         if (clearKeycloakName && !Objects.equals(person.userId(), lockedUserId)) {
@@ -57,7 +59,8 @@ final class PersonData {
         PersonId id = person.id();
         String maskedAt = masking.maskPerson(id).toString();
         boolean cleared = clearKeycloakName && person.userId() != null && users.clearName(person.userId());
-        var mask = new MaskRepresentation(id.value(), people.getPerson(id).person().version(), person.userId(),
+        var mask = new MaskRepresentation(id.value(), people.getPerson(id).person().version(),
+                KeycloakId.textOf(person.userId()),
                 maskedAt, cleared);
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/people/" + id + "/mask", mask);
         return mask;

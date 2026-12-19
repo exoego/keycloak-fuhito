@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * IDs of names for the tests. A name always has the same ID.
@@ -175,6 +176,16 @@ final class TestIds {
             PERSON_NAMES.put(id.value(), name);
         }
         return id;
+    }
+
+    /**
+     * Gives the ID of a Keycloak user. Keycloak gives the form of its IDs, so the name is the ID.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static UserId userId(String name) {
+        return name == null ? null : new UserId(name);
     }
 
     /**

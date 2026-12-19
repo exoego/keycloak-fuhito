@@ -23,6 +23,6 @@ import java.time.LocalDate;
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
 public record ChangeOrder(ChangeOrderId id, String number, String kind, String title, String note, LocalDate orderDate,
-        LocalDate effectiveDate, String approverUserId, String requesterUserId, String externalReference,
-        Instant createdAt, Instant announcedAt, String announcedByUserId, long version) {
+        LocalDate effectiveDate, UserId approverUserId, UserId requesterUserId, String externalReference,
+        Instant createdAt, Instant announcedAt, UserId announcedByUserId, long version) {
 }

@@ -47,6 +47,7 @@ import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Counts;
 import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
@@ -67,6 +68,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.qualificationId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -88,13 +90,13 @@ class ImportServiceTest {
     private final Map<String, String> usernames = Map.of("nurse", "user-nurse", "doctor", "user-doctor");
     private final UserDirectory users = new UserDirectory() {
         @Override
-        public boolean userExists(String userId) {
-            return usernames.containsValue(userId);
+        public boolean userExists(UserId userId) {
+            return usernames.containsValue(userId.value());
         }
 
         @Override
-        public Optional<String> findIdByUsername(String username) {
-            return Optional.ofNullable(usernames.get(username));
+        public Optional<UserId> findIdByUsername(String username) {
+            return Optional.ofNullable(usernames.get(username)).map(UserId::new);
         }
     };
     private final MemoryPersonStore personStore = new MemoryPersonStore();
@@ -1019,7 +1021,7 @@ class ImportServiceTest {
         importTwoUnits();
         // The nurse has a person already, made for the user by an earlier period of service.
         importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E0", "nurse", null, null, null)), null);
-        PersonId nurse = personStore.findByUser("user-nurse").orElseThrow().id();
+        PersonId nurse = personStore.findByUser(userId("user-nurse")).orElseThrow().id();
         List<ImportPersonRow> rows = List.of(
                 new ImportPersonRow(null, "P1", null, null, "ja", Map.of("ja", new PersonName("山田 花子", "やまだ はなこ"),
                         "en", new PersonName("Hanako Yamada", null)), Map.of("note", "retired"), null),
@@ -1096,7 +1098,7 @@ class ImportServiceTest {
         assertEquals(new Counts(0, 0, 1), importPersons(ofUser("P1", "nurse", null)).countsByList().get("people"));
         // A row of a stored person that names another user links the person to that user.
         assertEquals(new Counts(0, 1, 0), importPersons(ofUser("P1", "doctor", null)).countsByList().get("people"));
-        assertEquals("user-doctor", personStore.findById(nurse).orElseThrow().userId());
+        assertEquals(userId("user-doctor"), personStore.findById(nurse).orElseThrow().userId());
         assertEquals(new Counts(1, 0, 0), importPersons(ofUser("P3", "nurse", null)).countsByList().get("people"));
         assertEquals(List.of("people[0] person.user_taken"), errorsOf(importPersons(ofUser(null, "nurse", nurse))));
     }
@@ -1114,8 +1116,8 @@ class ImportServiceTest {
                 "E1", "nurse", "user-doctor", null, null, null, null, null, null, null, LocalDate.parse("2020-04-01"),
                 null, null, null,
                 null, null, null, null))));
-        assertTrue(personStore.findByUser("user-nurse").isEmpty());
-        assertTrue(personStore.findByUser("user-doctor").isEmpty());
+        assertTrue(personStore.findByUser(userId("user-nurse")).isEmpty());
+        assertTrue(personStore.findByUser(userId("user-doctor")).isEmpty());
     }
 
     private static ImportPeriodOfServiceRow byIds(String externalId, PersonId personId, OrgUnitId employerId,
@@ -1535,7 +1537,7 @@ class ImportServiceTest {
         assertEquals("456", q1.number());
         assertEquals("2030-04-01", q1.period().to().toString());
         assertEquals("fuhito/qualifications/" + q1.id(), changed.allWrites().getFirst().resourcePath());
-        assertEquals(personStore.findByUser("user-nurse").orElseThrow().id(),
+        assertEquals(personStore.findByUser(userId("user-nurse")).orElseThrow().id(),
                 qualificationStore.findById(storedQualificationId("import", "Q2"))
                         .orElseThrow()
                         .personId());
@@ -1802,7 +1804,7 @@ class ImportServiceTest {
         assertEquals(Map.of("changeOrders", new Counts(0, 1, 0)), changed.countsByList());
         ChangeOrder stored = orderStore.findByNumber("2026-01").orElseThrow();
         assertEquals("人事異動", stored.title());
-        assertEquals("user-doctor", stored.approverUserId());
+        assertEquals(userId("user-doctor"), stored.approverUserId());
         assertEquals("2026-04-01", stored.effectiveDate().toString());
         assertEquals("fuhito/change-orders/" + stored.id(), changed.allWrites().getFirst().resourcePath());
         assertEquals(stored.id().value(), storedId(ExternalId.ResourceKind.CHANGE_ORDER, "import", "O1"));
@@ -2019,7 +2021,7 @@ class ImportServiceTest {
         assertEquals(List.of(), second.allWrites());
         var nurse = periodOfServiceStore.findById(storedPeriodOfServiceId("hr", "E1"))
                 .orElseThrow();
-        assertEquals("user-nurse", nurse.userId());
+        assertEquals(userId("user-nurse"), nurse.userId());
         assertEquals("N-1", nurse.staffNumber());
         assertEquals(LocalDate.of(2020, 4, 1), nurse.period().from());
         assertEquals(List.of("FUHITO_ORG_UNIT", "FUHITO_ORG_UNIT", "FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE",
@@ -2923,7 +2925,7 @@ class ImportServiceTest {
         assertEquals(new Counts(0, 1, 0), cleared.countsByList().get("people"));
         assertEquals(Localized.ofLanguage("ja", new PersonName("山田", null)), afterClear.names());
         assertEquals(Map.of("b", 2), afterClear.attributes());
-        assertEquals("user-nurse", afterClear.userId());
+        assertEquals(userId("user-nurse"), afterClear.userId());
         assertEquals(new Counts(0, 1, 0), unlinked.countsByList().get("people"));
         assertNull(personStore.findById(id).orElseThrow().userId());
         assertEquals(List.of("invalid.blank primaryLanguage"), errorFields(applyRows("2026-04-01", "people", """

@@ -46,6 +46,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.RealmExport.AssignmentRows;
 import net.exoego.keycloak.fuhito.service.RealmExport.PeriodOfServiceRow;
@@ -154,7 +155,7 @@ public class RealmExportService {
         RestoreAttributes.checkDocument(document);
         RestoreRules.checkDocument(document);
         Map<String, OrganizationId> organizations = organizationIdsByAlias(document);
-        Map<String, String> users = userIdsByUsername(document);
+        Map<String, UserId> users = userIdsByUsername(document);
         if (replace) {
             stores.export().linkedOrganizations().stream()
                     .filter(id -> !organizations.containsValue(id))
@@ -253,14 +254,14 @@ public class RealmExportService {
 
     // The IDs of the users of the people and the change orders by username. One user has one person. Keycloak finds a
     // user by a username in any case, so two usernames can name one user.
-    private Map<String, String> userIdsByUsername(RealmExport document) {
-        Map<String, String> ids = new HashMap<>();
-        Map<String, PersonId> personOfUser = new HashMap<>();
+    private Map<String, UserId> userIdsByUsername(RealmExport document) {
+        Map<String, UserId> ids = new HashMap<>();
+        Map<UserId, PersonId> personOfUser = new HashMap<>();
         for (PersonRow person : Optional.ofNullable(document.people()).orElse(List.of())) {
             if (person.username() == null) {
                 continue;
             }
-            String id = userId(ids, "people", person.id(), "username", person.username());
+            UserId id = userId(ids, "people", person.id(), "username", person.username());
             PersonId other = personOfUser.putIfAbsent(id, person.id());
             if (other != null) {
                 throw RestoreKeys.duplicateError("people", person.id().value(), "username", other.value());
@@ -274,7 +275,7 @@ public class RealmExportService {
         return ids;
     }
 
-    private String userId(Map<String, String> ids, String list, ExtensionId id, String field, String username) {
+    private UserId userId(Map<String, UserId> ids, String list, ExtensionId id, String field, String username) {
         if (username == null) {
             return null;
         }

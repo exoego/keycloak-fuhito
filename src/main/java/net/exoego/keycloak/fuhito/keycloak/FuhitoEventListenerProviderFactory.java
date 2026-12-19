@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
+import net.exoego.keycloak.fuhito.domain.UserId;
 import org.keycloak.Config;
 import org.keycloak.connections.jpa.entityprovider.JpaEntityProvider;
 import org.keycloak.events.EventListenerProvider;
@@ -28,7 +29,7 @@ public class FuhitoEventListenerProviderFactory implements EventListenerProvider
     @Override
     public EventListenerProvider create(KeycloakSession session) {
         return new UserUpdateEvents((realmId, userId) -> UserNameChangeHandler.recordNameChange(session, realmId,
-                userId, lockWaitSeconds));
+                new UserId(userId), lockWaitSeconds));
     }
 
     @Override

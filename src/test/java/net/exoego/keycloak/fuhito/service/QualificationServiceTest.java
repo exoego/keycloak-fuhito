@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,7 +38,8 @@ class QualificationServiceTest {
     private final MemoryQualificationStore store = new MemoryQualificationStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final QualificationService service = new QualificationService(store, externalIds, refItems,
-            MemoryPersonStore.linkedTo(Set.of("doctor", "nurse")), Set.of("doctor", "nurse")::contains,
+            MemoryPersonStore.linkedTo(Set.of("doctor", "nurse")),
+            Set.of(userId("doctor"), userId("nurse"))::contains,
             Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneId.of("Asia/Tokyo")));
 
     @BeforeEach
@@ -88,7 +90,7 @@ class QualificationServiceTest {
 
         Qualification q = view.qualification();
         assertEquals(36, q.id().value().length());
-        assertEquals("doctor", q.userId());
+        assertEquals(userId("doctor"), q.userId());
         assertEquals(itemId("kind-narcotics-license"), q.kindId());
         assertEquals("narcotics-license", view.kind());
         assertEquals("第12345号", q.number());
@@ -110,26 +112,27 @@ class QualificationServiceTest {
         service.addQualification(valuesOf("nurse", "specialist", null, LocalDate.parse("2020-04-01"), null));
 
         // Today is 2026-06-15 in Tokyo.
-        assertEquals(List.of("physician-license", "specialist"), kindsOf(service.ofUser("doctor", null, false)));
         assertEquals(List.of("physician-license", "specialist"),
-                kindsOf(service.ofUser("doctor", LocalDate.parse("2020-01-01"), false)));
+                kindsOf(service.ofUser(userId("doctor"), null, false)));
+        assertEquals(List.of("physician-license", "specialist"),
+                kindsOf(service.ofUser(userId("doctor"), LocalDate.parse("2020-01-01"), false)));
         assertEquals(List.of("physician-license", "specialist", "narcotics-license"),
-                kindsOf(service.ofUser("doctor", LocalDate.parse("2027-06-01"), false)));
+                kindsOf(service.ofUser(userId("doctor"), LocalDate.parse("2027-06-01"), false)));
         assertEquals(List.of("physician-license", "specialist", "specialist", "narcotics-license"),
-                kindsOf(service.ofUser("doctor", null, true)));
-        assertEquals("123", service.ofUser("doctor", null, false).getFirst().qualification().number());
+                kindsOf(service.ofUser(userId("doctor"), null, true)));
+        assertEquals("123", service.ofUser(userId("doctor"), null, false).getFirst().qualification().number());
         // The same list is read by person.
-        assertEquals(service.ofUser("doctor", LocalDate.parse("2027-06-01"), false), service.ofPerson(DOCTOR,
+        assertEquals(service.ofUser(userId("doctor"), LocalDate.parse("2027-06-01"), false), service.ofPerson(DOCTOR,
                 LocalDate.parse("2027-06-01"), false));
-        assertEquals(service.ofUser("doctor", null, true), service.ofPerson(DOCTOR, null, true));
-        assertEquals(service.ofUser("doctor", null, false), service.ofPerson(DOCTOR, null, false));
+        assertEquals(service.ofUser(userId("doctor"), null, true), service.ofPerson(DOCTOR, null, true));
+        assertEquals(service.ofUser(userId("doctor"), null, false), service.ofPerson(DOCTOR, null, false));
     }
 
     @Test
     void aReadOfEveryQualificationTakesNoDate() {
         for (FuhitoException e : List.of(
-                assertThrows(FuhitoException.class, () -> service.ofUser("doctor", LocalDate.parse("2020-01-01"),
-                true)),
+                assertThrows(FuhitoException.class,
+                        () -> service.ofUser(userId("doctor"), LocalDate.parse("2020-01-01"), true)),
                 assertThrows(FuhitoException.class, () -> service.ofPerson(DOCTOR, LocalDate.parse("2020-01-01"),
                 true)))) {
             assertEquals("invalid.not_together", e.errorCode());
@@ -151,7 +154,7 @@ class QualificationServiceTest {
                 "narcotics-license", null, LocalDate.parse("2019-04-01"), null, null, "P-7", "payroll"));
 
         Qualification q = changed.qualification();
-        assertEquals("doctor", q.userId());
+        assertEquals(userId("doctor"), q.userId());
         assertEquals("narcotics-license", changed.kind());
         assertNull(q.number());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2019, 4, 1)), q.period());
@@ -236,7 +239,7 @@ class QualificationServiceTest {
                 assertThrows(FuhitoException.class, () -> service.replaceQualification(id, null)).errorCode());
 
         FuhitoException unknownUser = assertThrows(FuhitoException.class,
-                () -> service.ofUser("nobody", null, false));
+                () -> service.ofUser(userId("nobody"), null, false));
         assertEquals(FuhitoException.Reason.NOT_FOUND, unknownUser.failureReason());
         assertEquals("user.not_found", unknownUser.errorCode());
     }

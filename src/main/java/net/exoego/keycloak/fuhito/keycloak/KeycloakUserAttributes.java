@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.UserAttributeValues;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
@@ -80,15 +82,16 @@ final class KeycloakUserAttributes implements UserAttributeSource {
         UserAttributeValues.ofRealm(em, realm.getId(), names).forEach((userId, values) -> {
             String department = nonBlankValue(values, settings.department());
             if (department != null) {
-                result.add(new Values(userId, department, nonBlankValue(values, settings.title()),
-                        nonBlankValue(values, settings.manager()), nonBlankValue(values, settings.employeeNumber())));
+                result.add(new Values(new UserId(userId), department, nonBlankValue(values, settings.title()),
+                        KeycloakId.ofText(nonBlankValue(values, settings.manager()), UserId::new),
+                        nonBlankValue(values, settings.employeeNumber())));
             }
         });
         return result;
     }
 
     @Override
-    public Set<String> usersAmong(Collection<String> userIds) {
+    public Set<UserId> usersAmong(Collection<UserId> userIds) {
         return UserAttributeValues.usersAmong(session.getProvider(JpaConnectionProvider.class).getEntityManager(),
                 realm.getId(), userIds);
     }

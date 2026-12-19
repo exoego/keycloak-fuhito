@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.RealmExport.AssignmentRows;
 import net.exoego.keycloak.fuhito.service.RealmExport.PeriodOfServiceRow;
 import net.exoego.keycloak.fuhito.service.RealmExport.PersonRow;
@@ -180,7 +181,7 @@ public final class RealmExportPages {
     private ExportPage peoplePage(List<Person> found) {
         Map<PersonId, Instant> masks = found.isEmpty() ? Map.of()
                 : export.maskedAt(found.stream().map(Person::id).toList());
-        Map<String, String> usernames = found.isEmpty() ? Map.of()
+        Map<UserId, String> usernames = found.isEmpty() ? Map.of()
                 : users.usernamesOf(found.stream().map(Person::userId).filter(Objects::nonNull).toList());
         return toPage(found, p -> p.id().value(), p -> new PersonRow(p.id(), p.version(),
                 usernames.get(p.userId()), p.names() == null ? null : p.names().primaryLanguage(),
@@ -224,7 +225,7 @@ public final class RealmExportPages {
 
     // A user that Keycloak no longer has gives no username. The restored record then has no link.
     private ExportPage changeOrders(List<ChangeOrder> found) {
-        Map<String, String> usernames = found.isEmpty() ? Map.of() : users.usernamesOf(found.stream()
+        Map<UserId, String> usernames = found.isEmpty() ? Map.of() : users.usernamesOf(found.stream()
                 .flatMap(o -> Stream.of(o.approverUserId(), o.requesterUserId(), o.announcedByUserId()))
                 .filter(Objects::nonNull).distinct().toList());
         return toPage(found, o -> o.id().value(), o -> new RealmExport.Order(o.id(), o.version(),
@@ -236,7 +237,7 @@ public final class RealmExportPages {
 
     // An admin of another realm, such as master, can act in this realm. Some Keycloak versions still find that
     // admin by ID, but a restore could not find the username here.
-    private String usernameInRealm(String username, String userId) {
+    private String usernameInRealm(String username, UserId userId) {
         return username != null && users.findIdByUsername(username).filter(userId::equals).isPresent()
                 ? username : null;
     }

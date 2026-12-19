@@ -16,6 +16,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import org.keycloak.models.jpa.entities.UserEntity;
 
 /**
@@ -169,10 +170,10 @@ public final class RowLocks {
      * @param realmId the ID of the realm
      * @param userId the ID of the user
      */
-    public static void lockUser(EntityManager em, String realmId, String userId) {
+    public static void lockUser(EntityManager em, String realmId, UserId userId) {
         em.createQuery("select u from UserEntity u where u.realmId = :realmId and u.id = :id", UserEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("id", userId)
+                .setParameter("id", userId.value())
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
     }

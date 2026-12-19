@@ -13,7 +13,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
 public record ReportingLine(ReportingLineId id, AssignmentId assignmentId, PersonId managerPersonId,
-        String managerUserId, LineKind kind, ValidPeriod period, long version) {
+        UserId managerUserId, LineKind kind, ValidPeriod period, long version) {
 
     /**
      * The kind of a reporting line.

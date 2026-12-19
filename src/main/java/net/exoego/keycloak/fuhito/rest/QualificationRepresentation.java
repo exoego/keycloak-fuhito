@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -77,7 +78,8 @@ public record QualificationRepresentation(
     static QualificationRepresentation ofView(QualificationView view, ExternalIdLists ids) {
         var q = view.qualification();
         return new QualificationRepresentation(q.id(), q.version(), q.personId(),
-                q.userId(), view.kind(), q.number(), q.period().from(), q.period().to(), q.attributes(), null,
+                KeycloakId.textOf(q.userId()), view.kind(), q.number(), q.period().from(), q.period().to(),
+                q.attributes(), null,
                 q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id().value(), q.source())));
     }
 

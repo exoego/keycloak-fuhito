@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -117,7 +118,7 @@ public class ChangeOrderService {
      * @return the changed order
      * @throws FuhitoException when the order does not exist or was announced before
      */
-    public ChangeOrder announceChangeOrder(ChangeOrderId id, String byUserId) {
+    public ChangeOrder announceChangeOrder(ChangeOrderId id, UserId byUserId) {
         ChangeOrder before = getChangeOrder(id);
         if (before.announcedAt() != null) {
             throw FuhitoException.dataConflict("change_order.already_announced",
@@ -218,7 +219,7 @@ public class ChangeOrderService {
 
     // A user that the order has already is not looked up again. Keycloak may have removed the user since, and the
     // order keeps its ID.
-    private String knownUser(String field, String userId, String stored) {
+    private UserId knownUser(String field, UserId userId, UserId stored) {
         if (userId != null && !userId.equals(stored) && !users.userExists(userId)) {
             throw FuhitoException.invalidValue("change_order.user_unknown", Map.of("field", field, "userId", userId));
         }

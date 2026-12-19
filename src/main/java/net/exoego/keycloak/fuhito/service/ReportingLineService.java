@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -206,7 +207,7 @@ public class ReportingLineService {
      * @return the managers
      * @throws FuhitoException when the user does not exist
      */
-    public List<Reporting> managersOf(String userId, LocalDate asOf) {
+    public List<Reporting> managersOf(UserId userId, LocalDate asOf) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
         return personOf(userId).map(personId -> managersOn(personId, date)).orElse(List.of());
@@ -250,7 +251,7 @@ public class ReportingLineService {
      * @return the direct reports of the page
      * @throws FuhitoException when the user does not exist
      */
-    public List<Reporting> reportsOf(String userId, LocalDate asOf, Page page) {
+    public List<Reporting> reportsOf(UserId userId, LocalDate asOf, Page page) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
         return personOf(userId).map(personId -> reportsOn(personId, date, page)).orElse(List.of());
@@ -276,7 +277,7 @@ public class ReportingLineService {
      * @return the number of direct reports
      * @throws FuhitoException when the user does not exist
      */
-    public long countReportsOf(String userId, LocalDate asOf) {
+    public long countReportsOf(UserId userId, LocalDate asOf) {
         LocalDate date = dateOrToday(asOf);
         requireUser(userId);
         return personOf(userId).map(personId -> countReports(personId, date)).orElse(0L);
@@ -310,11 +311,11 @@ public class ReportingLineService {
     }
 
     // A user with no person has no period of service, so nobody reports to them and they report to nobody.
-    private Optional<PersonId> personOf(String userId) {
+    private Optional<PersonId> personOf(UserId userId) {
         return sources.people().findByUser(userId).map(Person::id);
     }
 
-    private void requireUser(String userId) {
+    private void requireUser(UserId userId) {
         if (!sources.users().isKnown(userId)) {
             throw FuhitoException.notFound("user.not_found", Map.of("userId", userId));
         }
@@ -344,7 +345,7 @@ public class ReportingLineService {
             return periodOfService(row).map(PeriodOfService::personId).orElse(null);
         }
 
-        String userOf(Assignment row) {
+        UserId userOf(Assignment row) {
             return periodOfService(row).map(PeriodOfService::userId).orElse(null);
         }
 

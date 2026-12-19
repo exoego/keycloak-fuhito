@@ -46,6 +46,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -97,7 +98,7 @@ class EmploymentServiceTest {
         PeriodOfServiceView view = service.startPeriodOfService(minimalRequest("alice", LocalDate.parse("2026-04-01")));
 
         assertEquals(36, view.periodOfService().id().value().length());
-        assertEquals("alice", view.periodOfService().userId());
+        assertEquals(userId("alice"), view.periodOfService().userId());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), view.periodOfService().period());
         assertNull(view.periodOfService().staffNumber());
         assertNull(view.periodOfService().endReasonId());
@@ -705,9 +706,9 @@ class EmploymentServiceTest {
         insertAssignment(assignmentRowId("ward-row"), assignmentId("ward"), old, "2020-04-01", null);
         insertAssignment(assignmentRowId("past-row"), assignmentId("past"), old, "2020-04-01", "2025-04-01");
         insertAssignment(assignmentRowId("future-row"), assignmentId("future"), old, "2028-04-01", null);
-        lines.insertNew(new ReportingLine(lineId("solid"), assignmentId("ward"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("solid"), assignmentId("ward"), BOB, userId("bob"),
                 ReportingLine.LineKind.SOLID, new ValidPeriod(LocalDate.of(2020, 4, 1), LocalDate.of(2029, 4, 1)), 1));
-        lines.insertNew(new ReportingLine(lineId("old-line"), assignmentId("ward"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("old-line"), assignmentId("ward"), BOB, userId("bob"),
                 ReportingLine.LineKind.DOTTED, new ValidPeriod(LocalDate.of(2020, 4, 1), LocalDate.of(2021, 4, 1)), 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
@@ -951,14 +952,14 @@ class EmploymentServiceTest {
                 LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, null,
                 COMPANY_Y)).periodOfService().id();
         insertAssignment(assignmentRowId("ward-row"), assignmentId("ward"), old, "2020-04-01", null);
-        lines.insertNew(new ReportingLine(lineId("held"), assignmentId("ward"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("held"), assignmentId("ward"), BOB, userId("bob"),
                 ReportingLine.LineKind.SOLID, ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
-        lines.insertNew(new ReportingLine(lineId("planned"), assignmentId("ward"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("planned"), assignmentId("ward"), BOB, userId("bob"),
                 ReportingLine.LineKind.DOTTED, ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        roles.insertNew(new UnitRole(unitRoleId("holds"), old, ALICE, "alice", unitId("unit"), itemId("approver"),
-                false, ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
-        roles.insertNew(new UnitRole(unitRoleId("starts"), old, ALICE, "alice", unitId("unit"), itemId("approver"),
-                false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("holds"), old, ALICE, userId("alice"), unitId("unit"),
+                itemId("approver"), false, ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("starts"), old, ALICE, userId("alice"), unitId("unit"),
+                itemId("approver"), false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
         externalIds.insertNew(new ExternalId(externalIdRowId("x-held"), ExternalId.ResourceKind.REPORTING_LINE,
                 lineId("held").value(), "hr", "L-1", 1));
         externalIds.insertNew(new ExternalId(externalIdRowId("x-planned"), ExternalId.ResourceKind.REPORTING_LINE,
@@ -1011,20 +1012,20 @@ class EmploymentServiceTest {
         insertAssignment(assignmentRowId("open-row"), assignmentId("open"), id, "2026-04-01", null);
         insertAssignment(assignmentRowId("later-row"), assignmentId("later"), id, "2028-04-01", null);
         insertAssignment(assignmentRowId("ended-row"), assignmentId("ended"), id, "2026-04-01", "2026-10-01");
-        lines.insertNew(new ReportingLine(lineId("held"), assignmentId("open"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("held"), assignmentId("open"), BOB, userId("bob"),
                 ReportingLine.LineKind.SOLID, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        lines.insertNew(new ReportingLine(lineId("planned"), assignmentId("open"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("planned"), assignmentId("open"), BOB, userId("bob"),
                 ReportingLine.LineKind.DOTTED, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        lines.insertNew(new ReportingLine(lineId("of-later"), assignmentId("later"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("of-later"), assignmentId("later"), BOB, userId("bob"),
                 ReportingLine.LineKind.SOLID, ValidPeriod.startingAt(LocalDate.of(2028, 4, 1)), 1));
-        lines.insertNew(new ReportingLine(lineId("past"), assignmentId("ended"), BOB, "bob",
+        lines.insertNew(new ReportingLine(lineId("past"), assignmentId("ended"), BOB, userId("bob"),
                 ReportingLine.LineKind.SOLID, new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
-        roles.insertNew(new UnitRole(unitRoleId("holds"), id, ALICE, "alice", unitId("unit"), itemId("approver"), false,
-                ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        roles.insertNew(new UnitRole(unitRoleId("starts"), id, ALICE, "alice", unitId("unit"), itemId("approver"),
-                false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        roles.insertNew(new UnitRole(unitRoleId("held"), id, ALICE, "alice", unitId("unit"), itemId("approver"), false,
-                new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("holds"), id, ALICE, userId("alice"), unitId("unit"),
+                itemId("approver"), false, ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("starts"), id, ALICE, userId("alice"), unitId("unit"),
+                itemId("approver"), false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("held"), id, ALICE, userId("alice"), unitId("unit"), itemId("approver"),
+                false, new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         CutRecords cut = service.endPeriodOfService(id, LocalDate.parse("2027-04-01"), null).cut();
 

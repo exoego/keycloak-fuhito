@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -427,7 +428,7 @@ public class AssignmentService {
         for (AssignmentId id : ids) {
             dates.put(id, unitDates.get(rowsById.get(id).getFirst().orgUnitId()));
         }
-        Map<PeriodOfServiceId, String> userIds = new HashMap<>();
+        Map<PeriodOfServiceId, UserId> userIds = new HashMap<>();
         periodsOfService.findAll(rowsById.values().stream().map(rows -> rows.getFirst().periodOfServiceId()).toList())
                 .forEach(periodOfService -> userIds.put(periodOfService.id(), periodOfService.userId()));
         List<Assignment> all = ids.stream().flatMap(id -> rowsById.get(id).stream()).toList();

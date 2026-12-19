@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.rest.RequestContext.ChangeRecord;
@@ -55,7 +56,8 @@ final class Writes {
     // A write may name a person by the ID of a Keycloak user. The person is created when the user has none. A read
     // has both IDs, so a write can give both. A person that does not exist fails later, in the write that names it.
     static PersonId personId(RequestContext context, PersonService people, String field, PersonId personId,
-            String userField, String userId) {
+            String userField, String userText) {
+        UserId userId = KeycloakId.ofText(userText, UserId::new);
         if (personId != null) {
             if (userId != null) {
                 people.findPerson(personId)

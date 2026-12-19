@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.service.Reporting;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -29,7 +30,8 @@ public record ReportingRepresentation(
         String orgUnitId) {
 
     static ReportingRepresentation ofReporting(Reporting reporting) {
-        return new ReportingRepresentation(reporting.personId().value(), reporting.userId(), reporting.kind().name(),
+        return new ReportingRepresentation(reporting.personId().value(), KeycloakId.textOf(reporting.userId()),
+                reporting.kind().name(),
                 reporting.derived(), ExtensionId.textOf(reporting.lineId()), reporting.assignmentId().value(),
                         reporting.orgUnitId().value());
     }

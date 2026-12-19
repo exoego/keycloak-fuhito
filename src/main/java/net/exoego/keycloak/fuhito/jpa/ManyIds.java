@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.jpa;
 import java.util.Collection;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 
 /**
  * A condition on many IDs that binds them as one array.
@@ -56,5 +57,15 @@ final class ManyIds {
      */
     static String[] textsOf(Collection<? extends ExtensionId> ids) {
         return ids.stream().map(ExtensionId::value).toArray(String[]::new);
+    }
+
+    /**
+     * The value to bind for Keycloak IDs of a type.
+     *
+     * @param ids the IDs
+     * @return their texts as an array
+     */
+    static String[] textsOfKeycloakIds(Collection<? extends KeycloakId> ids) {
+        return ids.stream().map(KeycloakId::value).toArray(String[]::new);
     }
 }

@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.WriteScopes;
 
 /**
@@ -57,14 +58,14 @@ public class JpaWriteScopes implements WriteScopes {
 
     // The key of the person has the realm and the user.
     @Override
-    public Map<String, Set<String>> userData(String userId) {
+    public Map<String, Set<String>> userData(UserId userId) {
         Map<String, Set<String>> all = new HashMap<>();
         if (userId == null) {
             return all;
         }
         em.createQuery("select p.id from PersonEntity p where p.realmId = :realmId and p.userId = :id", String.class)
                 .setParameter("realmId", realmId)
-                .setParameter("id", userId)
+                .setParameter("id", userId.value())
                 .getResultList()
                 .forEach(personId -> personData(new PersonId(personId)).forEach((collection, ids) -> all
                         .computeIfAbsent(collection, any -> new HashSet<>()).addAll(ids)));
@@ -72,14 +73,15 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     @Override
-    public Optional<String> userOfPerson(PersonId personId) {
+    public Optional<UserId> userOfPerson(PersonId personId) {
         return em.createQuery("""
                         select p.userId from PersonEntity p where p.realmId = :realmId and p.id = :id
                         and p.userId is not null""", String.class)
                 .setParameter("realmId", realmId)
                 .setParameter("id", personId.value())
                 .getResultList().stream()
-                .findFirst();
+                .findFirst()
+                .map(UserId::new);
     }
 
     @Override

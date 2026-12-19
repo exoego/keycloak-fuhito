@@ -5,6 +5,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * One manager of a person, or one direct report of a person, on a date.
@@ -18,6 +19,6 @@ import net.exoego.keycloak.fuhito.domain.ReportingLineId;
  * @param assignmentId the ID of the assignment of the person who reports
  * @param orgUnitId the ID of the org unit of that assignment
  */
-public record Reporting(PersonId personId, String userId, ReportingLine.LineKind kind, boolean derived,
+public record Reporting(PersonId personId, UserId userId, ReportingLine.LineKind kind, boolean derived,
         ReportingLineId lineId, AssignmentId assignmentId, OrgUnitId orgUnitId) {
 }

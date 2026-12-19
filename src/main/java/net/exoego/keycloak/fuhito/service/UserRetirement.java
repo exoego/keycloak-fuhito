@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -74,7 +75,7 @@ public class UserRetirement {
      * @param userId the ID of the removed user
      * @return every write, for the change log
      */
-    public List<Write> retireUser(String userId) {
+    public List<Write> retireUser(UserId userId) {
         LocalDate today = LocalDate.now(clock);
         List<Write> written = new ArrayList<>();
         List<PeriodOfService> all = periodsOfService.findByUser(userId);

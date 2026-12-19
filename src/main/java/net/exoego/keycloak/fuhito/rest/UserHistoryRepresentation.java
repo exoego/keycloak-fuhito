@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.UserHistory;
@@ -37,7 +38,8 @@ public record UserHistoryRepresentation(
                 history.periodsOfService().stream().map(view -> view.periodOfService().id().value()).toList());
         ExternalIdLists assignmentIds = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
                 history.assignments().stream().map(view -> view.assignmentId().value()).toList());
-        return new UserHistoryRepresentation(ExtensionId.textOf(history.personId()), history.userId(),
+        return new UserHistoryRepresentation(ExtensionId.textOf(history.personId()),
+                KeycloakId.textOf(history.userId()),
                 maskedAt.map(Instant::toString).orElse(null),
                 history.periodsOfService().stream().map(view -> PeriodOfServiceRepresentation.ofView(view,
                 periodOfServiceIds))

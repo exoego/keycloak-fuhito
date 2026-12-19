@@ -3,8 +3,10 @@ package net.exoego.keycloak.fuhito.rest;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.PersonValues;
 import net.exoego.keycloak.fuhito.service.PersonView;
@@ -91,7 +93,7 @@ public record PersonRepresentation(
     static PersonRepresentation ofView(PersonView view, ExternalIdLists ids, String language) {
         var p = view.person();
         PersonName read = view.namesFor(language);
-        return new PersonRepresentation(p.id(), p.version(), p.userId(),
+        return new PersonRepresentation(p.id(), p.version(), KeycloakId.textOf(p.userId()),
                 read == null ? null : read.name(),
                 view.nameSource() == null ? null : view.nameSource().name(),
                 read == null ? null : read.phoneticName(),
@@ -101,6 +103,7 @@ public record PersonRepresentation(
     }
 
     PersonValues toValues() {
-        return new PersonValues(userId, primaryLanguage, names, attributes, externalId, source);
+        return new PersonValues(KeycloakId.ofText(userId, UserId::new), primaryLanguage, names, attributes, externalId,
+                source);
     }
 }

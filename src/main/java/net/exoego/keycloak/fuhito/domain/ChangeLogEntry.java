@@ -19,7 +19,7 @@ import java.time.Instant;
  * @param cause what caused a propagated change, or null for a write
  * @param causeSequence the sequence number of the entry of the write that caused a propagated change, or null
  */
-public record ChangeLogEntry(String id, long sequence, Instant recordedAt, EntryKind kind, String actorUserId,
+public record ChangeLogEntry(String id, long sequence, Instant recordedAt, EntryKind kind, UserId actorUserId,
         ResourceType resourceType, String resourceId, String operation, String resourcePath,
         ChangeOrderId changeOrderId, Cause cause, Long causeSequence) {
 
@@ -62,7 +62,7 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Entry
      * @param changeOrderId the ID of the change order that the write belongs to, or null
      * @return the entry, with no sequence number yet
      */
-    public static ChangeLogEntry ofWrite(String id, Instant recordedAt, String actorUserId, ResourceType resourceType,
+    public static ChangeLogEntry ofWrite(String id, Instant recordedAt, UserId actorUserId, ResourceType resourceType,
             String resourceId, String operation, String resourcePath, ChangeOrderId changeOrderId) {
         return new ChangeLogEntry(id, 0, recordedAt, EntryKind.WRITE, actorUserId, resourceType, resourceId, operation,
                 resourcePath, changeOrderId, null, null);

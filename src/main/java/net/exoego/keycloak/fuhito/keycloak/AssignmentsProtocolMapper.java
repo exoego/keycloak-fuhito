@@ -9,6 +9,7 @@ import java.util.Map;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaPeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.jpa.JpaOrgUnitStore;
@@ -203,7 +204,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         MembershipService membership = new MembershipService(new JpaAssignmentStore(em, realmId),
                 new JpaPeriodOfServiceStore(em, realmId), orgUnits, new JpaRefItemStore(em, realmId), userId -> true,
                 new UnitDays(orgUnits, RealmTime.ruleOrUtc(userSession.getRealm()), Clock.systemUTC()));
-        return membership.assignmentsOf(userSession.getUser().getId(), null, true).stream()
+        return membership.assignmentsOf(new UserId(userSession.getUser().getId()), null, true).stream()
                 .map(member -> claimEntry(member, language, staffNumber, status))
                 .toList();
     }
