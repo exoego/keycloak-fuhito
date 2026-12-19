@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -249,10 +248,6 @@ final class OrgUnitRules {
                     .ifPresent(shared -> requireNoCycle(parentLinks, movedId, link.parentId(), shared, path));
         }
         path.remove(ancestorId);
-    }
-
-    static String newId() {
-        return UUID.randomUUID().toString();
     }
 
     // The reference items that the checks of org units read.

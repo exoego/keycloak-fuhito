@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
+import net.exoego.keycloak.fuhito.domain.OrgUnitSuccessionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -479,7 +480,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     @Override
     public void insertSuccession(OrgUnitSuccession succession) {
         OrgUnitSuccessionEntity entity = new OrgUnitSuccessionEntity();
-        entity.id = succession.id();
+        entity.id = succession.id().value();
         entity.realmId = realmId;
         entity.predecessorId = succession.predecessorId().value();
         entity.successorId = succession.successorId().value();
@@ -513,7 +514,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     static OrgUnitSuccession toDomain(OrgUnitSuccessionEntity e) {
-        return new OrgUnitSuccession(e.id, new OrgUnitId(e.predecessorId), new OrgUnitId(e.successorId),
+        return new OrgUnitSuccession(new OrgUnitSuccessionId(e.id), new OrgUnitId(e.predecessorId),
+                new OrgUnitId(e.successorId),
                 e.effectiveDate);
     }
 
