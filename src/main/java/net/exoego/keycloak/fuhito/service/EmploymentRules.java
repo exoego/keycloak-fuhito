@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -38,7 +39,7 @@ final class EmploymentRules {
     }
 
     // Terms may keep a reference item that was deactivated after they got it.
-    EmploymentTerms buildTerms(String termsId, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
+    EmploymentTerms buildTerms(EmploymentTermsId termsId, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
             TermsChange values, EmploymentTerms current) {
         EmploymentStatus status = Checks.optionalEnum("status", EmploymentStatus.class, values.status(),
                 EmploymentStatus.ACTIVE);

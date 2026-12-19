@@ -13,6 +13,8 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -34,7 +36,6 @@ import net.exoego.keycloak.fuhito.store.UnitRoleStore;
 
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.findOverlap;
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.idOf;
-import static net.exoego.keycloak.fuhito.service.EmploymentRules.newId;
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.stillHolds;
 
 /**
@@ -232,7 +233,8 @@ public class EmploymentService {
         } else {
             List<ValidPeriod> parts = current.period().splitAt(from);
             // Build the new terms first, so that a bad value fails before anything is written.
-            EmploymentTerms next = rules.buildTerms(newId(), id, parts.get(1), request, current);
+            EmploymentTerms next = rules.buildTerms(ExtensionId.randomId(EmploymentTermsId::new), id, parts.get(1),
+                    request, current);
             rules.requireUnmasked(personId, next);
             store.updateTerms(current.withPeriod(parts.getFirst()));
             store.insertTerms(next);

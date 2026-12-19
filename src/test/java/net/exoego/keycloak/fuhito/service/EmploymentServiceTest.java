@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -591,7 +592,7 @@ class EmploymentServiceTest {
     void aChangeOnTheFirstDateOfTermsCorrectsThem() {
         PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
-        String termsId = store.termsOf(id).getFirst().id();
+        EmploymentTermsId termsId = store.termsOf(id).getFirst().id();
 
         PeriodOfServiceView view = service.changeTerms(id, statusChange(LocalDate.parse("2026-04-01"), "ON_LEAVE"));
 

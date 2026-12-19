@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -441,11 +442,11 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void deleteAllTerms(Collection<String> termsIds) {
+    public void deleteAllTerms(Collection<EmploymentTermsId> termsIds) {
         List<String> periodOfServiceIds = new ArrayList<>();
-        for (String termsId : termsIds) {
-            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, termsId, realmId,
-                    found -> found.realmId);
+        for (EmploymentTermsId termsId : termsIds) {
+            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, termsId.value(),
+                    realmId, found -> found.realmId);
             em.remove(entity);
             periodOfServiceIds.add(entity.periodOfServiceId);
         }
@@ -468,7 +469,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     @Override
     public void insertTerms(EmploymentTerms terms) {
         EmploymentTermsEntity entity = new EmploymentTermsEntity();
-        entity.id = terms.id();
+        entity.id = terms.id().value();
         entity.realmId = realmId;
         entity.periodOfServiceId = terms.periodOfServiceId().value();
         copyToEntity(terms, entity);
@@ -480,7 +481,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     public void updateAllTerms(List<EmploymentTerms> terms) {
         List<String> periodOfServiceIds = new ArrayList<>();
         for (EmploymentTerms changed : terms) {
-            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, changed.id(), realmId,
+            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, changed.id().value(),
+                    realmId,
                     found -> found.realmId);
             copyToEntity(changed, entity);
             periodOfServiceIds.add(entity.periodOfServiceId);
@@ -521,7 +523,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     static EmploymentTerms toDomain(EmploymentTermsEntity e) {
-        return new EmploymentTerms(e.id, new PeriodOfServiceId(e.periodOfServiceId),
+        return new EmploymentTerms(new EmploymentTermsId(e.id), new PeriodOfServiceId(e.periodOfServiceId),
                 new ValidPeriod(e.validFrom, e.validTo), StoredIds.refItemId(e.employmentTypeId),
                 StoredIds.refItemId(e.gradeId), EmploymentStatus.valueOf(e.status),
                 StoredIds.refItemId(e.leaveReasonId), e.workPercent, e.contractEndDate, e.attributes);

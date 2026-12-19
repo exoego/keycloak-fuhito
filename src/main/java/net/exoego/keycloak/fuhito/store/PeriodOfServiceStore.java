@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -226,7 +227,7 @@ public interface PeriodOfServiceStore {
      *
      * @param termsId the ID of the terms
      */
-    default void deleteTerms(String termsId) {
+    default void deleteTerms(EmploymentTermsId termsId) {
         deleteAllTerms(List.of(termsId));
     }
 
@@ -235,7 +236,7 @@ public interface PeriodOfServiceStore {
      *
      * @param termsIds the IDs of the terms
      */
-    void deleteAllTerms(Collection<String> termsIds);
+    void deleteAllTerms(Collection<EmploymentTermsId> termsIds);
 
     /**
      * What a list of periods of service keeps. A value that is null keeps everything.

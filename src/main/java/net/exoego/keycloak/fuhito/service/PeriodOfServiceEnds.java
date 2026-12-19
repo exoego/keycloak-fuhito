@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
@@ -169,7 +170,7 @@ final class PeriodOfServiceEnds {
     private void endTerms(List<PeriodOfServiceId> periodOfServiceIds, LocalDate to) {
         Map<PeriodOfServiceId, List<EmploymentTerms>> terms = store.termsOf(periodOfServiceIds).stream()
                 .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
-        List<String> removed = new ArrayList<>();
+        List<EmploymentTermsId> removed = new ArrayList<>();
         List<EmploymentTerms> ended = new ArrayList<>();
         for (PeriodOfServiceId id : periodOfServiceIds) {
             List<EmploymentTerms> of = terms.getOrDefault(id, List.of());

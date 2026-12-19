@@ -345,7 +345,7 @@ public class RealmExportService {
                     e.personId(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
                     e.staffNumber(), e.endReasonId(), e.source(),
                     e.continuesPeriodOfServiceId(), versionOrFirst(e.version())));
-            e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id().value(),
+            e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id(),
                     e.id(), new ValidPeriod(t.validFrom(), t.validTo()),
                     t.employmentTypeId(), t.gradeId(),
                     EmploymentStatus.valueOf(t.status()), t.leaveReasonId(), t.workPercent(),

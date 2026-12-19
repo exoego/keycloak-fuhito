@@ -16,7 +16,6 @@ import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -206,7 +205,7 @@ public final class RealmExportPages {
                 e.endReasonId(), e.source(),
                 e.continuesPeriodOfServiceId(),
                 terms.getOrDefault(e.id(), List.of()).stream()
-                        .map(t -> new RealmExport.Terms(new EmploymentTermsId(t.id()), t.period().from(),
+                        .map(t -> new RealmExport.Terms(t.id(), t.period().from(),
                                 t.period().to(), t.employmentTypeId(), t.gradeId(),
                                 t.status().name(), t.leaveReasonId(), t.workPercent(), t.contractEndDate(),
                                 t.attributes()))

@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -324,7 +325,8 @@ public class TransferService {
     private Copy copyHolding(PeriodOfService old, PeriodOfService started, LocalDate date, Holding holding,
             Map<AssignmentId, AssignmentId> newAssignmentIds) {
         List<EmploymentTerms> terms = holding.terms().getOrDefault(old.id(), List.of()).stream()
-                .map(t -> t.copyForPeriod(newId(), started.id(), periodFrom(date, t.period())))
+                .map(t -> t.copyForPeriod(ExtensionId.randomId(EmploymentTermsId::new), started.id(),
+                        periodFrom(date, t.period())))
                 .toList();
         List<Assignment> all = holding.rows().getOrDefault(old.id(), List.of());
         List<Assignment> moved = all.stream().filter(row -> row.period().endsAfter(date)).toList();
