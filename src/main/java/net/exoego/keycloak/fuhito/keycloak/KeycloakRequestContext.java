@@ -231,7 +231,7 @@ final class KeycloakRequestContext implements RequestContext {
 
     @Override
     public void requireManageUser(UserId userId) {
-        UserModel user = userId == null ? null : session.users().getUserById(realm, userId.value());
+        UserModel user = session.users().getUserById(realm, userId.value());
         if (user != null) {
             auth.users().requireManage(user);
         }
