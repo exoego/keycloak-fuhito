@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 
 final class MemoryReportingLineStore implements ReportingLineStore {
@@ -24,7 +25,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     final List<ReportingLine> lines = new ArrayList<>();
 
     @Override
-    public Optional<ReportingLine> findById(String id) {
+    public Optional<ReportingLine> findById(ReportingLineId id) {
         return lines.stream().filter(l -> l.id().equals(id)).findFirst();
     }
 
@@ -50,8 +51,9 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     @Override
     public List<ReportingLine> listOn(LocalDate date, String afterId, int max) {
         return lines.stream()
-                .filter(l -> l.period().containsDate(date) && (afterId == null || l.id().compareTo(afterId) > 0))
-                .sorted(java.util.Comparator.comparing(ReportingLine::id))
+                .filter(l -> l.period().containsDate(date)
+                        && (afterId == null || l.id().value().compareTo(afterId) > 0))
+                .sorted(java.util.Comparator.comparing(l -> l.id().value()))
                 .limit(max)
                 .toList();
     }
@@ -67,7 +69,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public void deleteAll(Collection<String> ids) {
+    public void deleteAll(Collection<ReportingLineId> ids) {
         lines.removeIf(l -> ids.contains(l.id()));
     }
 
@@ -139,7 +141,8 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         }
     }
 
-    private DirectReport toReport(Assignment row, ReportingLine.LineKind kind, boolean derived, String lineId) {
+    private DirectReport toReport(Assignment row, ReportingLine.LineKind kind, boolean derived,
+            ReportingLineId lineId) {
         PeriodOfService periodOfService = periodsOfService.findById(row.periodOfServiceId()).orElseThrow();
         return new DirectReport(periodOfService.personId(), periodOfService.userId(), kind, derived, lineId,
                 row.assignmentId(), row.orgUnitId());

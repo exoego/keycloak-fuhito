@@ -5,6 +5,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 
 /**
  * Takes the IDs that the rows of the database hold as text.
@@ -52,5 +53,15 @@ final class StoredIds {
      */
     static RefItemId refItemId(String text) {
         return ExtensionId.ofText(text, RefItemId::new);
+    }
+
+    /**
+     * Takes the ID of a reporting line.
+     *
+     * @param text the text of the ID, or null
+     * @return the ID, or null for no text
+     */
+    static ReportingLineId reportingLineId(String text) {
+        return ExtensionId.ofText(text, ReportingLineId::new);
     }
 }

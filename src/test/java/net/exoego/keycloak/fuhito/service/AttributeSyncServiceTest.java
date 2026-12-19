@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -983,7 +984,7 @@ class AttributeSyncServiceTest {
                 .map(Assignment::assignmentId)
                 .filter(id -> !lineStore.findByAssignment(id).isEmpty())
                 .findFirst().orElseThrow();
-        lineStore.insertNew(new ReportingLine("dotted", assignment, personId("boss"), "boss",
+        lineStore.insertNew(new ReportingLine(lineId("dotted"), assignment, personId("boss"), "boss",
                 ReportingLine.LineKind.DOTTED, ValidPeriod.startingAt(LocalDate.of(2026, 6, 15)), 1));
         nextDay();
         setAttributes("alice", "med", null, null, null);

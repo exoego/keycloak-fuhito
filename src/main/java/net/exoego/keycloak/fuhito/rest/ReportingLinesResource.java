@@ -90,7 +90,7 @@ public class ReportingLinesResource {
                     body.externalId(),
                     () -> service.addReportingLine(assignmentId, manager, body.kind(), body.validFrom(),
                             body.validTo()),
-                    ReportingLine::id));
+                    created -> created.id().value()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id().value(), pathOf(line.id()), line);
             return Response.status(Response.Status.CREATED).entity(line).build();
         });
@@ -106,7 +106,7 @@ public class ReportingLinesResource {
     public ReportingLineRepresentation getReportingLine(
             @Parameter(ref = "id") @PathParam("id") ReportingLineId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getReportingLine(id.value())));
+        return Calls.runOperation(context, () -> toRepresentation(service.getReportingLine(id)));
     }
 
     @PUT
@@ -123,7 +123,7 @@ public class ReportingLinesResource {
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var line = toRepresentation(service.endReportingLine(id.value(), body.validTo()));
+            var line = toRepresentation(service.endReportingLine(id, body.validTo()));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", line);
             return line;
         });
@@ -147,7 +147,7 @@ public class ReportingLinesResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteReportingLine(id.value());
+            service.deleteReportingLine(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
@@ -161,7 +161,7 @@ public class ReportingLinesResource {
     static List<ReportingLineRepresentation> toRepresentations(List<ReportingLine> lines,
             ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REPORTING_LINE,
-                lines.stream().map(ReportingLine::id).toList());
+                lines.stream().map(line -> line.id().value()).toList());
         return lines.stream().map(line -> ReportingLineRepresentation.ofLine(line, ids)).toList();
     }
 
@@ -170,6 +170,6 @@ public class ReportingLinesResource {
     }
 
     private long currentVersion(ReportingLineId id) {
-        return service.getReportingLine(id.value()).version();
+        return service.getReportingLine(id).version();
     }
 }

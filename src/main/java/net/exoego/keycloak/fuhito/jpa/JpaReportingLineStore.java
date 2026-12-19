@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 
@@ -144,8 +145,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public Optional<ReportingLine> findById(String id) {
-        return findEntity(id).map(JpaReportingLineStore::toDomain);
+    public Optional<ReportingLine> findById(ReportingLineId id) {
+        return findEntity(id.value()).map(JpaReportingLineStore::toDomain);
     }
 
     // The lines of these reads are found by an ID alone, for the reason in Rows.inRealm.
@@ -208,7 +209,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     @Override
     public void insertNew(ReportingLine line) {
         ReportingLineEntity entity = new ReportingLineEntity();
-        entity.id = line.id();
+        entity.id = line.id().value();
         entity.realmId = realmId;
         entity.assignmentId = line.assignmentId().value();
         entity.managerPersonId = line.managerPersonId().value();
@@ -225,7 +226,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     @Override
     public void updateAll(List<ReportingLine> lines) {
         for (ReportingLine line : lines) {
-            ReportingLineEntity entity = findEntity(line.id()).orElseThrow();
+            ReportingLineEntity entity = findEntity(line.id().value()).orElseThrow();
             entity.validFrom = line.period().from();
             entity.validTo = line.period().to();
             entity.countUp();
@@ -233,8 +234,9 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     @Override
-    public void deleteAll(Collection<String> ids) {
-        List<ReportingLineEntity> found = ids.stream().map(this::findEntity).flatMap(Optional::stream).toList();
+    public void deleteAll(Collection<ReportingLineId> ids) {
+        List<ReportingLineEntity> found = ids.stream().map(id -> findEntity(id.value())).flatMap(Optional::stream)
+                .toList();
         ExternalIds.deleteOfAll(em, realmId, "REPORTING_LINE", found.stream().map(entity -> entity.id).toList());
         found.forEach(em::remove);
         em.flush();
@@ -251,7 +253,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     static ReportingLine toDomain(ReportingLineEntity e, String userId) {
-        return new ReportingLine(e.id, new AssignmentId(e.assignmentId), new PersonId(e.managerPersonId), userId,
+        return new ReportingLine(new ReportingLineId(e.id), new AssignmentId(e.assignmentId),
+                new PersonId(e.managerPersonId), userId,
                 ReportingLine.LineKind.valueOf(e.kind),
                 new ValidPeriod(e.validFrom, e.validTo), e.version);
     }
@@ -265,7 +268,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .getResultList().stream()
                 .map(row -> new DirectReport(new PersonId((String) row[6]), (String) row[7],
                         ReportingLine.LineKind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
-                        (String) row[4], new AssignmentId((String) row[3]), new OrgUnitId((String) row[2])))
+                        StoredIds.reportingLineId((String) row[4]), new AssignmentId((String) row[3]),
+                        new OrgUnitId((String) row[2])))
                 .toList();
     }
 

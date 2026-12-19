@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
@@ -138,7 +140,7 @@ class AssignmentServiceTest {
         AssignmentId old = service.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2030-04-01"), "head-nurse", "nurse", null, true, true,
                 null, new BigDecimal("60"), 3, Map.of("shift", "night"), "A-1", "hr")).view().assignmentId();
-        lines.insertNew(new ReportingLine("line", old, BOSS, "boss", ReportingLine.LineKind.SOLID,
+        lines.insertNew(new ReportingLine(lineId("line"), old, BOSS, "boss", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
 
         AssignmentService.Move move = service.moveAssignment(old,
@@ -165,9 +167,9 @@ class AssignmentServiceTest {
         assertEquals(List.of(),
                 externalIds.ofResource(ExternalId.ResourceKind.ASSIGNMENT, started.assignmentId().value()));
         // The line to the old manager ends with the old assignment.
-        assertEquals(LocalDate.of(2027, 4, 1), lines.findById("line").orElseThrow().period().to());
+        assertEquals(LocalDate.of(2027, 4, 1), lines.findById(lineId("line")).orElseThrow().period().to());
         assertEquals(List.of(), lines.findByAssignment(started.assignmentId()));
-        assertEquals(List.of("UPDATE fuhito/reporting-lines/line/end"), describeWrites(move.lines()));
+        assertEquals(List.of("UPDATE fuhito/reporting-lines/" + lineId("line") + "/end"), describeWrites(move.lines()));
 
         // A second move gives a new job title, and the person leads the new org unit.
         AssignmentService.Move back = service.moveAssignment(started.assignmentId(),
@@ -481,19 +483,21 @@ class AssignmentServiceTest {
     void anEarlierEndEndsTheLinesOfTheAssignmentAndRemovesTheOnesThatStartLater() {
         AssignmentId id = service.addAssignment(assignmentTo(ward,
                 LocalDate.parse("2026-04-01"))).view().assignmentId();
-        lines.insertNew(new ReportingLine("held", id, BOSS, "boss", ReportingLine.LineKind.SOLID,
+        lines.insertNew(new ReportingLine(lineId("held"), id, BOSS, "boss", ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        lines.insertNew(new ReportingLine("planned", id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
+        lines.insertNew(new ReportingLine(lineId("planned"), id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        lines.insertNew(new ReportingLine("past", id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
+        lines.insertNew(new ReportingLine(lineId("past"), id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         AssignmentService.Written ended = service.endAssignment(id, LocalDate.parse("2027-04-01"));
 
-        assertEquals(List.of("DELETE fuhito/reporting-lines/planned", "UPDATE fuhito/reporting-lines/held/end"),
-                describeWrites(ended.others()));
-        assertEquals(List.of("held 2027-04-01", "past 2026-10-01"), lines.findByAssignment(id).stream()
-                .map(line -> line.id() + " " + line.period().to()).sorted().toList());
+        assertEquals(List.of("DELETE fuhito/reporting-lines/" + lineId("planned"),
+                "UPDATE fuhito/reporting-lines/" + lineId("held") + "/end"), describeWrites(ended.others()));
+        assertEquals(Map.of(lineId("held"), LocalDate.parse("2027-04-01"),
+                        lineId("past"), LocalDate.parse("2026-10-01")),
+                lines.findByAssignment(id).stream()
+                        .collect(Collectors.toMap(ReportingLine::id, line -> line.period().to())));
         // A later end changes no line.
         assertEquals(List.of(), service.endAssignment(id, LocalDate.parse("2028-04-01")).others());
     }

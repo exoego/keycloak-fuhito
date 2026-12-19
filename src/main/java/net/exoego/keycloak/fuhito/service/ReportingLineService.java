@@ -7,11 +7,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -101,8 +102,8 @@ public class ReportingLineService {
         if (lineKind == LineKind.SOLID) {
             ReportingLineRules.requireNoOtherSolid(assignmentId, period, store.findByAssignment(assignmentId));
         }
-        ReportingLine line = new ReportingLine(UUID.randomUUID().toString(), assignmentId, managerPersonId,
-                manager.userId(), lineKind, period, 1);
+        ReportingLine line = new ReportingLine(ExtensionId.randomId(ReportingLineId::new), assignmentId,
+                managerPersonId, manager.userId(), lineKind, period, 1);
         store.insertNew(line);
         return line;
     }
@@ -129,7 +130,7 @@ public class ReportingLineService {
      * @return the line
      * @throws FuhitoException when the realm has no such line
      */
-    public ReportingLine getReportingLine(String id) {
+    public ReportingLine getReportingLine(ReportingLineId id) {
         return store.findById(id)
                 .orElseThrow(() -> FuhitoException.notFound("reporting_line.not_found", Map.of("id", id)));
     }
@@ -141,7 +142,7 @@ public class ReportingLineService {
      * @return the line, or empty when the realm has no such line
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
-    public Optional<ReportingLine> findReportingLine(String id) {
+    public Optional<ReportingLine> findReportingLine(ReportingLineId id) {
         return store.findById(id);
     }
 
@@ -166,7 +167,7 @@ public class ReportingLineService {
      * @return the changed line
      * @throws FuhitoException when the date is not inside the line
      */
-    public ReportingLine endReportingLine(String id, LocalDate validTo) {
+    public ReportingLine endReportingLine(ReportingLineId id, LocalDate validTo) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         ReportingLine line = getReportingLine(id);
         boolean inside = to.isAfter(line.period().from())
@@ -185,7 +186,7 @@ public class ReportingLineService {
      * @param id the ID
      * @throws FuhitoException when the line does not exist
      */
-    public void deleteReportingLine(String id) {
+    public void deleteReportingLine(ReportingLineId id) {
         getReportingLine(id);
         store.deleteById(id);
     }

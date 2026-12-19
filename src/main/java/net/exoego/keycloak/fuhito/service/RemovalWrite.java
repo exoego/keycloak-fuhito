@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -39,8 +40,8 @@ public record RemovalWrite(ResourceType resourceType, String resourceId, String 
         return true;
     }
 
-    static RemovalWrite ofLine(String id) {
-        return new RemovalWrite(ResourceType.FUHITO_REPORTING_LINE, id, "fuhito/reporting-lines/" + id);
+    static RemovalWrite ofLine(ReportingLineId id) {
+        return new RemovalWrite(ResourceType.FUHITO_REPORTING_LINE, id.value(), "fuhito/reporting-lines/" + id);
     }
 
     static RemovalWrite ofAssignment(AssignmentId id) {

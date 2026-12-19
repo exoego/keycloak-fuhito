@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -349,7 +350,8 @@ public class TransferService {
                 .flatMap(oldId -> holding.lines().getOrDefault(oldId, List.of()).stream())
                 .toList();
         List<ReportingLine> lines = oldLines.stream()
-                .map(line -> new ReportingLine(newId(), newAssignmentIds.get(line.assignmentId()),
+                .map(line -> new ReportingLine(ExtensionId.randomId(ReportingLineId::new),
+                        newAssignmentIds.get(line.assignmentId()),
                         line.managerPersonId(), line.managerUserId(), line.kind(), periodFrom(date, line.period()), 1))
                 .toList();
         List<UnitRole> oldRoles = holding.roles().getOrDefault(old.id(), List.of());
@@ -361,7 +363,7 @@ public class TransferService {
         return new Copy(started, terms, rows, List.copyOf(ofPeriodOfService.values()), lines, roles, Map.of(
                 ExternalId.ResourceKind.ASSIGNMENT, goneAssignments,
                 ExternalId.ResourceKind.REPORTING_LINE,
-                goneIds(oldLines, lines, ReportingLine::id, ReportingLine::period, date),
+                goneIds(oldLines, lines, line -> line.id().value(), ReportingLine::period, date),
                 ExternalId.ResourceKind.UNIT_ROLE, goneIds(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
     }
 

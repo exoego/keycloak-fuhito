@@ -67,9 +67,9 @@ public record ReportingLineRepresentation(
      * @return the representation
      */
     public static ReportingLineRepresentation ofLine(ReportingLine line, ExternalIdLists ids) {
-        return new ReportingLineRepresentation(new ReportingLineId(line.id()), line.version(),
+        return new ReportingLineRepresentation(line.id(), line.version(),
                 line.assignmentId(), line.managerPersonId(), line.managerUserId(),
                 line.kind().name(), line.period().from(), line.period().to(), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id().value(), null)));
     }
 }

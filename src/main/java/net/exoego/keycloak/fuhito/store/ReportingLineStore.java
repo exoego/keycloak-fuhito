@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 
 /**
  * Storage of the reporting lines of one realm.
@@ -22,7 +23,7 @@ public interface ReportingLineStore {
      * @param id the ID
      * @return the line, or empty when the realm has no such line
      */
-    Optional<ReportingLine> findById(String id);
+    Optional<ReportingLine> findById(ReportingLineId id);
 
     /**
      * Lists the reporting lines of an assignment, oldest first.
@@ -86,7 +87,7 @@ public interface ReportingLineStore {
      *
      * @param id the ID
      */
-    default void deleteById(String id) {
+    default void deleteById(ReportingLineId id) {
         deleteAll(List.of(id));
     }
 
@@ -95,7 +96,7 @@ public interface ReportingLineStore {
      *
      * @param ids the IDs
      */
-    void deleteAll(Collection<String> ids);
+    void deleteAll(Collection<ReportingLineId> ids);
 
     /**
      * Lists a page of the assignments whose person reports to a manager on a date.

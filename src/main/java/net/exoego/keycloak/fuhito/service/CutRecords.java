@@ -11,6 +11,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 
@@ -72,8 +73,8 @@ public record CutRecords(List<AssignmentId> assignmentIds, List<Write> others, L
     static Map<AssignmentId, List<Write>> cutLines(ReportingLineStore lines, Collection<AssignmentId> assignmentIds,
             LocalDate to) {
         Map<AssignmentId, List<Write>> writes = new LinkedHashMap<>();
-        List<String> removed = new ArrayList<>();
-        Map<String, ReportingLine> ended = new LinkedHashMap<>();
+        List<ReportingLineId> removed = new ArrayList<>();
+        Map<ReportingLineId, ReportingLine> ended = new LinkedHashMap<>();
         for (ReportingLine line : lines.findByAssignments(assignmentIds)) {
             if (!line.period().from().isBefore(to)) {
                 removed.add(line.id());

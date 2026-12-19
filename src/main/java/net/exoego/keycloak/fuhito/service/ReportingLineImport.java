@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
 /**
@@ -82,18 +83,20 @@ final class ReportingLineImport {
     private Line resolveLine(ImportReportingLineRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<ReportingLine> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
+                id -> lines.findReportingLine(new ReportingLineId(id)).isPresent())
+                .map(ReportingLineId::new).flatMap(lines::findReportingLine);
         AssignmentId assignmentId = assignmentId(row, source, stored);
         PersonId managerId = managerId(row, source, stored);
         LineKind kind = Checks.optionalEnum("kind", LineKind.class, row.kind(),
                 stored.filter(line -> !row.isNull("kind")).map(ReportingLine::kind).orElse(LineKind.SOLID));
         stored.ifPresent(line -> {
-            ImportMatch.checkSource(line.id(), null, row.source(), row.externalId(), row.assignmentExternalId(),
+            String id = line.id().value();
+            ImportMatch.checkSource(id, null, row.source(), row.externalId(), row.assignmentExternalId(),
                     row.managerPersonExternalId());
-            ImportMatch.checkFixed(line.id(), "assignmentId", line.assignmentId(), assignmentId);
-            ImportMatch.checkFixed(line.id(), "managerPersonId", line.managerPersonId(), managerId);
-            ImportMatch.checkFixed(line.id(), "kind", line.kind(), kind);
-            ImportMatch.checkFixed(row, line.id(), "validFrom", line.period().from(), row.validFrom());
+            ImportMatch.checkFixed(id, "assignmentId", line.assignmentId(), assignmentId);
+            ImportMatch.checkFixed(id, "managerPersonId", line.managerPersonId(), managerId);
+            ImportMatch.checkFixed(id, "kind", line.kind(), kind);
+            ImportMatch.checkFixed(row, id, "validFrom", line.period().from(), row.validFrom());
         });
         return new Line(row, source, assignmentId, managerId, kind, stored);
     }
@@ -103,7 +106,7 @@ final class ReportingLineImport {
         LocalDate end = line.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
-            ImportMatch.clearedEnd(line.id(), end,
+            ImportMatch.clearedEnd(line.id().value(), end,
                     people.assignments().rowsOf(line.assignmentId()).getLast().period().to());
             return Outcome.UNCHANGED;
         }
@@ -119,7 +122,7 @@ final class ReportingLineImport {
         report.addWrite(new ReportingLineWrite(true, "", match.createWithId(line.source(), row.externalId(),
                 () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
                         row.validFrom() == null ? date : row.validFrom(), row.validTo()),
-                ReportingLine::id)));
+                created -> created.id().value())));
         return Outcome.CREATED;
     }
 

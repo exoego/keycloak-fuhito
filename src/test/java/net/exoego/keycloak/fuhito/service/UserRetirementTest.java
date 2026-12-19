@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -109,8 +110,8 @@ class UserRetirementTest {
         AssignmentId openAssignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         periodsOfService.changeTerms(open, new TermsChange(LocalDate.parse("2024-04-01"), null, null, "ON_LEAVE", null,
                 null));
-        String openLine = lineService.addReportingLine(openAssignment, BOSS, null, LocalDate.parse("2022-04-01"),
-                null).id();
+        ReportingLineId openLine = lineService.addReportingLine(openAssignment, BOSS, null,
+                LocalDate.parse("2022-04-01"), null).id();
         lineService.addReportingLine(pastAssignment, BOSS, null, LocalDate.parse("2015-04-01"), null);
         PeriodOfServiceId other = employUser("bob", LocalDate.parse("2022-04-01"), null);
         assignFrom(other, LocalDate.parse("2022-04-01"));
@@ -162,8 +163,10 @@ class UserRetirementTest {
         PeriodOfServiceId open = employUser("alice", LocalDate.parse("2022-04-01"), null);
         AssignmentId assignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         AssignmentId later = assignFrom(open, LocalDate.parse("2026-07-01"));
-        String line = lineService.addReportingLine(assignment, BOSS, null, LocalDate.parse("2022-04-01"), null).id();
-        String laterLine = lineService.addReportingLine(later, BOSS, null, LocalDate.parse("2026-07-01"), null).id();
+        ReportingLineId line = lineService.addReportingLine(assignment, BOSS, null, LocalDate.parse("2022-04-01"), null)
+                .id();
+        ReportingLineId laterLine = lineService.addReportingLine(later, BOSS, null, LocalDate.parse("2026-07-01"), null)
+                .id();
         unitRoles.insertNew(new UnitRole("role-1", open, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2022-04-01")), 1));
         unitRoles.insertNew(new UnitRole("role-2", open, null, "alice", unit, itemId("hr-contact"), false,
