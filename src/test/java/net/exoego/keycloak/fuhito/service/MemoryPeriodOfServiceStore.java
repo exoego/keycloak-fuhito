@@ -12,6 +12,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -146,7 +147,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void deleteAllTerms(Collection<String> termsIds) {
+    public void deleteAllTerms(Collection<EmploymentTermsId> termsIds) {
         terms.removeIf(t -> termsIds.contains(t.id()));
     }
 

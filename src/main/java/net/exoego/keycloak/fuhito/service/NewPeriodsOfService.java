@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -27,7 +28,6 @@ import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 
-import static net.exoego.keycloak.fuhito.service.EmploymentRules.newId;
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.requireSamePerson;
 
 /**
@@ -106,7 +106,8 @@ final class NewPeriodsOfService {
         TermsChange firstTerms = new TermsChange(request.validFrom(), request.employmentType(), request.grade(),
                 request.status(), request.leaveReason(), request.workPercent(), request.contractEndDate(),
                 request.attributes());
-        EmploymentTerms first = rules.buildTerms(newId(), null, period, firstTerms, null);
+        EmploymentTerms first = rules.buildTerms(ExtensionId.randomId(EmploymentTermsId::new), null, period,
+                firstTerms, null);
         Person person = findPerson(personId).orElseThrow(
                 () -> FuhitoException.invalidValue("period_of_service.person_unknown",
                         Map.of("personId", personId)));
