@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -20,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 final class TestIds {
 
     private static final Map<String, String> PERSON_NAMES = new ConcurrentHashMap<>();
+    private static final Map<AssignmentRowId, String> ROW_NAMES = new ConcurrentHashMap<>();
 
     private TestIds() {
     }
@@ -102,6 +104,30 @@ final class TestIds {
      */
     static QualificationId qualificationId(String name) {
         return RestoreDocument.idNamed(name, QualificationId::new);
+    }
+
+    /**
+     * Gives the ID of a row of an assignment of a name. The name is kept for {@link #assignmentRowName}.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static AssignmentRowId assignmentRowId(String name) {
+        AssignmentRowId id = RestoreDocument.idNamed(name, AssignmentRowId::new);
+        if (id != null) {
+            ROW_NAMES.put(id, name);
+        }
+        return id;
+    }
+
+    /**
+     * Gives the name of a row that {@link #assignmentRowId} gave the ID of.
+     *
+     * @param id the ID
+     * @return the name, or the text of the ID for a row that has no name
+     */
+    static String assignmentRowName(AssignmentRowId id) {
+        return ROW_NAMES.getOrDefault(id, id.value());
     }
 
     /**

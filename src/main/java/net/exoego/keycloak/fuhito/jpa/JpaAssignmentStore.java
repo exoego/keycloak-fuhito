@@ -13,6 +13,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
@@ -277,7 +278,7 @@ public class JpaAssignmentStore implements AssignmentStore {
                 em.persist(new AssignmentVersionEntity(row.assignmentId().value(), realmId, row.version()));
             }
             AssignmentEntity entity = new AssignmentEntity();
-            entity.id = row.rowId();
+            entity.id = row.rowId().value();
             entity.realmId = realmId;
             entity.assignmentId = row.assignmentId().value();
             entity.periodOfServiceId = row.periodOfServiceId().value();
@@ -294,17 +295,18 @@ public class JpaAssignmentStore implements AssignmentStore {
                 rows.stream().map(row -> row.assignmentId().value()).collect(Collectors.toSet()));
         for (Assignment row : rows) {
             copyToEntity(row,
-                    Rows.requireInRealm(em, AssignmentEntity.class, row.rowId(), realmId, found -> found.realmId));
+                    Rows.requireInRealm(em, AssignmentEntity.class, row.rowId().value(), realmId,
+                            found -> found.realmId));
         }
         // A split shortens this row and then inserts the next one. The database must see the shorter row first.
         em.flush();
     }
 
     @Override
-    public void deleteAll(Collection<String> rowIds) {
+    public void deleteAll(Collection<AssignmentRowId> rowIds) {
         Set<String> assignmentIds = new LinkedHashSet<>();
-        for (String rowId : rowIds) {
-            AssignmentEntity entity = Rows.requireInRealm(em, AssignmentEntity.class, rowId, realmId,
+        for (AssignmentRowId rowId : rowIds) {
+            AssignmentEntity entity = Rows.requireInRealm(em, AssignmentEntity.class, rowId.value(), realmId,
                     found -> found.realmId);
             em.remove(entity);
             assignmentIds.add(entity.assignmentId);

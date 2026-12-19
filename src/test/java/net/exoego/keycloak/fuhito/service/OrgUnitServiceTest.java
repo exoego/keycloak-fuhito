@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
@@ -974,9 +975,10 @@ class OrgUnitServiceTest {
     }
 
     private void assignToUnit(AssignmentId assignmentId, OrgUnitId orgUnitId, String from, String to) {
-        assignments.insertNew(new Assignment(assignmentId + "-" + from, assignmentId, periodOfServiceId("employment"),
-                orgUnitId, new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null,
-                null, null, null, false, false, null, 0, Map.of(), null, 1));
+        assignments.insertNew(new Assignment(assignmentRowId(assignmentId + "-" + from), assignmentId,
+                periodOfServiceId("employment"), orgUnitId,
+                new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null, null,
+                null, false, false, null, 0, Map.of(), null, 1));
     }
 
     @Test

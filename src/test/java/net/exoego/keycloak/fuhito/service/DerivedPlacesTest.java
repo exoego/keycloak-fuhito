@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
@@ -63,9 +64,9 @@ class DerivedPlacesTest {
     }
 
     private void assignToUnit(String id, OrgUnitId orgUnitId, RefItemId workLocationId) {
-        assignments.rows.add(new Assignment(id + "-row", assignmentId(id), periodOfServiceId(id + "-employment"),
-                orgUnitId, ValidPeriod.startingAt(LocalDate.parse("2026-04-01")), null, null, null, workLocationId,
-                null, false, true, null, 0, Map.of(), null, 1));
+        assignments.rows.add(new Assignment(assignmentRowId(id + "-row"), assignmentId(id),
+                periodOfServiceId(id + "-employment"), orgUnitId, ValidPeriod.startingAt(LocalDate.parse("2026-04-01")),
+                null, null, null, workLocationId, null, false, true, null, 0, Map.of(), null, 1));
     }
 
     private static OrgUnitChange detailsWith(String name, String workLocation, LocalDate validFrom) {

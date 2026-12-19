@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
@@ -170,9 +169,5 @@ final class EmploymentRules {
         }
         return Optional.of(FuhitoException.dataConflict("period_of_service.continues_holds",
                 Map.of("id", id, "date", from.toString())));
-    }
-
-    static String newId() {
-        return UUID.randomUUID().toString();
     }
 }

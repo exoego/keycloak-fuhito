@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -43,7 +44,6 @@ import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 import net.exoego.keycloak.fuhito.store.UnitRoleStore;
 
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.findOverlap;
-import static net.exoego.keycloak.fuhito.service.EmploymentRules.newId;
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.requireContractEnd;
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.requireUsable;
 import static net.exoego.keycloak.fuhito.service.PeriodOfServiceEnds.periodOfServiceOf;
@@ -344,7 +344,7 @@ public class TransferService {
             }
         });
         // A copy of an assignment that the end removed takes the system that made it.
-        List<Assignment> rows = moved.stream().map(row -> new Assignment(newId(),
+        List<Assignment> rows = moved.stream().map(row -> new Assignment(ExtensionId.randomId(AssignmentRowId::new),
                 newAssignmentIds.get(row.assignmentId()), started.id(), row.orgUnitId(), periodFrom(date, row.period()),
                 row.jobTitleId(), row.occupationId(), row.kindId(), row.workLocationId(), row.costCenterId(),
                 row.head(), row.primary(), row.allocationPercent(), row.displayOrder(), row.attributes(),

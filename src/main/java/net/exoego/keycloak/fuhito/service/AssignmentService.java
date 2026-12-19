@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -33,7 +34,6 @@ import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 
-import static net.exoego.keycloak.fuhito.service.AssignmentRules.newId;
 import static net.exoego.keycloak.fuhito.service.AssignmentRules.requireInsidePeriodOfService;
 
 /**
@@ -214,8 +214,8 @@ public class AssignmentService {
         } else {
             List<ValidPeriod> parts = current.period().splitAt(from);
             // Build the new row first, so that a bad value fails before anything is written.
-            Assignment next = rules.buildRow(newId(), id, current.periodOfServiceId(), current.orgUnitId(),
-                    parts.get(1), request, current, current.source());
+            Assignment next = rules.buildRow(ExtensionId.randomId(AssignmentRowId::new), id,
+                    current.periodOfServiceId(), current.orgUnitId(), parts.get(1), request, current, current.source());
             guards.masked().requireNone(ExternalId.ResourceKind.ASSIGNMENT, id.value(), "attributes",
                     next.attributes());
             holders = rules.claimPrimary(next, request, endings);
@@ -316,14 +316,13 @@ public class AssignmentService {
         rules.requireOrgUnitCovers(orgUnitId, period);
         RefItemId jobTitleId = request.jobTitle() == null ? last.jobTitleId()
                 : rules.usableItemId(RefKind.JOB_TITLE, request.jobTitle(), last.jobTitleId());
-        Assignment next = new Assignment(newId(), ExtensionId.randomId(AssignmentId::new), last.periodOfServiceId(),
-                orgUnitId, period, jobTitleId,
+        Assignment next = new Assignment(ExtensionId.randomId(AssignmentRowId::new),
+                ExtensionId.randomId(AssignmentId::new), last.periodOfServiceId(), orgUnitId, period, jobTitleId,
                 last.occupationId(), last.kindId(),
                 rules.usableItemId(RefKind.WORK_LOCATION, request.workLocation(), null),
                 rules.usableItemId(RefKind.COST_CENTER, request.costCenter(), null),
-                Boolean.TRUE.equals(request.head()),
-                last.primary(), last.allocationPercent(), request.displayOrder() == null ? 0 : request.displayOrder(),
-                last.attributes(), null, 1);
+                Boolean.TRUE.equals(request.head()), last.primary(), last.allocationPercent(),
+                request.displayOrder() == null ? 0 : request.displayOrder(), last.attributes(), null, 1);
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
         // The end rejects a change that is stored for the date or later, and ends the reporting lines.
         List<Write> lines = endRows(id, request.validFrom(), endings);

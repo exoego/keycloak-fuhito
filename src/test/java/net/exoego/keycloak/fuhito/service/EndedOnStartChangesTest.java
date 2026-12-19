@@ -6,6 +6,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
@@ -44,8 +46,8 @@ class EndedOnStartChangesTest {
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), null, null, null, null, 1));
     }
 
-    private static Assignment newRow(String rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
-            String from, String to, boolean primary) {
+    private static Assignment newRow(AssignmentRowId rowId, AssignmentId assignmentId,
+            PeriodOfServiceId periodOfServiceId, String from, String to, boolean primary) {
         return new Assignment(rowId, assignmentId, periodOfServiceId, unitId("ward"),
                 new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to)), null, null, null,
                 null, null, false, primary, null, 0, Map.of(), null, 1);
@@ -53,7 +55,8 @@ class EndedOnStartChangesTest {
 
     private Assignment storedRow(AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId, String from, String to,
             boolean primary) {
-        Assignment row = newRow(assignmentId + "-1", assignmentId, periodOfServiceId, from, to, primary);
+        Assignment row = newRow(assignmentRowId(assignmentId + "-1"), assignmentId, periodOfServiceId, from, to,
+                primary);
         store.insertNew(row);
         return row;
     }
@@ -99,8 +102,10 @@ class EndedOnStartChangesTest {
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
         changes.noteRows(store.rowsOf(assignmentId("a")));
 
-        replaceRow(newRow("a-1", assignmentId("a"), periodOfServiceId("e1"), "2024-04-01", "2025-04-01", true));
-        store.insertNew(newRow("a-2", assignmentId("a"), periodOfServiceId("e1"), "2025-04-01", "2026-04-01", false));
+        replaceRow(newRow(assignmentRowId("a-1"), assignmentId("a"), periodOfServiceId("e1"), "2024-04-01",
+                "2025-04-01", true));
+        store.insertNew(newRow(assignmentRowId("a-2"), assignmentId("a"), periodOfServiceId("e1"), "2025-04-01",
+                "2026-04-01", false));
 
         assertEquals(propagatedChanges("post", "primary"), changes.changedOthers());
     }
@@ -114,8 +119,10 @@ class EndedOnStartChangesTest {
         changes.noteRows(store.rowsOf(assignmentId("a")));
 
         // The start and the flag of the first row count only for the list of the assignment itself.
-        replaceRow(newRow("a-1", assignmentId("a"), periodOfServiceId("e1"), "2024-05-01", "2025-04-01", false));
-        store.insertNew(newRow("a-2", assignmentId("a"), periodOfServiceId("e1"), "2025-04-01", "2026-04-01", true));
+        replaceRow(newRow(assignmentRowId("a-1"), assignmentId("a"), periodOfServiceId("e1"), "2024-05-01",
+                "2025-04-01", false));
+        store.insertNew(newRow(assignmentRowId("a-2"), assignmentId("a"), periodOfServiceId("e1"), "2025-04-01",
+                "2026-04-01", true));
 
         assertEquals(List.of(), changes.changedOthers());
         assertEquals(List.of(), store.countedUp);
@@ -129,9 +136,10 @@ class EndedOnStartChangesTest {
         storedRow(assignmentId("later"), periodOfServiceId("e2"), "2027-04-01", null, true);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
         changes.noteRows(store.rowsOf(assignmentId("removed")));
-        Assignment added = newRow("added-1", assignmentId("added"), periodOfServiceId("e1"), "2026-04-01", "2027-04-01",
-                true);
-        Assignment open = newRow("open-1", assignmentId("open"), periodOfServiceId("e1"), "2027-04-01", null, true);
+        Assignment added = newRow(assignmentRowId("added-1"), assignmentId("added"), periodOfServiceId("e1"),
+                "2026-04-01", "2027-04-01", true);
+        Assignment open = newRow(assignmentRowId("open-1"), assignmentId("open"), periodOfServiceId("e1"), "2027-04-01",
+                null, true);
 
         store.deleteAll(List.of(removed.rowId()));
         store.insertAll(List.of(added, open));
@@ -150,7 +158,8 @@ class EndedOnStartChangesTest {
 
         // A move of A in July. The new assignment B starts on the new end of A and ends on the start of C.
         replaceRow(newRow(a.rowId(), assignmentId("a"), periodOfServiceId("e1"), "2024-04-01", "2026-07-01", true));
-        Assignment b = newRow("b-1", assignmentId("b"), periodOfServiceId("e1"), "2026-07-01", "2026-10-01", true);
+        Assignment b = newRow(assignmentRowId("b-1"), assignmentId("b"), periodOfServiceId("e1"), "2026-07-01",
+                "2026-10-01", true);
         store.insertNew(b);
         changes.noteNew(List.of(b));
 
@@ -163,8 +172,8 @@ class EndedOnStartChangesTest {
         storedRow(assignmentId("a"), periodOfServiceId("e1"), "2024-04-01", "2026-04-01", true);
         EndedOnStartChanges changes = new EndedOnStartChanges(store);
         changes.noteRows(store.rowsOf(assignmentId("a")));
-        changes.noteNew(List.of(newRow("open-1", assignmentId("open"), periodOfServiceId("e1"), "2026-04-01", null,
-                true)));
+        changes.noteNew(List.of(newRow(assignmentRowId("open-1"), assignmentId("open"), periodOfServiceId("e1"),
+                "2026-04-01", null, true)));
 
         assertEquals(List.of(), changes.changedOthers());
         assertEquals(List.of(), new EndedOnStartChanges(store).changedOthers());
