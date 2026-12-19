@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.jpa.JpaJobRunStore;
 import net.exoego.keycloak.fuhito.rest.StoppedStatement;
@@ -62,11 +63,11 @@ final class OneAtATime {
      * @return the result of the job
      * @throws FuhitoException with the code of the job and ".running" when another run is going on
      */
-    static <T> T runJob(KeycloakSessionFactory factory, String job, String realmId, boolean record, Supplier<T> run) {
+    static <T> T runJob(KeycloakSessionFactory factory, String job, RealmId realmId, boolean record, Supplier<T> run) {
         return runLocked(factory, job, realmId, () -> record ? runRecorded(factory, job, realmId, run) : run.get());
     }
 
-    private static <T> T runLocked(KeycloakSessionFactory factory, String job, String realmId, Supplier<T> run) {
+    private static <T> T runLocked(KeycloakSessionFactory factory, String job, RealmId realmId, Supplier<T> run) {
         // The session has no transaction, so no timeout of a transaction ends a long run.
         try (KeycloakSession session = factory.create()) {
             ExecutionResult<T> result = session.getProvider(ClusterProvider.class)
@@ -80,7 +81,7 @@ final class OneAtATime {
 
     // A caller whose call a proxy ended reads the result later. So the state of the run is written in
     // transactions of its own, at its start and at its end.
-    private static <T> T runRecorded(KeycloakSessionFactory factory, String job, String realmId, Supplier<T> run) {
+    private static <T> T runRecorded(KeycloakSessionFactory factory, String job, RealmId realmId, Supplier<T> run) {
         KeycloakModelUtils.runJobInTransaction(factory,
                 session -> jobRuns(session, realmId).recordStart(job, Instant.now()));
         try {
@@ -102,7 +103,7 @@ final class OneAtATime {
         }
     }
 
-    private static JpaJobRunStore jobRuns(KeycloakSession session, String realmId) {
+    private static JpaJobRunStore jobRuns(KeycloakSession session, RealmId realmId) {
         return new JpaJobRunStore(session.getProvider(JpaConnectionProvider.class).getEntityManager(), realmId);
     }
 

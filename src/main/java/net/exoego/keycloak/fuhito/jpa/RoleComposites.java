@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 
 /**
  * Reads from the tables of Keycloak which roles contain which, for the roles of the extension in every realm at
@@ -18,7 +19,7 @@ public final class RoleComposites {
      * @param parent the name of the containing role
      * @param child the name of the contained role
      */
-    public record Pair(String realmId, String parent, String child) {
+    public record Pair(RealmId realmId, String parent, String child) {
     }
 
     private RoleComposites() {
@@ -56,7 +57,7 @@ public final class RoleComposites {
                             && ((sameClient && clientAdmin.equals(parent)) || fromMaster);
                     return !set && !fromAdmin;
                 })
-                .map(row -> new Pair((String) row[0], (String) row[1], (String) row[2]))
+                .map(row -> new Pair(new RealmId((String) row[0]), (String) row[1], (String) row[2]))
                 .toList();
     }
 }

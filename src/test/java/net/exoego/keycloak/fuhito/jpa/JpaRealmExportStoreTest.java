@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -9,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class JpaRealmExportStoreTest {
 
-    private final JpaRealmExportStore store = new JpaRealmExportStore(null, "realm");
+    private final JpaRealmExportStore store = new JpaRealmExportStore(null, new RealmId("realm"));
 
     @Test
     void theLengthOfATextComesFromItsColumn() {

@@ -9,6 +9,7 @@ import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.UserAttributeValues;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource;
@@ -79,7 +80,7 @@ final class KeycloakUserAttributes implements UserAttributeSource {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         Set<String> names = attributeNames(settings);
         List<Values> result = new ArrayList<>();
-        UserAttributeValues.ofRealm(em, realm.getId(), names).forEach((userId, values) -> {
+        UserAttributeValues.ofRealm(em, new RealmId(realm.getId()), names).forEach((userId, values) -> {
             String department = nonBlankValue(values, settings.department());
             if (department != null) {
                 result.add(new Values(new UserId(userId), department, nonBlankValue(values, settings.title()),
@@ -93,7 +94,7 @@ final class KeycloakUserAttributes implements UserAttributeSource {
     @Override
     public Set<UserId> usersAmong(Collection<UserId> userIds) {
         return UserAttributeValues.usersAmong(session.getProvider(JpaConnectionProvider.class).getEntityManager(),
-                realm.getId(), userIds);
+                new RealmId(realm.getId()), userIds);
     }
 
     private static String nonBlankValue(Map<String, String> values, String attribute) {

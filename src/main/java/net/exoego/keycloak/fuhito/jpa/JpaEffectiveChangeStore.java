@@ -9,6 +9,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.EffectiveChange;
 import net.exoego.keycloak.fuhito.domain.EffectiveChange.DatedResource;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.EffectiveChangeStore;
 
 /**
@@ -57,7 +58,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
     private static final String COUNT = "with Changes as (\n" + CHANGES + ")\nselect count(*) from Changes c";
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -65,7 +66,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaEffectiveChangeStore(EntityManager em, String realmId) {
+    public JpaEffectiveChangeStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -88,7 +89,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
 
     private <T> TypedQuery<T> inRange(String text, LocalDate from, LocalDate to, Class<T> type) {
         return em.createQuery(text, type)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("from", from)
                 .setParameter("to", to);
     }

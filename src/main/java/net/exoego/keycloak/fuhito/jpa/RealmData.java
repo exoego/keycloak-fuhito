@@ -13,6 +13,7 @@ import jakarta.persistence.criteria.CriteriaDelete;
 
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
@@ -107,7 +108,7 @@ public final class RealmData {
      * @param em the entity manager
      * @param realmId the ID of the realm
      */
-    public static void deleteForRestore(EntityManager em, String realmId) {
+    public static void deleteForRestore(EntityManager em, RealmId realmId) {
         ENTITIES.stream()
                 .filter(entity -> !KEPT_BY_RESTORE.contains(entity))
                 .forEach(entity -> deleteOfRealm(em, entity, realmId));
@@ -119,7 +120,7 @@ public final class RealmData {
      * @param em the entity manager
      * @param realmId the ID of the realm
      */
-    public static void deleteAllRows(EntityManager em, String realmId) {
+    public static void deleteAllRows(EntityManager em, RealmId realmId) {
         // The row for writes goes first, so that the removal waits for the writes of the realm that run. The delete
         // does not see a row that a first write added and has not ended. Adding the row waits for that write. A
         // restore keeps the row.
@@ -129,10 +130,10 @@ public final class RealmData {
     }
 
     // The criteria API names the entity by its class, so no query text is put together.
-    private static <T> void deleteOfRealm(EntityManager em, Class<T> entity, String realmId) {
+    private static <T> void deleteOfRealm(EntityManager em, Class<T> entity, RealmId realmId) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaDelete<T> delete = builder.createCriteriaDelete(entity);
-        delete.where(builder.equal(delete.from(entity).get("realmId"), realmId));
+        delete.where(builder.equal(delete.from(entity).get("realmId"), realmId.value()));
         em.createQuery(delete).executeUpdate();
     }
 
@@ -145,7 +146,7 @@ public final class RealmData {
      * @param personId the ID of the person
      * @param erasedAt the time of the erase
      */
-    public static void erasePerson(EntityManager em, String realmId, PersonId personId, Instant erasedAt) {
+    public static void erasePerson(EntityManager em, RealmId realmId, PersonId personId, Instant erasedAt) {
         deletePerson(em, realmId, personId);
         recordErasure(em, realmId, personId, erasedAt);
     }
@@ -158,18 +159,18 @@ public final class RealmData {
      * @param personId the ID of the person
      * @param erasedAt the time of the erase
      */
-    static void recordErasure(EntityManager em, String realmId, PersonId personId, Instant erasedAt) {
+    static void recordErasure(EntityManager em, RealmId realmId, PersonId personId, Instant erasedAt) {
         boolean recorded = !em.createQuery("""
                         select e.id from ErasureEntity e where e.realmId = :realmId and e.personId = :personId""",
                         String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .getResultList()
                 .isEmpty();
         if (!recorded) {
             ErasureEntity record = new ErasureEntity();
             record.id = UUID.randomUUID().toString();
-            record.realmId = realmId;
+            record.realmId = realmId.value();
             record.personId = personId.value();
             record.erasedAt = erasedAt;
             em.persist(record);
@@ -187,7 +188,7 @@ public final class RealmData {
      * @param realmId the ID of the realm
      * @param personId the ID of the person
      */
-    public static void deletePerson(EntityManager em, String realmId, PersonId personId) {
+    public static void deletePerson(EntityManager em, RealmId realmId, PersonId personId) {
         new JpaRemovedIds(em, realmId).rememberErased(personId);
         // The versions of the assignments go after the rows that refer to them. A version left behind would give a
         // later assignment with the same ID the old version. The IDs come from rows of the realm, so the delete finds
@@ -201,7 +202,7 @@ public final class RealmData {
                 .map(row -> (String) row[1])
                 .toList();
         PERSON_DELETES.forEach(query -> em.createQuery(query)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .executeUpdate());
         if (!assignmentIds.isEmpty()) {
@@ -225,12 +226,12 @@ public final class RealmData {
      * @return the IDs of the units that had the link
      * @throws ArithmeticException when a unit has the largest version
      */
-    public static List<String> unlinkOrganization(EntityManager em, String realmId, OrganizationId organizationId) {
+    public static List<String> unlinkOrganization(EntityManager em, RealmId realmId, OrganizationId organizationId) {
         List<OrgUnitEntity> units = em.createQuery("""
                         select u from OrgUnitEntity u
                         where u.realmId = :realmId and u.keycloakOrganizationId = :organizationId""",
                         OrgUnitEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("organizationId", organizationId.value())
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
@@ -249,13 +250,13 @@ public final class RealmData {
      * @param userId the ID of the user
      * @return the ID of the person, or empty when the user has no person or the person has names
      */
-    public static Optional<String> personNamedByUser(EntityManager em, String realmId, UserId userId) {
+    public static Optional<String> personNamedByUser(EntityManager em, RealmId realmId, UserId userId) {
         return em.createQuery("""
                         select p.id from PersonEntity p
                         where p.realmId = :realmId and p.userId = :userId
                         and not exists (select n.personId from PersonNameEntity n where n.personId = p.id)""",
                         String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("userId", userId.value())
                 .getResultList().stream()
                 .findFirst();

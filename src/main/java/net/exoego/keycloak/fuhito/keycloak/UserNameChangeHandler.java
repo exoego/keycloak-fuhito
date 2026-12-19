@@ -10,6 +10,7 @@ import java.util.UUID;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
@@ -33,7 +34,7 @@ final class UserNameChangeHandler {
     private UserNameChangeHandler() {
     }
 
-    static void recordNameChange(KeycloakSession session, String realmId, UserId userId, int lockWaitSeconds) {
+    static void recordNameChange(KeycloakSession session, RealmId realmId, UserId userId, int lockWaitSeconds) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
         Optional<String> person = RealmData.personNamedByUser(em, realmId, userId);
         if (person.isEmpty()) {
@@ -41,7 +42,7 @@ final class UserNameChangeHandler {
         }
         RealmLock.shareLock(em, realmId, lockWaitSeconds);
         RowLocks.lockRows(em, realmId, Map.of("people", List.of(person.get())));
-        RealmModel realm = session.realms().getRealm(realmId);
+        RealmModel realm = session.realms().getRealm(realmId.value());
         // A write of the API may have given the person names before the lock.
         if (person.equals(RealmData.personNamedByUser(em, realmId, userId))
                 && !committedName(session.getKeycloakSessionFactory(), realmId, userId)
@@ -58,10 +59,10 @@ final class UserNameChangeHandler {
     // No event has the name from before the change. Another transaction still reads it, until this one commits.
     // The lock of the person keeps a second change of the user waiting until then.
     // Keycloak hides the error of a listener and commits the change. So a read that fails must not stop the listener.
-    private static Optional<String> committedName(KeycloakSessionFactory factory, String realmId, UserId userId) {
+    private static Optional<String> committedName(KeycloakSessionFactory factory, RealmId realmId, UserId userId) {
         try {
             return Optional.of(KeycloakModelUtils.runJobInTransactionWithResult(factory, own -> {
-                RealmModel realm = own.realms().getRealm(realmId);
+                RealmModel realm = own.realms().getRealm(realmId.value());
                 own.getContext().setRealm(realm);
                 return UserNames.fullName(realm, own.users().getUserById(realm, userId.value()));
             }));

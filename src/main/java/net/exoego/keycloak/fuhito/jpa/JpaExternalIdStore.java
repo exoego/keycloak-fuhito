@@ -12,6 +12,7 @@ import java.util.Set;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 /**
@@ -20,7 +21,7 @@ import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 public class JpaExternalIdStore implements ExternalIdStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -28,7 +29,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaExternalIdStore(EntityManager em, String realmId) {
+    public JpaExternalIdStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -77,7 +78,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.resourceId = :resourceId order by x.source""", ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
                 .setParameter("resourceId", resourceId)
                 .getResultList().stream()
@@ -93,7 +94,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
                 .setParameter("ids", ManyIds.arrayOf(resourceIds))
                 .getResultList().stream()
@@ -106,7 +107,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.id > :after
                         order by x.id""", ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("after", afterId == null ? "" : afterId)
                 .setMaxResults(max)
                 .getResultList().stream()
@@ -119,7 +120,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.source = :source and x.externalId = :externalId""", ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
                 .setParameter("source", source)
                 .setParameter("externalId", externalId)
@@ -137,7 +138,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.source = :source and %s""".formatted(ManyIds.isOneOf("x.externalId", "values")),
                         ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
                 .setParameter("source", source)
                 .setParameter("values", ManyIds.arrayOf(externalIds))
@@ -159,7 +160,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         for (ExternalId externalId : externalIds) {
             ExternalIdEntity entity = new ExternalIdEntity();
             entity.id = externalId.id().value();
-            entity.realmId = realmId;
+            entity.realmId = realmId.value();
             entity.kind = externalId.kind().name();
             entity.resourceId = externalId.resourceId();
             entity.source = externalId.source();
@@ -195,7 +196,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind in :kinds
                         and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("kinds", newResourceIds.keySet().stream().map(Enum::name).toList())
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .getResultList()
@@ -213,7 +214,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     @Override
     public void deleteById(ExternalIdRowId id) {
         ExternalIdEntity entity = em.find(ExternalIdEntity.class, id.value());
-        if (entity != null && entity.realmId.equals(realmId)) {
+        if (entity != null && entity.realmId.equals(realmId.value())) {
             em.remove(entity);
             em.flush();
             Versions.countUpResource(em, realmId, ExternalId.ResourceKind.valueOf(entity.kind), entity.resourceId);

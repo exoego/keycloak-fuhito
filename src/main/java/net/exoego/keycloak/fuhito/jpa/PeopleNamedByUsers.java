@@ -7,6 +7,7 @@ import java.util.stream.IntStream;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 
 /**
  * The people whose record has no names. The read of such a person gives the first name and the last name of its
@@ -43,7 +44,7 @@ public final class PeopleNamedByUsers {
      * @param cause what changed the order
      * @return the number of people
      */
-    public static int propagateNameOrder(EntityManager em, String realmId, Instant recordedAt,
+    public static int propagateNameOrder(EntityManager em, RealmId realmId, Instant recordedAt,
             ChangeLogEntry.Cause cause) {
         // The session must not keep a copy of a row that the statements change.
         JpaLongWrite.flushAndDetach(em, PersonEntity.class::isInstance);
@@ -55,7 +56,7 @@ public final class PeopleNamedByUsers {
                         update PersonEntity p set p.version = p.version + 1
                         where p.realmId = :realmId and p.id in (select l.resourceId from ChangeLogEntity l
                         where l.realmId = :realmId and l.sequence > :last)""")
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("last", last)
                 .executeUpdate();
     }

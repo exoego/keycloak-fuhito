@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.JobRunStore.JobRun;
 import net.exoego.keycloak.fuhito.store.JobRunStore;
 
@@ -14,7 +15,7 @@ import net.exoego.keycloak.fuhito.store.JobRunStore;
 public class JpaJobRunStore implements JobRunStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -22,7 +23,7 @@ public class JpaJobRunStore implements JobRunStore {
      * @param em the entity manager of the session
      * @param realmId the ID of the realm
      */
-    public JpaJobRunStore(EntityManager em, String realmId) {
+    public JpaJobRunStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -30,7 +31,7 @@ public class JpaJobRunStore implements JobRunStore {
     private Optional<JobRunEntity> findEntity(String job) {
         return em.createQuery("select r from JobRunEntity r where r.realmId = :realmId and r.job = :job",
                         JobRunEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("job", job)
                 .getResultList().stream()
                 .findFirst();
@@ -53,7 +54,7 @@ public class JpaJobRunStore implements JobRunStore {
         run.errorCode = null;
         if (stored.isEmpty()) {
             run.id = UUID.randomUUID().toString();
-            run.realmId = realmId;
+            run.realmId = realmId.value();
             run.job = job;
             em.persist(run);
         }

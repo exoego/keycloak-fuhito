@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.UserDataMasker;
 
 /**
@@ -19,7 +20,7 @@ import net.exoego.keycloak.fuhito.store.UserDataMasker;
 public class JpaUserDataMasker implements UserDataMasker {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the masker.
@@ -27,7 +28,7 @@ public class JpaUserDataMasker implements UserDataMasker {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaUserDataMasker(EntityManager em, String realmId) {
+    public JpaUserDataMasker(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -37,7 +38,7 @@ public class JpaUserDataMasker implements UserDataMasker {
         return em.createQuery("""
                         select m.maskedAt from UserMaskEntity m where m.realmId = :realmId
                         and m.personId = :personId""", Instant.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .findFirst();
@@ -111,7 +112,7 @@ public class JpaUserDataMasker implements UserDataMasker {
         if (maskedAt(personId).isEmpty()) {
             UserMaskEntity mark = new UserMaskEntity();
             mark.id = UUID.randomUUID().toString();
-            mark.realmId = realmId;
+            mark.realmId = realmId.value();
             mark.personId = personId.value();
             mark.maskedAt = now;
             em.persist(mark);
@@ -123,7 +124,7 @@ public class JpaUserDataMasker implements UserDataMasker {
     public boolean unmaskPerson(PersonId personId) {
         int removed = em.createQuery("""
                         delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId""")
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .executeUpdate();
         if (removed > 0) {
@@ -159,7 +160,7 @@ public class JpaUserDataMasker implements UserDataMasker {
         return em.createQuery("""
                         select r.id from UnitRoleEntity r where r.realmId = :realmId
                         and %s""".formatted(ManyIds.isOneOf("r.periodOfServiceId", "ids")), String.class)
-                .setParameter("realmId", realmId).setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
+                .setParameter("realmId", realmId.value()).setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
                 .getResultList();
     }
 
@@ -172,7 +173,7 @@ public class JpaUserDataMasker implements UserDataMasker {
         em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
-                .setParameter("realmId", realmId).setParameter("kind", kind)
+                .setParameter("realmId", realmId.value()).setParameter("kind", kind)
                 .setParameter("ids", ManyIds.arrayOf(resourceIds))
                 .getResultList()
                 .forEach(row -> {

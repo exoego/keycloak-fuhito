@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.LocalUsers;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
@@ -72,7 +73,8 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
         }
         var context = new KeycloakRequestContext(request, realm, auth, adminEvent, entityManager, timeSettingsError);
         made.accept(context);
-        return new FuhitoResource(realm.getId(), context, new ClientSources(realm, auth, context), entityManager, rule,
+        RealmId realmId = new RealmId(realm.getId());
+        return new FuhitoResource(realmId, context, new ClientSources(realm, auth, context), entityManager, rule,
                 new UserDirectory() {
                     @Override
                     public boolean userExists(UserId userId) {
@@ -115,7 +117,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                             Function<LocalUsers.Row, Optional<String>> local,
                             Function<UserId, Optional<String>> other) {
                         Set<UserId> ids = new HashSet<>(userIds);
-                        Map<UserId, LocalUsers.Row> rows = LocalUsers.readByIds(entityManager, realm.getId(), ids);
+                        Map<UserId, LocalUsers.Row> rows = LocalUsers.readByIds(entityManager, realmId, ids);
                         Map<UserId, String> found = new HashMap<>();
                         ids.forEach(id -> (rows.containsKey(id) ? local.apply(rows.get(id)) : other.apply(id))
                                 .ifPresent(value -> found.put(id, value)));
@@ -138,13 +140,13 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                         return true;
                     }
                 }, organizations, new KeycloakUserAttributes(session, realm),
-                personId -> RealmData.erasePerson(entityManager, realm.getId(), personId,
+                personId -> RealmData.erasePerson(entityManager, realmId, personId,
                         Instant.now().truncatedTo(ChronoUnit.MILLIS)),
                 new FuhitoResource.Pieces() {
                     @Override
                     public <T> T runAlone(String job, boolean record, Supplier<T> run) {
                         return OneAtATime.outsideTransaction(request, () -> OneAtATime.runJob(
-                                session.getKeycloakSessionFactory(), job, realm.getId(), record, run));
+                                session.getKeycloakSessionFactory(), job, realmId, record, run));
                     }
 
                     @Override
@@ -153,7 +155,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                                 own -> {
                                     RealmModel ownRealm = own.realms().getRealm(realm.getId());
                                     if (ownRealm == null) {
-                                        throw RowLocks.realmNotFound(realm.getId());
+                                        throw RowLocks.realmNotFound(realmId);
                                     }
                                     own.getContext().setRealm(ownRealm);
                                     T result = piece.apply(newResource(request, own, ownRealm, auth,

@@ -17,7 +17,8 @@ class KeycloakIdTest {
     // A user of a user storage has an ID in this form.
     private static final String ID = "f:ldap:alice";
 
-    private static final List<Function<String, KeycloakId>> TYPES = List.of(OrganizationId::new, UserId::new);
+    private static final List<Function<String, KeycloakId>> TYPES =
+            List.of(OrganizationId::new, RealmId::new, UserId::new);
 
     @Test
     void everyTypeOfIdTakesAnyTextThatKeycloakGave() throws Exception {

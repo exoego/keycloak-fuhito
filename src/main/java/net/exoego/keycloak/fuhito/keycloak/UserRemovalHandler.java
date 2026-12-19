@@ -8,6 +8,7 @@ import java.util.UUID;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
@@ -42,7 +43,7 @@ final class UserRemovalHandler {
     }
 
     static void retireUser(EntityManager em, RealmModel realm, UserModel user, int lockWaitSeconds) {
-        String realmId = realm.getId();
+        RealmId realmId = new RealmId(realm.getId());
         UserId userId = new UserId(user.getId());
         // The removal ends the periods of service of the user with what belongs to them, as a write of the API does.
         // It finds them after a bulk write of the realm that runs.

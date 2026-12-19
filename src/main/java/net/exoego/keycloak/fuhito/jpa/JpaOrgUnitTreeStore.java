@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
 
@@ -162,7 +163,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             Rows.ofUnit("l.realmId", "parentId"));
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the reads.
@@ -170,7 +171,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    JpaOrgUnitTreeStore(EntityManager em, String realmId) {
+    JpaOrgUnitTreeStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -197,7 +198,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
                         join OrgUnitVersionEntity v on v.id = t.versionId
                         where t.looped = false""" + natureCondition(lateral)
                         + (count ? "" : " order by t.position"), type)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("date", date)
                 .setParameter("rootId", rootId.value());
@@ -269,7 +270,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
                 .setParameter("date", date);
         // A count of legal entities can leave the realm out.
         if (query.getParameters().stream().anyMatch(parameter -> "realmId".equals(parameter.getName()))) {
-            query.setParameter("realmId", realmId);
+            query.setParameter("realmId", realmId.value());
         }
         if (!count || search.roots() != null) {
             query.setParameter("hierarchyId", hierarchyId.value());
@@ -289,7 +290,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             query.setParameter("legalEntityTypes", ManyIds.arrayOf(em.createQuery("""
                             select g.id from RefItemEntity g where g.realmId = :realmId and g.legalEntity = true""",
                             String.class)
-                    .setParameter("realmId", realmId)
+                    .setParameter("realmId", realmId.value())
                     .getResultList()));
         }
         if (after != null) {
@@ -324,7 +325,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             return result;
         }
         em.createQuery(ANCESTORS, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .setParameter("date", date)
@@ -338,7 +339,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     public Map<OrgUnitId, UnitDefaults> defaultsOn(Collection<OrgUnitId> ids, LocalDate date) {
         Map<OrgUnitId, UnitDefaults> result = new HashMap<>();
         em.createQuery(DEFAULTS, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .setParameter("date", date)
@@ -359,7 +360,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             return result;
         }
         em.createQuery(LEGAL_ENTITIES, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .setParameter("date", date)
@@ -372,7 +373,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     public Map<OrgUnitId, List<PlacedOrgUnit>> pathsOn(HierarchyId hierarchyId, Collection<OrgUnitId> ids,
             LocalDate date) {
         List<Object[]> rows = em.createQuery(PATHS, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .setParameter("date", date)
@@ -388,7 +389,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     @Override
     public List<OrgUnitId> lineOn(HierarchyId hierarchyId, OrgUnitId id, LocalDate date) {
         return em.createQuery(LINE, String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("id", id.value())
                 .setParameter("date", date)
@@ -405,7 +406,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             return lines;
         }
         em.createQuery(LINES, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .setParameter("date", date)
@@ -421,7 +422,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             return List.of();
         }
         return toPlacedUnits(em.createQuery(PLACED, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .setParameter("date", date)
@@ -447,7 +448,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         return em.createQuery((count ? "select count(v)" : "select u, v") + CHILDREN.formatted(
                         count ? "" : OrgUnitNames.JOIN_PRIMARY, natureCondition(lateral))
                         + (count ? "" : SIBLING_ORDER), type)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("date", date)
                 .setParameter("parentId", parentId.value());

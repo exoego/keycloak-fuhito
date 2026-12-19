@@ -9,6 +9,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
 
 /**
@@ -17,7 +18,7 @@ import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
 public class JpaChangeOrderStore implements ChangeOrderStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -25,7 +26,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaChangeOrderStore(EntityManager em, String realmId) {
+    public JpaChangeOrderStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -39,7 +40,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     public Optional<ChangeOrder> findByNumber(String number) {
         return em.createQuery("select o from ChangeOrderEntity o where o.realmId = :realmId and o.number = :number",
                         ChangeOrderEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("number", number)
                 .getResultList().stream()
                 .findFirst()
@@ -67,7 +68,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
         TypedQuery<T> query = em.createQuery(select + " from ChangeOrderEntity o where o.realmId = :realmId"
                 + (from == null ? "" : " and o.effectiveDate >= :from")
                 + (to == null ? "" : " and o.effectiveDate < :to") + order, type)
-                .setParameter("realmId", realmId);
+                .setParameter("realmId", realmId.value());
         if (from != null) {
             query.setParameter("from", from);
         }
@@ -78,7 +79,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     public void insertNew(ChangeOrder order) {
         ChangeOrderEntity entity = new ChangeOrderEntity();
         entity.id = order.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.createdAt = order.createdAt();
         entity.version = order.version();
         entity.counted = true;
@@ -107,7 +108,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<ChangeOrderEntity> findEntity(String id) {
         ChangeOrderEntity entity = em.find(ChangeOrderEntity.class, id);
-        return entity != null && entity.realmId.equals(realmId) ? Optional.of(entity) : Optional.empty();
+        return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 
     private static void copyToEntity(ChangeOrder order, ChangeOrderEntity entity) {

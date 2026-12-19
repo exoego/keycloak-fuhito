@@ -6,6 +6,7 @@ import java.util.List;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 
 /**
  * The queries of the members of an org unit on a date, as {@link JpaAssignmentStore#membersOn} reads them.
@@ -142,8 +143,8 @@ final class MemberQueries {
      * @param filter which assignments to take
      * @param after the last row of the page before, or null
      */
-    static void bindParameters(TypedQuery<?> query, String realmId, MemberFilter filter, MemberCursor after) {
-        query.setParameter("realmId", realmId)
+    static void bindParameters(TypedQuery<?> query, RealmId realmId, MemberFilter filter, MemberCursor after) {
+        query.setParameter("realmId", realmId.value())
                 .setParameter("rootId", filter.orgUnitId().value())
                 .setParameter("date", filter.date());
         if (filter.includeDescendants()) {
