@@ -9,6 +9,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 
@@ -99,7 +100,7 @@ public interface RequestContext {
      *
      * @param organizationId the ID of the organization
      */
-    void requireManageOrganization(String organizationId);
+    void requireManageOrganization(OrganizationId organizationId);
 
     /**
      * Returns the URL of the request with another cursor, for the link to the next page of a list.

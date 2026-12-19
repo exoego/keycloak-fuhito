@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -232,7 +233,7 @@ public interface RealmExportStore {
      *
      * @return the IDs of the organizations
      */
-    List<String> linkedOrganizations();
+    List<OrganizationId> linkedOrganizations();
 
     /**
      * Deletes every row of the realm that an export has, before a restore that replaces them.

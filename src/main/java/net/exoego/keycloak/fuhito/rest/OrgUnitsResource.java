@@ -17,7 +17,9 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
@@ -400,10 +402,11 @@ public class OrgUnitsResource {
             Checks.fixedValue("orgUnitId", id, body.orgUnitId());
             // A link decides who is a member of the organization, as the admin API of Keycloak does.
             organizationLinks.organizationOf(id).ifPresent(context::requireManageOrganization);
-            context.requireManageOrganization(body.organizationId());
-            var unit = organizationLinks.linkOrganization(id, body.organizationId());
+            OrganizationId organizationId = KeycloakId.ofText(body.organizationId(), OrganizationId::new);
+            context.requireManageOrganization(organizationId);
+            var unit = organizationLinks.linkOrganization(id, organizationId);
             var link = new OrganizationLinkRepresentation(unit.id(), unit.version(),
-                    unit.keycloakOrganizationId());
+                    KeycloakId.textOf(unit.keycloakOrganizationId()));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/organization", link);
             return link;
         });

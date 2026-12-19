@@ -11,6 +11,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaDelete;
 
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 
 /**
@@ -223,13 +224,13 @@ public final class RealmData {
      * @return the IDs of the units that had the link
      * @throws ArithmeticException when a unit has the largest version
      */
-    public static List<String> unlinkOrganization(EntityManager em, String realmId, String organizationId) {
+    public static List<String> unlinkOrganization(EntityManager em, String realmId, OrganizationId organizationId) {
         List<OrgUnitEntity> units = em.createQuery("""
                         select u from OrgUnitEntity u
                         where u.realmId = :realmId and u.keycloakOrganizationId = :organizationId""",
                         OrgUnitEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("organizationId", organizationId)
+                .setParameter("organizationId", organizationId.value())
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
         units.forEach(unit -> {

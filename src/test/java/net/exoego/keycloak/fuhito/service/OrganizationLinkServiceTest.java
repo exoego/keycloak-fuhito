@@ -5,6 +5,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,9 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class OrganizationLinkServiceTest {
 
+    private static final OrganizationId ORG_X = new OrganizationId("org-x");
+    private static final OrganizationId ORG_Y = new OrganizationId("org-y");
+
     private final MemoryOrgUnitStore store = new MemoryOrgUnitStore();
-    private final OrganizationLinkService service =
-            new OrganizationLinkService(store, Set.of("org-x", "org-y")::contains);
+    private final OrganizationLinkService service = new OrganizationLinkService(store, Set.of(ORG_X, ORG_Y)::contains);
 
     @BeforeEach
     void createUnits() {
@@ -27,26 +30,26 @@ class OrganizationLinkServiceTest {
 
     @Test
     void linksReplacesAndRemovesALink() {
-        OrgUnit linked = service.linkOrganization(unitId("x"), "org-x");
+        OrgUnit linked = service.linkOrganization(unitId("x"), ORG_X);
 
-        assertEquals("org-x", linked.keycloakOrganizationId());
+        assertEquals(ORG_X, linked.keycloakOrganizationId());
         assertEquals("hr", linked.source());
         assertEquals(linked, store.findUnit(unitId("x")).orElseThrow());
         // The same link again is fine, and a unit can change its organization.
-        assertEquals("org-x", service.linkOrganization(unitId("x"), "org-x").keycloakOrganizationId());
-        assertEquals("org-y", service.linkOrganization(unitId("x"), "org-y").keycloakOrganizationId());
-        assertEquals("org-x", service.linkOrganization(unitId("y"), "org-x").keycloakOrganizationId());
+        assertEquals(ORG_X, service.linkOrganization(unitId("x"), ORG_X).keycloakOrganizationId());
+        assertEquals(ORG_Y, service.linkOrganization(unitId("x"), ORG_Y).keycloakOrganizationId());
+        assertEquals(ORG_X, service.linkOrganization(unitId("y"), ORG_X).keycloakOrganizationId());
 
         assertNull(service.unlinkOrganization(unitId("x")).keycloakOrganizationId());
         assertNull(service.unlinkOrganization(unitId("x")).keycloakOrganizationId());
-        assertEquals("org-y", service.linkOrganization(unitId("y"), "org-y").keycloakOrganizationId());
+        assertEquals(ORG_Y, service.linkOrganization(unitId("y"), ORG_Y).keycloakOrganizationId());
     }
 
     @Test
     void oneOrganizationHasOneOrgUnit() {
-        service.linkOrganization(unitId("x"), "org-x");
+        service.linkOrganization(unitId("x"), ORG_X);
 
-        FuhitoException e = assertThrows(FuhitoException.class, () -> service.linkOrganization(unitId("y"), "org-x"));
+        FuhitoException e = assertThrows(FuhitoException.class, () -> service.linkOrganization(unitId("y"), ORG_X));
 
         assertEquals(FuhitoException.Reason.CONFLICT, e.failureReason());
         assertEquals("organization.linked", e.errorCode());
@@ -57,13 +60,13 @@ class OrganizationLinkServiceTest {
     @Test
     void rejectsUnknownThings() {
         FuhitoException organization = assertThrows(FuhitoException.class,
-                () -> service.linkOrganization(unitId("x"), "nope"));
+                () -> service.linkOrganization(unitId("x"), new OrganizationId("nope")));
         assertEquals(FuhitoException.Reason.INVALID, organization.failureReason());
         assertEquals("organization.unknown", organization.errorCode());
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.linkOrganization(unitId("x"), null)).errorCode());
         FuhitoException unit = assertThrows(FuhitoException.class,
-                () -> service.linkOrganization(unitId("nope"), "org-x"));
+                () -> service.linkOrganization(unitId("nope"), ORG_X));
         assertEquals(FuhitoException.Reason.NOT_FOUND, unit.failureReason());
         assertEquals("org_unit.not_found", unit.errorCode());
         assertEquals("org_unit.not_found",

@@ -15,6 +15,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -25,6 +26,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccessionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
@@ -116,12 +118,12 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public Optional<OrgUnit> findUnitByOrganizationId(String organizationId) {
+    public Optional<OrgUnit> findUnitByOrganizationId(OrganizationId organizationId) {
         return em.createQuery("""
                         select u from OrgUnitEntity u where u.realmId = :realmId
                         and u.keycloakOrganizationId = :organizationId""", OrgUnitEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("organizationId", organizationId)
+                .setParameter("organizationId", organizationId.value())
                 .getResultList().stream()
                 .findFirst()
                 .map(JpaOrgUnitStore::toDomain);
@@ -131,7 +133,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     public void updateUnit(OrgUnit unit) {
         OrgUnitEntity entity = Rows.requireInRealm(em, OrgUnitEntity.class, unit.id().value(), realmId,
                 found -> found.realmId);
-        entity.keycloakOrganizationId = unit.keycloakOrganizationId();
+        entity.keycloakOrganizationId = KeycloakId.textOf(unit.keycloakOrganizationId());
         entity.timeZone = unit.timeZone();
         entity.dayStart = unit.dayStart();
         entity.countUp();
@@ -300,7 +302,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
             entity.id = unit.id().value();
             entity.realmId = realmId;
             entity.source = unit.source();
-            entity.keycloakOrganizationId = unit.keycloakOrganizationId();
+            entity.keycloakOrganizationId = KeycloakId.textOf(unit.keycloakOrganizationId());
             entity.timeZone = unit.timeZone();
             entity.dayStart = unit.dayStart();
             entity.version = unit.version();
@@ -520,7 +522,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     static OrgUnit toDomain(OrgUnitEntity e) {
-        return new OrgUnit(new OrgUnitId(e.id), e.source, e.keycloakOrganizationId, e.timeZone, e.dayStart, e.version);
+        return new OrgUnit(new OrgUnitId(e.id), e.source,
+                KeycloakId.ofText(e.keycloakOrganizationId, OrganizationId::new), e.timeZone, e.dayStart, e.version);
     }
 
     private List<OrgUnitVersion> withNames(List<OrgUnitVersionEntity> entities) {
