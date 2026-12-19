@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -34,6 +35,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
+import static net.exoego.keycloak.fuhito.service.TestIds.orgUnitVersionId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
@@ -526,9 +528,9 @@ class OrgUnitServiceTest {
 
     @Test
     void rejectsAParentThatEnds() {
-        store.versions.add(new OrgUnitVersion("v1", unitId("closing"), new ValidPeriod(LocalDate.of(2026, 4, 1),
-                LocalDate.of(2027, 4, 1)), null, Localized.ofLanguage("ja", new OrgUnitName("Closing", null, null)),
-                null, null, null, 0, Map.of()));
+        store.versions.add(new OrgUnitVersion(orgUnitVersionId("v1"), unitId("closing"),
+                new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), null,
+                Localized.ofLanguage("ja", new OrgUnitName("Closing", null, null)), null, null, null, 0, Map.of()));
 
         assertEquals("org_unit.parent_not_valid", failureOf(namedUnit("Ward", unitId("closing"),
                 LocalDate.parse("2026-04-01"))).errorCode());
@@ -572,7 +574,7 @@ class OrgUnitServiceTest {
     @Test
     void aChangeOnTheFirstDateOfDetailsCorrectsThem() {
         OrgUnitId id = service.createOrgUnit(namedUnit("Typo", null, LocalDate.parse("2026-04-01"))).unit().id();
-        String versionId = store.versionsOf(id).getFirst().id();
+        OrgUnitVersionId versionId = store.versionsOf(id).getFirst().id();
 
         OrgUnitState changed = service.changeDetails(id, renameChange(LocalDate.parse("2026-04-01"), "Fixed")).state();
 
@@ -837,9 +839,9 @@ class OrgUnitServiceTest {
     void aNewParentLastsAsLongAsTheUnit() {
         OrgUnitId a = createRoot("A");
         store.insertUnit(new OrgUnit(unitId("ending"), null, null));
-        store.versions.add(new OrgUnitVersion("v1", unitId("ending"), new ValidPeriod(LocalDate.of(2026, 4, 1),
-                LocalDate.of(2027, 4, 1)), null, Localized.ofLanguage("ja", new OrgUnitName("Ending", null, null)),
-                null, null, null, 0, Map.of()));
+        store.versions.add(new OrgUnitVersion(orgUnitVersionId("v1"), unitId("ending"),
+                new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), null,
+                Localized.ofLanguage("ja", new OrgUnitName("Ending", null, null)), null, null, null, 0, Map.of()));
 
         service.moveOrgUnit(unitId("ending"), a, LocalDate.parse("2026-10-01"));
 
@@ -1484,9 +1486,9 @@ class OrgUnitServiceTest {
     @Test
     void readsAUnitWhoseUnitTypeWasRemoved() {
         store.insertUnit(new OrgUnit(unitId("u1"), null, null));
-        store.versions.add(new OrgUnitVersion("v1", unitId("u1"), ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)),
-                null, Localized.ofLanguage("ja", new OrgUnitName("U", null, null)), itemId("gone"), null, null, 0,
-                Map.of()));
+        store.versions.add(new OrgUnitVersion(orgUnitVersionId("v1"), unitId("u1"),
+                ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), null,
+                Localized.ofLanguage("ja", new OrgUnitName("U", null, null)), itemId("gone"), null, null, 0, Map.of()));
 
         assertNull(reads.getOrgUnit(unitId("u1"), LocalDate.parse("2026-04-01")).unitType());
     }

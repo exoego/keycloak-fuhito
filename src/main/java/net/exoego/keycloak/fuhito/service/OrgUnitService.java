@@ -14,6 +14,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -22,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -292,7 +294,8 @@ public class OrgUnitService {
 
         boolean corrects = current.period().from().equals(from);
         // Build the new version first, so that a bad value fails before anything is written.
-        OrgUnitVersion next = rules.buildVersion(corrects ? current.id() : newId(), id, changed, request, unitType,
+        OrgUnitVersion next = rules.buildVersion(corrects ? current.id() : ExtensionId.randomId(OrgUnitVersionId::new),
+                id, changed, request, unitType,
                 current);
         DerivedPlaces.Watch watch = Objects.equals(next.workLocationId(), current.workLocationId())
                 && Objects.equals(next.costCenterId(), current.costCenterId()) ? null

@@ -313,7 +313,7 @@ public class RealmExportService {
             longWrite.rowDone();
         }
         for (RealmExport.Unit u : units) {
-            u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id().value(), u.id(),
+            u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id(), u.id(),
                     new ValidPeriod(v.validFrom(), v.validTo()), v.code(),
                     Localized.checkedValues(v.primaryLanguage(), v.names(), (field, name) -> name.checkedAt(field)),
                     v.unitTypeId(), v.workLocationId(),

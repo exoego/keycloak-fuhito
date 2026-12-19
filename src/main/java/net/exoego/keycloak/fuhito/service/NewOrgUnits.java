@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -192,7 +193,8 @@ final class NewOrgUnits {
                     rules.naturesOf(parent), period);
         }
 
-        OrgUnitVersion version = rules.buildVersion(newId(), unit.id(), period, new OrgUnitChange(request.validFrom(),
+        OrgUnitVersion version = rules.buildVersion(ExtensionId.randomId(OrgUnitVersionId::new), unit.id(), period,
+                new OrgUnitChange(request.validFrom(),
                 request.code(), request.primaryLanguage(), request.names(), request.unitType(),
                 request.workLocation(), request.costCenter(), request.displayOrder(), request.attributes()),
                 unitType, null);

@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
@@ -339,21 +340,21 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     @Override
     public void insertVersion(OrgUnitVersion version) {
         OrgUnitVersionEntity entity = new OrgUnitVersionEntity();
-        entity.id = version.id();
+        entity.id = version.id().value();
         entity.realmId = realmId;
         entity.orgUnitId = version.orgUnitId().value();
         copyToEntity(version, entity);
         em.persist(entity);
-        OrgUnitNames.insertNames(em, realmId, version.id(), version.names());
+        OrgUnitNames.insertNames(em, realmId, version.id().value(), version.names());
         Versions.countUpOrgUnit(em, realmId, version.orgUnitId().value());
     }
 
     @Override
     public void updateVersion(OrgUnitVersion version) {
-        OrgUnitVersionEntity entity = Rows.requireInRealm(em, OrgUnitVersionEntity.class, version.id(), realmId,
+        OrgUnitVersionEntity entity = Rows.requireInRealm(em, OrgUnitVersionEntity.class, version.id().value(), realmId,
                 found -> found.realmId);
         copyToEntity(version, entity);
-        OrgUnitNames.replaceNames(em, realmId, version.id(), version.names());
+        OrgUnitNames.replaceNames(em, realmId, version.id().value(), version.names());
         // A split shortens this row and then inserts the next one. The database must see the shorter row first.
         em.flush();
         Versions.countUpOrgUnit(em, realmId, version.orgUnitId().value());
@@ -538,7 +539,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     private static OrgUnitVersion toDomain(OrgUnitVersionEntity e, Localized<OrgUnitName> names) {
-        return new OrgUnitVersion(e.id, new OrgUnitId(e.orgUnitId), new ValidPeriod(e.validFrom, e.validTo), e.code,
+        return new OrgUnitVersion(new OrgUnitVersionId(e.id), new OrgUnitId(e.orgUnitId),
+                new ValidPeriod(e.validFrom, e.validTo), e.code,
                 names, StoredIds.refItemId(e.unitTypeId), StoredIds.refItemId(e.workLocationId),
                 StoredIds.refItemId(e.costCenterId), e.displayOrder, e.attributes);
     }

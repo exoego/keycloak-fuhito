@@ -16,7 +16,7 @@ import java.util.Map;
  * @param displayOrder the position among siblings, lowest first
  * @param attributes free values that the realm defines
  */
-public record OrgUnitVersion(String id, OrgUnitId orgUnitId, ValidPeriod period, String code,
+public record OrgUnitVersion(OrgUnitVersionId id, OrgUnitId orgUnitId, ValidPeriod period, String code,
         Localized<OrgUnitName> names, RefItemId unitTypeId, RefItemId workLocationId, RefItemId costCenterId,
         int displayOrder, Map<String, Object> attributes) {
 
