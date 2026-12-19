@@ -6,6 +6,8 @@ import java.util.Objects;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ChangeOrderValues;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -102,13 +104,16 @@ public record ChangeOrderRepresentation(
     static ChangeOrderRepresentation ofOrder(ChangeOrder order, ExternalIdLists ids) {
         return new ChangeOrderRepresentation(order.id(), order.version(), order.number(),
                 order.kind(), order.title(), order.note(), order.orderDate(), order.effectiveDate(),
-                order.approverUserId(), order.requesterUserId(), order.externalReference(),
-                order.createdAt().toString(), Objects.toString(order.announcedAt(), null), order.announcedByUserId(),
+                KeycloakId.textOf(order.approverUserId()), KeycloakId.textOf(order.requesterUserId()),
+                order.externalReference(),
+                order.createdAt().toString(), Objects.toString(order.announcedAt(), null),
+                KeycloakId.textOf(order.announcedByUserId()),
                 null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id().value(), null)));
     }
 
     ChangeOrderValues toValues() {
-        return new ChangeOrderValues(number, kind, title, note, orderDate, effectiveDate, approverUserId,
-                requesterUserId, externalReference);
+        return new ChangeOrderValues(number, kind, title, note, orderDate, effectiveDate,
+                KeycloakId.ofText(approverUserId, UserId::new), KeycloakId.ofText(requesterUserId, UserId::new),
+                externalReference);
     }
 }

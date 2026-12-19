@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
 
@@ -38,12 +39,12 @@ public class JpaQualificationStore implements QualificationStore {
 
     // The realm is checked on the person, whose key has the user too.
     @Override
-    public List<Qualification> findByUser(String userId) {
+    public List<Qualification> findByUser(UserId userId) {
         return em.createQuery("""
                         select q from QualificationEntity q join q.person p where p.realmId = :realmId
                         and p.userId = :userId order by q.validFrom, q.id""", QualificationEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("userId", userId)
+                .setParameter("userId", userId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, q -> q.realmId))
                 .map(JpaQualificationStore::toDomain)
@@ -87,7 +88,7 @@ public class JpaQualificationStore implements QualificationStore {
             int max) {
         return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
-                .map(row -> toDomain((QualificationEntity) row[0], (String) row[1]))
+                .map(row -> toDomain((QualificationEntity) row[0], StoredIds.userId((String) row[1])))
                 .toList();
     }
 
@@ -154,10 +155,10 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     static Qualification toDomain(QualificationEntity e) {
-        return toDomain(e, e.person.userId);
+        return toDomain(e, StoredIds.userId(e.person.userId));
     }
 
-    static Qualification toDomain(QualificationEntity e, String userId) {
+    static Qualification toDomain(QualificationEntity e, UserId userId) {
         return new Qualification(new QualificationId(e.id), new PersonId(e.personId), userId,
                 StoredIds.refItemId(e.kindId), e.number,
                 new ValidPeriod(e.validFrom, e.validTo), e.attributes, e.source, e.version);

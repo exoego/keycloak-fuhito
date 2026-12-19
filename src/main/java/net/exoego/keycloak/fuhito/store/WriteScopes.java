@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Finds the stored resources that a write changes besides the one that its path names, so that the write can lock
@@ -32,7 +33,7 @@ public interface WriteScopes {
      * @param userId the ID of the Keycloak user
      * @return the IDs, or none when the user has no person
      */
-    Map<String, Set<String>> userData(String userId);
+    Map<String, Set<String>> userData(UserId userId);
 
     /**
      * Finds the Keycloak user that a person is linked to. A mask that empties the name of the user locks the user
@@ -41,7 +42,7 @@ public interface WriteScopes {
      * @param personId the ID of the person
      * @return the ID of the user, or empty when the person has none or does not exist
      */
-    Optional<String> userOfPerson(PersonId personId);
+    Optional<UserId> userOfPerson(PersonId personId);
 
     /**
      * Finds a period of service with its assignments, the reporting lines of the assignments, and its roles over org

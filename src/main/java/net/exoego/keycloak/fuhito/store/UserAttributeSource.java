@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.UserId;
+
 /**
  * The user attributes that an identity provider fills, for example over SCIM, and the settings of the realm
  * for reading them.
@@ -47,7 +49,7 @@ public interface UserAttributeSource {
      * @param managerUserId the user ID of the manager
      * @param employeeNumber the staff number
      */
-    record Values(String userId, String department, String title, String managerUserId, String employeeNumber) {
+    record Values(UserId userId, String department, String title, UserId managerUserId, String employeeNumber) {
     }
 
     /**
@@ -80,5 +82,5 @@ public interface UserAttributeSource {
      * @param userIds the IDs to look for
      * @return the IDs that name users
      */
-    Set<String> usersAmong(Collection<String> userIds);
+    Set<UserId> usersAmong(Collection<UserId> userIds);
 }

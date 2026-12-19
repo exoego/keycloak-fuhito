@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 
@@ -202,7 +203,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .setParameter("after", afterId == null ? "" : afterId)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(row -> toDomain((ReportingLineEntity) row[0], (String) row[1]))
+                .map(row -> toDomain((ReportingLineEntity) row[0], StoredIds.userId((String) row[1])))
                 .toList();
     }
 
@@ -249,10 +250,10 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     static ReportingLine toDomain(ReportingLineEntity e) {
-        return toDomain(e, e.manager.userId);
+        return toDomain(e, StoredIds.userId(e.manager.userId));
     }
 
-    static ReportingLine toDomain(ReportingLineEntity e, String userId) {
+    static ReportingLine toDomain(ReportingLineEntity e, UserId userId) {
         return new ReportingLine(new ReportingLineId(e.id), new AssignmentId(e.assignmentId),
                 new PersonId(e.managerPersonId), userId,
                 ReportingLine.LineKind.valueOf(e.kind),
@@ -266,7 +267,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
-                .map(row -> new DirectReport(new PersonId((String) row[6]), (String) row[7],
+                .map(row -> new DirectReport(new PersonId((String) row[6]), StoredIds.userId((String) row[7]),
                         ReportingLine.LineKind.valueOf((String) row[5]), ((Number) row[0]).intValue() == 1,
                         StoredIds.reportingLineId((String) row[4]), new AssignmentId((String) row[3]),
                         new OrgUnitId((String) row[2])))

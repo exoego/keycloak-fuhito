@@ -2,6 +2,9 @@ package net.exoego.keycloak.fuhito.domain;
 
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+
 /**
  * The ID of a Keycloak organization.
  *
@@ -14,8 +17,15 @@ public record OrganizationId(String value) implements KeycloakId {
      *
      * @param value the text that Keycloak gave
      */
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public OrganizationId {
         Objects.requireNonNull(value);
+    }
+
+    @Override
+    @JsonValue
+    public String value() {
+        return value;
     }
 
     // A path or a message joins the ID as its text.

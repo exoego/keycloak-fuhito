@@ -36,6 +36,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -113,7 +114,7 @@ class AssignmentServiceTest {
         AssignmentView view = service.addAssignment(assignmentTo(ward, LocalDate.parse("2026-04-01"))).view();
 
         assertEquals(36, view.assignmentId().value().length());
-        assertEquals("alice", view.userId());
+        assertEquals(userId("alice"), view.userId());
         assertEquals(ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), view.period());
         assertEquals(1, view.rows().size());
         Assignment row = view.rows().getFirst().row();
@@ -141,7 +142,7 @@ class AssignmentServiceTest {
         AssignmentId old = service.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2030-04-01"), "head-nurse", "nurse", null, true, true,
                 null, new BigDecimal("60"), 3, Map.of("shift", "night"), "A-1", "hr")).view().assignmentId();
-        lines.insertNew(new ReportingLine(lineId("line"), old, BOSS, "boss", ReportingLine.LineKind.SOLID,
+        lines.insertNew(new ReportingLine(lineId("line"), old, BOSS, userId("boss"), ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
 
         AssignmentService.Move move = service.moveAssignment(old,
@@ -284,7 +285,7 @@ class AssignmentServiceTest {
                 null, null, null, null, null, null, null, null, null)).view();
 
         assertEquals(new ValidPeriod(LocalDate.of(2026, 10, 1), LocalDate.of(2027, 4, 1)), view.period());
-        assertEquals("bob", view.userId());
+        assertEquals(userId("bob"), view.userId());
     }
 
     @Test
@@ -484,11 +485,11 @@ class AssignmentServiceTest {
     void anEarlierEndEndsTheLinesOfTheAssignmentAndRemovesTheOnesThatStartLater() {
         AssignmentId id = service.addAssignment(assignmentTo(ward,
                 LocalDate.parse("2026-04-01"))).view().assignmentId();
-        lines.insertNew(new ReportingLine(lineId("held"), id, BOSS, "boss", ReportingLine.LineKind.SOLID,
+        lines.insertNew(new ReportingLine(lineId("held"), id, BOSS, userId("boss"), ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        lines.insertNew(new ReportingLine(lineId("planned"), id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
+        lines.insertNew(new ReportingLine(lineId("planned"), id, BOSS, userId("boss"), ReportingLine.LineKind.DOTTED,
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        lines.insertNew(new ReportingLine(lineId("past"), id, BOSS, "boss", ReportingLine.LineKind.DOTTED,
+        lines.insertNew(new ReportingLine(lineId("past"), id, BOSS, userId("boss"), ReportingLine.LineKind.DOTTED,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         AssignmentService.Written ended = service.endAssignment(id, LocalDate.parse("2027-04-01"));

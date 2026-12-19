@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaAttributeDefinitionStore;
 import net.exoego.keycloak.fuhito.jpa.JpaAttributeValues;
@@ -124,42 +125,42 @@ final class RealmServices {
         // A removed user who still has a person is known to the reads.
         this.users = new UserDirectory() {
             @Override
-            public boolean userExists(String userId) {
+            public boolean userExists(UserId userId) {
                 return users.userExists(userId);
             }
 
             @Override
-            public Optional<String> findIdByUsername(String username) {
+            public Optional<UserId> findIdByUsername(String username) {
                 return users.findIdByUsername(username);
             }
 
             @Override
-            public Optional<String> usernameOf(String userId) {
+            public Optional<String> usernameOf(UserId userId) {
                 return users.usernameOf(userId);
             }
 
             @Override
-            public Optional<String> displayName(String userId) {
+            public Optional<String> displayName(UserId userId) {
                 return users.displayName(userId);
             }
 
             @Override
-            public Map<String, String> usernamesOf(Collection<String> userIds) {
+            public Map<UserId, String> usernamesOf(Collection<UserId> userIds) {
                 return users.usernamesOf(userIds);
             }
 
             @Override
-            public Map<String, String> displayNames(Collection<String> userIds) {
+            public Map<UserId, String> displayNames(Collection<UserId> userIds) {
                 return users.displayNames(userIds);
             }
 
             @Override
-            public boolean clearName(String userId) {
+            public boolean clearName(UserId userId) {
                 return users.clearName(userId);
             }
 
             @Override
-            public boolean isKnown(String userId) {
+            public boolean isKnown(UserId userId) {
                 return users.userExists(userId)
                         || new JpaPersonStore(entityManager, realmId).findByUser(userId).isPresent();
             }

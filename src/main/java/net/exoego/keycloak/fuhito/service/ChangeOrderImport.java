@@ -12,6 +12,8 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 
@@ -59,8 +61,8 @@ final class ChangeOrderImport {
         Optional<ChangeOrder> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
                 id -> orders.findChangeOrder(new ChangeOrderId(id)).isPresent()).map(ChangeOrderId::new)
                 .map(orders::getChangeOrder);
-        String approver = userId(row.approverUserId(), row.approverUsername(), "approverUserId");
-        String requester = userId(row.requesterUserId(), row.requesterUsername(), "requesterUserId");
+        UserId approver = userId(row.approverUserId(), row.approverUsername(), "approverUserId");
+        UserId requester = userId(row.requesterUserId(), row.requesterUsername(), "requesterUserId");
         if (stored.isEmpty()) {
             ChangeOrderValues values = new ChangeOrderValues(row.number(), row.kind(), row.title(), row.note(),
                     row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
@@ -101,12 +103,12 @@ final class ChangeOrderImport {
         return Outcome.CHANGED;
     }
 
-    private String userId(String userId, String username, String field) {
+    private UserId userId(String userId, String username, String field) {
         if (userId != null && username != null) {
             throw FuhitoException.invalidValue("import.user_twice", Map.of("field", field));
         }
         if (username == null) {
-            return userId;
+            return KeycloakId.ofText(userId, UserId::new);
         }
         return users.findIdByUsername(username).orElseThrow(() -> FuhitoException.invalidValue(
                 "import.username_unknown", Map.of("username", username)));

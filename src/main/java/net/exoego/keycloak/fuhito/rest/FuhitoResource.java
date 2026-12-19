@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.AttributeSyncService;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.LeaveService;
@@ -370,7 +371,7 @@ public class FuhitoResource {
             }
 
             @Override
-            public Optional<String> codeOfStopped(String userId, RuntimeException error) {
+            public Optional<String> codeOfStopped(UserId userId, RuntimeException error) {
                 return StoppedStatement.findInCauses(error).map(stopped -> {
                     LOG.warnf("The sync from user attributes failed for the user with the ID %s with %s. PostgreSQL "
                             + "stopped a statement with %s: %s.", userId, stopped.code(), stopped.sqlState(),

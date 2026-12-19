@@ -8,6 +8,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
 
 /**
@@ -22,7 +23,7 @@ final class MemoryQualificationStore implements QualificationStore {
     }
 
     @Override
-    public List<Qualification> findByUser(String userId) {
+    public List<Qualification> findByUser(UserId userId) {
         return rows.stream().filter(q -> userId.equals(q.userId()))
                 .sorted(Comparator.comparing(q -> q.period().from())).toList();
     }

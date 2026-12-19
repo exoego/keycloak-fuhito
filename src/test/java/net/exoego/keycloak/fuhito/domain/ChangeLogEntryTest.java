@@ -11,15 +11,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class ChangeLogEntryTest {
 
+    private static final UserId ADMIN = new UserId("admin");
+
     private static final Instant AT = Instant.parse("2026-04-01T00:00:00Z");
     private static final ChangeOrderId ORDER = new ChangeOrderId("00000000-0000-4000-8000-0000000000c0");
 
     @Test
     void aWriteHasItsUserAndNoCause() {
-        ChangeLogEntry entry = ChangeLogEntry.ofWrite("e1", AT, "admin", ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE",
+        ChangeLogEntry entry = ChangeLogEntry.ofWrite("e1", AT, ADMIN, ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE",
                 "fuhito/org-units/u1", ORDER);
 
-        assertEquals(new ChangeLogEntry("e1", 0, AT, ChangeLogEntry.EntryKind.WRITE, "admin",
+        assertEquals(new ChangeLogEntry("e1", 0, AT, ChangeLogEntry.EntryKind.WRITE, ADMIN,
                 ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE", "fuhito/org-units/u1", ORDER, null, null), entry);
     }
 
@@ -35,7 +37,7 @@ class ChangeLogEntryTest {
 
     @Test
     void aWriteMakesThePropagatedChangeOfAReadThatItChangedWithItsTimeAndItsChangeOrder() {
-        ChangeLogEntry write = new ChangeLogEntry("e1", 41, AT, ChangeLogEntry.EntryKind.WRITE, "admin",
+        ChangeLogEntry write = new ChangeLogEntry("e1", 41, AT, ChangeLogEntry.EntryKind.WRITE, ADMIN,
                 ResourceType.FUHITO_PERSON, "p1", "UPDATE", "fuhito/people/p1", ORDER, null, null);
 
         assertEquals(ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.ASSIGNMENT_USER_ID, "a1",

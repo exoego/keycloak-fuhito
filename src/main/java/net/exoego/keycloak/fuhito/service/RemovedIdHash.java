@@ -8,6 +8,8 @@ import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import net.exoego.keycloak.fuhito.domain.UserId;
+
 /**
  * The hash that stands for an ID that a mask or an erase removed, or for a user whose person was erased. It is
  * HMAC-SHA256 with the key of the realm.
@@ -40,7 +42,7 @@ public final class RemovedIdHash {
      * @param userId the ID of the user
      * @return the hash as 64 hex digits
      */
-    public static String ofUser(byte[] key, String userId) {
+    public static String ofUser(byte[] key, UserId userId) {
         return hashOf(key, "user\n" + userId);
     }
 

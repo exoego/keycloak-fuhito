@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -47,7 +48,8 @@ public record RoleHolderRepresentation(
         String orgUnitName = holder.orgUnitNames() == null ? null : holder.orgUnitNames().valueIn(language).name();
         String roleName = holder.roleNames() == null ? null : holder.roleNames().valueIn(language).name();
         return new RoleHolderRepresentation(role.id().value(), role.version(), role.periodOfServiceId().value(),
-                role.personId().value(), role.userId(), role.orgUnitId().value(), orgUnitName, holder.view().code(),
+                role.personId().value(), KeycloakId.textOf(role.userId()), role.orgUnitId().value(), orgUnitName,
+                holder.view().code(),
                 roleName, role.includesDescendants(), role.period().from(), role.period().to());
     }
 }

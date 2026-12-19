@@ -7,6 +7,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Storage of the people of one realm.
@@ -27,7 +28,7 @@ public interface PersonStore {
      * @param userId the ID of the user
      * @return the person, or empty when no person is linked to the user
      */
-    Optional<Person> findByUser(String userId);
+    Optional<Person> findByUser(UserId userId);
 
     /**
      * Lists the people with the given IDs.
@@ -45,7 +46,7 @@ public interface PersonStore {
      * @param userIds the IDs of the users
      * @return the people, in no order
      */
-    default List<Person> findByUsers(Collection<String> userIds) {
+    default List<Person> findByUsers(Collection<UserId> userIds) {
         return userIds.stream().distinct().map(this::findByUser).flatMap(Optional::stream).toList();
     }
 
@@ -71,7 +72,7 @@ public interface PersonStore {
      * @param max the largest number of people to return
      * @return the people
      */
-    List<Person> searchPage(String userId, String text, String staffNumber, String afterId, int first, int max);
+    List<Person> searchPage(UserId userId, String text, String staffNumber, String afterId, int first, int max);
 
     /**
      * Counts the people that {@link #searchPage} finds on all pages together.
@@ -82,7 +83,7 @@ public interface PersonStore {
      * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
-    long countMatching(String userId, String text, String staffNumber);
+    long countMatching(UserId userId, String text, String staffNumber);
 
     /**
      * Stores a new person.

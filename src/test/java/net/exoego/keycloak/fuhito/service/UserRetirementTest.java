@@ -27,6 +27,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -90,7 +91,7 @@ class UserRetirementTest {
     }
 
     private List<String> periodsOfServiceOf(String userId) {
-        return periodOfServiceStore.findByUser(userId).stream()
+        return periodOfServiceStore.findByUser(userId(userId)).stream()
                 .map(e -> e.period().from() + " " + e.period().to()).toList();
     }
 
@@ -118,7 +119,7 @@ class UserRetirementTest {
         PeriodOfServiceId other = employUser("bob", LocalDate.parse("2022-04-01"), null);
         assignFrom(other, LocalDate.parse("2022-04-01"));
 
-        List<Write> written = retirement.retireUser("alice");
+        List<Write> written = retirement.retireUser(userId("alice"));
 
         // The end of the period of service ends the assignment and its line too.
         assertEquals(List.of("UPDATE FUHITO_PERIOD_OF_SERVICE " + open, "UPDATE FUHITO_REPORTING_LINE " + openLine,
@@ -143,7 +144,7 @@ class UserRetirementTest {
         PeriodOfServiceId future = employUser("alice", LocalDate.parse("2027-04-01"), null);
         assignFrom(future, LocalDate.parse("2027-04-01"));
 
-        List<Write> written = retirement.retireUser("alice");
+        List<Write> written = retirement.retireUser(userId("alice"));
 
         // Every write is for the change log, the removals too. The later period of service goes first.
         assertEquals(List.of("DELETE FUHITO_ASSIGNMENT", "DELETE FUHITO_PERIOD_OF_SERVICE " + future,
@@ -169,12 +170,12 @@ class UserRetirementTest {
                 .id();
         ReportingLineId laterLine = lineService.addReportingLine(later, BOSS, null, LocalDate.parse("2026-07-01"), null)
                 .id();
-        unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), open, null, "alice", unit, itemId("hr-contact"), false,
-                ValidPeriod.startingAt(LocalDate.parse("2022-04-01")), 1));
-        unitRoles.insertNew(new UnitRole(unitRoleId("role-2"), open, null, "alice", unit, itemId("hr-contact"), false,
-                ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
+        unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), open, null, userId("alice"), unit, itemId("hr-contact"),
+                false, ValidPeriod.startingAt(LocalDate.parse("2022-04-01")), 1));
+        unitRoles.insertNew(new UnitRole(unitRoleId("role-2"), open, null, userId("alice"), unit, itemId("hr-contact"),
+                false, ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
 
-        List<Write> written = retirement.retireUser("alice");
+        List<Write> written = retirement.retireUser(userId("alice"));
 
         // A removed record comes before the records that it refers to.
         assertEquals(List.of("UPDATE FUHITO_PERIOD_OF_SERVICE " + open,
@@ -195,8 +196,8 @@ class UserRetirementTest {
     void aPeriodOfServiceThatNeverHeldGoesWithItsRolesItsIdsAndWhatContinuesIt() {
         PeriodOfServiceId joins = employUser("alice", LocalDate.parse("2026-07-01"), null);
         AssignmentId assignment = assignFrom(joins, LocalDate.parse("2026-07-01"));
-        unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), joins, null, "alice", unit, itemId("hr-contact"), false,
-                ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
+        unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), joins, null, userId("alice"), unit, itemId("hr-contact"),
+                false, ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
         externalIds.insertNew(new ExternalId(externalIdRowId("x-1"), ExternalId.ResourceKind.PERIOD_OF_SERVICE,
                 joins.value(), "payroll", "P-1", 1));
         externalIds.insertNew(new ExternalId(externalIdRowId("x-2"), ExternalId.ResourceKind.ASSIGNMENT,
@@ -205,7 +206,7 @@ class UserRetirementTest {
                 new TransferRequest(unitId("other"), LocalDate.parse("2026-10-01"), null, null))
                 .started().periodOfService().id();
 
-        List<Write> written = retirement.retireUser("alice");
+        List<Write> written = retirement.retireUser(userId("alice"));
 
         assertEquals(List.of(), periodsOfServiceOf("alice"));
         assertEquals(List.of(), unitRoles.findByPeriodOfService(joins));
@@ -228,7 +229,7 @@ class UserRetirementTest {
         PeriodOfServiceId periodOfService = employUser("alice", LocalDate.parse("2020-04-01"), null);
         periodsOfService.endPeriodOfService(periodOfService, LocalDate.parse("2026-12-01"), "resignation");
 
-        retirement.retireUser("alice");
+        retirement.retireUser(userId("alice"));
 
         PeriodOfServiceView ended = periodsOfService.getPeriodOfService(periodOfService);
         assertEquals("2026-06-15", ended.periodOfService().period().to().toString());
@@ -247,7 +248,7 @@ class UserRetirementTest {
         lineService.addReportingLine(assignment, personId("other"), "DOTTED", LocalDate.parse("2022-04-01"), null);
 
         assertEquals(List.of("UPDATE FUHITO_REPORTING_LINE", "DELETE FUHITO_REPORTING_LINE " + future.id()),
-                describeWrites(retirement.retireUser("boss")).stream()
+                describeWrites(retirement.retireUser(userId("boss"))).stream()
                         .map(w -> w.startsWith("UPDATE FUHITO_REPORTING_LINE") ? "UPDATE FUHITO_REPORTING_LINE" : w)
                         .toList());
 
@@ -261,7 +262,7 @@ class UserRetirementTest {
     void aUserWithNoDataChangesNothing() {
         employUser("alice", LocalDate.parse("2022-04-01"), null);
 
-        assertEquals(List.of(), retirement.retireUser("nobody"));
+        assertEquals(List.of(), retirement.retireUser(userId("nobody")));
         assertEquals(List.of("2022-04-01 null"), periodsOfServiceOf("alice"));
     }
 }

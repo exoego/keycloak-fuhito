@@ -43,6 +43,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.RealmExportStore;
 
@@ -87,10 +88,10 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     // Only the user of the person comes with each row. Loading the persons was slower, as #885 measured.
-    private <E, T> Page<T> pageWithUser(Class<E> entity, String person, BiFunction<E, String, T> toDomain) {
+    private <E, T> Page<T> pageWithUser(Class<E> entity, String person, BiFunction<E, UserId, T> toDomain) {
         return (afterId, max) -> pageRows(entity, Object[].class,
                 (builder, row) -> builder.array(row, row.join(person).get("userId")), afterId, max).stream()
-                .map(row -> toDomain.apply(entity.cast(row[0]), (String) row[1]))
+                .map(row -> toDomain.apply(entity.cast(row[0]), StoredIds.userId((String) row[1])))
                 .toList();
     }
 

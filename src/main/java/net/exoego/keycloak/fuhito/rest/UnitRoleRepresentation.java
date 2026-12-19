@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.time.LocalDate;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -67,7 +68,7 @@ public record UnitRoleRepresentation(
     static UnitRoleRepresentation ofView(UnitRoleService.View view, ExternalIdLists ids) {
         var role = view.role();
         return new UnitRoleRepresentation(role.id(), role.version(),
-                role.periodOfServiceId(), role.personId(), role.userId(),
+                role.periodOfServiceId(), role.personId(), KeycloakId.textOf(role.userId()),
                 role.orgUnitId(), view.code(), role.includesDescendants(),
                 role.period().from(), role.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id().value(), null)));

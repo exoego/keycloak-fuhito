@@ -33,6 +33,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -171,7 +172,7 @@ public class MembershipService {
      * @return the assignments of the user on the date
      * @throws FuhitoException when the user does not exist
      */
-    public List<Member> assignmentsOf(String userId, LocalDate asOf, boolean includePath) {
+    public List<Member> assignmentsOf(UserId userId, LocalDate asOf, boolean includePath) {
         requireUser(userId);
         return assignmentsOf(periodsOfService.findByUser(userId), asOf, includePath);
     }
@@ -228,7 +229,7 @@ public class MembershipService {
      * @return the periods of service and the assignments of the user
      * @throws FuhitoException when the user does not exist
      */
-    public UserHistory historyOf(String userId, EmploymentService employmentService,
+    public UserHistory historyOf(UserId userId, EmploymentService employmentService,
             AssignmentService assignmentService) {
         requireUser(userId);
         List<PeriodOfService> ofUser = periodsOfService.findByUser(userId);
@@ -250,7 +251,7 @@ public class MembershipService {
                 assignmentService);
     }
 
-    private UserHistory buildHistory(PersonId personId, String userId, List<PeriodOfService> ofUser,
+    private UserHistory buildHistory(PersonId personId, UserId userId, List<PeriodOfService> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
         // The views are read together, so each read of them is one statement for all.
         List<PeriodOfServiceId> periodOfServiceIds = ofUser.stream().map(PeriodOfService::id).toList();
@@ -407,7 +408,7 @@ public class MembershipService {
                         Map.of("kind", kind.name(), "code", code)));
     }
 
-    private void requireUser(String userId) {
+    private void requireUser(UserId userId) {
         if (!users.isKnown(userId)) {
             throw FuhitoException.notFound("user.not_found", Map.of("userId", userId));
         }

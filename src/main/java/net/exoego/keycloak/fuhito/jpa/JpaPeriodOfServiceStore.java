@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
@@ -142,12 +143,12 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     // The realm is checked on the person, whose key has the user too.
     @Override
-    public List<PeriodOfService> findByUser(String userId) {
+    public List<PeriodOfService> findByUser(UserId userId) {
         return em.createQuery("""
                         select e from PeriodOfServiceEntity e join e.person p where p.realmId = :realmId
                         and p.userId = :userId order by e.validFrom, e.id""", PeriodOfServiceEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("userId", userId)
+                .setParameter("userId", userId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -199,7 +200,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     // The person comes in the same query, because each period of service reads the user of its person. The realm is
     // checked on the person, whose key has the user too.
     @Override
-    public List<PeriodOfService> findByUsers(Collection<String> userIds) {
+    public List<PeriodOfService> findByUsers(Collection<UserId> userIds) {
         if (userIds.isEmpty()) {
             return List.of();
         }
@@ -208,7 +209,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
                         and %s order by e.validFrom, e.id""".formatted(ManyIds.isOneOf("p.userId", "ids")),
                         PeriodOfServiceEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(userIds))
+                .setParameter("ids", ManyIds.textsOfKeycloakIds(userIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId))
                 .map(JpaPeriodOfServiceStore::toDomain)
@@ -233,8 +234,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     // The IDs come from rows of the realm, so the query finds them by their IDs alone, as findAll does.
     @Override
-    public Map<PeriodOfServiceId, String> usersOfPeriodsOfService(Collection<PeriodOfServiceId> ids) {
-        Map<PeriodOfServiceId, String> result = new HashMap<>();
+    public Map<PeriodOfServiceId, UserId> usersOfPeriodsOfService(Collection<PeriodOfServiceId> ids) {
+        Map<PeriodOfServiceId, UserId> result = new HashMap<>();
         if (ids.isEmpty()) {
             return result;
         }
@@ -244,7 +245,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
                 .filter(row -> realmId.equals(row[1]))
-                .forEach(row -> result.put(new PeriodOfServiceId((String) row[0]), (String) row[2]));
+                .forEach(row -> result.put(new PeriodOfServiceId((String) row[0]), new UserId((String) row[2])));
         return result;
     }
 
@@ -332,7 +333,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             int first, int max) {
         return Rows.bindPage(searchQuery(search, afterId, false, Object[].class), first, max)
                 .getResultList().stream()
-                .map(row -> toDomain((PeriodOfServiceEntity) row[0], (String) row[1]))
+                .map(row -> toDomain((PeriodOfServiceEntity) row[0], StoredIds.userId((String) row[1])))
                 .toList();
     }
 
@@ -505,10 +506,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     static PeriodOfService toDomain(PeriodOfServiceEntity e) {
-        return toDomain(e, e.person.userId);
+        return toDomain(e, StoredIds.userId(e.person.userId));
     }
 
-    static PeriodOfService toDomain(PeriodOfServiceEntity e, String userId) {
+    static PeriodOfService toDomain(PeriodOfServiceEntity e, UserId userId) {
         return new PeriodOfService(new PeriodOfServiceId(e.id), new EmploymentId(e.employmentId),
                 new PersonId(e.personId), userId,
                 new Employer(StoredIds.orgUnitId(e.employerId), StoredIds.refItemId(e.externalEmployerId)),

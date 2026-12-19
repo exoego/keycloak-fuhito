@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Messages;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeOrderStore;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
@@ -182,11 +183,11 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public String requireWriteOfUser(Supplier<String> userId) {
+    public UserId requireWriteOfUser(Supplier<UserId> userId) {
         requireRole(WRITE);
         requireTimeSettings();
-        String id = runStoppable(() -> {
-            String found = userId.get();
+        UserId id = runStoppable(() -> {
+            UserId found = userId.get();
             if (found != null) {
                 RowLocks.lockUser(entityManager, realm.getId(), found);
             }
@@ -229,8 +230,8 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public void requireManageUser(String userId) {
-        UserModel user = session.users().getUserById(realm, userId);
+    public void requireManageUser(UserId userId) {
+        UserModel user = userId == null ? null : session.users().getUserById(realm, userId.value());
         if (user != null) {
             auth.users().requireManage(user);
         }
@@ -357,8 +358,8 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public String callerUserId() {
-        return auth.adminAuth().getUser().getId();
+    public UserId callerUserId() {
+        return new UserId(auth.adminAuth().getUser().getId());
     }
 
     @Override
@@ -378,7 +379,7 @@ final class KeycloakRequestContext implements RequestContext {
 
     @Override
     public void recordChanges(List<ChangeRecord> changes) {
-        String actorUserId = callerUserId();
+        UserId actorUserId = callerUserId();
         ChangeOrderId changeOrderId = changeOrderId();
         List<ChangeLogEntry> entries = new ArrayList<>();
         for (ChangeRecord change : changes) {

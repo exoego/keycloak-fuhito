@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,8 +24,8 @@ class RemovedIdServiceTest {
         }
 
         @Override
-        public Optional<String> forgetUser(String userId) {
-            return Optional.ofNullable(removed.remove(userId));
+        public Optional<String> forgetUser(UserId userId) {
+            return Optional.ofNullable(removed.remove(userId.value()));
         }
     };
     private final RemovedIdService service = new RemovedIdService(store, asked::add);

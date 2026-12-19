@@ -14,11 +14,13 @@ import java.util.stream.Collectors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 
 /**
@@ -46,12 +48,12 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public Optional<Person> findByUser(String userId) {
+    public Optional<Person> findByUser(UserId userId) {
         return withNames(em, realmId, em.createQuery("""
                         select p from PersonEntity p where p.realmId = :realmId
                         and p.userId = :userId""", PersonEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("userId", userId)
+                .setParameter("userId", userId.value())
                 .getResultList())
                 .stream()
                 .findFirst();
@@ -69,17 +71,17 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> findByUsers(Collection<String> userIds) {
+    public List<Person> findByUsers(Collection<UserId> userIds) {
         return userIds.isEmpty() ? List.of() : withNames(em, realmId, em.createQuery("""
                         select p from PersonEntity p where p.realmId = :realmId and %s"""
                         .formatted(ManyIds.isOneOf("p.userId", "ids")), PersonEntity.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", ManyIds.arrayOf(userIds))
+                .setParameter("ids", ManyIds.textsOfKeycloakIds(userIds))
                 .getResultList());
     }
 
     @Override
-    public List<Person> searchPage(String userId, String text, String staffNumber, String afterId, int first,
+    public List<Person> searchPage(UserId userId, String text, String staffNumber, String afterId, int first,
             int max) {
         return withNames(em, realmId, searchQuery(userId, text, staffNumber, afterId, false, PersonEntity.class)
                 .setFirstResult(first)
@@ -88,11 +90,11 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public long countMatching(String userId, String text, String staffNumber) {
+    public long countMatching(UserId userId, String text, String staffNumber) {
         return searchQuery(userId, text, staffNumber, null, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> searchQuery(String userId, String text, String staffNumber, String afterId,
+    private <T> TypedQuery<T> searchQuery(UserId userId, String text, String staffNumber, String afterId,
             boolean count, Class<T> type) {
         // A search by a user or a staff number finds its people by these.
         boolean textAlone = text != null && userId == null && staffNumber == null;
@@ -129,7 +131,7 @@ public class JpaPersonStore implements PersonStore {
         TypedQuery<T> typed = em.createQuery(query.toString(), type)
                 .setParameter("realmId", realmId);
         if (userId != null) {
-            typed.setParameter("userId", userId);
+            typed.setParameter("userId", userId.value());
         }
         if (afterId != null) {
             typed.setParameter("afterId", afterId);
@@ -251,7 +253,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     private static void copyToEntity(Person person, PersonEntity entity) {
-        entity.userId = person.userId();
+        entity.userId = KeycloakId.textOf(person.userId());
         entity.attributes = person.attributes();
     }
 
@@ -269,7 +271,7 @@ public class JpaPersonStore implements PersonStore {
         return entities.stream()
                 .map(e -> {
                     PersonId id = new PersonId(e.id);
-                    return new Person(id, e.userId, names.get(id), e.attributes, e.source, e.version);
+                    return new Person(id, StoredIds.userId(e.userId), names.get(id), e.attributes, e.source, e.version);
                 })
                 .toList();
     }

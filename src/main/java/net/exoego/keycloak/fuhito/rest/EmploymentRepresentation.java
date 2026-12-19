@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.service.EmploymentView;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -53,7 +54,7 @@ public record EmploymentRepresentation(
 
     static EmploymentRepresentation ofView(EmploymentView view) {
         var e = view.employment();
-        return new EmploymentRepresentation(e.id().value(), e.personId().value(), view.userId(),
+        return new EmploymentRepresentation(e.id().value(), e.personId().value(), KeycloakId.textOf(view.userId()),
                 ExtensionId.textOf(e.employer().legalEntityId()), view.externalEmployer(), e.staffNumber(),
                 view.periodsOfService().stream()
                         .map(p -> new Period(p.id().value(), p.period().from(), p.period().to()))

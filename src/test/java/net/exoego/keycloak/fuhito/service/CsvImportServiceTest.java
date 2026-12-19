@@ -26,6 +26,7 @@ import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Counts;
 import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,13 +53,13 @@ class CsvImportServiceTest {
     private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final UserDirectory users = new UserDirectory() {
         @Override
-        public boolean userExists(String userId) {
-            return userId.startsWith("user-");
+        public boolean userExists(UserId userId) {
+            return userId.value().startsWith("user-");
         }
 
         @Override
-        public Optional<String> findIdByUsername(String username) {
-            return username.equals("nobody") ? Optional.empty() : Optional.of("user-" + username);
+        public Optional<UserId> findIdByUsername(String username) {
+            return username.equals("nobody") ? Optional.empty() : Optional.of(new UserId("user-" + username));
         }
     };
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIdStore, assignmentStore, refItems,
@@ -402,7 +404,7 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(leave));
         assertEquals(List.of(), errorsOf(moved));
         var periodOfService = periodsOfService.getPeriodOfService(storedPeriodOfServiceId("import", "E1"));
-        assertEquals("user-nurse", periodOfService.periodOfService().userId());
+        assertEquals(userId("user-nurse"), periodOfService.periodOfService().userId());
         assertEquals("N-001", periodOfService.periodOfService().staffNumber());
         var terms = periodOfService.terms().get(1);
         assertEquals("ON_LEAVE", terms.terms().status().name());

@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Allows an ID again that a mask or an erase removed, for a person who comes back.
@@ -31,7 +32,7 @@ public class RemovedIdService {
          * @param userId the ID of the user
          * @return the ID of the entry that is gone, or empty when the list had none for the user
          */
-        Optional<String> forgetUser(String userId);
+        Optional<String> forgetUser(UserId userId);
     }
 
     private final Store store;
@@ -66,7 +67,7 @@ public class RemovedIdService {
             throw FuhitoException.invalidValue("invalid.not_together",
                     Map.of("field", "userId", "otherField", source != null ? "source" : "externalId"));
         }
-        String user = Checks.unpaddedText("userId", Checks.optionalText("userId", userId));
+        UserId user = new UserId(Checks.unpaddedText("userId", Checks.optionalText("userId", userId)));
         return store.forgetUser(user).orElseThrow(() -> FuhitoException.notFound("person.user_not_erased",
                 Map.of("userId", user)));
     }

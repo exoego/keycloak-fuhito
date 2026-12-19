@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.LocalUsers;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
@@ -74,55 +75,56 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
         return new FuhitoResource(realm.getId(), context, new ClientSources(realm, auth, context), entityManager, rule,
                 new UserDirectory() {
                     @Override
-                    public boolean userExists(String userId) {
-                        return session.users().getUserById(realm, userId) != null;
+                    public boolean userExists(UserId userId) {
+                        return session.users().getUserById(realm, userId.value()) != null;
                     }
 
                     @Override
-                    public Optional<String> findIdByUsername(String username) {
+                    public Optional<UserId> findIdByUsername(String username) {
                         return Optional.ofNullable(session.users().getUserByUsername(realm, username))
-                                .map(UserModel::getId);
+                                .map(UserModel::getId).map(UserId::new);
                     }
 
                     @Override
-                    public Optional<String> usernameOf(String userId) {
-                        return Optional.ofNullable(session.users().getUserById(realm, userId))
+                    public Optional<String> usernameOf(UserId userId) {
+                        return Optional.ofNullable(session.users().getUserById(realm, userId.value()))
                                 .map(UserModel::getUsername);
                     }
 
                     @Override
-                    public Optional<String> displayName(String userId) {
-                        return Optional.of(UserNames.fullName(realm, session.users().getUserById(realm, userId)))
+                    public Optional<String> displayName(UserId userId) {
+                        return Optional.of(UserNames.fullName(realm,
+                                session.users().getUserById(realm, userId.value())))
                                 .filter(name -> !name.isEmpty());
                     }
 
                     @Override
-                    public Map<String, String> usernamesOf(Collection<String> userIds) {
+                    public Map<UserId, String> usernamesOf(Collection<UserId> userIds) {
                         return readEachUser(userIds, row -> Optional.of(row.username()), this::usernameOf);
                     }
 
                     @Override
-                    public Map<String, String> displayNames(Collection<String> userIds) {
+                    public Map<UserId, String> displayNames(Collection<UserId> userIds) {
                         String order = realm.getAttribute(UserNames.ORDER_ATTRIBUTE);
                         return readEachUser(userIds, row -> Optional.of(UserNames.fullName(row.firstName(),
                                 row.lastName(), order)).filter(name -> !name.isEmpty()), this::displayName);
                     }
 
                     // A user of a user storage provider is read through Keycloak, one at a time.
-                    private Map<String, String> readEachUser(Collection<String> userIds,
+                    private Map<UserId, String> readEachUser(Collection<UserId> userIds,
                             Function<LocalUsers.Row, Optional<String>> local,
-                            Function<String, Optional<String>> other) {
-                        Set<String> ids = new HashSet<>(userIds);
-                        Map<String, LocalUsers.Row> rows = LocalUsers.readByIds(entityManager, realm.getId(), ids);
-                        Map<String, String> found = new HashMap<>();
+                            Function<UserId, Optional<String>> other) {
+                        Set<UserId> ids = new HashSet<>(userIds);
+                        Map<UserId, LocalUsers.Row> rows = LocalUsers.readByIds(entityManager, realm.getId(), ids);
+                        Map<UserId, String> found = new HashMap<>();
                         ids.forEach(id -> (rows.containsKey(id) ? local.apply(rows.get(id)) : other.apply(id))
                                 .ifPresent(value -> found.put(id, value)));
                         return found;
                     }
 
                     @Override
-                    public boolean clearName(String userId) {
-                        UserModel user = session.users().getUserById(realm, userId);
+                    public boolean clearName(UserId userId) {
+                        UserModel user = session.users().getUserById(realm, userId.value());
                         if (user == null) {
                             return false;
                         }

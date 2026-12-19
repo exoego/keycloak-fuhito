@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
 final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
@@ -70,7 +71,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<PeriodOfService> findByUser(String userId) {
+    public List<PeriodOfService> findByUser(UserId userId) {
         return periodsOfService.values().stream()
                 .filter(e -> userId.equals(e.userId()))
                 .sorted(Comparator.comparing(e -> e.period().from()))
@@ -88,7 +89,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<PeriodOfService> findByUsers(Collection<String> userIds) {
+    public List<PeriodOfService> findByUsers(Collection<UserId> userIds) {
         return periodsOfService.values().stream()
                 .filter(e -> userIds.contains(e.userId()))
                 .sorted(Comparator.comparing(e -> e.period().from()))

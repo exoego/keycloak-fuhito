@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
 /**
@@ -145,7 +146,7 @@ final class QualificationImport {
                             Map.of("personExternalId", row.personExternalId())));
         }
         if (row.username() != null) {
-            String userId = people.users().findIdByUsername(row.username()).orElseThrow(() ->
+            UserId userId = people.users().findIdByUsername(row.username()).orElseThrow(() ->
                     FuhitoException.invalidValue("import.username_unknown", Map.of("username", row.username())));
             PersonService.Resolved resolved = people.personService().forUser(userId);
             if (resolved.created() != null) {

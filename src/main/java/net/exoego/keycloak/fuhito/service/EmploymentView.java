@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * An employment with its periods of service.
@@ -13,6 +14,6 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
  * @param externalEmployer the code of the external employer, or null
  * @param periodsOfService the periods of service, oldest first
  */
-public record EmploymentView(Employment employment, String userId, String externalEmployer,
+public record EmploymentView(Employment employment, UserId userId, String externalEmployer,
         List<PeriodOfService> periodsOfService) {
 }

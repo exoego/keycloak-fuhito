@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Everything that is stored about one user over time.
@@ -12,6 +13,6 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
  * @param periodsOfService the periods of service with their terms, oldest first
  * @param assignments the assignments with their details, oldest first
  */
-public record UserHistory(PersonId personId, String userId, List<PeriodOfServiceView> periodsOfService,
+public record UserHistory(PersonId personId, UserId userId, List<PeriodOfServiceView> periodsOfService,
         List<AssignmentView> assignments) {
 }

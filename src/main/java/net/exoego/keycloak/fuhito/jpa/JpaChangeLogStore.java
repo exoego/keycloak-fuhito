@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 
@@ -66,7 +67,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
             entity.sequence = ++sequence;
             entity.recordedAt = entry.recordedAt();
             entity.kind = entry.kind().name();
-            entity.actorUserId = entry.actorUserId();
+            entity.actorUserId = KeycloakId.textOf(entry.actorUserId());
             entity.resourceType = entry.resourceType().name();
             entity.resourceId = entry.resourceId();
             entity.operation = entry.operation();
@@ -252,7 +253,8 @@ public class JpaChangeLogStore implements ChangeLogStore {
 
     private static ChangeLogEntry toDomain(ChangeLogEntity e) {
         return new ChangeLogEntry(e.id, e.sequence, e.recordedAt, ChangeLogEntry.EntryKind.valueOf(e.kind),
-                e.actorUserId, ResourceType.valueOf(e.resourceType), e.resourceId, e.operation, e.resourcePath,
+                StoredIds.userId(e.actorUserId), ResourceType.valueOf(e.resourceType), e.resourceId, e.operation,
+                e.resourcePath,
                 StoredIds.changeOrderId(e.changeOrderId),
                 e.cause == null ? null : ChangeLogEntry.Cause.valueOf(e.cause), e.causeSequence);
     }

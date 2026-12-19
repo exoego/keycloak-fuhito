@@ -2,10 +2,12 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Takes the IDs that the rows of the database hold as text.
@@ -63,5 +65,15 @@ final class StoredIds {
      */
     static ReportingLineId reportingLineId(String text) {
         return ExtensionId.ofText(text, ReportingLineId::new);
+    }
+
+    /**
+     * Reads the ID of a user that may be missing.
+     *
+     * @param text the text of the ID, or null
+     * @return the ID, or null for no text
+     */
+    static UserId userId(String text) {
+        return KeycloakId.ofText(text, UserId::new);
     }
 }

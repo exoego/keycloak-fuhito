@@ -25,6 +25,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
+import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -101,7 +102,7 @@ class UnitRoleServiceTest {
 
         assertEquals("hr-contact", hr.code());
         assertTrue(hr.role().includesDescendants());
-        assertEquals("alice", hr.role().userId());
+        assertEquals(userId("alice"), hr.role().userId());
         assertEquals(hr, service.getUnitRole(hr.role().id()));
         assertEquals(List.of("bob hr-contact", "alice hr-contact"), summaryOf(service.listHolders(ward, null, false,
                 null, Page.ofRequest(null, null))));
@@ -150,7 +151,7 @@ class UnitRoleServiceTest {
         assertEquals("safety-officer", safety.view().code());
         assertEquals("Safety officer", safety.roleNames().primaryValue().name());
         assertEquals("Ward", safety.orgUnitNames().primaryValue().name());
-        assertEquals("bob", safety.view().role().userId());
+        assertEquals(userId("bob"), safety.view().role().userId());
         assertEquals(2, service.countUnitRoles(today));
         assertEquals(sortedIds(contact, officer, approver),
                 idsOf(service.listUnitRoles(july, Page.ofRequest(null, null), null)));

@@ -3,10 +3,10 @@ package net.exoego.keycloak.fuhito.domain;
 import java.util.function.Function;
 
 /**
- * The ID of something that Keycloak keeps, such as an organization. Keycloak gives its form, so the type takes any
+ * The ID of something that Keycloak keeps, such as a user. Keycloak gives its form, so the type takes any
  * text. Each kind has its own type, so that a caller cannot pass the ID of one kind for another.
  */
-public sealed interface KeycloakId permits OrganizationId {
+public sealed interface KeycloakId permits OrganizationId, UserId {
 
     /**
      * Returns the text of the ID.

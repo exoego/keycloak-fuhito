@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.service.SyncReport.Failed;
@@ -53,7 +54,7 @@ public class AttributeSyncService {
      */
     public static final String SOURCE = "scim";
 
-    private record Plan(Matcher matcher, Map<String, Assignment> owned, List<Values> users) {
+    private record Plan(Matcher matcher, Map<UserId, Assignment> owned, List<Values> users) {
     }
 
     private static final class Tally {
@@ -93,9 +94,9 @@ public class AttributeSyncService {
     private Consumer<Write> record;
     private Tally tally;
     // What the users of the piece that runs now need, read for all of them at once.
-    private Map<String, List<PeriodOfService>> periodsOfServiceOfUsers = Map.of();
+    private Map<UserId, List<PeriodOfService>> periodsOfServiceOfUsers = Map.of();
     private Map<AssignmentId, List<ReportingLine>> linesOfAssignments = Map.of();
-    private Set<String> usersFound = Set.of();
+    private Set<UserId> usersFound = Set.of();
 
     private final Tally total = new Tally();
     private final List<Write> writes = new ArrayList<>();
@@ -174,14 +175,14 @@ public class AttributeSyncService {
                         }
                         // This check fails before the first write for the user. So the piece goes on, and the other
                         // users of it do not run a second time on every run.
-                        tally.failed.add(new Failed(user.userId(), e.errorCode()));
+                        tally.failed.add(new Failed(user.userId().value(), e.errorCode()));
                     }
                 }
             }
         });
         // A user whose department was removed keeps no assignment from the sync.
-        Set<String> withDepartment = plan.users().stream().map(Values::userId).collect(Collectors.toSet());
-        List<Map.Entry<String, Assignment>> left = plan.owned().entrySet().stream()
+        Set<UserId> withDepartment = plan.users().stream().map(Values::userId).collect(Collectors.toSet());
+        List<Map.Entry<UserId, Assignment>> left = plan.owned().entrySet().stream()
                 .filter(entry -> !withDepartment.contains(entry.getKey()))
                 .toList();
         eachUser(left, Map.Entry::getKey, some -> some.forEach(entry -> {
@@ -195,7 +196,7 @@ public class AttributeSyncService {
 
     // An error of the database can spoil the transaction of the whole piece. So after a failure, each user of the
     // piece runs again in a transaction of its own, and only the users that fail there are left out.
-    private <E> void eachUser(List<E> all, Function<E, String> userOf, Consumer<List<E>> body) {
+    private <E> void eachUser(List<E> all, Function<E, UserId> userOf, Consumer<List<E>> body) {
         for (List<E> some : inPieces(all)) {
             try {
                 total.addPiece(tallyPiece(some, body));
@@ -208,7 +209,7 @@ public class AttributeSyncService {
         }
     }
 
-    private <E> void retryUserByUser(List<E> some, Function<E, String> userOf, Consumer<List<E>> body) {
+    private <E> void retryUserByUser(List<E> some, Function<E, UserId> userOf, Consumer<List<E>> body) {
         for (E one : some) {
             try {
                 total.addPiece(tallyPiece(List.of(one), body));
@@ -227,16 +228,16 @@ public class AttributeSyncService {
         });
     }
 
-    private Failed failureOf(String userId, RuntimeException e) {
+    private Failed failureOf(UserId userId, RuntimeException e) {
         if (e instanceof FuhitoException known) {
-            return new Failed(userId, known.errorCode());
+            return new Failed(userId.value(), known.errorCode());
         }
         Optional<String> stopped = work.codeOfStopped(userId, e);
         if (stopped.isPresent()) {
-            return new Failed(userId, stopped.get());
+            return new Failed(userId.value(), stopped.get());
         }
         LOG.errorf(e, "The sync from user attributes failed for the user with the ID %s.", userId);
-        return new Failed(userId, "internal");
+        return new Failed(userId.value(), "internal");
     }
 
     private Plan makePlan() {
@@ -259,7 +260,7 @@ public class AttributeSyncService {
         return new Plan(new Matcher(today.ofRealm()), ownedByUser(), from.attributes().usersWithDepartment(settings));
     }
 
-    private void readAhead(List<Values> users, Map<String, Assignment> owned) {
+    private void readAhead(List<Values> users, Map<UserId, Assignment> owned) {
         periodsOfServiceOfUsers = from.periodsOfService().findByUsers(users.stream().map(Values::userId).toList())
                 .stream()
                 .collect(Collectors.groupingBy(PeriodOfService::userId));
@@ -285,7 +286,7 @@ public class AttributeSyncService {
 
     // An assignment counts when it holds somewhere in the realm today, and did not end on the date of its own
     // org unit. So one that the sync wrote from the date of another unit is found again.
-    private Map<String, Assignment> ownedByUser() {
+    private Map<UserId, Assignment> ownedByUser() {
         Map<AssignmentId, Assignment> byAssignment = new LinkedHashMap<>();
         for (LocalDate date : today.datesEverywhere()) {
             for (Assignment row : from.assignments().rowsBySourceOn(SOURCE, date)) {
@@ -302,9 +303,9 @@ public class AttributeSyncService {
         }
         List<Assignment> rows = List.copyOf(byAssignment.values());
         // A person with no Keycloak user has no attributes to follow, so the sync leaves their rows alone.
-        Map<PeriodOfServiceId, String> userByPeriodOfService = from.periodsOfService()
+        Map<PeriodOfServiceId, UserId> userByPeriodOfService = from.periodsOfService()
                 .usersOfPeriodsOfService(rows.stream().map(Assignment::periodOfServiceId).distinct().toList());
-        Map<String, Assignment> result = new HashMap<>();
+        Map<UserId, Assignment> result = new HashMap<>();
         rows.stream()
                 .filter(row -> userByPeriodOfService.containsKey(row.periodOfServiceId()))
                 .forEach(row -> result.put(userByPeriodOfService.get(row.periodOfServiceId()), row));
@@ -353,13 +354,13 @@ public class AttributeSyncService {
             return title.code();
         }
         if (user.title() != null) {
-            tally.unmatched.add(new Unmatched(user.userId(), "title", user.title(), "unknown"));
+            tally.unmatched.add(new Unmatched(user.userId().value(), "title", user.title(), "unknown"));
         }
         return null;
     }
 
     private void unknownDepartment(Values user) {
-        tally.unmatched.add(new Unmatched(user.userId(), "department", user.department(), "unknown"));
+        tally.unmatched.add(new Unmatched(user.userId().value(), "department", user.department(), "unknown"));
     }
 
     private static LocalDate laterOf(LocalDate a, LocalDate b) {
@@ -393,7 +394,7 @@ public class AttributeSyncService {
     }
 
     // The person of a user. It is created when the user has none.
-    private PersonId personOf(String userId) {
+    private PersonId personOf(UserId userId) {
         PersonService.Resolved person = from.personService().forUser(userId);
         if (person.created() != null) {
             record.accept(new PersonWrite(person.created()));
@@ -454,9 +455,9 @@ public class AttributeSyncService {
     }
 
     private void syncManager(Values user, AssignmentId assignmentId, LocalDate today) {
-        String wanted = user.managerUserId();
+        UserId wanted = user.managerUserId();
         if (wanted != null && (wanted.equals(user.userId()) || !userExists(wanted))) {
-            tally.unmatched.add(new Unmatched(user.userId(), "manager", wanted, "unknown"));
+            tally.unmatched.add(new Unmatched(user.userId().value(), "manager", wanted.value(), "unknown"));
             wanted = null;
         }
         // A new assignment has no lines, and the read ahead has none for it.
@@ -486,7 +487,7 @@ public class AttributeSyncService {
     }
 
     // A user of a user storage provider is not in the tables of Keycloak, so the API looks for one that is missing.
-    private boolean userExists(String userId) {
+    private boolean userExists(UserId userId) {
         return usersFound.contains(userId) || from.users().userExists(userId);
     }
 
@@ -536,7 +537,7 @@ public class AttributeSyncService {
             if (byName.size() == 1) {
                 return onItsDate(user, byName.getFirst());
             }
-            tally.unmatched.add(new Unmatched(user.userId(), "department", department,
+            tally.unmatched.add(new Unmatched(user.userId().value(), "department", department,
                     byName.isEmpty() ? "unknown" : "ambiguous"));
             return Optional.empty();
         }

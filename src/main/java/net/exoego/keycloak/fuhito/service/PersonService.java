@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -131,7 +132,7 @@ public class PersonService {
      * @return the person
      * @throws FuhitoException when the user has no person, and does not exist or had its person erased
      */
-    public Resolved forUser(String userId) {
+    public Resolved forUser(UserId userId) {
         Checks.requiredValue("userId", userId);
         return store.findByUser(userId).map(linked -> new Resolved(linked, null)).orElseGet(() -> {
             PersonView created = createPerson(new PersonValues(userId, null, null, null, null, null));
@@ -145,7 +146,7 @@ public class PersonService {
      * @param userId the ID of the user
      * @return the person, or empty when no person is linked to the user
      */
-    public Optional<Person> ofUser(String userId) {
+    public Optional<Person> ofUser(UserId userId) {
         return store.findByUser(userId);
     }
 
@@ -203,7 +204,7 @@ public class PersonService {
     final class NewPeople {
 
         private final ExternalIdWrites ids;
-        private final Map<String, Optional<Person>> byUser = new HashMap<>();
+        private final Map<UserId, Optional<Person>> byUser = new HashMap<>();
         private final List<Person> people = new ArrayList<>();
         private final List<ExternalId> rows = new ArrayList<>();
 
@@ -216,8 +217,8 @@ public class PersonService {
          *
          * @param userIds the IDs of the users
          */
-        void readUsers(Collection<String> userIds) {
-            List<String> unread = userIds.stream().distinct().filter(id -> !byUser.containsKey(id)).toList();
+        void readUsers(Collection<UserId> userIds) {
+            List<UserId> unread = userIds.stream().distinct().filter(id -> !byUser.containsKey(id)).toList();
             unread.forEach(id -> byUser.put(id, Optional.empty()));
             store.findByUsers(unread).forEach(person -> byUser.put(person.userId(), Optional.of(person)));
         }
@@ -228,7 +229,7 @@ public class PersonService {
          * @param userId the ID of the user
          * @return the person, or empty when the user has none
          */
-        Optional<Person> ofUser(String userId) {
+        Optional<Person> ofUser(UserId userId) {
             return byUser.computeIfAbsent(userId, store::findByUser);
         }
 
@@ -237,8 +238,8 @@ public class PersonService {
          *
          * @param userIds the IDs of the users, null ones included
          */
-        void forgetUsers(String... userIds) {
-            for (String userId : userIds) {
+        void forgetUsers(UserId... userIds) {
+            for (UserId userId : userIds) {
                 if (userId != null) {
                     byUser.remove(userId);
                 }
@@ -334,7 +335,7 @@ public class PersonService {
      * @param max the largest number of people to return, or null for 100. At most 1000 are returned.
      * @return the people
      */
-    public List<PersonView> listPeople(String userId, Integer first, Integer max) {
+    public List<PersonView> listPeople(UserId userId, Integer first, Integer max) {
         return listPeople(userId, first, max, null);
     }
 
@@ -348,7 +349,7 @@ public class PersonService {
      * @return the people
      * @throws FuhitoException when the cursor is bad, or the request has a cursor and a number to skip
      */
-    public List<PersonView> listPeople(String userId, Integer first, Integer max, String after) {
+    public List<PersonView> listPeople(UserId userId, Integer first, Integer max, String after) {
         return listPeople(userId, null, null, first, max, after);
     }
 
@@ -375,7 +376,7 @@ public class PersonService {
      * @return the people
      * @throws FuhitoException when the cursor is bad, or the request has a cursor and a number to skip
      */
-    public List<PersonView> listPeople(String userId, String text, String staffNumber, Integer first, Integer max,
+    public List<PersonView> listPeople(UserId userId, String text, String staffNumber, Integer first, Integer max,
             String after) {
         Cursor.requireAlone(after, first);
         Page page = Page.ofRequest(first, max);
@@ -385,7 +386,7 @@ public class PersonService {
         List<Person> people = userId == null && search == null && number == null
                 ? store.listPage(afterId, page.first(), page.max())
                 : store.searchPage(userId, search, number, afterId, page.first(), page.max());
-        Map<String, String> names = users.displayNames(people.stream()
+        Map<UserId, String> names = users.displayNames(people.stream()
                 .filter(person -> person.names() == null && person.userId() != null)
                 .map(Person::userId)
                 .toList());
@@ -394,7 +395,7 @@ public class PersonService {
     }
 
     /**
-     * Counts the people that {@link #listPeople(String, String, String, Integer, Integer, String)} finds on all pages
+     * Counts the people that {@link #listPeople(UserId, String, String, Integer, Integer, String)} finds on all pages
      * together.
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
@@ -402,7 +403,7 @@ public class PersonService {
      * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
-    public long countPeople(String userId, String text, String staffNumber) {
+    public long countPeople(UserId userId, String text, String staffNumber) {
         return store.countMatching(userId, stripToNull(text), stripToNull(staffNumber));
     }
 
@@ -411,9 +412,9 @@ public class PersonService {
     }
 
     private Person checkedPerson(PersonId id, PersonValues request, String source, long version,
-            Function<String, Optional<Person>> ofUser) {
+            Function<UserId, Optional<Person>> ofUser) {
         Localized<PersonName> names = PersonName.checkedNames(request.primaryLanguage(), request.names());
-        String userId = request.userId();
+        UserId userId = request.userId();
         if (userId == null && names == null) {
             throw FuhitoException.invalidValue("person.name_required", Map.of());
         }

@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Storage of the periods of service of one realm.
@@ -89,7 +90,7 @@ public interface PeriodOfServiceStore {
      * @param userId the ID of the user
      * @return the periods of service
      */
-    List<PeriodOfService> findByUser(String userId);
+    List<PeriodOfService> findByUser(UserId userId);
 
     /**
      * Lists the periods of service of several users, oldest first.
@@ -97,7 +98,7 @@ public interface PeriodOfServiceStore {
      * @param userIds the IDs of the users
      * @return the periods of service of those users
      */
-    List<PeriodOfService> findByUsers(Collection<String> userIds);
+    List<PeriodOfService> findByUsers(Collection<UserId> userIds);
 
     /**
      * Lists the periods of service with the given IDs.
@@ -114,8 +115,8 @@ public interface PeriodOfServiceStore {
      * @return the ID of the user by the ID of the period of service. A period of service whose person has no user is
      *         left out.
      */
-    default Map<PeriodOfServiceId, String> usersOfPeriodsOfService(Collection<PeriodOfServiceId> ids) {
-        Map<PeriodOfServiceId, String> result = new HashMap<>();
+    default Map<PeriodOfServiceId, UserId> usersOfPeriodsOfService(Collection<PeriodOfServiceId> ids) {
+        Map<PeriodOfServiceId, UserId> result = new HashMap<>();
         findAll(ids).stream()
                 .filter(periodOfService -> periodOfService.userId() != null)
                 .forEach(periodOfService -> result.put(periodOfService.id(), periodOfService.userId()));

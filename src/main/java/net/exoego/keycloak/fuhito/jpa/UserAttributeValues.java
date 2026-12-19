@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
  * Reads some attributes of all users of a realm in one query.
@@ -27,15 +28,15 @@ public final class UserAttributeValues {
      * @param userIds the IDs to look for
      * @return the IDs that name users
      */
-    public static Set<String> usersAmong(EntityManager em, String realmId, Collection<String> userIds) {
+    public static Set<UserId> usersAmong(EntityManager em, String realmId, Collection<UserId> userIds) {
         if (userIds.isEmpty()) {
             return Set.of();
         }
         return new HashSet<>(em.createQuery("""
                         select u.id from UserEntity u where u.realmId = :realmId and u.id in :ids""", String.class)
                 .setParameter("realmId", realmId)
-                .setParameter("ids", userIds)
-                .getResultList());
+                .setParameter("ids", userIds.stream().map(UserId::value).toList())
+                .getResultList().stream().map(UserId::new).toList());
     }
 
     /**

@@ -8,6 +8,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.service.Member;
 import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.OrgUnitState;
@@ -128,7 +129,8 @@ public record MemberRepresentation(
         var row = member.assignment();
         var terms = member.terms();
         return new MemberRepresentation(row.assignmentId().value(), row.version(), row.periodOfServiceId().value(),
-                member.periodOfService().personId().value(), member.periodOfService().userId(),
+                member.periodOfService().personId().value(),
+                KeycloakId.textOf(member.periodOfService().userId()),
                 ExtensionId.textOf(member.periodOfService().employer().legalEntityId()), member.externalEmployer(),
                 member.seconded(),
                 member.periodOfService().staffNumber(), row.orgUnitId().value(),
