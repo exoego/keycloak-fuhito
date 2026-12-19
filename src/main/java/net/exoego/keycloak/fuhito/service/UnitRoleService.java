@@ -5,10 +5,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -134,8 +135,9 @@ public class UnitRoleService {
                 .ifPresent(other -> {
                     throw FuhitoException.dataConflict("unit_role.overlap", Map.of("id", other.id()));
                 });
-        UnitRole added = new UnitRole(UUID.randomUUID().toString(), periodOfServiceId, periodOfService.personId(),
-                periodOfService.userId(), orgUnitId, item.id(), Boolean.TRUE.equals(includesDescendants), period, 1);
+        UnitRole added = new UnitRole(ExtensionId.randomId(UnitRoleId::new), periodOfServiceId,
+                periodOfService.personId(), periodOfService.userId(), orgUnitId, item.id(),
+                Boolean.TRUE.equals(includesDescendants), period, 1);
         store.insertNew(added);
         return new View(added, item.code());
     }
@@ -178,7 +180,7 @@ public class UnitRoleService {
      * @return the role
      * @throws FuhitoException when the realm has no such role
      */
-    public View getUnitRole(String id) {
+    public View getUnitRole(UnitRoleId id) {
         return findUnitRole(id).orElseThrow(() -> FuhitoException.notFound("unit_role.not_found", Map.of("id", id)));
     }
 
@@ -188,7 +190,7 @@ public class UnitRoleService {
      * @param id the ID
      * @return the role, or empty when the realm has no such role
      */
-    public Optional<View> findUnitRole(String id) {
+    public Optional<View> findUnitRole(UnitRoleId id) {
         return store.findById(id).map(role -> toViews(List.of(role)).getFirst());
     }
 
@@ -276,7 +278,7 @@ public class UnitRoleService {
      * @return the changed role
      * @throws FuhitoException when the role does not exist or the date is not inside it
      */
-    public View endUnitRole(String id, LocalDate validTo) {
+    public View endUnitRole(UnitRoleId id, LocalDate validTo) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         UnitRole role = getUnitRole(id).role();
         if (!to.isAfter(role.period().from()) || (role.period().to() != null && to.isAfter(role.period().to()))) {
@@ -294,7 +296,7 @@ public class UnitRoleService {
      * @param id the ID
      * @throws FuhitoException when the role does not exist
      */
-    public void deleteUnitRole(String id) {
+    public void deleteUnitRole(UnitRoleId id) {
         getUnitRole(id);
         store.deleteById(id);
     }

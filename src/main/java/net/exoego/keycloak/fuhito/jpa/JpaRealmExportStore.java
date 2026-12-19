@@ -41,6 +41,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.RealmExportStore;
 
@@ -226,7 +227,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     @Override
     public Page<UnitRole> unitRoles() {
         return pageOf(UnitRoleEntity.class,
-                e -> new UnitRole(e.id, new PeriodOfServiceId(e.periodOfServiceId), null, null,
+                e -> new UnitRole(new UnitRoleId(e.id), new PeriodOfServiceId(e.periodOfServiceId), null, null,
                 new OrgUnitId(e.orgUnitId), StoredIds.refItemId(e.roleId), e.includesDescendants,
                 new ValidPeriod(e.validFrom, e.validTo), e.version));
     }

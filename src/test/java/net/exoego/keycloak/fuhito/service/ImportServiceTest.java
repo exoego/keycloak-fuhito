@@ -64,6 +64,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -1345,9 +1346,9 @@ class ImportServiceTest {
         assertEquals("kind", fixed.rowErrors().get(4).error().messageParams().get("field"));
     }
 
-    private static ImportUnitRoleRow roleRow(String id, String externalId, String periodOfService, String orgUnit,
+    private static ImportUnitRoleRow roleRow(UnitRoleId id, String externalId, String periodOfService, String orgUnit,
             String role, Boolean below, LocalDate validTo) {
-        return new ImportUnitRoleRow(ExtensionId.ofText(id, UnitRoleId::new), null, externalId, periodOfService, null,
+        return new ImportUnitRoleRow(id, null, externalId, periodOfService, null,
                 orgUnit, null, role, below, null, validTo);
     }
 
@@ -1372,9 +1373,9 @@ class ImportServiceTest {
         assertEquals(List.of(), errorsOf(first));
         assertEquals(Map.of("unitRoles", new Counts(1, 0, 0)), first.countsByList());
         assertEquals(Map.of("unitRoles", new Counts(0, 0, 1)), again.countsByList());
-        String narrow = roleStore.roles.getFirst().id();
+        UnitRoleId narrow = roleStore.roles.getFirst().id();
         assertEquals(List.of("unitRoles[0] unit_role.overlap"), errorsOf(wider));
-        assertEquals(narrow, wider.rowErrors().getFirst().error().messageParams().get("id"));
+        assertEquals(narrow.value(), wider.rowErrors().getFirst().error().messageParams().get("id"));
         assertEquals(List.of(), wider.allWrites());
         assertEquals(List.of("unitRoles[0] import.value_fixed", "unitRoles[1] import.value_fixed"),
                 errorsOf(importRoles(LocalDate.parse("2026-05-01"), roleRow(narrow, null, null, null, null, true, null),
@@ -1394,8 +1395,8 @@ class ImportServiceTest {
                 .toList();
         assertEquals("2026-05-01", stored.getFirst().period().to().toString());
         assertTrue(stored.getLast().includesDescendants());
-        String wide = stored.getLast().id();
-        assertEquals(wide, storedId(ExternalId.ResourceKind.UNIT_ROLE, "import", "R2"));
+        UnitRoleId wide = stored.getLast().id();
+        assertEquals(wide.value(), storedId(ExternalId.ResourceKind.UNIT_ROLE, "import", "R2"));
         assertEquals("fuhito/unit-roles/" + narrow + "/end", changed.allWrites().getFirst().resourcePath());
 
         ImportReport back = importRoles(LocalDate.parse("2026-06-01"), roleRow(wide, null, null, null, null, null,
@@ -1407,7 +1408,7 @@ class ImportServiceTest {
         ImportReport bad = importRoles(LocalDate.parse("2026-05-01"), roleRow(null, "X0", "NOPE", "H", "approver",
                 null, null),
                 roleRow(null, "X1", "E1", "NOPE", "approver", null, null),
-                roleRow(uuidOf("nope"), null, null, null, null, null, null),
+                roleRow(unitRoleId("nope"), null, null, null, null, null, null),
                 roleRow(null, "X3", "E1", "W", null, null, null),
                 roleRow(wide, null, null, "W", null, true, null),
                 roleRow(null, "R2", null, null, "other", null, null),

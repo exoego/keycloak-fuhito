@@ -29,6 +29,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +40,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -948,43 +950,46 @@ class EmploymentServiceTest {
                 ReportingLine.LineKind.SOLID, ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
         lines.insertNew(new ReportingLine(lineId("planned"), assignmentId("ward"), BOB, "bob",
                 ReportingLine.LineKind.DOTTED, ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), 1));
-        roles.insertNew(new UnitRole("holds", old, ALICE, "alice", unitId("unit"), itemId("approver"), false,
-                ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
-        roles.insertNew(new UnitRole("starts", old, ALICE, "alice", unitId("unit"), itemId("approver"), false,
-                ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("holds"), old, ALICE, "alice", unitId("unit"), itemId("approver"),
+                false, ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("starts"), old, ALICE, "alice", unitId("unit"), itemId("approver"),
+                false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
         externalIds.insertNew(new ExternalId("x-held", ExternalId.ResourceKind.REPORTING_LINE, lineId("held").value(),
                 "hr", "L-1", 1));
         externalIds.insertNew(new ExternalId("x-planned", ExternalId.ResourceKind.REPORTING_LINE,
                 lineId("planned").value(), "hr", "L-2", 1));
-        externalIds.insertNew(new ExternalId("x-holds", ExternalId.ResourceKind.UNIT_ROLE, "holds", "hr", "R-1", 1));
-        externalIds.insertNew(new ExternalId("x-starts", ExternalId.ResourceKind.UNIT_ROLE, "starts", "hr", "R-2", 1));
+        externalIds.insertNew(new ExternalId("x-holds", ExternalId.ResourceKind.UNIT_ROLE, unitRoleId("holds").value(),
+                "hr", "R-1", 1));
+        externalIds.insertNew(new ExternalId("x-starts", ExternalId.ResourceKind.UNIT_ROLE,
+                unitRoleId("starts").value(), "hr", "R-2", 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
                 new TransferRequest(COMPANY_Z, LocalDate.parse("2027-04-01"), null, null));
 
         List<ReportingLineId> lineCopies = transfer.reportingLines().stream().map(ReportingLine::id).toList();
-        List<String> roleCopies = transfer.unitRoles().stream().map(view -> view.role().id()).toList();
+        List<UnitRoleId> roleCopies = transfer.unitRoles().stream().map(view -> view.role().id()).toList();
         // A line and a role that hold before the date are only ended. They keep their IDs, and their copies get none.
         assertEquals(Optional.of(lineId("held").value()),
                 externalIds.idOf(ExternalId.ResourceKind.REPORTING_LINE, "hr", "L-1"));
-        assertEquals(Optional.of("holds"), externalIds.idOf(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R-1"));
+        assertEquals(Optional.of(unitRoleId("holds").value()),
+                externalIds.idOf(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R-1"));
         assertEquals(List.of(),
                 externalIds.ofResource(ExternalId.ResourceKind.REPORTING_LINE, lineCopies.get(0).value()));
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.UNIT_ROLE, roleCopies.get(0)));
+        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.UNIT_ROLE, roleCopies.get(0).value()));
         // The end removes the ones that start on the date or later, so their copies take their IDs.
         assertTrue(lines.findById(lineId("planned")).isEmpty());
-        assertTrue(roles.findById("starts").isEmpty());
+        assertTrue(roles.findById(unitRoleId("starts")).isEmpty());
         assertEquals(new ExternalId("x-planned", ExternalId.ResourceKind.REPORTING_LINE, lineCopies.get(1).value(),
                 "hr", "L-2", 2),
                 externalIds.findByExternalId(ExternalId.ResourceKind.REPORTING_LINE, "hr", "L-2").orElseThrow());
-        assertEquals(new ExternalId("x-starts", ExternalId.ResourceKind.UNIT_ROLE, roleCopies.get(1), "hr", "R-2", 2),
-                externalIds.findByExternalId(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R-2").orElseThrow());
+        assertEquals(new ExternalId("x-starts", ExternalId.ResourceKind.UNIT_ROLE, roleCopies.get(1).value(), "hr",
+                "R-2", 2), externalIds.findByExternalId(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R-2").orElseThrow());
         // Each old record that the end changed gets a write of its own.
         assertEquals(List.of(assignmentId("ward")), transfer.cut().assignmentIds());
-        assertEquals(List.of("DELETE fuhito/unit-roles/starts", "UPDATE fuhito/unit-roles/holds/end",
+        assertEquals(List.of("DELETE fuhito/unit-roles/" + unitRoleId("starts"),
+                "UPDATE fuhito/unit-roles/" + unitRoleId("holds") + "/end",
                 "DELETE fuhito/reporting-lines/" + lineId("planned"),
-                        "UPDATE fuhito/reporting-lines/" + lineId("held") + "/end"),
-                describeWrites(transfer.cut()));
+                "UPDATE fuhito/reporting-lines/" + lineId("held") + "/end"), describeWrites(transfer.cut()));
     }
 
     // A write of a record that an end changed, by its operation and its path.
@@ -1008,23 +1013,23 @@ class EmploymentServiceTest {
                 ReportingLine.LineKind.SOLID, ValidPeriod.startingAt(LocalDate.of(2028, 4, 1)), 1));
         lines.insertNew(new ReportingLine(lineId("past"), assignmentId("ended"), BOB, "bob",
                 ReportingLine.LineKind.SOLID, new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
-        roles.insertNew(new UnitRole("holds", id, ALICE, "alice", unitId("unit"), itemId("approver"), false,
+        roles.insertNew(new UnitRole(unitRoleId("holds"), id, ALICE, "alice", unitId("unit"), itemId("approver"), false,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
-        roles.insertNew(new UnitRole("starts", id, ALICE, "alice", unitId("unit"), itemId("approver"), false,
-                ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        roles.insertNew(new UnitRole("held", id, ALICE, "alice", unitId("unit"), itemId("approver"), false,
+        roles.insertNew(new UnitRole(unitRoleId("starts"), id, ALICE, "alice", unitId("unit"), itemId("approver"),
+                false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
+        roles.insertNew(new UnitRole(unitRoleId("held"), id, ALICE, "alice", unitId("unit"), itemId("approver"), false,
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 10, 1)), 1));
 
         CutRecords cut = service.endPeriodOfService(id, LocalDate.parse("2027-04-01"), null).cut();
 
         // What ended before the date stays as it is, and gets no write.
         assertEquals(List.of(assignmentId("open")), cut.assignmentIds());
-        assertEquals(List.of("DELETE fuhito/unit-roles/starts", "UPDATE fuhito/unit-roles/holds/end",
+        assertEquals(List.of("DELETE fuhito/unit-roles/" + unitRoleId("starts"),
+                "UPDATE fuhito/unit-roles/" + unitRoleId("holds") + "/end",
                 "DELETE fuhito/reporting-lines/" + lineId("planned"),
-                        "UPDATE fuhito/reporting-lines/" + lineId("held") + "/end",
+                "UPDATE fuhito/reporting-lines/" + lineId("held") + "/end",
                 "DELETE fuhito/reporting-lines/" + lineId("of-later"),
-                        "DELETE fuhito/assignments/" + assignmentId("later")),
-                describeWrites(cut));
+                "DELETE fuhito/assignments/" + assignmentId("later")), describeWrites(cut));
         // A later end changes no record.
         assertEquals(CutRecords.NONE, service.endPeriodOfService(id, LocalDate.parse("2029-04-01"), null).cut());
     }

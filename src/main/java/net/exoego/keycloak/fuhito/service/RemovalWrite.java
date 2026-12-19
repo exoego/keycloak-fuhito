@@ -6,6 +6,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
 /**
@@ -56,7 +57,7 @@ public record RemovalWrite(ResourceType resourceType, String resourceId, String 
         return new RemovalWrite(ResourceType.FUHITO_PERIOD_OF_SERVICE, id, "fuhito/periods-of-service/" + id);
     }
 
-    static RemovalWrite ofUnitRole(String id) {
-        return new RemovalWrite(ResourceType.FUHITO_UNIT_ROLE, id, "fuhito/unit-roles/" + id);
+    static RemovalWrite ofUnitRole(UnitRoleId id) {
+        return new RemovalWrite(ResourceType.FUHITO_UNIT_ROLE, id.value(), "fuhito/unit-roles/" + id);
     }
 }

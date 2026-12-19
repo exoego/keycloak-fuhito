@@ -19,7 +19,7 @@ public record UnitRoleWrite(boolean isCreation, String suffix, UnitRoleService.V
 
     @Override
     public String resourceId() {
-        return state.role().id();
+        return state.role().id().value();
     }
 
     @Override

@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 
 /**
  * Storage of the roles over org units of one realm.
@@ -23,7 +24,7 @@ public interface UnitRoleStore {
      * @param id the ID
      * @return the role, or empty when the realm has none with the ID
      */
-    Optional<UnitRole> findById(String id);
+    Optional<UnitRole> findById(UnitRoleId id);
 
     /**
      * Lists the roles of a period of service over all time, oldest first.
@@ -159,7 +160,7 @@ public interface UnitRoleStore {
      *
      * @param id the ID
      */
-    default void deleteById(String id) {
+    default void deleteById(UnitRoleId id) {
         deleteAll(List.of(id));
     }
 
@@ -168,5 +169,5 @@ public interface UnitRoleStore {
      *
      * @param ids the IDs
      */
-    void deleteAll(Collection<String> ids);
+    void deleteAll(Collection<UnitRoleId> ids);
 }

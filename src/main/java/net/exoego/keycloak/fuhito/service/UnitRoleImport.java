@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
@@ -81,7 +82,8 @@ final class UnitRoleImport {
     private Role resolveRole(ImportUnitRoleRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         Optional<UnitRoleService.View> stored = match.findStored(source, ExtensionId.textOf(row.id()),
-                row.externalId(), id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
+                row.externalId(), id -> roles.findUnitRole(new UnitRoleId(id)).isPresent())
+                .map(UnitRoleId::new).flatMap(roles::findUnitRole);
         PeriodOfServiceId periodOfServiceId = periodOfServiceId(row, source, stored);
         OrgUnitId orgUnitId = orgUnitId(row, source, stored);
         String role = row.role() != null ? row.role() : stored.filter(view -> !row.isNull("role"))
@@ -91,7 +93,7 @@ final class UnitRoleImport {
                 ? Boolean.TRUE.equals(row.includesDescendants())
                 : stored.map(view -> view.role().includesDescendants()).orElse(false);
         stored.ifPresent(view -> {
-            String id = view.role().id();
+            String id = view.role().id().value();
             ImportMatch.checkSource(id, null, row.source(), row.externalId(), row.periodOfServiceExternalId(),
                     row.orgUnitExternalId());
             ImportMatch.checkFixed(id, "periodOfServiceId", view.role().periodOfServiceId(), periodOfServiceId);
@@ -108,7 +110,7 @@ final class UnitRoleImport {
         LocalDate end = before.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
-            ImportMatch.clearedEnd(before.id(), end,
+            ImportMatch.clearedEnd(before.id().value(), end,
                     periodsOfService.findById(before.periodOfServiceId()).orElseThrow().period().to());
             return Outcome.UNCHANGED;
         }
@@ -124,7 +126,7 @@ final class UnitRoleImport {
         report.addWrite(new UnitRoleWrite(true, "", match.createWithId(role.source(), row.externalId(),
                 () -> roles.addUnitRole(role.periodOfServiceId(), role.orgUnitId(), role.code(), role.below(),
                         row.validFrom() == null ? date : row.validFrom(), row.validTo()),
-                view -> view.role().id())));
+                view -> view.role().id().value())));
         return Outcome.CREATED;
     }
 

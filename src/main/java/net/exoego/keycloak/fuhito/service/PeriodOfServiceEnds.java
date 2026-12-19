@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -110,9 +111,9 @@ final class PeriodOfServiceEnds {
         }
         Map<PeriodOfServiceId, List<Write>> others = new HashMap<>();
         ids.forEach(id -> others.put(id, new ArrayList<>()));
-        List<String> removedRoles = new ArrayList<>();
+        List<UnitRoleId> removedRoles = new ArrayList<>();
         List<UnitRole> endedRoles = new ArrayList<>();
-        Set<String> endedRoleIds = new HashSet<>();
+        Set<UnitRoleId> endedRoleIds = new HashSet<>();
         for (UnitRole role : unitRoles.findByPeriodsOfService(ids)) {
             if (!role.period().from().isBefore(to)) {
                 removedRoles.add(role.id());
