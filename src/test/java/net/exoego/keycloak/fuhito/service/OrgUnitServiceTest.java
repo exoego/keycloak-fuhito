@@ -396,7 +396,7 @@ class OrgUnitServiceTest {
         assertEquals(Map.of("floor", 2), version.attributes());
 
         OrgUnitLink link = store.links.getFirst();
-        assertEquals(36, link.id().length());
+        assertEquals(36, link.id().value().length());
         assertEquals(MemoryHierarchyStore.DEFAULT_ID, link.hierarchyId());
         assertEquals(state.unit().id(), link.childId());
         assertEquals(parentId, link.parentId());

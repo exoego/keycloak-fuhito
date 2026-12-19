@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -313,7 +314,7 @@ public interface OrgUnitStore {
      *
      * @param id the ID of the link
      */
-    void deleteLink(String id);
+    void deleteLink(OrgUnitLinkId id);
 
     /**
      * Stores that one org unit follows another.

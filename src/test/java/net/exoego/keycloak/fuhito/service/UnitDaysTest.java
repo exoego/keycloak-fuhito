@@ -9,8 +9,10 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import org.junit.jupiter.api.Test;
@@ -242,7 +244,7 @@ class UnitDaysTest {
         OrgUnitId a = createUnit("A", null);
         OrgUnitId b = createUnit("B", a);
         orgUnits.setTime(b, "America/New_York", null);
-        store.links.add(new OrgUnitLink("loop", store.defaultHierarchyId(), a, b,
+        store.links.add(new OrgUnitLink(ExtensionId.randomId(OrgUnitLinkId::new), store.defaultHierarchyId(), a, b,
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1))));
 
         assertEquals(MARCH_31, newDays().ofUnit(a));
