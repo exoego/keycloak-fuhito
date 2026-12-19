@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.WriteScopes;
 
@@ -29,7 +30,7 @@ public class JpaWriteScopes implements WriteScopes {
             + "where b.assignmentId = :id)";
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the finder.
@@ -37,7 +38,7 @@ public class JpaWriteScopes implements WriteScopes {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaWriteScopes(EntityManager em, String realmId) {
+    public JpaWriteScopes(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -64,7 +65,7 @@ public class JpaWriteScopes implements WriteScopes {
             return all;
         }
         em.createQuery("select p.id from PersonEntity p where p.realmId = :realmId and p.userId = :id", String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("id", userId.value())
                 .getResultList()
                 .forEach(personId -> personData(new PersonId(personId)).forEach((collection, ids) -> all
@@ -77,7 +78,7 @@ public class JpaWriteScopes implements WriteScopes {
         return em.createQuery("""
                         select p.userId from PersonEntity p where p.realmId = :realmId and p.id = :id
                         and p.userId is not null""", String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("id", personId.value())
                 .getResultList().stream()
                 .findFirst()

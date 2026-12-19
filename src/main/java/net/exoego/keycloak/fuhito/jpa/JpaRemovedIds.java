@@ -14,6 +14,7 @@ import java.util.function.Function;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ErasedUsers;
 import net.exoego.keycloak.fuhito.service.RemovedIdHash;
@@ -30,7 +31,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
     private Optional<byte[]> key;
     private final Map<String, Boolean> asked = new HashMap<>();
     private Set<String> all;
@@ -41,7 +42,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaRemovedIds(EntityManager em, String realmId) {
+    public JpaRemovedIds(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -77,7 +78,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         List<Function<byte[], String>> hashes = new ArrayList<>(idsOf(personId));
         em.createQuery("select p.userId from PersonEntity p where p.id = :id and p.realmId = :realmId", String.class)
                 .setParameter("id", personId.value())
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList().stream()
                 .filter(userId -> userId != null)
                 .map(UserId::new)
@@ -89,7 +90,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERSON'
                         and x.resourceId = :personId""", ExternalIdEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .<Function<byte[], String>>map(row -> secret -> RemovedIdHash.ofPerson(secret, row.source,
@@ -107,7 +108,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
                             insert into RemovedIdEntity (id, realmId, hash) values (:id, :realmId, :hash)
                             on conflict (realmId, hash) do nothing""")
                     .setParameter("id", UUID.randomUUID().toString())
-                    .setParameter("realmId", realmId)
+                    .setParameter("realmId", realmId.value())
                     .setParameter("hash", hash.apply(secret))
                     .executeUpdate();
         }
@@ -124,7 +125,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         }
         if (all == null) {
             all = new HashSet<>(em.createQuery("select r.hash from RemovedIdEntity r where r.realmId = :realmId",
-                    String.class).setParameter("realmId", realmId).getResultList());
+                    String.class).setParameter("realmId", realmId.value()).getResultList());
         }
         return all.contains(hash);
     }
@@ -146,7 +147,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
     private Optional<String> findByHash(String hash) {
         return em.createQuery("select r.id from RemovedIdEntity r where r.realmId = :realmId and r.hash = :hash",
                         String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hash", hash)
                 .getResultList().stream()
                 .findFirst();
@@ -155,7 +156,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
     private Optional<byte[]> storedKey() {
         if (key == null) {
             key = em.createQuery("select k.secret from RemovedIdKeyEntity k where k.realmId = :realmId", String.class)
-                    .setParameter("realmId", realmId)
+                    .setParameter("realmId", realmId.value())
                     .getResultList().stream()
                     .findFirst()
                     .map(Base64.getDecoder()::decode);
@@ -170,7 +171,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
         em.createQuery("""
                         insert into RemovedIdKeyEntity (realmId, secret) values (:realmId, :secret)
                         on conflict (realmId) do nothing""")
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("secret", Base64.getEncoder().encodeToString(secret))
                 .executeUpdate();
         key = null;

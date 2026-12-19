@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.jpa;
 import java.util.Collection;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 
 /**
  * Removes the IDs that systems have for a resource that goes away.
@@ -20,11 +21,11 @@ final class ExternalIds {
      * @param kind the kind of resource, as the table of IDs names it
      * @param resourceId the ID of the resource
      */
-    static void deleteOf(EntityManager em, String realmId, String kind, String resourceId) {
+    static void deleteOf(EntityManager em, RealmId realmId, String kind, String resourceId) {
         em.createQuery("""
                         delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.resourceId = :id""")
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind)
                 .setParameter("id", resourceId)
                 .executeUpdate();
@@ -38,14 +39,14 @@ final class ExternalIds {
      * @param kind the kind of resource, as the table of IDs names it
      * @param resourceIds the IDs of the resources
      */
-    static void deleteOfAll(EntityManager em, String realmId, String kind, Collection<String> resourceIds) {
+    static void deleteOfAll(EntityManager em, RealmId realmId, String kind, Collection<String> resourceIds) {
         if (resourceIds.isEmpty()) {
             return;
         }
         em.createQuery("""
                         delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")))
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind)
                 .setParameter("ids", ManyIds.arrayOf(resourceIds))
                 .executeUpdate();
@@ -59,7 +60,7 @@ final class ExternalIds {
      * @param realmId the ID of the realm
      * @param assignmentIds the IDs of the assignments
      */
-    static void deleteOfGoneAssignments(EntityManager em, String realmId, Collection<String> assignmentIds) {
+    static void deleteOfGoneAssignments(EntityManager em, RealmId realmId, Collection<String> assignmentIds) {
         if (assignmentIds.isEmpty()) {
             return;
         }
@@ -68,7 +69,7 @@ final class ExternalIds {
                         and %s and not exists (select a.id from AssignmentEntity a
                         where a.assignmentId = x.resourceId)"""
                         .formatted(ManyIds.isOneOf("x.resourceId", "ids")))
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .executeUpdate();
     }

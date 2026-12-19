@@ -13,6 +13,7 @@ import java.util.Set;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.service.MaskedPeople;
 
 /**
@@ -53,7 +54,7 @@ public class JpaMaskedPeople implements MaskedPeople {
                     new String[] {"l.id", "e.personId"}));
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
     private final Map<PersonId, Boolean> people = new HashMap<>();
     private Set<PersonId> everyPerson;
     private final Set<ExternalId.ResourceKind> asked = EnumSet.noneOf(ExternalId.ResourceKind.class);
@@ -66,7 +67,7 @@ public class JpaMaskedPeople implements MaskedPeople {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaMaskedPeople(EntityManager em, String realmId) {
+    public JpaMaskedPeople(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -80,12 +81,12 @@ public class JpaMaskedPeople implements MaskedPeople {
             return people.computeIfAbsent(personId, id -> !em.createQuery("""
                             select m.id from UserMaskEntity m where m.realmId = :realmId
                             and m.personId = :personId""", String.class)
-                    .setParameter("realmId", realmId)
+                    .setParameter("realmId", realmId.value())
                     .setParameter("personId", id.value())
                     .getResultList().isEmpty());
         }
         everyPerson = new HashSet<>(em.createQuery(MASKED.substring(1, MASKED.length() - 1), String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList().stream()
                 .map(PersonId::new)
                 .toList());
@@ -111,7 +112,7 @@ public class JpaMaskedPeople implements MaskedPeople {
 
     private Map<String, PersonId> ofMasked(ExternalId.ResourceKind kind) {
         Map<String, PersonId> owners = new HashMap<>();
-        rowsOfRecords(kind, 1, "in " + MASKED, "realmId", realmId)
+        rowsOfRecords(kind, 1, "in " + MASKED, "realmId", realmId.value())
                 .forEach(row -> owners.put((String) row[1], new PersonId((String) row[2])));
         return owners;
     }

@@ -7,6 +7,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.RealmExport;
@@ -34,7 +35,7 @@ public class RestoreResource {
 
     private final RequestContext context;
     private final RealmExportService service;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the resource for one request.
@@ -43,7 +44,7 @@ public class RestoreResource {
      * @param service the restore of the realm
      * @param realmId the ID of the realm
      */
-    public RestoreResource(RequestContext context, RealmExportService service, String realmId) {
+    public RestoreResource(RequestContext context, RealmExportService service, RealmId realmId) {
         this.context = context;
         this.service = service;
         this.realmId = realmId;
@@ -128,8 +129,8 @@ public class RestoreResource {
         context.requireRestore();
         return Calls.runOperation(context, "restore.conflict", () -> {
             Map<String, Integer> counts = service.restoreRealm(body, replace, context::requireManageOrganization);
-            context.recordChange(replace ? Change.UPDATE : Change.CREATE, RESOURCE_TYPE, realmId, "fuhito/restore",
-                    counts);
+            context.recordChange(replace ? Change.UPDATE : Change.CREATE, RESOURCE_TYPE, realmId.value(),
+                    "fuhito/restore", counts);
             return counts;
         });
     }

@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
@@ -19,7 +20,7 @@ import net.exoego.keycloak.fuhito.store.QualificationStore;
 public class JpaQualificationStore implements QualificationStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -27,7 +28,7 @@ public class JpaQualificationStore implements QualificationStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaQualificationStore(EntityManager em, String realmId) {
+    public JpaQualificationStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -43,7 +44,7 @@ public class JpaQualificationStore implements QualificationStore {
         return em.createQuery("""
                         select q from QualificationEntity q join q.person p where p.realmId = :realmId
                         and p.userId = :userId order by q.validFrom, q.id""", QualificationEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("userId", userId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, q -> q.realmId))
@@ -69,7 +70,7 @@ public class JpaQualificationStore implements QualificationStore {
         TypedQuery<T> query = em.createQuery(count ? text.toString()
                 : Rows.pageOfIds("r, p.userId", "QualificationEntity", "join r.person p",
                         text.append(" order by q.id").toString()), type)
-                .setParameter("realmId", realmId);
+                .setParameter("realmId", realmId.value());
         if (search.kindId() != null) {
             query.setParameter("kindId", search.kindId().value());
         }
@@ -114,7 +115,7 @@ public class JpaQualificationStore implements QualificationStore {
     public void insertNew(Qualification qualification) {
         QualificationEntity entity = new QualificationEntity();
         entity.id = qualification.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.personId = qualification.personId().value();
         // The same session reads the row back, and it then needs the person.
         entity.person = em.getReference(PersonEntity.class, qualification.personId().value());
@@ -143,7 +144,7 @@ public class JpaQualificationStore implements QualificationStore {
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<QualificationEntity> findEntity(String id) {
         QualificationEntity entity = em.find(QualificationEntity.class, id);
-        return entity != null && entity.realmId.equals(realmId) ? Optional.of(entity) : Optional.empty();
+        return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 
     private static void copyToEntity(Qualification qualification, QualificationEntity entity) {

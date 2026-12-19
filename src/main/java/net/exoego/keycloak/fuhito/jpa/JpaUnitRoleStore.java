@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
@@ -68,7 +69,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
             + " h.includesDescendants, h.validFrom, h.validTo, h.version";
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -76,7 +77,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaUnitRoleStore(EntityManager em, String realmId) {
+    public JpaUnitRoleStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -129,7 +130,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
         TypedQuery<T> query = em.createQuery(HOLDERS.formatted(roleId == null ? "" : " and " + ROLE_OF_UNIT,
                         count ? "count(h.id)" : HOLDER, nearest ? " where h.depth = h.nearest" : "")
                         + (count ? "" : " order by h.depth, h.code, h.id"), type)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("orgUnitId", orgUnitId.value())
                 .setParameter("date", date);
@@ -149,7 +150,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     @Override
     public long countOfPersonOn(PersonId personId, LocalDate date) {
         return ofPersonQuery("select count(r)" + FROM_PERSON, "", personId, date, Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getSingleResult();
     }
 
@@ -162,7 +163,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     private List<UnitRole> listByQuery(TypedQuery<Object[]> query) {
-        return query.setParameter("realmId", realmId)
+        return query.setParameter("realmId", realmId.value())
                 .getResultList().stream()
                 .map(row -> {
                     UnitRoleEntity e = (UnitRoleEntity) row[0];
@@ -198,7 +199,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 : Rows.pageOfIds("r, e.personId, p.userId", "UnitRoleEntity",
                         "join PeriodOfServiceEntity e on e.id = r.periodOfServiceId join PersonEntity p on p.id = "
                         + "e.personId", text.append(" order by r.id").toString()), type)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("date", search.date());
         if (search.roleId() != null) {
             query.setParameter("roleId", search.roleId().value());
@@ -227,7 +228,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
         for (UnitRole role : roles) {
             UnitRoleEntity entity = new UnitRoleEntity();
             entity.id = role.id().value();
-            entity.realmId = realmId;
+            entity.realmId = realmId.value();
             entity.periodOfServiceId = role.periodOfServiceId().value();
             entity.orgUnitId = role.orgUnitId().value();
             entity.roleId = ExtensionId.textOf(role.roleId());
@@ -256,7 +257,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     public void deleteAll(Collection<UnitRoleId> ids) {
         List<UnitRoleEntity> found = ids.stream()
                 .map(id -> em.find(UnitRoleEntity.class, id.value()))
-                .filter(entity -> entity != null && entity.realmId.equals(realmId))
+                .filter(entity -> entity != null && entity.realmId.equals(realmId.value()))
                 .toList();
         ExternalIds.deleteOfAll(em, realmId, "UNIT_ROLE", found.stream().map(entity -> entity.id).toList());
         found.forEach(em::remove);

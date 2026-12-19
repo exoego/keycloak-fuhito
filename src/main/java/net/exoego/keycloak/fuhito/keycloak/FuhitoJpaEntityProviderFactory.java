@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.jpa.JpaHierarchyStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
@@ -98,14 +99,14 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
                 // never both make them.
                 case RealmModel.RealmPostCreateEvent created -> {
                     EntityManager em = entityManager(created.getKeycloakSession());
-                    String realmId = created.getCreatedRealm().getId();
+                    RealmId realmId = new RealmId(created.getCreatedRealm().getId());
                     RowLocks.lockRealm(em, realmId, false);
                     new JpaHierarchyStore(em, realmId).defaultId();
                     FuhitoRoles.addTo(created.getCreatedRealm());
                 }
                 case RealmModel.RealmRemovedEvent removed ->
                         RealmData.deleteAllRows(entityManager(removed.getKeycloakSession()),
-                                removed.getRealm().getId());
+                                new RealmId(removed.getRealm().getId()));
                 case UserModel.UserRemovedEvent removed ->
                         UserRemovalHandler.retireUser(entityManager(removed.getKeycloakSession()), removed.getRealm(),
                                 removed.getUser(), lockWaitSeconds);
@@ -113,11 +114,11 @@ public class FuhitoJpaEntityProviderFactory implements JpaEntityProviderFactory 
                 case RealmModel.RealmAttributeUpdateEvent updated
                         when UserNames.ORDER_ATTRIBUTE.equals(updated.getAttributeName()) ->
                         NameOrderChangeHandler.recordOrderChange(updated.getKeycloakSession(),
-                                updated.getRealm().getId(), updated.getAttributeValue());
+                                new RealmId(updated.getRealm().getId()), updated.getAttributeValue());
                 case OrganizationModel.OrganizationRemovedEvent removed -> {
                     KeycloakSession session = removed.getKeycloakSession();
                     OrganizationRemovalHandler.unlinkOrganization(entityManager(session),
-                            session.getContext().getRealm().getId(),
+                            new RealmId(session.getContext().getRealm().getId()),
                             new OrganizationId(removed.getOrganization().getId()),
                             lockWaitSeconds);
                 }

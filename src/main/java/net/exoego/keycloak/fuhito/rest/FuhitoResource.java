@@ -14,6 +14,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.AttributeSyncService;
@@ -71,7 +72,7 @@ public class FuhitoResource {
 
     private static final Logger LOG = Logger.getLogger(FuhitoResource.class);
 
-    private final String realmId;
+    private final RealmId realmId;
     private final RequestContext context;
     private final RealmServices services;
     private final UserAttributeSource userAttributes;
@@ -92,7 +93,7 @@ public class FuhitoResource {
      * @param erasePerson removes every row about one person
      * @param pieces runs each piece of a sync in a transaction of its own
      */
-    public FuhitoResource(String realmId, RequestContext context, SourceAccess sources, EntityManager entityManager,
+    public FuhitoResource(RealmId realmId, RequestContext context, SourceAccess sources, EntityManager entityManager,
             BusinessDay.Rule rule, UserDirectory users,
             OrganizationDirectory organizations,
             UserAttributeSource userAttributes, Consumer<PersonId> erasePerson, Pieces pieces) {

@@ -7,6 +7,7 @@ import java.util.Map;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Localized;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 
 /**
@@ -25,7 +26,8 @@ final class RefKindNames {
      * @param kindIds the IDs of the kinds
      * @return the names by the ID of the kind
      */
-    static Map<String, Localized<RefKindName>> readByIds(EntityManager em, String realmId, Collection<String> kindIds) {
+    static Map<String, Localized<RefKindName>> readByIds(EntityManager em, RealmId realmId,
+            Collection<String> kindIds) {
         return kindIds.isEmpty() ? Map.of() : toNames(rowsOfNames(em, realmId, kindIds));
     }
 
@@ -37,12 +39,12 @@ final class RefKindNames {
      * @param kindId the ID of the kind
      * @param names the names
      */
-    static void insertNames(EntityManager em, String realmId, String kindId, Localized<RefKindName> names) {
+    static void insertNames(EntityManager em, RealmId realmId, String kindId, Localized<RefKindName> names) {
         names.byLanguage().forEach((language, name) -> {
             RefKindNameEntity row = new RefKindNameEntity();
             row.kindId = kindId;
             row.language = language;
-            row.realmId = realmId;
+            row.realmId = realmId.value();
             row.primary = language.equals(names.primaryLanguage());
             row.name = name.name();
             em.persist(row);
@@ -57,7 +59,7 @@ final class RefKindNames {
      * @param kindId the ID of the kind
      * @param names the names
      */
-    static void replaceNames(EntityManager em, String realmId, String kindId, Localized<RefKindName> names) {
+    static void replaceNames(EntityManager em, RealmId realmId, String kindId, Localized<RefKindName> names) {
         List<RefKindNameEntity> stored = rowsOfNames(em, realmId, List.of(kindId));
         if (names.equals(toNames(stored).get(kindId))) {
             return;
@@ -75,7 +77,7 @@ final class RefKindNames {
      * @param realmId the ID of the realm
      * @param kindId the ID of the kind
      */
-    static void deleteNames(EntityManager em, String realmId, String kindId) {
+    static void deleteNames(EntityManager em, RealmId realmId, String kindId) {
         rowsOfNames(em, realmId, List.of(kindId)).forEach(em::remove);
     }
 
@@ -93,11 +95,11 @@ final class RefKindNames {
         return result;
     }
 
-    private static List<RefKindNameEntity> rowsOfNames(EntityManager em, String realmId, Collection<String> kindIds) {
+    private static List<RefKindNameEntity> rowsOfNames(EntityManager em, RealmId realmId, Collection<String> kindIds) {
         return em.createQuery("""
                         select n from RefKindNameEntity n where n.realmId = :realmId and %s"""
                         .formatted(ManyIds.isOneOf("n.kindId", "ids")), RefKindNameEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.arrayOf(kindIds))
                 .getResultList();
     }

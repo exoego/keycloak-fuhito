@@ -9,6 +9,7 @@ import java.util.Map;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.AttributeValueStore;
 
 /**
@@ -63,7 +64,7 @@ public class JpaAttributeValues implements AttributeValueStore {
               where p.key <> cast(:name as text)), '{}')""";
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -71,7 +72,7 @@ public class JpaAttributeValues implements AttributeValueStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaAttributeValues(EntityManager em, String realmId) {
+    public JpaAttributeValues(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -155,6 +156,6 @@ public class JpaAttributeValues implements AttributeValueStore {
     }
 
     private Query bindRealmAndName(Query query, String name) {
-        return query.setParameter("realmId", realmId).setParameter("name", name);
+        return query.setParameter("realmId", realmId.value()).setParameter("name", name);
     }
 }

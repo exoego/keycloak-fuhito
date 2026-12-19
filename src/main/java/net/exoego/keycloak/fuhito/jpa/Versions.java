@@ -9,6 +9,7 @@ import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 
 /**
  * Counts up the version of a resource whose writes can change several rows, such as an org unit with its periods
@@ -32,11 +33,11 @@ public final class Versions {
         return Math.addExact(version, 1);
     }
 
-    static void countUpOrgUnit(EntityManager em, String realmId, String id) {
+    static void countUpOrgUnit(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, OrgUnitEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpRefItem(EntityManager em, String realmId, String id) {
+    static void countUpRefItem(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, RefItemEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
@@ -49,39 +50,39 @@ public final class Versions {
      * @param id the ID of the person
      * @throws ArithmeticException when the person has the largest version
      */
-    public static void countUpPerson(EntityManager em, String realmId, String id) {
+    public static void countUpPerson(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, PersonEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpPeriodOfService(EntityManager em, String realmId, String id) {
+    static void countUpPeriodOfService(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, PeriodOfServiceEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpQualification(EntityManager em, String realmId, String id) {
+    static void countUpQualification(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, QualificationEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpReportingLine(EntityManager em, String realmId, String id) {
+    static void countUpReportingLine(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, ReportingLineEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpUnitRole(EntityManager em, String realmId, String id) {
+    static void countUpUnitRole(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, UnitRoleEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpChangeOrder(EntityManager em, String realmId, String id) {
+    static void countUpChangeOrder(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, ChangeOrderEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpRefKind(EntityManager em, String realmId, String id) {
+    static void countUpRefKind(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, RealmKindEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
-    static void countUpHierarchy(EntityManager em, String realmId, String id) {
+    static void countUpHierarchy(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, HierarchyEntity.class, id, realmId, HierarchyEntity::getRealmId).countUp();
     }
 
-    static void countUpAttributeDefinition(EntityManager em, String realmId, String id) {
+    static void countUpAttributeDefinition(EntityManager em, RealmId realmId, String id) {
         Rows.requireInRealm(em, AttributeDefinitionEntity.class, id, realmId, row -> row.realmId).countUp();
     }
 
@@ -92,7 +93,7 @@ public final class Versions {
      * @param realmId the ID of the realm
      * @param assignmentId the ID of the assignment
      */
-    static void countUpAssignment(EntityManager em, String realmId, String assignmentId) {
+    static void countUpAssignment(EntityManager em, RealmId realmId, String assignmentId) {
         countUpAssignments(em, realmId, List.of(assignmentId));
     }
 
@@ -104,7 +105,7 @@ public final class Versions {
      * @param assignmentIds the IDs of the assignments
      * @return the version of each assignment that is stored
      */
-    static Map<String, Long> countUpAssignments(EntityManager em, String realmId, Collection<String> assignmentIds) {
+    static Map<String, Long> countUpAssignments(EntityManager em, RealmId realmId, Collection<String> assignmentIds) {
         Map<String, Long> versions = new HashMap<>();
         if (assignmentIds.isEmpty()) {
             return versions;
@@ -167,7 +168,7 @@ public final class Versions {
     }
 
     // The IDs that systems have for a resource are part of it. The rows of many assignments are read together.
-    static void countUpResources(EntityManager em, String realmId, ExternalId.ResourceKind kind,
+    static void countUpResources(EntityManager em, RealmId realmId, ExternalId.ResourceKind kind,
             Collection<String> resourceIds) {
         if (kind == ExternalId.ResourceKind.ASSIGNMENT) {
             countUpAssignments(em, realmId, resourceIds);
@@ -176,7 +177,7 @@ public final class Versions {
         }
     }
 
-    static void countUpResource(EntityManager em, String realmId, ExternalId.ResourceKind kind, String resourceId) {
+    static void countUpResource(EntityManager em, RealmId realmId, ExternalId.ResourceKind kind, String resourceId) {
         switch (kind) {
             case ORG_UNIT -> countUpOrgUnit(em, realmId, resourceId);
             case PERSON -> countUpPerson(em, realmId, resourceId);

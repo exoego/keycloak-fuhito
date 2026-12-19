@@ -36,6 +36,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -53,7 +54,7 @@ import net.exoego.keycloak.fuhito.store.RealmExportStore;
 public class JpaRealmExportStore implements RealmExportStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -61,7 +62,7 @@ public class JpaRealmExportStore implements RealmExportStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaRealmExportStore(EntityManager em, String realmId) {
+    public JpaRealmExportStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -75,7 +76,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         CriteriaQuery<R> query = builder.createQuery(result);
         Root<E> row = query.from(entity);
         query.select(select.apply(builder, row));
-        query.where(builder.equal(builder.concat(row.get("realmId"), builder.literal("")), realmId),
+        query.where(builder.equal(builder.concat(row.get("realmId"), builder.literal("")), realmId.value()),
                 builder.greaterThan(row.get("id"), afterId == null ? "" : afterId));
         query.orderBy(builder.asc(row.get("id")));
         return em.createQuery(query).setMaxResults(max).getResultList();
@@ -146,7 +147,7 @@ public class JpaRealmExportStore implements RealmExportStore {
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId and %s
                         order by l.childId, l.hierarchyId, l.validFrom"""
                         .formatted(ManyIds.isOneOf("l.childId", "ids")), OrgUnitLinkEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -159,7 +160,7 @@ public class JpaRealmExportStore implements RealmExportStore {
                         select s from OrgUnitSuccessionEntity s where s.realmId = :realmId and %s
                         order by s.predecessorId, s.successorId""".formatted(ManyIds.isOneOf("s.predecessorId", "ids")),
                         OrgUnitSuccessionEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -178,7 +179,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         em.createQuery("""
                         select m from UserMaskEntity m where m.realmId = :realmId and %s"""
                         .formatted(ManyIds.isOneOf("m.personId", "ids")), UserMaskEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(personIds))
                 .getResultList().stream()
                 .forEach(mask -> result.put(new PersonId(mask.personId), mask.maskedAt));
@@ -202,7 +203,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         return (afterId, max) -> em.createQuery("""
                         select v.id from AssignmentVersionEntity v where (v.realmId || '') = :realmId
                         and v.id > :after order by v.id""", String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("after", afterId == null ? "" : afterId)
                 .setMaxResults(max)
                 .getResultList();
@@ -339,7 +340,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         return em.createQuery("""
                         select count(h) from HierarchyEntity h where h.realmId = :realmId and h.code <> :code""",
                         Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("code", Hierarchy.DEFAULT_CODE)
                 .getSingleResult() == 0;
     }
@@ -348,7 +349,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<Long> query = builder.createQuery(Long.class);
         Root<E> row = query.from(entity);
-        query.select(builder.count(row)).where(builder.equal(row.get("realmId"), realmId));
+        query.select(builder.count(row)).where(builder.equal(row.get("realmId"), realmId.value()));
         return em.createQuery(query).getSingleResult();
     }
 
@@ -357,7 +358,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         return em.createQuery("""
                         select u.keycloakOrganizationId from OrgUnitEntity u
                         where u.realmId = :realmId and u.keycloakOrganizationId is not null""", String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList().stream().map(OrganizationId::new).toList();
     }
 
@@ -372,7 +373,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         return (afterId, max) -> em.createQuery("""
                         select e from ErasureEntity e where e.realmId = :realmId and e.personId > :after
                         order by e.personId""", ErasureEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("after", afterId == null ? "" : afterId)
                 .setMaxResults(max)
                 .getResultList().stream()
@@ -392,7 +393,7 @@ public class JpaRealmExportStore implements RealmExportStore {
                         select e.personId from ErasureEntity e where e.realmId = :realmId
                         and e.personId in (select p.id from PersonEntity p where p.realmId = :realmId)""",
                         String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList()
                 .forEach(personId -> RealmData.deletePerson(em, realmId, new PersonId(personId)));
     }
@@ -401,7 +402,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     public void restoreMask(PersonId personId, Instant maskedAt) {
         UserMaskEntity mark = new UserMaskEntity();
         mark.id = UUID.randomUUID().toString();
-        mark.realmId = realmId;
+        mark.realmId = realmId.value();
         mark.personId = personId.value();
         mark.maskedAt = maskedAt;
         em.persist(mark);

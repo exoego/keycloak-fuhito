@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Messages;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeOrderStore;
@@ -189,7 +190,7 @@ final class KeycloakRequestContext implements RequestContext {
         UserId id = runStoppable(() -> {
             UserId found = userId.get();
             if (found != null) {
-                RowLocks.lockUser(entityManager, realm.getId(), found);
+                RowLocks.lockUser(entityManager, realmId(), found);
             }
             return found;
         });
@@ -212,7 +213,7 @@ final class KeycloakRequestContext implements RequestContext {
             lockRealm(alone);
             ChangeOrderId changeOrderId = changeOrderId();
             if (changeOrderId != null
-                    && new JpaChangeOrderStore(entityManager, realm.getId()).findById(changeOrderId).isEmpty()) {
+                    && new JpaChangeOrderStore(entityManager, realmId()).findById(changeOrderId).isEmpty()) {
                 throw failureWith(errorResponse(Response.Status.BAD_REQUEST, "change_order.not_found",
                         Map.of("id", changeOrderId.value())));
             }
@@ -259,7 +260,7 @@ final class KeycloakRequestContext implements RequestContext {
     @Override
     public void lockRows(Map<String, ? extends Collection<String>> ids) {
         lockRealm(false);
-        RowLocks.lockRows(entityManager, realm.getId(), ids);
+        RowLocks.lockRows(entityManager, realmId(), ids);
     }
 
     // The row of the realm comes before every other lock but the row of a user, also for a write that did not ask
@@ -267,7 +268,7 @@ final class KeycloakRequestContext implements RequestContext {
     private void lockRealm(boolean alone) {
         if (!realmLocked) {
             try {
-                RowLocks.lockRealm(entityManager, realm.getId(), alone);
+                RowLocks.lockRealm(entityManager, realmId(), alone);
             } catch (FuhitoException e) {
                 throw failureWith(errorResponse(Response.Status.NOT_FOUND, e.errorCode(), e.messageParams()));
             }
@@ -393,7 +394,7 @@ final class KeycloakRequestContext implements RequestContext {
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), actorUserId, change.resourceType(),
                     change.resourceId(), change.change().name(), change.resourcePath(), changeOrderId));
         }
-        JpaChangeLogStore log = new JpaChangeLogStore(entityManager, realm.getId());
+        JpaChangeLogStore log = new JpaChangeLogStore(entityManager, realmId());
         List<ChangeLogEntry> writes = log.appendAll(entries);
         // The entries of the writes need their numbers first, so that each propagated change can name its cause.
         Map<List<Object>, ChangeLogEntry> propagated = new LinkedHashMap<>();
@@ -442,5 +443,9 @@ final class KeycloakRequestContext implements RequestContext {
      * @param tag the tag as the header writes it, or null for none
      */
     private record Language(String tag) {
+    }
+
+    private RealmId realmId() {
+        return new RealmId(realm.getId());
     }
 }

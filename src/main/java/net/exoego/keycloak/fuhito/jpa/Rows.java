@@ -5,6 +5,7 @@ import java.util.function.Predicate;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.service.Page;
 
 /**
@@ -26,8 +27,8 @@ final class Rows {
      * @param <T> the type of the rows
      * @return whether a row is of the realm
      */
-    static <T> Predicate<T> inRealm(String realmId, Function<T, String> realmOf) {
-        return row -> realmOf.apply(row).equals(realmId);
+    static <T> Predicate<T> inRealm(RealmId realmId, Function<T, String> realmOf) {
+        return row -> realmOf.apply(row).equals(realmId.value());
     }
 
     /**
@@ -105,10 +106,10 @@ final class Rows {
 
     // The services find a row through its realm before they change it, so a miss here is a bug.
     // A write to a row of another realm must still never happen.
-    static <T> T requireInRealm(EntityManager em, Class<T> type, String id, String realmId,
+    static <T> T requireInRealm(EntityManager em, Class<T> type, String id, RealmId realmId,
             Function<T, String> realmOf) {
         T row = em.find(type, id);
-        if (row == null || !realmOf.apply(row).equals(realmId)) {
+        if (row == null || !realmOf.apply(row).equals(realmId.value())) {
             throw new IllegalStateException("No such " + type.getSimpleName() + " in the realm: " + id);
         }
         return row;

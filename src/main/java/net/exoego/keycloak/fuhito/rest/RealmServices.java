@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaAttributeDefinitionStore;
@@ -90,7 +91,7 @@ final class RealmServices {
     record Imports(ImportService importService, CsvImportService csvImport, CsvExportService csvExport) {
     }
 
-    private final String realmId;
+    private final RealmId realmId;
     private final SourceAccess sources;
     private final Guards guards;
     private final JpaRemovedIds removedIds;
@@ -110,7 +111,7 @@ final class RealmServices {
      * @param users the users of the realm
      * @param organizations the Keycloak organizations of the realm
      */
-    RealmServices(String realmId, SourceAccess sources, EntityManager entityManager, BusinessDay.Rule rule,
+    RealmServices(RealmId realmId, SourceAccess sources, EntityManager entityManager, BusinessDay.Rule rule,
             UserDirectory users, OrganizationDirectory organizations) {
         this.organizations = organizations;
         this.realmId = realmId;

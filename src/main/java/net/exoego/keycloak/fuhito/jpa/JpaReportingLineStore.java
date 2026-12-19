@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.DirectReport;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -132,7 +133,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
             reportsQuery(",\nReports as (\n", "\n)\nselect count(*) from Reports r");
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -140,7 +141,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaReportingLineStore(EntityManager em, String realmId) {
+    public JpaReportingLineStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -198,7 +199,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
                         select l, m.userId from ReportingLineEntity l join l.manager m where l.realmId = :realmId
                         and l.validFrom <= :date and (l.validTo is null or l.validTo > :date) and l.id > :after
                         order by l.id""", Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
                 .setParameter("after", afterId == null ? "" : afterId)
                 .setMaxResults(max)
@@ -211,7 +212,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     public void insertNew(ReportingLine line) {
         ReportingLineEntity entity = new ReportingLineEntity();
         entity.id = line.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.assignmentId = line.assignmentId().value();
         entity.managerPersonId = line.managerPersonId().value();
         // The same session reads the row back, and it then needs the person.
@@ -246,7 +247,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<ReportingLineEntity> findEntity(String id) {
         ReportingLineEntity entity = em.find(ReportingLineEntity.class, id);
-        return entity != null && entity.realmId.equals(realmId) ? Optional.of(entity) : Optional.empty();
+        return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 
     static ReportingLine toDomain(ReportingLineEntity e) {
@@ -282,7 +283,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
     private <T> TypedQuery<T> reportsQuery(String text, HierarchyId hierarchyId, PersonId managerPersonId,
             LocalDate date, Class<T> type) {
         return em.createQuery(text, type)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("managerId", managerPersonId.value())
                 .setParameter("date", date);

@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Localized;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
@@ -17,7 +18,7 @@ import net.exoego.keycloak.fuhito.store.RealmKindStore;
 public class JpaRealmKindStore implements RealmKindStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -25,7 +26,7 @@ public class JpaRealmKindStore implements RealmKindStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaRealmKindStore(EntityManager em, String realmId) {
+    public JpaRealmKindStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -35,7 +36,7 @@ public class JpaRealmKindStore implements RealmKindStore {
         return withNames(em, realmId, em.createQuery(
                         "select k from RealmKindEntity k where k.realmId = :realmId order by k.code",
                         RealmKindEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList());
     }
 
@@ -44,7 +45,7 @@ public class JpaRealmKindStore implements RealmKindStore {
         return withNames(em, realmId, em.createQuery(
                         "select k from RealmKindEntity k where k.realmId = :realmId and k.code = :code",
                         RealmKindEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("code", code)
                 .getResultList())
                 .stream()
@@ -55,7 +56,7 @@ public class JpaRealmKindStore implements RealmKindStore {
     public Optional<String> codeOf(RefKindId id) {
         return em.createQuery("select k.code from RealmKindEntity k where k.realmId = :realmId and k.id = :id",
                         String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("id", id.value())
                 .getResultList().stream()
                 .findFirst();
@@ -65,7 +66,7 @@ public class JpaRealmKindStore implements RealmKindStore {
     public void insertNew(RealmKind kind) {
         RealmKindEntity entity = new RealmKindEntity();
         entity.id = kind.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.code = kind.code();
         entity.version = kind.version();
         entity.counted = true;
@@ -85,7 +86,7 @@ public class JpaRealmKindStore implements RealmKindStore {
     @Override
     public void deleteById(RefKindId id) {
         RealmKindEntity entity = em.find(RealmKindEntity.class, id.value());
-        if (entity != null && entity.realmId.equals(realmId)) {
+        if (entity != null && entity.realmId.equals(realmId.value())) {
             RefKindNames.deleteNames(em, realmId, id.value());
             ExternalIds.deleteOf(em, realmId, "REF_KIND", id.value());
             em.remove(entity);
@@ -101,7 +102,7 @@ public class JpaRealmKindStore implements RealmKindStore {
      * @param entities the rows of the kinds
      * @return the kinds in the same order
      */
-    static List<RealmKind> withNames(EntityManager em, String realmId, List<RealmKindEntity> entities) {
+    static List<RealmKind> withNames(EntityManager em, RealmId realmId, List<RealmKindEntity> entities) {
         Map<String, Localized<RefKindName>> names = RefKindNames.readByIds(em, realmId,
                 entities.stream().map(e -> e.id).toList());
         return entities.stream()

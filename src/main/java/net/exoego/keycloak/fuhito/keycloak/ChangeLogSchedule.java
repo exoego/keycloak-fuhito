@@ -11,6 +11,7 @@ import java.util.concurrent.Executor;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Messages;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.RealmAttributeValues;
 import net.exoego.keycloak.fuhito.service.ChangeLogCleanup;
@@ -41,7 +42,7 @@ final class ChangeLogSchedule {
     private static final long FIRST_RUN_MILLIS = Duration.ofMinutes(15).toMillis();
 
     // A realm with a bad setting is logged once on each node, not at every run.
-    private static final Map<String, String> SKIPPED = new ConcurrentHashMap<>();
+    private static final Map<RealmId, String> SKIPPED = new ConcurrentHashMap<>();
 
     // The cluster runner of Keycloak uses the simple name of this class as the name of the lock.
     // So the name must not be one that another extension is likely to use.
@@ -78,12 +79,12 @@ final class ChangeLogSchedule {
         return Math.min(intervalMillis, FIRST_RUN_MILLIS);
     }
 
-    private record Target(String id, String name) {
+    private record Target(RealmId id, String name) {
     }
 
     private static void removeOld(KeycloakSessionFactory factory, KeycloakSession session) {
         List<Target> realms = session.realms().getRealmsStream()
-                .map(realm -> new Target(realm.getId(), realm.getName()))
+                .map(realm -> new Target(new RealmId(realm.getId()), realm.getName()))
                 .toList();
         OneAtATime.outsideTransaction(session, () -> {
             // A transaction for each realm, so a failure in one realm leaves the others alone.

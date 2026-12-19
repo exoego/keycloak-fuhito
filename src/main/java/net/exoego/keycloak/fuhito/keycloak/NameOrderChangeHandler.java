@@ -5,6 +5,7 @@ import java.time.temporal.ChronoUnit;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.jpa.PeopleNamedByUsers;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
@@ -22,7 +23,7 @@ final class NameOrderChangeHandler {
     private NameOrderChangeHandler() {
     }
 
-    static void recordOrderChange(KeycloakSession session, String realmId, String order) {
+    static void recordOrderChange(KeycloakSession session, RealmId realmId, String order) {
         boolean familyFirst = UserNames.FAMILY_FIRST.equals(order);
         KeycloakSessionFactory factory = session.getKeycloakSessionFactory();
         if (!changesOrder(factory, realmId, familyFirst)) {
@@ -40,9 +41,9 @@ final class NameOrderChangeHandler {
 
     // The event has only the new value. Another transaction still reads the old one, until this one commits.
     // A realm that Keycloak creates in this transaction has no people yet.
-    private static boolean changesOrder(KeycloakSessionFactory factory, String realmId, boolean familyFirst) {
+    private static boolean changesOrder(KeycloakSessionFactory factory, RealmId realmId, boolean familyFirst) {
         return KeycloakModelUtils.runJobInTransactionWithResult(factory, own -> {
-            RealmModel realm = own.realms().getRealm(realmId);
+            RealmModel realm = own.realms().getRealm(realmId.value());
             return realm != null && UserNames.FAMILY_FIRST.equals(realm.getAttribute(UserNames.ORDER_ATTRIBUTE)) != familyFirst;
         });
     }

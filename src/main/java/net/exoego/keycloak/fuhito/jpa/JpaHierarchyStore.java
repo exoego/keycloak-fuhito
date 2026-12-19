@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.HierarchyStore;
 
 /**
@@ -21,7 +22,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     private static final String COUNT = "select count(h)" + ALL;
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -29,7 +30,7 @@ public class JpaHierarchyStore implements HierarchyStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaHierarchyStore(EntityManager em, String realmId) {
+    public JpaHierarchyStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -47,7 +48,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     @Override
     public List<Hierarchy> listPage(int first, int max) {
         return em.createQuery(LIST, HierarchyEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList().stream()
@@ -58,7 +59,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     @Override
     public long countAll() {
         return em.createQuery(COUNT, Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getSingleResult();
     }
 
@@ -66,7 +67,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     public Optional<Hierarchy> findById(HierarchyId id) {
         HierarchyEntity entity = em.find(HierarchyEntity.class, id.value());
         // The realm filter keeps one realm from reaching the rows of another by ID.
-        return entity != null && entity.getRealmId().equals(realmId) ? Optional.of(toDomain(entity))
+        return entity != null && entity.getRealmId().equals(realmId.value()) ? Optional.of(toDomain(entity))
                 : Optional.empty();
     }
 
@@ -74,7 +75,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     public Optional<Hierarchy> findByCode(String code) {
         return em.createQuery("select h from HierarchyEntity h where h.realmId = :realmId and h.code = :code",
                         HierarchyEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("code", code)
                 .getResultList().stream()
                 .findFirst()
@@ -85,7 +86,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     public void insertNew(Hierarchy hierarchy) {
         HierarchyEntity entity = new HierarchyEntity();
         entity.setId(hierarchy.id().value());
-        entity.setRealmId(realmId);
+        entity.setRealmId(realmId.value());
         entity.setCode(hierarchy.code());
         entity.setName(hierarchy.name());
         entity.setVersion(hierarchy.version());
@@ -117,7 +118,7 @@ public class JpaHierarchyStore implements HierarchyStore {
         return em.createQuery("""
                         select count(l) from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.hierarchyId = :hierarchyId""", Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", id.value())
                 .getSingleResult() > 0;
     }

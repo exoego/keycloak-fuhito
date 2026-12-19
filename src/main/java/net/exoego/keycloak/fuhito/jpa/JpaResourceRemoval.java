@@ -6,6 +6,7 @@ import java.util.Map;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.ResourceRemoval;
 
 /**
@@ -76,7 +77,7 @@ public class JpaResourceRemoval implements ResourceRemoval {
             "select distinct x.realmId from AssignmentEntity x where x.assignmentId = :id");
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the removal.
@@ -84,7 +85,7 @@ public class JpaResourceRemoval implements ResourceRemoval {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaResourceRemoval(EntityManager em, String realmId) {
+    public JpaResourceRemoval(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -114,10 +115,10 @@ public class JpaResourceRemoval implements ResourceRemoval {
                         "select x.employmentId from PeriodOfServiceEntity x where x.id = :id and x.realmId = :realmId",
                         String.class)
                 .setParameter("id", id)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList();
         REMOVALS.get(kind).forEach(query -> em.createQuery(query)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("id", id)
                 .executeUpdate());
         employments.forEach(employmentId -> JpaPeriodOfServiceStore.deleteUnused(em, realmId, employmentId));
@@ -126,8 +127,8 @@ public class JpaResourceRemoval implements ResourceRemoval {
     private boolean inRealm(String query, String id) {
         TypedQuery<String> realms = em.createQuery(query, String.class).setParameter("id", id);
         if (realms.getParameters().stream().anyMatch(parameter -> "realmId".equals(parameter.getName()))) {
-            realms.setParameter("realmId", realmId);
+            realms.setParameter("realmId", realmId.value());
         }
-        return realms.getResultList().contains(realmId);
+        return realms.getResultList().contains(realmId.value());
     }
 }

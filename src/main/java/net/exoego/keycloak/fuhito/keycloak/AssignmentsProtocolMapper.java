@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
@@ -199,7 +200,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
     private static List<Map<String, Object>> claimEntries(KeycloakSession own, UserSessionModel userSession,
             String language, boolean staffNumber, boolean status) {
         EntityManager em = own.getProvider(JpaConnectionProvider.class).getEntityManager();
-        String realmId = userSession.getRealm().getId();
+        RealmId realmId = new RealmId(userSession.getRealm().getId());
         var orgUnits = new JpaOrgUnitStore(em, realmId);
         MembershipService membership = new MembershipService(new JpaAssignmentStore(em, realmId),
                 new JpaPeriodOfServiceStore(em, realmId), orgUnits, new JpaRefItemStore(em, realmId), userId -> true,

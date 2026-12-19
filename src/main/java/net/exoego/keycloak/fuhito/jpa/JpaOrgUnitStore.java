@@ -27,6 +27,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitSuccessionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
@@ -41,7 +42,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
             where v.realmId = :realmId and v.%s""".formatted(OrgUnitNames.JOIN_PRIMARY, TreeQuery.onDate("v"));
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -49,7 +50,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaOrgUnitStore(EntityManager em, String realmId) {
+    public JpaOrgUnitStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -74,7 +75,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     public Optional<OrgUnit> findUnit(OrgUnitId id) {
         OrgUnitEntity entity = em.find(OrgUnitEntity.class, id.value());
         // The realm filter keeps one realm from reaching the rows of another by ID.
-        return entity != null && entity.realmId.equals(realmId) ? Optional.of(toDomain(entity)) : Optional.empty();
+        return entity != null && entity.realmId.equals(realmId.value())
+                ? Optional.of(toDomain(entity)) : Optional.empty();
     }
 
     // The units are found by their IDs alone, for the reason in Rows.inRealm.
@@ -95,7 +97,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         select u from OrgUnitEntity u join OrgUnitVersionEntity v on v.orgUnitId = u.id
                         where u.realmId = :realmId and v.realmId = :realmId and v.code = :code and v.%s"""
                         .formatted(TreeQuery.onDate("v")), OrgUnitEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("code", code)
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -112,7 +114,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         select v from OrgUnitVersionEntity v where v.realmId = :realmId and %s
                         order by v.validFrom, v.orgUnitId""".formatted(ManyIds.isOneOf("v.code", "codes")),
                         OrgUnitVersionEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("codes", ManyIds.arrayOf(codes))
                 .getResultList());
     }
@@ -122,7 +124,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         return em.createQuery("""
                         select u from OrgUnitEntity u where u.realmId = :realmId
                         and u.keycloakOrganizationId = :organizationId""", OrgUnitEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("organizationId", organizationId.value())
                 .getResultList().stream()
                 .findFirst()
@@ -142,7 +144,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     @Override
     public List<OrgUnit> allUnits() {
         return em.createQuery("select u from OrgUnitEntity u where u.realmId = :realmId", OrgUnitEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
                 .toList();
@@ -154,7 +156,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         select v from OrgUnitVersionEntity v where v.realmId = :realmId
                         and v.validFrom <= :date and (v.validTo is null or v.validTo > :date)""",
                         OrgUnitVersionEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
                 .getResultList());
     }
@@ -162,7 +164,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     @Override
     public List<CodeAndName> codesAndNamesOn(LocalDate date) {
         return em.createQuery(CODES_AND_NAMES, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
                 .getResultList().stream()
                 .map(row -> new CodeAndName(new OrgUnitId((String) row[0]), (String) row[1], (String) row[2]))
@@ -177,7 +179,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         join OrgUnitVersionEntity v on v.id = n.versionId
                         where v.realmId = :realmId and n.primary = false and v.""" + TreeQuery.onDate("v"),
                         String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
                 .getResultList());
     }
@@ -189,7 +191,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         and l.hierarchyId = :hierarchyId
                         and l.validFrom <= :date and (l.validTo is null or l.validTo > :date)""",
                         OrgUnitLinkEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -207,7 +209,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         and %s
                         and l.validFrom <= :date and (l.validTo is null or l.validTo > :date)"""
                         .formatted(ManyIds.isOneOf("l.hierarchyId", "ids")), OrgUnitLinkEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(hierarchyIds))
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -250,7 +252,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         return em.createQuery("""
                         select count(r) from UnitRoleEntity r where r.realmId = :realmId
                         and r.orgUnitId = :orgUnitId and (r.validTo is null or r.validTo > :date)""", Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("orgUnitId", orgUnitId.value())
                 .setParameter("date", date)
                 .getSingleResult();
@@ -281,7 +283,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         return em.createQuery("""
                         select u from OrgUnitEntity u where u.realmId = :realmId
                         and (u.timeZone is not null or u.dayStart is not null)""", OrgUnitEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
                 .toList();
@@ -300,7 +302,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         for (OrgUnit unit : units) {
             OrgUnitEntity entity = new OrgUnitEntity();
             entity.id = unit.id().value();
-            entity.realmId = realmId;
+            entity.realmId = realmId.value();
             entity.source = unit.source();
             entity.keycloakOrganizationId = KeycloakId.textOf(unit.keycloakOrganizationId());
             entity.timeZone = unit.timeZone();
@@ -345,7 +347,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     public void insertVersion(OrgUnitVersion version) {
         OrgUnitVersionEntity entity = new OrgUnitVersionEntity();
         entity.id = version.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.orgUnitId = version.orgUnitId().value();
         copyToEntity(version, entity);
         em.persist(entity);
@@ -381,7 +383,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.hierarchyId = :hierarchyId and l.childId = :childId order by l.validFrom""",
                         OrgUnitLinkEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("childId", childId.value())
                 .getResultList().stream()
@@ -413,7 +415,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.hierarchyId = (select :hierarchyId) and l.parentId = :parentId
                         order by l.validFrom, l.childId""", OrgUnitLinkEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("parentId", parentId.value())
                 .getResultList().stream()
@@ -426,7 +428,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         return em.createQuery("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.childId = :childId order by l.validFrom, l.hierarchyId""", OrgUnitLinkEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("childId", childId.value())
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -438,7 +440,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         return em.createQuery("""
                         select count(distinct l.childId) from OrgUnitLinkEntity l where l.realmId = :realmId
                         and l.parentId = :parentId and (l.validTo is null or l.validTo > :date)""", Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("parentId", parentId.value())
                 .setParameter("date", date)
                 .getSingleResult();
@@ -454,7 +456,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     public void insertLink(OrgUnitLink link) {
         OrgUnitLinkEntity entity = new OrgUnitLinkEntity();
         entity.id = link.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.hierarchyId = link.hierarchyId().value();
         entity.childId = link.childId().value();
         copyToEntity(link, entity);
@@ -483,7 +485,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     public void insertSuccession(OrgUnitSuccession succession) {
         OrgUnitSuccessionEntity entity = new OrgUnitSuccessionEntity();
         entity.id = succession.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.predecessorId = succession.predecessorId().value();
         entity.successorId = succession.successorId().value();
         entity.effectiveDate = succession.effectiveDate();
@@ -496,7 +498,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         select s from OrgUnitSuccessionEntity s where s.realmId = :realmId
                         and (s.predecessorId = :id or s.successorId = :id)
                         order by s.effectiveDate, s.predecessorId, s.successorId""", OrgUnitSuccessionEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("id", orgUnitId.value())
                 .getResultList().stream()
                 .map(JpaOrgUnitStore::toDomain)
@@ -538,7 +540,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
      * @param entities the rows of the versions
      * @return the versions in the same order
      */
-    static List<OrgUnitVersion> withNames(EntityManager em, String realmId, List<OrgUnitVersionEntity> entities) {
+    static List<OrgUnitVersion> withNames(EntityManager em, RealmId realmId, List<OrgUnitVersionEntity> entities) {
         Map<String, Localized<OrgUnitName>> names = OrgUnitNames.readByIds(em, realmId,
                 entities.stream().map(e -> e.id).toList());
         return entities.stream().map(e -> toDomain(e, names.get(e.id))).toList();

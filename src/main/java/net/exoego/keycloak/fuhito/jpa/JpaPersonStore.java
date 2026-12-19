@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 
@@ -29,7 +30,7 @@ import net.exoego.keycloak.fuhito.store.PersonStore;
 public class JpaPersonStore implements PersonStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -37,7 +38,7 @@ public class JpaPersonStore implements PersonStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaPersonStore(EntityManager em, String realmId) {
+    public JpaPersonStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -52,7 +53,7 @@ public class JpaPersonStore implements PersonStore {
         return withNames(em, realmId, em.createQuery("""
                         select p from PersonEntity p where p.realmId = :realmId
                         and p.userId = :userId""", PersonEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("userId", userId.value())
                 .getResultList())
                 .stream()
@@ -75,7 +76,7 @@ public class JpaPersonStore implements PersonStore {
         return userIds.isEmpty() ? List.of() : withNames(em, realmId, em.createQuery("""
                         select p from PersonEntity p where p.realmId = :realmId and %s"""
                         .formatted(ManyIds.isOneOf("p.userId", "ids")), PersonEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOfKeycloakIds(userIds))
                 .getResultList());
     }
@@ -129,7 +130,7 @@ public class JpaPersonStore implements PersonStore {
             query.append(" order by p.id");
         }
         TypedQuery<T> typed = em.createQuery(query.toString(), type)
-                .setParameter("realmId", realmId);
+                .setParameter("realmId", realmId.value());
         if (userId != null) {
             typed.setParameter("userId", userId.value());
         }
@@ -155,7 +156,7 @@ public class JpaPersonStore implements PersonStore {
         if (afterId != null) {
             query.setParameter("afterId", afterId);
         }
-        return withNames(em, realmId, query.setParameter("realmId", realmId)
+        return withNames(em, realmId, query.setParameter("realmId", realmId.value())
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList());
@@ -165,7 +166,7 @@ public class JpaPersonStore implements PersonStore {
     public void insertNew(Person person) {
         PersonEntity entity = new PersonEntity();
         entity.id = person.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.source = person.source();
         entity.version = person.version();
         entity.counted = true;
@@ -216,7 +217,7 @@ public class JpaPersonStore implements PersonStore {
             em.createQuery("""
                             select r from UnitRoleEntity r where r.realmId = :realmId and %s"""
                             .formatted(ManyIds.isOneOf("r.periodOfServiceId", "ids")), UnitRoleEntity.class)
-                    .setParameter("realmId", realmId).setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
+                    .setParameter("realmId", realmId.value()).setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
                     .getResultList()
                     .forEach(role -> {
                         role.countUp();
@@ -249,7 +250,7 @@ public class JpaPersonStore implements PersonStore {
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<PersonEntity> findEntity(String id) {
         PersonEntity entity = em.find(PersonEntity.class, id);
-        return entity != null && entity.realmId.equals(realmId) ? Optional.of(entity) : Optional.empty();
+        return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 
     private static void copyToEntity(Person person, PersonEntity entity) {
@@ -265,7 +266,7 @@ public class JpaPersonStore implements PersonStore {
      * @param entities the rows of the people
      * @return the people in the same order
      */
-    static List<Person> withNames(EntityManager em, String realmId, List<PersonEntity> entities) {
+    static List<Person> withNames(EntityManager em, RealmId realmId, List<PersonEntity> entities) {
         Map<PersonId, Localized<PersonName>> names = PersonNames.readByIds(em, realmId,
                 entities.stream().map(e -> new PersonId(e.id)).toList());
         return entities.stream()

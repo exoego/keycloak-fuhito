@@ -6,6 +6,7 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 
 /**
@@ -14,7 +15,7 @@ import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -22,7 +23,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaAttributeDefinitionStore(EntityManager em, String realmId) {
+    public JpaAttributeDefinitionStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -33,7 +34,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
                         select d from AttributeDefinitionEntity d where d.realmId = :realmId
                         and (d.target = :target or :all = true) order by d.target, d.name""",
                         AttributeDefinitionEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("target", target == null ? "" : target.name())
                 .setParameter("all", target == null)
                 .getResultList().stream()
@@ -44,14 +45,15 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     @Override
     public Optional<AttributeDefinition> findById(AttributeDefinitionId id) {
         AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id.value());
-        return entity != null && entity.realmId.equals(realmId) ? Optional.of(toDomain(entity)) : Optional.empty();
+        return entity != null && entity.realmId.equals(realmId.value())
+                ? Optional.of(toDomain(entity)) : Optional.empty();
     }
 
     @Override
     public void insertNew(AttributeDefinition definition) {
         AttributeDefinitionEntity entity = new AttributeDefinitionEntity();
         entity.id = definition.id().value();
-        entity.realmId = realmId;
+        entity.realmId = realmId.value();
         entity.target = definition.target().name();
         entity.name = definition.name();
         entity.version = definition.version();
@@ -73,7 +75,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
     @Override
     public void deleteById(AttributeDefinitionId id) {
         AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id.value());
-        if (entity != null && entity.realmId.equals(realmId)) {
+        if (entity != null && entity.realmId.equals(realmId.value())) {
             ExternalIds.deleteOf(em, realmId, "ATTRIBUTE_DEFINITION", id.value());
             em.remove(entity);
             em.flush();

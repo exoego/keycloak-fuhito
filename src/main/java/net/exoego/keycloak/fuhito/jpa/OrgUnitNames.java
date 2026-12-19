@@ -8,6 +8,7 @@ import java.util.Map;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 
 /**
  * The names of the versions of org units, with one row for each language.
@@ -30,7 +31,7 @@ final class OrgUnitNames {
      * @param versionIds the IDs of the versions
      * @return the names by the ID of the version
      */
-    static Map<String, Localized<OrgUnitName>> readByIds(EntityManager em, String realmId,
+    static Map<String, Localized<OrgUnitName>> readByIds(EntityManager em, RealmId realmId,
             Collection<String> versionIds) {
         return versionIds.isEmpty() ? Map.of() : toNames(rowsOfNames(em, realmId, versionIds));
     }
@@ -43,12 +44,12 @@ final class OrgUnitNames {
      * @param versionId the ID of the version
      * @param names the names
      */
-    static void insertNames(EntityManager em, String realmId, String versionId, Localized<OrgUnitName> names) {
+    static void insertNames(EntityManager em, RealmId realmId, String versionId, Localized<OrgUnitName> names) {
         names.byLanguage().forEach((language, name) -> {
             OrgUnitVersionNameEntity row = new OrgUnitVersionNameEntity();
             row.versionId = versionId;
             row.language = language;
-            row.realmId = realmId;
+            row.realmId = realmId.value();
             row.primary = language.equals(names.primaryLanguage());
             row.name = name.name();
             row.shortName = name.shortName();
@@ -65,7 +66,7 @@ final class OrgUnitNames {
      * @param versionId the ID of the version
      * @param names the names
      */
-    static void replaceNames(EntityManager em, String realmId, String versionId, Localized<OrgUnitName> names) {
+    static void replaceNames(EntityManager em, RealmId realmId, String versionId, Localized<OrgUnitName> names) {
         List<OrgUnitVersionNameEntity> stored = rowsOfNames(em, realmId, List.of(versionId));
         if (names.equals(toNames(stored).get(versionId))) {
             return;
@@ -92,12 +93,12 @@ final class OrgUnitNames {
         return result;
     }
 
-    private static List<OrgUnitVersionNameEntity> rowsOfNames(EntityManager em, String realmId,
+    private static List<OrgUnitVersionNameEntity> rowsOfNames(EntityManager em, RealmId realmId,
             Collection<String> versionIds) {
         return em.createQuery("""
                         select n from OrgUnitVersionNameEntity n where n.realmId = :realmId and %s"""
                         .formatted(ManyIds.isOneOf("n.versionId", "ids")), OrgUnitVersionNameEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.arrayOf(versionIds))
                 .getResultList();
     }

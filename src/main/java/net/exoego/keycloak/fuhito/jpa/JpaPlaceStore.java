@@ -9,6 +9,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlaceSpan;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PlaceStore;
 
@@ -18,7 +19,7 @@ import net.exoego.keycloak.fuhito.store.PlaceStore;
 public class JpaPlaceStore implements PlaceStore {
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -26,7 +27,7 @@ public class JpaPlaceStore implements PlaceStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaPlaceStore(EntityManager em, String realmId) {
+    public JpaPlaceStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -61,7 +62,7 @@ public class JpaPlaceStore implements PlaceStore {
                         select s.unitId, s.spanFrom, s.spanTo, s.workLocationId, s.costCenterId from Spans s"""
                         .formatted(ends ? "least(v.validTo, :to)" : "v.validTo", Rows.ofUnit("v.realmId", "id"),
                                 ends ? " and v.validFrom < :to" : ""), Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("id", orgUnitId.value())
                 .setParameter("from", period.from());

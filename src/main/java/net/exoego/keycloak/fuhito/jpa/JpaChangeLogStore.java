@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 
@@ -43,7 +44,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     private static final String DELETE_OLD_PROPAGATED = "delete " + OLD_PROPAGATED;
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -51,7 +52,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaChangeLogStore(EntityManager em, String realmId) {
+    public JpaChangeLogStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -63,7 +64,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
         for (ChangeLogEntry entry : entries) {
             ChangeLogEntity entity = new ChangeLogEntity();
             entity.id = entry.id();
-            entity.realmId = realmId;
+            entity.realmId = realmId.value();
             entity.sequence = ++sequence;
             entity.recordedAt = entry.recordedAt();
             entity.kind = entry.kind().name();
@@ -102,7 +103,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
                           :last + row_number() over (order by r.id), :recordedAt, 'PROPAGATED', :resourceType, r.id,
                           'UPDATE', :path || r.id, :cause
                         from (%s) r""".formatted(resourceIds))
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("last", last)
                 .setParameter("recordedAt", recordedAt)
                 .setParameter("resourceType", value.resourceType().name())
@@ -123,13 +124,13 @@ public class JpaChangeLogStore implements ChangeLogStore {
             em.createQuery("""
                             insert into ChangeLogCounterEntity (realmId, lastSequence) values (:realmId, 0L)
                             on conflict (realmId) do nothing""")
-                    .setParameter("realmId", realmId)
+                    .setParameter("realmId", realmId.value())
                     .executeUpdate();
             advanceSequence(count);
         }
         return em.createQuery("select c.lastSequence from ChangeLogCounterEntity c where c.realmId = :realmId",
                         Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getSingleResult();
     }
 
@@ -138,7 +139,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
                         update ChangeLogCounterEntity c set c.lastSequence = c.lastSequence + :count
                         where c.realmId = :realmId""")
                 .setParameter("count", (long) count)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .executeUpdate();
     }
 
@@ -171,7 +172,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     private Predicate[] filterPredicates(CriteriaBuilder builder, Root<ChangeLogEntity> entry, long after,
             ResourceType resourceType, String resourceId, ChangeLogEntry.EntryKind kind) {
         List<Predicate> where = new ArrayList<>();
-        where.add(builder.equal(entry.get("realmId"), realmId));
+        where.add(builder.equal(entry.get("realmId"), realmId.value()));
         where.add(builder.gt(entry.get("sequence"), after));
         if (resourceType != null) {
             where.add(builder.equal(entry.get("resourceType"), resourceType.name()));
@@ -190,7 +191,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
         return em.createQuery("""
                         select c.lastSequence, c.expiredSequence from ChangeLogCounterEntity c
                         where c.realmId = :realmId""", Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .getResultList().stream()
                 .map(row -> new Bounds((Long) row[0], (Long) row[1]))
                 .findFirst()
@@ -207,21 +208,21 @@ public class JpaChangeLogStore implements ChangeLogStore {
     @Override
     public long removePropagated(Instant before) {
         Long expired = em.createQuery(LAST_OLD_PROPAGATED, Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("before", before)
                 .getSingleResult();
         if (expired == null) {
             return 0;
         }
         int removed = em.createQuery(DELETE_OLD_PROPAGATED)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("before", before)
                 .executeUpdate();
         em.createQuery("""
                         update ChangeLogCounterEntity c set c.expiredSequence = :expired
                         where c.realmId = :realmId and c.expiredSequence < :expired""")
                 .setParameter("expired", expired)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .executeUpdate();
         return removed;
     }
@@ -229,7 +230,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     @Override
     public List<ChangeLogEntry> listByChangeOrder(ChangeOrderId changeOrderId, int first, int max) {
         return em.createQuery(LIST_OF_CHANGE_ORDER, ChangeLogEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("changeOrderId", changeOrderId.value())
                 .setFirstResult(first)
                 .setMaxResults(max)
@@ -241,7 +242,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
     @Override
     public long countByChangeOrder(ChangeOrderId changeOrderId) {
         return em.createQuery(COUNT_OF_CHANGE_ORDER, Long.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("changeOrderId", changeOrderId.value())
                 .getSingleResult();
     }

@@ -16,6 +16,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import org.keycloak.models.jpa.entities.UserEntity;
 
@@ -73,10 +74,10 @@ public final class RowLocks {
      * @param alone true for a bulk write
      * @throws FuhitoException with {@code realm.not_found} when Keycloak removed the realm
      */
-    public static void lockRealm(EntityManager em, String realmId, boolean alone) {
+    public static void lockRealm(EntityManager em, RealmId realmId, boolean alone) {
         TypedQuery<RealmWriteEntity> row = em.createQuery(
                         "select r from RealmWriteEntity r where r.realmId = :realmId", RealmWriteEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setLockMode(alone ? LockModeType.PESSIMISTIC_WRITE : LockModeType.PESSIMISTIC_READ);
         if (row.getResultList().isEmpty()) {
             // A second first write waits here until the first one ends, and then adds nothing. A write during the
@@ -100,7 +101,7 @@ public final class RowLocks {
      * @return false when the wait ran out
      * @throws FuhitoException with {@code realm.not_found} when Keycloak removed the realm
      */
-    public static boolean lockRealmWithin(EntityManager em, String realmId, int waitSeconds) {
+    public static boolean lockRealmWithin(EntityManager em, RealmId realmId, int waitSeconds) {
         long wait = waitSeconds * 1000L;
         // pg_settings gives the limit in milliseconds, and 0 for no limit.
         long before = Long.parseLong((String) em.createNativeQuery(
@@ -152,10 +153,10 @@ public final class RowLocks {
      * @param realmId the ID of the realm
      * @return false when the realm has no row, as a realm that has written nothing yet or one that Keycloak removed
      */
-    static boolean lockRealmAgainstRemoval(EntityManager em, String realmId) {
+    static boolean lockRealmAgainstRemoval(EntityManager em, RealmId realmId) {
         // JPA has no lock for FOR KEY SHARE.
         return !em.createNativeQuery("select realm_id from fuhito_realm_write where realm_id = ?1 for key share")
-                .setParameter(1, realmId)
+                .setParameter(1, realmId.value())
                 .getResultList()
                 .isEmpty();
     }
@@ -170,9 +171,9 @@ public final class RowLocks {
      * @param realmId the ID of the realm
      * @param userId the ID of the user
      */
-    public static void lockUser(EntityManager em, String realmId, UserId userId) {
+    public static void lockUser(EntityManager em, RealmId realmId, UserId userId) {
         em.createQuery("select u from UserEntity u where u.realmId = :realmId and u.id = :id", UserEntity.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("id", userId.value())
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
@@ -184,20 +185,20 @@ public final class RowLocks {
      * @param realmId the ID of the realm
      * @return the error, with the status 404
      */
-    public static FuhitoException realmNotFound(String realmId) {
+    public static FuhitoException realmNotFound(RealmId realmId) {
         return FuhitoException.notFound("realm.not_found", Map.of("id", realmId));
     }
 
     // Waits for a write that added the row and has not ended.
-    static void addRow(EntityManager em, String realmId) {
+    static void addRow(EntityManager em, RealmId realmId) {
         em.createQuery("insert into RealmWriteEntity (realmId) values (:realmId) on conflict (realmId) do nothing")
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .executeUpdate();
     }
 
-    private static boolean realmExists(EntityManager em, String realmId) {
+    private static boolean realmExists(EntityManager em, RealmId realmId) {
         return !em.createQuery("select r.id from RealmEntity r where r.id = :realmId", String.class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 // Keycloak writes a new realm to the database when it creates it, so no change needs a flush here.
                 .setFlushMode(FlushModeType.COMMIT)
                 .getResultList()
@@ -226,7 +227,7 @@ public final class RowLocks {
      * @param ids the IDs of the resources by the first part of their path, for example {@code org-units}
      * @throws IllegalArgumentException when a kind is unknown
      */
-    public static void lockRows(EntityManager em, String realmId, Map<String, ? extends Collection<String>> ids) {
+    public static void lockRows(EntityManager em, RealmId realmId, Map<String, ? extends Collection<String>> ids) {
         for (String collection : ids.keySet()) {
             if (!knowsCollection(collection)) {
                 throw new IllegalArgumentException("No rows to lock for " + collection);
@@ -243,13 +244,13 @@ public final class RowLocks {
     }
 
     // The criteria API names the entity by its class, so no query text is put together.
-    private static <T> void lockEntityRows(EntityManager em, String realmId, Class<T> entity, String key,
+    private static <T> void lockEntityRows(EntityManager em, RealmId realmId, Class<T> entity, String key,
             List<String> ids) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<T> query = builder.createQuery(entity);
         Root<T> row = query.from(entity);
         query.select(row)
-                .where(builder.equal(row.get("realmId"), realmId), row.get(key).in(ids))
+                .where(builder.equal(row.get("realmId"), realmId.value()), row.get(key).in(ids))
                 .orderBy(builder.asc(row.get(key)), builder.asc(row.get("id")));
         List<T> locked = em.createQuery(query).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
         // After the wait, PostgreSQL reads the locked row again, but not the employment that gives the staff number

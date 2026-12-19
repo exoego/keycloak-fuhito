@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 
 /**
@@ -33,7 +34,7 @@ public class JpaAssignmentStore implements AssignmentStore {
             .formatted(AssignmentReads.VALUES);
 
     private final EntityManager em;
-    private final String realmId;
+    private final RealmId realmId;
 
     /**
      * Creates the store.
@@ -41,7 +42,7 @@ public class JpaAssignmentStore implements AssignmentStore {
      * @param em the entity manager of the request
      * @param realmId the ID of the realm
      */
-    public JpaAssignmentStore(EntityManager em, String realmId) {
+    public JpaAssignmentStore(EntityManager em, RealmId realmId) {
         this.em = em;
         this.realmId = realmId;
     }
@@ -226,7 +227,7 @@ public class JpaAssignmentStore implements AssignmentStore {
             text.append(" order by a.assignmentId");
         }
         TypedQuery<T> query = em.createQuery(text.toString(), type)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("date", search.date());
         if (search.orgUnitId() != null) {
             query.setParameter("orgUnitId", search.orgUnitId().value());
@@ -262,7 +263,7 @@ public class JpaAssignmentStore implements AssignmentStore {
     @Override
     public List<Assignment> rowsBySourceOn(String source, LocalDate date) {
         return AssignmentReads.ofValues(em.createQuery(ROWS_BY_SOURCE, Object[].class)
-                .setParameter("realmId", realmId)
+                .setParameter("realmId", realmId.value())
                 .setParameter("source", source)
                 .setParameter("date", date)
                 .getResultList());
@@ -275,11 +276,11 @@ public class JpaAssignmentStore implements AssignmentStore {
         for (Assignment row : rows) {
             // The row of the version goes first, as the rows of the periods refer to it.
             if (stored.add(row.assignmentId().value())) {
-                em.persist(new AssignmentVersionEntity(row.assignmentId().value(), realmId, row.version()));
+                em.persist(new AssignmentVersionEntity(row.assignmentId().value(), realmId.value(), row.version()));
             }
             AssignmentEntity entity = new AssignmentEntity();
             entity.id = row.rowId().value();
-            entity.realmId = realmId;
+            entity.realmId = realmId.value();
             entity.assignmentId = row.assignmentId().value();
             entity.periodOfServiceId = row.periodOfServiceId().value();
             entity.orgUnitId = row.orgUnitId().value();
