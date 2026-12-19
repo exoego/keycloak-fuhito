@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -441,7 +442,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     static OrgUnitLink toDomain(OrgUnitLinkEntity e) {
-        return new OrgUnitLink(e.id, new HierarchyId(e.hierarchyId), new OrgUnitId(e.childId),
+        return new OrgUnitLink(new OrgUnitLinkId(e.id), new HierarchyId(e.hierarchyId), new OrgUnitId(e.childId),
                 StoredIds.orgUnitId(e.parentId),
                 new ValidPeriod(e.validFrom, e.validTo));
     }
@@ -449,7 +450,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     @Override
     public void insertLink(OrgUnitLink link) {
         OrgUnitLinkEntity entity = new OrgUnitLinkEntity();
-        entity.id = link.id();
+        entity.id = link.id().value();
         entity.realmId = realmId;
         entity.hierarchyId = link.hierarchyId().value();
         entity.childId = link.childId().value();
@@ -460,7 +461,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     @Override
     public void updateLink(OrgUnitLink link) {
-        OrgUnitLinkEntity entity = findLink(link.id());
+        OrgUnitLinkEntity entity = findLink(link.id().value());
         copyToEntity(link, entity);
         // A split shortens this row and then inserts the next one. The database must see the shorter row first.
         em.flush();
@@ -468,8 +469,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public void deleteLink(String id) {
-        OrgUnitLinkEntity entity = findLink(id);
+    public void deleteLink(OrgUnitLinkId id) {
+        OrgUnitLinkEntity entity = findLink(id.value());
         em.remove(entity);
         em.flush();
         Versions.countUpOrgUnit(em, realmId, entity.childId);

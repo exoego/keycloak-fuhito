@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
@@ -373,7 +374,8 @@ public class OrgUnitService {
                         current.period().endingAt(from)));
             }
             if (parentId != null) {
-                store.insertLink(new OrgUnitLink(newId(), hierarchyId, id, parentId, period));
+                store.insertLink(new OrgUnitLink(ExtensionId.randomId(OrgUnitLinkId::new), hierarchyId, id, parentId,
+                        period));
             }
         }
         return new Written(reads.stateInHierarchy(id, from, hierarchyId, hierarchy),

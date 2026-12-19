@@ -45,7 +45,7 @@ final class RestoreUnits {
                 links.computeIfAbsent(parent.hierarchy(), code -> new HashMap<>())
                         .computeIfAbsent(unit.id(), id -> new ArrayList<>())
                         // The cycle check reads only the parent and the dates of a link.
-                        .add(new OrgUnitLink(parent.id().value(), null, unit.id(), parent.parentId(),
+                        .add(new OrgUnitLink(parent.id(), null, unit.id(), parent.parentId(),
                                 new ValidPeriod(parent.validFrom(), parent.validTo())));
             }
         }

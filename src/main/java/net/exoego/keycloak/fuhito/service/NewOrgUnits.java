@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -28,7 +29,6 @@ import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 import static net.exoego.keycloak.fuhito.service.OrgUnitRules.lifeOf;
-import static net.exoego.keycloak.fuhito.service.OrgUnitRules.newId;
 import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireDefaultLink;
 import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireFreeCode;
 import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireParentCovers;
@@ -204,7 +204,8 @@ final class NewOrgUnits {
             holdersOf(code).add(version);
         }
         List<OrgUnitLink> link = parentId == null ? List.of()
-                : List.of(new OrgUnitLink(newId(), hierarchyId(), unit.id(), parentId, period));
+                : List.of(new OrgUnitLink(ExtensionId.randomId(OrgUnitLinkId::new), hierarchyId(), unit.id(), parentId,
+                        period));
         parents.put(unit.id(), link);
         links.addAll(link);
         ids.forNew(unit.id().value(), externalId).ifPresent(rows::add);

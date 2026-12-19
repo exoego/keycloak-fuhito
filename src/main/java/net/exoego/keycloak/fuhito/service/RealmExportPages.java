@@ -22,7 +22,6 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
-import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccessionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -168,7 +167,7 @@ public final class RealmExportPages {
                         .toList(),
                 // The ID of the default hierarchy differs between realms, so the code gives the order.
                 links.getOrDefault(unit.id(), List.of()).stream()
-                        .map(l -> new RealmExport.Parent(new OrgUnitLinkId(l.id()), codes.get(l.hierarchyId()),
+                        .map(l -> new RealmExport.Parent(l.id(), codes.get(l.hierarchyId()),
                                 l.parentId(), l.period().from(), l.period().to()))
                         .sorted(Comparator.comparing(RealmExport.Parent::hierarchy)
                                 .thenComparing(RealmExport.Parent::validFrom))
