@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
@@ -91,6 +92,16 @@ final class TestIds {
      */
     static UnitRoleId unitRoleId(String name) {
         return RestoreDocument.idNamed(name, UnitRoleId::new);
+    }
+
+    /**
+     * Gives the ID of a qualification of a name.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static QualificationId qualificationId(String name) {
+        return RestoreDocument.idNamed(name, QualificationId::new);
     }
 
     /**

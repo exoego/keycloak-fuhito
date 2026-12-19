@@ -18,7 +18,7 @@ public record QualificationWrite(boolean isCreation, QualificationView state) im
 
     @Override
     public String resourceId() {
-        return state.qualification().id();
+        return state.qualification().id().value();
     }
 
     @Override

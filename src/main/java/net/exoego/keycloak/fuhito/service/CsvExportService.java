@@ -469,13 +469,14 @@ public class CsvExportService {
         Function<String, List<QualificationView>> pageAfter = after -> qualifications.listQualifications(null, asOf,
                 Page.ofRequest(0, ROWS_AT_A_TIME), after);
         Function<QualificationView, String> cursorOf =
-                last -> Cursor.encodeValues(Cursor.QUALIFICATIONS, last.qualification().id());
+                last -> Cursor.encodeValues(Cursor.QUALIFICATIONS, last.qualification().id().value());
         eachPage(pageAfter, cursorOf, page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.QUALIFICATION,
-                    page.stream().map(view -> view.qualification().id()).toList());
+                    page.stream().map(view -> view.qualification().id().value()).toList());
             for (QualificationView view : page) {
                 Qualification q = view.qualification();
-                List<String> cells = new ArrayList<>(List.of(q.id(), textOf(ids.externalIdOf(q.id(), q.source())),
+                String id = q.id().value();
+                List<String> cells = new ArrayList<>(List.of(id, textOf(ids.externalIdOf(id, q.source())),
                         textOf(q.source()),
                         q.personId().value(), textOf(view.kind()), textOf(q.number()), q.period().from().toString(),
                         textOf(q.period().to())));

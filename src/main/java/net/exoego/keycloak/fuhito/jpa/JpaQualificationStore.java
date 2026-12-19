@@ -8,6 +8,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
 
@@ -31,8 +32,8 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     @Override
-    public Optional<Qualification> findById(String id) {
-        return findEntity(id).map(JpaQualificationStore::toDomain);
+    public Optional<Qualification> findById(QualificationId id) {
+        return findEntity(id.value()).map(JpaQualificationStore::toDomain);
     }
 
     // The realm is checked on the person, whose key has the user too.
@@ -111,7 +112,7 @@ public class JpaQualificationStore implements QualificationStore {
     @Override
     public void insertNew(Qualification qualification) {
         QualificationEntity entity = new QualificationEntity();
-        entity.id = qualification.id();
+        entity.id = qualification.id().value();
         entity.realmId = realmId;
         entity.personId = qualification.personId().value();
         // The same session reads the row back, and it then needs the person.
@@ -125,15 +126,15 @@ public class JpaQualificationStore implements QualificationStore {
 
     @Override
     public void updateExisting(Qualification qualification) {
-        QualificationEntity entity = findEntity(qualification.id()).orElseThrow();
+        QualificationEntity entity = findEntity(qualification.id().value()).orElseThrow();
         copyToEntity(qualification, entity);
         entity.countUp();
     }
 
     @Override
-    public void deleteById(String id) {
-        findEntity(id).ifPresent(entity -> {
-            ExternalIds.deleteOf(em, realmId, "QUALIFICATION", id);
+    public void deleteById(QualificationId id) {
+        findEntity(id.value()).ifPresent(entity -> {
+            ExternalIds.deleteOf(em, realmId, "QUALIFICATION", id.value());
             em.remove(entity);
         });
     }
@@ -157,7 +158,8 @@ public class JpaQualificationStore implements QualificationStore {
     }
 
     static Qualification toDomain(QualificationEntity e, String userId) {
-        return new Qualification(e.id, new PersonId(e.personId), userId, StoredIds.refItemId(e.kindId), e.number,
+        return new Qualification(new QualificationId(e.id), new PersonId(e.personId), userId,
+                StoredIds.refItemId(e.kindId), e.number,
                 new ValidPeriod(e.validFrom, e.validTo), e.attributes, e.source, e.version);
     }
 }

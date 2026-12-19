@@ -19,7 +19,6 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -63,6 +62,7 @@ import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
+import static net.exoego.keycloak.fuhito.service.TestIds.qualificationId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
@@ -202,6 +202,10 @@ class ImportServiceTest {
 
     private AssignmentId storedAssignmentId(String source, String externalId) {
         return new AssignmentId(storedId(ExternalId.ResourceKind.ASSIGNMENT, source, externalId));
+    }
+
+    private QualificationId storedQualificationId(String source, String externalId) {
+        return new QualificationId(storedId(ExternalId.ResourceKind.QUALIFICATION, source, externalId));
     }
 
     private static ImportDocument documentOf(LocalDate effectiveDate, boolean dryRun, String source,
@@ -1494,9 +1498,9 @@ class ImportServiceTest {
                 errorsOf(importRoles(LocalDate.parse("2026-06-01"), roleFrom(LocalDate.parse("2026-04-01")))));
     }
 
-    private static ImportQualificationRow qualificationRow(String id, String externalId, String person, String username,
-            String number, LocalDate validTo) {
-        return new ImportQualificationRow(ExtensionId.ofText(id, QualificationId::new), null, externalId, person, null,
+    private static ImportQualificationRow qualificationRow(QualificationId id, String externalId, String person,
+            String username, String number, LocalDate validTo) {
+        return new ImportQualificationRow(id, null, externalId, person, null,
                 username, "license", number, LocalDate.parse("2020-04-01"), validTo, null);
     }
 
@@ -1523,13 +1527,13 @@ class ImportServiceTest {
         assertEquals(Map.of("qualifications", new Counts(2, 0, 0)), first.countsByList());
         assertEquals(Map.of("qualifications", new Counts(0, 0, 1)), again.countsByList());
         assertEquals(Map.of("qualifications", new Counts(0, 1, 0)), changed.countsByList());
-        Qualification q1 = qualificationStore.findById(storedId(ExternalId.ResourceKind.QUALIFICATION, "import", "Q1"))
+        Qualification q1 = qualificationStore.findById(storedQualificationId("import", "Q1"))
                 .orElseThrow();
         assertEquals("456", q1.number());
         assertEquals("2030-04-01", q1.period().to().toString());
         assertEquals("fuhito/qualifications/" + q1.id(), changed.allWrites().getFirst().resourcePath());
         assertEquals(personStore.findByUser("user-nurse").orElseThrow().id(),
-                qualificationStore.findById(storedId(ExternalId.ResourceKind.QUALIFICATION, "import", "Q2"))
+                qualificationStore.findById(storedQualificationId("import", "Q2"))
                         .orElseThrow()
                         .personId());
 
@@ -1539,7 +1543,7 @@ class ImportServiceTest {
                 "qualifications[6] import.duplicate_row", "qualifications[7] import.username_unknown",
                 "qualifications[8] import.id_unknown"),
                 errorsOf(importQualifications(qualificationRow(null, null, "P1", null, null, null),
-                        qualificationRow(uuidOf("nope"), null, null, null, null, null),
+                        qualificationRow(qualificationId("nope"), null, null, null, null, null),
                         qualificationRow(null, "Q3", "NOPE", null, null, null),
                         qualificationRow(null, "Q4", "P1", "nurse", null, null),
                         qualificationRow(null, "Q1", "P2", null, null, null),
@@ -1557,11 +1561,11 @@ class ImportServiceTest {
         service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("Ann"), null, null))));
         importQualifications(qualificationRow(null, "Q1", "P1", null, "123", null));
-        String q1 = storedId(ExternalId.ResourceKind.QUALIFICATION, "import", "Q1");
+        QualificationId q1 = storedQualificationId("import", "Q1");
 
         ImportQualificationRow same = new ImportQualificationRow(null, null, "Q1", null, null, null, "license", "123",
                 null, null, null);
-        ImportQualificationRow renewed = new ImportQualificationRow(new QualificationId(q1), null, null, null, null,
+        ImportQualificationRow renewed = new ImportQualificationRow(q1, null, null, null, null,
                 null, "license", "456", null, LocalDate.parse("2030-04-01"), null);
         ImportReport unchanged = importQualifications(same);
         ImportReport changed = importQualifications(renewed);
@@ -1580,7 +1584,7 @@ class ImportServiceTest {
         assertEquals("2030-04-01", renewal.period().to().toString());
         assertEquals(Map.of("qualifications", new Counts(1, 0, 0)), added.countsByList());
         assertEquals("2026-04-01",
-                qualificationStore.findById(storedId(ExternalId.ResourceKind.QUALIFICATION, "import", "Q2"))
+                qualificationStore.findById(storedQualificationId("import", "Q2"))
                 .orElseThrow().period().from().toString());
     }
 
@@ -3244,7 +3248,7 @@ class ImportServiceTest {
                 {"externalId": "Q1", "personExternalId": "P1", "kind": "license", "number": "123",
                  "validFrom": "2020-04-01", "validTo": "2030-04-01", "attributes": {"a": 1, "b": 2}}
                 """);
-        String id = storedId(ExternalId.ResourceKind.QUALIFICATION, "import", "Q1");
+        QualificationId id = storedQualificationId("import", "Q1");
 
         ImportReport kept = applyRows("2026-04-01", "qualifications", """
                 {"externalId": "Q1"}
