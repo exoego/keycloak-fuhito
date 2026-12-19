@@ -31,6 +31,7 @@ import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
@@ -762,8 +763,8 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"),
                 "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
         PersonId person = storedPersonId("import", "P1");
-        externalIdStore.insertNew(new ExternalId("row-pay", ExternalId.ResourceKind.PERSON, person.value(), "payroll",
-                "PAY-1", 1));
+        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-pay"), ExternalId.ResourceKind.PERSON,
+                person.value(), "payroll", "PAY-1", 1));
 
         CsvImportService.Result result = service.applyCsv("people", "externalId,name\nPAY-1,山田 華子\n",
                 LocalDate.parse("2026-04-01"),

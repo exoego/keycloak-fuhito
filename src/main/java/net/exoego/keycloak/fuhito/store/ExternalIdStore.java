@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 
 /**
  * Storage of the IDs that systems have for the resources of one realm.
@@ -105,5 +106,5 @@ public interface ExternalIdStore {
      *
      * @param id the ID of the row
      */
-    void deleteById(String id);
+    void deleteById(ExternalIdRowId id);
 }

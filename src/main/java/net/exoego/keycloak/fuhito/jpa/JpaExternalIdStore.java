@@ -11,6 +11,7 @@ import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 /**
@@ -157,7 +158,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         }
         for (ExternalId externalId : externalIds) {
             ExternalIdEntity entity = new ExternalIdEntity();
-            entity.id = externalId.id();
+            entity.id = externalId.id().value();
             entity.realmId = realmId;
             entity.kind = externalId.kind().name();
             entity.resourceId = externalId.resourceId();
@@ -175,7 +176,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
 
     @Override
     public void updateExisting(ExternalId externalId) {
-        ExternalIdEntity entity = Rows.requireInRealm(em, ExternalIdEntity.class, externalId.id(), realmId,
+        ExternalIdEntity entity = Rows.requireInRealm(em, ExternalIdEntity.class, externalId.id().value(), realmId,
                 found -> found.realmId);
         entity.externalId = externalId.externalId();
         // JPA counts up the version when it writes the row. A read after the write gives the new one.
@@ -210,8 +211,8 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void deleteById(String id) {
-        ExternalIdEntity entity = em.find(ExternalIdEntity.class, id);
+    public void deleteById(ExternalIdRowId id) {
+        ExternalIdEntity entity = em.find(ExternalIdEntity.class, id.value());
         if (entity != null && entity.realmId.equals(realmId)) {
             em.remove(entity);
             em.flush();
@@ -220,7 +221,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     static ExternalId toDomain(ExternalIdEntity e) {
-        return new ExternalId(e.id, ExternalId.ResourceKind.valueOf(e.kind), e.resourceId, e.source, e.externalId,
-                e.version);
+        return new ExternalId(new ExternalIdRowId(e.id), ExternalId.ResourceKind.valueOf(e.kind), e.resourceId,
+                e.source, e.externalId, e.version);
     }
 }

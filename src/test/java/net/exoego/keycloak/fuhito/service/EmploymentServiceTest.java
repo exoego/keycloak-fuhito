@@ -39,6 +39,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowName;
 import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
@@ -917,7 +918,7 @@ class EmploymentServiceTest {
         assignments.insertNew(new Assignment(assignmentRowId("moved-row"), assignmentId("moved"), old, unitId("ward"),
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), null, null, null, itemId("home"), itemId("cc"), false,
                 false, null, 0, Map.of(), "hr", 1));
-        externalIds.insertNew(new ExternalId("x-moved", ExternalId.ResourceKind.ASSIGNMENT,
+        externalIds.insertNew(new ExternalId(externalIdRowId("x-moved"), ExternalId.ResourceKind.ASSIGNMENT,
                 assignmentId("moved").value(), "hr", "M-1", 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
@@ -958,13 +959,13 @@ class EmploymentServiceTest {
                 false, ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
         roles.insertNew(new UnitRole(unitRoleId("starts"), old, ALICE, "alice", unitId("unit"), itemId("approver"),
                 false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        externalIds.insertNew(new ExternalId("x-held", ExternalId.ResourceKind.REPORTING_LINE, lineId("held").value(),
-                "hr", "L-1", 1));
-        externalIds.insertNew(new ExternalId("x-planned", ExternalId.ResourceKind.REPORTING_LINE,
+        externalIds.insertNew(new ExternalId(externalIdRowId("x-held"), ExternalId.ResourceKind.REPORTING_LINE,
+                lineId("held").value(), "hr", "L-1", 1));
+        externalIds.insertNew(new ExternalId(externalIdRowId("x-planned"), ExternalId.ResourceKind.REPORTING_LINE,
                 lineId("planned").value(), "hr", "L-2", 1));
-        externalIds.insertNew(new ExternalId("x-holds", ExternalId.ResourceKind.UNIT_ROLE, unitRoleId("holds").value(),
-                "hr", "R-1", 1));
-        externalIds.insertNew(new ExternalId("x-starts", ExternalId.ResourceKind.UNIT_ROLE,
+        externalIds.insertNew(new ExternalId(externalIdRowId("x-holds"), ExternalId.ResourceKind.UNIT_ROLE,
+                unitRoleId("holds").value(), "hr", "R-1", 1));
+        externalIds.insertNew(new ExternalId(externalIdRowId("x-starts"), ExternalId.ResourceKind.UNIT_ROLE,
                 unitRoleId("starts").value(), "hr", "R-2", 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
@@ -983,11 +984,12 @@ class EmploymentServiceTest {
         // The end removes the ones that start on the date or later, so their copies take their IDs.
         assertTrue(lines.findById(lineId("planned")).isEmpty());
         assertTrue(roles.findById(unitRoleId("starts")).isEmpty());
-        assertEquals(new ExternalId("x-planned", ExternalId.ResourceKind.REPORTING_LINE, lineCopies.get(1).value(),
-                "hr", "L-2", 2),
+        assertEquals(new ExternalId(externalIdRowId("x-planned"), ExternalId.ResourceKind.REPORTING_LINE,
+                lineCopies.get(1).value(), "hr", "L-2", 2),
                 externalIds.findByExternalId(ExternalId.ResourceKind.REPORTING_LINE, "hr", "L-2").orElseThrow());
-        assertEquals(new ExternalId("x-starts", ExternalId.ResourceKind.UNIT_ROLE, roleCopies.get(1).value(), "hr",
-                "R-2", 2), externalIds.findByExternalId(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R-2").orElseThrow());
+        assertEquals(new ExternalId(externalIdRowId("x-starts"), ExternalId.ResourceKind.UNIT_ROLE,
+                roleCopies.get(1).value(), "hr", "R-2", 2),
+                externalIds.findByExternalId(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R-2").orElseThrow());
         // Each old record that the end changed gets a write of its own.
         assertEquals(List.of(assignmentId("ward")), transfer.cut().assignmentIds());
         assertEquals(List.of("DELETE fuhito/unit-roles/" + unitRoleId("starts"),
@@ -1294,8 +1296,8 @@ class EmploymentServiceTest {
                 LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, "HR-1", "hr",
                 COMPANY_Y)).periodOfService().id();
         insertAssignment(assignmentRowId("ward-row"), assignmentId("ward"), old, "2020-04-01", null);
-        externalIds.insertNew(new ExternalId("row-a", ExternalId.ResourceKind.ASSIGNMENT, assignmentId("ward").value(),
-                "hr", "A-1", 1));
+        externalIds.insertNew(new ExternalId(externalIdRowId("row-a"), ExternalId.ResourceKind.ASSIGNMENT,
+                assignmentId("ward").value(), "hr", "A-1", 1));
 
         TransferService.Transfer transfer = service.withGuards(Guards.NONE.withCaller(asked::add))
                 .transferService()

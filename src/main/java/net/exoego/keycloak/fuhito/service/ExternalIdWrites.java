@@ -2,10 +2,11 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
@@ -102,7 +103,7 @@ final class ExternalIdWrites {
      * @return the row to store, or empty when there is none
      */
     Optional<ExternalId> forNew(String resourceId, ExternalId.Pair pair) {
-        return Optional.ofNullable(pair).map(checked -> new ExternalId(UUID.randomUUID().toString(), kind,
+        return Optional.ofNullable(pair).map(checked -> new ExternalId(ExtensionId.randomId(ExternalIdRowId::new), kind,
                 resourceId, checked.source(), checked.externalId(), 1L));
     }
 
@@ -129,7 +130,8 @@ final class ExternalIdWrites {
         Optional<ExternalId> current = store.ofResource(kind, resourceId).stream()
                 .filter(row -> row.source().equals(pair.source()))
                 .findFirst();
-        ExternalId row = new ExternalId(current.map(ExternalId::id).orElseGet(() -> UUID.randomUUID().toString()),
+        ExternalId row = new ExternalId(current.map(ExternalId::id)
+                .orElseGet(() -> ExtensionId.randomId(ExternalIdRowId::new)),
                 kind, resourceId, pair.source(), pair.externalId(), current.map(ExternalId::version).orElse(1L));
         if (current.isEmpty()) {
             store.insertNew(row);

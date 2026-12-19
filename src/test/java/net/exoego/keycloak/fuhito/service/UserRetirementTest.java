@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
@@ -196,10 +197,10 @@ class UserRetirementTest {
         AssignmentId assignment = assignFrom(joins, LocalDate.parse("2026-07-01"));
         unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), joins, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
-        externalIds.insertNew(new ExternalId("x-1", ExternalId.ResourceKind.PERIOD_OF_SERVICE, joins.value(), "payroll",
-                "P-1", 1));
-        externalIds.insertNew(new ExternalId("x-2", ExternalId.ResourceKind.ASSIGNMENT, assignment.value(), "payroll",
-                "A-1", 1));
+        externalIds.insertNew(new ExternalId(externalIdRowId("x-1"), ExternalId.ResourceKind.PERIOD_OF_SERVICE,
+                joins.value(), "payroll", "P-1", 1));
+        externalIds.insertNew(new ExternalId(externalIdRowId("x-2"), ExternalId.ResourceKind.ASSIGNMENT,
+                assignment.value(), "payroll", "A-1", 1));
         PeriodOfServiceId next = periodsOfService.transferService().transferPeriodOfService(joins,
                 new TransferRequest(unitId("other"), LocalDate.parse("2026-10-01"), null, null))
                 .started().periodOfService().id();
