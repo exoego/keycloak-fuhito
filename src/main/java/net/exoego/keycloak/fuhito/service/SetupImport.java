@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -106,7 +107,7 @@ final class SetupImport {
                     () -> kinds.createKind(row.code(), row.primaryLanguage(), names), view -> view.id())));
             return Outcome.CREATED;
         }
-        String id = stored.get().value();
+        RefKindId id = stored.get();
         ImportMatch.checkSource(id, null, row.source(), row.externalId());
         String code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(stored.get()).orElseThrow(), row.code());
         Localized<RefKindName> before = kinds.getKind(code).names();
@@ -134,7 +135,7 @@ final class SetupImport {
             return Outcome.CREATED;
         }
         AttributeDefinition before = definitions.getDefinition(stored.get());
-        String id = before.id().value();
+        AttributeDefinitionId id = before.id();
         ImportMatch.checkSource(id, null, row.source(), row.externalId());
         ImportMatch.checkFixed(row, id, "target", before.target().name(), row.target());
         ImportMatch.checkFixed(row, id, "name", before.name(), row.name());
@@ -156,7 +157,7 @@ final class SetupImport {
         return Outcome.CHANGED;
     }
 
-    private static void checkFixed(String id, String field, Object stored, Object given) {
+    private static void checkFixed(ExtensionId id, String field, Object stored, Object given) {
         if (!Objects.equals(stored, given)) {
             throw FuhitoException.dataConflict("import.value_fixed", Map.of("id", id, "field", field));
         }
@@ -173,8 +174,8 @@ final class SetupImport {
             return Outcome.CREATED;
         }
         Hierarchy before = hierarchies.getHierarchy(stored.get());
-        ImportMatch.checkSource(before.id().value(), null, row.source(), row.externalId());
-        ImportMatch.checkFixed(row, before.id().value(), "code", before.code(), row.code());
+        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
+        ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
         String name = row.givenOr("name", row.name(), before.name());
         if (Checks.requiredName("name", name).equals(before.name())) {
             return Outcome.UNCHANGED;
@@ -202,9 +203,9 @@ final class SetupImport {
             return Outcome.CREATED;
         }
         RefItem before = refItems.findById(stored.get(), date).orElseThrow();
-        ImportMatch.checkSource(before.id().value(), null, row.source(), row.externalId());
-        ImportMatch.checkFixed(row, before.id().value(), "kind", before.kind(), row.kind());
-        ImportMatch.checkFixed(row, before.id().value(), "code", before.code(), row.code());
+        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
+        ImportMatch.checkFixed(row, before.id(), "kind", before.kind(), row.kind());
+        ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
         String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(),
                 before.names().primaryLanguage());
         Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), before.names().byLanguage(),

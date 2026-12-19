@@ -192,7 +192,7 @@ final class PeriodOfServiceImport {
         if (givesContinued && !Objects.equals(continues, periodOfService.continuesPeriodOfServiceId())) {
             throw FuhitoException.dataConflict("import.continues_mismatch", Map.of("externalId", name));
         }
-        ImportMatch.checkFixed(row, id.value(), "validFrom", periodOfService.period().from(), row.validFrom());
+        ImportMatch.checkFixed(row, id, "validFrom", periodOfService.period().from(), row.validFrom());
         LocalDate storedEnd = periodOfService.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), storedEnd);
         requireEnd(validTo, row.endReason());
@@ -339,7 +339,7 @@ final class PeriodOfServiceImport {
 
     // A row with an ID changes that period of service. An external ID beside it must be one of that period of service.
     private PeriodOfServiceView byId(ImportPeriodOfServiceRow row, String source) {
-        String id = row.id().value();
+        PeriodOfServiceId id = row.id();
         PeriodOfServiceView view = findPeriodOfService(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
         ImportMatch.checkSource(id, view.periodOfService().source(), row.source(), row.externalId(),

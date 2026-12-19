@@ -108,7 +108,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @return the stored value
      * @throws FuhitoException when the row gives another value
      */
-    static <T> T checkFixed(String id, String field, T stored, T given) {
+    static <T> T checkFixed(ExtensionId id, String field, T stored, T given) {
         if (given != null && !given.equals(stored)) {
             throw FuhitoException.dataConflict("import.value_fixed", Map.of("id", id, "field", field));
         }
@@ -125,7 +125,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @param externalIds the external IDs that the row gives, of the thing and of the things that it names
      * @throws FuhitoException when the row gives another source and no external ID
      */
-    static void checkSource(String id, String stored, String given, Object... externalIds) {
+    static void checkSource(ExtensionId id, String stored, String given, Object... externalIds) {
         if (Arrays.stream(externalIds).allMatch(Objects::isNull)) {
             checkFixed(id, "source", stored, given);
         }
@@ -143,7 +143,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @return the stored value
      * @throws FuhitoException when the row gives null or another value
      */
-    static <T> T checkFixed(ImportRow row, String id, String field, T stored, T given) {
+    static <T> T checkFixed(ImportRow row, ExtensionId id, String field, T stored, T given) {
         if (row.givesKey(field, given)) {
             Checks.requiredValue(field, given);
         }
@@ -159,7 +159,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @param end the end of the one that it belongs to, or null
      * @throws FuhitoException when the thing ends before the one that it belongs to
      */
-    static void clearedEnd(String id, LocalDate stored, LocalDate end) {
+    static void clearedEnd(ExtensionId id, LocalDate stored, LocalDate end) {
         if (stored != null && !stored.equals(end)) {
             throw FuhitoException.dataConflict("import.end_kept", Map.of("id", id, "validTo", stored.toString()));
         }
