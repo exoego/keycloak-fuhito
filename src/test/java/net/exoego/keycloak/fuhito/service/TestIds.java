@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
@@ -128,6 +129,16 @@ final class TestIds {
      */
     static String assignmentRowName(AssignmentRowId id) {
         return ROW_NAMES.getOrDefault(id, id.value());
+    }
+
+    /**
+     * Gives the ID of a version of an org unit of a name.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static OrgUnitVersionId orgUnitVersionId(String name) {
+        return RestoreDocument.idNamed(name, OrgUnitVersionId::new);
     }
 
     /**

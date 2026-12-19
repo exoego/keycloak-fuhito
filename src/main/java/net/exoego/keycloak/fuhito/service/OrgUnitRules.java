@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
+import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -56,7 +57,7 @@ final class OrgUnitRules {
     }
 
     // A version may keep a work location or a cost center that was deactivated after the unit got it.
-    OrgUnitVersion buildVersion(String versionId, OrgUnitId unitId, ValidPeriod period, OrgUnitChange details,
+    OrgUnitVersion buildVersion(OrgUnitVersionId versionId, OrgUnitId unitId, ValidPeriod period, OrgUnitChange details,
             RefItem unitType, OrgUnitVersion current) {
         return new OrgUnitVersion(versionId, unitId, period,
                 Checks.optionalCode("code", details.code()),
