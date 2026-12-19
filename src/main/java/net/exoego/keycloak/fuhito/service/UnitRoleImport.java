@@ -7,9 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -37,7 +36,7 @@ final class UnitRoleImport {
     private final LocalDate date;
     private final String defaultSource;
     private final ImportReport report;
-    private final ImportMatch match;
+    private final ImportMatch<UnitRoleId> match;
     private final Runnable rowDone;
 
     UnitRoleImport(UnitRoleService roles, PeriodOfServiceStore periodsOfService, ExternalIdService externalIds,
@@ -49,7 +48,7 @@ final class UnitRoleImport {
         this.date = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
-        this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.UNIT_ROLE);
+        this.match = new ImportMatch<>(externalIds, IdKind.UNIT_ROLE);
     }
 
     void applyRows(List<ImportUnitRoleRow> rows) {
@@ -81,9 +80,8 @@ final class UnitRoleImport {
 
     private Role resolveRole(ImportUnitRoleRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
-        Optional<UnitRoleService.View> stored = match.findStored(source, ExtensionId.textOf(row.id()),
-                row.externalId(), id -> roles.findUnitRole(new UnitRoleId(id)).isPresent())
-                .map(UnitRoleId::new).flatMap(roles::findUnitRole);
+        Optional<UnitRoleService.View> stored = match.findStored(source, row.id(),
+                row.externalId(), id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
         PeriodOfServiceId periodOfServiceId = periodOfServiceId(row, source, stored);
         OrgUnitId orgUnitId = orgUnitId(row, source, stored);
         String role = row.role() != null ? row.role() : stored.filter(view -> !row.isNull("role"))
@@ -126,7 +124,7 @@ final class UnitRoleImport {
         report.addWrite(new UnitRoleWrite(true, "", match.createWithId(role.source(), row.externalId(),
                 () -> roles.addUnitRole(role.periodOfServiceId(), role.orgUnitId(), role.code(), role.below(),
                         row.validFrom() == null ? date : row.validFrom(), row.validTo()),
-                view -> view.role().id().value())));
+                view -> view.role().id())));
         return Outcome.CREATED;
     }
 
@@ -145,9 +143,8 @@ final class UnitRoleImport {
                     .map(view -> view.role().periodOfServiceId()).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "periodOfServiceExternalId")));
         }
-        return externalIds.resourceForWrite(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source,
+        return externalIds.resourceForWrite(IdKind.PERIOD_OF_SERVICE, source,
                 row.periodOfServiceExternalId())
-                .map(PeriodOfServiceId::new)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId())));
     }
@@ -165,8 +162,7 @@ final class UnitRoleImport {
                     .map(view -> view.role().orgUnitId()).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "orgUnitExternalId")));
         }
-        return externalIds.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.orgUnitExternalId())
-                .map(OrgUnitId::new)
+        return externalIds.resourceForWrite(IdKind.ORG_UNIT, source, row.orgUnitExternalId())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", row.orgUnitExternalId())));
     }

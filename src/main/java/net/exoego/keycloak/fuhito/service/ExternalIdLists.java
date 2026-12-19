@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 
 /**
@@ -17,7 +18,7 @@ public final class ExternalIdLists {
      */
     public static final ExternalIdLists NONE = new ExternalIdLists(List.of());
 
-    private final Map<String, List<ExternalId>> byResource;
+    private final Map<ExtensionId, List<ExternalId>> byResource;
 
     ExternalIdLists(Collection<ExternalId> rows) {
         this.byResource = rows.stream().collect(Collectors.groupingBy(ExternalId::resourceId));
@@ -30,7 +31,7 @@ public final class ExternalIdLists {
      * @param origin the name of the system that made the resource, or null
      * @return the IDs, which are empty for a resource that was not read
      */
-    public List<ExternalId> ofResource(String resourceId, String origin) {
+    public List<ExternalId> ofResource(ExtensionId resourceId, String origin) {
         return ExternalId.originFirst(byResource.getOrDefault(resourceId, List.of()), origin);
     }
 
@@ -41,7 +42,7 @@ public final class ExternalIdLists {
      * @param source the name of the system, or null
      * @return the ID, or null when the system has none for the resource
      */
-    public String externalIdOf(String resourceId, String source) {
+    public String externalIdOf(ExtensionId resourceId, String source) {
         return byResource.getOrDefault(resourceId, List.of()).stream()
                 .filter(row -> row.source().equals(source))
                 .map(ExternalId::externalId)

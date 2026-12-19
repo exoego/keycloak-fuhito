@@ -10,9 +10,8 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
@@ -39,7 +38,7 @@ final class ReportingLineImport {
     private final LocalDate date;
     private final String defaultSource;
     private final ImportReport report;
-    private final ImportMatch match;
+    private final ImportMatch<ReportingLineId> match;
     private final Runnable rowDone;
 
     ReportingLineImport(ReportingLineService lines, ImportService.People people, ExternalIdService externalIds,
@@ -51,7 +50,7 @@ final class ReportingLineImport {
         this.date = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
-        this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.REPORTING_LINE);
+        this.match = new ImportMatch<>(externalIds, IdKind.REPORTING_LINE);
     }
 
     void applyRows(List<ImportReportingLineRow> rows) {
@@ -83,9 +82,8 @@ final class ReportingLineImport {
 
     private Line resolveLine(ImportReportingLineRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
-        Optional<ReportingLine> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> lines.findReportingLine(new ReportingLineId(id)).isPresent())
-                .map(ReportingLineId::new).flatMap(lines::findReportingLine);
+        Optional<ReportingLine> stored = match.findStored(source, row.id(), row.externalId(),
+                id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
         AssignmentId assignmentId = assignmentId(row, source, stored);
         PersonId managerId = managerId(row, source, stored);
         LineKind kind = Checks.optionalEnum("kind", LineKind.class, row.kind(),
@@ -123,7 +121,7 @@ final class ReportingLineImport {
         report.addWrite(new ReportingLineWrite(true, "", match.createWithId(line.source(), row.externalId(),
                 () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
                         row.validFrom() == null ? date : row.validFrom(), row.validTo()),
-                created -> created.id().value())));
+                created -> created.id())));
         return Outcome.CREATED;
     }
 
@@ -140,8 +138,7 @@ final class ReportingLineImport {
                     .map(ReportingLine::assignmentId).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "assignmentExternalId")));
         }
-        return externalIds.resourceForWrite(ExternalId.ResourceKind.ASSIGNMENT, source, row.assignmentExternalId())
-                .map(AssignmentId::new)
+        return externalIds.resourceForWrite(IdKind.ASSIGNMENT, source, row.assignmentExternalId())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.assignment_unknown",
                         Map.of("assignmentExternalId", row.assignmentExternalId())));
     }
@@ -157,8 +154,7 @@ final class ReportingLineImport {
             return row.managerPersonId();
         }
         if (row.managerPersonExternalId() != null) {
-            return externalIds.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.managerPersonExternalId())
-                    .map(PersonId::new)
+            return externalIds.resourceForWrite(IdKind.PERSON, source, row.managerPersonExternalId())
                     .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                             Map.of("personExternalId", row.managerPersonExternalId())));
         }

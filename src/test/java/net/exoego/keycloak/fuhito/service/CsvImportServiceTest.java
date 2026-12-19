@@ -766,7 +766,7 @@ class CsvImportServiceTest {
                 "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
         PersonId person = storedPersonId("import", "P1");
         externalIdStore.insertNew(new ExternalId(externalIdRowId("row-pay"), ExternalId.ResourceKind.PERSON,
-                person.value(), "payroll", "PAY-1", 1));
+                person, "payroll", "PAY-1", 1));
 
         CsvImportService.Result result = service.applyCsv("people", "externalId,name\nPAY-1,山田 華子\n",
                 LocalDate.parse("2026-04-01"),

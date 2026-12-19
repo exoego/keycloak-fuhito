@@ -71,6 +71,6 @@ public record ReportingLineRepresentation(
         return new ReportingLineRepresentation(line.id(), line.version(),
                 line.assignmentId(), line.managerPersonId(), KeycloakId.textOf(line.managerUserId()),
                 line.kind().name(), line.period().from(), line.period().to(), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id().value(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(line.id(), null)));
     }
 }

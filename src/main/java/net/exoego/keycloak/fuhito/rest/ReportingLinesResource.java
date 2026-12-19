@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
@@ -86,11 +87,11 @@ public class ReportingLinesResource {
             Writes.lockParent(context, "assignments", assignmentId.value());
             PersonId manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
                     "managerUserId", body.managerUserId());
-            var line = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.REPORTING_LINE, body.source(),
+            var line = toRepresentation(externalIds.createWithId(IdKind.REPORTING_LINE, body.source(),
                     body.externalId(),
                     () -> service.addReportingLine(assignmentId, manager, body.kind(), body.validFrom(),
                             body.validTo()),
-                    created -> created.id().value()));
+                    created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id().value(), pathOf(line.id()), line);
             return Response.status(Response.Status.CREATED).entity(line).build();
         });
@@ -161,7 +162,7 @@ public class ReportingLinesResource {
     static List<ReportingLineRepresentation> toRepresentations(List<ReportingLine> lines,
             ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REPORTING_LINE,
-                lines.stream().map(line -> line.id().value()).toList());
+                lines.stream().map(line -> line.id()).toList());
         return lines.stream().map(line -> ReportingLineRepresentation.ofLine(line, ids)).toList();
     }
 

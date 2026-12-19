@@ -362,7 +362,7 @@ class ImportServiceTest {
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), report.countsByList());
         // An ID of another system names the kind once the kind has it.
         externalIdStore.insertNew(new ExternalId(externalIdRowId("row-s"), ExternalId.ResourceKind.REF_KIND,
-                site.value(), "hr", "S-1", 1));
+                site, "hr", "S-1", 1));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), service.applyDocument(kindsDocument(List.of(
                 new ImportRefKindRow(null, "hr", "S-1", null, "ja", names)))).countsByList());
     }
@@ -1612,8 +1612,8 @@ class ImportServiceTest {
     void importsTheIdsOfOtherSystemsAndRemovesOneWithNull() {
         String unit = uuidOf("u-1");
         externalIdStore.addResource(ExternalId.ResourceKind.ORG_UNIT, unit, "hr");
-        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-h"), ExternalId.ResourceKind.ORG_UNIT, unit, "hr",
-                "H", 1));
+        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-h"), ExternalId.ResourceKind.ORG_UNIT,
+                new OrgUnitId(unit), "hr", "H", 1));
 
         ImportReport first = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
                 "P-1"));
@@ -1984,7 +1984,7 @@ class ImportServiceTest {
     private List<String> assignmentsOf(String periodOfServiceExternalId) {
         PeriodOfServiceId id = storedPeriodOfServiceId("import", periodOfServiceExternalId);
         return assignmentStore.rowsOfPeriodOfService(id).stream()
-                .map(r -> externalIdStore.ofResource(ExternalId.ResourceKind.ASSIGNMENT, r.assignmentId().value())
+                .map(r -> externalIdStore.ofResource(ExternalId.ResourceKind.ASSIGNMENT, r.assignmentId())
                         .getFirst().externalId() + " " + r.period().from() + " " + r.period().to() + " " + r.primary())
                 .sorted()
                 .toList();

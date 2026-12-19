@@ -187,7 +187,7 @@ public record AssignmentRepresentation(
                 first.periodOfServiceId(), KeycloakId.textOf(view.userId()), first.orgUnitId(),
                 view.period().from(), view.period().to(), null,
                 first.source(),
-                        ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId().value(), first.source())),
+                        ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId(), first.source())),
                 EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
                 null, null, null, null, view.rows().stream()
                         .map(r -> new Details(null, r.row().period().from(), r.row().period().to(),

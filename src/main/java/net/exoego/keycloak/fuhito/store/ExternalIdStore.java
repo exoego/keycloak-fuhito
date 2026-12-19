@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 
@@ -20,7 +21,7 @@ public interface ExternalIdStore {
      * @param resourceId the ID of the resource
      * @return the system, or empty when the realm has no such resource
      */
-    Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, String resourceId);
+    Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, ExtensionId resourceId);
 
     /**
      * Lists the IDs of one resource, by system.
@@ -29,7 +30,7 @@ public interface ExternalIdStore {
      * @param resourceId the ID of the resource
      * @return the IDs
      */
-    List<ExternalId> ofResource(ExternalId.ResourceKind kind, String resourceId);
+    List<ExternalId> ofResource(ExternalId.ResourceKind kind, ExtensionId resourceId);
 
     /**
      * Lists the IDs of many resources of one kind, with one read.
@@ -38,7 +39,7 @@ public interface ExternalIdStore {
      * @param resourceIds the IDs of the resources
      * @return the IDs, in no order
      */
-    List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<String> resourceIds);
+    List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<? extends ExtensionId> resourceIds);
 
     /**
      * Finds the ID of one system that names a resource of a kind.
@@ -99,7 +100,7 @@ public interface ExternalIdStore {
      *
      * @param newResourceIds the ID of the new resource of each old one, by kind
      */
-    void moveAll(Map<ExternalId.ResourceKind, Map<String, String>> newResourceIds);
+    void moveAll(Map<ExternalId.ResourceKind, Map<ExtensionId, ExtensionId>> newResourceIds);
 
     /**
      * Deletes a row.

@@ -128,6 +128,6 @@ public record RefItemRepresentation(
                 item.legalEntity() ? Boolean.TRUE : null, item.actingHead() ? Boolean.TRUE : null,
                 item.lateral() ? Boolean.TRUE : null, item.rollup() ? Boolean.TRUE : null,
                 item.validFrom(), item.validTo(), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id().value(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)));
     }
 }

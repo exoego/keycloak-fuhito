@@ -80,7 +80,7 @@ public record QualificationRepresentation(
         return new QualificationRepresentation(q.id(), q.version(), q.personId(),
                 KeycloakId.textOf(q.userId()), view.kind(), q.number(), q.period().from(), q.period().to(),
                 q.attributes(), null,
-                q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id().value(), q.source())));
+                q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
     }
 
     QualificationValues toValues(PersonId person) {

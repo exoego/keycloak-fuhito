@@ -9,9 +9,8 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
@@ -30,7 +29,7 @@ final class ChangeOrderImport {
     private final LocalDate effectiveDate;
     private final String defaultSource;
     private final ImportReport report;
-    private final ImportMatch match;
+    private final ImportMatch<ChangeOrderId> match;
     private final Runnable rowDone;
 
     ChangeOrderImport(ChangeOrderService orders, UserDirectory users, ExternalIdService externalIds,
@@ -41,7 +40,7 @@ final class ChangeOrderImport {
         this.effectiveDate = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
-        this.match = new ImportMatch(externalIds, ExternalId.ResourceKind.CHANGE_ORDER);
+        this.match = new ImportMatch<>(externalIds, IdKind.CHANGE_ORDER);
     }
 
     void applyRows(List<ImportChangeOrderRow> rows) {
@@ -58,8 +57,8 @@ final class ChangeOrderImport {
 
     private Outcome applyRow(ImportChangeOrderRow row) {
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
-        Optional<ChangeOrder> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> orders.findChangeOrder(new ChangeOrderId(id)).isPresent()).map(ChangeOrderId::new)
+        Optional<ChangeOrder> stored = match.findStored(source, row.id(), row.externalId(),
+                id -> orders.findChangeOrder(id).isPresent())
                 .map(orders::getChangeOrder);
         UserId approver = userId(row.approverUserId(), row.approverUsername(), "approverUserId");
         UserId requester = userId(row.requesterUserId(), row.requesterUsername(), "requesterUserId");
@@ -68,7 +67,7 @@ final class ChangeOrderImport {
                     row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
                     requester, row.externalReference());
             report.addWrite(new ChangeOrderWrite(true, match.createWithId(source, row.externalId(),
-                    () -> orders.createChangeOrder(values), order -> order.id().value())));
+                    () -> orders.createChangeOrder(values), order -> order.id())));
             return Outcome.CREATED;
         }
         ChangeOrder before = stored.get();

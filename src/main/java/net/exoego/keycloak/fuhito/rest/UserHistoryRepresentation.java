@@ -35,9 +35,9 @@ public record UserHistoryRepresentation(
     static UserHistoryRepresentation ofHistory(UserHistory history, Optional<Instant> maskedAt,
             ExternalIdService externalIds) {
         ExternalIdLists periodOfServiceIds = externalIds.readLists(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
-                history.periodsOfService().stream().map(view -> view.periodOfService().id().value()).toList());
+                history.periodsOfService().stream().map(view -> view.periodOfService().id()).toList());
         ExternalIdLists assignmentIds = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
-                history.assignments().stream().map(view -> view.assignmentId().value()).toList());
+                history.assignments().stream().map(view -> view.assignmentId()).toList());
         return new UserHistoryRepresentation(ExtensionId.textOf(history.personId()),
                 KeycloakId.textOf(history.userId()),
                 maskedAt.map(Instant::toString).orElse(null),

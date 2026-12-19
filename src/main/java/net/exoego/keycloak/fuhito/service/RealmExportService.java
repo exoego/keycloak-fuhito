@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -221,11 +222,12 @@ public class RealmExportService {
                         o.externalReference(), parseInstant(o.createdAt()), parseInstant(o.announcedAt()),
                         users.get(o.announcedBy()), versionOrFirst(o.version())))));
         // An ID of another system needs the resource that has it.
-        counts.put("external-ids", writeEach("external-ids", document.externalIds(),
-                x -> stores.externalIds().insertNew(new ExternalId(
-                        x.id(), ExternalId.ResourceKind.valueOf(x.resourceType()), x.resourceId().value(),
-                        x.source(),
-                        x.externalId(), versionOrFirst(x.version())))));
+        counts.put("external-ids", writeEach("external-ids", document.externalIds(), x -> {
+            ExternalId.ResourceKind kind = ExternalId.ResourceKind.valueOf(x.resourceType());
+            stores.externalIds().insertNew(new ExternalId(x.id(), kind,
+                    IdKind.ofResourceKind(kind).idOf(x.resourceId().value()), x.source(), x.externalId(),
+                    versionOrFirst(x.version())));
+        }));
         counts.put("erasures", writeEach("erasures", document.erasures(), e -> stores.export().restoreErasure(
                 new RealmExportStore.Erasure(e.personId(), Instant.parse(e.erasedAt())))));
         stores.export().eraseAgain();

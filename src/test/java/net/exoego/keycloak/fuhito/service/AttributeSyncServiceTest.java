@@ -399,7 +399,7 @@ class AttributeSyncServiceTest {
         assertEquals("E-002", periodOfService.staffNumber());
         assertEquals("scim", periodOfService.source());
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id().value()));
+                externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id()));
         assertEquals(List.of("FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_PERSON",
                         "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_REPORTING_LINE"),
                 report.writes().stream().map(write -> write.resourceType().name()).toList());

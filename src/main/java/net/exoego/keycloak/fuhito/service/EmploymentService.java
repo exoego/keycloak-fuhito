@@ -15,8 +15,8 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -171,7 +171,7 @@ public class EmploymentService {
      */
     PeriodOfServiceView startPeriodOfService(NewPeriodOfService request, PeriodOfServiceId continuesPeriodOfServiceId) {
         NewPeriodsOfService starts = newPeriodsOfService(
-                new ExternalIdWrites(externalIds, ExternalId.ResourceKind.PERIOD_OF_SERVICE, guards));
+                new ExternalIdWrites<>(externalIds, IdKind.PERIOD_OF_SERVICE, guards));
         PeriodOfService started = starts.startPeriodOfService(request, continuesPeriodOfServiceId);
         findOverlap(store.findByPerson(started.personId()), started).ifPresent(e -> {
             throw e;
@@ -186,12 +186,12 @@ public class EmploymentService {
      * @param ids finds the period of service that an ID of a system names
      * @return the new periods of service
      */
-    NewPeriodsOfService newPeriodsOfService(ExternalIdWrites.Lookup ids) {
-        return newPeriodsOfService(new ExternalIdWrites(externalIds, ExternalId.ResourceKind.PERIOD_OF_SERVICE, ids,
+    NewPeriodsOfService newPeriodsOfService(ExternalIdWrites.Lookup<PeriodOfServiceId> ids) {
+        return newPeriodsOfService(new ExternalIdWrites<>(externalIds, IdKind.PERIOD_OF_SERVICE, ids,
                 guards));
     }
 
-    private NewPeriodsOfService newPeriodsOfService(ExternalIdWrites ids) {
+    private NewPeriodsOfService newPeriodsOfService(ExternalIdWrites<PeriodOfServiceId> ids) {
         return new NewPeriodsOfService(this, rules, ids, store, externalIds, people, employers, guards);
     }
 

@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
@@ -33,7 +34,7 @@ import net.exoego.keycloak.fuhito.store.UserDirectory;
 public class QualificationService {
 
     private final QualificationStore store;
-    private final ExternalIdWrites externalIds;
+    private final ExternalIdWrites<QualificationId> externalIds;
     private final RefItemStore refItems;
     private final PersonStore people;
     private final UserDirectory users;
@@ -81,7 +82,7 @@ public class QualificationService {
         this.people = people;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.QUALIFICATION, guards);
+        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.QUALIFICATION, guards);
         this.refItems = refItems;
         this.users = users;
         this.clock = clock;
@@ -126,7 +127,7 @@ public class QualificationService {
                 Checks.optionalCode("source", request.source()), 1);
         guards.masked().requireNone(personId, "externalId", externalId);
         store.insertNew(qualification);
-        externalIds.storePair(qualification.id().value(), externalId);
+        externalIds.storePair(qualification.id(), externalId);
         return toView(qualification);
     }
 
@@ -144,11 +145,11 @@ public class QualificationService {
     public QualificationView replaceQualification(QualificationId id, QualificationValues request) {
         Checks.requiredValue("body", request);
         Qualification current = getQualification(id).qualification();
-        ExternalId.Pair externalId = externalIds.checkPair(id.value(), request.source(), request.externalId());
+        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
         store.updateExisting(checkedQualification(id,
                 new Person(current.personId(), current.userId(), null, Map.of(), null, 0),
                 request, current.kindId(), current.source(), current.version()));
-        externalIds.storePair(id.value(), externalId);
+        externalIds.storePair(id, externalId);
         return getQualification(id);
     }
 

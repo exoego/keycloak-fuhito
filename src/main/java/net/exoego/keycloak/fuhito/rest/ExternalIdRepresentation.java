@@ -32,7 +32,7 @@ public record ExternalIdRepresentation(
         Long version) {
 
     static ExternalIdRepresentation ofView(ExternalIdService.View view) {
-        return new ExternalIdRepresentation(view.kind().name(), new ResourceId(view.resourceId()), view.source(),
-                view.externalId(), view.own(), view.version());
+        return new ExternalIdRepresentation(view.kind().name(), new ResourceId(view.resourceId().value()),
+                view.source(), view.externalId(), view.own(), view.version());
     }
 }

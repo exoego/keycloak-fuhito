@@ -167,7 +167,7 @@ class AssignmentServiceTest {
         assertEquals(0, row.displayOrder());
         assertNull(row.source());
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalId.ResourceKind.ASSIGNMENT, started.assignmentId().value()));
+                externalIds.ofResource(ExternalId.ResourceKind.ASSIGNMENT, started.assignmentId()));
         // The line to the old manager ends with the old assignment.
         assertEquals(LocalDate.of(2027, 4, 1), lines.findById(lineId("line")).orElseThrow().period().to());
         assertEquals(List.of(), lines.findByAssignment(started.assignmentId()));

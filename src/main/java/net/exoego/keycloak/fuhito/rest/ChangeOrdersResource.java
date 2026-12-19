@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ChangeLogService;
@@ -164,9 +165,9 @@ public class ChangeOrdersResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var order = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.CHANGE_ORDER, body.source(),
+            var order = toRepresentation(externalIds.createWithId(IdKind.CHANGE_ORDER, body.source(),
                     body.externalId(), () -> service.createChangeOrder(body.toValues()),
-                            created -> created.id().value()));
+                            created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, order.id().value(), pathOf(order.id()), order);
             return Response.status(Response.Status.CREATED).entity(order).build();
         });
@@ -198,7 +199,7 @@ public class ChangeOrdersResource {
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id)),
                     ChangeOrderRepresentation.READ_ONLY);
-            var order = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.CHANGE_ORDER, id.value(),
+            var order = toRepresentation(externalIds.writeWithId(IdKind.CHANGE_ORDER, id,
                     body.source(), body.externalId(), () -> service.updateChangeOrder(id, body.toValues())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), order);
             return order;
@@ -263,7 +264,7 @@ public class ChangeOrdersResource {
     // The IDs of every order of a list are read with one query.
     private List<ChangeOrderRepresentation> toRepresentations(List<ChangeOrder> orders) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.CHANGE_ORDER,
-                orders.stream().map(order -> order.id().value()).toList());
+                orders.stream().map(order -> order.id()).toList());
         return orders.stream().map(order -> ChangeOrderRepresentation.ofOrder(order, ids)).toList();
     }
 

@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -48,14 +49,14 @@ final class CsvExportLines {
 
     // These kinds keep no system that made them, so a row has the first of their IDs by system. Any ID of the
     // thing loads again, as the file has its own ID too.
-    static List<String> withIds(ExternalIdLists ids, String id, String... cells) {
-        List<String> row = new ArrayList<>(List.of(id));
+    static List<String> withIds(ExternalIdLists ids, ExtensionId id, String... cells) {
+        List<String> row = new ArrayList<>(List.of(id.value()));
         row.addAll(firstExternalId(ids, id));
         row.addAll(List.of(cells));
         return row;
     }
 
-    private static List<String> firstExternalId(ExternalIdLists ids, String id) {
+    private static List<String> firstExternalId(ExternalIdLists ids, ExtensionId id) {
         return ids.ofResource(id, null).stream()
                 .findFirst()
                 .map(row -> List.of(row.externalId(), row.source()))

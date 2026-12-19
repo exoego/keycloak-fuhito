@@ -99,7 +99,7 @@ public record PersonRepresentation(
                 read == null ? null : read.phoneticName(),
                 p.names() == null ? null : p.names().primaryLanguage(),
                 p.names() == null ? Map.of() : p.names().byLanguage(), p.attributes(), null, p.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(p.id().value(), p.source())));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(p.id(), p.source())));
     }
 
     PersonValues toValues() {

@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService.Written;
@@ -123,11 +124,11 @@ public class AttributeDefinitionsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            Written written = externalIds.createWithId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, body.source(),
+            Written written = externalIds.createWithId(IdKind.ATTRIBUTE_DEFINITION, body.source(),
                     body.externalId(),
                     () -> service.createDefinition(body.target(), body.name(), body.type(), body.refKind(),
                             body.multiple(), body.required(), body.fillValue()),
-                    each -> each.definition().id().value());
+                    each -> each.definition().id());
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(true, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);
@@ -166,7 +167,7 @@ public class AttributeDefinitionsResource {
             Checks.fixedValue("name", stored.name(), body.name());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), AttributeDefinitionRepresentation.READ_ONLY);
-            Written written = externalIds.writeWithId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, id.value(),
+            Written written = externalIds.writeWithId(IdKind.ATTRIBUTE_DEFINITION, id,
                     body.source(), body.externalId(), () -> service.replaceDefinition(id, body.type(),
                             body.refKind(), body.multiple(), body.required(), body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(false, written.definition())));
@@ -228,7 +229,7 @@ public class AttributeDefinitionsResource {
     // The IDs of every definition of a list are read with one query.
     private List<AttributeDefinitionRepresentation> toRepresentations(List<AttributeDefinition> definitions) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION,
-                definitions.stream().map(definition -> definition.id().value()).toList());
+                definitions.stream().map(definition -> definition.id()).toList());
         return definitions.stream()
                 .map(definition -> AttributeDefinitionRepresentation.ofDefinition(definition, ids)).toList();
     }

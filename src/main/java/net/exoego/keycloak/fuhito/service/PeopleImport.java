@@ -9,8 +9,9 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
@@ -57,8 +58,9 @@ final class PeopleImport {
     }
 
     // The records that a row names by ID and by an ID of another system.
-    Set<String> namedRecords(ListIds ids, String id, ExternalId.ResourceKind kind, String source, String externalId) {
-        Set<String> named = new HashSet<>();
+    <T extends ExtensionId> Set<T> namedRecords(ListIds ids, T id, IdKind<T> kind, String source,
+            String externalId) {
+        Set<T> named = new HashSet<>();
         if (id != null) {
             named.add(id);
         }
@@ -83,7 +85,8 @@ final class PeopleImport {
     }
 
     // A row with an ID changes that record. An external ID beside it must be one of that record.
-    static void requireNames(ListIds ids, ExternalId.ResourceKind kind, String id, String source, String externalId) {
+    static <T extends ExtensionId> void requireNames(ListIds ids, IdKind<T> kind, T id, String source,
+            String externalId) {
         if (externalId != null && !ids.resourceOf(kind, source, externalId).equals(Optional.of(id))) {
             throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", id, "externalId", externalId));
         }

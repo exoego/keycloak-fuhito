@@ -8,18 +8,23 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 /**
  * Stores the ID that a write gives for a resource of one kind, in the system that the write names.
+ *
+ * @param <T> the type of the ID of a resource of the kind
  */
-final class ExternalIdWrites {
+final class ExternalIdWrites<T extends ExtensionId> {
 
     /**
      * Finds the resource that an ID of a system names.
+     *
+     * @param <T> the type of the ID of the resource
      */
     @FunctionalInterface
-    interface Lookup {
+    interface Lookup<T extends ExtensionId> {
 
         /**
          * Finds the resource.
@@ -28,17 +33,17 @@ final class ExternalIdWrites {
          * @param externalId the ID in that system
          * @return the ID of the resource, or empty when none has the ID
          */
-        Optional<String> resourceOf(String source, String externalId);
+        Optional<T> resourceOf(String source, String externalId);
     }
 
     private final ExternalIdStore store;
-    private final ExternalId.ResourceKind kind;
-    private final Lookup lookup;
+    private final IdKind<T> kind;
+    private final Lookup<T> lookup;
     private final Guards guards;
 
-    ExternalIdWrites(ExternalIdStore store, ExternalId.ResourceKind kind, Guards guards) {
-        this(store, kind, (source, externalId) -> store.findByExternalId(kind, source, externalId)
-                .map(ExternalId::resourceId), guards);
+    ExternalIdWrites(ExternalIdStore store, IdKind<T> kind, Guards guards) {
+        this(store, kind, (source, externalId) -> store.findByExternalId(kind.resourceKind(), source, externalId)
+                .map(row -> kind.idOf(row.resourceId().value())), guards);
     }
 
     /**
@@ -49,7 +54,7 @@ final class ExternalIdWrites {
      * @param lookup finds the resource that an ID names
      * @param guards the checks of the caller and of the person of the resource
      */
-    ExternalIdWrites(ExternalIdStore store, ExternalId.ResourceKind kind, Lookup lookup, Guards guards) {
+    ExternalIdWrites(ExternalIdStore store, IdKind<T> kind, Lookup<T> lookup, Guards guards) {
         this.store = store;
         this.kind = kind;
         this.lookup = lookup;
@@ -69,7 +74,7 @@ final class ExternalIdWrites {
      * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, the
      *         resource is a record of a masked person, or a mask or an erase removed the ID
      */
-    ExternalId.Pair checkPair(String resourceId, String source, String externalId) {
+    ExternalId.Pair checkPair(T resourceId, String source, String externalId) {
         String system = Checks.optionalCode("source", source);
         String value = ExternalIdService.checkedValue(externalId);
         if (value == null) {
@@ -79,13 +84,13 @@ final class ExternalIdWrites {
             return null;
         }
         Checks.requiredValue("source", system);
-        Optional<String> taken = lookup.resourceOf(system, value);
+        Optional<T> taken = lookup.resourceOf(system, value);
         if (resourceId == null || !taken.equals(Optional.of(resourceId))) {
             guards.sources().requireAllowed(system);
             if (resourceId != null) {
-                guards.masked().requireNone(kind, resourceId, "externalId", value);
+                guards.masked().requireNone(kind.resourceKind(), resourceId.value(), "externalId", value);
             }
-            if (kind == ExternalId.ResourceKind.PERSON) {
+            if (kind == IdKind.PERSON) {
                 guards.removed().requireNone(system, value);
             }
         }
@@ -102,9 +107,9 @@ final class ExternalIdWrites {
      * @param pair the checked ID, or null for none
      * @return the row to store, or empty when there is none
      */
-    Optional<ExternalId> forNew(String resourceId, ExternalId.Pair pair) {
-        return Optional.ofNullable(pair).map(checked -> new ExternalId(ExtensionId.randomId(ExternalIdRowId::new), kind,
-                resourceId, checked.source(), checked.externalId(), 1L));
+    Optional<ExternalId> forNew(T resourceId, ExternalId.Pair pair) {
+        return Optional.ofNullable(pair).map(checked -> new ExternalId(ExtensionId.randomId(ExternalIdRowId::new),
+                kind.resourceKind(), resourceId, checked.source(), checked.externalId(), 1L));
     }
 
     /**
@@ -123,23 +128,24 @@ final class ExternalIdWrites {
      * @param pair the checked ID, or null for none
      * @return the stored row, or null when there is none to store
      */
-    Stored storePair(String resourceId, ExternalId.Pair pair) {
+    Stored storePair(T resourceId, ExternalId.Pair pair) {
         if (pair == null) {
             return null;
         }
-        Optional<ExternalId> current = store.ofResource(kind, resourceId).stream()
+        Optional<ExternalId> current = store.ofResource(kind.resourceKind(), resourceId).stream()
                 .filter(row -> row.source().equals(pair.source()))
                 .findFirst();
         ExternalId row = new ExternalId(current.map(ExternalId::id)
                 .orElseGet(() -> ExtensionId.randomId(ExternalIdRowId::new)),
-                kind, resourceId, pair.source(), pair.externalId(), current.map(ExternalId::version).orElse(1L));
+                kind.resourceKind(), resourceId, pair.source(), pair.externalId(),
+                current.map(ExternalId::version).orElse(1L));
         if (current.isEmpty()) {
             store.insertNew(row);
             return new Stored(row, true);
         }
         if (!current.get().equals(row)) {
             store.updateExisting(row);
-            return new Stored(store.ofResource(kind, resourceId).stream()
+            return new Stored(store.ofResource(kind.resourceKind(), resourceId).stream()
                     .filter(stored -> stored.id().equals(row.id()))
                     .findFirst()
                     .orElseThrow(), false);

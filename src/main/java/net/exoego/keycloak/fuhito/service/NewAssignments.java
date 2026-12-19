@@ -42,7 +42,7 @@ final class NewAssignments {
 
     private final AssignmentService service;
     private final AssignmentRules rules;
-    private final ExternalIdWrites ids;
+    private final ExternalIdWrites<AssignmentId> ids;
     private final AssignmentStore store;
     private final ExternalIdStore externalIdStore;
     private final PeriodOfServiceStore periodsOfService;
@@ -55,9 +55,9 @@ final class NewAssignments {
     private final List<ExternalId> rows = new ArrayList<>();
     private final List<AssignmentId> inserted = new ArrayList<>();
 
-    NewAssignments(AssignmentService service, AssignmentRules rules, ExternalIdWrites ids, AssignmentStore store,
-            ExternalIdStore externalIdStore, PeriodOfServiceStore periodsOfService, OrgUnitStore orgUnits,
-            Guards guards) {
+    NewAssignments(AssignmentService service, AssignmentRules rules, ExternalIdWrites<AssignmentId> ids,
+            AssignmentStore store, ExternalIdStore externalIdStore, PeriodOfServiceStore periodsOfService,
+            OrgUnitStore orgUnits, Guards guards) {
         this.service = service;
         this.rules = rules;
         this.ids = ids;
@@ -149,7 +149,7 @@ final class NewAssignments {
         rowsOf(periodOfServiceId).add(row);
         added.put(assignmentId, row);
         endings.noteNew(List.of(row));
-        ids.forNew(assignmentId.value(), externalId).ifPresent(rows::add);
+        ids.forNew(assignmentId, externalId).ifPresent(rows::add);
         return assignmentId;
     }
 
