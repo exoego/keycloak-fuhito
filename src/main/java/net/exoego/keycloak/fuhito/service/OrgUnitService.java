@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
+import net.exoego.keycloak.fuhito.domain.OrgUnitSuccessionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
@@ -34,7 +35,6 @@ import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.PlaceStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
-import static net.exoego.keycloak.fuhito.service.OrgUnitRules.newId;
 import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireDefaultLink;
 import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireNoCycle;
 
@@ -526,7 +526,7 @@ public class OrgUnitService {
         }
         OrgUnitState ended = endOrgUnit(id, validTo);
         successors.forEach(successorId -> store.insertSuccession(
-                new OrgUnitSuccession(newId(), id, successorId, to)));
+                new OrgUnitSuccession(ExtensionId.randomId(OrgUnitSuccessionId::new), id, successorId, to)));
         return ended;
     }
 

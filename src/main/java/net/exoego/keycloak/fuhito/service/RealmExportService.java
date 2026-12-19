@@ -324,7 +324,7 @@ public class RealmExportService {
             u.parents().forEach(p -> store.insertLink(new OrgUnitLink(p.id(),
                     hierarchyIds.get(p.hierarchy()), u.id(), p.parentId(),
                     new ValidPeriod(p.validFrom(), p.validTo()))));
-            u.successors().forEach(s -> store.insertSuccession(new OrgUnitSuccession(s.id().value(), u.id(),
+            u.successors().forEach(s -> store.insertSuccession(new OrgUnitSuccession(s.id(), u.id(),
                     s.successorId(), s.effectiveDate())));
             longWrite.rowDone();
         }

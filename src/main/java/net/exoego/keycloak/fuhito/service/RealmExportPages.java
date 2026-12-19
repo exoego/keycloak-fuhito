@@ -23,7 +23,6 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
-import net.exoego.keycloak.fuhito.domain.OrgUnitSuccessionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -173,7 +172,7 @@ public final class RealmExportPages {
                                 .thenComparing(RealmExport.Parent::validFrom))
                         .toList(),
                 successions.getOrDefault(unit.id(), List.of()).stream()
-                        .map(s -> new RealmExport.Succession(new OrgUnitSuccessionId(s.id()),
+                        .map(s -> new RealmExport.Succession(s.id(),
                                 s.successorId(), s.effectiveDate()))
                         .toList(),
                 Optional.ofNullable(unit.keycloakOrganizationId()).flatMap(organizations::aliasOf)
