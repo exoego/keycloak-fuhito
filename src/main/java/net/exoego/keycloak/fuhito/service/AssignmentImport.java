@@ -114,9 +114,9 @@ final class AssignmentImport {
             if (named.get(i).stream().noneMatch(found::containsKey)) {
                 document.namedRecords(ids, null, IdKind.PERIOD_OF_SERVICE, row.source(),
                                 row.periodOfServiceExternalId())
-                        .forEach(id -> periodOfServiceIds.add(id));
+                        .forEach(periodOfServiceIds::add);
                 document.namedRecords(ids, row.orgUnitId(), IdKind.ORG_UNIT,
-                        row.source(), row.orgUnitExternalId()).forEach(id -> orgUnitIds.add(id));
+                        row.source(), row.orgUnitExternalId()).forEach(orgUnitIds::add);
             }
         }
         added.readAhead(periodOfServiceIds, orgUnitIds);

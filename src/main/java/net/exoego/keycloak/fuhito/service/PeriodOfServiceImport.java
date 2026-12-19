@@ -114,7 +114,7 @@ final class PeriodOfServiceImport {
             }
             if (named.get(i).stream().noneMatch(found::containsKey)) {
                 document.namedRecords(ids, null, IdKind.PERSON, row.source(), row.personExternalId())
-                        .forEach(id -> personIds.add(id));
+                        .forEach(personIds::add);
                 if (row.staffNumber() != null) {
                     staffNumbers.add(row.staffNumber());
                 }

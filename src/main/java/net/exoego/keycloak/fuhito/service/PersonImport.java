@@ -71,7 +71,7 @@ final class PersonImport {
         Set<UserId> userIds = new HashSet<>();
         for (ImportPersonRow row : given) {
             document.namedRecords(ids, row.id(), IdKind.PERSON, row.source(),
-                    row.externalId()).forEach(id -> personIds.add(id));
+                    row.externalId()).forEach(personIds::add);
             if (row.userId() != null) {
                 userIds.add(new UserId(row.userId()));
             }
