@@ -138,7 +138,7 @@ final class PersonImport {
         PersonId id = row.id();
         Person person = findPerson(id)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
-        ImportMatch.checkSource(id.value(), person.source(), row.source(), row.externalId());
+        ImportMatch.checkSource(id, person.source(), row.source(), row.externalId());
         PeopleImport.requireNames(ids, IdKind.PERSON, id, source, row.externalId());
         return person;
     }

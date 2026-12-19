@@ -91,7 +91,7 @@ final class UnitRoleImport {
                 ? Boolean.TRUE.equals(row.includesDescendants())
                 : stored.map(view -> view.role().includesDescendants()).orElse(false);
         stored.ifPresent(view -> {
-            String id = view.role().id().value();
+            UnitRoleId id = view.role().id();
             ImportMatch.checkSource(id, null, row.source(), row.externalId(), row.periodOfServiceExternalId(),
                     row.orgUnitExternalId());
             ImportMatch.checkFixed(id, "periodOfServiceId", view.role().periodOfServiceId(), periodOfServiceId);
@@ -108,7 +108,7 @@ final class UnitRoleImport {
         LocalDate end = before.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
-            ImportMatch.clearedEnd(before.id().value(), end,
+            ImportMatch.clearedEnd(before.id(), end,
                     periodsOfService.findById(before.periodOfServiceId()).orElseThrow().period().to());
             return Outcome.UNCHANGED;
         }

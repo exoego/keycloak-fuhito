@@ -69,7 +69,7 @@ final class ParentImport {
                         .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
         // A parent keeps no source.
-        ImportMatch.checkSource(unitId.value(), null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
+        ImportMatch.checkSource(unitId, null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
         if (!seen.add(hierarchy + "\u0000" + unitId)) {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.orgUnitExternalId(), unitId)));

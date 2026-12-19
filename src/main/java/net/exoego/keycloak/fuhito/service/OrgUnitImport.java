@@ -291,7 +291,7 @@ final class OrgUnitImport {
         List<OrgUnitVersion> versions = units.versionsOf(id);
         LocalDate end = versions.getLast().period().to();
         LocalDate first = versions.getFirst().period().from();
-        ImportMatch.checkFixed(row, id.value(), "validFrom", first, row.validFrom());
+        ImportMatch.checkFixed(row, id, "validFrom", first, row.validFrom());
         LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (succeeds && validTo == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validTo"));
@@ -364,7 +364,7 @@ final class OrgUnitImport {
         OrgUnitId id = row.id();
         OrgUnit unit = units.findUnit(id)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
-        ImportMatch.checkSource(id.value(), unit.source(), row.source(), row.externalId(), row.parentExternalId(),
+        ImportMatch.checkSource(id, unit.source(), row.source(), row.externalId(), row.parentExternalId(),
                 row.successorExternalIds());
         if (row.externalId() != null && !ids.resourceOf(IdKind.ORG_UNIT, source, row.externalId())
                 .equals(Optional.of(id))) {

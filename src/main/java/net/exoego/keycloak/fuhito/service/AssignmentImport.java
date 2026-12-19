@@ -154,7 +154,7 @@ final class AssignmentImport {
         if (!first.periodOfServiceId().equals(periodOfServiceId) || !first.orgUnitId().equals(orgUnitId)) {
             throw FuhitoException.dataConflict("import.assignment_mismatch", Map.of("externalId", name));
         }
-        ImportMatch.checkFixed(row, id.value(), "validFrom", before.period().from(), row.validFrom());
+        ImportMatch.checkFixed(row, id, "validFrom", before.period().from(), row.validFrom());
         boolean changed = false;
         LocalDate date = document.effectiveDate;
         boolean endsBefore = !before.period().endsAfter(date);
@@ -216,7 +216,7 @@ final class AssignmentImport {
 
     // A row with an ID changes that assignment. An external ID beside it must be one of that assignment.
     private AssignmentId byId(ImportAssignmentRow row, String source) {
-        String id = row.id().value();
+        AssignmentId id = row.id();
         AssignmentView view = findAssignment(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
         ImportMatch.checkSource(id, view.rows().getFirst().row().source(), row.source(), row.externalId(),

@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
+import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
@@ -114,7 +115,7 @@ final class QualificationImport {
             return externalIds.resourceForWrite(IdKind.QUALIFICATION, source, row.externalId())
                     .flatMap(qualifications::findQualification);
         }
-        String id = row.id().value();
+        QualificationId id = row.id();
         QualificationView view = qualifications.findQualification(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
         ImportMatch.checkSource(id, view.qualification().source(), row.source(), row.externalId(),

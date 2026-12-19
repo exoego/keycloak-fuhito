@@ -89,7 +89,7 @@ final class ReportingLineImport {
         LineKind kind = Checks.optionalEnum("kind", LineKind.class, row.kind(),
                 stored.filter(line -> !row.isNull("kind")).map(ReportingLine::kind).orElse(LineKind.SOLID));
         stored.ifPresent(line -> {
-            String id = line.id().value();
+            ReportingLineId id = line.id();
             ImportMatch.checkSource(id, null, row.source(), row.externalId(), row.assignmentExternalId(),
                     row.managerPersonExternalId());
             ImportMatch.checkFixed(id, "assignmentId", line.assignmentId(), assignmentId);
@@ -105,7 +105,7 @@ final class ReportingLineImport {
         LocalDate end = line.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
-            ImportMatch.clearedEnd(line.id().value(), end,
+            ImportMatch.clearedEnd(line.id(), end,
                     people.assignments().rowsOf(line.assignmentId()).getLast().period().to());
             return Outcome.UNCHANGED;
         }
