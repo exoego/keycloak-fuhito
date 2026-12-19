@@ -16,7 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.domain.RefKindId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -93,9 +93,9 @@ public class RefKindsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var kind = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.REF_KIND, body.source(),
+            var kind = toRepresentation(externalIds.createWithId(IdKind.REF_KIND, body.source(),
                     body.externalId(), () -> service.createKind(body.code(), body.primaryLanguage(), body.names()),
-                    view -> view.id().value()));
+                    view -> view.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, kind.code(), pathOf(kind.code()), kind);
             return Response.status(Response.Status.CREATED).entity(kind).build();
         });
@@ -128,7 +128,7 @@ public class RefKindsResource {
             RealmKindService.View stored = service.getKind(code);
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), RefKindRepresentation.READ_ONLY);
-            var kind = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.REF_KIND, stored.id().value(),
+            var kind = toRepresentation(externalIds.writeWithId(IdKind.REF_KIND, stored.id(),
                     body.source(), body.externalId(),
                     () -> service.renameKind(code, body.primaryLanguage(), body.names())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, code, pathOf(code), kind);
@@ -170,7 +170,7 @@ public class RefKindsResource {
     // The IDs of every kind of a list are read with one query. A fixed kind has no ID.
     private List<RefKindRepresentation> toRepresentations(List<RealmKindService.View> kinds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_KIND,
-                kinds.stream().map(RealmKindService.View::id).filter(Objects::nonNull).map(RefKindId::value).toList());
+                kinds.stream().map(RealmKindService.View::id).filter(Objects::nonNull).toList());
         String language = context.nameLanguage();
         return kinds.stream().map(kind -> RefKindRepresentation.ofView(kind, ids, language)).toList();
     }

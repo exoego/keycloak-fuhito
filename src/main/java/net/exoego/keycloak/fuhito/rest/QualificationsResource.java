@@ -229,7 +229,7 @@ public class QualificationsResource {
     static List<QualificationRepresentation> toRepresentations(List<QualificationView> views,
             ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.QUALIFICATION,
-                views.stream().map(view -> view.qualification().id().value()).toList());
+                views.stream().map(view -> view.qualification().id()).toList());
         return views.stream().map(view -> QualificationRepresentation.ofView(view, ids)).toList();
     }
 

@@ -161,7 +161,7 @@ class QualificationServiceTest {
         assertEquals(Map.of(), q.attributes());
         assertEquals("hr", q.source());
         assertEquals(List.of("hr Q-1", "payroll P-7"),
-                externalIds.ofResource(ExternalId.ResourceKind.QUALIFICATION, id.value()).stream()
+                externalIds.ofResource(ExternalId.ResourceKind.QUALIFICATION, id).stream()
                         .map(row -> row.source() + " " + row.externalId()).toList());
         assertEquals(changed, service.getQualification(id));
         // Another qualification cannot take an ID that names this one.

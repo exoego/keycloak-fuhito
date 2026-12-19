@@ -164,7 +164,7 @@ public record PeriodOfServiceRepresentation(
                 e.employmentId(), e.personId(), KeycloakId.textOf(e.userId()),
                 e.employer().legalEntityId(), view.externalEmployer(),
                 e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id().value(), e.source())),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
                 e.continuesPeriodOfServiceId(),
                 null, null, null, null, null, null, null, view.terms().stream()
                         .map(t -> new Terms(null, t.terms().period().from(), t.terms().period().to(),

@@ -191,7 +191,7 @@ public class TransferService {
     // copy, by kind.
     private record Copy(PeriodOfService started, List<EmploymentTerms> terms, List<Assignment> rows,
             List<AssignmentId> assignmentIds, List<ReportingLine> lines, List<UnitRole> roles,
-            Map<ExternalId.ResourceKind, Map<String, String>> gone) {
+            Map<ExternalId.ResourceKind, Map<ExtensionId, ExtensionId>> gone) {
     }
 
     // Every check comes before the first write.
@@ -228,7 +228,7 @@ public class TransferService {
         ends.checkEnd(olds, date);
 
         // The end removes these old resources, so their copies take their external IDs and an import still finds them.
-        Map<ExternalId.ResourceKind, Map<String, String>> gone = new EnumMap<>(ExternalId.ResourceKind.class);
+        Map<ExternalId.ResourceKind, Map<ExtensionId, ExtensionId>> gone = new EnumMap<>(ExternalId.ResourceKind.class);
         copies.forEach(copy -> copy.gone().forEach((kind, copyIds) ->
                 gone.computeIfAbsent(kind, any -> new HashMap<>()).putAll(copyIds)));
         externalIds.moveAll(gone);
@@ -337,10 +337,10 @@ public class TransferService {
                 .collect(Collectors.toSet());
         Map<AssignmentId, AssignmentId> ofPeriodOfService = new LinkedHashMap<>();
         moved.forEach(row -> ofPeriodOfService.put(row.assignmentId(), newAssignmentIds.get(row.assignmentId())));
-        Map<String, String> goneAssignments = new HashMap<>();
+        Map<ExtensionId, ExtensionId> goneAssignments = new HashMap<>();
         ofPeriodOfService.forEach((oldId, copyId) -> {
             if (!kept.contains(oldId)) {
-                goneAssignments.put(oldId.value(), copyId.value());
+                goneAssignments.put(oldId, copyId);
             }
         });
         // A copy of an assignment that the end removed takes the system that made it.
@@ -367,16 +367,16 @@ public class TransferService {
         return new Copy(started, terms, rows, List.copyOf(ofPeriodOfService.values()), lines, roles, Map.of(
                 ExternalId.ResourceKind.ASSIGNMENT, goneAssignments,
                 ExternalId.ResourceKind.REPORTING_LINE,
-                goneIds(oldLines, lines, line -> line.id().value(), ReportingLine::period, date),
+                goneIds(oldLines, lines, ReportingLine::id, ReportingLine::period, date),
                 ExternalId.ResourceKind.UNIT_ROLE,
-                goneIds(oldRoles, roles, role -> role.id().value(), UnitRole::period, date)));
+                goneIds(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
     }
 
     // The end removes what starts on the date or later. A line and a role that hold before it stay, with their
     // external IDs.
-    private static <T> Map<String, String> goneIds(List<T> old, List<T> copies, Function<T, String> idOf,
-            Function<T, ValidPeriod> periodOf, LocalDate date) {
-        Map<String, String> gone = new HashMap<>();
+    private static <T> Map<ExtensionId, ExtensionId> goneIds(List<T> old, List<T> copies,
+            Function<T, ExtensionId> idOf, Function<T, ValidPeriod> periodOf, LocalDate date) {
+        Map<ExtensionId, ExtensionId> gone = new HashMap<>();
         for (int i = 0; i < old.size(); i++) {
             if (!periodOf.apply(old.get(i)).from().isBefore(date)) {
                 gone.put(idOf.apply(old.get(i)), idOf.apply(copies.get(i)));

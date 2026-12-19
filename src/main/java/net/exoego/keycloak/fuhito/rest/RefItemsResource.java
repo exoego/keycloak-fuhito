@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -141,7 +142,7 @@ public class RefItemsResource {
             limit.requireEveryDate();
             RefItemService.History history = service.historyOf(id);
             return RefItemHistoryRepresentation.ofHistory(history,
-                    externalIds.readLists(ExternalId.ResourceKind.REF_ITEM, List.of(history.item().id().value())),
+                    externalIds.readLists(ExternalId.ResourceKind.REF_ITEM, List.of(history.item().id())),
                     context.nameLanguage());
         });
     }
@@ -166,10 +167,10 @@ public class RefItemsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var item = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.REF_ITEM, body.source(),
+            var item = toRepresentation(externalIds.createWithId(IdKind.REF_ITEM, body.source(),
                     body.externalId(), () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
                             body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
-                            !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id().value()));
+                            !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id().value(), pathOf(item.id()), item);
             return Response.status(Response.Status.CREATED).entity(item).build();
         });
@@ -207,7 +208,7 @@ public class RefItemsResource {
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(service.getItem(id, body.validFrom())),
                     RefItemRepresentation.READ_ONLY);
-            var item = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.REF_ITEM, id.value(),
+            var item = toRepresentation(externalIds.writeWithId(IdKind.REF_ITEM, id,
                     body.source(), body.externalId(),
                     () -> service.updateItem(id, body.primaryLanguage(), body.names(), body.displayOrder(),
                             body.attributes(), body.active(), body.toMarks(), body.validFrom())));
@@ -251,7 +252,7 @@ public class RefItemsResource {
     // The IDs of every item of a list are read with one query.
     private List<RefItemRepresentation> toRepresentations(List<RefItem> items) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_ITEM,
-                items.stream().map(item -> item.id().value()).toList());
+                items.stream().map(item -> item.id()).toList());
         String language = context.nameLanguage();
         return items.stream().map(item -> RefItemRepresentation.ofItem(item, ids, language)).toList();
     }

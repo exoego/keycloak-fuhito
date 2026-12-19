@@ -10,10 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ExternalIdTest {
 
+    private static final PersonId PERSON = new PersonId("6f1d2c3b-4a5e-4f60-8172-839405a6b7c8");
+
     private static ExternalId idFrom(String source) {
         ExternalIdRowId id = new ExternalIdRowId(
                 UUID.nameUUIDFromBytes(("row-" + source).getBytes(StandardCharsets.UTF_8)).toString());
-        return new ExternalId(id, ExternalId.ResourceKind.PERSON, "person", source, "ID-" + source, 1);
+        return new ExternalId(id, ExternalId.ResourceKind.PERSON, PERSON, source, "ID-" + source, 1);
     }
 
     private static List<String> sourcesOf(List<ExternalId> ids) {

@@ -12,20 +12,23 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 
 /**
  * Finds the stored things that the rows of one import list name, by their IDs or by their IDs in the system of the
  * row. A row is never matched by its values.
+ *
+ * @param <I> the type of the ID of a thing of the list
  */
-final class ImportMatch {
+final class ImportMatch<I extends ExtensionId> {
 
     private final ExternalIdService externalIds;
-    private final ExternalId.ResourceKind kind;
+    private final IdKind<I> kind;
     private final Set<String> seen = new HashSet<>();
 
-    ImportMatch(ExternalIdService externalIds, ExternalId.ResourceKind kind) {
+    ImportMatch(ExternalIdService externalIds, IdKind<I> kind) {
         this.externalIds = externalIds;
         this.kind = kind;
     }
@@ -41,7 +44,7 @@ final class ImportMatch {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same thing
      */
-    Optional<String> findStored(String source, String id, String externalId, Predicate<String> exists) {
+    Optional<I> findStored(String source, I id, String externalId, Predicate<I> exists) {
         return findStored(source, id, externalId, "", exists);
     }
 
@@ -58,7 +61,7 @@ final class ImportMatch {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same part of the same thing
      */
-    Optional<String> findStored(String source, String id, String externalId, String part, Predicate<String> exists) {
+    Optional<I> findStored(String source, I id, String externalId, String part, Predicate<I> exists) {
         if (id == null && externalId == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
@@ -90,7 +93,7 @@ final class ImportMatch {
      * @return the new thing
      * @throws FuhitoException when a value is bad
      */
-    <T> T createWithId(String source, String externalId, Supplier<T> create, Function<T, String> idOf) {
+    <T> T createWithId(String source, String externalId, Supplier<T> create, Function<T, I> idOf) {
         return externalIds.createWithId(kind, source, externalId, create, idOf);
     }
 

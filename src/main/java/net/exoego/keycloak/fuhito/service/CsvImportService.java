@@ -20,9 +20,9 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Csv;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
@@ -328,8 +328,8 @@ public class CsvImportService {
 
     // The stored thing that a row names, as the import finds it. The import reports a row that names nothing. A key
     // that a write never stores fails here with its own error, and not with an error about what the row lacks.
-    private Optional<String> storedId(ExternalId.ResourceKind kind, CsvRowCells cells, String defaultSource) {
-        String id = ExtensionId.textOf(cells.idOf("id", ResourceId::new));
+    private <T extends ExtensionId> Optional<T> storedId(IdKind<T> kind, CsvRowCells cells, String defaultSource) {
+        T id = cells.idOf("id", kind::idOf);
         String externalId = cells.textOf("externalId");
         if (id != null || externalId == null) {
             return Optional.ofNullable(id);
@@ -340,9 +340,7 @@ public class CsvImportService {
 
     private ImportRefKindRow toRefKindRow(CsvRowCells cells, String defaultSource) {
         RealmKindService kinds = importService.setupServices().kinds();
-        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.REF_KIND, cells,
-                defaultSource)
-                .map(RefKindId::new)
+        String primaryLanguage = cells.primaryLanguage(() -> storedId(IdKind.REF_KIND, cells, defaultSource)
                 .flatMap(kinds::codeOf)
                 .flatMap(kinds::findKind)
                 .map(view -> view.names().primaryLanguage()));
@@ -406,9 +404,7 @@ public class CsvImportService {
         Boolean multiple = cells.booleanOf("multiple");
         Object fillValue = null;
         if (cells.textOf("fillValue") != null) {
-            Optional<AttributeDefinition> stored = storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, cells,
-                    defaultSource)
-                    .map(AttributeDefinitionId::new)
+            Optional<AttributeDefinition> stored = storedId(IdKind.ATTRIBUTE_DEFINITION, cells, defaultSource)
                     .flatMap(importService.setupServices().definitions()::findDefinition);
             fillValue = cells.valueOfType("fillValue",
                     type == null ? stored.map(d -> d.type().name()).orElse(null) : type,
@@ -424,8 +420,8 @@ public class CsvImportService {
         LocalDate validFrom = cells.dateOf("validFrom");
         String primaryLanguage = cells.primaryLanguage(() -> {
             LocalDate date = validFrom == null ? effectiveDate : validFrom;
-            return storedId(ExternalId.ResourceKind.REF_ITEM, cells, defaultSource)
-                    .flatMap(id -> refItems.findById(new RefItemId(id), date))
+            return storedId(IdKind.REF_ITEM, cells, defaultSource)
+                    .flatMap(id -> refItems.findById(id, date))
                     .map(item -> item.names().primaryLanguage());
         });
         return new ImportRefItemRow(cells.idOf("id", RefItemId::new), cells.textOf("source"),
@@ -437,9 +433,8 @@ public class CsvImportService {
     }
 
     private ImportOrgUnitRow toOrgUnitRow(CsvRowCells cells, LocalDate date, String defaultSource) {
-        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.ORG_UNIT, cells,
-                defaultSource)
-                .flatMap(unit -> readQuietly(() -> orgUnitService.readService().getOrgUnit(new OrgUnitId(unit), date)))
+        String primaryLanguage = cells.primaryLanguage(() -> storedId(IdKind.ORG_UNIT, cells, defaultSource)
+                .flatMap(unit -> readQuietly(() -> orgUnitService.readService().getOrgUnit(unit, date)))
                 .map(state -> state.version().names().primaryLanguage()));
         return new ImportOrgUnitRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("code"),
                 cells.textOf("primaryLanguage"),
@@ -453,9 +448,7 @@ public class CsvImportService {
     }
 
     private ImportPersonRow toPersonRow(CsvRowCells cells, String defaultSource) {
-        String primaryLanguage = cells.primaryLanguage(() -> storedId(ExternalId.ResourceKind.PERSON, cells,
-                defaultSource)
-                .map(PersonId::new)
+        String primaryLanguage = cells.primaryLanguage(() -> storedId(IdKind.PERSON, cells, defaultSource)
                 .flatMap(people.personService()::findPerson)
                 .map(Person::names)
                 .map(Localized::primaryLanguage));
@@ -490,7 +483,7 @@ public class CsvImportService {
     }
 
     // A row matches a stored record by the ID of any system, so the row of a second system finds it too.
-    private Optional<String> resourceOf(ExternalId.ResourceKind kind, String source, String externalId,
+    private <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, String source, String externalId,
             String defaultSource) {
         return importService.recordServices().externalIds().resourceForWrite(kind,
                 source == null ? defaultSource : source, externalId);

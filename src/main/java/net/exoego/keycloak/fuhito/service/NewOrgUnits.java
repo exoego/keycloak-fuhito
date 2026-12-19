@@ -40,7 +40,7 @@ import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireParentCover
 final class NewOrgUnits {
 
     private final OrgUnitRules rules;
-    private final ExternalIdWrites ids;
+    private final ExternalIdWrites<OrgUnitId> ids;
     private final OrgUnitStore store;
     private final ExternalIdStore externalIdStore;
     private final RefItemStore refItems;
@@ -55,8 +55,8 @@ final class NewOrgUnits {
     private final Map<OrgUnitId, OrgUnitState> states = new HashMap<>();
     private HierarchyId hierarchyId;
 
-    NewOrgUnits(OrgUnitRules rules, ExternalIdWrites ids, OrgUnitStore store, ExternalIdStore externalIdStore,
-            RefItemStore refItems, OrgUnitRules.Items items) {
+    NewOrgUnits(OrgUnitRules rules, ExternalIdWrites<OrgUnitId> ids, OrgUnitStore store,
+            ExternalIdStore externalIdStore, RefItemStore refItems, OrgUnitRules.Items items) {
         this.rules = rules;
         this.ids = ids;
         this.store = store;
@@ -208,7 +208,7 @@ final class NewOrgUnits {
                         period));
         parents.put(unit.id(), link);
         links.addAll(link);
-        ids.forNew(unit.id().value(), externalId).ifPresent(rows::add);
+        ids.forNew(unit.id(), externalId).ifPresent(rows::add);
         OrgUnitState state = OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId);
         made.add(state);
         return state;

@@ -353,7 +353,7 @@ public class AssignmentsResource {
     // The IDs of every assignment of a list are read with one query.
     static List<AssignmentRepresentation> toRepresentations(List<AssignmentView> views, ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ASSIGNMENT,
-                views.stream().map(view -> view.assignmentId().value()).toList());
+                views.stream().map(view -> view.assignmentId()).toList());
         return views.stream().map(view -> AssignmentRepresentation.ofView(view, ids)).toList();
     }
 

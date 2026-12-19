@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
@@ -47,7 +48,7 @@ public class OrgUnitService {
     private final SourceAccess sources;
     private final OrgUnitStore store;
     private final ExternalIdStore externalIdStore;
-    private final ExternalIdWrites externalIds;
+    private final ExternalIdWrites<OrgUnitId> externalIds;
     private final AssignmentStore assignments;
     private final RefItemStore refItems;
     private final OrgUnitRules.Items items;
@@ -126,7 +127,7 @@ public class OrgUnitService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.sources = sources;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.ORG_UNIT,
+        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.ORG_UNIT,
                 Guards.NONE.withCaller(sources));
         this.assignments = assignments;
         this.refItems = refItems;
@@ -211,12 +212,12 @@ public class OrgUnitService {
      * @param ids finds the unit that an ID of a system names
      * @return the new units
      */
-    NewOrgUnits newOrgUnits(ExternalIdWrites.Lookup ids) {
-        return newOrgUnits(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.ORG_UNIT, ids,
+    NewOrgUnits newOrgUnits(ExternalIdWrites.Lookup<OrgUnitId> ids) {
+        return newOrgUnits(new ExternalIdWrites<>(externalIdStore, IdKind.ORG_UNIT, ids,
                 Guards.NONE.withCaller(sources)));
     }
 
-    private NewOrgUnits newOrgUnits(ExternalIdWrites ids) {
+    private NewOrgUnits newOrgUnits(ExternalIdWrites<OrgUnitId> ids) {
         return new NewOrgUnits(rules, ids, store, externalIdStore, refItems, items);
     }
 
@@ -244,9 +245,9 @@ public class OrgUnitService {
     public Written changeDetails(OrgUnitId id, OrgUnitChange request, String hierarchy, String source,
             String externalId) {
         HierarchyId hierarchyId = HierarchyCodes.idOf(store, hierarchy);
-        ExternalId.Pair pair = externalIds.checkPair(id.value(), source, externalId);
+        ExternalId.Pair pair = externalIds.checkPair(id, source, externalId);
         Written written = changeDetails(id, request, hierarchyId, hierarchy);
-        externalIds.storePair(id.value(), pair);
+        externalIds.storePair(id, pair);
         return written;
     }
 

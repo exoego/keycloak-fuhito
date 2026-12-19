@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -33,7 +34,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
 
     /** The resource that an ID of a system names, as an import finds it. */
     Optional<String> idOf(ExternalId.ResourceKind kind, String source, String externalId) {
-        return findByExternalId(kind, source, externalId).map(ExternalId::resourceId);
+        return findByExternalId(kind, source, externalId).map(row -> row.resourceId().value());
     }
 
     /** Reads the records of a kind from a store of records, by the ID of the record. */
@@ -42,19 +43,19 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, String resourceId) {
-        return Optional.ofNullable(origins.getOrDefault(kind, Map.of()).get(resourceId))
-                .or(() -> records.getOrDefault(kind, id -> Optional.empty()).apply(resourceId));
+    public Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, ExtensionId resourceId) {
+        return Optional.ofNullable(origins.getOrDefault(kind, Map.of()).get(resourceId.value()))
+                .or(() -> records.getOrDefault(kind, id -> Optional.empty()).apply(resourceId.value()));
     }
 
     @Override
-    public List<ExternalId> ofResource(ExternalId.ResourceKind kind, String resourceId) {
+    public List<ExternalId> ofResource(ExternalId.ResourceKind kind, ExtensionId resourceId) {
         return rows.stream().filter(r -> r.kind() == kind && r.resourceId().equals(resourceId))
                 .sorted(Comparator.comparing(ExternalId::source)).toList();
     }
 
     @Override
-    public List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<String> resourceIds) {
+    public List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<? extends ExtensionId> resourceIds) {
         batchReads++;
         return rows.stream().filter(r -> r.kind() == kind && resourceIds.contains(r.resourceId())).toList();
     }
@@ -95,9 +96,9 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void moveAll(Map<ExternalId.ResourceKind, Map<String, String>> newResourceIds) {
+    public void moveAll(Map<ExternalId.ResourceKind, Map<ExtensionId, ExtensionId>> newResourceIds) {
         rows.replaceAll(r -> {
-            String moved = newResourceIds.getOrDefault(r.kind(), Map.of()).get(r.resourceId());
+            ExtensionId moved = newResourceIds.getOrDefault(r.kind(), Map.of()).get(r.resourceId());
             return moved == null ? r
                     : new ExternalId(r.id(), r.kind(), moved, r.source(), r.externalId(), r.version() + 1);
         });

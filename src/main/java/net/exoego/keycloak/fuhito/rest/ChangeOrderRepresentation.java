@@ -108,7 +108,7 @@ public record ChangeOrderRepresentation(
                 order.externalReference(),
                 order.createdAt().toString(), Objects.toString(order.announcedAt(), null),
                 KeycloakId.textOf(order.announcedByUserId()),
-                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id().value(), null)));
+                null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id(), null)));
     }
 
     ChangeOrderValues toValues() {

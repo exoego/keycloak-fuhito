@@ -114,7 +114,7 @@ public final class RealmExportPages {
                             q.attributes(), q.source()));
             case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), x -> x.id().value(),
                     x -> new RealmExport.ExternalIdRow(x.id(), x.version(), x.kind().name(),
-                            new ResourceId(x.resourceId()), x.source(), x.externalId()));
+                            new ResourceId(x.resourceId().value()), x.source(), x.externalId()));
             case "change-orders" -> changeOrders(export.changeOrders().readPage(afterId, max));
             case "erasures" -> toPage(export.recordedErasures().readPage(afterId, max),
                     e -> e.personId().value(), e -> new RealmExport.Erasure(e.personId(), e.erasedAt().toString()));

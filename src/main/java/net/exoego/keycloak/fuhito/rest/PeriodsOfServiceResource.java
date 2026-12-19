@@ -472,7 +472,7 @@ public class PeriodsOfServiceResource {
             if (Boolean.TRUE.equals(body.endEmployer())) {
                 OrgUnitState ended = orgUnits.endOrgUnit(fromEmployerId, body.validFrom());
                 endedEmployer = OrgUnitRepresentation.ofState(ended,
-                        externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(fromEmployerId.value())),
+                        externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(fromEmployerId)),
                         context.nameLanguage());
                 context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, fromEmployerId.value(),
                         "fuhito/org-units/" + fromEmployerId + "/end", endedEmployer);
@@ -581,7 +581,7 @@ public class PeriodsOfServiceResource {
     // The IDs of every period of service of a list are read with one query.
     private List<PeriodOfServiceRepresentation> toRepresentations(List<PeriodOfServiceView> views) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
-                views.stream().map(view -> view.periodOfService().id().value()).toList());
+                views.stream().map(view -> view.periodOfService().id()).toList());
         return views.stream().map(view -> PeriodOfServiceRepresentation.ofView(view, ids)).toList();
     }
 

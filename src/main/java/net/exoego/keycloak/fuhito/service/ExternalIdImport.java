@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
 /**
@@ -50,7 +50,7 @@ final class ExternalIdImport {
 
     private Outcome applyRow(ImportExternalIdRow row) {
         String kind = Checks.requiredValue("resourceType", row.resourceType());
-        String resourceId = Checks.requiredValue("resourceId", ExtensionId.textOf(row.resourceId()));
+        ResourceId resourceId = Checks.requiredValue("resourceId", row.resourceId());
         String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
         String value = row.externalId();
         if (!seen.add(kind + "\u0000" + resourceId + "\u0000" + source)) {

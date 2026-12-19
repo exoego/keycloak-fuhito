@@ -541,7 +541,7 @@ public class OrgUnitsResource {
     static List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states, RequestContext context,
             ExternalIdService externalIds, StructureLimit limit) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,
-                states.stream().map(state -> state.unit().id().value()).toList());
+                states.stream().map(state -> state.unit().id()).toList());
         String language = context.nameLanguage();
         return states.stream().map(limit::withinLimit).map(state -> OrgUnitRepresentation.ofState(state, ids, language))
                 .toList();
@@ -549,13 +549,13 @@ public class OrgUnitsResource {
 
     private OrgUnitRepresentation toRepresentation(OrgUnitState state) {
         return OrgUnitRepresentation.ofState(state,
-                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(state.unit().id().value())),
+                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(state.unit().id())),
                 context.nameLanguage());
     }
 
     private OrgUnitHistoryRepresentation toHistoryRepresentation(OrgUnitHistory history) {
         return OrgUnitHistoryRepresentation.ofHistory(history,
-                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(history.unit().id().value())),
+                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(history.unit().id())),
                 context.nameLanguage());
     }
 

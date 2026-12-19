@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
@@ -90,7 +91,7 @@ public class ExternalIdsResource {
                 throw FuhitoException.notFound("external_id.resource_unknown",
                         Map.of("resourceType", resourceType, "resourceId", resource));
             }
-            return service.listOfResource(resourceType, resource).stream().map(ExternalIdRepresentation::ofView)
+            return service.listOfResource(resourceType, resourceId).stream().map(ExternalIdRepresentation::ofView)
                     .toList();
         });
     }
@@ -117,7 +118,8 @@ public class ExternalIdsResource {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             ExternalIdService.View found = service.lookUpExternalId(resourceType, source, externalId);
-            if (found.kind() == ExternalId.ResourceKind.ORG_UNIT && limit.hidesUnit(new OrgUnitId(found.resourceId()),
+            if (found.kind() == ExternalId.ResourceKind.ORG_UNIT
+                    && limit.hidesUnit(IdKind.ORG_UNIT.idOf(found.resourceId().value()),
                     orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.unknown",
                         Map.of("source", found.source(), "externalId", found.externalId()));
@@ -148,8 +150,8 @@ public class ExternalIdsResource {
             Calls.checkedBody(body);
             String resource = ExtensionId.textOf(body.resourceId());
             lockOwner(body.resourceType(), resource);
-            requireVersion(body.resourceType(), resource, body.source(), body.version());
-            ExternalIdService.View view = service.putExternalId(body.resourceType(), resource, body.source(),
+            requireVersion(body.resourceType(), body.resourceId(), body.source(), body.version());
+            ExternalIdService.View view = service.putExternalId(body.resourceType(), body.resourceId(), body.source(),
                     body.externalId()).view();
             // Whether the system made the resource does not depend on the ID, so the response has the value of a read.
             Checks.fixedValue("own", view.own(), body.own());
@@ -185,8 +187,8 @@ public class ExternalIdsResource {
         return Calls.runOperation(context, () -> {
             String resource = ExtensionId.textOf(resourceId);
             lockOwner(resourceType, resource);
-            requireVersion(resourceType, resource, source, version);
-            recordOwner(service.removeExternalId(resourceType, resource, source));
+            requireVersion(resourceType, resourceId, source, version);
+            recordOwner(service.removeExternalId(resourceType, resourceId, source));
             return Response.noContent().build();
         });
     }
@@ -210,7 +212,7 @@ public class ExternalIdsResource {
     }
 
     // A new ID needs no version. JPA checks the version of the row again when it writes it.
-    private void requireVersion(String resourceType, String resourceId, String source, Long version) {
+    private void requireVersion(String resourceType, ResourceId resourceId, String source, Long version) {
         service.listOfResource(resourceType, resourceId).stream()
                 .filter(stored -> stored.source().equals(source))
                 .findFirst()

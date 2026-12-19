@@ -16,10 +16,10 @@ import java.util.stream.Collectors;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
@@ -57,7 +57,7 @@ final class PeriodOfServiceImport {
         this.service = document.people.employmentService().rememberingReads();
         this.rules = service.attributeRules();
         this.started = service.newPeriodsOfService(
-                (source, value) -> ids.resourceOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, value));
+                (source, value) -> ids.resourceOf(IdKind.PERIOD_OF_SERVICE, source, value));
     }
 
     void applyRows(List<ImportPeriodOfServiceRow> rows) {
@@ -91,16 +91,15 @@ final class PeriodOfServiceImport {
         List<ImportPeriodOfServiceRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
         for (ImportPeriodOfServiceRow row : given) {
             String source = document.sourceOf(row.source());
-            ids.wantId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, row.externalId())
-                    .wantId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, row.continuesPeriodOfServiceExternalId())
-                    .wantId(ExternalId.ResourceKind.PERSON, source, row.personExternalId())
-                    .wantId(ExternalId.ResourceKind.ORG_UNIT, source, row.employerExternalId());
+            ids.wantId(IdKind.PERIOD_OF_SERVICE, source, row.externalId())
+                    .wantId(IdKind.PERIOD_OF_SERVICE, source, row.continuesPeriodOfServiceExternalId())
+                    .wantId(IdKind.PERSON, source, row.personExternalId())
+                    .wantId(IdKind.ORG_UNIT, source, row.employerExternalId());
         }
         ids.readWanted();
         List<Set<PeriodOfServiceId>> named = given.stream()
-                .map(row -> document.namedRecords(ids, ExtensionId.textOf(row.id()),
-                                ExternalId.ResourceKind.PERIOD_OF_SERVICE, row.source(), row.externalId()).stream()
-                        .map(PeriodOfServiceId::new).collect(Collectors.toSet()))
+                .map(row -> document.namedRecords(ids, row.id(), IdKind.PERIOD_OF_SERVICE, row.source(),
+                        row.externalId()))
                 .toList();
         Set<PeriodOfServiceId> periodOfServiceIds = new HashSet<>();
         named.forEach(periodOfServiceIds::addAll);
@@ -114,8 +113,8 @@ final class PeriodOfServiceImport {
                 personIds.add(row.personId());
             }
             if (named.get(i).stream().noneMatch(found::containsKey)) {
-                document.namedRecords(ids, null, ExternalId.ResourceKind.PERSON, row.source(), row.personExternalId())
-                        .forEach(id -> personIds.add(new PersonId(id)));
+                document.namedRecords(ids, null, IdKind.PERSON, row.source(), row.personExternalId())
+                        .forEach(personIds::add);
                 if (row.staffNumber() != null) {
                     staffNumbers.add(row.staffNumber());
                 }
@@ -134,8 +133,7 @@ final class PeriodOfServiceImport {
         String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
         String name = row.externalId() == null ? ExtensionId.textOf(row.id()) : row.externalId();
         Optional<PeriodOfServiceView> before = row.id() == null
-                ? ids.resourceForWrite(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, row.externalId())
-                        .map(PeriodOfServiceId::new)
+                ? ids.resourceForWrite(IdKind.PERIOD_OF_SERVICE, source, row.externalId())
                         .flatMap(this::findPeriodOfService)
                 : Optional.of(byId(row, source));
         PersonId personId = personId(row, name, source, before);
@@ -149,8 +147,8 @@ final class PeriodOfServiceImport {
                     row.contractEndDate(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
                     row.externalId(), source, employerId, row.externalEmployer());
-            PeriodOfService periodOfService = ids.createWithId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source,
-                    row.externalId(), () -> started.startPeriodOfService(request, continues), e -> e.id().value());
+            PeriodOfService periodOfService = ids.createWithId(IdKind.PERIOD_OF_SERVICE, source,
+                    row.externalId(), () -> started.startPeriodOfService(request, continues), e -> e.id());
             PeriodOfServiceId id = periodOfService.id();
             dated.put(id, index);
             boolean ended = row.endReason() != null;
@@ -346,7 +344,7 @@ final class PeriodOfServiceImport {
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
         ImportMatch.checkSource(id, view.periodOfService().source(), row.source(), row.externalId(),
                 row.personExternalId(), row.employerExternalId(), row.continuesPeriodOfServiceExternalId());
-        PeopleImport.requireNames(ids, ExternalId.ResourceKind.PERIOD_OF_SERVICE, id, source, row.externalId());
+        PeopleImport.requireNames(ids, IdKind.PERIOD_OF_SERVICE, row.id(), source, row.externalId());
         return view;
     }
 
@@ -368,8 +366,7 @@ final class PeriodOfServiceImport {
             return id;
         }
         return row.employerExternalId() == null ? null
-                : ids.resourceForWrite(ExternalId.ResourceKind.ORG_UNIT, source, row.employerExternalId())
-                        .map(OrgUnitId::new)
+                : ids.resourceForWrite(IdKind.ORG_UNIT, source, row.employerExternalId())
                         .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.employerExternalId())));
     }
@@ -381,9 +378,8 @@ final class PeriodOfServiceImport {
         if (row.continuesPeriodOfServiceExternalId() == null) {
             return row.continuesPeriodOfServiceId();
         }
-        return ids.resourceForWrite(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source,
+        return ids.resourceForWrite(IdKind.PERIOD_OF_SERVICE, source,
                 row.continuesPeriodOfServiceExternalId())
-                .map(PeriodOfServiceId::new)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", row.continuesPeriodOfServiceExternalId())));
     }
@@ -402,8 +398,7 @@ final class PeriodOfServiceImport {
                     ? started.findPerson(row.personId()).map(Person::id)
                             .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown",
                                     Map.of("id", row.personId())))
-                    : ids.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.personExternalId())
-                            .map(PersonId::new)
+                    : ids.resourceForWrite(IdKind.PERSON, source, row.personExternalId())
                             .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                                     Map.of("personExternalId", row.personExternalId())));
             if (namesUser && !document.userId(row.userId(), row.username())

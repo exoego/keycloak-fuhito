@@ -12,6 +12,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -147,11 +148,11 @@ public class UnitRolesResource {
             Writes.requireNoSource(body.source(), body.externalId());
             PeriodOfServiceId periodOfServiceId = body.periodOfServiceId();
             Writes.lockParent(context, "periods-of-service", periodOfServiceId.value());
-            var role = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.UNIT_ROLE, body.source(),
+            var role = toRepresentation(externalIds.createWithId(IdKind.UNIT_ROLE, body.source(),
                     body.externalId(),
                     () -> service.addUnitRole(periodOfServiceId, body.orgUnitId(), body.role(),
                             body.includesDescendants(), body.validFrom(), body.validTo()),
-                    view -> view.role().id().value()));
+                    view -> view.role().id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, role.id().value(), pathOf(role.id()), role);
             return Response.status(Response.Status.CREATED).entity(role).build();
         });
@@ -223,7 +224,7 @@ public class UnitRolesResource {
     static List<UnitRoleRepresentation> toRepresentations(List<UnitRoleService.View> roles,
             ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.UNIT_ROLE,
-                roles.stream().map(view -> view.role().id().value()).toList());
+                roles.stream().map(view -> view.role().id()).toList());
         return roles.stream().map(view -> UnitRoleRepresentation.ofView(view, ids)).toList();
     }
 

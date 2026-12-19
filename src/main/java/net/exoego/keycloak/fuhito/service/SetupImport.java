@@ -11,11 +11,10 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -60,23 +59,23 @@ final class SetupImport {
     }
 
     void applyRefKinds(List<ImportRefKindRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.REF_KIND);
+        ImportMatch<RefKindId> match = new ImportMatch<>(externalIds, IdKind.REF_KIND);
         applyEach(REF_KINDS, rows, row -> applyRefKind(row, match));
     }
 
     void applyAttributeDefinitions(List<ImportAttributeDefinitionRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.ATTRIBUTE_DEFINITION);
+        ImportMatch<AttributeDefinitionId> match = new ImportMatch<>(externalIds, IdKind.ATTRIBUTE_DEFINITION);
         applyEach(ATTRIBUTE_DEFINITIONS, rows, row -> applyAttributeDefinition(row, match));
     }
 
     void applyRefItems(List<ImportRefItemRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.REF_ITEM);
+        ImportMatch<RefItemId> match = new ImportMatch<>(externalIds, IdKind.REF_ITEM);
         AttributeRules rules = refItemService.attributeRules().rememberingReads();
         applyEach(REF_ITEMS, rows, row -> applyRefItem(row, match, rules));
     }
 
     void applyHierarchies(List<ImportHierarchyRow> rows) {
-        ImportMatch match = new ImportMatch(externalIds, ExternalId.ResourceKind.HIERARCHY);
+        ImportMatch<HierarchyId> match = new ImportMatch<>(externalIds, IdKind.HIERARCHY);
         applyEach(HIERARCHIES, rows, row -> applyHierarchy(row, match));
     }
 
@@ -96,21 +95,20 @@ final class SetupImport {
         return Checks.requiredCode("source", source == null ? defaultSource : source);
     }
 
-    private Outcome applyRefKind(ImportRefKindRow row, ImportMatch match) {
+    private Outcome applyRefKind(ImportRefKindRow row, ImportMatch<RefKindId> match) {
         RealmKindService kinds = setup.kinds();
         String source = checkedSource(row.source());
-        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> kinds.codeOf(new RefKindId(id)).isPresent());
+        Optional<RefKindId> stored = match.findStored(source, row.id(), row.externalId(),
+                id -> kinds.codeOf(id).isPresent());
         if (stored.isEmpty()) {
             Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
             report.addWrite(new RefKindWrite(true, match.createWithId(source, row.externalId(),
-                    () -> kinds.createKind(row.code(), row.primaryLanguage(), names), view -> view.id().value())));
+                    () -> kinds.createKind(row.code(), row.primaryLanguage(), names), view -> view.id())));
             return Outcome.CREATED;
         }
-        String id = stored.get();
+        String id = stored.get().value();
         ImportMatch.checkSource(id, null, row.source(), row.externalId());
-        String code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(new RefKindId(id)).orElseThrow(),
-                row.code());
+        String code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(stored.get()).orElseThrow(), row.code());
         Localized<RefKindName> before = kinds.getKind(code).names();
         String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(), before.primaryLanguage());
         Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
@@ -121,20 +119,21 @@ final class SetupImport {
         return Outcome.CHANGED;
     }
 
-    private Outcome applyAttributeDefinition(ImportAttributeDefinitionRow row, ImportMatch match) {
+    private Outcome applyAttributeDefinition(ImportAttributeDefinitionRow row,
+            ImportMatch<AttributeDefinitionId> match) {
         AttributeDefinitionService definitions = setup.definitions();
         String source = checkedSource(row.source());
-        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> definitions.findDefinition(new AttributeDefinitionId(id)).isPresent());
+        Optional<AttributeDefinitionId> stored = match.findStored(source, row.id(), row.externalId(),
+                id -> definitions.findDefinition(id).isPresent());
         if (stored.isEmpty()) {
             AttributeDefinitionService.Written written = match.createWithId(source, row.externalId(),
                     () -> definitions.createDefinition(row.target(), row.name(), row.type(), row.refKind(),
-                            row.multiple(), row.required(), row.fillValue()), each -> each.definition().id().value());
+                            row.multiple(), row.required(), row.fillValue()), each -> each.definition().id());
             report.addWrite(new AttributeDefinitionWrite(true, written.definition()));
             written.values().forEach(report::addWrite);
             return Outcome.CREATED;
         }
-        AttributeDefinition before = definitions.getDefinition(new AttributeDefinitionId(stored.get()));
+        AttributeDefinition before = definitions.getDefinition(stored.get());
         String id = before.id().value();
         ImportMatch.checkSource(id, null, row.source(), row.externalId());
         ImportMatch.checkFixed(row, id, "target", before.target().name(), row.target());
@@ -163,17 +162,17 @@ final class SetupImport {
         }
     }
 
-    private Outcome applyHierarchy(ImportHierarchyRow row, ImportMatch match) {
+    private Outcome applyHierarchy(ImportHierarchyRow row, ImportMatch<HierarchyId> match) {
         HierarchyService hierarchies = setup.hierarchies();
         String source = checkedSource(row.source());
-        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                id -> hierarchies.findById(new HierarchyId(id)).isPresent());
+        Optional<HierarchyId> stored = match.findStored(source, row.id(), row.externalId(),
+                id -> hierarchies.findById(id).isPresent());
         if (stored.isEmpty()) {
             report.addWrite(new HierarchyWrite(true, match.createWithId(source, row.externalId(),
-                    () -> hierarchies.createHierarchy(row.code(), row.name()), created -> created.id().value())));
+                    () -> hierarchies.createHierarchy(row.code(), row.name()), created -> created.id())));
             return Outcome.CREATED;
         }
-        Hierarchy before = hierarchies.getHierarchy(new HierarchyId(stored.get()));
+        Hierarchy before = hierarchies.getHierarchy(stored.get());
         ImportMatch.checkSource(before.id().value(), null, row.source(), row.externalId());
         ImportMatch.checkFixed(row, before.id().value(), "code", before.code(), row.code());
         String name = row.givenOr("name", row.name(), before.name());
@@ -186,11 +185,11 @@ final class SetupImport {
 
     // A row compares with the names of its date, so the same row on the same date changes nothing. Rows of one item
     // with other dates give the names of each date. A mark that the row clears is off.
-    private Outcome applyRefItem(ImportRefItemRow row, ImportMatch match, AttributeRules rules) {
+    private Outcome applyRefItem(ImportRefItemRow row, ImportMatch<RefItemId> match, AttributeRules rules) {
         String source = checkedSource(row.source());
         LocalDate date = row.validFrom() == null ? effectiveDate : row.validFrom();
-        Optional<String> stored = match.findStored(source, ExtensionId.textOf(row.id()), row.externalId(),
-                date.toString(), id -> refItems.findById(new RefItemId(id)).isPresent());
+        Optional<RefItemId> stored = match.findStored(source, row.id(), row.externalId(),
+                date.toString(), id -> refItems.findById(id).isPresent());
         if (stored.isEmpty()) {
             RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
                     row.rollup());
@@ -198,11 +197,11 @@ final class SetupImport {
             RefItem item = match.createWithId(source, row.externalId(), () -> refItemService.createItem(
                     Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM),
-                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), created -> created.id().value());
+                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), created -> created.id());
             report.addWrite(new RefItemWrite(true, item));
             return Outcome.CREATED;
         }
-        RefItem before = refItems.findById(new RefItemId(stored.get()), date).orElseThrow();
+        RefItem before = refItems.findById(stored.get(), date).orElseThrow();
         ImportMatch.checkSource(before.id().value(), null, row.source(), row.externalId());
         ImportMatch.checkFixed(row, before.id().value(), "kind", before.kind(), row.kind());
         ImportMatch.checkFixed(row, before.id().value(), "code", before.code(), row.code());

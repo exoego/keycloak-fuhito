@@ -11,8 +11,8 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -39,7 +39,7 @@ final class PersonImport {
         this.ids = new ListIds(document.externalIds);
         this.service = document.people.personService().rememberingReads();
         this.rules = service.attributeRules();
-        this.created = service.newPeople((source, value) -> ids.resourceOf(ExternalId.ResourceKind.PERSON, source,
+        this.created = service.newPeople((source, value) -> ids.resourceOf(IdKind.PERSON, source,
                 value));
     }
 
@@ -64,14 +64,14 @@ final class PersonImport {
     // The stored people that the rows name, and the people of the users that they name by ID.
     private void readAhead(List<ImportPersonRow> rows) {
         List<ImportPersonRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
-        given.forEach(row -> ids.wantId(ExternalId.ResourceKind.PERSON, document.sourceOf(row.source()),
+        given.forEach(row -> ids.wantId(IdKind.PERSON, document.sourceOf(row.source()),
                 row.externalId()));
         ids.readWanted();
         Set<PersonId> personIds = new HashSet<>();
         Set<UserId> userIds = new HashSet<>();
         for (ImportPersonRow row : given) {
-            document.namedRecords(ids, ExtensionId.textOf(row.id()), ExternalId.ResourceKind.PERSON, row.source(),
-                    row.externalId()).forEach(id -> personIds.add(new PersonId(id)));
+            document.namedRecords(ids, row.id(), IdKind.PERSON, row.source(),
+                    row.externalId()).forEach(personIds::add);
             if (row.userId() != null) {
                 userIds.add(new UserId(row.userId()));
             }
@@ -90,8 +90,7 @@ final class PersonImport {
         UserId userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
         Optional<Person> before = row.id() == null
-                ? ids.resourceForWrite(ExternalId.ResourceKind.PERSON, source, row.externalId())
-                        .map(PersonId::new)
+                ? ids.resourceForWrite(IdKind.PERSON, source, row.externalId())
                         .flatMap(this::findPerson)
                 : Optional.of(byId(row, source));
         if (before.isEmpty()) {
@@ -105,8 +104,8 @@ final class PersonImport {
                     Merged.mergeNames(row, row.names(), null, Merged.PERSON_NAMES),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.PERSON), row.externalId(),
                     source);
-            PersonView view = ids.createWithId(ExternalId.ResourceKind.PERSON, source, row.externalId(),
-                    () -> created.createPerson(values), made -> made.person().id().value());
+            PersonView view = ids.createWithId(IdKind.PERSON, source, row.externalId(),
+                    () -> created.createPerson(values), made -> made.person().id());
             document.report.addWrite(new PersonWrite(view));
             return Outcome.CREATED;
         }
@@ -140,7 +139,7 @@ final class PersonImport {
         Person person = findPerson(id)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
         ImportMatch.checkSource(id.value(), person.source(), row.source(), row.externalId());
-        PeopleImport.requireNames(ids, ExternalId.ResourceKind.PERSON, id.value(), source, row.externalId());
+        PeopleImport.requireNames(ids, IdKind.PERSON, id, source, row.externalId());
         return person;
     }
 }

@@ -38,7 +38,7 @@ final class NewPeriodsOfService {
 
     private final EmploymentService service;
     private final EmploymentRules rules;
-    private final ExternalIdWrites ids;
+    private final ExternalIdWrites<PeriodOfServiceId> ids;
     private final PeriodOfServiceStore store;
     private final ExternalIdStore externalIds;
     private final PersonStore people;
@@ -51,7 +51,7 @@ final class NewPeriodsOfService {
     private final List<ExternalId> rows = new ArrayList<>();
     private final List<PeriodOfServiceId> inserted = new ArrayList<>();
 
-    NewPeriodsOfService(EmploymentService service, EmploymentRules rules, ExternalIdWrites ids,
+    NewPeriodsOfService(EmploymentService service, EmploymentRules rules, ExternalIdWrites<PeriodOfServiceId> ids,
             PeriodOfServiceStore store, ExternalIdStore externalIds, PersonStore people, Employers employers,
             Guards guards) {
         this.service = service;
@@ -133,7 +133,7 @@ final class NewPeriodsOfService {
                 continuesPeriodOfServiceId, 1);
         started.put(periodOfService.id(), periodOfService);
         terms.add(first.copyForPeriod(first.id(), periodOfService.id(), first.period()));
-        ids.forNew(periodOfService.id().value(), externalId).ifPresent(rows::add);
+        ids.forNew(periodOfService.id(), externalId).ifPresent(rows::add);
         return periodOfService;
     }
 

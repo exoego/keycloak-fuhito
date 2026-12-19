@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -51,7 +52,7 @@ public class PersonService {
 
     private final PersonStore store;
     private final ExternalIdStore externalIdStore;
-    private final ExternalIdWrites externalIds;
+    private final ExternalIdWrites<PersonId> externalIds;
     private final UserDirectory users;
     private final Predicate<PersonId> inUse;
     private final AttributeRules attributeRules;
@@ -90,7 +91,7 @@ public class PersonService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.guards = guards;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.PERSON, guards);
+        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.PERSON, guards);
         this.users = users;
         this.inUse = inUse;
     }
@@ -193,8 +194,8 @@ public class PersonService {
      * @param ids finds the person that an ID of a system names
      * @return the new people
      */
-    NewPeople newPeople(ExternalIdWrites.Lookup ids) {
-        return new NewPeople(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.PERSON, ids, guards));
+    NewPeople newPeople(ExternalIdWrites.Lookup<PersonId> ids) {
+        return new NewPeople(new ExternalIdWrites<>(externalIdStore, IdKind.PERSON, ids, guards));
     }
 
     /**
@@ -203,12 +204,12 @@ public class PersonService {
      */
     final class NewPeople {
 
-        private final ExternalIdWrites ids;
+        private final ExternalIdWrites<PersonId> ids;
         private final Map<UserId, Optional<Person>> byUser = new HashMap<>();
         private final List<Person> people = new ArrayList<>();
         private final List<ExternalId> rows = new ArrayList<>();
 
-        private NewPeople(ExternalIdWrites ids) {
+        private NewPeople(ExternalIdWrites<PersonId> ids) {
             this.ids = ids;
         }
 
@@ -261,7 +262,7 @@ public class PersonService {
             if (person.userId() != null) {
                 byUser.put(person.userId(), Optional.of(person));
             }
-            ids.forNew(person.id().value(), externalId).ifPresent(rows::add);
+            ids.forNew(person.id(), externalId).ifPresent(rows::add);
             return toView(person);
         }
 
@@ -290,12 +291,12 @@ public class PersonService {
     public Replaced replacePerson(PersonId id, PersonValues request) {
         Checks.requiredValue("body", request);
         Person current = getPerson(id).person();
-        ExternalId.Pair externalId = externalIds.checkPair(id.value(), request.source(), request.externalId());
+        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
         Person replaced = checkedPerson(id, request, current.source(), current.version(), store::findByUser);
         guards.masked().requireNone(id, "names", replaced.names());
         guards.masked().requireNone(id, "attributes", replaced.attributes());
         store.updateExisting(replaced);
-        externalIds.storePair(id.value(), externalId);
+        externalIds.storePair(id, externalId);
         List<PropagatedChange> propagated = Objects.equals(current.userId(), replaced.userId()) ? List.of()
                 : store.countUpReadsOfUser(id);
         return new Replaced(getPerson(id), propagated);

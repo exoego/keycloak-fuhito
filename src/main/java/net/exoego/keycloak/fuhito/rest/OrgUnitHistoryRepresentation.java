@@ -46,7 +46,7 @@ public record OrgUnitHistoryRepresentation(
     static OrgUnitHistoryRepresentation ofHistory(OrgUnitHistory history, ExternalIdLists ids, String language) {
         var unit = history.unit();
         return new OrgUnitHistoryRepresentation(unit.id().value(), unit.version(), unit.source(),
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id().value(), unit.source())),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
                 history.versions().stream().map(version -> OrgUnitRepresentation.ofState(version, ids, language))
                         .toList(),
                 history.parents().stream()

@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -44,7 +45,7 @@ public class AssignmentService {
 
     private final AssignmentStore store;
     private final ExternalIdStore externalIdStore;
-    private final ExternalIdWrites externalIds;
+    private final ExternalIdWrites<AssignmentId> externalIds;
     private final PeriodOfServiceStore periodsOfService;
     private final OrgUnitStore orgUnits;
     private final RefItemStore refItems;
@@ -98,7 +99,7 @@ public class AssignmentService {
         this.store = store;
         this.externalIdStore = externalIds;
         this.guards = guards;
-        this.externalIds = new ExternalIdWrites(externalIds, ExternalId.ResourceKind.ASSIGNMENT, guards);
+        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.ASSIGNMENT, guards);
         this.periodsOfService = periodsOfService;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
@@ -172,11 +173,11 @@ public class AssignmentService {
      * @param ids finds the assignment that an ID of a system names
      * @return the new assignments
      */
-    NewAssignments newAssignments(ExternalIdWrites.Lookup ids) {
-        return newAssignments(new ExternalIdWrites(externalIdStore, ExternalId.ResourceKind.ASSIGNMENT, ids, guards));
+    NewAssignments newAssignments(ExternalIdWrites.Lookup<AssignmentId> ids) {
+        return newAssignments(new ExternalIdWrites<>(externalIdStore, IdKind.ASSIGNMENT, ids, guards));
     }
 
-    private NewAssignments newAssignments(ExternalIdWrites ids) {
+    private NewAssignments newAssignments(ExternalIdWrites<AssignmentId> ids) {
         return new NewAssignments(this, rules, ids, store, externalIdStore, periodsOfService, orgUnits, guards);
     }
 

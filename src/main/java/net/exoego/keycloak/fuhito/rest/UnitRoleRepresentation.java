@@ -71,6 +71,6 @@ public record UnitRoleRepresentation(
                 role.periodOfServiceId(), role.personId(), KeycloakId.textOf(role.userId()),
                 role.orgUnitId(), view.code(), role.includesDescendants(),
                 role.period().from(), role.period().to(), null, null,
-                ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id().value(), null)));
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id(), null)));
     }
 }

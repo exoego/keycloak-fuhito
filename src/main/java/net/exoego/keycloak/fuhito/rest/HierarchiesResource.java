@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -118,9 +119,9 @@ public class HierarchiesResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var hierarchy = toRepresentation(externalIds.createWithId(ExternalId.ResourceKind.HIERARCHY, body.source(),
+            var hierarchy = toRepresentation(externalIds.createWithId(IdKind.HIERARCHY, body.source(),
                     body.externalId(), () -> service.createHierarchy(body.code(), body.name()),
-                            created -> created.id().value()));
+                            created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id().value(), pathOf(hierarchy.id()),
                     hierarchy);
             return Response.status(Response.Status.CREATED).entity(hierarchy).build();
@@ -153,7 +154,7 @@ public class HierarchiesResource {
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), HierarchyRepresentation.READ_ONLY);
-            var hierarchy = toRepresentation(externalIds.writeWithId(ExternalId.ResourceKind.HIERARCHY, id.value(),
+            var hierarchy = toRepresentation(externalIds.writeWithId(IdKind.HIERARCHY, id,
                     body.source(), body.externalId(), () -> service.renameHierarchy(id, body.name())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), hierarchy);
             return hierarchy;
@@ -193,7 +194,7 @@ public class HierarchiesResource {
     // The IDs of every hierarchy of a list are read with one query.
     private List<HierarchyRepresentation> toRepresentations(List<Hierarchy> hierarchies) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.HIERARCHY,
-                hierarchies.stream().map(hierarchy -> hierarchy.id().value()).toList());
+                hierarchies.stream().map(hierarchy -> hierarchy.id()).toList());
         return hierarchies.stream().map(hierarchy -> HierarchyRepresentation.ofHierarchy(hierarchy, ids)).toList();
     }
 

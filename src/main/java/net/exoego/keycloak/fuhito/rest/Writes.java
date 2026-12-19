@@ -12,6 +12,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -187,26 +188,26 @@ final class Writes {
         return writes.stream().map(write -> toChangeRecord(ids::get, write, language)).toList();
     }
 
-    private static String recordOf(Write write, ExternalId.ResourceKind kind) {
+    private static ExtensionId recordOf(Write write, ExternalId.ResourceKind kind) {
         return switch (write) {
-            case PersonWrite person when kind == ExternalId.ResourceKind.PERSON -> person.state().person().id().value();
-            case OrgUnitWrite unit when kind == ExternalId.ResourceKind.ORG_UNIT -> unit.state().unit().id().value();
+            case PersonWrite person when kind == ExternalId.ResourceKind.PERSON -> person.state().person().id();
+            case OrgUnitWrite unit when kind == ExternalId.ResourceKind.ORG_UNIT -> unit.state().unit().id();
             case PeriodOfServiceWrite periodOfService when kind == ExternalId.ResourceKind.PERIOD_OF_SERVICE ->
-                    periodOfService.state().periodOfService().id().value();
+                    periodOfService.state().periodOfService().id();
             case AssignmentWrite assignment when kind == ExternalId.ResourceKind.ASSIGNMENT ->
-                    assignment.state().assignmentId().value();
+                    assignment.state().assignmentId();
             case QualificationWrite qualification when kind == ExternalId.ResourceKind.QUALIFICATION ->
-                    qualification.state().qualification().id().value();
+                    qualification.state().qualification().id();
             case ReportingLineWrite line when kind == ExternalId.ResourceKind.REPORTING_LINE ->
-                    line.state().id().value();
-            case UnitRoleWrite role when kind == ExternalId.ResourceKind.UNIT_ROLE -> role.state().role().id().value();
-            case ChangeOrderWrite order when kind == ExternalId.ResourceKind.CHANGE_ORDER -> order.state().id().value();
-            case RefItemWrite item when kind == ExternalId.ResourceKind.REF_ITEM -> item.state().id().value();
-            case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id().value();
+                    line.state().id();
+            case UnitRoleWrite role when kind == ExternalId.ResourceKind.UNIT_ROLE -> role.state().role().id();
+            case ChangeOrderWrite order when kind == ExternalId.ResourceKind.CHANGE_ORDER -> order.state().id();
+            case RefItemWrite item when kind == ExternalId.ResourceKind.REF_ITEM -> item.state().id();
+            case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id();
             case HierarchyWrite hierarchy when kind == ExternalId.ResourceKind.HIERARCHY ->
-                    hierarchy.state().id().value();
+                    hierarchy.state().id();
             case AttributeDefinitionWrite definition when kind == ExternalId.ResourceKind.ATTRIBUTE_DEFINITION ->
-                    definition.state().id().value();
+                    definition.state().id();
             default -> null;
         };
     }
