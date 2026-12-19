@@ -196,7 +196,7 @@ final class Writes {
                     qualification.state().qualification().id();
             case ReportingLineWrite line when kind == ExternalId.ResourceKind.REPORTING_LINE ->
                     line.state().id().value();
-            case UnitRoleWrite role when kind == ExternalId.ResourceKind.UNIT_ROLE -> role.state().role().id();
+            case UnitRoleWrite role when kind == ExternalId.ResourceKind.UNIT_ROLE -> role.state().role().id().value();
             case ChangeOrderWrite order when kind == ExternalId.ResourceKind.CHANGE_ORDER -> order.state().id().value();
             case RefItemWrite item when kind == ExternalId.ResourceKind.REF_ITEM -> item.state().id().value();
             case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id().value();

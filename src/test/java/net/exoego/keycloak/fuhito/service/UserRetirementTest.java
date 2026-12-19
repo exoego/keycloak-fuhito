@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -167,20 +168,21 @@ class UserRetirementTest {
                 .id();
         ReportingLineId laterLine = lineService.addReportingLine(later, BOSS, null, LocalDate.parse("2026-07-01"), null)
                 .id();
-        unitRoles.insertNew(new UnitRole("role-1", open, null, "alice", unit, itemId("hr-contact"), false,
+        unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), open, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2022-04-01")), 1));
-        unitRoles.insertNew(new UnitRole("role-2", open, null, "alice", unit, itemId("hr-contact"), false,
+        unitRoles.insertNew(new UnitRole(unitRoleId("role-2"), open, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
 
         List<Write> written = retirement.retireUser("alice");
 
         // A removed record comes before the records that it refers to.
-        assertEquals(List.of("UPDATE FUHITO_PERIOD_OF_SERVICE " + open, "DELETE FUHITO_UNIT_ROLE role-2",
-                "UPDATE FUHITO_UNIT_ROLE role-1", "DELETE FUHITO_REPORTING_LINE " + laterLine,
-                "UPDATE FUHITO_REPORTING_LINE " + line, "DELETE FUHITO_ASSIGNMENT " + later,
-                "UPDATE FUHITO_ASSIGNMENT " + assignment), describeWrites(written));
-        assertEquals(List.of("fuhito/periods-of-service/" + open + "/end", "fuhito/unit-roles/role-2",
-                "fuhito/unit-roles/role-1/end", "fuhito/reporting-lines/" + laterLine,
+        assertEquals(List.of("UPDATE FUHITO_PERIOD_OF_SERVICE " + open,
+                "DELETE FUHITO_UNIT_ROLE " + unitRoleId("role-2"), "UPDATE FUHITO_UNIT_ROLE " + unitRoleId("role-1"),
+                "DELETE FUHITO_REPORTING_LINE " + laterLine, "UPDATE FUHITO_REPORTING_LINE " + line,
+                "DELETE FUHITO_ASSIGNMENT " + later, "UPDATE FUHITO_ASSIGNMENT " + assignment),
+                describeWrites(written));
+        assertEquals(List.of("fuhito/periods-of-service/" + open + "/end", "fuhito/unit-roles/" + unitRoleId("role-2"),
+                "fuhito/unit-roles/" + unitRoleId("role-1") + "/end", "fuhito/reporting-lines/" + laterLine,
                 "fuhito/reporting-lines/" + line + "/end", "fuhito/assignments/" + later,
                 "fuhito/assignments/" + assignment + "/end"), written.stream().map(Write::resourcePath).toList());
         assertEquals(List.of("2026-06-15"), unitRoles.findByPeriodOfService(open).stream()
@@ -192,7 +194,7 @@ class UserRetirementTest {
     void aPeriodOfServiceThatNeverHeldGoesWithItsRolesItsIdsAndWhatContinuesIt() {
         PeriodOfServiceId joins = employUser("alice", LocalDate.parse("2026-07-01"), null);
         AssignmentId assignment = assignFrom(joins, LocalDate.parse("2026-07-01"));
-        unitRoles.insertNew(new UnitRole("role-1", joins, null, "alice", unit, itemId("hr-contact"), false,
+        unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), joins, null, "alice", unit, itemId("hr-contact"), false,
                 ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
         externalIds.insertNew(new ExternalId("x-1", ExternalId.ResourceKind.PERIOD_OF_SERVICE, joins.value(), "payroll",
                 "P-1", 1));
@@ -210,9 +212,9 @@ class UserRetirementTest {
         assertEquals(List.of(), externalIds.rows);
         assertEquals(0, assignmentStore.rows.size());
         // The entries of the period of service and of the assignment stand for their IDs.
-        List<String> known = List.of(next.value(), joins.value(), assignment.value(), "role-1");
+        List<String> known = List.of(next.value(), joins.value(), assignment.value(), unitRoleId("role-1").value());
         assertEquals(List.of("DELETE FUHITO_UNIT_ROLE", "DELETE FUHITO_ASSIGNMENT", "DELETE FUHITO_PERIOD_OF_SERVICE "
-                + next, "DELETE FUHITO_UNIT_ROLE role-1", "DELETE FUHITO_ASSIGNMENT " + assignment,
+                + next, "DELETE FUHITO_UNIT_ROLE " + unitRoleId("role-1"), "DELETE FUHITO_ASSIGNMENT " + assignment,
                 "DELETE FUHITO_PERIOD_OF_SERVICE " + joins), describeWrites(written).stream()
                 .map(w -> known.contains(w.substring(w.lastIndexOf(' ') + 1)) ? w : w.substring(0, w.lastIndexOf(' ')))
                 .toList());

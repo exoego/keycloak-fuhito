@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +24,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
+import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -119,23 +122,23 @@ class UnitRoleServiceTest {
                 Page.ofRequest(null, null))));
     }
 
-    private static List<String> idsOf(List<UnitRoleService.Holder> holders) {
+    private static List<UnitRoleId> idsOf(List<UnitRoleService.Holder> holders) {
         return holders.stream().map(holder -> holder.view().role().id()).toList();
     }
 
-    private static List<String> sortedIds(String... ids) {
-        return Stream.of(ids).sorted().toList();
+    private static List<UnitRoleId> sortedIds(UnitRoleId... ids) {
+        return Stream.of(ids).sorted(Comparator.comparing(UnitRoleId::value)).toList();
     }
 
     @Test
     void listsTheRolesOfADateAcrossTheRealmByIdWithTheirNames() {
         refItems.insertItem(new RefItem(itemId("safety"), RefKind.UNIT_ROLE, "safety-officer",
                 ItemNames.localizedEnglish("Safety officer"), 0, Map.of(), true));
-        String contact = service.addUnitRole(alice, division, "hr-contact", true, LocalDate.parse("2026-04-01"),
+        UnitRoleId contact = service.addUnitRole(alice, division, "hr-contact", true, LocalDate.parse("2026-04-01"),
                 null).role().id();
-        String officer = service.addUnitRole(bob, ward, "safety-officer", null, LocalDate.parse("2026-04-01"),
+        UnitRoleId officer = service.addUnitRole(bob, ward, "safety-officer", null, LocalDate.parse("2026-04-01"),
                 null).role().id();
-        String approver = service.addUnitRole(bob, division, "approver", null, LocalDate.parse("2026-07-01"),
+        UnitRoleId approver = service.addUnitRole(bob, division, "approver", null, LocalDate.parse("2026-07-01"),
                 null).role().id();
         UnitRoleService.UnitRoleQuery today = new UnitRoleService.UnitRoleQuery(null, null, null);
         UnitRoleService.UnitRoleQuery july = new UnitRoleService.UnitRoleQuery(null, null,
@@ -168,12 +171,13 @@ class UnitRoleServiceTest {
         assertEquals(0, service.countUnitRoles(new UnitRoleService.UnitRoleQuery("approver", ward,
                 LocalDate.parse("2026-07-01"))));
 
-        List<String> pages = new ArrayList<>();
+        List<UnitRoleId> pages = new ArrayList<>();
         String after = null;
         do {
             List<UnitRoleService.Holder> page = service.listUnitRoles(july, Page.ofRequest(null, 2), after);
             pages.addAll(idsOf(page));
-            after = page.size() < 2 ? null : Cursor.encodeValues(Cursor.UNIT_ROLES, page.getLast().view().role().id());
+            after = page.size() < 2 ? null : Cursor.encodeValues(Cursor.UNIT_ROLES,
+                    page.getLast().view().role().id().value());
         } while (after != null);
         assertEquals(sortedIds(contact, officer, approver), pages);
         assertEquals(List.of(pages.get(1)), idsOf(service.listUnitRoles(july, Page.ofRequest(1, 1), null)));
@@ -181,7 +185,7 @@ class UnitRoleServiceTest {
 
     @Test
     void theNameOfARoleIsTheNameOfTheDate() {
-        String role = service.addUnitRole(alice, division, "approver", null, LocalDate.parse("2026-04-01"),
+        UnitRoleId role = service.addUnitRole(alice, division, "approver", null, LocalDate.parse("2026-04-01"),
                 null).role().id();
         RefItem approver = refItems.findByCode(RefKind.UNIT_ROLE, "approver").orElseThrow();
         new RefItemService(refItems).updateItem(approver.id(), "en", ItemNames.englishNames("Head approver"), null,
@@ -234,14 +238,15 @@ class UnitRoleServiceTest {
                 null, LocalDate.parse("2026-04-01"), null)));
         assertEquals("ref_item.unknown",
                 errorCodeOf(() -> service.listHolders(ward, "nurse", false, null, Page.ofRequest(null, null))));
-        assertEquals("unit_role.not_found", errorCodeOf(() -> service.getUnitRole("nope")));
+        assertEquals("unit_role.not_found", errorCodeOf(() -> service.getUnitRole(unitRoleId("nope"))));
         assertEquals("org_unit.not_found",
                 errorCodeOf(() -> service.listHolders(unitId("nope"), null, false, null, Page.ofRequest(null, null))));
     }
 
     @Test
     void endsAndDeletesARole() {
-        String id = service.addUnitRole(alice, ward, "approver", null, LocalDate.parse("2026-04-01"), null).role().id();
+        UnitRoleId id = service.addUnitRole(alice, ward, "approver", null, LocalDate.parse("2026-04-01"),
+                null).role().id();
 
         assertEquals("unit_role.end_outside", errorCodeOf(() -> service.endUnitRole(id,
                 LocalDate.parse("2026-04-01"))));

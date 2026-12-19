@@ -204,7 +204,7 @@ public class RealmExportService {
                                 ReportingLine.LineKind.valueOf(l.kind()), new ValidPeriod(l.validFrom(), l.validTo()),
                                 versionOrFirst(l.version())))));
         counts.put("unit-roles", writeEach("unit-roles", document.unitRoles(),
-                r -> stores.unitRoles().insertNew(new UnitRole(r.id().value(), r.periodOfServiceId(), null,
+                r -> stores.unitRoles().insertNew(new UnitRole(r.id(), r.periodOfServiceId(), null,
                         null, r.orgUnitId(), r.roleId(), r.includesDescendants(),
                         new ValidPeriod(r.validFrom(), r.validTo()), versionOrFirst(r.version())))));
         counts.put("qualifications", writeEach("qualifications", document.qualifications(),

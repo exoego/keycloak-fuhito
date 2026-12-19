@@ -39,8 +39,6 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
-import net.exoego.keycloak.fuhito.domain.UnitRole;
-import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.RealmExport.AssignmentRows;
 import net.exoego.keycloak.fuhito.service.RealmExport.PeriodOfServiceRow;
 import net.exoego.keycloak.fuhito.service.RealmExport.PersonRow;
@@ -114,8 +112,8 @@ public final class RealmExportPages {
                     l -> new RealmExport.Line(l.id(), l.version(),
                             l.assignmentId(), l.managerPersonId(), l.kind().name(),
                             l.period().from(), l.period().to()));
-            case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), UnitRole::id,
-                    r -> new RealmExport.Role(new UnitRoleId(r.id()), r.version(),
+            case "unit-roles" -> toPage(export.unitRoles().readPage(afterId, max), role -> role.id().value(),
+                    r -> new RealmExport.Role(r.id(), r.version(),
                             r.periodOfServiceId(), r.orgUnitId(),
                             r.roleId(), r.includesDescendants(), r.period().from(), r.period().to()));
             case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), Qualification::id,

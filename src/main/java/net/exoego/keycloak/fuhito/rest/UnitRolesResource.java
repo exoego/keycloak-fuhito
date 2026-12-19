@@ -151,7 +151,7 @@ public class UnitRolesResource {
                     body.externalId(),
                     () -> service.addUnitRole(periodOfServiceId, body.orgUnitId(), body.role(),
                             body.includesDescendants(), body.validFrom(), body.validTo()),
-                    view -> view.role().id()));
+                    view -> view.role().id().value()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, role.id().value(), pathOf(role.id()), role);
             return Response.status(Response.Status.CREATED).entity(role).build();
         });
@@ -167,7 +167,7 @@ public class UnitRolesResource {
     public UnitRoleRepresentation getUnitRole(
             @Parameter(ref = "id") @PathParam("id") UnitRoleId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getUnitRole(id.value())));
+        return Calls.runOperation(context, () -> toRepresentation(service.getUnitRole(id)));
     }
 
     @PUT
@@ -184,7 +184,7 @@ public class UnitRolesResource {
             EndRepresentation body) {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
-            var role = toRepresentation(service.endUnitRole(id.value(), body.validTo()));
+            var role = toRepresentation(service.endUnitRole(id, body.validTo()));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", role);
             return role;
         });
@@ -209,7 +209,7 @@ public class UnitRolesResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
-            service.deleteUnitRole(id.value());
+            service.deleteUnitRole(id);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, id.value(), pathOf(id), null);
             return Response.noContent().build();
         });
@@ -223,7 +223,7 @@ public class UnitRolesResource {
     static List<UnitRoleRepresentation> toRepresentations(List<UnitRoleService.View> roles,
             ExternalIdService externalIds) {
         ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.UNIT_ROLE,
-                roles.stream().map(view -> view.role().id()).toList());
+                roles.stream().map(view -> view.role().id().value()).toList());
         return roles.stream().map(view -> UnitRoleRepresentation.ofView(view, ids)).toList();
     }
 
@@ -232,6 +232,6 @@ public class UnitRolesResource {
     }
 
     private long currentVersion(UnitRoleId id) {
-        return service.getUnitRole(id.value()).role().version();
+        return service.getUnitRole(id).role().version();
     }
 }

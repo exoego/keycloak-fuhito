@@ -32,6 +32,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -356,7 +357,8 @@ public class TransferService {
                 .toList();
         List<UnitRole> oldRoles = holding.roles().getOrDefault(old.id(), List.of());
         List<UnitRole> roles = oldRoles.stream()
-                .map(role -> new UnitRole(newId(), started.id(), started.personId(), started.userId(),
+                .map(role -> new UnitRole(ExtensionId.randomId(UnitRoleId::new), started.id(), started.personId(),
+                        started.userId(),
                         role.orgUnitId(), role.roleId(), role.includesDescendants(), periodFrom(date, role.period()),
                         1))
                 .toList();
@@ -364,7 +366,8 @@ public class TransferService {
                 ExternalId.ResourceKind.ASSIGNMENT, goneAssignments,
                 ExternalId.ResourceKind.REPORTING_LINE,
                 goneIds(oldLines, lines, line -> line.id().value(), ReportingLine::period, date),
-                ExternalId.ResourceKind.UNIT_ROLE, goneIds(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
+                ExternalId.ResourceKind.UNIT_ROLE,
+                goneIds(oldRoles, roles, role -> role.id().value(), UnitRole::period, date)));
     }
 
     // The end removes what starts on the date or later. A line and a role that hold before it stay, with their

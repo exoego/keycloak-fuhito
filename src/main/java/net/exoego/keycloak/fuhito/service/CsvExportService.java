@@ -491,13 +491,13 @@ public class CsvExportService {
         List<String> header = headersOf(List.of("id", "externalId", "source", "periodOfServiceId", "orgUnitId", "role",
                 "includesDescendants", "validFrom", "validTo"), japanese);
         writeHeader(csv, header);
-        eachPage(after -> unitRoles.listOn(date, after, ROWS_AT_A_TIME), view -> view.role().id(), page -> {
+        eachPage(after -> unitRoles.listOn(date, after, ROWS_AT_A_TIME), view -> view.role().id().value(), page -> {
             ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.UNIT_ROLE,
-                    page.stream().map(view -> view.role().id()).toList());
+                    page.stream().map(view -> view.role().id().value()).toList());
             for (UnitRoleService.View view : page) {
                 UnitRole role = view.role();
-                writeLine(csv, withIds(ids, role.id(), role.periodOfServiceId().value(), role.orgUnitId().value(),
-                        textOf(view.code()), Boolean.toString(role.includesDescendants()),
+                writeLine(csv, withIds(ids, role.id().value(), role.periodOfServiceId().value(),
+                        role.orgUnitId().value(), textOf(view.code()), Boolean.toString(role.includesDescendants()),
                         role.period().from().toString(), textOf(role.period().to())));
             }
         });

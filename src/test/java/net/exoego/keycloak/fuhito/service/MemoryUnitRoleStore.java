@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.store.UnitRoleStore;
 
 final class MemoryUnitRoleStore implements UnitRoleStore {
@@ -27,14 +28,14 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     MemoryRefItemStore refItems = new MemoryRefItemStore();
 
     @Override
-    public Optional<UnitRole> findById(String id) {
+    public Optional<UnitRole> findById(UnitRoleId id) {
         return roles.stream().filter(r -> r.id().equals(id)).findFirst();
     }
 
     @Override
     public List<UnitRole> findByPeriodOfService(PeriodOfServiceId periodOfServiceId) {
         return roles.stream().filter(r -> r.periodOfServiceId().equals(periodOfServiceId))
-                .sorted(Comparator.comparing((UnitRole r) -> r.period().from()).thenComparing(UnitRole::id))
+                .sorted(Comparator.comparing((UnitRole r) -> r.period().from()).thenComparing(r -> r.id().value()))
                 .toList();
     }
 
@@ -52,7 +53,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
                             && (own || r.includesDescendants()) && (roleId == null || roleId.equals(r.roleId()))
                             && !(nearest && nearer.contains(r.roleId())))
                     .sorted(Comparator.comparing((UnitRole r) -> refItems.findById(r.roleId()).orElseThrow().code())
-                            .thenComparing(UnitRole::id))
+                            .thenComparing(r -> r.id().value()))
                     .forEach(found::add);
         }
         return found.stream().skip(first).limit(max).toList();
@@ -73,15 +74,15 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     public List<UnitRole> ofPersonOn(PersonId personId, LocalDate date, int first, int max) {
         return roles.stream()
                 .filter(r -> r.personId().equals(personId) && r.period().containsDate(date))
-                .sorted(Comparator.comparing((UnitRole r) -> r.period().from()).thenComparing(UnitRole::id))
+                .sorted(Comparator.comparing((UnitRole r) -> r.period().from()).thenComparing(r -> r.id().value()))
                 .skip(first).limit(max).toList();
     }
 
     @Override
     public List<UnitRole> searchOn(UnitRoleFilter search, String afterId, int first, int max) {
         return findMatching(search)
-                .filter(r -> afterId == null || r.id().compareTo(afterId) > 0)
-                .sorted(Comparator.comparing(UnitRole::id))
+                .filter(r -> afterId == null || r.id().value().compareTo(afterId) > 0)
+                .sorted(Comparator.comparing(r -> r.id().value()))
                 .skip(first)
                 .limit(max)
                 .toList();
@@ -109,7 +110,7 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public void deleteAll(Collection<String> ids) {
+    public void deleteAll(Collection<UnitRoleId> ids) {
         roles.removeIf(r -> ids.contains(r.id()));
     }
 }
