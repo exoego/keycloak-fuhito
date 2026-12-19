@@ -366,7 +366,7 @@ public class RealmExportService {
         Map<AssignmentRowId, AssignmentRows> assignmentOfRow = new HashMap<>();
         assignments.forEach(a -> a.periods().forEach(r -> assignmentOfRow.put(r.rowId(), a)));
         for (RealmExport.Period r : rows) {
-            stores.assignments().insertNew(new Assignment(r.rowId().value(),
+            stores.assignments().insertNew(new Assignment(r.rowId(),
                     assignmentOfRow.get(r.rowId()).assignmentId(), r.periodOfServiceId(),
                     r.orgUnitId(), new ValidPeriod(r.validFrom(), r.validTo()),
                     r.jobTitleId(), r.occupationId(),

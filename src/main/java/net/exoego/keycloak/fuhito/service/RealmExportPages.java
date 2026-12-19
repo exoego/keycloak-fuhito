@@ -12,7 +12,6 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
-import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
@@ -219,7 +218,7 @@ public final class RealmExportPages {
         // The rows of one assignment share its version.
         return toPage(ids, AssignmentId::value, id -> new AssignmentRows(id,
                 rows.get(id).getFirst().version(), rows.get(id).stream()
-                        .map(a -> new RealmExport.Period(new AssignmentRowId(a.rowId()),
+                        .map(a -> new RealmExport.Period(a.rowId(),
                                 a.periodOfServiceId(), a.orgUnitId(),
                                 a.period().from(), a.period().to(), a.jobTitleId(),
                                 a.occupationId(), a.kindId(), a.workLocationId(),

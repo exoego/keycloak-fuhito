@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
@@ -139,7 +140,7 @@ final class PeriodOfServiceEnds {
                 .collect(Collectors.groupingBy(Assignment::assignmentId, LinkedHashMap::new, Collectors.toList()));
         CutRecords.cutLines(reportingLines, rowsById.keySet(), to).forEach((assignmentId, lines) ->
                 others.get(rowsById.get(assignmentId).getFirst().periodOfServiceId()).addAll(lines));
-        List<String> removedRows = new ArrayList<>();
+        List<AssignmentRowId> removedRows = new ArrayList<>();
         List<Assignment> endedRows = new ArrayList<>();
         for (Assignment row : rows) {
             if (!row.period().from().isBefore(to)) {

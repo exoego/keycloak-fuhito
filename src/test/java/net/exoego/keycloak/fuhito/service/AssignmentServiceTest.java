@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -383,7 +384,7 @@ class AssignmentServiceTest {
         AssignmentId id = service.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), null, "staff", "nurse", null, true, true, null, new BigDecimal("50"), 4,
                 Map.of("k", "v"), null, null)).view().assignmentId();
-        String rowId = store.rowsOf(id).getFirst().rowId();
+        AssignmentRowId rowId = store.rowsOf(id).getFirst().rowId();
 
         AssignmentView view = service.changeDetails(id, detailsFrom(LocalDate.parse("2026-04-01"), null, null)).view();
 
@@ -698,7 +699,7 @@ class AssignmentServiceTest {
     void switchingFromTheFirstDateOfTheHolderChangesItInPlace() {
         AssignmentId old = service.addAssignment(primaryAssignment(ward, LocalDate.parse("2026-04-01"), null,
                 null)).view().assignmentId();
-        String rowId = store.rowsOf(old).getFirst().rowId();
+        AssignmentRowId rowId = store.rowsOf(old).getFirst().rowId();
 
         service.addAssignment(primaryAssignment(xHospital, LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"), true));

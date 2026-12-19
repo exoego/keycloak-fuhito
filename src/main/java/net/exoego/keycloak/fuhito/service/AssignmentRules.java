@@ -4,12 +4,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -42,7 +43,7 @@ final class AssignmentRules {
     }
 
     // A row may keep a reference item that was deactivated after the row got it.
-    Assignment buildRow(String rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
+    Assignment buildRow(AssignmentRowId rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
             OrgUnitId orgUnitId, ValidPeriod period, AssignmentValues values, Assignment current, String source) {
         return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
                 usableItemId(RefKind.JOB_TITLE, values.jobTitle(), current == null ? null : current.jobTitleId()),
@@ -88,7 +89,7 @@ final class AssignmentRules {
                 .filter(other -> other.primary() && !other.assignmentId().equals(claimant.assignmentId())
                         && other.period().overlapsPeriod(claimant.period()))
                 .sorted(Comparator.comparing((Assignment other) -> other.period().from())
-                        .thenComparing(Assignment::rowId))
+                        .thenComparing(other -> other.rowId().value()))
                 .toList();
         if (holders.isEmpty()) {
             return List.of();
@@ -112,12 +113,13 @@ final class AssignmentRules {
                 && holder.period().endsAfter(shared.to());
         if (startsBefore) {
             store.updateExisting(holder.withPeriod(new ValidPeriod(holder.period().from(), shared.from())));
-            store.insertNew(holder.copyForPeriod(newId(), shared, false));
+            store.insertNew(holder.copyForPeriod(ExtensionId.randomId(AssignmentRowId::new), shared, false));
         } else {
             store.updateExisting(holder.copyForPeriod(holder.rowId(), shared, false));
         }
         if (endsAfter) {
-            store.insertNew(holder.copyForPeriod(newId(), new ValidPeriod(shared.to(), holder.period().to()), true));
+            store.insertNew(holder.copyForPeriod(ExtensionId.randomId(AssignmentRowId::new),
+                    new ValidPeriod(shared.to(), holder.period().to()), true));
         }
     }
 
@@ -161,9 +163,5 @@ final class AssignmentRules {
             throw FuhitoException.dataConflict("assignment.org_unit_not_valid",
                     Map.of("orgUnitId", orgUnitId, "validFrom", period.from().toString()));
         }
-    }
-
-    static String newId() {
-        return UUID.randomUUID().toString();
     }
 }

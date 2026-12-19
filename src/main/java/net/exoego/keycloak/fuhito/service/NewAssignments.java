@@ -13,6 +13,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -27,7 +28,6 @@ import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
-import static net.exoego.keycloak.fuhito.service.AssignmentRules.newId;
 import static net.exoego.keycloak.fuhito.service.AssignmentRules.requireInsidePeriodOfService;
 import static net.exoego.keycloak.fuhito.service.AssignmentRules.requireOrgUnitCovers;
 
@@ -137,8 +137,8 @@ final class NewAssignments {
         ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
 
         AssignmentId assignmentId = ExtensionId.randomId(AssignmentId::new);
-        Assignment row = rules.buildRow(newId(), assignmentId, periodOfServiceId, orgUnitId, period, request, null,
-                Checks.optionalCode("source", request.source()));
+        Assignment row = rules.buildRow(ExtensionId.randomId(AssignmentRowId::new), assignmentId, periodOfServiceId,
+                orgUnitId, period, request, null, Checks.optionalCode("source", request.source()));
         guards.masked().requireNone(periodOfService.personId(), "attributes", row.attributes());
         guards.masked().requireNone(periodOfService.personId(), "externalId", externalId);
         List<AssignmentId> holders = rules.claimPrimary(row, request, rowsOf(periodOfServiceId), endings);

@@ -7,6 +7,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -184,7 +185,7 @@ public interface AssignmentStore {
      *
      * @param rowId the ID of the row
      */
-    default void deleteById(String rowId) {
+    default void deleteById(AssignmentRowId rowId) {
         deleteAll(List.of(rowId));
     }
 
@@ -193,7 +194,7 @@ public interface AssignmentStore {
      *
      * @param rowIds the IDs of the rows
      */
-    void deleteAll(Collection<String> rowIds);
+    void deleteAll(Collection<AssignmentRowId> rowIds);
 
     /**
      * What a list of assignments across the realm keeps. A value that is null keeps everything.

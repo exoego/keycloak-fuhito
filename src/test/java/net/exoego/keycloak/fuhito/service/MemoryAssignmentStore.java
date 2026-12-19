@@ -10,6 +10,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
@@ -203,7 +204,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public void deleteAll(Collection<String> rowIds) {
+    public void deleteAll(Collection<AssignmentRowId> rowIds) {
         rows.removeIf(r -> rowIds.contains(r.rowId()));
     }
 
