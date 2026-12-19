@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 final class MemoryExternalIdStore implements ExternalIdStore {
@@ -77,8 +78,8 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     @Override
     public List<ExternalId> listPage(String afterId, int max) {
         return rows.stream()
-                .filter(row -> afterId == null || row.id().compareTo(afterId) > 0)
-                .sorted(Comparator.comparing(ExternalId::id))
+                .filter(row -> afterId == null || row.id().value().compareTo(afterId) > 0)
+                .sorted(Comparator.comparing(row -> row.id().value()))
                 .limit(max)
                 .toList();
     }
@@ -103,7 +104,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public void deleteById(String id) {
+    public void deleteById(ExternalIdRowId id) {
         rows.removeIf(r -> r.id().equals(id));
     }
 }

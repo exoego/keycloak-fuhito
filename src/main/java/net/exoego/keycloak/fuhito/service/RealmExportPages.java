@@ -15,8 +15,6 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -113,8 +111,8 @@ public final class RealmExportPages {
                     q -> new QualificationRow(q.id(), q.version(), q.personId(),
                             q.kindId(), q.number(), q.period().from(), q.period().to(),
                             q.attributes(), q.source()));
-            case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), ExternalId::id,
-                    x -> new RealmExport.ExternalIdRow(new ExternalIdRowId(x.id()), x.version(), x.kind().name(),
+            case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), x -> x.id().value(),
+                    x -> new RealmExport.ExternalIdRow(x.id(), x.version(), x.kind().name(),
                             new ResourceId(x.resourceId()), x.source(), x.externalId()));
             case "change-orders" -> changeOrders(export.changeOrders().readPage(afterId, max));
             case "erasures" -> toPage(export.recordedErasures().readPage(afterId, max),

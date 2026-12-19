@@ -451,7 +451,7 @@ public class CsvExportService {
     private void writeExternalIds(Consumer<String> csv, boolean japanese) {
         List<String> header = headersOf(List.of("resourceType", "resourceId", "source", "externalId"), japanese);
         writeHeader(csv, header);
-        eachPage(after -> externalIds.listPage(after, ROWS_AT_A_TIME), ExternalIdService.View::rowId, page -> {
+        eachPage(after -> externalIds.listPage(after, ROWS_AT_A_TIME), view -> view.rowId().value(), page -> {
             page.forEach(view -> writeLine(csv, List.of(view.kind().name(), view.resourceId(), view.source(),
                     view.externalId())));
         });

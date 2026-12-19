@@ -1,6 +1,8 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ExternalIdTest {
 
     private static ExternalId idFrom(String source) {
-        return new ExternalId("row-" + source, ExternalId.ResourceKind.PERSON, "person", source, "ID-" + source, 1);
+        ExternalIdRowId id = new ExternalIdRowId(
+                UUID.nameUUIDFromBytes(("row-" + source).getBytes(StandardCharsets.UTF_8)).toString());
+        return new ExternalId(id, ExternalId.ResourceKind.PERSON, "person", source, "ID-" + source, 1);
     }
 
     private static List<String> sourcesOf(List<ExternalId> ids) {

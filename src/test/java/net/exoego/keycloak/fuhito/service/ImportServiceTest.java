@@ -54,6 +54,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
@@ -357,8 +358,8 @@ class ImportServiceTest {
         assertEquals("code", report.rowErrors().get(2).error().messageParams().get("field"));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), report.countsByList());
         // An ID of another system names the kind once the kind has it.
-        externalIdStore.insertNew(new ExternalId("row-s", ExternalId.ResourceKind.REF_KIND, site.value(), "hr", "S-1",
-                1));
+        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-s"), ExternalId.ResourceKind.REF_KIND,
+                site.value(), "hr", "S-1", 1));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), service.applyDocument(kindsDocument(List.of(
                 new ImportRefKindRow(null, "hr", "S-1", null, "ja", names)))).countsByList());
     }
@@ -1607,7 +1608,8 @@ class ImportServiceTest {
     void importsTheIdsOfOtherSystemsAndRemovesOneWithNull() {
         String unit = uuidOf("u-1");
         externalIdStore.addResource(ExternalId.ResourceKind.ORG_UNIT, unit, "hr");
-        externalIdStore.insertNew(new ExternalId("row-h", ExternalId.ResourceKind.ORG_UNIT, unit, "hr", "H", 1));
+        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-h"), ExternalId.ResourceKind.ORG_UNIT, unit, "hr",
+                "H", 1));
 
         ImportReport first = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
                 "P-1"));

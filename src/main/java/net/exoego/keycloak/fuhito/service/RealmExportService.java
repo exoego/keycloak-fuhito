@@ -221,7 +221,7 @@ public class RealmExportService {
         // An ID of another system needs the resource that has it.
         counts.put("external-ids", writeEach("external-ids", document.externalIds(),
                 x -> stores.externalIds().insertNew(new ExternalId(
-                        x.id().value(), ExternalId.ResourceKind.valueOf(x.resourceType()), x.resourceId().value(),
+                        x.id(), ExternalId.ResourceKind.valueOf(x.resourceType()), x.resourceId().value(),
                         x.source(),
                         x.externalId(), versionOrFirst(x.version())))));
         counts.put("erasures", writeEach("erasures", document.erasures(), e -> stores.export().restoreErasure(

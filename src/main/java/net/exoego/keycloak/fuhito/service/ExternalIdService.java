@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.TextChecks;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -34,7 +35,7 @@ public class ExternalIdService {
      * @param version the number that each write of the stored row counts up
      */
     public record View(ExternalId.ResourceKind kind, String resourceId, String source, String externalId, boolean own,
-            String rowId, long version) {
+            ExternalIdRowId rowId, long version) {
     }
 
     /**

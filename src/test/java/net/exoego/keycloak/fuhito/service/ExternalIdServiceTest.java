@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -26,7 +27,7 @@ class ExternalIdServiceTest {
     @BeforeEach
     void createUnits() {
         store.addResource(ResourceKind.ORG_UNIT, "ward", "hr");
-        store.insertNew(new ExternalId("row-w", ResourceKind.ORG_UNIT, "ward", "hr", "W-1", 1));
+        store.insertNew(new ExternalId(externalIdRowId("row-w"), ResourceKind.ORG_UNIT, "ward", "hr", "W-1", 1));
         store.addResource(ResourceKind.ORG_UNIT, "clinic", null);
     }
 
@@ -193,7 +194,7 @@ class ExternalIdServiceTest {
     void aWriteThatGivesWhatIsStoredAsksForNoSystem() {
         List<String> asked = new ArrayList<>();
         ExternalIdService checking = new ExternalIdService(store, asked::add);
-        store.insertNew(new ExternalId("row-r", ResourceKind.UNIT_ROLE, "role", "sheet", "R-1", 1));
+        store.insertNew(new ExternalId(externalIdRowId("row-r"), ResourceKind.UNIT_ROLE, "role", "sheet", "R-1", 1));
 
         assertFalse(checking.putExternalId("ORG_UNIT", "ward", "hr", "W-1").created());
         checking.writeWithId(ResourceKind.UNIT_ROLE, "role", "sheet", "R-1", () -> "role");

@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
@@ -139,6 +140,16 @@ final class TestIds {
      */
     static OrgUnitVersionId orgUnitVersionId(String name) {
         return RestoreDocument.idNamed(name, OrgUnitVersionId::new);
+    }
+
+    /**
+     * Gives the ID of a row of an external ID of a name.
+     *
+     * @param name the name, or null
+     * @return the ID, or null for no name
+     */
+    static ExternalIdRowId externalIdRowId(String name) {
+        return RestoreDocument.idNamed(name, ExternalIdRowId::new);
     }
 
     /**
