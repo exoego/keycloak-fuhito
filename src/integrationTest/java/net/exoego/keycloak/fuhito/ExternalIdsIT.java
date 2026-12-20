@@ -1,6 +1,8 @@
 package net.exoego.keycloak.fuhito;
 
+import java.net.URLEncoder;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +110,13 @@ class ExternalIdsIT {
         assertEquals("external_id.bad_value", errorOf(400, api.putWithVersion("/external-ids", put.formatted(tooLong))));
         assertEquals(List.of(fits, fits), okBody(api.sendGet("/external-ids?resourceType=ORG_UNIT&resourceId=" + ward))
                 .findValuesAsText("externalId"));
+        // A lookup takes only the form that a write takes, so a value that no write stores gets its reason.
+        String lookUp = "/external-ids/lookup?resourceType=ORG_UNIT&source=%s&externalId=%s";
+        assertEquals("external_id.bad_value", errorOf(400, api.sendGet(lookUp.formatted("payroll",
+                URLEncoder.encode(tooLong, StandardCharsets.UTF_8)))));
+        assertEquals("invalid.code", errorOf(400, api.sendGet(lookUp.formatted("pay%20roll", "P-1"))));
+        assertEquals("invalid.code", errorOf(400,
+                api.sendDelete("/external-ids?resourceType=ORG_UNIT&resourceId=" + ward + "&source=pay%20roll")));
     }
 
     @Test

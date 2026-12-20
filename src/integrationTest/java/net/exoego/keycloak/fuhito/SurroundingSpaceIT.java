@@ -144,10 +144,10 @@ class SurroundingSpaceIT {
                 rowFailures(api.postJson("/imports", document)));
         assertEquals(List.of("orgUnits[0] invalid.surrounding_space externalId"),
                 rowFailures(postCsv(api, "org-units", "id,externalId,name\r\n" + h + ",H ,本院\r\n")));
-        // A read finds no ID with spaces around it, as it finds no other ID that a write never stores.
+        // A read takes an ID only in the form that a write stores, so an ID with spaces around it gets its reason.
         HttpResponse<String> read = api.sendGet(lookup + "H%20");
-        assertEquals(404, read.statusCode(), read.body());
-        assertEquals("external_id.unknown", Api.jsonBody(read).get("error").asText());
+        assertEquals(400, read.statusCode(), read.body());
+        assertEquals("invalid.surrounding_space", Api.jsonBody(read).get("error").asText());
         assertEquals("病院", Api.jsonBody(api.sendGet("/org-units/" + h + "?asOf=2026-05-01")).get("name").asText());
         assertEquals("1", countRows(realm, "fuhito_org_unit"));
     }

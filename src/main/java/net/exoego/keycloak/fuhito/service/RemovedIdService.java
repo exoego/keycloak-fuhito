@@ -74,7 +74,7 @@ public class RemovedIdService {
 
     private String allowId(String source, String externalId) {
         String system = Checks.requiredCode("source", source);
-        String value = ExternalIdService.checkedValue(Checks.requiredValue("externalId", externalId));
+        String value = ExternalIdService.checkedValue("externalId", Checks.requiredValue("externalId", externalId));
         sources.requireAllowed(system);
         return store.forgetId(system, value).orElseThrow(() -> FuhitoException.notFound("external_id.not_removed",
                 Map.of("source", system, "externalId", value)));

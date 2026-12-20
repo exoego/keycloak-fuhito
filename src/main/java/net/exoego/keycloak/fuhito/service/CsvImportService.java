@@ -335,7 +335,7 @@ public class CsvImportService {
             return Optional.ofNullable(id);
         }
         return resourceOf(kind, Checks.optionalCode("source", cells.textOf("source")),
-                ExternalIdService.checkedValue(externalId), defaultSource);
+                ExternalIdService.checkedValue("externalId", externalId), defaultSource);
     }
 
     private ImportRefKindRow toRefKindRow(CsvRowCells cells, String defaultSource) {

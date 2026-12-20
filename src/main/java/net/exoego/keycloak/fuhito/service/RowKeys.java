@@ -5,7 +5,6 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.TextChecks;
 
 /**
  * Checks the keys by which a row of an import names stored things, before the import reads stored data by them. A
@@ -22,8 +21,8 @@ final class RowKeys {
      * Requires the keys of a row in the form that a write takes.
      *
      * @param row the row
-     * @throws FuhitoException when {@code source} is no code, the {@code externalId} of the row is bad, or an ID of
-     *         a system that the row names has a form that a write never stores. The error names the field.
+     * @throws FuhitoException when {@code source} is no code, or the {@code externalId} of the row or an ID of a
+     *         system that the row names has a form that a write never stores. The error names the field.
      */
     static void checkKeys(Record row) {
         for (RecordComponent component : row.getClass().getRecordComponents()) {
@@ -31,12 +30,10 @@ final class RowKeys {
             Object value = EmptyValues.valueOf(component, row);
             if (field.equals("source")) {
                 Checks.optionalCode(field, (String) value);
-            } else if (field.equals("externalId")) {
-                ExternalIdService.checkedValue((String) value);
-            } else if (field.endsWith("ExternalId")) {
-                TextChecks.externalId(field, (String) value);
+            } else if (field.equals("externalId") || field.endsWith("ExternalId")) {
+                ExternalIdService.checkedValue(field, (String) value);
             } else if (field.endsWith("ExternalIds") && value != null) {
-                ((List<?>) value).forEach(item -> TextChecks.externalId(field, (String) item));
+                ((List<?>) value).forEach(item -> ExternalIdService.checkedValue(field, (String) item));
             }
         }
     }
