@@ -18,7 +18,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -384,7 +384,7 @@ class OrgUnitServiceTest {
 
         assertEquals("naika", state.version().code());
         assertEquals(Optional.of(state.unit().id().value()),
-                externalIds.idOf(ExternalId.ResourceKind.ORG_UNIT, "hr-system", "D-001"));
+                externalIds.idOf(ExternalIdRow.ResourceKind.ORG_UNIT, "hr-system", "D-001"));
         assertEquals("hr-system", state.unit().source());
         assertEquals("department", state.unitType());
         assertEquals(parentId, state.parentId());
@@ -609,7 +609,7 @@ class OrgUnitServiceTest {
         assertEquals("c1", v.code());
         assertEquals("w1", reads.getOrgUnit(id, LocalDate.parse("2026-09-30")).version().code());
         // Not details, so they stay.
-        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalId.ResourceKind.ORG_UNIT, "hr", "X-1"));
+        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalIdRow.ResourceKind.ORG_UNIT, "hr", "X-1"));
         assertEquals("hr", changed.unit().source());
         assertEquals(parentId, changed.parentId());
 

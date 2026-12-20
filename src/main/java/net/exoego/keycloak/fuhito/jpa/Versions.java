@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.persistence.EntityManager;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 
 /**
@@ -168,16 +168,16 @@ public final class Versions {
     }
 
     // The IDs that systems have for a resource are part of it. The rows of many assignments are read together.
-    static void countUpResources(EntityManager em, RealmId realmId, ExternalId.ResourceKind kind,
+    static void countUpResources(EntityManager em, RealmId realmId, ExternalIdRow.ResourceKind kind,
             Collection<String> resourceIds) {
-        if (kind == ExternalId.ResourceKind.ASSIGNMENT) {
+        if (kind == ExternalIdRow.ResourceKind.ASSIGNMENT) {
             countUpAssignments(em, realmId, resourceIds);
         } else {
             resourceIds.forEach(id -> countUpResource(em, realmId, kind, id));
         }
     }
 
-    static void countUpResource(EntityManager em, RealmId realmId, ExternalId.ResourceKind kind, String resourceId) {
+    static void countUpResource(EntityManager em, RealmId realmId, ExternalIdRow.ResourceKind kind, String resourceId) {
         switch (kind) {
             case ORG_UNIT -> countUpOrgUnit(em, realmId, resourceId);
             case PERSON -> countUpPerson(em, realmId, resourceId);

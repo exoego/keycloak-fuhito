@@ -16,7 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
@@ -263,7 +263,7 @@ public class ChangeOrdersResource {
 
     // The IDs of every order of a list are read with one query.
     private List<ChangeOrderRepresentation> toRepresentations(List<ChangeOrder> orders) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.CHANGE_ORDER,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.CHANGE_ORDER,
                 orders.stream().map(order -> order.id()).toList());
         return orders.stream().map(order -> ChangeOrderRepresentation.ofOrder(order, ids)).toList();
     }

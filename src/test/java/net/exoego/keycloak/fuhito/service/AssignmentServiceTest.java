@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -167,7 +167,7 @@ class AssignmentServiceTest {
         assertEquals(0, row.displayOrder());
         assertNull(row.source());
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalId.ResourceKind.ASSIGNMENT, started.assignmentId()));
+                externalIds.ofResource(ExternalIdRow.ResourceKind.ASSIGNMENT, started.assignmentId()));
         // The line to the old manager ends with the old assignment.
         assertEquals(LocalDate.of(2027, 4, 1), lines.findById(lineId("line")).orElseThrow().period().to());
         assertEquals(List.of(), lines.findByAssignment(started.assignmentId()));
@@ -255,7 +255,7 @@ class AssignmentServiceTest {
         assertEquals(3, row.row().displayOrder());
         assertEquals(Map.of("shift", "night"), row.row().attributes());
         assertEquals(Optional.of(view.assignmentId().value()),
-                externalIds.idOf(ExternalId.ResourceKind.ASSIGNMENT, "hr", "A-1"));
+                externalIds.idOf(ExternalIdRow.ResourceKind.ASSIGNMENT, "hr", "A-1"));
         assertEquals("hr", row.row().source());
     }
 
@@ -1057,7 +1057,7 @@ class AssignmentServiceTest {
         AssignmentId stored = service.addAssignment(assignmentTo(ward,
                 LocalDate.parse("2026-04-01"))).view().assignmentId();
         AssignmentService guarding = service.withGuards(
-                new MaskedOnly("alice").withRecord(ExternalId.ResourceKind.ASSIGNMENT, stored.value(),
+                new MaskedOnly("alice").withRecord(ExternalIdRow.ResourceKind.ASSIGNMENT, stored.value(),
                         "alice").toGuards());
         Map<String, Object> desk = Map.of("desk", "3F");
 

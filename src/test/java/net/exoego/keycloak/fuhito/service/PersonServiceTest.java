@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
@@ -88,7 +88,8 @@ class PersonServiceTest {
         assertEquals(new Localized<>("JA", Map.of("JA", new PersonName("山田 太郎", "やまだ たろう"), "en",
                 new PersonName("Taro Yamada", null))), person.names());
         assertEquals(Map.of("派遣元", "A社"), person.attributes());
-        assertEquals(Optional.of(person.id().value()), externalIds.idOf(ExternalId.ResourceKind.PERSON, "hr", "P-1"));
+        assertEquals(Optional.of(person.id().value()),
+                externalIds.idOf(ExternalIdRow.ResourceKind.PERSON, "hr", "P-1"));
         assertEquals("hr", person.source());
         assertEquals(new PersonName("山田 太郎", "やまだ たろう"), view.namesFor(null));
         assertEquals(new PersonName("Taro Yamada", null), view.namesFor("en-US"));
@@ -139,8 +140,8 @@ class PersonServiceTest {
         assertEquals(Localized.ofLanguage("en", new PersonName("Taro", "やまだ")), changed.person().names());
         assertEquals(NameSource.RECORD, changed.nameSource());
         assertEquals(Map.of(), changed.person().attributes());
-        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalId.ResourceKind.PERSON, "hr", "P-1"));
-        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalId.ResourceKind.PERSON, "payroll", "E-9"));
+        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalIdRow.ResourceKind.PERSON, "hr", "P-1"));
+        assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalIdRow.ResourceKind.PERSON, "payroll", "E-9"));
         assertEquals("hr", changed.person().source());
 
         // With no names of its own, the person shows the name of Keycloak again.
@@ -284,7 +285,7 @@ class PersonServiceTest {
         assertEquals("payroll", service.createPerson(withIds("B", "P-1", "payroll")).person().source());
         assertEquals("invalid.required", failureOf(() -> service.createPerson(withIds("C", "P-1", null))).errorCode());
         PersonId withSourceOnly = service.createPerson(withIds("D", null, "hr")).person().id();
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.PERSON, withSourceOnly));
+        assertEquals(List.of(), externalIds.ofResource(ExternalIdRow.ResourceKind.PERSON, withSourceOnly));
     }
 
     @Test
@@ -318,8 +319,9 @@ class PersonServiceTest {
         assertEquals("payroll", assertThrows(IllegalStateException.class,
                 () -> denying.replacePerson(id, withIds("山田 次郎", "X-9", "payroll"))).getMessage());
 
-        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.ResourceKind.PERSON, "hr", "P-2"));
-        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.ResourceKind.PERSON, "payroll", "X-9"));
+        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, "hr", "P-2"));
+        assertEquals(Optional.empty(),
+                externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, "payroll", "X-9"));
         assertEquals("山田 太郎", service.getPerson(id).person().names().byLanguage().get("ja").name());
     }
 
@@ -341,7 +343,7 @@ class PersonServiceTest {
         guarding.replacePerson(id, linkedPerson("taro", null));
         PersonId other = guarding.createPerson(namedPerson("佐藤 花子")).person().id();
         guarding.replacePerson(other, withIds("佐藤 はな", "P-2", "hr"));
-        assertEquals(List.of(), externalIds.ofResource(ExternalId.ResourceKind.PERSON, id));
+        assertEquals(List.of(), externalIds.ofResource(ExternalIdRow.ResourceKind.PERSON, id));
     }
 
     @Test
@@ -401,6 +403,6 @@ class PersonServiceTest {
         guarding.replacePerson(id, withIds("山田 次郎", "P-2", "hr"));
         guarding.createPerson(withIds("高橋 五郎", "P-3", "hr"));
         assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1", "hr P-3"), asked);
-        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalId.ResourceKind.PERSON, "hr", "P-1"));
+        assertEquals(Optional.empty(), externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, "hr", "P-1"));
     }
 }

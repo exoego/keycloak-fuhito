@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -52,7 +52,7 @@ final class NewAssignments {
     private final Map<OrgUnitId, Optional<ValidPeriod>> lives = new HashMap<>();
     private final Map<PeriodOfServiceId, List<Assignment>> ofPeriodOfService = new HashMap<>();
     private final Map<AssignmentId, Assignment> added = new LinkedHashMap<>();
-    private final List<ExternalId> rows = new ArrayList<>();
+    private final List<ExternalIdRow> rows = new ArrayList<>();
     private final List<AssignmentId> inserted = new ArrayList<>();
 
     NewAssignments(AssignmentService service, AssignmentRules rules, ExternalIdWrites<AssignmentId> ids,
@@ -134,7 +134,7 @@ final class NewAssignments {
                 request.validTo() == null ? periodOfService.period().to() : request.validTo());
         requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
         requireOrgUnitCovers(orgUnitId, period, lives.computeIfAbsent(orgUnitId, rules::lifeOf));
-        ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
+        ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
 
         AssignmentId assignmentId = ExtensionId.randomId(AssignmentId::new);
         Assignment row = rules.buildRow(ExtensionId.randomId(AssignmentRowId::new), assignmentId, periodOfServiceId,

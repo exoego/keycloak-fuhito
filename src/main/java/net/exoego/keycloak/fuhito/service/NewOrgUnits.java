@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -51,7 +51,7 @@ final class NewOrgUnits {
     private final Map<String, List<OrgUnitVersion>> holders = new HashMap<>();
     private final List<OrgUnitState> made = new ArrayList<>();
     private final List<OrgUnitLink> links = new ArrayList<>();
-    private final List<ExternalId> rows = new ArrayList<>();
+    private final List<ExternalIdRow> rows = new ArrayList<>();
     private final Map<OrgUnitId, OrgUnitState> states = new HashMap<>();
     private HierarchyId hierarchyId;
 
@@ -178,7 +178,7 @@ final class NewOrgUnits {
         LocalDate validFrom = Checks.requiredValue("validFrom", request.validFrom());
         ValidPeriod period = ValidPeriod.startingAt(validFrom);
         RefItem unitType = request.unitType() == null ? null : rules.activeUnitType(request.unitType());
-        ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
+        ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
         OrgUnit unit = new OrgUnit(ExtensionId.randomId(OrgUnitId::new),
                 Checks.optionalCode("source", request.source()), null);
         String code = Checks.optionalCode("code", request.code());

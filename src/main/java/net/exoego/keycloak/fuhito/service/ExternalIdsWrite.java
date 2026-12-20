@@ -2,7 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.List;
 
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -15,7 +15,7 @@ import net.exoego.keycloak.fuhito.service.ImportReport.Write;
  * @param resourceId the ID of the resource in its path, which is the code for a kind of reference data
  * @param state the IDs of the resource after the write
  */
-public record ExternalIdsWrite(ExternalId.ResourceKind kind, String resourceId, List<ExternalIdService.View> state)
+public record ExternalIdsWrite(ExternalIdRow.ResourceKind kind, String resourceId, List<ExternalIdService.View> state)
         implements Write {
 
     /**
@@ -31,7 +31,7 @@ public record ExternalIdsWrite(ExternalId.ResourceKind kind, String resourceId, 
             RealmKindService refKinds) {
         List<ExternalIdService.View> state = externalIds.listOfResource(written.kind(), written.resourceId());
         // The path of a kind of reference data names its code.
-        String id = written.kind() == ExternalId.ResourceKind.REF_KIND
+        String id = written.kind() == ExternalIdRow.ResourceKind.REF_KIND
                 ? refKinds.codeOf(IdKind.REF_KIND.idOf(written.resourceId().value())).orElseThrow()
                 : written.resourceId().value();
         return new ExternalIdsWrite(written.kind(), id, state);
@@ -43,7 +43,7 @@ public record ExternalIdsWrite(ExternalId.ResourceKind kind, String resourceId, 
      * @param kind the kind of the resource
      * @return the part, for example {@code org-units}
      */
-    public static String collectionOf(ExternalId.ResourceKind kind) {
+    public static String collectionOf(ExternalIdRow.ResourceKind kind) {
         return switch (kind) {
             case ORG_UNIT -> "org-units";
             case PERSON -> "people";

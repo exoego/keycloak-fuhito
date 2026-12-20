@@ -24,7 +24,7 @@ import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -315,7 +315,8 @@ final class RestoreCheck {
                     Checks.optionalEnum(field, AttributeDefinition.Type.class, value, null);
             case "employment-terms.status" -> Checks.optionalEnum(field, EmploymentStatus.class, value, null);
             case "reporting-lines.kind" -> Checks.optionalEnum(field, ReportingLine.LineKind.class, value, null);
-            case "external-ids.resourceType" -> Checks.optionalEnum(field, ExternalId.ResourceKind.class, value, null);
+            case "external-ids.resourceType" ->
+                    Checks.optionalEnum(field, ExternalIdRow.ResourceKind.class, value, null);
             default -> {
             }
         }

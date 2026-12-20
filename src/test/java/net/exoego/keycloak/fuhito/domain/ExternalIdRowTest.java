@@ -1,0 +1,35 @@
+package net.exoego.keycloak.fuhito.domain;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class ExternalIdRowTest {
+
+    private static final PersonId PERSON = new PersonId("6f1d2c3b-4a5e-4f60-8172-839405a6b7c8");
+
+    private static ExternalIdRow idFrom(String source) {
+        ExternalIdRowId id = new ExternalIdRowId(
+                UUID.nameUUIDFromBytes(("row-" + source).getBytes(StandardCharsets.UTF_8)).toString());
+        return new ExternalIdRow(id, ExternalIdRow.ResourceKind.PERSON, PERSON, source, "ID-" + source, 1);
+    }
+
+    private static List<String> sourcesOf(List<ExternalIdRow> ids) {
+        return ids.stream().map(ExternalIdRow::source).toList();
+    }
+
+    @Test
+    void putsTheIdOfTheSystemThatMadeTheResourceFirstAndTheOthersBySystem() {
+        List<ExternalIdRow> ids = List.of(idFrom("time"), idFrom("payroll"), idFrom("hr"), idFrom("budget"));
+
+        assertEquals(List.of("payroll", "budget", "hr", "time"), sourcesOf(ExternalIdRow.originFirst(ids, "payroll")));
+        // A resource that names no system, or a system with no ID left, has its IDs by system only.
+        assertEquals(List.of("budget", "hr", "payroll", "time"), sourcesOf(ExternalIdRow.originFirst(ids, null)));
+        assertEquals(List.of("budget", "hr", "payroll", "time"), sourcesOf(ExternalIdRow.originFirst(ids, "ledger")));
+        assertEquals(List.of(), ExternalIdRow.originFirst(List.of(), "hr"));
+    }
+}

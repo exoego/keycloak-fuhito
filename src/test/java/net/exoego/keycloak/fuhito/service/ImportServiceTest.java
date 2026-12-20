@@ -24,7 +24,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
@@ -171,13 +171,13 @@ class ImportServiceTest {
 
     @BeforeEach
     void shareTheRecords() {
-        externalIdStore.setRecords(ExternalId.ResourceKind.ORG_UNIT,
-                id -> orgUnitStore.findUnit(new OrgUnitId(id)).map(unit -> new ExternalId.Origin(unit.source())));
-        externalIdStore.setRecords(ExternalId.ResourceKind.PERSON,
-                id -> personStore.findById(new PersonId(id)).map(person -> new ExternalId.Origin(person.source())));
-        externalIdStore.setRecords(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
+        externalIdStore.setRecords(ExternalIdRow.ResourceKind.ORG_UNIT,
+                id -> orgUnitStore.findUnit(new OrgUnitId(id)).map(unit -> new ExternalIdRow.Origin(unit.source())));
+        externalIdStore.setRecords(ExternalIdRow.ResourceKind.PERSON,
+                id -> personStore.findById(new PersonId(id)).map(person -> new ExternalIdRow.Origin(person.source())));
+        externalIdStore.setRecords(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE,
                 id -> periodOfServiceStore.findById(new PeriodOfServiceId(id))
-                        .map(periodOfService -> new ExternalId.Origin(periodOfService.source())));
+                        .map(periodOfService -> new ExternalIdRow.Origin(periodOfService.source())));
     }
 
     private void askForSource(String source) {
@@ -188,28 +188,28 @@ class ImportServiceTest {
     }
 
     // The record that an ID of a system names, as an import finds it.
-    private String storedId(ExternalId.ResourceKind kind, String source, String externalId) {
+    private String storedId(ExternalIdRow.ResourceKind kind, String source, String externalId) {
         return externalIdStore.idOf(kind, source, externalId).orElseThrow();
     }
 
     private OrgUnitId storedUnitId(String source, String externalId) {
-        return new OrgUnitId(storedId(ExternalId.ResourceKind.ORG_UNIT, source, externalId));
+        return new OrgUnitId(storedId(ExternalIdRow.ResourceKind.ORG_UNIT, source, externalId));
     }
 
     private PersonId storedPersonId(String source, String externalId) {
-        return new PersonId(storedId(ExternalId.ResourceKind.PERSON, source, externalId));
+        return new PersonId(storedId(ExternalIdRow.ResourceKind.PERSON, source, externalId));
     }
 
     private PeriodOfServiceId storedPeriodOfServiceId(String source, String externalId) {
-        return new PeriodOfServiceId(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, externalId));
+        return new PeriodOfServiceId(storedId(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, source, externalId));
     }
 
     private AssignmentId storedAssignmentId(String source, String externalId) {
-        return new AssignmentId(storedId(ExternalId.ResourceKind.ASSIGNMENT, source, externalId));
+        return new AssignmentId(storedId(ExternalIdRow.ResourceKind.ASSIGNMENT, source, externalId));
     }
 
     private QualificationId storedQualificationId(String source, String externalId) {
-        return new QualificationId(storedId(ExternalId.ResourceKind.QUALIFICATION, source, externalId));
+        return new QualificationId(storedId(ExternalIdRow.ResourceKind.QUALIFICATION, source, externalId));
     }
 
     private static ImportDocument documentOf(LocalDate effectiveDate, boolean dryRun, String source,
@@ -262,7 +262,7 @@ class ImportServiceTest {
         assertEquals(new Localized<>("ja", Map.of("ja", new RefItemName("病院"), "en", new RefItemName("Hospital"))),
                 hospital.names());
         assertEquals(new RefItemWrite(true, hospital), first.allWrites().getFirst());
-        assertEquals(hospital.id().value(), storedId(ExternalId.ResourceKind.REF_ITEM, "import", "hospital"));
+        assertEquals(hospital.id().value(), storedId(ExternalIdRow.ResourceKind.REF_ITEM, "import", "hospital"));
         assertFalse(refItems.findByCode(RefKind.OCCUPATION, "nurse").orElseThrow().active());
     }
 
@@ -286,7 +286,8 @@ class ImportServiceTest {
         // The names merge by language, so the English name stays.
         assertEquals(new Localized<>("ja", Map.of("ja", new RefKindName("勤務地"), "en", new RefKindName("Site"))),
                 kinds.getKind("site").names());
-        assertEquals(kinds.getKind("site").id().value(), storedId(ExternalId.ResourceKind.REF_KIND, "import", "SITE"));
+        assertEquals(kinds.getKind("site").id().value(),
+                storedId(ExternalIdRow.ResourceKind.REF_KIND, "import", "SITE"));
     }
 
     @Test
@@ -361,7 +362,7 @@ class ImportServiceTest {
         assertEquals("code", report.rowErrors().get(2).error().messageParams().get("field"));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), report.countsByList());
         // An ID of another system names the kind once the kind has it.
-        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-s"), ExternalId.ResourceKind.REF_KIND,
+        externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-s"), ExternalIdRow.ResourceKind.REF_KIND,
                 site, "hr", "S-1", 1));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), service.applyDocument(kindsDocument(List.of(
                 new ImportRefKindRow(null, "hr", "S-1", null, "ja", names)))).countsByList());
@@ -380,7 +381,7 @@ class ImportServiceTest {
 
         ImportReport first = service.applyDocument(definitionsDocument(rows));
         ImportReport second = service.applyDocument(definitionsDocument(rows));
-        String type = storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, "import", "TYPE");
+        String type = storedId(ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION, "import", "TYPE");
         ImportReport changed = service.applyDocument(definitionsDocument(List.of(
                 new ImportAttributeDefinitionRow(null, null, "NOTE", null, null, "STRING", null, null, true),
                 new ImportAttributeDefinitionRow(null, null, "BAD", "PERSON", "bad", "STRING", "UNIT_TYPE", null, null),
@@ -424,7 +425,7 @@ class ImportServiceTest {
         assertEquals("fuhito/hierarchies/" + hierarchies.findByCode("project").orElseThrow().id(),
                 first.allWrites().getFirst().resourcePath());
         assertEquals(hierarchies.findByCode("project").orElseThrow().id().value(),
-                storedId(ExternalId.ResourceKind.HIERARCHY, "import", "P"));
+                storedId(ExternalIdRow.ResourceKind.HIERARCHY, "import", "P"));
         // The code "default" is a value too, so it does not name the default hierarchy.
         assertEquals(List.of("hierarchies[0] hierarchy.code_taken", "hierarchies[1] import.value_fixed",
                 "hierarchies[2] invalid.required"), errorsOf(bad));
@@ -682,7 +683,7 @@ class ImportServiceTest {
                 List.of(new ImportRefItemRow("W", "UNIT_TYPE", "ward", "en", ItemNames.englishNames("Ward"), null, null,
                         null)),
                 null));
-        String ward = storedId(ExternalId.ResourceKind.REF_ITEM, "import", "W");
+        String ward = storedId(ExternalIdRow.ResourceKind.REF_ITEM, "import", "W");
 
         ImportReport report = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, List.of(
                 new ImportRefItemRow(null, "UNIT_TYPE", "room", "en", ItemNames.englishNames("Room"), null, null, null),
@@ -1091,7 +1092,7 @@ class ImportServiceTest {
         assertEquals(List.of("people[0] import.user_taken"), errorsOf(taken));
         assertEquals(Map.of("userId", "user-nurse", "personId", nurse.value()),
                 taken.rowErrors().getFirst().error().messageParams());
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.PERSON, "import", "P2").isEmpty());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.PERSON, "import", "P2").isEmpty());
 
         // The file names the person of the user by its ID or by an external ID that it has.
         assertEquals(new Counts(0, 0, 1), importPersons(ofUser(null, "nurse", nurse)).countsByList().get("people"));
@@ -1317,7 +1318,7 @@ class ImportServiceTest {
                 .toList();
         assertEquals("2026-05-01", stored.getFirst().period().to().toString());
         ReportingLineId chiefLine = stored.getLast().id();
-        assertEquals(chiefLine.value(), storedId(ExternalId.ResourceKind.REPORTING_LINE, "import", "L2"));
+        assertEquals(chiefLine.value(), storedId(ExternalIdRow.ResourceKind.REPORTING_LINE, "import", "L2"));
         assertEquals(storedPersonId("import", "P3"), stored.getLast().managerPersonId());
         assertEquals("fuhito/reporting-lines/" + doctor + "/end", next.allWrites().getFirst().resourcePath());
 
@@ -1405,7 +1406,7 @@ class ImportServiceTest {
         assertEquals("2026-05-01", stored.getFirst().period().to().toString());
         assertTrue(stored.getLast().includesDescendants());
         UnitRoleId wide = stored.getLast().id();
-        assertEquals(wide.value(), storedId(ExternalId.ResourceKind.UNIT_ROLE, "import", "R2"));
+        assertEquals(wide.value(), storedId(ExternalIdRow.ResourceKind.UNIT_ROLE, "import", "R2"));
         assertEquals("fuhito/unit-roles/" + narrow + "/end", changed.allWrites().getFirst().resourcePath());
 
         ImportReport back = importRoles(LocalDate.parse("2026-06-01"), roleRow(wide, null, null, null, null, null,
@@ -1611,8 +1612,8 @@ class ImportServiceTest {
     @Test
     void importsTheIdsOfOtherSystemsAndRemovesOneWithNull() {
         String unit = uuidOf("u-1");
-        externalIdStore.addResource(ExternalId.ResourceKind.ORG_UNIT, unit, "hr");
-        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-h"), ExternalId.ResourceKind.ORG_UNIT,
+        externalIdStore.addResource(ExternalIdRow.ResourceKind.ORG_UNIT, unit, "hr");
+        externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-h"), ExternalIdRow.ResourceKind.ORG_UNIT,
                 new OrgUnitId(unit), "hr", "H", 1));
 
         ImportReport first = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
@@ -1639,7 +1640,7 @@ class ImportServiceTest {
         assertEquals(Map.of("externalIds", new Counts(0, 1, 1)), removed.countsByList());
         assertEquals(List.of("UPDATE FUHITO_ORG_UNIT " + unit + " fuhito/org-units/" + unit + " [hr=H]"),
                 idWrites(removed));
-        assertEquals(List.of("H"), externalIdStore.rows.stream().map(ExternalId::externalId).toList());
+        assertEquals(List.of("H"), externalIdStore.rows.stream().map(ExternalIdRow::externalId).toList());
         // A row of the system that made the resource replaces its ID too. A row that leaves out the ID keeps it.
         assertEquals(List.of("externalIds[1] import.duplicate_row", "externalIds[3] external_id.resource_unknown",
                 "externalIds[5] invalid.blank"),
@@ -1653,7 +1654,7 @@ class ImportServiceTest {
 
     @Test
     void aTextWithSpacesAroundItFailsItsRow() {
-        externalIdStore.addResource(ExternalId.ResourceKind.ORG_UNIT, "u-1", "hr");
+        externalIdStore.addResource(ExternalIdRow.ResourceKind.ORG_UNIT, "u-1", "hr");
 
         ImportReport units = importUnits(LocalDate.parse("2026-04-01"), unitRow("A", "内科 ", null), unitRow("B\n", "外科",
                 null),
@@ -1680,7 +1681,7 @@ class ImportServiceTest {
         importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null));
         OrgUnitId h = storedUnitId("import", "H");
         importOrders(orderRow(null, "O-1", null, "April", null, null));
-        String o = storedId(ExternalId.ResourceKind.CHANGE_ORDER, "import", "O-1");
+        String o = storedId(ExternalIdRow.ResourceKind.CHANGE_ORDER, "import", "O-1");
         service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-04-01"), false, null, "people",
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("山田"), null, null))));
         PersonId p = storedPersonId("import", "P1");
@@ -1725,7 +1726,7 @@ class ImportServiceTest {
         service.applyDocument(kindsDocument(List.of(new ImportRefKindRow(null, null, "SITE", "site", "ja",
                 Map.of("ja", new RefKindName("拠点"))))));
         String site = kinds.getKind("site").id().value();
-        externalIdStore.addResource(ExternalId.ResourceKind.REF_KIND, site, null);
+        externalIdStore.addResource(ExternalIdRow.ResourceKind.REF_KIND, site, null);
 
         ImportReport added = importExternalIds(new ImportExternalIdRow("REF_KIND", new ResourceId(site), "hr", "S-1"));
         ImportReport removed = importExternalIds(
@@ -1807,7 +1808,7 @@ class ImportServiceTest {
         assertEquals(userId("user-doctor"), stored.approverUserId());
         assertEquals("2026-04-01", stored.effectiveDate().toString());
         assertEquals("fuhito/change-orders/" + stored.id(), changed.allWrites().getFirst().resourcePath());
-        assertEquals(stored.id().value(), storedId(ExternalId.ResourceKind.CHANGE_ORDER, "import", "O1"));
+        assertEquals(stored.id().value(), storedId(ExternalIdRow.ResourceKind.CHANGE_ORDER, "import", "O1"));
         // The number is a value. A new order with a taken number fails, and a stored order can take another one.
         assertEquals(List.of("changeOrders[0] invalid.required", "changeOrders[1] import.id_unknown",
                 "changeOrders[2] import.user_twice", "changeOrders[3] import.username_unknown",
@@ -1984,7 +1985,7 @@ class ImportServiceTest {
     private List<String> assignmentsOf(String periodOfServiceExternalId) {
         PeriodOfServiceId id = storedPeriodOfServiceId("import", periodOfServiceExternalId);
         return assignmentStore.rowsOfPeriodOfService(id).stream()
-                .map(r -> externalIdStore.ofResource(ExternalId.ResourceKind.ASSIGNMENT, r.assignmentId())
+                .map(r -> externalIdStore.ofResource(ExternalIdRow.ResourceKind.ASSIGNMENT, r.assignmentId())
                         .getFirst().externalId() + " " + r.period().from() + " " + r.period().to() + " " + r.primary())
                 .sorted()
                 .toList();
@@ -2425,9 +2426,9 @@ class ImportServiceTest {
 
         // The second period of service row repeats the first one of the same source.
         assertEquals(List.of("periodsOfService[1] import.duplicate_row"), errorsOf(report));
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "hr-2", "E").isPresent());
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.ASSIGNMENT, "hr-2", "A").isPresent());
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E").isEmpty());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, "hr-2", "E").isPresent());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.ASSIGNMENT, "hr-2", "A").isPresent());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, "import", "E").isEmpty());
     }
 
     @Test
@@ -2784,7 +2785,7 @@ class ImportServiceTest {
                 {"externalId": "D", "target": "ORG_UNIT", "name": "tags", "type": "STRING", "multiple": true,
                  "required": null, "refKind": null}
                 """);
-        AttributeDefinitionId id = new AttributeDefinitionId(storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION,
+        AttributeDefinitionId id = new AttributeDefinitionId(storedId(ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION,
                 "import", "D"));
 
         ImportReport kept = applyRows("2026-04-01", "attributeDefinitions", """
@@ -2826,7 +2827,7 @@ class ImportServiceTest {
                 row.formatted(", \"fillValue\": \"3\""))));
         ImportReport filled = applyRows("2026-04-01", "attributeDefinitions", row.formatted(", \"fillValue\": 3"));
 
-        String id = storedId(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, "import", "D");
+        String id = storedId(ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION, "import", "D");
         assertEquals(List.of("fuhito/attribute-definitions/" + id, "fuhito/people/p-2", "fuhito/people/p-3"),
                 filled.allWrites().stream().map(ImportReport.Write::resourcePath).toList());
         assertEquals(List.of(Map.of("beds", 3), Map.of("beds", 1), Map.of("beds", 3)),
@@ -3112,7 +3113,7 @@ class ImportServiceTest {
                 "periodsOfService[1] period_of_service.end_reason_without_end",
                 "periodsOfService[2] period_of_service.end_reason_without_end"), errorsOf(report));
         assertEquals(Map.of("endReason", "moved"), report.rowErrors().getFirst().error().messageParams());
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "G").isEmpty());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, "import", "G").isEmpty());
         assertEquals(LocalDate.parse("2027-04-01"), periodOfServiceStore.findById(ended).orElseThrow().period().to());
         assertEquals("moved", periodsOfService.getPeriodOfService(ended).endReason());
         assertNull(periodsOfService.getPeriodOfService(open).endReason());
@@ -3395,11 +3396,12 @@ class ImportServiceTest {
                    "externalId": "P1"},
                    {"resourceType": "PERSON", "resourceId": "%s", "source": "payroll", "externalId": null},
                    {"resourceType": "PERSON", "resourceId": "%s", "source": "sheet"}]}
-                """.formatted(storedId(ExternalId.ResourceKind.HIERARCHY, "hr", "X"), ward, hospital, ward, hospital,
+                """.formatted(storedId(ExternalIdRow.ResourceKind.HIERARCHY, "hr", "X"), ward, hospital, ward, hospital,
                 taro, hanako, periodOfService, taro, assignment, periodOfService, ward,
-                storedId(ExternalId.ResourceKind.QUALIFICATION, "hr", "Q1"), taro,
-                storedId(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R1"), periodOfService, hospital,
-                storedId(ExternalId.ResourceKind.REPORTING_LINE, "hr", "L1"), assignment, hanako, taro, taro, taro)));
+                storedId(ExternalIdRow.ResourceKind.QUALIFICATION, "hr", "Q1"), taro,
+                storedId(ExternalIdRow.ResourceKind.UNIT_ROLE, "hr", "R1"), periodOfService, hospital,
+                storedId(ExternalIdRow.ResourceKind.REPORTING_LINE, "hr", "L1"), assignment, hanako, taro, taro,
+                taro)));
 
         assertEquals(List.of(), errorsOf(report));
         assertEquals(new Counts(0, 2, 0), report.countsByList().get("people"));
@@ -3430,12 +3432,13 @@ class ImportServiceTest {
                 + storedAssignmentId("hr", "A1")
                 + "\", \"periodOfServiceExternalId\": \"E1\", \"orgUnitExternalId\": \"W\"}"));
         assertEquals(List.of("hr"), sourcesAskedFor("qualifications", "{\"id\": \""
-                + storedId(ExternalId.ResourceKind.QUALIFICATION, "hr", "Q1") + "\", \"personExternalId\": \"P1\"}"));
+                + storedId(ExternalIdRow.ResourceKind.QUALIFICATION, "hr", "Q1")
+                + "\", \"personExternalId\": \"P1\"}"));
         assertEquals(List.of("hr", "hr"), sourcesAskedFor("unitRoles", "{\"id\": \""
-                + storedId(ExternalId.ResourceKind.UNIT_ROLE, "hr", "R1")
+                + storedId(ExternalIdRow.ResourceKind.UNIT_ROLE, "hr", "R1")
                 + "\", \"periodOfServiceExternalId\": \"E1\", \"orgUnitExternalId\": \"H\"}"));
         assertEquals(List.of("hr", "hr"), sourcesAskedFor("reportingLines", "{\"id\": \""
-                + storedId(ExternalId.ResourceKind.REPORTING_LINE, "hr", "L1")
+                + storedId(ExternalIdRow.ResourceKind.REPORTING_LINE, "hr", "L1")
                 + "\", \"assignmentExternalId\": \"A1\", \"managerPersonExternalId\": \"P2\"}"));
     }
 

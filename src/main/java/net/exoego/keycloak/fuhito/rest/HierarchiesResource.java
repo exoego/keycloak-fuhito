@@ -14,7 +14,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -193,7 +193,7 @@ public class HierarchiesResource {
 
     // The IDs of every hierarchy of a list are read with one query.
     private List<HierarchyRepresentation> toRepresentations(List<Hierarchy> hierarchies) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.HIERARCHY,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.HIERARCHY,
                 hierarchies.stream().map(hierarchy -> hierarchy.id()).toList());
         return hierarchies.stream().map(hierarchy -> HierarchyRepresentation.ofHierarchy(hierarchy, ids)).toList();
     }

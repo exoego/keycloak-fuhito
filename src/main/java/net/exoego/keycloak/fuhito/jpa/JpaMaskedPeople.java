@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import jakarta.persistence.EntityManager;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.service.MaskedPeople;
@@ -26,40 +26,40 @@ public class JpaMaskedPeople implements MaskedPeople {
     private static final String MASKED = "(select m.personId from UserMaskEntity m where m.realmId = :realmId)";
 
     // The person of each record of a kind, as a realm and an ID. A reporting line has two.
-    private static final Map<ExternalId.ResourceKind, List<String>> OWNERS = Map.of(
-            ExternalId.ResourceKind.PERIOD_OF_SERVICE, List.of("""
+    private static final Map<ExternalIdRow.ResourceKind, List<String>> OWNERS = Map.of(
+            ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, List.of("""
                     select e.realmId, e.id, e.personId from PeriodOfServiceEntity e where %s"""),
-            ExternalId.ResourceKind.ASSIGNMENT, List.of("""
+            ExternalIdRow.ResourceKind.ASSIGNMENT, List.of("""
                     select distinct e.realmId, a.assignmentId, e.personId from AssignmentEntity a, PeriodOfServiceEntity
                     e
                     where e.id = a.periodOfServiceId and %s"""),
-            ExternalId.ResourceKind.QUALIFICATION, List.of("""
+            ExternalIdRow.ResourceKind.QUALIFICATION, List.of("""
                     select q.realmId, q.id, q.personId from QualificationEntity q where %s"""),
-            ExternalId.ResourceKind.UNIT_ROLE, List.of("""
+            ExternalIdRow.ResourceKind.UNIT_ROLE, List.of("""
                     select e.realmId, r.id, e.personId from UnitRoleEntity r, PeriodOfServiceEntity e
                     where e.id = r.periodOfServiceId and %s"""),
-            ExternalId.ResourceKind.REPORTING_LINE, List.of("""
+            ExternalIdRow.ResourceKind.REPORTING_LINE, List.of("""
                     select l.realmId, l.id, l.managerPersonId from ReportingLineEntity l where %s""", """
                     select distinct e.realmId, l.id, e.personId
                     from ReportingLineEntity l, AssignmentEntity a, PeriodOfServiceEntity e
                     where a.assignmentId = l.assignmentId and e.id = a.periodOfServiceId and %s"""));
 
     // What names the record and what names its person, in the queries above, in their order.
-    private static final Map<ExternalId.ResourceKind, List<String[]>> PATHS = Map.of(
-            ExternalId.ResourceKind.PERIOD_OF_SERVICE, List.<String[]>of(new String[] {"e.id", "e.personId"}),
-            ExternalId.ResourceKind.ASSIGNMENT, List.<String[]>of(new String[] {"a.assignmentId", "e.personId"}),
-            ExternalId.ResourceKind.QUALIFICATION, List.<String[]>of(new String[] {"q.id", "q.personId"}),
-            ExternalId.ResourceKind.UNIT_ROLE, List.<String[]>of(new String[] {"r.id", "e.personId"}),
-            ExternalId.ResourceKind.REPORTING_LINE, List.of(new String[] {"l.id", "l.managerPersonId"},
+    private static final Map<ExternalIdRow.ResourceKind, List<String[]>> PATHS = Map.of(
+            ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, List.<String[]>of(new String[] {"e.id", "e.personId"}),
+            ExternalIdRow.ResourceKind.ASSIGNMENT, List.<String[]>of(new String[] {"a.assignmentId", "e.personId"}),
+            ExternalIdRow.ResourceKind.QUALIFICATION, List.<String[]>of(new String[] {"q.id", "q.personId"}),
+            ExternalIdRow.ResourceKind.UNIT_ROLE, List.<String[]>of(new String[] {"r.id", "e.personId"}),
+            ExternalIdRow.ResourceKind.REPORTING_LINE, List.of(new String[] {"l.id", "l.managerPersonId"},
                     new String[] {"l.id", "e.personId"}));
 
     private final EntityManager em;
     private final RealmId realmId;
     private final Map<PersonId, Boolean> people = new HashMap<>();
     private Set<PersonId> everyPerson;
-    private final Set<ExternalId.ResourceKind> asked = EnumSet.noneOf(ExternalId.ResourceKind.class);
-    private final Map<ExternalId.ResourceKind, Map<String, PersonId>> records = new EnumMap<>(
-            ExternalId.ResourceKind.class);
+    private final Set<ExternalIdRow.ResourceKind> asked = EnumSet.noneOf(ExternalIdRow.ResourceKind.class);
+    private final Map<ExternalIdRow.ResourceKind, Map<String, PersonId>> records = new EnumMap<>(
+            ExternalIdRow.ResourceKind.class);
 
     /**
      * Creates the reader.
@@ -94,8 +94,8 @@ public class JpaMaskedPeople implements MaskedPeople {
     }
 
     @Override
-    public Optional<PersonId> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
-        if (kind == ExternalId.ResourceKind.PERSON) {
+    public Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId) {
+        if (kind == ExternalIdRow.ResourceKind.PERSON) {
             return Optional.of(new PersonId(resourceId)).filter(this::isMasked);
         }
         if (!OWNERS.containsKey(kind)) {
@@ -110,7 +110,7 @@ public class JpaMaskedPeople implements MaskedPeople {
         return Optional.ofNullable(records.computeIfAbsent(kind, this::ofMasked).get(resourceId));
     }
 
-    private Map<String, PersonId> ofMasked(ExternalId.ResourceKind kind) {
+    private Map<String, PersonId> ofMasked(ExternalIdRow.ResourceKind kind) {
         Map<String, PersonId> owners = new HashMap<>();
         rowsOfRecords(kind, 1, "in " + MASKED, "realmId", realmId.value())
                 .forEach(row -> owners.put((String) row[1], new PersonId((String) row[2])));
@@ -118,7 +118,7 @@ public class JpaMaskedPeople implements MaskedPeople {
     }
 
     // The rows of the records that one of the two paths names, by the ID of a record or by the masked people.
-    private List<Object[]> rowsOfRecords(ExternalId.ResourceKind kind, int path, String condition, String parameter,
+    private List<Object[]> rowsOfRecords(ExternalIdRow.ResourceKind kind, int path, String condition, String parameter,
             String value) {
         List<String> queries = OWNERS.get(kind);
         List<Object[]> rows = new ArrayList<>();

@@ -17,7 +17,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
@@ -228,7 +228,7 @@ public class AttributeDefinitionsResource {
 
     // The IDs of every definition of a list are read with one query.
     private List<AttributeDefinitionRepresentation> toRepresentations(List<AttributeDefinition> definitions) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION,
                 definitions.stream().map(definition -> definition.id()).toList());
         return definitions.stream()
                 .map(definition -> AttributeDefinitionRepresentation.ofDefinition(definition, ids)).toList();

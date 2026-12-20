@@ -23,7 +23,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -191,7 +191,7 @@ public class TransferService {
     // copy, by kind.
     private record Copy(PeriodOfService started, List<EmploymentTerms> terms, List<Assignment> rows,
             List<AssignmentId> assignmentIds, List<ReportingLine> lines, List<UnitRole> roles,
-            Map<ExternalId.ResourceKind, Map<ExtensionId, ExtensionId>> gone) {
+            Map<ExternalIdRow.ResourceKind, Map<ExtensionId, ExtensionId>> gone) {
     }
 
     // Every check comes before the first write.
@@ -228,7 +228,8 @@ public class TransferService {
         ends.checkEnd(olds, date);
 
         // The end removes these old resources, so their copies take their external IDs and an import still finds them.
-        Map<ExternalId.ResourceKind, Map<ExtensionId, ExtensionId>> gone = new EnumMap<>(ExternalId.ResourceKind.class);
+        Map<ExternalIdRow.ResourceKind, Map<ExtensionId, ExtensionId>> gone =
+                new EnumMap<>(ExternalIdRow.ResourceKind.class);
         copies.forEach(copy -> copy.gone().forEach((kind, copyIds) ->
                 gone.computeIfAbsent(kind, any -> new HashMap<>()).putAll(copyIds)));
         externalIds.moveAll(gone);
@@ -365,10 +366,10 @@ public class TransferService {
                         1))
                 .toList();
         return new Copy(started, terms, rows, List.copyOf(ofPeriodOfService.values()), lines, roles, Map.of(
-                ExternalId.ResourceKind.ASSIGNMENT, goneAssignments,
-                ExternalId.ResourceKind.REPORTING_LINE,
+                ExternalIdRow.ResourceKind.ASSIGNMENT, goneAssignments,
+                ExternalIdRow.ResourceKind.REPORTING_LINE,
                 goneIds(oldLines, lines, ReportingLine::id, ReportingLine::period, date),
-                ExternalId.ResourceKind.UNIT_ROLE,
+                ExternalIdRow.ResourceKind.UNIT_ROLE,
                 goneIds(oldRoles, roles, UnitRole::id, UnitRole::period, date)));
     }
 

@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.ExternalId.ResourceKind;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow.ResourceKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import org.junit.jupiter.api.Test;
 

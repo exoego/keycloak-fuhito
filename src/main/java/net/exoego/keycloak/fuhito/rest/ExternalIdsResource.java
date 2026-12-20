@@ -14,7 +14,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -86,7 +86,7 @@ public class ExternalIdsResource {
             requireRead(resourceType);
             String resource = ExtensionId.textOf(resourceId);
             // A unit that starts after the last date that a limited caller may read stays unknown to it.
-            if (ExternalId.ResourceKind.ORG_UNIT.name().equals(resourceType) && resource != null
+            if (ExternalIdRow.ResourceKind.ORG_UNIT.name().equals(resourceType) && resource != null
                     && limit.hidesUnit(new OrgUnitId(resource), orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.resource_unknown",
                         Map.of("resourceType", resourceType, "resourceId", resource));
@@ -118,7 +118,7 @@ public class ExternalIdsResource {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             ExternalIdService.View found = service.lookUpExternalId(resourceType, source, externalId);
-            if (found.kind() == ExternalId.ResourceKind.ORG_UNIT
+            if (found.kind() == ExternalIdRow.ResourceKind.ORG_UNIT
                     && limit.hidesUnit(IdKind.ORG_UNIT.idOf(found.resourceId().value()),
                     orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.unknown",
@@ -195,13 +195,13 @@ public class ExternalIdsResource {
 
     // The IDs are part of the resource that has them, so a write of one counts up the version of that resource.
     private void lockOwner(String resourceType, String resourceId) {
-        ExternalId.ResourceKind kind = Checks.optionalEnum("resourceType", ExternalId.ResourceKind.class,
+        ExternalIdRow.ResourceKind kind = Checks.optionalEnum("resourceType", ExternalIdRow.ResourceKind.class,
                 Checks.requiredValue("resourceType", resourceType), null);
         if (resourceId == null) {
             return;
         }
         // The rows of a kind of reference data are locked by the code that its path names.
-        List<String> ids = kind == ExternalId.ResourceKind.REF_KIND
+        List<String> ids = kind == ExternalIdRow.ResourceKind.REF_KIND
                 ? refKinds.codeOf(new RefKindId(resourceId)).stream().toList() : List.of(resourceId);
         context.lockRows(Map.of(ExternalIdsWrite.collectionOf(kind), ids));
     }

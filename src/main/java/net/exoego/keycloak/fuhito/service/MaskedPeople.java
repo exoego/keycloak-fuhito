@@ -4,7 +4,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 
@@ -24,7 +24,7 @@ public interface MaskedPeople {
         }
 
         @Override
-        public Optional<PersonId> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
+        public Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId) {
             return Optional.empty();
         }
     };
@@ -45,7 +45,7 @@ public interface MaskedPeople {
      * @param resourceId the ID of the record
      * @return the ID of the masked person, or empty when the record belongs to none
      */
-    Optional<PersonId> ownerOf(ExternalId.ResourceKind kind, String resourceId);
+    Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId);
 
     /**
      * Requires that a write gives a person no value that a mask clears, unless the data of the person is not
@@ -72,7 +72,7 @@ public interface MaskedPeople {
      * @param value the value that the write gives, or null, an empty map, or an empty collection for none
      * @throws FuhitoException when the write gives a value and the record belongs to a masked person
      */
-    default void requireNone(ExternalId.ResourceKind kind, String resourceId, String field, Object value) {
+    default void requireNone(ExternalIdRow.ResourceKind kind, String resourceId, String field, Object value) {
         if (!hasNoValue(value)) {
             ownerOf(kind, resourceId).ifPresent(personId -> {
                 throw refusedError(personId, field);
