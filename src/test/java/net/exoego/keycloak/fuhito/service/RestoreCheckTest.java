@@ -26,7 +26,7 @@ import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
@@ -136,7 +136,7 @@ class RestoreCheckTest {
     private static RealmExport externalId(String value) {
         return exportOf(null, null, null,
                 List.of(new RealmExport.ExternalIdRow(new ExternalIdRowId(EXTERNAL_ID), 1L, "PERSON",
-                        new ResourceId(PERSON), "hr", value)), null);
+                        new AnyResourceId(PERSON), "hr", value)), null);
     }
 
     private static RealmExport orderExport(String externalReference) {

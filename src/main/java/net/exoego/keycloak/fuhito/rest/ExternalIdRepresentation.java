@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -18,7 +18,7 @@ public record ExternalIdRepresentation(
         "REPORTING_LINE",
                 "UNIT_ROLE", "CHANGE_ORDER", "REF_ITEM", "REF_KIND", "HIERARCHY", "ATTRIBUTE_DEFINITION"})
         String resourceType,
-        ResourceId resourceId,
+        AnyResourceId resourceId,
         @Schema(description = "The name of the system.", maxLength = 64, pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
         String source,
         @Schema(description = "The ID in that system.", maxLength = 255)
@@ -34,7 +34,7 @@ public record ExternalIdRepresentation(
         Long version) {
 
     static ExternalIdRepresentation ofView(ExternalIdService.View view) {
-        return new ExternalIdRepresentation(view.kind().name(), new ResourceId(view.resourceId().value()),
+        return new ExternalIdRepresentation(view.kind().name(), new AnyResourceId(view.resourceId().value()),
                 SourceSystem.textOf(view.source()), ExternalId.textOf(view.externalId()), view.own(), view.version());
     }
 }

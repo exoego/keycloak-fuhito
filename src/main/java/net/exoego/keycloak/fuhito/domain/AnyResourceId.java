@@ -10,8 +10,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  *
  * @param value the text of a UUID in lower case
  */
-@Schema(type = SchemaType.STRING, format = "uuid")
-public record ResourceId(String value) implements ExtensionId {
+@Schema(name = "ResourceId", type = SchemaType.STRING, format = "uuid")
+public record AnyResourceId(String value) implements ExtensionId {
 
     /**
      * Takes the text of an ID.
@@ -20,7 +20,7 @@ public record ResourceId(String value) implements ExtensionId {
      * @throws IllegalArgumentException when the text has another form
      */
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
-    public ResourceId {
+    public AnyResourceId {
         ExtensionId.requireForm(value);
     }
 

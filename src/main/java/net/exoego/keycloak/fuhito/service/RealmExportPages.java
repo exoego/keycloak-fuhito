@@ -30,7 +30,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.RealmExport.AssignmentRows;
@@ -116,7 +116,7 @@ public final class RealmExportPages {
                             q.attributes(), SourceSystem.textOf(q.source())));
             case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), x -> x.id().value(),
                     x -> new RealmExport.ExternalIdRow(x.id(), x.version(), x.kind().name(),
-                            new ResourceId(x.resourceId().value()), SourceSystem.textOf(x.source()),
+                            new AnyResourceId(x.resourceId().value()), SourceSystem.textOf(x.source()),
                             ExternalId.textOf(x.externalId())));
             case "change-orders" -> changeOrders(export.changeOrders().readPage(afterId, max));
             case "erasures" -> toPage(export.recordedErasures().readPage(afterId, max),

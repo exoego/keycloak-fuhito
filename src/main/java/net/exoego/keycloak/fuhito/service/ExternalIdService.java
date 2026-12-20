@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
@@ -83,11 +83,11 @@ public class ExternalIdService {
      * @return the stored ID, and whether it is new
      * @throws FuhitoException when a value is bad, the resource does not exist, or the ID names another resource
      */
-    public Put putExternalId(String kind, ResourceId resourceId, SourceSystem source, ExternalId externalId) {
+    public Put putExternalId(String kind, AnyResourceId resourceId, SourceSystem source, ExternalId externalId) {
         return putOfKind(IdKind.ofResourceKind(parseKind(kind)), resourceId, source, externalId);
     }
 
-    private <T extends ExtensionId> Put putOfKind(IdKind<T> kind, ResourceId resourceId, SourceSystem source,
+    private <T extends ExtensionId> Put putOfKind(IdKind<T> kind, AnyResourceId resourceId, SourceSystem source,
             ExternalId externalId) {
         T id = kind.idOf(Checks.requiredValue("resourceId", resourceId).value());
         ExternalIdRow.Origin origin = originOf(kind.resourceKind(), id);
@@ -155,7 +155,7 @@ public class ExternalIdService {
      * @return the removed ID
      * @throws FuhitoException when the resource has no ID of that system
      */
-    public View removeExternalId(String kind, ResourceId resourceId, SourceSystem source) {
+    public View removeExternalId(String kind, AnyResourceId resourceId, SourceSystem source) {
         ExternalIdRow.ResourceKind of = parseKind(kind);
         ExtensionId id = IdKind.ofResourceKind(of).idOf(Checks.requiredValue("resourceId", resourceId).value());
         SourceSystem system = Checks.requiredValue("source", source);
@@ -177,7 +177,7 @@ public class ExternalIdService {
      * @return the IDs
      * @throws FuhitoException when the resource does not exist
      */
-    public List<View> listOfResource(String kind, ResourceId resourceId) {
+    public List<View> listOfResource(String kind, AnyResourceId resourceId) {
         ExternalIdRow.ResourceKind of = parseKind(kind);
         return listOfResource(of,
                 IdKind.ofResourceKind(of).idOf(Checks.requiredValue("resourceId", resourceId).value()));

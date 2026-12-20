@@ -28,7 +28,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -199,7 +199,7 @@ public record RealmExport(
 
     @Schema(name = "ExportExternalId", description = "The ID that one system has for a resource. A resource names "
             + "only the system that made it in `source`. Its IDs are all here.")
-    public record ExternalIdRow(ExternalIdRowId id, Long version, String resourceType, ResourceId resourceId,
+    public record ExternalIdRow(ExternalIdRowId id, Long version, String resourceType, AnyResourceId resourceId,
             String source, String externalId) {
     }
 

@@ -20,7 +20,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ExternalIdsWrite;
@@ -83,7 +83,7 @@ public class ExternalIdsResource {
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
             @QueryParam("resourceType") String resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
-            @QueryParam("resourceId") ResourceId resourceId) {
+            @QueryParam("resourceId") AnyResourceId resourceId) {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             String resource = ExtensionId.textOf(resourceId);
@@ -181,7 +181,7 @@ public class ExternalIdsResource {
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
             @QueryParam("resourceType") String resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
-            @QueryParam("resourceId") ResourceId resourceId,
+            @QueryParam("resourceId") AnyResourceId resourceId,
             @Parameter(description = "The name of the system.", required = true, schema = @Schema(maxLength = 64))
             @QueryParam("source") String source,
             @Parameter(
@@ -218,7 +218,7 @@ public class ExternalIdsResource {
     }
 
     // A new ID needs no version. JPA checks the version of the row again when it writes it.
-    private void requireVersion(String resourceType, ResourceId resourceId, String source, Long version) {
+    private void requireVersion(String resourceType, AnyResourceId resourceId, String source, Long version) {
         service.listOfResource(resourceType, resourceId).stream()
                 .filter(stored -> stored.source().value().equals(source))
                 .findFirst()

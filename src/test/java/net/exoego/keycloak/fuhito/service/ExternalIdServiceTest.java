@@ -15,7 +15,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,8 +47,8 @@ class ExternalIdServiceTest {
         store.addResource(ResourceKind.ORG_UNIT, uuidOf("clinic"), null);
     }
 
-    private static ResourceId resourceNamed(String name) {
-        return new ResourceId(uuidOf(name));
+    private static AnyResourceId resourceNamed(String name) {
+        return new AnyResourceId(uuidOf(name));
     }
 
     private static String errorCodeOf(Runnable call) {

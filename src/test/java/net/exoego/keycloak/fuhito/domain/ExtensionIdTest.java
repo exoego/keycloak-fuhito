@@ -40,12 +40,12 @@ class ExtensionIdTest {
     }
 
     // Each type of ID takes the same form and gives back its text.
-    private static final List<Function<String, ExtensionId>> TYPES = List.of(AssignmentId::new,
+    private static final List<Function<String, ExtensionId>> TYPES = List.of(AnyResourceId::new, AssignmentId::new,
             AssignmentRowId::new, AttributeDefinitionId::new, ChangeOrderId::new, EmploymentId::new,
             EmploymentTermsId::new, ExternalIdRowId::new, HierarchyId::new, OrgUnitId::new, OrgUnitLinkId::new,
             OrgUnitSuccessionId::new, OrgUnitVersionId::new, PeriodOfServiceId::new, PersonId::new,
             QualificationId::new, RefItemId::new, RefItemPeriodId::new, RefKindId::new, ReportingLineId::new,
-            ResourceId::new, UnitRoleId::new);
+            UnitRoleId::new);
 
     @Test
     void everyTypeOfIdTakesOnlyTheTextOfAUuidInLowerCase() throws Exception {
