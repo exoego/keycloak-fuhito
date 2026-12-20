@@ -15,7 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -142,7 +142,7 @@ public class RefItemsResource {
             limit.requireEveryDate();
             RefItemService.History history = service.historyOf(id);
             return RefItemHistoryRepresentation.ofHistory(history,
-                    externalIds.readLists(ExternalId.ResourceKind.REF_ITEM, List.of(history.item().id())),
+                    externalIds.readLists(ExternalIdRow.ResourceKind.REF_ITEM, List.of(history.item().id())),
                     context.nameLanguage());
         });
     }
@@ -251,7 +251,7 @@ public class RefItemsResource {
 
     // The IDs of every item of a list are read with one query.
     private List<RefItemRepresentation> toRepresentations(List<RefItem> items) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_ITEM,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.REF_ITEM,
                 items.stream().map(item -> item.id()).toList());
         String language = context.nameLanguage();
         return items.stream().map(item -> RefItemRepresentation.ofItem(item, ids, language)).toList();

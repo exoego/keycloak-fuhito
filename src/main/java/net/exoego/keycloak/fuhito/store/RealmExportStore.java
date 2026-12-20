@@ -13,7 +13,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
@@ -212,7 +212,7 @@ public interface RealmExportStore {
      *
      * @return the pages
      */
-    Page<ExternalId> externalIds();
+    Page<ExternalIdRow> externalIds();
 
     /**
      * Pages through the change orders.

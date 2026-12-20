@@ -13,7 +13,7 @@ import java.util.function.Predicate;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -207,7 +207,7 @@ public class PersonService {
         private final ExternalIdWrites<PersonId> ids;
         private final Map<UserId, Optional<Person>> byUser = new HashMap<>();
         private final List<Person> people = new ArrayList<>();
-        private final List<ExternalId> rows = new ArrayList<>();
+        private final List<ExternalIdRow> rows = new ArrayList<>();
 
         private NewPeople(ExternalIdWrites<PersonId> ids) {
             this.ids = ids;
@@ -255,7 +255,7 @@ public class PersonService {
          */
         PersonView createPerson(PersonValues request) {
             Checks.requiredValue("body", request);
-            ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
+            ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
             Person person = checkedPerson(ExtensionId.randomId(PersonId::new), request,
                     Checks.optionalCode("source", request.source()), 1, this::ofUser);
             people.add(person);
@@ -291,7 +291,7 @@ public class PersonService {
     public Replaced replacePerson(PersonId id, PersonValues request) {
         Checks.requiredValue("body", request);
         Person current = getPerson(id).person();
-        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
+        ExternalIdRow.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
         Person replaced = checkedPerson(id, request, current.source(), current.version(), store::findByUser);
         guards.masked().requireNone(id, "names", replaced.names());
         guards.masked().requireNone(id, "attributes", replaced.attributes());

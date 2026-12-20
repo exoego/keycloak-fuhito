@@ -21,7 +21,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -472,7 +472,7 @@ public class PeriodsOfServiceResource {
             if (Boolean.TRUE.equals(body.endEmployer())) {
                 OrgUnitState ended = orgUnits.endOrgUnit(fromEmployerId, body.validFrom());
                 endedEmployer = OrgUnitRepresentation.ofState(ended,
-                        externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(fromEmployerId)),
+                        externalIds.readLists(ExternalIdRow.ResourceKind.ORG_UNIT, List.of(fromEmployerId)),
                         context.nameLanguage());
                 context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, fromEmployerId.value(),
                         "fuhito/org-units/" + fromEmployerId + "/end", endedEmployer);
@@ -580,7 +580,7 @@ public class PeriodsOfServiceResource {
 
     // The IDs of every period of service of a list are read with one query.
     private List<PeriodOfServiceRepresentation> toRepresentations(List<PeriodOfServiceView> views) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.PERIOD_OF_SERVICE,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE,
                 views.stream().map(view -> view.periodOfService().id()).toList());
         return views.stream().map(view -> PeriodOfServiceRepresentation.ofView(view, ids)).toList();
     }

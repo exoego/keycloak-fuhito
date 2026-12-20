@@ -10,7 +10,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 
 /**
@@ -20,7 +20,7 @@ import net.exoego.keycloak.fuhito.domain.IdKind;
  */
 final class ListIds {
 
-    private record Name(ExternalId.ResourceKind kind, String source, String externalId) {
+    private record Name(ExternalIdRow.ResourceKind kind, String source, String externalId) {
     }
 
     private final ExternalIdService externalIds;

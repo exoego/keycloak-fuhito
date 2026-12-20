@@ -2,7 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.util.List;
 
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
@@ -19,7 +19,7 @@ public record ExternalIdPairRepresentation(
         String externalId) {
 
     // A write rejects an empty list, so a response that is sent back as a body must not have one.
-    static List<ExternalIdPairRepresentation> ofIds(List<ExternalId> ids) {
+    static List<ExternalIdPairRepresentation> ofIds(List<ExternalIdRow> ids) {
         if (ids.isEmpty()) {
             return null;
         }

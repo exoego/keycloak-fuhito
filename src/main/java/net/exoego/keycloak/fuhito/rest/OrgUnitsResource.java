@@ -15,7 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -540,7 +540,7 @@ public class OrgUnitsResource {
     // The IDs of every unit of a list are read with one query.
     static List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states, RequestContext context,
             ExternalIdService externalIds, StructureLimit limit) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.ORG_UNIT,
                 states.stream().map(state -> state.unit().id()).toList());
         String language = context.nameLanguage();
         return states.stream().map(limit::withinLimit).map(state -> OrgUnitRepresentation.ofState(state, ids, language))
@@ -549,13 +549,13 @@ public class OrgUnitsResource {
 
     private OrgUnitRepresentation toRepresentation(OrgUnitState state) {
         return OrgUnitRepresentation.ofState(state,
-                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(state.unit().id())),
+                externalIds.readLists(ExternalIdRow.ResourceKind.ORG_UNIT, List.of(state.unit().id())),
                 context.nameLanguage());
     }
 
     private OrgUnitHistoryRepresentation toHistoryRepresentation(OrgUnitHistory history) {
         return OrgUnitHistoryRepresentation.ofHistory(history,
-                externalIds.readLists(ExternalId.ResourceKind.ORG_UNIT, List.of(history.unit().id())),
+                externalIds.readLists(ExternalIdRow.ResourceKind.ORG_UNIT, List.of(history.unit().id())),
                 context.nameLanguage());
     }
 

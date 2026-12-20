@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.domain.ExternalId.ResourceKind;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow.ResourceKind;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -40,7 +40,7 @@ class ExternalIdServiceTest {
     @BeforeEach
     void createUnits() {
         store.addResource(ResourceKind.ORG_UNIT, uuidOf("ward"), "hr");
-        store.insertNew(new ExternalId(externalIdRowId("row-w"), ResourceKind.ORG_UNIT, WARD, "hr", "W-1", 1));
+        store.insertNew(new ExternalIdRow(externalIdRowId("row-w"), ResourceKind.ORG_UNIT, WARD, "hr", "W-1", 1));
         store.addResource(ResourceKind.ORG_UNIT, uuidOf("clinic"), null);
     }
 
@@ -89,7 +89,7 @@ class ExternalIdServiceTest {
 
         assertEquals(List.of(), summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("ward"))));
         assertEquals("external_id.unknown", errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", "hr", "W-1")));
-        assertEquals(Optional.of(new ExternalId.Origin("hr")), store.originOf(ResourceKind.ORG_UNIT, WARD));
+        assertEquals(Optional.of(new ExternalIdRow.Origin("hr")), store.originOf(ResourceKind.ORG_UNIT, WARD));
         // Another resource may take the ID now.
         assertEquals(CLINIC,
                 service.putExternalId("ORG_UNIT", resourceNamed("clinic"), "hr", "W-1").view().resourceId());
@@ -223,7 +223,7 @@ class ExternalIdServiceTest {
     void aWriteThatGivesWhatIsStoredAsksForNoSystem() {
         List<String> asked = new ArrayList<>();
         ExternalIdService checking = new ExternalIdService(store, asked::add);
-        store.insertNew(new ExternalId(externalIdRowId("row-r"), ResourceKind.UNIT_ROLE,
+        store.insertNew(new ExternalIdRow(externalIdRowId("row-r"), ResourceKind.UNIT_ROLE,
                 idNamed("role", UnitRoleId::new), "sheet", "R-1", 1));
 
         assertFalse(checking.putExternalId("ORG_UNIT", resourceNamed("ward"), "hr", "W-1").created());

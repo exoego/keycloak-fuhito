@@ -15,7 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -48,7 +48,7 @@ final class NewPeriodsOfService {
     private final EmploymentsByStaffNumber employments;
     private final Map<PeriodOfServiceId, PeriodOfService> started = new LinkedHashMap<>();
     private final List<EmploymentTerms> terms = new ArrayList<>();
-    private final List<ExternalId> rows = new ArrayList<>();
+    private final List<ExternalIdRow> rows = new ArrayList<>();
     private final List<PeriodOfServiceId> inserted = new ArrayList<>();
 
     NewPeriodsOfService(EmploymentService service, EmploymentRules rules, ExternalIdWrites<PeriodOfServiceId> ids,
@@ -114,7 +114,7 @@ final class NewPeriodsOfService {
         Employer employer = employers.employerOf(request.employerId(), request.externalEmployer(), from);
         employers.requireCovers(employer, period);
         Employment employment = employments.employmentOf(personId, employer, staffNumber);
-        ExternalId.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
+        ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
         guards.masked().requireNone(personId, "staffNumber", staffNumber);
         guards.masked().requireNone(personId, "externalId", externalId);
         rules.requireUnmasked(personId, first);

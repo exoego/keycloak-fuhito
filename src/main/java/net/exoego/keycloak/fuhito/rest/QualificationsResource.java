@@ -15,7 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
@@ -228,7 +228,7 @@ public class QualificationsResource {
     // The IDs of every qualification of a list are read with one query.
     static List<QualificationRepresentation> toRepresentations(List<QualificationView> views,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.QUALIFICATION,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.QUALIFICATION,
                 views.stream().map(view -> view.qualification().id()).toList());
         return views.stream().map(view -> QualificationRepresentation.ofView(view, ids)).toList();
     }

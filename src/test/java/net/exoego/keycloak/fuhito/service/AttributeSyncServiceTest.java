@@ -23,7 +23,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
@@ -399,7 +399,7 @@ class AttributeSyncServiceTest {
         assertEquals("E-002", periodOfService.staffNumber());
         assertEquals("scim", periodOfService.source());
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalId.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id()));
+                externalIds.ofResource(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id()));
         assertEquals(List.of("FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_PERSON",
                         "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_REPORTING_LINE"),
                 report.writes().stream().map(write -> write.resourceType().name()).toList());

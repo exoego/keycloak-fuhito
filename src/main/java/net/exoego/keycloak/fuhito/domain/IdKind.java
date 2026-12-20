@@ -11,41 +11,42 @@ import java.util.function.Function;
 public final class IdKind<T extends ExtensionId> {
 
     /** Org units. */
-    public static final IdKind<OrgUnitId> ORG_UNIT = new IdKind<>(ExternalId.ResourceKind.ORG_UNIT, OrgUnitId::new);
+    public static final IdKind<OrgUnitId> ORG_UNIT = new IdKind<>(ExternalIdRow.ResourceKind.ORG_UNIT, OrgUnitId::new);
     /** People. */
-    public static final IdKind<PersonId> PERSON = new IdKind<>(ExternalId.ResourceKind.PERSON, PersonId::new);
+    public static final IdKind<PersonId> PERSON = new IdKind<>(ExternalIdRow.ResourceKind.PERSON, PersonId::new);
     /** Periods of service. */
     public static final IdKind<PeriodOfServiceId> PERIOD_OF_SERVICE =
-            new IdKind<>(ExternalId.ResourceKind.PERIOD_OF_SERVICE, PeriodOfServiceId::new);
+            new IdKind<>(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, PeriodOfServiceId::new);
     /** Assignments. */
     public static final IdKind<AssignmentId> ASSIGNMENT =
-            new IdKind<>(ExternalId.ResourceKind.ASSIGNMENT, AssignmentId::new);
+            new IdKind<>(ExternalIdRow.ResourceKind.ASSIGNMENT, AssignmentId::new);
     /** Qualifications. */
     public static final IdKind<QualificationId> QUALIFICATION =
-            new IdKind<>(ExternalId.ResourceKind.QUALIFICATION, QualificationId::new);
+            new IdKind<>(ExternalIdRow.ResourceKind.QUALIFICATION, QualificationId::new);
     /** Reporting lines. */
     public static final IdKind<ReportingLineId> REPORTING_LINE =
-            new IdKind<>(ExternalId.ResourceKind.REPORTING_LINE, ReportingLineId::new);
+            new IdKind<>(ExternalIdRow.ResourceKind.REPORTING_LINE, ReportingLineId::new);
     /** Unit roles. */
-    public static final IdKind<UnitRoleId> UNIT_ROLE = new IdKind<>(ExternalId.ResourceKind.UNIT_ROLE, UnitRoleId::new);
+    public static final IdKind<UnitRoleId> UNIT_ROLE = new IdKind<>(ExternalIdRow.ResourceKind.UNIT_ROLE,
+            UnitRoleId::new);
     /** Change orders. */
     public static final IdKind<ChangeOrderId> CHANGE_ORDER =
-            new IdKind<>(ExternalId.ResourceKind.CHANGE_ORDER, ChangeOrderId::new);
+            new IdKind<>(ExternalIdRow.ResourceKind.CHANGE_ORDER, ChangeOrderId::new);
     /** Reference items. */
-    public static final IdKind<RefItemId> REF_ITEM = new IdKind<>(ExternalId.ResourceKind.REF_ITEM, RefItemId::new);
+    public static final IdKind<RefItemId> REF_ITEM = new IdKind<>(ExternalIdRow.ResourceKind.REF_ITEM, RefItemId::new);
     /** Kinds of reference data. */
-    public static final IdKind<RefKindId> REF_KIND = new IdKind<>(ExternalId.ResourceKind.REF_KIND, RefKindId::new);
+    public static final IdKind<RefKindId> REF_KIND = new IdKind<>(ExternalIdRow.ResourceKind.REF_KIND, RefKindId::new);
     /** Hierarchies. */
     public static final IdKind<HierarchyId> HIERARCHY =
-            new IdKind<>(ExternalId.ResourceKind.HIERARCHY, HierarchyId::new);
+            new IdKind<>(ExternalIdRow.ResourceKind.HIERARCHY, HierarchyId::new);
     /** Attribute definitions. */
     public static final IdKind<AttributeDefinitionId> ATTRIBUTE_DEFINITION =
-            new IdKind<>(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION, AttributeDefinitionId::new);
+            new IdKind<>(ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION, AttributeDefinitionId::new);
 
-    private final ExternalId.ResourceKind resourceKind;
+    private final ExternalIdRow.ResourceKind resourceKind;
     private final Function<String, T> idOf;
 
-    private IdKind(ExternalId.ResourceKind resourceKind, Function<String, T> idOf) {
+    private IdKind(ExternalIdRow.ResourceKind resourceKind, Function<String, T> idOf) {
         this.resourceKind = resourceKind;
         this.idOf = idOf;
     }
@@ -56,7 +57,7 @@ public final class IdKind<T extends ExtensionId> {
      * @param resourceKind the kind of resource
      * @return the kind with the type of its IDs
      */
-    public static IdKind<?> ofResourceKind(ExternalId.ResourceKind resourceKind) {
+    public static IdKind<?> ofResourceKind(ExternalIdRow.ResourceKind resourceKind) {
         return switch (resourceKind) {
             case ORG_UNIT -> ORG_UNIT;
             case PERSON -> PERSON;
@@ -78,7 +79,7 @@ public final class IdKind<T extends ExtensionId> {
      *
      * @return the kind of resource
      */
-    public ExternalId.ResourceKind resourceKind() {
+    public ExternalIdRow.ResourceKind resourceKind() {
         return resourceKind;
     }
 

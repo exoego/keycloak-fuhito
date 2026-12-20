@@ -15,7 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
@@ -169,7 +169,7 @@ public class RefKindsResource {
 
     // The IDs of every kind of a list are read with one query. A fixed kind has no ID.
     private List<RefKindRepresentation> toRepresentations(List<RealmKindService.View> kinds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.REF_KIND,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.REF_KIND,
                 kinds.stream().map(RealmKindService.View::id).filter(Objects::nonNull).toList());
         String language = context.nameLanguage();
         return kinds.stream().map(kind -> RefKindRepresentation.ofView(kind, ids, language)).toList();

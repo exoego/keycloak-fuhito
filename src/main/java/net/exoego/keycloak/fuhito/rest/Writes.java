@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -176,8 +176,8 @@ final class Writes {
         if (writes.isEmpty()) {
             return List.of();
         }
-        Map<ExternalId.ResourceKind, ExternalIdLists> ids = new EnumMap<>(ExternalId.ResourceKind.class);
-        for (ExternalId.ResourceKind kind : ExternalId.ResourceKind.values()) {
+        Map<ExternalIdRow.ResourceKind, ExternalIdLists> ids = new EnumMap<>(ExternalIdRow.ResourceKind.class);
+        for (ExternalIdRow.ResourceKind kind : ExternalIdRow.ResourceKind.values()) {
             ids.put(kind, externalIds.readLists(kind, writes.stream()
                     .map(write -> recordOf(write, kind))
                     .filter(Objects::nonNull)
@@ -188,67 +188,67 @@ final class Writes {
         return writes.stream().map(write -> toChangeRecord(ids::get, write, language)).toList();
     }
 
-    private static ExtensionId recordOf(Write write, ExternalId.ResourceKind kind) {
+    private static ExtensionId recordOf(Write write, ExternalIdRow.ResourceKind kind) {
         return switch (write) {
-            case PersonWrite person when kind == ExternalId.ResourceKind.PERSON -> person.state().person().id();
-            case OrgUnitWrite unit when kind == ExternalId.ResourceKind.ORG_UNIT -> unit.state().unit().id();
-            case PeriodOfServiceWrite periodOfService when kind == ExternalId.ResourceKind.PERIOD_OF_SERVICE ->
+            case PersonWrite person when kind == ExternalIdRow.ResourceKind.PERSON -> person.state().person().id();
+            case OrgUnitWrite unit when kind == ExternalIdRow.ResourceKind.ORG_UNIT -> unit.state().unit().id();
+            case PeriodOfServiceWrite periodOfService when kind == ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE ->
                     periodOfService.state().periodOfService().id();
-            case AssignmentWrite assignment when kind == ExternalId.ResourceKind.ASSIGNMENT ->
+            case AssignmentWrite assignment when kind == ExternalIdRow.ResourceKind.ASSIGNMENT ->
                     assignment.state().assignmentId();
-            case QualificationWrite qualification when kind == ExternalId.ResourceKind.QUALIFICATION ->
+            case QualificationWrite qualification when kind == ExternalIdRow.ResourceKind.QUALIFICATION ->
                     qualification.state().qualification().id();
-            case ReportingLineWrite line when kind == ExternalId.ResourceKind.REPORTING_LINE ->
+            case ReportingLineWrite line when kind == ExternalIdRow.ResourceKind.REPORTING_LINE ->
                     line.state().id();
-            case UnitRoleWrite role when kind == ExternalId.ResourceKind.UNIT_ROLE -> role.state().role().id();
-            case ChangeOrderWrite order when kind == ExternalId.ResourceKind.CHANGE_ORDER -> order.state().id();
-            case RefItemWrite item when kind == ExternalId.ResourceKind.REF_ITEM -> item.state().id();
-            case RefKindWrite refKind when kind == ExternalId.ResourceKind.REF_KIND -> refKind.state().id();
-            case HierarchyWrite hierarchy when kind == ExternalId.ResourceKind.HIERARCHY ->
+            case UnitRoleWrite role when kind == ExternalIdRow.ResourceKind.UNIT_ROLE -> role.state().role().id();
+            case ChangeOrderWrite order when kind == ExternalIdRow.ResourceKind.CHANGE_ORDER -> order.state().id();
+            case RefItemWrite item when kind == ExternalIdRow.ResourceKind.REF_ITEM -> item.state().id();
+            case RefKindWrite refKind when kind == ExternalIdRow.ResourceKind.REF_KIND -> refKind.state().id();
+            case HierarchyWrite hierarchy when kind == ExternalIdRow.ResourceKind.HIERARCHY ->
                     hierarchy.state().id();
-            case AttributeDefinitionWrite definition when kind == ExternalId.ResourceKind.ATTRIBUTE_DEFINITION ->
+            case AttributeDefinitionWrite definition when kind == ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION ->
                     definition.state().id();
             default -> null;
         };
     }
 
-    private static ChangeRecord toChangeRecord(Function<ExternalId.ResourceKind, ExternalIdLists> ids, Write write,
+    private static ChangeRecord toChangeRecord(Function<ExternalIdRow.ResourceKind, ExternalIdLists> ids, Write write,
             String language) {
         Object representation = switch (write) {
             case RefItemWrite item -> RefItemRepresentation.ofItem(item.state(),
-                    ids.apply(ExternalId.ResourceKind.REF_ITEM), language);
+                    ids.apply(ExternalIdRow.ResourceKind.REF_ITEM), language);
             case RefKindWrite kind -> RefKindRepresentation.ofView(kind.state(),
-                    ids.apply(ExternalId.ResourceKind.REF_KIND), language);
+                    ids.apply(ExternalIdRow.ResourceKind.REF_KIND), language);
             case AttributeDefinitionWrite definition -> AttributeDefinitionRepresentation.ofDefinition(
-                    definition.state(), ids.apply(ExternalId.ResourceKind.ATTRIBUTE_DEFINITION));
+                    definition.state(), ids.apply(ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION));
             // A fill or a clear changes a value in many rows at once, and reads none of them back.
             case AttributeValueWrite value -> null;
             case HierarchyWrite hierarchy -> HierarchyRepresentation.ofHierarchy(hierarchy.state(),
-                    ids.apply(ExternalId.ResourceKind.HIERARCHY));
+                    ids.apply(ExternalIdRow.ResourceKind.HIERARCHY));
             case PersonWrite person -> PersonRepresentation.ofView(person.state(),
-                    ids.apply(ExternalId.ResourceKind.PERSON), language);
+                    ids.apply(ExternalIdRow.ResourceKind.PERSON), language);
             case OrgUnitWrite unit -> OrgUnitRepresentation.ofState(unit.state(),
-                    ids.apply(ExternalId.ResourceKind.ORG_UNIT), language);
+                    ids.apply(ExternalIdRow.ResourceKind.ORG_UNIT), language);
             case SuccessionWrite succession -> OrgUnitSuccessionsRepresentation.ofSuccessions(succession.state());
             case TimeSettingsWrite time -> new TimeSettingsRepresentation(time.orgUnitId(),
                     time.version(), time.timeZone(), time.dayStart());
             case OrganizationLinkWrite link -> new OrganizationLinkRepresentation(link.orgUnitId(),
                     link.version(), KeycloakId.textOf(link.organizationId()));
             case PeriodOfServiceWrite periodOfService -> PeriodOfServiceRepresentation.ofView(
-                    periodOfService.state(), ids.apply(ExternalId.ResourceKind.PERIOD_OF_SERVICE));
+                    periodOfService.state(), ids.apply(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE));
             case AssignmentWrite assignment -> AssignmentRepresentation.ofView(assignment.state(),
-                    ids.apply(ExternalId.ResourceKind.ASSIGNMENT));
+                    ids.apply(ExternalIdRow.ResourceKind.ASSIGNMENT));
             case ReportingLineWrite line -> ReportingLineRepresentation.ofLine(line.state(),
-                    ids.apply(ExternalId.ResourceKind.REPORTING_LINE));
+                    ids.apply(ExternalIdRow.ResourceKind.REPORTING_LINE));
             case UnitRoleWrite role -> UnitRoleRepresentation.ofView(role.state(),
-                    ids.apply(ExternalId.ResourceKind.UNIT_ROLE));
+                    ids.apply(ExternalIdRow.ResourceKind.UNIT_ROLE));
             case QualificationWrite qualification -> QualificationRepresentation.ofView(qualification.state(),
-                    ids.apply(ExternalId.ResourceKind.QUALIFICATION));
+                    ids.apply(ExternalIdRow.ResourceKind.QUALIFICATION));
             // The IDs as GET /external-ids lists them for the resource.
             case ExternalIdsWrite externalIds -> externalIds.state().stream().map(ExternalIdRepresentation::ofView)
                     .toList();
             case ChangeOrderWrite order -> ChangeOrderRepresentation.ofOrder(order.state(),
-                    ids.apply(ExternalId.ResourceKind.CHANGE_ORDER));
+                    ids.apply(ExternalIdRow.ResourceKind.CHANGE_ORDER));
             case RemovalWrite removed -> null;
         };
         Change change = write.isRemoval() ? Change.DELETE : write.isCreation() ? Change.CREATE : Change.UPDATE;

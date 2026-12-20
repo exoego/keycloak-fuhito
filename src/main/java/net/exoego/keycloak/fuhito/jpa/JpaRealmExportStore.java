@@ -26,7 +26,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
@@ -241,7 +241,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public Page<ExternalId> externalIds() {
+    public Page<ExternalIdRow> externalIds() {
         return pageOf(ExternalIdEntity.class, JpaExternalIdStore::toDomain);
     }
 

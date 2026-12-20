@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 
@@ -28,7 +28,7 @@ final class MaskedOnly implements MaskedPeople {
         this.people = Set.of(people);
     }
 
-    MaskedOnly withRecord(ExternalId.ResourceKind kind, String resourceId, String person) {
+    MaskedOnly withRecord(ExternalIdRow.ResourceKind kind, String resourceId, String person) {
         records.put(kind + " " + resourceId, TestIds.personId(person));
         return this;
     }
@@ -49,8 +49,8 @@ final class MaskedOnly implements MaskedPeople {
     }
 
     @Override
-    public Optional<PersonId> ownerOf(ExternalId.ResourceKind kind, String resourceId) {
-        return (kind == ExternalId.ResourceKind.PERSON ? Optional.of(personOf(resourceId))
+    public Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId) {
+        return (kind == ExternalIdRow.ResourceKind.PERSON ? Optional.of(personOf(resourceId))
                 : Optional.ofNullable(records.get(kind + " " + resourceId))).filter(people::contains);
     }
 

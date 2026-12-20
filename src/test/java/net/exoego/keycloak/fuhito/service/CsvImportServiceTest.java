@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -90,24 +90,24 @@ class CsvImportServiceTest {
             definitions::listByTarget);
 
     // The record that an ID of a system names, as an import finds it.
-    private String storedId(ExternalId.ResourceKind kind, String source, String externalId) {
+    private String storedId(ExternalIdRow.ResourceKind kind, String source, String externalId) {
         return externalIdStore.idOf(kind, source, externalId).orElseThrow();
     }
 
     private OrgUnitId storedUnitId(String source, String externalId) {
-        return new OrgUnitId(storedId(ExternalId.ResourceKind.ORG_UNIT, source, externalId));
+        return new OrgUnitId(storedId(ExternalIdRow.ResourceKind.ORG_UNIT, source, externalId));
     }
 
     private PersonId storedPersonId(String source, String externalId) {
-        return new PersonId(storedId(ExternalId.ResourceKind.PERSON, source, externalId));
+        return new PersonId(storedId(ExternalIdRow.ResourceKind.PERSON, source, externalId));
     }
 
     private PeriodOfServiceId storedPeriodOfServiceId(String source, String externalId) {
-        return new PeriodOfServiceId(storedId(ExternalId.ResourceKind.PERIOD_OF_SERVICE, source, externalId));
+        return new PeriodOfServiceId(storedId(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, source, externalId));
     }
 
     private AssignmentId storedAssignmentId(String source, String externalId) {
-        return new AssignmentId(storedId(ExternalId.ResourceKind.ASSIGNMENT, source, externalId));
+        return new AssignmentId(storedId(ExternalIdRow.ResourceKind.ASSIGNMENT, source, externalId));
     }
 
     private CsvImportService.Result loadCsv(String list, LocalDate effectiveDate, String csv) {
@@ -270,7 +270,7 @@ class CsvImportServiceTest {
         assertEquals(List.of("line 2 row 0 invalid.duplicate_language"), errorsOf(inTheRow));
         assertEquals(Map.of("field", "name:en", "value", "en"), inTheRow.errors().getFirst().error().messageParams());
         assertEquals(stored, unitOn("U", LocalDate.parse("2027-04-01")).version().names());
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.ORG_UNIT, "import", "N1").isEmpty());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.ORG_UNIT, "import", "N1").isEmpty());
 
         // A blank cell in one of the two columns leaves the name to the other. #CLEAR there removes it.
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2027-04-01"), """
@@ -765,7 +765,7 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"),
                 "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
         PersonId person = storedPersonId("import", "P1");
-        externalIdStore.insertNew(new ExternalId(externalIdRowId("row-pay"), ExternalId.ResourceKind.PERSON,
+        externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-pay"), ExternalIdRow.ResourceKind.PERSON,
                 person, "payroll", "PAY-1", 1));
 
         CsvImportService.Result result = service.applyCsv("people", "externalId,name\nPAY-1,山田 華子\n",
@@ -905,7 +905,7 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(result));
         assertEquals("X", orgUnitReads.getOrgUnit(storedUnitId("sheet", "H"),
                 LocalDate.parse("2026-04-01")).version().names().primaryValue().name());
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.ORG_UNIT, "other", "K").isPresent());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.ORG_UNIT, "other", "K").isPresent());
     }
 
     @Test
@@ -972,7 +972,7 @@ class CsvImportServiceTest {
         assertEquals(new Counts(0, 0, 1), loadCsv("assignments", LocalDate.parse("2026-04-01"),
                 "source,externalId\nhr-2,A1\n")
                 .report().countsByList().get("assignments"));
-        assertTrue(externalIdStore.idOf(ExternalId.ResourceKind.PERIOD_OF_SERVICE, "import", "E1").isEmpty());
+        assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, "import", "E1").isEmpty());
     }
 
     // As in a JSON row, an ID is the text of a UUID in lower case. A well-formed ID that names nothing is unknown.

@@ -27,7 +27,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -223,8 +223,8 @@ public class RealmExportService {
                         users.get(o.announcedBy()), versionOrFirst(o.version())))));
         // An ID of another system needs the resource that has it.
         counts.put("external-ids", writeEach("external-ids", document.externalIds(), x -> {
-            ExternalId.ResourceKind kind = ExternalId.ResourceKind.valueOf(x.resourceType());
-            stores.externalIds().insertNew(new ExternalId(x.id(), kind,
+            ExternalIdRow.ResourceKind kind = ExternalIdRow.ResourceKind.valueOf(x.resourceType());
+            stores.externalIds().insertNew(new ExternalIdRow(x.id(), kind,
                     IdKind.ofResourceKind(kind).idOf(x.resourceId().value()), x.source(), x.externalId(),
                     versionOrFirst(x.version())));
         }));

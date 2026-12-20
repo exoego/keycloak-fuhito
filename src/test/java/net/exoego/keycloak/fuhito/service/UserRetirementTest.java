@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -198,9 +198,9 @@ class UserRetirementTest {
         AssignmentId assignment = assignFrom(joins, LocalDate.parse("2026-07-01"));
         unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), joins, null, userId("alice"), unit, itemId("hr-contact"),
                 false, ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
-        externalIds.insertNew(new ExternalId(externalIdRowId("x-1"), ExternalId.ResourceKind.PERIOD_OF_SERVICE,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-1"), ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE,
                 joins, "payroll", "P-1", 1));
-        externalIds.insertNew(new ExternalId(externalIdRowId("x-2"), ExternalId.ResourceKind.ASSIGNMENT,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-2"), ExternalIdRow.ResourceKind.ASSIGNMENT,
                 assignment, "payroll", "A-1", 1));
         PeriodOfServiceId next = periodsOfService.transferService().transferPeriodOfService(joins,
                 new TransferRequest(unitId("other"), LocalDate.parse("2026-10-01"), null, null))

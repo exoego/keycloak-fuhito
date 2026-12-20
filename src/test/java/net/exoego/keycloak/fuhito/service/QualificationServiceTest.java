@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
@@ -96,7 +96,8 @@ class QualificationServiceTest {
         assertEquals("第12345号", q.number());
         assertEquals(new ValidPeriod(LocalDate.of(2024, 4, 1), LocalDate.of(2027, 1, 1)), q.period());
         assertEquals(Map.of("issuer", "Tokyo"), q.attributes());
-        assertEquals(Optional.of(q.id().value()), externalIds.idOf(ExternalId.ResourceKind.QUALIFICATION, "hr", "Q-1"));
+        assertEquals(Optional.of(q.id().value()),
+                externalIds.idOf(ExternalIdRow.ResourceKind.QUALIFICATION, "hr", "Q-1"));
         assertEquals("hr", q.source());
         assertEquals(view, service.getQualification(q.id()));
     }
@@ -161,7 +162,7 @@ class QualificationServiceTest {
         assertEquals(Map.of(), q.attributes());
         assertEquals("hr", q.source());
         assertEquals(List.of("hr Q-1", "payroll P-7"),
-                externalIds.ofResource(ExternalId.ResourceKind.QUALIFICATION, id).stream()
+                externalIds.ofResource(ExternalIdRow.ResourceKind.QUALIFICATION, id).stream()
                         .map(row -> row.source() + " " + row.externalId()).toList());
         assertEquals(changed, service.getQualification(id));
         // Another qualification cannot take an ID that names this one.
@@ -272,7 +273,7 @@ class QualificationServiceTest {
         QualificationId stored = service.addQualification(valuesOf("doctor", "specialist", null,
                 LocalDate.parse("2018-04-01"), null)).qualification().id();
         QualificationService guarding = service.withGuards(
-                new MaskedOnly("doctor").withRecord(ExternalId.ResourceKind.QUALIFICATION, stored.value(), "doctor")
+                new MaskedOnly("doctor").withRecord(ExternalIdRow.ResourceKind.QUALIFICATION, stored.value(), "doctor")
                         .toGuards());
 
         assertEquals("doctor number", MaskedOnly.refusedField(

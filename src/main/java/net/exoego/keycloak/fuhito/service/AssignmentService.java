@@ -20,7 +20,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
@@ -209,7 +209,7 @@ public class AssignmentService {
         if (current.period().from().equals(from)) {
             Assignment corrected = rules.buildRow(current.rowId(), id, current.periodOfServiceId(), current.orgUnitId(),
                     current.period(), request, current, current.source());
-            guards.masked().requireNone(ExternalId.ResourceKind.ASSIGNMENT, id.value(), "attributes",
+            guards.masked().requireNone(ExternalIdRow.ResourceKind.ASSIGNMENT, id.value(), "attributes",
                     corrected.attributes());
             holders = rules.claimPrimary(corrected, request, endings);
             store.updateExisting(corrected);
@@ -218,7 +218,7 @@ public class AssignmentService {
             // Build the new row first, so that a bad value fails before anything is written.
             Assignment next = rules.buildRow(ExtensionId.randomId(AssignmentRowId::new), id,
                     current.periodOfServiceId(), current.orgUnitId(), parts.get(1), request, current, current.source());
-            guards.masked().requireNone(ExternalId.ResourceKind.ASSIGNMENT, id.value(), "attributes",
+            guards.masked().requireNone(ExternalIdRow.ResourceKind.ASSIGNMENT, id.value(), "attributes",
                     next.attributes());
             holders = rules.claimPrimary(next, request, endings);
             store.updateExisting(current.withPeriod(parts.getFirst()));

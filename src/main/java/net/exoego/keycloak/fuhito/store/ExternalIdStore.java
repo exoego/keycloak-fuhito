@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 
 /**
@@ -21,7 +21,7 @@ public interface ExternalIdStore {
      * @param resourceId the ID of the resource
      * @return the system, or empty when the realm has no such resource
      */
-    Optional<ExternalId.Origin> originOf(ExternalId.ResourceKind kind, ExtensionId resourceId);
+    Optional<ExternalIdRow.Origin> originOf(ExternalIdRow.ResourceKind kind, ExtensionId resourceId);
 
     /**
      * Lists the IDs of one resource, by system.
@@ -30,7 +30,7 @@ public interface ExternalIdStore {
      * @param resourceId the ID of the resource
      * @return the IDs
      */
-    List<ExternalId> ofResource(ExternalId.ResourceKind kind, ExtensionId resourceId);
+    List<ExternalIdRow> ofResource(ExternalIdRow.ResourceKind kind, ExtensionId resourceId);
 
     /**
      * Lists the IDs of many resources of one kind, with one read.
@@ -39,7 +39,7 @@ public interface ExternalIdStore {
      * @param resourceIds the IDs of the resources
      * @return the IDs, in no order
      */
-    List<ExternalId> ofResources(ExternalId.ResourceKind kind, Collection<? extends ExtensionId> resourceIds);
+    List<ExternalIdRow> ofResources(ExternalIdRow.ResourceKind kind, Collection<? extends ExtensionId> resourceIds);
 
     /**
      * Finds the ID of one system that names a resource of a kind.
@@ -49,7 +49,7 @@ public interface ExternalIdStore {
      * @param externalId the ID in that system
      * @return the row, or empty when none names one
      */
-    Optional<ExternalId> findByExternalId(ExternalId.ResourceKind kind, String source, String externalId);
+    Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, String source, String externalId);
 
     /**
      * Finds the IDs of one system that name resources of a kind, with one read.
@@ -59,7 +59,7 @@ public interface ExternalIdStore {
      * @param externalIds the IDs in that system
      * @return the rows of the IDs that name one, in no order
      */
-    List<ExternalId> findAll(ExternalId.ResourceKind kind, String source, Collection<String> externalIds);
+    List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, String source, Collection<String> externalIds);
 
     /**
      * Lists a page of the IDs of every resource, ordered by the ID of the row.
@@ -68,21 +68,21 @@ public interface ExternalIdStore {
      * @param max the largest number of rows
      * @return the rows
      */
-    List<ExternalId> listPage(String afterId, int max);
+    List<ExternalIdRow> listPage(String afterId, int max);
 
     /**
      * Stores a new ID.
      *
      * @param externalId the row
      */
-    void insertNew(ExternalId externalId);
+    void insertNew(ExternalIdRow externalId);
 
     /**
      * Stores new IDs.
      *
      * @param externalIds the rows
      */
-    default void insertAll(List<ExternalId> externalIds) {
+    default void insertAll(List<ExternalIdRow> externalIds) {
         externalIds.forEach(this::insertNew);
     }
 
@@ -91,7 +91,7 @@ public interface ExternalIdStore {
      *
      * @param externalId the row
      */
-    void updateExisting(ExternalId externalId);
+    void updateExisting(ExternalIdRow externalId);
 
     /**
      * Gives the IDs of resources to other resources of the same kind, with one read and one write.
@@ -100,7 +100,7 @@ public interface ExternalIdStore {
      *
      * @param newResourceIds the ID of the new resource of each old one, by kind
      */
-    void moveAll(Map<ExternalId.ResourceKind, Map<ExtensionId, ExtensionId>> newResourceIds);
+    void moveAll(Map<ExternalIdRow.ResourceKind, Map<ExtensionId, ExtensionId>> newResourceIds);
 
     /**
      * Deletes a row.

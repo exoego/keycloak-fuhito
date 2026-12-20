@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Person;
@@ -121,7 +121,7 @@ public class QualificationService {
         PersonId personId = Checks.requiredValue("personId", request.personId());
         Person person = people.findById(personId).orElseThrow(
                 () -> FuhitoException.invalidValue("qualification.person_unknown", Map.of("personId", personId)));
-        ExternalId.Pair externalId = externalIds.checkPair(null, request.source(), request.externalId());
+        ExternalIdRow.Pair externalId = externalIds.checkPair(null, request.source(), request.externalId());
         Qualification qualification = checkedQualification(ExtensionId.randomId(QualificationId::new), person, request,
                 null,
                 Checks.optionalCode("source", request.source()), 1);
@@ -145,7 +145,7 @@ public class QualificationService {
     public QualificationView replaceQualification(QualificationId id, QualificationValues request) {
         Checks.requiredValue("body", request);
         Qualification current = getQualification(id).qualification();
-        ExternalId.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
+        ExternalIdRow.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
         store.updateExisting(checkedQualification(id,
                 new Person(current.personId(), current.userId(), null, Map.of(), null, 0),
                 request, current.kindId(), current.source(), current.version()));

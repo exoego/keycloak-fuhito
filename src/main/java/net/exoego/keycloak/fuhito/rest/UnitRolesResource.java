@@ -11,7 +11,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -223,7 +223,7 @@ public class UnitRolesResource {
     // The IDs of every role of a list are read with one query.
     static List<UnitRoleRepresentation> toRepresentations(List<UnitRoleService.View> roles,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalId.ResourceKind.UNIT_ROLE,
+        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.UNIT_ROLE,
                 roles.stream().map(view -> view.role().id()).toList());
         return roles.stream().map(view -> UnitRoleRepresentation.ofView(view, ids)).toList();
     }

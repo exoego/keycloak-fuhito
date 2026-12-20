@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -74,7 +74,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
      * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, the
      *         resource is a record of a masked person, or a mask or an erase removed the ID
      */
-    ExternalId.Pair checkPair(T resourceId, String source, String externalId) {
+    ExternalIdRow.Pair checkPair(T resourceId, String source, String externalId) {
         String system = Checks.optionalCode("source", source);
         String value = ExternalIdService.checkedValue(externalId);
         if (value == null) {
@@ -97,7 +97,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
         if (taken.isPresent() && !taken.get().equals(resourceId)) {
             throw FuhitoException.dataConflict("external_id.taken", Map.of("source", system, "externalId", value));
         }
-        return new ExternalId.Pair(system, value);
+        return new ExternalIdRow.Pair(system, value);
     }
 
     /**
@@ -107,8 +107,8 @@ final class ExternalIdWrites<T extends ExtensionId> {
      * @param pair the checked ID, or null for none
      * @return the row to store, or empty when there is none
      */
-    Optional<ExternalId> forNew(T resourceId, ExternalId.Pair pair) {
-        return Optional.ofNullable(pair).map(checked -> new ExternalId(ExtensionId.randomId(ExternalIdRowId::new),
+    Optional<ExternalIdRow> forNew(T resourceId, ExternalIdRow.Pair pair) {
+        return Optional.ofNullable(pair).map(checked -> new ExternalIdRow(ExtensionId.randomId(ExternalIdRowId::new),
                 kind.resourceKind(), resourceId, checked.source(), checked.externalId(), 1L));
     }
 
@@ -118,7 +118,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
      * @param row the stored row
      * @param created true when the resource had no ID of the system before
      */
-    record Stored(ExternalId row, boolean created) {
+    record Stored(ExternalIdRow row, boolean created) {
     }
 
     /**
@@ -128,17 +128,17 @@ final class ExternalIdWrites<T extends ExtensionId> {
      * @param pair the checked ID, or null for none
      * @return the stored row, or null when there is none to store
      */
-    Stored storePair(T resourceId, ExternalId.Pair pair) {
+    Stored storePair(T resourceId, ExternalIdRow.Pair pair) {
         if (pair == null) {
             return null;
         }
-        Optional<ExternalId> current = store.ofResource(kind.resourceKind(), resourceId).stream()
+        Optional<ExternalIdRow> current = store.ofResource(kind.resourceKind(), resourceId).stream()
                 .filter(row -> row.source().equals(pair.source()))
                 .findFirst();
-        ExternalId row = new ExternalId(current.map(ExternalId::id)
+        ExternalIdRow row = new ExternalIdRow(current.map(ExternalIdRow::id)
                 .orElseGet(() -> ExtensionId.randomId(ExternalIdRowId::new)),
                 kind.resourceKind(), resourceId, pair.source(), pair.externalId(),
-                current.map(ExternalId::version).orElse(1L));
+                current.map(ExternalIdRow::version).orElse(1L));
         if (current.isEmpty()) {
             store.insertNew(row);
             return new Stored(row, true);

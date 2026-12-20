@@ -16,7 +16,7 @@ import java.util.Objects;
  * @param externalId the ID of the resource in that system
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record ExternalId(ExternalIdRowId id, ResourceKind kind, ExtensionId resourceId, String source,
+public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId resourceId, String source,
         String externalId, long version) {
 
     /**
@@ -74,10 +74,10 @@ public record ExternalId(ExternalIdRowId id, ResourceKind kind, ExtensionId reso
      * @param origin the name of the system that made the resource, or null
      * @return the IDs in order
      */
-    public static List<ExternalId> originFirst(Collection<ExternalId> ids, String origin) {
+    public static List<ExternalIdRow> originFirst(Collection<ExternalIdRow> ids, String origin) {
         return ids.stream()
-                .sorted(Comparator.comparing((ExternalId id) -> !Objects.equals(id.source(), origin))
-                        .thenComparing(ExternalId::source))
+                .sorted(Comparator.comparing((ExternalIdRow id) -> !Objects.equals(id.source(), origin))
+                        .thenComparing(ExternalIdRow::source))
                 .toList();
     }
 }
