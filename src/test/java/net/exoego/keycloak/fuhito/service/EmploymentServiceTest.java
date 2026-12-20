@@ -728,7 +728,7 @@ class EmploymentServiceTest {
         assertEquals(old, started.continuesPeriodOfServiceId());
         assertNull(started.source());
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, started.id()));
+                externalIds.ofResource(started.id()));
         // The new period of service lasts as long as the old one would have. It keeps the leave that was stored for
         // 2029.
         assertEquals(new ValidPeriod(LocalDate.of(2027, 4, 1), LocalDate.of(2030, 4, 1)), started.period());
@@ -922,7 +922,7 @@ class EmploymentServiceTest {
         assignments.insertNew(new Assignment(assignmentRowId("moved-row"), assignmentId("moved"), old, unitId("ward"),
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), null, null, null, itemId("home"), itemId("cc"), false,
                 false, null, 0, Map.of(), sourceSystem("hr"), 1));
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-moved"), ExternalIdRow.ResourceKind.ASSIGNMENT,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-moved"),
                 assignmentId("moved"), sourceSystem("hr"), externalId("M-1"), 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
@@ -941,12 +941,12 @@ class EmploymentServiceTest {
         assertEquals(Optional.of(moved.assignmentId().value()),
                 externalIds.idOf(ExternalIdRow.ResourceKind.ASSIGNMENT, "hr", "M-1"));
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalIdRow.ResourceKind.ASSIGNMENT, assignmentId("moved")));
+                externalIds.ofResource(assignmentId("moved")));
         // A transfer keeps the work location and the cost center.
         assertEquals(itemId("home"), moved.workLocationId());
         assertEquals(itemId("cc"), moved.costCenterId());
         assertEquals(sourceSystem("hr"), moved.source());
-        assertEquals(List.of(), externalIds.ofResource(ExternalIdRow.ResourceKind.ASSIGNMENT, first));
+        assertEquals(List.of(), externalIds.ofResource(first));
     }
 
     @Test
@@ -963,13 +963,13 @@ class EmploymentServiceTest {
                 itemId("approver"), false, ValidPeriod.startingAt(LocalDate.of(2020, 4, 1)), 1));
         roles.insertNew(new UnitRole(unitRoleId("starts"), old, ALICE, userId("alice"), unitId("unit"),
                 itemId("approver"), false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-held"), ExternalIdRow.ResourceKind.REPORTING_LINE,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-held"),
                 lineId("held"), sourceSystem("hr"), externalId("L-1"), 1));
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-planned"), ExternalIdRow.ResourceKind.REPORTING_LINE,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-planned"),
                 lineId("planned"), sourceSystem("hr"), externalId("L-2"), 1));
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-holds"), ExternalIdRow.ResourceKind.UNIT_ROLE,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-holds"),
                 unitRoleId("holds"), sourceSystem("hr"), externalId("R-1"), 1));
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-starts"), ExternalIdRow.ResourceKind.UNIT_ROLE,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-starts"),
                 unitRoleId("starts"), sourceSystem("hr"), externalId("R-2"), 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
@@ -983,16 +983,16 @@ class EmploymentServiceTest {
         assertEquals(Optional.of(unitRoleId("holds").value()),
                 externalIds.idOf(ExternalIdRow.ResourceKind.UNIT_ROLE, "hr", "R-1"));
         assertEquals(List.of(),
-                externalIds.ofResource(ExternalIdRow.ResourceKind.REPORTING_LINE, lineCopies.get(0)));
-        assertEquals(List.of(), externalIds.ofResource(ExternalIdRow.ResourceKind.UNIT_ROLE, roleCopies.get(0)));
+                externalIds.ofResource(lineCopies.get(0)));
+        assertEquals(List.of(), externalIds.ofResource(roleCopies.get(0)));
         // The end removes the ones that start on the date or later, so their copies take their IDs.
         assertTrue(lines.findById(lineId("planned")).isEmpty());
         assertTrue(roles.findById(unitRoleId("starts")).isEmpty());
-        assertEquals(new ExternalIdRow(externalIdRowId("x-planned"), ExternalIdRow.ResourceKind.REPORTING_LINE,
+        assertEquals(new ExternalIdRow(externalIdRowId("x-planned"),
                 lineCopies.get(1), sourceSystem("hr"), externalId("L-2"), 2),
                 externalIds.findByExternalId(ExternalIdRow.ResourceKind.REPORTING_LINE, sourceSystem("hr"),
                 externalId("L-2")).orElseThrow());
-        assertEquals(new ExternalIdRow(externalIdRowId("x-starts"), ExternalIdRow.ResourceKind.UNIT_ROLE,
+        assertEquals(new ExternalIdRow(externalIdRowId("x-starts"),
                 roleCopies.get(1), sourceSystem("hr"), externalId("R-2"), 2),
                 externalIds.findByExternalId(ExternalIdRow.ResourceKind.UNIT_ROLE, sourceSystem("hr"),
                 externalId("R-2")).orElseThrow());
@@ -1303,7 +1303,7 @@ class EmploymentServiceTest {
                 sourceSystem("hr"),
                 COMPANY_Y)).periodOfService().id();
         insertAssignment(assignmentRowId("ward-row"), assignmentId("ward"), old, "2020-04-01", null);
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("row-a"), ExternalIdRow.ResourceKind.ASSIGNMENT,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("row-a"),
                 assignmentId("ward"), sourceSystem("hr"), externalId("A-1"), 1));
 
         TransferService.Transfer transfer = service

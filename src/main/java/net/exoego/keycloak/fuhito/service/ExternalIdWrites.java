@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
@@ -18,7 +19,7 @@ import net.exoego.keycloak.fuhito.store.ExternalIdStore;
  *
  * @param <T> the type of the ID of a resource of the kind
  */
-final class ExternalIdWrites<T extends ExtensionId> {
+final class ExternalIdWrites<T extends ResourceId<T>> {
 
     /**
      * Finds the resource that an ID of a system names.
@@ -26,7 +27,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
      * @param <T> the type of the ID of the resource
      */
     @FunctionalInterface
-    interface Lookup<T extends ExtensionId> {
+    interface Lookup<T extends ResourceId<T>> {
 
         /**
          * Finds the resource.
@@ -111,7 +112,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
      */
     Optional<ExternalIdRow> forNew(T resourceId, ExternalIdRow.Pair pair) {
         return Optional.ofNullable(pair).map(checked -> new ExternalIdRow(ExtensionId.randomId(ExternalIdRowId::new),
-                kind.resourceKind(), resourceId, checked.source(), checked.externalId(), 1L));
+                resourceId, checked.source(), checked.externalId(), 1L));
     }
 
     /**
@@ -134,12 +135,12 @@ final class ExternalIdWrites<T extends ExtensionId> {
         if (pair == null) {
             return null;
         }
-        Optional<ExternalIdRow> current = store.ofResource(kind.resourceKind(), resourceId).stream()
+        Optional<ExternalIdRow> current = store.ofResource(resourceId).stream()
                 .filter(row -> row.source().equals(pair.source()))
                 .findFirst();
         ExternalIdRow row = new ExternalIdRow(current.map(ExternalIdRow::id)
-                .orElseGet(() -> ExtensionId.randomId(ExternalIdRowId::new)),
-                kind.resourceKind(), resourceId, pair.source(), pair.externalId(),
+                .orElseGet(() -> ExtensionId.randomId(ExternalIdRowId::new)), resourceId, pair.source(),
+                pair.externalId(),
                 current.map(ExternalIdRow::version).orElse(1L));
         if (current.isEmpty()) {
             store.insertNew(row);
@@ -147,7 +148,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
         }
         if (!current.get().equals(row)) {
             store.updateExisting(row);
-            return new Stored(store.ofResource(kind.resourceKind(), resourceId).stream()
+            return new Stored(store.ofResource(resourceId).stream()
                     .filter(stored -> stored.id().equals(row.id()))
                     .findFirst()
                     .orElseThrow(), false);

@@ -122,7 +122,7 @@ public class ExternalIdsResource {
             ExternalIdService.View found = service.lookUpExternalId(resourceType,
                     SourceSystem.ofOptionalField("source", source),
                     ExternalId.ofOptionalField("externalId", externalId));
-            if (found.kind() == ExternalIdRow.ResourceKind.ORG_UNIT
+            if (found.resourceKind() == ExternalIdRow.ResourceKind.ORG_UNIT
                     && limit.hidesUnit(IdKind.ORG_UNIT.idOf(found.resourceId().value()),
                     orgUnits::firstDate)) {
                 throw FuhitoException.notFound("external_id.unknown",

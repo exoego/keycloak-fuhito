@@ -10,14 +10,22 @@ import java.util.Objects;
  * that made the resource.
  *
  * @param id the ID of the row
- * @param kind the kind of resource
- * @param resourceId the ID of the resource
+ * @param resourceId the ID of the resource, which knows its kind
  * @param source the name of the system
  * @param externalId the ID of the resource in that system
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId resourceId, SourceSystem source,
-        ExternalId externalId, long version) {
+public record ExternalIdRow(ExternalIdRowId id, ResourceId<?> resourceId, SourceSystem source, ExternalId externalId,
+        long version) {
+
+    /**
+     * Gives the kind of resource of the row.
+     *
+     * @return the kind of resource
+     */
+    public ResourceKind resourceKind() {
+        return resourceId.resourceKind();
+    }
 
     /**
      * The kinds of resources that can have IDs of other systems.

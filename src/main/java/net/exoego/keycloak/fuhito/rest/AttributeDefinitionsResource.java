@@ -18,7 +18,6 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -170,7 +169,7 @@ public class AttributeDefinitionsResource {
             Checks.fixedValue("name", stored.name(), body.name());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), AttributeDefinitionRepresentation.READ_ONLY);
-            Written written = externalIds.writeWithId(IdKind.ATTRIBUTE_DEFINITION, id,
+            Written written = externalIds.writeWithId(id,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(), body.required(),
@@ -233,8 +232,7 @@ public class AttributeDefinitionsResource {
 
     // The IDs of every definition of a list are read with one query.
     private List<AttributeDefinitionRepresentation> toRepresentations(List<AttributeDefinition> definitions) {
-        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.ATTRIBUTE_DEFINITION,
-                definitions.stream().map(definition -> definition.id()).toList());
+        ExternalIdLists ids = externalIds.readLists(definitions.stream().map(definition -> definition.id()).toList());
         return definitions.stream()
                 .map(definition -> AttributeDefinitionRepresentation.ofDefinition(definition, ids)).toList();
     }

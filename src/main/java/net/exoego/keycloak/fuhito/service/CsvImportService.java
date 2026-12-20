@@ -19,7 +19,6 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Csv;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -38,6 +37,7 @@ import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.AnyResourceId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -330,7 +330,7 @@ public class CsvImportService {
 
     // The stored thing that a row names, as the import finds it. The import reports a row that names nothing. A key
     // that a write never stores fails here with its own error, and not with an error about what the row lacks.
-    private <T extends ExtensionId> Optional<T> storedId(IdKind<T> kind, CsvRowCells cells,
+    private <T extends ResourceId<T>> Optional<T> storedId(IdKind<T> kind, CsvRowCells cells,
             SourceSystem defaultSource) {
         T id = cells.idOf("id", kind::idOf);
         String externalId = cells.textOf("externalId");
@@ -486,7 +486,7 @@ public class CsvImportService {
     }
 
     // A row matches a stored record by the ID of any system, so the row of a second system finds it too.
-    private <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, ExternalId externalId,
+    private <T extends ResourceId<T>> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, ExternalId externalId,
             SourceSystem defaultSource) {
         return importService.recordServices().externalIds().resourceForWrite(kind,
                 source == null ? defaultSource : source, externalId);

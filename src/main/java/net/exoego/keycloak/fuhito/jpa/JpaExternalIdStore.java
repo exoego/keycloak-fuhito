@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -16,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
@@ -68,7 +70,8 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalIdRow.Origin> originOf(ExternalIdRow.ResourceKind kind, ExtensionId resourceId) {
+    public Optional<ExternalIdRow.Origin> originOf(ResourceId<?> resourceId) {
+        ExternalIdRow.ResourceKind kind = resourceId.resourceKind();
         return em.createQuery(originQuery(kind), Object[].class)
                 .setParameter("id", resourceId.value())
                 .getResultList().stream()
@@ -79,12 +82,12 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalIdRow> ofResource(ExternalIdRow.ResourceKind kind, ExtensionId resourceId) {
+    public List<ExternalIdRow> ofResource(ResourceId<?> resourceId) {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.resourceId = :resourceId order by x.source""", ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("kind", kind.name())
+                .setParameter("kind", resourceId.resourceKind().name())
                 .setParameter("resourceId", resourceId.value())
                 .getResultList().stream()
                 .map(JpaExternalIdStore::toDomain)
@@ -92,20 +95,20 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalIdRow> ofResources(ExternalIdRow.ResourceKind kind,
-            Collection<? extends ExtensionId> resourceIds) {
-        if (resourceIds.isEmpty()) {
-            return List.of();
-        }
-        return em.createQuery("""
+    public List<ExternalIdRow> ofResources(Collection<? extends ResourceId<?>> resourceIds) {
+        Map<ExternalIdRow.ResourceKind, List<ResourceId<?>>> byKind = new EnumMap<>(ExternalIdRow.ResourceKind.class);
+        resourceIds.forEach(id -> byKind.computeIfAbsent(id.resourceKind(), kind -> new ArrayList<>()).add(id));
+        List<ExternalIdRow> rows = new ArrayList<>();
+        byKind.forEach((kind, ids) -> em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
-                .setParameter("ids", ManyIds.textsOf(resourceIds))
+                .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
                 .map(JpaExternalIdStore::toDomain)
-                .toList();
+                .forEach(rows::add));
+        return rows;
     }
 
     @Override
@@ -169,7 +172,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
             ExternalIdEntity entity = new ExternalIdEntity();
             entity.id = externalId.id().value();
             entity.realmId = realmId.value();
-            entity.kind = externalId.kind().name();
+            entity.kind = externalId.resourceKind().name();
             entity.resourceId = externalId.resourceId().value();
             entity.source = SourceSystem.textOf(externalId.source());
             entity.externalId = ExternalId.textOf(externalId.externalId());
@@ -178,7 +181,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
         }
         em.flush();
         Map<ExternalIdRow.ResourceKind, Set<String>> resources = new EnumMap<>(ExternalIdRow.ResourceKind.class);
-        externalIds.forEach(row -> resources.computeIfAbsent(row.kind(), kind -> new LinkedHashSet<>())
+        externalIds.forEach(row -> resources.computeIfAbsent(row.resourceKind(), kind -> new LinkedHashSet<>())
                 .add(row.resourceId().value()));
         resources.forEach((kind, ids) -> Versions.countUpResources(em, realmId, kind, ids));
     }
@@ -232,7 +235,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
 
     static ExternalIdRow toDomain(ExternalIdEntity e) {
         ExternalIdRow.ResourceKind kind = ExternalIdRow.ResourceKind.valueOf(e.kind);
-        return new ExternalIdRow(new ExternalIdRowId(e.id), kind, IdKind.ofResourceKind(kind).idOf(e.resourceId),
+        return new ExternalIdRow(new ExternalIdRowId(e.id), IdKind.ofResourceKind(kind).idOf(e.resourceId),
                 SourceSystem.ofStored(e.source), ExternalId.ofStored(e.externalId), e.version);
     }
 }

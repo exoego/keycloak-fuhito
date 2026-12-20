@@ -767,7 +767,7 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"),
                 "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
         PersonId person = storedPersonId("import", "P1");
-        externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-pay"), ExternalIdRow.ResourceKind.PERSON,
+        externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-pay"),
                 person, sourceSystem("payroll"), externalId("PAY-1"), 1));
 
         CsvImportService.Result result = service.applyCsv("people", "externalId,name\nPAY-1,山田 華子\n",

@@ -9,7 +9,6 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.rest.RequestContext.ChangeRecord;
@@ -74,7 +73,7 @@ public class ReorganizationsResource {
             List<ReorganizationService.Result> applied = Calls.codeFree(context, null,
                     () -> service.applySteps(body.effectiveDate(), body.steps(),
                             ids -> context.lockRows(Map.of("org-units", ids))));
-            ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.ORG_UNIT,
+            ExternalIdLists ids = externalIds.readLists(
                     applied.stream().map(result -> result.unit().unit().id()).distinct().toList());
             String language = context.nameLanguage();
             List<ChangeRecord> records = new ArrayList<>();

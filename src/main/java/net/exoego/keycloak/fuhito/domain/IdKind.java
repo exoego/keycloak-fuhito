@@ -8,7 +8,7 @@ import java.util.function.Function;
  *
  * @param <T> the type of the ID of a resource of this kind
  */
-public final class IdKind<T extends ExtensionId> {
+public final class IdKind<T extends ResourceId<T>> {
 
     /** Org units. */
     public static final IdKind<OrgUnitId> ORG_UNIT = new IdKind<>(ExternalIdRow.ResourceKind.ORG_UNIT, OrgUnitId::new);

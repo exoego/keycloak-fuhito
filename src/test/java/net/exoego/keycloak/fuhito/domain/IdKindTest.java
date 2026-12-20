@@ -31,11 +31,13 @@ class IdKindTest {
         assertEquals(ExternalIdRow.ResourceKind.values().length, TYPES.size());
         for (ExternalIdRow.ResourceKind resourceKind : ExternalIdRow.ResourceKind.values()) {
             IdKind<?> kind = IdKind.ofResourceKind(resourceKind);
-            ExtensionId id = kind.idOf(ID);
+            ResourceId<?> id = kind.idOf(ID);
 
             assertSame(resourceKind, kind.resourceKind());
             assertEquals(TYPES.get(resourceKind), id.getClass(), resourceKind.name());
             assertEquals(ID, id.value());
+            assertSame(kind, id.idKind());
+            assertSame(resourceKind, id.resourceKind());
         }
         assertSame(IdKind.PERSON, IdKind.ofResourceKind(ExternalIdRow.ResourceKind.PERSON));
         assertEquals(new PersonId(ID), IdKind.PERSON.idOf(ID));

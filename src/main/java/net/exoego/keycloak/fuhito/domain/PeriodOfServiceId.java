@@ -11,7 +11,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param value the text of a UUID in lower case
  */
 @Schema(type = SchemaType.STRING, format = "uuid")
-public record PeriodOfServiceId(String value) implements ExtensionId {
+public record PeriodOfServiceId(String value) implements ResourceId<PeriodOfServiceId> {
 
     /**
      * Takes the text of an ID.
@@ -34,5 +34,10 @@ public record PeriodOfServiceId(String value) implements ExtensionId {
     @Override
     public String toString() {
         return value;
+    }
+
+    @Override
+    public IdKind<PeriodOfServiceId> idKind() {
+        return IdKind.PERIOD_OF_SERVICE;
     }
 }
