@@ -37,7 +37,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -362,7 +362,7 @@ public class CsvImportService {
     }
 
     private ImportExternalIdRow toExternalIdRow(CsvRowCells cells) {
-        return new ImportExternalIdRow(cells.textOf("resourceType"), cells.idOf("resourceId", ResourceId::new),
+        return new ImportExternalIdRow(cells.textOf("resourceType"), cells.idOf("resourceId", AnyResourceId::new),
                 cells.textOf("source"), cells.textOf("externalId"), cells.nullKeys());
     }
 

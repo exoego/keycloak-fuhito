@@ -10,7 +10,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
@@ -52,7 +52,7 @@ final class ExternalIdImport {
 
     private Outcome applyRow(ImportExternalIdRow row) {
         String kind = Checks.requiredValue("resourceType", row.resourceType());
-        ResourceId resourceId = Checks.requiredValue("resourceId", row.resourceId());
+        AnyResourceId resourceId = Checks.requiredValue("resourceId", row.resourceId());
         SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         String value = row.externalId();
         if (!seen.add(kind + "\u0000" + resourceId + "\u0000" + source)) {

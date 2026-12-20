@@ -43,7 +43,7 @@ import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
-import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -1619,16 +1619,16 @@ class ImportServiceTest {
         externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-h"), ExternalIdRow.ResourceKind.ORG_UNIT,
                 new OrgUnitId(unit), sourceSystem("hr"), externalId("H"), 1));
 
-        ImportReport first = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
+        ImportReport first = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "payroll",
                 "P-1"));
-        ImportReport again = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
+        ImportReport again = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "payroll",
                 "P-1"));
-        ImportReport changed = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
+        ImportReport changed = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "payroll",
                 "P-2"));
         ImportReport removed = importExternalIds(
-                ImportRows.clearingKeys(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll", null),
+                ImportRows.clearingKeys(new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "payroll", null),
                         "externalId"),
-                ImportRows.clearingKeys(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "ledger", null),
+                ImportRows.clearingKeys(new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "ledger", null),
                         "externalId"));
 
         assertEquals(Map.of("externalIds", new Counts(1, 0, 0)), first.countsByList());
@@ -1647,12 +1647,13 @@ class ImportServiceTest {
         // A row of the system that made the resource replaces its ID too. A row that leaves out the ID keeps it.
         assertEquals(List.of("externalIds[1] import.duplicate_row", "externalIds[3] external_id.resource_unknown",
                 "externalIds[5] invalid.blank"),
-                errorsOf(importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll", "P-3"),
-                        new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll", "P-4"),
-                        new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "hr", "X"),
-                        new ImportExternalIdRow("ORG_UNIT", new ResourceId(uuidOf("nope")), "payroll", "P-5"),
-                        new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "ledger", null),
-                        new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "audit", " "))));
+                errorsOf(importExternalIds(
+                        new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "payroll", "P-3"),
+                        new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "payroll", "P-4"),
+                        new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "hr", "X"),
+                        new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(uuidOf("nope")), "payroll", "P-5"),
+                        new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "ledger", null),
+                        new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit), "audit", " "))));
     }
 
     @Test
@@ -1665,7 +1666,7 @@ class ImportServiceTest {
         ImportReport orders = importOrders(orderRow(null, "O-1", null, " April", null, null),
                 new ImportChangeOrderRow(null, null, "O-2", null, null, "April", null, null, null, null, null, null,
                         null, "DOC-9 "));
-        ImportReport ids = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(uuidOf("u-1")),
+        ImportReport ids = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(uuidOf("u-1")),
                 "payroll", "P-1 "));
 
         // A bad key fails before the import reads stored data, so its row comes first.
@@ -1731,11 +1732,12 @@ class ImportServiceTest {
         String site = kinds.getKind("site").id().value();
         externalIdStore.addResource(ExternalIdRow.ResourceKind.REF_KIND, site, null);
 
-        ImportReport added = importExternalIds(new ImportExternalIdRow("REF_KIND", new ResourceId(site), "hr", "S-1"));
+        ImportReport added =
+                importExternalIds(new ImportExternalIdRow("REF_KIND", new AnyResourceId(site), "hr", "S-1"));
         ImportReport removed = importExternalIds(
-                ImportRows.clearingKeys(new ImportExternalIdRow("REF_KIND", new ResourceId(site), "hr", null),
+                ImportRows.clearingKeys(new ImportExternalIdRow("REF_KIND", new AnyResourceId(site), "hr", null),
                         "externalId"),
-                ImportRows.clearingKeys(new ImportExternalIdRow("REF_KIND", new ResourceId(site), "import", null),
+                ImportRows.clearingKeys(new ImportExternalIdRow("REF_KIND", new AnyResourceId(site), "import", null),
                         "externalId"));
 
         assertEquals(List.of("UPDATE FUHITO_REF_KIND site fuhito/ref-kinds/site [hr=S-1, import=SITE]"),
@@ -2449,9 +2451,10 @@ class ImportServiceTest {
         // The payroll system has its own IDs for them.
         assertEquals(List.of(), errorsOf(service.applyDocument(ImportDocument.ofList(LocalDate.parse("2026-04-01"),
                 false, "payroll",
-                "externalIds", List.of(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit.value()), null, "PAY-H"),
-                        new ImportExternalIdRow("PERSON", new ResourceId(person.value()), null, "PAY-1"),
-                        new ImportExternalIdRow("PERIOD_OF_SERVICE", new ResourceId(periodOfService.value()), null,
+                "externalIds", List.of(
+                        new ImportExternalIdRow("ORG_UNIT", new AnyResourceId(unit.value()), null, "PAY-H"),
+                        new ImportExternalIdRow("PERSON", new AnyResourceId(person.value()), null, "PAY-1"),
+                        new ImportExternalIdRow("PERIOD_OF_SERVICE", new AnyResourceId(periodOfService.value()), null,
                                 "PAY-E1"))))));
 
         ImportReport fromPayroll = service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false,
