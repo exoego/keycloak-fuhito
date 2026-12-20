@@ -76,7 +76,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
      */
     ExternalIdRow.Pair checkPair(T resourceId, String source, String externalId) {
         String system = Checks.optionalCode("source", source);
-        String value = ExternalIdService.checkedValue(externalId);
+        String value = ExternalIdService.checkedValue("externalId", externalId);
         if (value == null) {
             if (resourceId == null && system != null) {
                 guards.sources().requireAllowed(system);

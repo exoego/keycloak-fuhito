@@ -305,4 +305,16 @@ class ExternalIdServiceTest {
         assertTrue(guarding.putExternalId("PERSON", resourceNamed("back"), "hr", "P-2").created());
         assertEquals(List.of("hr=P-2"), summaryOf(guarding.listOfResource("PERSON", resourceNamed("back"))));
     }
+
+    @Test
+    void aLookUpOrARemovalTakesOnlyTheFormThatAWriteTakes() {
+        assertEquals("invalid.code", errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", "a b", "W-1")));
+        assertEquals("invalid.code", errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", "x".repeat(65), "W-1")));
+        assertEquals("external_id.bad_value",
+                errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", "hr", "x".repeat(256))));
+        assertEquals("invalid.surrounding_space", errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", "hr", " W-1")));
+        assertEquals("invalid.code",
+                errorCodeOf(() -> service.removeExternalId("ORG_UNIT", resourceNamed("ward"), " hr")));
+        assertEquals(List.of("hr=W-1 own"), summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("ward"))));
+    }
 }

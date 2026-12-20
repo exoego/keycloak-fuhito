@@ -3473,4 +3473,15 @@ class ImportServiceTest {
                 "externalIds": [{"resourceType": "PERSON", "resourceId": "%s", "externalId": "P-NEW"}]
                 """.formatted(storedPersonId("hr", "P1")))).getMessage());
     }
+
+    @Test
+    void aRowNamesAStoredIdOnlyInTheFormThatAWriteTakes() {
+        LocalDate day = LocalDate.of(2026, 4, 1);
+        importUnits(day, unitRow("P-1", "親", null));
+
+        ImportReport tooLong = importUnits(day, unitRow("C-1", "子", "x".repeat(256)));
+
+        assertEquals(List.of("orgUnits[0] external_id.bad_value"), errorsOf(tooLong));
+        assertEquals("parentExternalId", tooLong.rowErrors().getFirst().error().messageParams().get("field"));
+    }
 }

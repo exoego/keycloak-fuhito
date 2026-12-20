@@ -148,18 +148,21 @@ public class ExternalIdService {
     }
 
     /**
-     * Checks an ID of a system, as the column can hold it.
+     * Checks an ID of a system, as the column can hold it. A field that names a stored ID takes the same form as one
+     * that gives it, since a value that no write takes names nothing.
      *
+     * @param field the name of the field, for the error
      * @param externalId the ID, or null for none
      * @return the same ID
      * @throws FuhitoException when the ID is blank or too long, or has a form that
      *         {@link TextChecks#externalId(String, String)} refuses
      */
-    static String checkedValue(String externalId) {
+    static String checkedValue(String field, String externalId) {
         if (externalId != null && (externalId.isBlank() || !Checks.fitsColumn(externalId, MAX_EXTERNAL_ID_LENGTH))) {
-            throw FuhitoException.invalidValue("external_id.bad_value", Map.of("externalId", externalId));
+            throw FuhitoException.invalidValue("external_id.bad_value",
+                    Map.of("field", field, "externalId", externalId));
         }
-        return TextChecks.externalId("externalId", externalId);
+        return TextChecks.externalId(field, externalId);
     }
 
     /**
@@ -174,11 +177,12 @@ public class ExternalIdService {
     public View removeExternalId(String kind, ResourceId resourceId, String source) {
         ExternalIdRow.ResourceKind of = parseKind(kind);
         ExtensionId id = IdKind.ofResourceKind(of).idOf(Checks.requiredValue("resourceId", resourceId).value());
+        String system = Checks.requiredCode("source", source);
         ExternalIdRow row = store.ofResource(of, id).stream()
-                .filter(each -> each.source().equals(source))
+                .filter(each -> each.source().equals(system))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("external_id.not_found",
-                        Map.of("source", String.valueOf(source), "resourceId", resourceId)));
+                        Map.of("source", system, "resourceId", resourceId)));
         guards.sources().requireAllowed(row.source());
         store.deleteById(row.id());
         return new View(of, id, row.source(), row.externalId(), false, row.id(), row.version());
@@ -225,8 +229,8 @@ public class ExternalIdService {
      */
     public View lookUpExternalId(String kind, String source, String externalId) {
         ExternalIdRow.ResourceKind of = parseKind(kind);
-        String system = Checks.requiredValue("source", source);
-        String value = Checks.requiredValue("externalId", externalId);
+        String system = Checks.requiredCode("source", source);
+        String value = checkedValue("externalId", Checks.requiredValue("externalId", externalId));
         ExternalIdRow row = store.findByExternalId(of, system, value).orElseThrow(() -> FuhitoException.notFound(
                 "external_id.unknown", Map.of("source", system, "externalId", value)));
         return toView(row, store.originOf(of, row.resourceId()).orElseThrow());

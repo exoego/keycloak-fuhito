@@ -270,7 +270,7 @@ final class RestoreCheck {
             case "hierarchies.name", "qualifications.number", "change-orders.title" ->
                     Checks.requiredName(field, (String) value);
             case "attribute-definitions.name" -> AttributeDefinitionService.checkedName((String) value);
-            case "external-ids.externalId" -> ExternalIdService.checkedValue((String) value);
+            case "external-ids.externalId" -> ExternalIdService.checkedValue("externalId", (String) value);
             case "change-orders.externalReference" -> Checks.unpaddedText(field, (String) value);
             case "change-orders.note" -> ChangeOrderService.checkedNote((String) value);
             case "employment-terms.workPercent", "assignments.allocationPercent" ->
