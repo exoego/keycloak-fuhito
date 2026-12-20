@@ -285,7 +285,7 @@ class PersonServiceTest {
         assertEquals(sourceSystem("payroll"), service.createPerson(withIds("B", "P-1", "payroll")).person().source());
         assertEquals("invalid.required", failureOf(() -> service.createPerson(withIds("C", "P-1", null))).errorCode());
         PersonId withSourceOnly = service.createPerson(withIds("D", null, "hr")).person().id();
-        assertEquals(List.of(), externalIds.ofResource(ExternalIdRow.ResourceKind.PERSON, withSourceOnly));
+        assertEquals(List.of(), externalIds.ofResource(withSourceOnly));
     }
 
     @Test
@@ -345,7 +345,7 @@ class PersonServiceTest {
         guarding.replacePerson(id, linkedPerson("taro", null));
         PersonId other = guarding.createPerson(namedPerson("佐藤 花子")).person().id();
         guarding.replacePerson(other, withIds("佐藤 はな", "P-2", "hr"));
-        assertEquals(List.of(), externalIds.ofResource(ExternalIdRow.ResourceKind.PERSON, id));
+        assertEquals(List.of(), externalIds.ofResource(id));
     }
 
     @Test

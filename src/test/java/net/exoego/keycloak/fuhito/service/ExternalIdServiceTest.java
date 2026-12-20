@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
@@ -42,7 +41,7 @@ class ExternalIdServiceTest {
     @BeforeEach
     void createUnits() {
         store.addResource(ResourceKind.ORG_UNIT, uuidOf("ward"), "hr");
-        store.insertNew(new ExternalIdRow(externalIdRowId("row-w"), ResourceKind.ORG_UNIT, WARD, sourceSystem("hr"),
+        store.insertNew(new ExternalIdRow(externalIdRowId("row-w"), WARD, sourceSystem("hr"),
                 externalId("W-1"), 1));
         store.addResource(ResourceKind.ORG_UNIT, uuidOf("clinic"), null);
     }
@@ -101,7 +100,7 @@ class ExternalIdServiceTest {
         assertEquals("external_id.unknown",
                 errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", sourceSystem("hr"), externalId("W-1"))));
         assertEquals(Optional.of(new ExternalIdRow.Origin(sourceSystem("hr"))),
-                store.originOf(ResourceKind.ORG_UNIT, WARD));
+                store.originOf(WARD));
         // Another resource may take the ID now.
         assertEquals(CLINIC,
                 service.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("hr"),
@@ -152,8 +151,7 @@ class ExternalIdServiceTest {
         service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"), externalId("P-9"));
         service.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("payroll"), externalId("P-8"));
 
-        ExternalIdLists lists = service.readLists(ResourceKind.ORG_UNIT,
-                List.of(WARD, CLINIC, idNamed("nope", OrgUnitId::new)));
+        ExternalIdLists lists = service.readLists(List.of(WARD, CLINIC, idNamed("nope", OrgUnitId::new)));
 
         assertEquals(1, store.batchReads);
         assertEquals(List.of("hr W-1", "payroll P-9"), lists.ofResource(WARD, sourceSystem("hr")).stream()
@@ -165,8 +163,8 @@ class ExternalIdServiceTest {
         assertEquals(Optional.of(WARD),
                 service.resourceOf(IdKind.ORG_UNIT, sourceSystem("payroll"), externalId("P-9")));
         assertEquals(Optional.of(externalId("P-9")),
-                service.externalIdOf(ResourceKind.ORG_UNIT, WARD, sourceSystem("payroll")));
-        assertEquals(Optional.empty(), service.externalIdOf(ResourceKind.ORG_UNIT, WARD, sourceSystem("budget")));
+                service.externalIdOf(WARD, sourceSystem("payroll")));
+        assertEquals(Optional.empty(), service.externalIdOf(WARD, sourceSystem("budget")));
     }
 
     @Test
@@ -190,10 +188,10 @@ class ExternalIdServiceTest {
             return idNamed("project", HierarchyId::new);
         }, id -> id);
         // A kind that keeps no source has no ID of its own system.
-        assertEquals(List.of("hr=H-2"), summaryOf(service.listOfResource(ResourceKind.HIERARCHY, project)));
+        assertEquals(List.of("hr=H-2"), summaryOf(service.listOfResource(project)));
         RefKindId site = idNamed("site", RefKindId::new);
         assertEquals(site, service.createWithId(IdKind.REF_KIND, null, null, () -> site, id -> id));
-        assertEquals(List.of(), store.ofResource(ResourceKind.REF_KIND, site));
+        assertEquals(List.of(), store.ofResource(site));
     }
 
     @Test
@@ -215,7 +213,7 @@ class ExternalIdServiceTest {
         checking.removeExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"));
         checking.createWithId(IdKind.UNIT_ROLE, sourceSystem("sheet"), externalId("R-1"),
                 () -> idNamed("role", UnitRoleId::new), id -> id);
-        checking.writeWithId(IdKind.UNIT_ROLE, idNamed("role", UnitRoleId::new), sourceSystem("sheet"),
+        checking.writeWithId(idNamed("role", UnitRoleId::new), sourceSystem("sheet"),
                 externalId("R-2"), () -> "role");
         assertEquals(Optional.of(WARD),
                 checking.resourceForWrite(IdKind.ORG_UNIT, sourceSystem("hr"), externalId("W-2")));
@@ -228,14 +226,14 @@ class ExternalIdServiceTest {
     void aWriteThatGivesWhatIsStoredAsksForNoSystem() {
         List<String> asked = new ArrayList<>();
         ExternalIdService checking = new ExternalIdService(store, source -> asked.add(source.value()));
-        store.insertNew(new ExternalIdRow(externalIdRowId("row-r"), ResourceKind.UNIT_ROLE,
+        store.insertNew(new ExternalIdRow(externalIdRowId("row-r"),
                 idNamed("role", UnitRoleId::new), sourceSystem("sheet"), externalId("R-1"), 1));
 
         assertFalse(checking.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"),
                 externalId("W-1")).created());
-        checking.writeWithId(IdKind.UNIT_ROLE, idNamed("role", UnitRoleId::new), sourceSystem("sheet"),
+        checking.writeWithId(idNamed("role", UnitRoleId::new), sourceSystem("sheet"),
                 externalId("R-1"), () -> "role");
-        checking.writeWithId(IdKind.UNIT_ROLE, idNamed("role", UnitRoleId::new), null, null, () -> "role");
+        checking.writeWithId(idNamed("role", UnitRoleId::new), null, null, () -> "role");
         checking.createWithId(IdKind.UNIT_ROLE, null, null, () -> idNamed("other", UnitRoleId::new), id -> id);
         assertEquals(Optional.of(WARD), checking.resourceOf(IdKind.ORG_UNIT, sourceSystem("hr"), externalId("W-1")));
         assertEquals(WARD, checking.lookUpExternalId("ORG_UNIT", sourceSystem("hr"), externalId("W-1")).resourceId());
@@ -300,8 +298,8 @@ class ExternalIdServiceTest {
         assertTrue(guarding.putExternalId("PERIOD_OF_SERVICE", resourceNamed("current"), sourceSystem("hr"),
                 externalId("E-3")).created());
         assertEquals(List.of(),
-                store.ofResource(ResourceKind.PERIOD_OF_SERVICE, idNamed("old", PeriodOfServiceId::new)));
-        assertEquals(List.of(), store.ofResource(ResourceKind.PERSON, idNamed("left", PersonId::new)));
+                store.ofResource(idNamed("old", PeriodOfServiceId::new)));
+        assertEquals(List.of(), store.ofResource(idNamed("left", PersonId::new)));
     }
 
     @Test

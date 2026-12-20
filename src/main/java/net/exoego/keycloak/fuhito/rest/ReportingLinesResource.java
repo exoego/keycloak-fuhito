@@ -15,7 +15,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -164,8 +163,7 @@ public class ReportingLinesResource {
     // The IDs of every line of a list are read with one query.
     static List<ReportingLineRepresentation> toRepresentations(List<ReportingLine> lines,
             ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.REPORTING_LINE,
-                lines.stream().map(line -> line.id()).toList());
+        ExternalIdLists ids = externalIds.readLists(lines.stream().map(line -> line.id()).toList());
         return lines.stream().map(line -> ReportingLineRepresentation.ofLine(line, ids)).toList();
     }
 

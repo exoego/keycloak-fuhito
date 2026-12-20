@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
@@ -19,29 +20,26 @@ public interface ExternalIdStore {
     /**
      * Returns the system that made a resource. A kind of resource that keeps no system gives one with no name.
      *
-     * @param kind the kind of resource
      * @param resourceId the ID of the resource
      * @return the system, or empty when the realm has no such resource
      */
-    Optional<ExternalIdRow.Origin> originOf(ExternalIdRow.ResourceKind kind, ExtensionId resourceId);
+    Optional<ExternalIdRow.Origin> originOf(ResourceId<?> resourceId);
 
     /**
      * Lists the IDs of one resource, by system.
      *
-     * @param kind the kind of resource
      * @param resourceId the ID of the resource
      * @return the IDs
      */
-    List<ExternalIdRow> ofResource(ExternalIdRow.ResourceKind kind, ExtensionId resourceId);
+    List<ExternalIdRow> ofResource(ResourceId<?> resourceId);
 
     /**
      * Lists the IDs of many resources of one kind, with one read.
      *
-     * @param kind the kind of resource
      * @param resourceIds the IDs of the resources
      * @return the IDs, in no order
      */
-    List<ExternalIdRow> ofResources(ExternalIdRow.ResourceKind kind, Collection<? extends ExtensionId> resourceIds);
+    List<ExternalIdRow> ofResources(Collection<? extends ResourceId<?>> resourceIds);
 
     /**
      * Finds the ID of one system that names a resource of a kind.

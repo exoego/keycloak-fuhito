@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
@@ -70,7 +71,7 @@ final class ListIds {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, ExternalId externalId) {
+    <T extends ResourceId<T>> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, ExternalId externalId) {
         return known.computeIfAbsent(new Name(kind.resourceKind(), source, externalId),
                 name -> externalIds.resourceOf(kind, source, externalId).map(ExtensionId.class::cast))
                 .map(id -> kind.idOf(id.value()));
@@ -86,7 +87,7 @@ final class ListIds {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    <T extends ExtensionId> Optional<T> resourceForWrite(IdKind<T> kind, SourceSystem source, ExternalId externalId) {
+    <T extends ResourceId<T>> Optional<T> resourceForWrite(IdKind<T> kind, SourceSystem source, ExternalId externalId) {
         requireSource(source);
         return resourceOf(kind, source, externalId);
     }
@@ -114,7 +115,7 @@ final class ListIds {
      * @param idOf gives the ID of the new resource
      * @return the new resource
      */
-    <R, T extends ExtensionId> R createWithId(IdKind<T> kind, SourceSystem source, ExternalId externalId,
+    <R, T extends ResourceId<T>> R createWithId(IdKind<T> kind, SourceSystem source, ExternalId externalId,
             Supplier<R> create, Function<R, T> idOf) {
         Name name = new Name(kind.resourceKind(), source, externalId);
         R created;

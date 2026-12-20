@@ -200,9 +200,9 @@ class UserRetirementTest {
         AssignmentId assignment = assignFrom(joins, LocalDate.parse("2026-07-01"));
         unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), joins, null, userId("alice"), unit, itemId("hr-contact"),
                 false, ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-1"), ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-1"),
                 joins, sourceSystem("payroll"), externalId("P-1"), 1));
-        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-2"), ExternalIdRow.ResourceKind.ASSIGNMENT,
+        externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-2"),
                 assignment, sourceSystem("payroll"), externalId("A-1"), 1));
         PeriodOfServiceId next = periodsOfService.transferService().transferPeriodOfService(joins,
                 new TransferRequest(unitId("other"), LocalDate.parse("2026-10-01"), null, null))

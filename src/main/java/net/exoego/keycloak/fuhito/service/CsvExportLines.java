@@ -8,7 +8,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -16,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
@@ -50,14 +50,14 @@ final class CsvExportLines {
 
     // These kinds keep no system that made them, so a row has the first of their IDs by system. Any ID of the
     // thing loads again, as the file has its own ID too.
-    static List<String> withIds(ExternalIdLists ids, ExtensionId id, String... cells) {
+    static List<String> withIds(ExternalIdLists ids, ResourceId<?> id, String... cells) {
         List<String> row = new ArrayList<>(List.of(id.value()));
         row.addAll(firstExternalId(ids, id));
         row.addAll(List.of(cells));
         return row;
     }
 
-    private static List<String> firstExternalId(ExternalIdLists ids, ExtensionId id) {
+    private static List<String> firstExternalId(ExternalIdLists ids, ResourceId<?> id) {
         return ids.ofResource(id, null).stream()
                 .findFirst()
                 .map(row -> List.of(row.externalId().value(), SourceSystem.textOf(row.source())))

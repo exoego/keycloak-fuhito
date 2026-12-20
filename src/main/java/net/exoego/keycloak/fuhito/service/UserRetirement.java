@@ -9,11 +9,10 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -128,17 +127,17 @@ public class UserRetirement {
             assignmentIds.add(row.assignmentId());
         }
         assignmentIds.forEach(id -> {
-            removeExternalIds(ExternalIdRow.ResourceKind.ASSIGNMENT, id);
+            removeExternalIds(id);
             written.add(RemovalWrite.ofAssignment(id));
         });
-        removeExternalIds(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id());
+        removeExternalIds(periodOfService.id());
         periodsOfService.termsOf(periodOfService.id()).forEach(terms -> periodsOfService.deleteTerms(terms.id()));
         periodsOfService.deleteById(periodOfService.id());
         written.add(RemovalWrite.ofPeriodOfService(periodOfService.id().value()));
     }
 
     // The entry of the removed resource stands for its IDs.
-    private void removeExternalIds(ExternalIdRow.ResourceKind kind, ExtensionId resourceId) {
-        externalIds.ofResource(kind, resourceId).forEach(row -> externalIds.deleteById(row.id()));
+    private void removeExternalIds(ResourceId<?> resourceId) {
+        externalIds.ofResource(resourceId).forEach(row -> externalIds.deleteById(row.id()));
     }
 }

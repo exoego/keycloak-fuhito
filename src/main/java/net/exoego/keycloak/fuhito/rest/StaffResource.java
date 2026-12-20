@@ -10,7 +10,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
@@ -88,8 +87,8 @@ public class StaffResource {
             context.lockRows(Map.of("people", Set.of(personId.value())));
             PeriodOfServiceView started = Calls.staffNumberFree(context, body.staffNumber(),
                     () -> periodsOfService.startPeriodOfService(body.toNewPeriodOfService(personId)));
-            var periodOfService = PeriodOfServiceRepresentation.ofView(started, externalIds.readLists(
-                    ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, List.of(started.periodOfService().id())));
+            var periodOfService = PeriodOfServiceRepresentation.ofView(started,
+                    externalIds.readLists(List.of(started.periodOfService().id())));
             // A person who comes back has the assignments of the old periods of service.
             context.lockRows(scopes.assignmentsOfPerson(periodOfService.id()));
             AssignmentService.Written added =

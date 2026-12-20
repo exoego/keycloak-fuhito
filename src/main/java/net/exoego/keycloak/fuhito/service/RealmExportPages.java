@@ -115,7 +115,7 @@ public final class RealmExportPages {
                             q.kindId(), q.number(), q.period().from(), q.period().to(),
                             q.attributes(), SourceSystem.textOf(q.source())));
             case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), x -> x.id().value(),
-                    x -> new RealmExport.ExternalIdRow(x.id(), x.version(), x.kind().name(),
+                    x -> new RealmExport.ExternalIdRow(x.id(), x.version(), x.resourceKind().name(),
                             new AnyResourceId(x.resourceId().value()), SourceSystem.textOf(x.source()),
                             ExternalId.textOf(x.externalId())));
             case "change-orders" -> changeOrders(export.changeOrders().readPage(afterId, max));

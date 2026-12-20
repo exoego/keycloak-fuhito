@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
@@ -24,7 +25,7 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  *
  * @param <I> the type of the ID of a thing of the list
  */
-final class ImportMatch<I extends ExtensionId> {
+final class ImportMatch<I extends ResourceId<I>> {
 
     private final ExternalIdService externalIds;
     private final IdKind<I> kind;

@@ -11,7 +11,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param value the text of a UUID in lower case
  */
 @Schema(type = SchemaType.STRING, format = "uuid")
-public record QualificationId(String value) implements ExtensionId {
+public record QualificationId(String value) implements ResourceId<QualificationId> {
 
     /**
      * Takes the text of an ID.
@@ -34,5 +34,10 @@ public record QualificationId(String value) implements ExtensionId {
     @Override
     public String toString() {
         return value;
+    }
+
+    @Override
+    public IdKind<QualificationId> idKind() {
+        return IdKind.QUALIFICATION;
     }
 }

@@ -29,12 +29,12 @@ public record ExternalIdsWrite(ExternalIdRow.ResourceKind kind, String resourceI
      */
     public static ExternalIdsWrite ofWritten(ExternalIdService.View written, ExternalIdService externalIds,
             RealmKindService refKinds) {
-        List<ExternalIdService.View> state = externalIds.listOfResource(written.kind(), written.resourceId());
+        List<ExternalIdService.View> state = externalIds.listOfResource(written.resourceId());
         // The path of a kind of reference data names its code.
-        String id = written.kind() == ExternalIdRow.ResourceKind.REF_KIND
+        String id = written.resourceKind() == ExternalIdRow.ResourceKind.REF_KIND
                 ? refKinds.codeOf(IdKind.REF_KIND.idOf(written.resourceId().value())).orElseThrow()
                 : written.resourceId().value();
-        return new ExternalIdsWrite(written.kind(), id, state);
+        return new ExternalIdsWrite(written.resourceKind(), id, state);
     }
 
     /**

@@ -13,6 +13,8 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
+import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
@@ -48,22 +50,22 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalIdRow.Origin> originOf(ExternalIdRow.ResourceKind kind, ExtensionId resourceId) {
+    public Optional<ExternalIdRow.Origin> originOf(ResourceId<?> resourceId) {
+        ExternalIdRow.ResourceKind kind = resourceId.resourceKind();
         return Optional.ofNullable(origins.getOrDefault(kind, Map.of()).get(resourceId.value()))
                 .or(() -> records.getOrDefault(kind, id -> Optional.empty()).apply(resourceId.value()));
     }
 
     @Override
-    public List<ExternalIdRow> ofResource(ExternalIdRow.ResourceKind kind, ExtensionId resourceId) {
-        return rows.stream().filter(r -> r.kind() == kind && r.resourceId().equals(resourceId))
+    public List<ExternalIdRow> ofResource(ResourceId<?> resourceId) {
+        return rows.stream().filter(r -> r.resourceId().equals(resourceId))
                 .sorted(Comparator.comparing(row -> row.source().value())).toList();
     }
 
     @Override
-    public List<ExternalIdRow> ofResources(ExternalIdRow.ResourceKind kind,
-            Collection<? extends ExtensionId> resourceIds) {
+    public List<ExternalIdRow> ofResources(Collection<? extends ResourceId<?>> resourceIds) {
         batchReads++;
-        return rows.stream().filter(r -> r.kind() == kind && resourceIds.contains(r.resourceId())).toList();
+        return rows.stream().filter(r -> resourceIds.contains(r.resourceId())).toList();
     }
 
     @Override
@@ -71,7 +73,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
             ExternalId externalId) {
         singleFinds++;
         return rows.stream()
-                .filter(r -> r.kind() == kind && r.source().equals(source) && r.externalId().equals(externalId))
+                .filter(r -> r.resourceKind() == kind && r.source().equals(source) && r.externalId().equals(externalId))
                 .findFirst();
     }
 
@@ -80,7 +82,8 @@ final class MemoryExternalIdStore implements ExternalIdStore {
             Collection<ExternalId> externalIds) {
         manyFinds++;
         return rows.stream()
-                .filter(r -> r.kind() == kind && r.source().equals(source) && externalIds.contains(r.externalId()))
+                .filter(r -> r.resourceKind() == kind && r.source().equals(source)
+                        && externalIds.contains(r.externalId()))
                 .toList();
     }
 
@@ -106,9 +109,10 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     @Override
     public void moveAll(Map<ExternalIdRow.ResourceKind, Map<ExtensionId, ExtensionId>> newResourceIds) {
         rows.replaceAll(r -> {
-            ExtensionId moved = newResourceIds.getOrDefault(r.kind(), Map.of()).get(r.resourceId());
-            return moved == null ? r
-                    : new ExternalIdRow(r.id(), r.kind(), moved, r.source(), r.externalId(), r.version() + 1);
+            ExtensionId moved = newResourceIds.getOrDefault(r.resourceKind(), Map.of()).get(r.resourceId());
+            return moved == null ? r : new ExternalIdRow(r.id(),
+                    IdKind.ofResourceKind(r.resourceKind()).idOf(moved.value()), r.source(), r.externalId(),
+                    r.version() + 1);
         });
     }
 

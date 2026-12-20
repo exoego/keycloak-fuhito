@@ -60,7 +60,18 @@ class ExtensionIdTest {
             assertThrows(IllegalArgumentException.class, () -> type.apply(ID.toUpperCase(Locale.ROOT)),
                     id.getClass().getSimpleName());
         }
-        assertEquals(Set.of(ExtensionId.class.getPermittedSubclasses()), types);
+        assertEquals(recordsOf(ExtensionId.class), types);
+    }
+
+    private static Set<Class<?>> recordsOf(Class<?> type) {
+        if (!type.isInterface()) {
+            return Set.of(type);
+        }
+        Set<Class<?>> records = new HashSet<>();
+        for (Class<?> permitted : type.getPermittedSubclasses()) {
+            records.addAll(recordsOf(permitted));
+        }
+        return records;
     }
 
     // A path, a message, and the change log join an ID as its text.

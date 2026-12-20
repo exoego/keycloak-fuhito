@@ -16,7 +16,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
@@ -352,8 +351,7 @@ public class AssignmentsResource {
 
     // The IDs of every assignment of a list are read with one query.
     static List<AssignmentRepresentation> toRepresentations(List<AssignmentView> views, ExternalIdService externalIds) {
-        ExternalIdLists ids = externalIds.readLists(ExternalIdRow.ResourceKind.ASSIGNMENT,
-                views.stream().map(view -> view.assignmentId()).toList());
+        ExternalIdLists ids = externalIds.readLists(views.stream().map(view -> view.assignmentId()).toList());
         return views.stream().map(view -> AssignmentRepresentation.ofView(view, ids)).toList();
     }
 
