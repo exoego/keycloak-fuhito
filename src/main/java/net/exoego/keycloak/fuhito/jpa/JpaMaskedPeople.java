@@ -14,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.service.MaskedPeople;
 
 /**
@@ -94,20 +95,21 @@ public class JpaMaskedPeople implements MaskedPeople {
     }
 
     @Override
-    public Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId) {
-        if (kind == ExternalIdRow.ResourceKind.PERSON) {
-            return Optional.of(new PersonId(resourceId)).filter(this::isMasked);
+    public Optional<PersonId> ownerOf(ResourceId<?> resourceId) {
+        if (resourceId instanceof PersonId personId) {
+            return Optional.of(personId).filter(this::isMasked);
         }
+        ExternalIdRow.ResourceKind kind = resourceId.resourceKind();
         if (!OWNERS.containsKey(kind)) {
             return Optional.empty();
         }
         if (asked.add(kind)) {
-            return rowsOfRecords(kind, 0, "= :id", "id", resourceId).stream()
+            return rowsOfRecords(kind, 0, "= :id", "id", resourceId.value()).stream()
                     .map(row -> new PersonId((String) row[2]))
                     .filter(this::isMasked)
                     .findFirst();
         }
-        return Optional.ofNullable(records.computeIfAbsent(kind, this::ofMasked).get(resourceId));
+        return Optional.ofNullable(records.computeIfAbsent(kind, this::ofMasked).get(resourceId.value()));
     }
 
     private Map<String, PersonId> ofMasked(ExternalIdRow.ResourceKind kind) {

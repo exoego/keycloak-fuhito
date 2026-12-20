@@ -4,9 +4,9 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 
 /**
  * Tells whose data is masked. A masked person takes no value that a mask clears, and neither does a record of the
@@ -24,7 +24,7 @@ public interface MaskedPeople {
         }
 
         @Override
-        public Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId) {
+        public Optional<PersonId> ownerOf(ResourceId<?> resourceId) {
             return Optional.empty();
         }
     };
@@ -38,43 +38,27 @@ public interface MaskedPeople {
     boolean isMasked(PersonId personId);
 
     /**
-     * Finds the masked person that a record belongs to. A period of service, an assignment, a qualification, and a role
-     * over an org unit belong to one person. A reporting line belongs to the person who reports and to the manager.
+     * Finds the masked person that a record belongs to. A person belongs to itself. A period of service, an
+     * assignment, a qualification, and a role over an org unit belong to one person. A reporting line belongs to the
+     * person who reports and to the manager.
      *
-     * @param kind the kind of the record
-     * @param resourceId the ID of the record
+     * @param resourceId the ID of the record, which knows its kind
      * @return the ID of the masked person, or empty when the record belongs to none
      */
-    Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId);
+    Optional<PersonId> ownerOf(ResourceId<?> resourceId);
 
     /**
-     * Requires that a write gives a person no value that a mask clears, unless the data of the person is not
-     * masked.
+     * Requires that a write gives a person or a stored record no value that a mask clears, unless the record
+     * belongs to no masked person.
      *
-     * @param personId the ID of the person
-     * @param field the name of the field of the request
-     * @param value the value that the write gives, or null, an empty map, or an empty collection for none
-     * @throws FuhitoException when the write gives a value and the data of the person is masked
-     */
-    default void requireNone(PersonId personId, String field, Object value) {
-        if (!hasNoValue(value) && isMasked(personId)) {
-            throw refusedError(personId, field);
-        }
-    }
-
-    /**
-     * Requires that a write gives a stored record no value that a mask clears, unless the record belongs to no
-     * masked person.
-     *
-     * @param kind the kind of the record
-     * @param resourceId the ID of the record
+     * @param resourceId the ID of the person or of the record, which knows its kind
      * @param field the name of the field of the request
      * @param value the value that the write gives, or null, an empty map, or an empty collection for none
      * @throws FuhitoException when the write gives a value and the record belongs to a masked person
      */
-    default void requireNone(ExternalIdRow.ResourceKind kind, String resourceId, String field, Object value) {
+    default void requireNone(ResourceId<?> resourceId, String field, Object value) {
         if (!hasNoValue(value)) {
-            ownerOf(kind, resourceId).ifPresent(personId -> {
+            ownerOf(resourceId).ifPresent(personId -> {
                 throw refusedError(personId, field);
             });
         }

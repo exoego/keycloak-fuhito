@@ -277,8 +277,8 @@ class ExternalIdServiceTest {
         store.addResource(ResourceKind.PERIOD_OF_SERVICE, uuidOf("current"), null);
         store.addResource(ResourceKind.PERSON, uuidOf("left"), null);
         ExternalIdService guarding = new ExternalIdService(store, new MaskedOnly("left")
-                .withRecord(ResourceKind.PERIOD_OF_SERVICE, uuidOf("old"), "left")
-                        .withRecord(ResourceKind.PERIOD_OF_SERVICE, uuidOf("new"), "left")
+                .withRecord(idNamed("old", PeriodOfServiceId::new), "left")
+                        .withRecord(idNamed("new", PeriodOfServiceId::new), "left")
                         .toGuards());
 
         assertEquals("left externalId",
