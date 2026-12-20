@@ -4,6 +4,7 @@ import java.lang.reflect.RecordComponent;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 
 /**
@@ -31,9 +32,9 @@ final class RowKeys {
             if (field.equals("source")) {
                 Checks.optionalCode(field, (String) value);
             } else if (field.equals("externalId") || field.endsWith("ExternalId")) {
-                ExternalIdService.checkedValue(field, (String) value);
+                ExternalId.ofOptionalField(field, (String) value);
             } else if (field.endsWith("ExternalIds") && value != null) {
-                ((List<?>) value).forEach(item -> ExternalIdService.checkedValue(field, (String) item));
+                ((List<?>) value).forEach(item -> ExternalId.ofOptionalField(field, (String) item));
             }
         }
     }

@@ -60,6 +60,7 @@ public class FuhitoException extends RuntimeException {
             case ExtensionId id -> id.value();
             case KeycloakId id -> id.value();
             case SourceSystem system -> system.value();
+            case ExternalId id -> id.value();
             default -> throw new IllegalArgumentException("Not a text or an ID: " + name);
         }));
         return Map.copyOf(texts);

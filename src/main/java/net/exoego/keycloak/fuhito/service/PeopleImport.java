@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -58,9 +59,14 @@ final class PeopleImport {
         return source == null ? defaultSource : SourceSystem.ofField("source", source);
     }
 
+    // A row reaches a look-up ahead only when its keys passed their checks, so its IDs have the form of a write.
+    static ExternalId lookUpIdOf(String text) {
+        return text == null ? null : new ExternalId(text);
+    }
+
     // The records that a row names by ID and by an ID of another system.
     <T extends ExtensionId> Set<T> namedRecords(ListIds ids, T id, IdKind<T> kind, String source,
-            String externalId) {
+            ExternalId externalId) {
         Set<T> named = new HashSet<>();
         if (id != null) {
             named.add(id);
@@ -72,7 +78,7 @@ final class PeopleImport {
     }
 
     // A row with an ID is known by it. Any other row needs an external ID.
-    void requireFirst(Set<String> seen, String source, String externalId, String id) {
+    void requireFirst(Set<String> seen, String source, ExternalId externalId, String id) {
         if (id != null) {
             if (!seen.add("\\u0000id\\u0000" + id)) {
                 throw FuhitoException.invalidValue("import.duplicate_row", Map.of("externalId", id));
@@ -87,7 +93,7 @@ final class PeopleImport {
 
     // A row with an ID changes that record. An external ID beside it must be one of that record.
     static <T extends ExtensionId> void requireNames(ListIds ids, IdKind<T> kind, T id, SourceSystem source,
-            String externalId) {
+            ExternalId externalId) {
         if (externalId != null && !ids.resourceOf(kind, source, externalId).equals(Optional.of(id))) {
             throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", id, "externalId", externalId));
         }

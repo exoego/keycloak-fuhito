@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
@@ -205,7 +206,7 @@ public record OrgUnitRepresentation(
 
     NewOrgUnit toNewOrgUnit() {
         return new NewOrgUnit(code, primaryLanguage, names, unitType, workLocation, costCenter,
-                parentId, validFrom, displayOrder, attributes, externalId,
+                parentId, validFrom, displayOrder, attributes, ExternalId.ofOptionalField("externalId", externalId),
                 SourceSystem.ofOptionalField("source", source));
     }
 }

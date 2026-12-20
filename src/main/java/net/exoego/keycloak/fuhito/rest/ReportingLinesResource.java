@@ -14,6 +14,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -89,7 +90,8 @@ public class ReportingLinesResource {
             PersonId manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
                     "managerUserId", body.managerUserId());
             var line = toRepresentation(externalIds.createWithId(IdKind.REPORTING_LINE,
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.addReportingLine(assignmentId, manager, body.kind(), body.validFrom(),
                             body.validTo()),
                     created -> created.id()));

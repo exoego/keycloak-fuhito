@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -72,10 +73,11 @@ final class ExternalIdImport {
             report.addWrite(ExternalIdsWrite.ofWritten(removed, externalIds, refKinds));
             return Outcome.CHANGED;
         }
-        if (stored.isPresent() && stored.get().externalId().equals(value)) {
+        if (stored.isPresent() && stored.get().externalId().value().equals(value)) {
             return Outcome.UNCHANGED;
         }
-        ExternalIdService.Put put = externalIds.putExternalId(kind, resourceId, source, value);
+        ExternalIdService.Put put = externalIds.putExternalId(kind, resourceId, source,
+                ExternalId.ofField("externalId", value));
         report.addWrite(ExternalIdsWrite.ofWritten(put.view(), externalIds, refKinds));
         return put.created() ? Outcome.CREATED : Outcome.CHANGED;
     }

@@ -11,21 +11,19 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
-import net.exoego.keycloak.fuhito.domain.TextChecks;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 /**
  * Operations on the IDs that systems have for the resources of one realm.
  */
 public class ExternalIdService {
-
-    private static final int MAX_EXTERNAL_ID_LENGTH = 255;
 
     /**
      * One ID of one resource in one system.
@@ -38,8 +36,8 @@ public class ExternalIdService {
      * @param rowId the ID of the stored row
      * @param version the number that each write of the stored row counts up
      */
-    public record View(ExternalIdRow.ResourceKind kind, ExtensionId resourceId, SourceSystem source, String externalId,
-            boolean own, ExternalIdRowId rowId, long version) {
+    public record View(ExternalIdRow.ResourceKind kind, ExtensionId resourceId, SourceSystem source,
+            ExternalId externalId, boolean own, ExternalIdRowId rowId, long version) {
     }
 
     /**
@@ -85,12 +83,12 @@ public class ExternalIdService {
      * @return the stored ID, and whether it is new
      * @throws FuhitoException when a value is bad, the resource does not exist, or the ID names another resource
      */
-    public Put putExternalId(String kind, ResourceId resourceId, SourceSystem source, String externalId) {
+    public Put putExternalId(String kind, ResourceId resourceId, SourceSystem source, ExternalId externalId) {
         return putOfKind(IdKind.ofResourceKind(parseKind(kind)), resourceId, source, externalId);
     }
 
     private <T extends ExtensionId> Put putOfKind(IdKind<T> kind, ResourceId resourceId, SourceSystem source,
-            String externalId) {
+            ExternalId externalId) {
         T id = kind.idOf(Checks.requiredValue("resourceId", resourceId).value());
         ExternalIdRow.Origin origin = originOf(kind.resourceKind(), id);
         ExternalIdWrites<T> writes = new ExternalIdWrites<>(store, kind, guards);
@@ -114,7 +112,7 @@ public class ExternalIdService {
      * @return the new resource
      * @throws FuhitoException when a value is bad, the ID has no system, or the ID names another resource
      */
-    public <R, T extends ExtensionId> R createWithId(IdKind<T> kind, SourceSystem source, String externalId,
+    public <R, T extends ExtensionId> R createWithId(IdKind<T> kind, SourceSystem source, ExternalId externalId,
             Supplier<R> create, Function<R, T> idOf) {
         ExternalIdWrites<T> writes = new ExternalIdWrites<>(store, kind, guards);
         ExternalIdRow.Pair pair = writes.checkPair(null, source, externalId);
@@ -140,30 +138,12 @@ public class ExternalIdService {
      * @throws FuhitoException when a value is bad, the ID has no system, or the ID names another resource
      */
     public <R, T extends ExtensionId> R writeWithId(IdKind<T> kind, T resourceId, SourceSystem source,
-            String externalId, Supplier<R> write) {
+            ExternalId externalId, Supplier<R> write) {
         ExternalIdWrites<T> writes = new ExternalIdWrites<>(store, kind, guards);
         ExternalIdRow.Pair pair = writes.checkPair(resourceId, source, externalId);
         R written = write.get();
         writes.storePair(resourceId, pair);
         return written;
-    }
-
-    /**
-     * Checks an ID of a system, as the column can hold it. A field that names a stored ID takes the same form as one
-     * that gives it, since a value that no write takes names nothing.
-     *
-     * @param field the name of the field, for the error
-     * @param externalId the ID, or null for none
-     * @return the same ID
-     * @throws FuhitoException when the ID is blank or too long, or has a form that
-     *         {@link TextChecks#externalId(String, String)} refuses
-     */
-    static String checkedValue(String field, String externalId) {
-        if (externalId != null && (externalId.isBlank() || !Checks.fitsColumn(externalId, MAX_EXTERNAL_ID_LENGTH))) {
-            throw FuhitoException.invalidValue("external_id.bad_value",
-                    Map.of("field", field, "externalId", externalId));
-        }
-        return TextChecks.externalId(field, externalId);
     }
 
     /**
@@ -228,10 +208,10 @@ public class ExternalIdService {
      * @return the ID with its resource
      * @throws FuhitoException when no resource has the ID
      */
-    public View lookUpExternalId(String kind, SourceSystem source, String externalId) {
+    public View lookUpExternalId(String kind, SourceSystem source, ExternalId externalId) {
         ExternalIdRow.ResourceKind of = parseKind(kind);
         SourceSystem system = Checks.requiredValue("source", source);
-        String value = checkedValue("externalId", Checks.requiredValue("externalId", externalId));
+        ExternalId value = Checks.requiredValue("externalId", externalId);
         ExternalIdRow row = store.findByExternalId(of, system, value).orElseThrow(() -> FuhitoException.notFound(
                 "external_id.unknown", Map.of("source", system, "externalId", value)));
         return toView(row, store.originOf(of, row.resourceId()).orElseThrow());
@@ -246,7 +226,7 @@ public class ExternalIdService {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    public <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, String externalId) {
+    public <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, ExternalId externalId) {
         return store.findByExternalId(kind.resourceKind(), source, externalId)
                 .map(row -> kind.idOf(row.resourceId().value()));
     }
@@ -261,7 +241,7 @@ public class ExternalIdService {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    <T extends ExtensionId> Optional<T> resourceForWrite(IdKind<T> kind, SourceSystem source, String externalId) {
+    <T extends ExtensionId> Optional<T> resourceForWrite(IdKind<T> kind, SourceSystem source, ExternalId externalId) {
         guards.sources().requireAllowed(source);
         return resourceOf(kind, source, externalId);
     }
@@ -284,9 +264,9 @@ public class ExternalIdService {
      * @param externalIds the IDs in that system
      * @return the ID of the resource for each ID that names one
      */
-    <T extends ExtensionId> Map<String, T> resourcesOf(IdKind<T> kind, SourceSystem source,
-            Collection<String> externalIds) {
-        Map<String, T> found = new HashMap<>();
+    <T extends ExtensionId> Map<ExternalId, T> resourcesOf(IdKind<T> kind, SourceSystem source,
+            Collection<ExternalId> externalIds) {
+        Map<ExternalId, T> found = new HashMap<>();
         store.findAll(kind.resourceKind(), source, externalIds)
                 .forEach(row -> found.put(row.externalId(), kind.idOf(row.resourceId().value())));
         return found;
@@ -300,7 +280,8 @@ public class ExternalIdService {
      * @param source the name of the system
      * @return the ID, or empty when the system has none for it
      */
-    public Optional<String> externalIdOf(ExternalIdRow.ResourceKind kind, ExtensionId resourceId, SourceSystem source) {
+    public Optional<ExternalId> externalIdOf(ExternalIdRow.ResourceKind kind, ExtensionId resourceId,
+            SourceSystem source) {
         return store.ofResource(kind, resourceId).stream()
                 .filter(row -> row.source().equals(source))
                 .map(ExternalIdRow::externalId)

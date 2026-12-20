@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -50,7 +51,8 @@ final class PersonImport {
         for (int i = 0; i < rows.size(); i++) {
             try {
                 ImportPersonRow row = EmptyValues.checkedRow(rows.get(i));
-                document.requireFirst(seen, row.source(), row.externalId(), ExtensionId.textOf(row.id()));
+                document.requireFirst(seen, row.source(), ExternalId.ofOptionalField("externalId", row.externalId()),
+                        ExtensionId.textOf(row.id()));
                 document.report.countRow(PEOPLE, applyRow(row));
             } catch (FuhitoException e) {
                 document.report.addError(PEOPLE, i, e);
@@ -65,13 +67,13 @@ final class PersonImport {
     private void readAhead(List<ImportPersonRow> rows) {
         List<ImportPersonRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
         given.forEach(row -> ids.wantId(IdKind.PERSON, document.sourceOf(row.source()),
-                row.externalId()));
+                ExternalId.ofOptionalField("externalId", row.externalId())));
         ids.readWanted();
         Set<PersonId> personIds = new HashSet<>();
         Set<UserId> userIds = new HashSet<>();
         for (ImportPersonRow row : given) {
             document.namedRecords(ids, row.id(), IdKind.PERSON, row.source(),
-                    row.externalId()).forEach(personIds::add);
+                    ExternalId.ofOptionalField("externalId", row.externalId())).forEach(personIds::add);
             if (row.userId() != null) {
                 userIds.add(new UserId(row.userId()));
             }
@@ -86,12 +88,12 @@ final class PersonImport {
     }
 
     private Outcome applyRow(ImportPersonRow row) {
-        SourceSystem source = row.source() == null ? document.defaultSource : SourceSystem.ofField("source",
-                row.source());
+        SourceSystem source = document.sourceOf(row.source());
         UserId userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
         Optional<Person> before = row.id() == null
-                ? ids.resourceForWrite(IdKind.PERSON, source, row.externalId())
+                ? ids.resourceForWrite(IdKind.PERSON, source,
+                ExternalId.ofOptionalField("externalId", row.externalId()))
                         .flatMap(this::findPerson)
                 : Optional.of(byId(row, source));
         if (before.isEmpty()) {
@@ -103,10 +105,12 @@ final class PersonImport {
             }
             PersonValues values = new PersonValues(userId, row.primaryLanguage(),
                     Merged.mergeNames(row, row.names(), null, Merged.PERSON_NAMES),
-                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.PERSON), row.externalId(),
+                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.PERSON),
+                    ExternalId.ofOptionalField("externalId", row.externalId()),
                     source);
-            PersonView view = ids.createWithId(IdKind.PERSON, source, row.externalId(),
-                    () -> created.createPerson(values), made -> made.person().id());
+            PersonView view = ids.createWithId(IdKind.PERSON, source,
+                    ExternalId.ofOptionalField("externalId", row.externalId()), () -> created.createPerson(values),
+                    made -> made.person().id());
             document.report.addWrite(new PersonWrite(view));
             return Outcome.CREATED;
         }
@@ -119,7 +123,7 @@ final class PersonImport {
                 row.givenOr("primaryLanguage", row.primaryLanguage(), names == null ? null : names.primaryLanguage()),
                 Merged.mergeNames(row, row.names(), names == null ? Map.of() : names.byLanguage(), Merged.PERSON_NAMES),
                 Merged.mergeAttributes(row, row.attributes(), person.attributes(), rules, Target.PERSON),
-                row.externalId(), source);
+                ExternalId.ofOptionalField("externalId", row.externalId()), source);
         boolean same = Objects.equals(linked, person.userId())
                 && Objects.equals(PersonName.checkedNames(wanted.primaryLanguage(), wanted.names()), person.names())
                 && (wanted.attributes() == null ? Map.of() : wanted.attributes()).equals(person.attributes());
@@ -140,7 +144,8 @@ final class PersonImport {
         Person person = findPerson(id)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
         ImportMatch.checkSource(id, person.source(), row.source(), row.externalId());
-        PeopleImport.requireNames(ids, IdKind.PERSON, id, source, row.externalId());
+        PeopleImport.requireNames(ids, IdKind.PERSON, id, source,
+                ExternalId.ofOptionalField("externalId", row.externalId()));
         return person;
     }
 }

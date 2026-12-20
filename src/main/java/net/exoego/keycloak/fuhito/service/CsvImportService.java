@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Csv;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -337,7 +338,7 @@ public class CsvImportService {
             return Optional.ofNullable(id);
         }
         return resourceOf(kind, SourceSystem.ofOptionalField("source", cells.textOf("source")),
-                ExternalIdService.checkedValue("externalId", externalId), defaultSource);
+                ExternalId.ofOptionalField("externalId", externalId), defaultSource);
     }
 
     private ImportRefKindRow toRefKindRow(CsvRowCells cells, SourceSystem defaultSource) {
@@ -485,7 +486,7 @@ public class CsvImportService {
     }
 
     // A row matches a stored record by the ID of any system, so the row of a second system finds it too.
-    private <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, String externalId,
+    private <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, ExternalId externalId,
             SourceSystem defaultSource) {
         return importService.recordServices().externalIds().resourceForWrite(kind,
                 source == null ? defaultSource : source, externalId);

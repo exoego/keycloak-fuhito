@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.PeopleNames.japaneseNames;
 import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
@@ -70,7 +71,7 @@ class PersonServiceTest {
     }
 
     private static PersonValues withIds(String name, String externalId, String source) {
-        return new PersonValues(null, "ja", japaneseNames(name), null, externalId, sourceSystem(source));
+        return new PersonValues(null, "ja", japaneseNames(name), null, externalId(externalId), sourceSystem(source));
     }
 
     private FuhitoException failureOf(Runnable call) {
@@ -81,7 +82,7 @@ class PersonServiceTest {
     void createsAPersonWithNoUserAndEveryValue() {
         PersonView view = service.createPerson(new PersonValues(null, "JA", Map.of("JA",
                 new PersonName("山田 太郎", "やまだ たろう"), "en", new PersonName("Taro Yamada", null)),
-                Map.of("派遣元", "A社"), "P-1", sourceSystem("hr")));
+                Map.of("派遣元", "A社"), externalId("P-1"), sourceSystem("hr")));
 
         Person person = view.person();
         assertEquals(36, person.id().value().length());
@@ -129,13 +130,13 @@ class PersonServiceTest {
 
     @Test
     void replacesTheNamesAndTheLinkAndAddsTheIdOfAnotherSystem() {
-        PersonId id = service.createPerson(new PersonValues(null, "ja", japaneseNames("山田 太郎"), Map.of("a", 1), "P-1",
-                sourceSystem("hr")))
+        PersonId id = service.createPerson(new PersonValues(null, "ja", japaneseNames("山田 太郎"), Map.of("a", 1),
+                externalId("P-1"), sourceSystem("hr")))
                 .person().id();
 
         // The person gets an account later.
         PersonView changed = service.replacePerson(id, new PersonValues(userId("taro"), "en",
-                Map.of("en", new PersonName("Taro", "やまだ")), null, "E-9", sourceSystem("payroll"))).view();
+                Map.of("en", new PersonName("Taro", "やまだ")), null, externalId("E-9"), sourceSystem("payroll"))).view();
 
         assertEquals(userId("taro"), changed.person().userId());
         assertEquals(Localized.ofLanguage("en", new PersonName("Taro", "やまだ")), changed.person().names());
@@ -246,7 +247,7 @@ class PersonServiceTest {
 
     @Test
     void rejectsBadValues() {
-        service.createPerson(new PersonValues(userId("taro"), null, null, null, "P-1", sourceSystem("hr")));
+        service.createPerson(new PersonValues(userId("taro"), null, null, null, externalId("P-1"), sourceSystem("hr")));
         PersonId other = service.createPerson(namedPerson("Other")).person().id();
 
         assertEquals("invalid.required", failureOf(() -> service.createPerson(null)).errorCode());
@@ -319,9 +320,10 @@ class PersonServiceTest {
                 () -> denying.replacePerson(id, withIds("山田 次郎", "X-9", "payroll"))).getMessage());
 
         assertEquals(Optional.empty(),
-                externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, sourceSystem("hr"), "P-2"));
+                externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, sourceSystem("hr"), externalId("P-2")));
         assertEquals(Optional.empty(),
-                externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, sourceSystem("payroll"), "X-9"));
+                externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, sourceSystem("payroll"),
+                externalId("X-9")));
         assertEquals("山田 太郎", service.getPerson(id).person().names().byLanguage().get("ja").name());
     }
 
@@ -335,7 +337,7 @@ class PersonServiceTest {
         assertEquals(id + " attributes", MaskedOnly.refusedField(() -> guarding.replacePerson(id,
                 new PersonValues(userId("taro"), null, null, Map.of("desk", "3F"), null, null))));
         assertEquals(id + " externalId", MaskedOnly.refusedField(() -> guarding.replacePerson(id,
-                new PersonValues(userId("taro"), null, null, null, "P-1", sourceSystem("hr")))));
+                new PersonValues(userId("taro"), null, null, null, externalId("P-1"), sourceSystem("hr")))));
         assertEquals(id + " names", MaskedOnly.refusedField(
                 () -> guarding.rememberingReads().replacePerson(id, linkedPerson("taro", "山田 太郎"))));
 
@@ -384,7 +386,8 @@ class PersonServiceTest {
         PersonId id = service.createPerson(withIds("山田 太郎", "P-2", "hr")).person().id();
         List<String> asked = new ArrayList<>();
         PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, MaskedPeople.NONE,
-                (source, externalId) -> asked.add(source + " " + externalId) && externalId.equals("P-1"),
+                (source, externalId) -> asked.add(source.value() + " " + externalId.value())
+                        && externalId.value().equals("P-1"),
                 ErasedUsers.NONE));
 
         for (Runnable write : List.<Runnable>of(
@@ -404,6 +407,6 @@ class PersonServiceTest {
         guarding.createPerson(withIds("高橋 五郎", "P-3", "hr"));
         assertEquals(List.of("hr P-1", "payroll P-1", "sheet P-1", "hr P-3"), asked);
         assertEquals(Optional.empty(),
-                externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, sourceSystem("hr"), "P-1"));
+                externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, sourceSystem("hr"), externalId("P-1")));
     }
 }

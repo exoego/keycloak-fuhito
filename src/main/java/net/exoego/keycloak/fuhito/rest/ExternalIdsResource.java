@@ -14,6 +14,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -119,7 +120,8 @@ public class ExternalIdsResource {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
             ExternalIdService.View found = service.lookUpExternalId(resourceType,
-                    SourceSystem.ofOptionalField("source", source), externalId);
+                    SourceSystem.ofOptionalField("source", source),
+                    ExternalId.ofOptionalField("externalId", externalId));
             if (found.kind() == ExternalIdRow.ResourceKind.ORG_UNIT
                     && limit.hidesUnit(IdKind.ORG_UNIT.idOf(found.resourceId().value()),
                     orgUnits::firstDate)) {
@@ -154,7 +156,8 @@ public class ExternalIdsResource {
             lockOwner(body.resourceType(), resource);
             requireVersion(body.resourceType(), body.resourceId(), body.source(), body.version());
             ExternalIdService.View view = service.putExternalId(body.resourceType(), body.resourceId(),
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId()).view();
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId())).view();
             // Whether the system made the resource does not depend on the ID, so the response has the value of a read.
             Checks.fixedValue("own", view.own(), body.own());
             recordOwner(view);

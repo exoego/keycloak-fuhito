@@ -57,6 +57,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
@@ -365,7 +366,7 @@ class ImportServiceTest {
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), report.countsByList());
         // An ID of another system names the kind once the kind has it.
         externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-s"), ExternalIdRow.ResourceKind.REF_KIND,
-                site, sourceSystem("hr"), "S-1", 1));
+                site, sourceSystem("hr"), externalId("S-1"), 1));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), service.applyDocument(kindsDocument(List.of(
                 new ImportRefKindRow(null, "hr", "S-1", null, "ja", names)))).countsByList());
     }
@@ -1616,7 +1617,7 @@ class ImportServiceTest {
         String unit = uuidOf("u-1");
         externalIdStore.addResource(ExternalIdRow.ResourceKind.ORG_UNIT, unit, "hr");
         externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-h"), ExternalIdRow.ResourceKind.ORG_UNIT,
-                new OrgUnitId(unit), sourceSystem("hr"), "H", 1));
+                new OrgUnitId(unit), sourceSystem("hr"), externalId("H"), 1));
 
         ImportReport first = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
                 "P-1"));
@@ -1642,7 +1643,7 @@ class ImportServiceTest {
         assertEquals(Map.of("externalIds", new Counts(0, 1, 1)), removed.countsByList());
         assertEquals(List.of("UPDATE FUHITO_ORG_UNIT " + unit + " fuhito/org-units/" + unit + " [hr=H]"),
                 idWrites(removed));
-        assertEquals(List.of("H"), externalIdStore.rows.stream().map(ExternalIdRow::externalId).toList());
+        assertEquals(List.of("H"), externalIdStore.rows.stream().map(row -> row.externalId().value()).toList());
         // A row of the system that made the resource replaces its ID too. A row that leaves out the ID keeps it.
         assertEquals(List.of("externalIds[1] import.duplicate_row", "externalIds[3] external_id.resource_unknown",
                 "externalIds[5] invalid.blank"),

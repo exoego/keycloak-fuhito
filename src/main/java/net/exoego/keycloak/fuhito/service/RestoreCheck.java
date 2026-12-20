@@ -24,6 +24,7 @@ import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -270,7 +271,7 @@ final class RestoreCheck {
             case "hierarchies.name", "qualifications.number", "change-orders.title" ->
                     Checks.requiredName(field, (String) value);
             case "attribute-definitions.name" -> AttributeDefinitionService.checkedName((String) value);
-            case "external-ids.externalId" -> ExternalIdService.checkedValue("externalId", (String) value);
+            case "external-ids.externalId" -> ExternalId.ofField("externalId", (String) value).value();
             case "change-orders.externalReference" -> Checks.unpaddedText(field, (String) value);
             case "change-orders.note" -> ChangeOrderService.checkedNote((String) value);
             case "employment-terms.workPercent", "assignments.allocationPercent" ->

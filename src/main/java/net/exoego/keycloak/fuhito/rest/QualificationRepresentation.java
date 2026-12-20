@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
@@ -86,7 +87,7 @@ public record QualificationRepresentation(
     }
 
     QualificationValues toValues(PersonId person) {
-        return new QualificationValues(person, kind, number, validFrom, validTo, attributes, externalId,
-                SourceSystem.ofOptionalField("source", source));
+        return new QualificationValues(person, kind, number, validFrom, validTo, attributes,
+                ExternalId.ofOptionalField("externalId", externalId), SourceSystem.ofOptionalField("source", source));
     }
 }

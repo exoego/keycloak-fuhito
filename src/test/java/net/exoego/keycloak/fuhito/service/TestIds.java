@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -197,6 +198,16 @@ final class TestIds {
      */
     static SourceSystem sourceSystem(String code) {
         return code == null ? null : new SourceSystem(code);
+    }
+
+    /**
+     * Makes an ID of another system from its text.
+     *
+     * @param text the text, or null
+     * @return the ID, or null for no text
+     */
+    static ExternalId externalId(String text) {
+        return text == null ? null : new ExternalId(text);
     }
 
     /**

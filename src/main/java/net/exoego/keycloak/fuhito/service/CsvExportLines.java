@@ -60,7 +60,7 @@ final class CsvExportLines {
     private static List<String> firstExternalId(ExternalIdLists ids, ExtensionId id) {
         return ids.ofResource(id, null).stream()
                 .findFirst()
-                .map(row -> List.of(row.externalId(), SourceSystem.textOf(row.source())))
+                .map(row -> List.of(row.externalId().value(), SourceSystem.textOf(row.source())))
                 .orElse(List.of("", ""));
     }
 

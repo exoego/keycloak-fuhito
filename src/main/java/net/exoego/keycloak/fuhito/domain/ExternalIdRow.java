@@ -17,7 +17,7 @@ import java.util.Objects;
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
 public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId resourceId, SourceSystem source,
-        String externalId, long version) {
+        ExternalId externalId, long version) {
 
     /**
      * The kinds of resources that can have IDs of other systems.
@@ -55,7 +55,7 @@ public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId r
      * @param source the name of the system
      * @param externalId the ID in that system
      */
-    public record Pair(SourceSystem source, String externalId) {
+    public record Pair(SourceSystem source, ExternalId externalId) {
     }
 
     /**

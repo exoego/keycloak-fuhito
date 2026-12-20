@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -126,7 +127,8 @@ public class AttributeDefinitionsResource {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             Written written = externalIds.createWithId(IdKind.ATTRIBUTE_DEFINITION,
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.createDefinition(body.target(), body.name(), body.type(), body.refKind(),
                             body.multiple(), body.required(), body.fillValue()),
                     each -> each.definition().id());
@@ -169,7 +171,8 @@ public class AttributeDefinitionsResource {
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), AttributeDefinitionRepresentation.READ_ONLY);
             Written written = externalIds.writeWithId(IdKind.ATTRIBUTE_DEFINITION, id,
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(), body.required(),
                     body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(false, written.definition())));

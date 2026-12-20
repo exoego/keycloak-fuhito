@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -45,7 +46,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same thing
      */
-    Optional<I> findStored(SourceSystem source, I id, String externalId, Predicate<I> exists) {
+    Optional<I> findStored(SourceSystem source, I id, ExternalId externalId, Predicate<I> exists) {
         return findStored(source, id, externalId, "", exists);
     }
 
@@ -62,7 +63,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same part of the same thing
      */
-    Optional<I> findStored(SourceSystem source, I id, String externalId, String part, Predicate<I> exists) {
+    Optional<I> findStored(SourceSystem source, I id, ExternalId externalId, String part, Predicate<I> exists) {
         if (id == null && externalId == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
@@ -94,7 +95,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @return the new thing
      * @throws FuhitoException when a value is bad
      */
-    <T> T createWithId(SourceSystem source, String externalId, Supplier<T> create, Function<T, I> idOf) {
+    <T> T createWithId(SourceSystem source, ExternalId externalId, Supplier<T> create, Function<T, I> idOf) {
         return externalIds.createWithId(kind, source, externalId, create, idOf);
     }
 

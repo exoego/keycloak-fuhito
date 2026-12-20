@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -25,6 +26,6 @@ public record ExternalIdPairRepresentation(
             return null;
         }
         return ids.stream().map(id -> new ExternalIdPairRepresentation(SourceSystem.textOf(id.source()),
-                id.externalId())).toList();
+                ExternalId.textOf(id.externalId()))).toList();
     }
 }

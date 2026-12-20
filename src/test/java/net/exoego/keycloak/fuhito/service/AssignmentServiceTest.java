@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
@@ -142,7 +143,7 @@ class AssignmentServiceTest {
         RefItem occupation = createItem(RefKind.OCCUPATION, "nurse", true);
         AssignmentId old = service.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2030-04-01"), "head-nurse", "nurse", null, true, true,
-                null, new BigDecimal("60"), 3, Map.of("shift", "night"), "A-1",
+                null, new BigDecimal("60"), 3, Map.of("shift", "night"), externalId("A-1"),
                 sourceSystem("hr"))).view().assignmentId();
         lines.insertNew(new ReportingLine(lineId("line"), old, BOSS, userId("boss"), ReportingLine.LineKind.SOLID,
                 ValidPeriod.startingAt(LocalDate.of(2026, 4, 1)), 1));
@@ -241,7 +242,7 @@ class AssignmentServiceTest {
                 LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"), "head-nurse", "nurse", "acting", true, true, null, new BigDecimal("60"),
                 3,
-                Map.of("shift", "night"), "A-1", sourceSystem("hr"))).view();
+                Map.of("shift", "night"), externalId("A-1"), sourceSystem("hr"))).view();
 
         AssignmentView.Row row = view.rows().getFirst();
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), row.row().period());
@@ -364,7 +365,8 @@ class AssignmentServiceTest {
         createItem(RefKind.JOB_TITLE, "chief", true);
         createItem(RefKind.JOB_TITLE, "director", true);
         AssignmentId id = service.addAssignment(new AssignmentValues(periodOfService, ward,
-                LocalDate.parse("2026-04-01"), null, "staff", null, null, null, null, null, null, null, null, "A-1",
+                LocalDate.parse("2026-04-01"), null, "staff", null, null, null, null, null, null, null, null,
+                externalId("A-1"),
                 sourceSystem("hr"))).view().assignmentId();
         service.changeDetails(id, detailsFrom(LocalDate.parse("2028-04-01"), "director", true));
 
@@ -1045,7 +1047,7 @@ class AssignmentServiceTest {
 
         checking.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"), null, null,
                 null, null, null,
-                null, null, null, null, null, "A-1", sourceSystem("hr")));
+                null, null, null, null, null, externalId("A-1"), sourceSystem("hr")));
         checking.rememberingReads().addAssignment(new AssignmentValues(periodOfService, xHospital,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null, null, null, null, null, null, null, null, sourceSystem("sheet")));
@@ -1070,7 +1072,7 @@ class AssignmentServiceTest {
         assertEquals("alice externalId",
                 MaskedOnly.refusedField(() -> guarding.addAssignment(new AssignmentValues(periodOfService, xHospital,
                         LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null, null,
-                        "A-1", sourceSystem("hr")))));
+                        externalId("A-1"), sourceSystem("hr")))));
         // A change of the first date of the details, and one of a later date.
         assertEquals("alice attributes", MaskedOnly.refusedField(() -> guarding.changeDetails(stored,
                 new AssignmentValues(null, null, LocalDate.parse("2026-04-01"), null, null, null, null, null, null,
