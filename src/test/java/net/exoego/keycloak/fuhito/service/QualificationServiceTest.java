@@ -278,7 +278,7 @@ class QualificationServiceTest {
         QualificationId stored = service.addQualification(valuesOf("doctor", "specialist", null,
                 LocalDate.parse("2018-04-01"), null)).qualification().id();
         QualificationService guarding = service.withGuards(
-                new MaskedOnly("doctor").withRecord(ExternalIdRow.ResourceKind.QUALIFICATION, stored.value(), "doctor")
+                new MaskedOnly("doctor").withRecord(stored, "doctor")
                         .toGuards());
 
         assertEquals("doctor number", MaskedOnly.refusedField(

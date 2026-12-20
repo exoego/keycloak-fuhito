@@ -6,10 +6,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.ResourceId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -18,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 final class MaskedOnly implements MaskedPeople {
 
     private final Set<PersonId> people;
-    private final Map<String, PersonId> records = new HashMap<>();
+    private final Map<ResourceId<?>, PersonId> records = new HashMap<>();
 
     MaskedOnly(String... people) {
         this(Arrays.stream(people).map(TestIds::personId).toArray(PersonId[]::new));
@@ -28,14 +27,9 @@ final class MaskedOnly implements MaskedPeople {
         this.people = Set.of(people);
     }
 
-    MaskedOnly withRecord(ExternalIdRow.ResourceKind kind, String resourceId, String person) {
-        records.put(kind + " " + resourceId, TestIds.personId(person));
+    MaskedOnly withRecord(ResourceId<?> resourceId, String person) {
+        records.put(resourceId, TestIds.personId(person));
         return this;
-    }
-
-    // A test names a person by the name of its user or by its ID.
-    private static PersonId personOf(String resourceId) {
-        return ExtensionId.hasForm(resourceId) ? new PersonId(resourceId) : TestIds.personId(resourceId);
     }
 
     /** The checks of a caller that may write for every system. */
@@ -49,9 +43,9 @@ final class MaskedOnly implements MaskedPeople {
     }
 
     @Override
-    public Optional<PersonId> ownerOf(ExternalIdRow.ResourceKind kind, String resourceId) {
-        return (kind == ExternalIdRow.ResourceKind.PERSON ? Optional.of(personOf(resourceId))
-                : Optional.ofNullable(records.get(kind + " " + resourceId))).filter(people::contains);
+    public Optional<PersonId> ownerOf(ResourceId<?> resourceId) {
+        return (resourceId instanceof PersonId personId ? Optional.of(personId)
+                : Optional.ofNullable(records.get(resourceId))).filter(people::contains);
     }
 
     /** The person and the field of a write that a mask refuses. */

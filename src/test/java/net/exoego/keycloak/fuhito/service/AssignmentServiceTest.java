@@ -1061,7 +1061,7 @@ class AssignmentServiceTest {
         AssignmentId stored = service.addAssignment(assignmentTo(ward,
                 LocalDate.parse("2026-04-01"))).view().assignmentId();
         AssignmentService guarding = service.withGuards(
-                new MaskedOnly("alice").withRecord(ExternalIdRow.ResourceKind.ASSIGNMENT, stored.value(),
+                new MaskedOnly("alice").withRecord(stored,
                         "alice").toGuards());
         Map<String, Object> desk = Map.of("desk", "3F");
 

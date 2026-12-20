@@ -91,7 +91,7 @@ final class ExternalIdWrites<T extends ResourceId<T>> {
         if (resourceId == null || !taken.equals(Optional.of(resourceId))) {
             guards.sources().requireAllowed(system);
             if (resourceId != null) {
-                guards.masked().requireNone(kind.resourceKind(), resourceId.value(), "externalId", value);
+                guards.masked().requireNone(resourceId, "externalId", value);
             }
             if (kind == IdKind.PERSON) {
                 guards.removed().requireNone(system, value);

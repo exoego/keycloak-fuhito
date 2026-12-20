@@ -4,10 +4,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.ExternalIdRow.ResourceKind;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.RestoreDocument.idNamed;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,8 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class MaskedPeopleTest {
 
     private static final PersonId LEFT = personId("left");
-    private final MaskedPeople masked = new MaskedOnly("left").withRecord(ResourceKind.PERIOD_OF_SERVICE, "old", "left")
-            .withRecord(ResourceKind.PERIOD_OF_SERVICE, "new", "stays");
+    private static final PeriodOfServiceId OLD = idNamed("old", PeriodOfServiceId::new);
+    private static final PeriodOfServiceId NEW = idNamed("new", PeriodOfServiceId::new);
+
+    private final MaskedPeople masked = new MaskedOnly("left").withRecord(OLD, "left").withRecord(NEW, "stays");
 
     @Test
     void aMaskedPersonTakesNoValueAndAnotherPersonTakesAny() {
@@ -35,22 +39,21 @@ class MaskedPeopleTest {
     @Test
     void aRecordOfAMaskedPersonTakesNoValueAndAnotherRecordTakesAny() {
         assertEquals("left externalId",
-                MaskedOnly.refusedField(() -> masked.requireNone(ResourceKind.PERIOD_OF_SERVICE, "old", "externalId",
-                        "E-1")));
+                MaskedOnly.refusedField(() -> masked.requireNone(OLD, "externalId", "E-1")));
         assertEquals("left externalId",
-                MaskedOnly.refusedField(() -> masked.requireNone(ResourceKind.PERSON, "left", "externalId", "P-1")));
+                MaskedOnly.refusedField(() -> masked.requireNone(LEFT, "externalId", "P-1")));
 
-        masked.requireNone(ResourceKind.PERIOD_OF_SERVICE, "old", "externalId", null);
-        masked.requireNone(ResourceKind.PERIOD_OF_SERVICE, "new", "externalId", "E-2");
-        masked.requireNone(ResourceKind.PERIOD_OF_SERVICE, "unknown", "externalId", "E-3");
-        masked.requireNone(ResourceKind.ORG_UNIT, "old", "externalId", "U-1");
+        masked.requireNone(OLD, "externalId", null);
+        masked.requireNone(NEW, "externalId", "E-2");
+        masked.requireNone(idNamed("unknown", PeriodOfServiceId::new), "externalId", "E-3");
+        masked.requireNone(idNamed("old", OrgUnitId::new), "externalId", "U-1");
     }
 
     @Test
     void noneKnowsNoMaskedPerson() {
         assertFalse(MaskedPeople.NONE.isMasked(LEFT));
-        assertEquals(Optional.empty(), MaskedPeople.NONE.ownerOf(ResourceKind.PERIOD_OF_SERVICE, "old"));
+        assertEquals(Optional.empty(), MaskedPeople.NONE.ownerOf(OLD));
         MaskedPeople.NONE.requireNone(LEFT, "staffNumber", "N-1");
-        MaskedPeople.NONE.requireNone(ResourceKind.PERSON, "left", "externalId", "P-1");
+        MaskedPeople.NONE.requireNone(LEFT, "externalId", "P-1");
     }
 }

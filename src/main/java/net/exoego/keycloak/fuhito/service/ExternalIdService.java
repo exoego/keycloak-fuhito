@@ -126,7 +126,7 @@ public class ExternalIdService {
         ExternalIdRow.Pair pair = writes.checkPair(null, source, externalId);
         R created = create.get();
         T id = idOf.apply(created);
-        guards.masked().requireNone(kind.resourceKind(), id.value(), "externalId", pair);
+        guards.masked().requireNone(id, "externalId", pair);
         writes.storePair(id, pair);
         return created;
     }
