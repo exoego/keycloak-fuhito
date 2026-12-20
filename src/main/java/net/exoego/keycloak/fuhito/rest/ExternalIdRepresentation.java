@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -34,6 +35,6 @@ public record ExternalIdRepresentation(
 
     static ExternalIdRepresentation ofView(ExternalIdService.View view) {
         return new ExternalIdRepresentation(view.kind().name(), new ResourceId(view.resourceId().value()),
-                SourceSystem.textOf(view.source()), view.externalId(), view.own(), view.version());
+                SourceSystem.textOf(view.source()), ExternalId.textOf(view.externalId()), view.own(), view.version());
     }
 }

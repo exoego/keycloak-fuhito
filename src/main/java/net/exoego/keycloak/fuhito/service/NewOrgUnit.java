@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -25,7 +26,7 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  */
 public record NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUnitName> names, String unitType,
         String workLocation, String costCenter, OrgUnitId parentId, LocalDate validFrom, Integer displayOrder,
-        Map<String, Object> attributes, String externalId, SourceSystem source) {
+        Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 
     /**
      * Creates the values with no work location and no cost center.
@@ -43,7 +44,7 @@ public record NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUni
      */
     public NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUnitName> names, String unitType,
             OrgUnitId parentId, LocalDate validFrom, Integer displayOrder, Map<String, Object> attributes,
-            String externalId, SourceSystem source) {
+            ExternalId externalId, SourceSystem source) {
         this(code, primaryLanguage, names, unitType, null, null, parentId, validFrom, displayOrder, attributes,
                 externalId, source);
     }

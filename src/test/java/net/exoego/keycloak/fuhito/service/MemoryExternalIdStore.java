@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -37,7 +38,8 @@ final class MemoryExternalIdStore implements ExternalIdStore {
 
     /** The resource that an ID of a system names, as an import finds it. */
     Optional<String> idOf(ExternalIdRow.ResourceKind kind, String source, String externalId) {
-        return findByExternalId(kind, TestIds.sourceSystem(source), externalId).map(row -> row.resourceId().value());
+        return findByExternalId(kind, TestIds.sourceSystem(source), TestIds.externalId(externalId))
+                .map(row -> row.resourceId().value());
     }
 
     /** Reads the records of a kind from a store of records, by the ID of the record. */
@@ -66,7 +68,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
 
     @Override
     public Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, SourceSystem source,
-            String externalId) {
+            ExternalId externalId) {
         singleFinds++;
         return rows.stream()
                 .filter(r -> r.kind() == kind && r.source().equals(source) && r.externalId().equals(externalId))
@@ -75,7 +77,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
 
     @Override
     public List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, SourceSystem source,
-            Collection<String> externalIds) {
+            Collection<ExternalId> externalIds) {
         manyFinds++;
         return rows.stream()
                 .filter(r -> r.kind() == kind && r.source().equals(source) && externalIds.contains(r.externalId()))

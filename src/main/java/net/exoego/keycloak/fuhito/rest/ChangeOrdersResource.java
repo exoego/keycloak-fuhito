@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -167,7 +168,8 @@ public class ChangeOrdersResource {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             var order = toRepresentation(externalIds.createWithId(IdKind.CHANGE_ORDER,
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.createChangeOrder(body.toValues()),
                             created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, order.id().value(), pathOf(order.id()), order);
@@ -202,7 +204,8 @@ public class ChangeOrdersResource {
             Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id)),
                     ChangeOrderRepresentation.READ_ONLY);
             var order = toRepresentation(externalIds.writeWithId(IdKind.CHANGE_ORDER, id,
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.updateChangeOrder(id, body.toValues())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), order);
             return order;

@@ -9,6 +9,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -58,7 +59,8 @@ final class ChangeOrderImport {
 
     private Outcome applyRow(ImportChangeOrderRow row) {
         SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
-        Optional<ChangeOrder> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<ChangeOrder> stored = match.findStored(source, row.id(),
+                ExternalId.ofOptionalField("externalId", row.externalId()),
                 id -> orders.findChangeOrder(id).isPresent())
                 .map(orders::getChangeOrder);
         UserId approver = userId(row.approverUserId(), row.approverUsername(), "approverUserId");
@@ -67,7 +69,8 @@ final class ChangeOrderImport {
             ChangeOrderValues values = new ChangeOrderValues(row.number(), row.kind(), row.title(), row.note(),
                     row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
                     requester, row.externalReference());
-            report.addWrite(new ChangeOrderWrite(true, match.createWithId(source, row.externalId(),
+            report.addWrite(new ChangeOrderWrite(true,
+                    match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> orders.createChangeOrder(values), order -> order.id())));
             return Outcome.CREATED;
         }

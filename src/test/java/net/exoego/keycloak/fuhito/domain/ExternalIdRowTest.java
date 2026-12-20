@@ -16,7 +16,7 @@ class ExternalIdRowTest {
         ExternalIdRowId id = new ExternalIdRowId(
                 UUID.nameUUIDFromBytes(("row-" + source).getBytes(StandardCharsets.UTF_8)).toString());
         return new ExternalIdRow(id, ExternalIdRow.ResourceKind.PERSON, PERSON, new SourceSystem(source),
-                "ID-" + source, 1);
+                new ExternalId("ID-" + source), 1);
     }
 
     private static List<String> sourcesOf(List<ExternalIdRow> ids) {

@@ -15,6 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -155,7 +156,7 @@ public class OrgUnitsResource {
             requireReplacedValues(id, body);
             return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id,
                     body.toChange(), body.hierarchy(), SourceSystem.ofOptionalField("source", body.source()),
-                    body.externalId())));
+                    ExternalId.ofOptionalField("externalId", body.externalId()))));
         });
     }
 

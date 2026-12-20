@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -203,7 +204,7 @@ public record AssignmentRepresentation(
     AssignmentValues toValues() {
         return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom,
                 validTo, jobTitle, occupation, kind, workLocation, costCenter, head, primary, switchPrimary,
-                allocationPercent, displayOrder, attributes, externalId,
+                allocationPercent, displayOrder, attributes, ExternalId.ofOptionalField("externalId", externalId),
                 SourceSystem.ofOptionalField("source", source));
     }
 

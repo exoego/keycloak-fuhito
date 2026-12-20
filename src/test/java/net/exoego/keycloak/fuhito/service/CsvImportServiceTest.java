@@ -32,6 +32,7 @@ import net.exoego.keycloak.fuhito.store.LongWrite;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
@@ -444,10 +445,10 @@ class CsvImportServiceTest {
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         // A parent with an ID of another system, which a unit of the source has too.
         OrgUnitId clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Clinic"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, "X", sourceSystem("hr"))).unit().id();
+                LocalDate.parse("2026-04-01"), null, null, externalId("X"), sourceSystem("hr"))).unit().id();
         orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Not the parent"), null, null,
                 LocalDate.parse("2026-04-01"),
-                null, null, "X", sourceSystem("sheet")));
+                null, null, externalId("X"), sourceSystem("sheet")));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称,ソース\nW1,ja,1病棟,sheet\nW2,ja,2病棟,sheet\n");
         OrgUnitId first = storedUnitId("sheet", "W1");
         OrgUnitId second = storedUnitId("sheet", "W2");
@@ -578,7 +579,7 @@ class CsvImportServiceTest {
                 null, null, null, null);
         orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("1病棟"), null, null, LocalDate.parse("2026-04-01"),
                 null,
-                Map.of("note", "kept"), "W", sourceSystem("import")));
+                Map.of("note", "kept"), externalId("W"), sourceSystem("import")));
 
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2026-05-01"), """
                 外部ID,attributes.beds,attributes.open
@@ -767,7 +768,7 @@ class CsvImportServiceTest {
                 "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
         PersonId person = storedPersonId("import", "P1");
         externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-pay"), ExternalIdRow.ResourceKind.PERSON,
-                person, sourceSystem("payroll"), "PAY-1", 1));
+                person, sourceSystem("payroll"), externalId("PAY-1"), 1));
 
         CsvImportService.Result result = service.applyCsv("people", "externalId,name\nPAY-1,山田 華子\n",
                 LocalDate.parse("2026-04-01"),

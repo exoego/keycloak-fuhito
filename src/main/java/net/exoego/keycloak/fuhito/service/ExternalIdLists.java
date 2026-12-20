@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
@@ -43,7 +44,7 @@ public final class ExternalIdLists {
      * @param source the name of the system, or null
      * @return the ID, or null when the system has none for the resource
      */
-    public String externalIdOf(ExtensionId resourceId, SourceSystem source) {
+    public ExternalId externalIdOf(ExtensionId resourceId, SourceSystem source) {
         return byResource.getOrDefault(resourceId, List.of()).stream()
                 .filter(row -> row.source().equals(source))
                 .map(ExternalIdRow::externalId)

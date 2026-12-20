@@ -6,11 +6,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -21,8 +23,8 @@ class RemovedIdServiceTest {
     private final List<String> asked = new ArrayList<>();
     private final RemovedIdService.Store store = new RemovedIdService.Store() {
         @Override
-        public Optional<String> forgetId(SourceSystem source, String externalId) {
-            return Optional.ofNullable(removed.remove(source + " " + externalId));
+        public Optional<String> forgetId(SourceSystem source, ExternalId externalId) {
+            return Optional.ofNullable(removed.remove(source.value() + " " + externalId.value()));
         }
 
         @Override
@@ -33,12 +35,13 @@ class RemovedIdServiceTest {
     private final RemovedIdService service = new RemovedIdService(store, source -> asked.add(source.value()));
 
     private FuhitoException failureOf(String source, String externalId, String userId) {
-        return assertThrows(FuhitoException.class, () -> service.allowAgain(sourceSystem(source), externalId, userId));
+        return assertThrows(FuhitoException.class,
+                () -> service.allowAgain(sourceSystem(source), externalId(externalId), userId));
     }
 
     @Test
     void anIdIsAllowedAgainOnce() {
-        assertEquals("entry-1", service.allowAgain(sourceSystem("hr"), "P-1", null));
+        assertEquals("entry-1", service.allowAgain(sourceSystem("hr"), externalId("P-1"), null));
 
         FuhitoException gone = failureOf("hr", "P-1", null);
         assertEquals("external_id.not_removed", gone.errorCode());
@@ -68,7 +71,7 @@ class RemovedIdServiceTest {
 
         assertEquals("hr",
                 assertThrows(IllegalStateException.class,
-                () -> denying.allowAgain(sourceSystem("hr"), "P-1", null)).getMessage());
+                () -> denying.allowAgain(sourceSystem("hr"), externalId("P-1"), null)).getMessage());
         assertEquals(2, removed.size());
     }
 
@@ -76,8 +79,6 @@ class RemovedIdServiceTest {
     void aBadValueAsksForNoSystemAndAllowsNothing() {
         assertEquals("invalid.required", failureOf(null, "P-1", null).errorCode());
         assertEquals("invalid.required", failureOf("hr", null, null).errorCode());
-        assertEquals("external_id.bad_value", failureOf("hr", " ", null).errorCode());
-        assertEquals("invalid.surrounding_space", failureOf("hr", " P-1 ", null).errorCode());
         assertEquals("invalid.blank", failureOf(null, null, " ").errorCode());
         assertEquals("invalid.surrounding_space", failureOf(null, null, " user-1").errorCode());
 

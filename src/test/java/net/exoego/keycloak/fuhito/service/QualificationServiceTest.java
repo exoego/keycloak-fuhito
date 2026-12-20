@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.store.QualificationStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
@@ -87,7 +88,7 @@ class QualificationServiceTest {
     void addsAQualificationWithEveryValue() {
         QualificationView view = service.addQualification(new QualificationValues(DOCTOR, "narcotics-license",
                 "第12345号", LocalDate.parse("2024-04-01"), LocalDate.parse("2027-01-01"), Map.of("issuer", "Tokyo"),
-                "Q-1", sourceSystem("hr")));
+                externalId("Q-1"), sourceSystem("hr")));
 
         Qualification q = view.qualification();
         assertEquals(36, q.id().value().length());
@@ -150,10 +151,12 @@ class QualificationServiceTest {
     void replacesEverythingButTheUserAndTheSourceAndAddsTheIdOfAnotherSystem() {
         QualificationId id = service.addQualification(new QualificationValues(DOCTOR, "specialist", "A-1",
                 LocalDate.parse("2018-04-01"),
-                LocalDate.parse("2023-04-01"), Map.of("k", "v"), "Q-1", sourceSystem("hr"))).qualification().id();
+                LocalDate.parse("2023-04-01"), Map.of("k", "v"), externalId("Q-1"),
+                sourceSystem("hr"))).qualification().id();
 
         QualificationView changed = service.replaceQualification(id, new QualificationValues(personId("nurse"),
-                "narcotics-license", null, LocalDate.parse("2019-04-01"), null, null, "P-7", sourceSystem("payroll")));
+                "narcotics-license", null, LocalDate.parse("2019-04-01"), null, null, externalId("P-7"),
+                sourceSystem("payroll")));
 
         Qualification q = changed.qualification();
         assertEquals(userId("doctor"), q.userId());
@@ -171,7 +174,8 @@ class QualificationServiceTest {
                 LocalDate.parse("2018-04-01"),
                 null, null, null, null)).qualification().id();
         assertEquals("external_id.taken", assertThrows(FuhitoException.class, () -> service.replaceQualification(other,
-                new QualificationValues(null, "specialist", null, LocalDate.parse("2018-04-01"), null, null, "P-7",
+                new QualificationValues(null, "specialist", null, LocalDate.parse("2018-04-01"), null, null,
+                externalId("P-7"),
                 sourceSystem("payroll"))))
                 .errorCode());
     }
@@ -253,7 +257,7 @@ class QualificationServiceTest {
 
         QualificationId id = checking.addQualification(new QualificationValues(DOCTOR, "specialist", "A-1",
                 LocalDate.parse("2018-04-01"), null,
-                null, "Q-1", sourceSystem("hr"))).qualification().id();
+                null, externalId("Q-1"), sourceSystem("hr"))).qualification().id();
         checking.addQualification(new QualificationValues(DOCTOR, "narcotics-license", null,
                 LocalDate.parse("2018-04-01"), null, null,
                 null, sourceSystem("sheet")));
@@ -261,10 +265,10 @@ class QualificationServiceTest {
         // The stored system and the stored ID use no system.
         checking.replaceQualification(id, new QualificationValues(DOCTOR, "specialist", "A-2",
                 LocalDate.parse("2018-04-01"), null,
-                null, "Q-1", sourceSystem("hr")));
+                null, externalId("Q-1"), sourceSystem("hr")));
         checking.replaceQualification(id, new QualificationValues(DOCTOR, "specialist", "A-3",
                 LocalDate.parse("2018-04-01"), null,
-                null, "X-9", sourceSystem("payroll")));
+                null, externalId("X-9"), sourceSystem("payroll")));
 
         assertEquals(List.of("hr", "sheet", "payroll"), asked);
     }
@@ -286,7 +290,7 @@ class QualificationServiceTest {
                         null))));
         assertEquals("doctor externalId",
                 MaskedOnly.refusedField(() -> guarding.addQualification(new QualificationValues(DOCTOR,
-                        "narcotics-license", null, LocalDate.parse("2018-04-01"), null, null, "Q-1",
+                        "narcotics-license", null, LocalDate.parse("2018-04-01"), null, null, externalId("Q-1"),
                         sourceSystem("hr")))));
         assertEquals("doctor number", MaskedOnly.refusedField(
                 () -> guarding.replaceQualification(stored,
@@ -296,7 +300,8 @@ class QualificationServiceTest {
                 Map.of("issuer", "MHLW"),
                         null, null))));
         assertEquals("doctor externalId", MaskedOnly.refusedField(() -> guarding.replaceQualification(stored,
-                new QualificationValues(DOCTOR, "specialist", null, LocalDate.parse("2018-04-01"), null, null, "Q-2",
+                new QualificationValues(DOCTOR, "specialist", null, LocalDate.parse("2018-04-01"), null, null,
+                externalId("Q-2"),
                 sourceSystem("hr")))));
 
         // A write that gives none of them passes, and so does a write of another person.
@@ -304,7 +309,7 @@ class QualificationServiceTest {
         guarding.replaceQualification(stored, valuesOf("doctor", "specialist", null, LocalDate.parse("2019-04-01"),
                 null));
         guarding.addQualification(new QualificationValues(personId("nurse"), "specialist", "N-1",
-                LocalDate.parse("2018-04-01"), null, Map.of("issuer", "JNA"), "Q-3", sourceSystem("hr")));
+                LocalDate.parse("2018-04-01"), null, Map.of("issuer", "JNA"), externalId("Q-3"), sourceSystem("hr")));
         assertEquals(1, store.findByPerson(personId("nurse")).size());
     }
 }

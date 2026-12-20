@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.hierarchyId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.orgUnitVersionId;
@@ -381,7 +382,7 @@ class OrgUnitServiceTest {
 
         OrgUnitState state = service.createOrgUnit(new NewOrgUnit("naika", "JA", Map.of("JA",
                 new OrgUnitName("内科", "内", "ないか"), "en-us", new OrgUnitName("Internal Medicine", "IM", null)),
-                "department", parentId, LocalDate.parse("2026-04-01"), 3, Map.of("floor", 2), "D-001",
+                "department", parentId, LocalDate.parse("2026-04-01"), 3, Map.of("floor", 2), externalId("D-001"),
                 sourceSystem("hr-system")));
 
         assertEquals("naika", state.version().code());
@@ -465,18 +466,14 @@ class OrgUnitServiceTest {
     void rejectsAnExternalIdThatIsTakenOrBad() {
         service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), null, null, LocalDate.parse("2026-04-01"),
                 null, null,
-                "H-1", sourceSystem("hr")));
+                externalId("H-1"), sourceSystem("hr")));
 
         assertEquals("external_id.taken", failureOf(new NewOrgUnit(null, "ja", jaNames("Other"), null,
-                null, LocalDate.parse("2026-04-01"), null, null, "H-1", sourceSystem("hr"))).errorCode());
-        assertEquals("external_id.bad_value", failureOf(new NewOrgUnit(null, "ja", jaNames("Other"), null,
-                null, LocalDate.parse("2026-04-01"), null, null, " ", sourceSystem("hr"))).errorCode());
-        assertEquals("external_id.bad_value", failureOf(new NewOrgUnit(null, "ja", jaNames("Other"), null,
-                null, LocalDate.parse("2026-04-01"), null, null, "x".repeat(256), sourceSystem("hr"))).errorCode());
+                null, LocalDate.parse("2026-04-01"), null, null, externalId("H-1"), sourceSystem("hr"))).errorCode());
         // The same ID of another system is free.
         service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Other"), null, null, LocalDate.parse("2026-04-01"),
                 null, null,
-                "H-1", sourceSystem("payroll")));
+                externalId("H-1"), sourceSystem("payroll")));
     }
 
     @Test
@@ -591,7 +588,7 @@ class OrgUnitServiceTest {
                 LocalDate.parse("2026-04-01"))).unit().id();
         OrgUnitId id = service.createOrgUnit(new NewOrgUnit("w1", "en", Map.of("en", new OrgUnitName("Ward", "W", null),
                 "ja", new OrgUnitName("病棟", "病", "びょうとう")), "ward", parentId, LocalDate.parse("2026-04-01"), 9,
-                Map.of("beds", 30), "X-1", sourceSystem("hr"))).unit().id();
+                Map.of("beds", 30), externalId("X-1"), sourceSystem("hr"))).unit().id();
 
         OrgUnitState changed = service.changeDetails(id, new OrgUnitChange(LocalDate.parse("2026-10-01"), "c1", "ja",
                 Map.of("en", new OrgUnitName("Clinic", "C", null), "ja", new OrgUnitName("診療所", "診", "しんりょうじょ")),
@@ -1425,7 +1422,7 @@ class OrgUnitServiceTest {
         OrgUnitId b = createRoot("B");
         OrgUnitId id = service.createOrgUnit(new NewOrgUnit("w", "ja", jaNames("Ward"), "ward", a,
                 LocalDate.parse("2026-04-01"), null,
-                null, "X-1", sourceSystem("hr"))).unit().id();
+                null, externalId("X-1"), sourceSystem("hr"))).unit().id();
         service.changeDetails(id, renameChange(LocalDate.parse("2026-10-01"), "Ward 2"));
         service.moveOrgUnit(id, null, LocalDate.parse("2027-04-01"));
         service.moveOrgUnit(id, b, LocalDate.parse("2028-04-01"));
@@ -1585,7 +1582,7 @@ class OrgUnitServiceTest {
 
         OrgUnitId id = checking.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), null, null,
                 LocalDate.parse("2026-04-01"), null,
-                null, "U-1", sourceSystem("hr"))).unit().id();
+                null, externalId("U-1"), sourceSystem("hr"))).unit().id();
         checking.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Clinic"), null, null, LocalDate.parse("2026-04-01"),
                 null, null, null,
                 sourceSystem("sheet")));
@@ -1593,15 +1590,16 @@ class OrgUnitServiceTest {
         OrgUnitChange change = new OrgUnitChange(LocalDate.parse("2026-05-01"), null, "ja", jaNames("Ward 2"), null,
                 null, null);
         // The stored system and the stored ID use no system.
-        checking.changeDetails(id, change, null, sourceSystem("hr"), "U-1");
+        checking.changeDetails(id, change, null, sourceSystem("hr"), externalId("U-1"));
         checking.changeDetails(id, change, null, sourceSystem("hr"), null);
-        checking.changeDetails(id, change, null, sourceSystem("payroll"), "X-9");
+        checking.changeDetails(id, change, null, sourceSystem("payroll"), externalId("X-9"));
         checking.rememberingReads().createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Shop"), null, null,
                 LocalDate.parse("2026-04-01"),
-                null, null, "U-2", sourceSystem("budget")));
-        checking.alsoWriting(List.of()).changeDetails(id, change, null, sourceSystem("ledger"), "L-1");
+                null, null, externalId("U-2"), sourceSystem("budget")));
+        checking.alsoWriting(List.of()).changeDetails(id, change, null, sourceSystem("ledger"), externalId("L-1"));
         checking.newOrgUnits((source, value) -> Optional.empty()).createOrgUnit(new NewOrgUnit(null, "ja",
-                jaNames("Desk"), null, null, LocalDate.parse("2026-04-01"), null, null, "U-3", sourceSystem("s")));
+                jaNames("Desk"), null, null, LocalDate.parse("2026-04-01"), null, null, externalId("U-3"),
+                sourceSystem("s")));
 
         assertEquals(List.of("hr", "sheet", "payroll", "budget", "ledger", "s"), asked);
     }

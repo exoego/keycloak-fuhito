@@ -455,8 +455,7 @@ public class CsvExportService {
         writeHeader(csv, header);
         eachPage(after -> externalIds.listPage(after, ROWS_AT_A_TIME), view -> view.rowId().value(), page -> {
             page.forEach(view -> writeLine(csv, List.of(view.kind().name(), view.resourceId().value(),
-                    SourceSystem.textOf(view.source()),
-                    view.externalId())));
+                    SourceSystem.textOf(view.source()), view.externalId().value())));
         });
     }
 

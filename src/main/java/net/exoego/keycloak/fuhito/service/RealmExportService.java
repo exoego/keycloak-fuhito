@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
@@ -229,7 +230,7 @@ public class RealmExportService {
             ExternalIdRow.ResourceKind kind = ExternalIdRow.ResourceKind.valueOf(x.resourceType());
             stores.externalIds().insertNew(new ExternalIdRow(x.id(), kind,
                     IdKind.ofResourceKind(kind).idOf(x.resourceId().value()), SourceSystem.ofStored(x.source()),
-                    x.externalId(),
+                    ExternalId.ofOptionalField("externalId", x.externalId()),
                     versionOrFirst(x.version())));
         }));
         counts.put("erasures", writeEach("erasures", document.erasures(), e -> stores.export().restoreErasure(

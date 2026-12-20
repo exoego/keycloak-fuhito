@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -81,7 +82,8 @@ final class UnitRoleImport {
     private Role resolveRole(ImportUnitRoleRow row) {
         SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         Optional<UnitRoleService.View> stored = match.findStored(source, row.id(),
-                row.externalId(), id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
+                ExternalId.ofOptionalField("externalId", row.externalId()),
+                id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
         PeriodOfServiceId periodOfServiceId = periodOfServiceId(row, source, stored);
         OrgUnitId orgUnitId = orgUnitId(row, source, stored);
         String role = row.role() != null ? row.role() : stored.filter(view -> !row.isNull("role"))
@@ -121,7 +123,8 @@ final class UnitRoleImport {
 
     private Outcome addNew(Role role) {
         ImportUnitRoleRow row = role.row();
-        report.addWrite(new UnitRoleWrite(true, "", match.createWithId(role.source(), row.externalId(),
+        report.addWrite(new UnitRoleWrite(true, "",
+                match.createWithId(role.source(), ExternalId.ofOptionalField("externalId", row.externalId()),
                 () -> roles.addUnitRole(role.periodOfServiceId(), role.orgUnitId(), role.code(), role.below(),
                         row.validFrom() == null ? date : row.validFrom(), row.validTo()),
                 view -> view.role().id())));
@@ -144,7 +147,7 @@ final class UnitRoleImport {
                             "invalid.required", Map.of("field", "periodOfServiceExternalId")));
         }
         return externalIds.resourceForWrite(IdKind.PERIOD_OF_SERVICE, source,
-                row.periodOfServiceExternalId())
+                ExternalId.ofOptionalField("periodOfServiceExternalId", row.periodOfServiceExternalId()))
                 .orElseThrow(() -> FuhitoException.invalidValue("import.period_of_service_unknown",
                         Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId())));
     }
@@ -162,7 +165,8 @@ final class UnitRoleImport {
                     .map(view -> view.role().orgUnitId()).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "orgUnitExternalId")));
         }
-        return externalIds.resourceForWrite(IdKind.ORG_UNIT, source, row.orgUnitExternalId())
+        return externalIds.resourceForWrite(IdKind.ORG_UNIT, source,
+                ExternalId.ofOptionalField("orgUnitExternalId", row.orgUnitExternalId()))
                 .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                         Map.of("orgUnitExternalId", row.orgUnitExternalId())));
     }

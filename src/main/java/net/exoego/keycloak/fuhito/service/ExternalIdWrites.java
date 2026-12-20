@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -34,7 +35,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
          * @param externalId the ID in that system
          * @return the ID of the resource, or empty when none has the ID
          */
-        Optional<T> resourceOf(SourceSystem source, String externalId);
+        Optional<T> resourceOf(SourceSystem source, ExternalId externalId);
     }
 
     private final ExternalIdStore store;
@@ -75,9 +76,9 @@ final class ExternalIdWrites<T extends ExtensionId> {
      * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, the
      *         resource is a record of a masked person, or a mask or an erase removed the ID
      */
-    ExternalIdRow.Pair checkPair(T resourceId, SourceSystem source, String externalId) {
+    ExternalIdRow.Pair checkPair(T resourceId, SourceSystem source, ExternalId externalId) {
         SourceSystem system = source;
-        String value = ExternalIdService.checkedValue("externalId", externalId);
+        ExternalId value = externalId;
         if (value == null) {
             if (resourceId == null && system != null) {
                 guards.sources().requireAllowed(system);

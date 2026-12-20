@@ -15,6 +15,7 @@ import java.util.Set;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -244,7 +245,7 @@ public class OrgUnitService {
      *         value is bad, or the ID names another unit
      */
     public Written changeDetails(OrgUnitId id, OrgUnitChange request, String hierarchy, SourceSystem source,
-            String externalId) {
+            ExternalId externalId) {
         HierarchyId hierarchyId = HierarchyCodes.idOf(store, hierarchy);
         ExternalIdRow.Pair pair = externalIds.checkPair(id, source, externalId);
         Written written = changeDetails(id, request, hierarchyId, hierarchy);

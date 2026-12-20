@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
@@ -19,5 +20,5 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  * @param source the name of the system. A new qualification keeps it as the system that made it.
  */
 public record QualificationValues(PersonId personId, String kind, String number, LocalDate validFrom, LocalDate validTo,
-        Map<String, Object> attributes, String externalId, SourceSystem source) {
+        Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 }

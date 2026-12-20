@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -100,11 +101,12 @@ final class SetupImport {
     private Outcome applyRefKind(ImportRefKindRow row, ImportMatch<RefKindId> match) {
         RealmKindService kinds = setup.kinds();
         SourceSystem source = checkedSource(row.source());
-        Optional<RefKindId> stored = match.findStored(source, row.id(), row.externalId(),
-                id -> kinds.codeOf(id).isPresent());
+        Optional<RefKindId> stored = match.findStored(source, row.id(),
+                ExternalId.ofOptionalField("externalId", row.externalId()), id -> kinds.codeOf(id).isPresent());
         if (stored.isEmpty()) {
             Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
-            report.addWrite(new RefKindWrite(true, match.createWithId(source, row.externalId(),
+            report.addWrite(new RefKindWrite(true,
+                    match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> kinds.createKind(row.code(), row.primaryLanguage(), names), view -> view.id())));
             return Outcome.CREATED;
         }
@@ -125,10 +127,12 @@ final class SetupImport {
             ImportMatch<AttributeDefinitionId> match) {
         AttributeDefinitionService definitions = setup.definitions();
         SourceSystem source = checkedSource(row.source());
-        Optional<AttributeDefinitionId> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<AttributeDefinitionId> stored = match.findStored(source, row.id(),
+                ExternalId.ofOptionalField("externalId", row.externalId()),
                 id -> definitions.findDefinition(id).isPresent());
         if (stored.isEmpty()) {
-            AttributeDefinitionService.Written written = match.createWithId(source, row.externalId(),
+            AttributeDefinitionService.Written written = match.createWithId(source,
+                    ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> definitions.createDefinition(row.target(), row.name(), row.type(), row.refKind(),
                             row.multiple(), row.required(), row.fillValue()), each -> each.definition().id());
             report.addWrite(new AttributeDefinitionWrite(true, written.definition()));
@@ -167,10 +171,11 @@ final class SetupImport {
     private Outcome applyHierarchy(ImportHierarchyRow row, ImportMatch<HierarchyId> match) {
         HierarchyService hierarchies = setup.hierarchies();
         SourceSystem source = checkedSource(row.source());
-        Optional<HierarchyId> stored = match.findStored(source, row.id(), row.externalId(),
-                id -> hierarchies.findById(id).isPresent());
+        Optional<HierarchyId> stored = match.findStored(source, row.id(),
+                ExternalId.ofOptionalField("externalId", row.externalId()), id -> hierarchies.findById(id).isPresent());
         if (stored.isEmpty()) {
-            report.addWrite(new HierarchyWrite(true, match.createWithId(source, row.externalId(),
+            report.addWrite(new HierarchyWrite(true,
+                    match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> hierarchies.createHierarchy(row.code(), row.name()), created -> created.id())));
             return Outcome.CREATED;
         }
@@ -190,16 +195,18 @@ final class SetupImport {
     private Outcome applyRefItem(ImportRefItemRow row, ImportMatch<RefItemId> match, AttributeRules rules) {
         SourceSystem source = checkedSource(row.source());
         LocalDate date = row.validFrom() == null ? effectiveDate : row.validFrom();
-        Optional<RefItemId> stored = match.findStored(source, row.id(), row.externalId(),
-                date.toString(), id -> refItems.findById(id).isPresent());
+        Optional<RefItemId> stored = match.findStored(source, row.id(),
+                ExternalId.ofOptionalField("externalId", row.externalId()), date.toString(),
+                id -> refItems.findById(id).isPresent());
         if (stored.isEmpty()) {
             RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
                     row.rollup());
             Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
-            RefItem item = match.createWithId(source, row.externalId(), () -> refItemService.createItem(
-                    Checks.requiredValue("kind", row.kind()), row.code(), row.primaryLanguage(), names,
-                    row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM),
-                    marks, !Boolean.FALSE.equals(row.active()), row.validFrom()), created -> created.id());
+            RefItem item = match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
+                    () -> refItemService.createItem( Checks.requiredValue("kind", row.kind()), row.code(),
+                    row.primaryLanguage(), names, row.displayOrder(), Merged.mergeAttributes(row, row.attributes(),
+                    null, rules, Target.REF_ITEM), marks, !Boolean.FALSE.equals(row.active()), row.validFrom()),
+                    created -> created.id());
             report.addWrite(new RefItemWrite(true, item));
             return Outcome.CREATED;
         }

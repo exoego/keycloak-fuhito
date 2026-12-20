@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -34,7 +35,7 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
 public record AssignmentValues(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom,
         LocalDate validTo, String jobTitle, String occupation, String kind, String workLocation, String costCenter,
         Boolean head, Boolean primary, Boolean switchPrimary, BigDecimal allocationPercent, Integer displayOrder,
-        Map<String, Object> attributes, String externalId, SourceSystem source) {
+        Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 
     /**
      * Creates the values with no work location and no cost center of the assignment itself.
@@ -58,7 +59,7 @@ public record AssignmentValues(PeriodOfServiceId periodOfServiceId, OrgUnitId or
      */
     AssignmentValues(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom, LocalDate validTo,
             String jobTitle, String occupation, String kind, Boolean head, Boolean primary, Boolean switchPrimary,
-            BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, String externalId,
+            BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, ExternalId externalId,
             SourceSystem source) {
         this(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle, occupation, kind, null, null, head, primary,
                 switchPrimary, allocationPercent, displayOrder, attributes, externalId, source);

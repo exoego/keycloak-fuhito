@@ -15,6 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -169,7 +170,8 @@ public class RefItemsResource {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
             var item = toRepresentation(externalIds.createWithId(IdKind.REF_ITEM,
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
                             body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
                             !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id()));
@@ -211,7 +213,8 @@ public class RefItemsResource {
             Writes.requireRead(body, () -> toRepresentation(service.getItem(id, body.validFrom())),
                     RefItemRepresentation.READ_ONLY);
             var item = toRepresentation(externalIds.writeWithId(IdKind.REF_ITEM, id,
-                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()),
+                    ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.updateItem(id, body.primaryLanguage(), body.names(), body.displayOrder(),
                             body.attributes(), body.active(), body.toMarks(), body.validFrom())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), item);

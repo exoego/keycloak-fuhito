@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
@@ -105,7 +106,7 @@ public record PersonRepresentation(
     }
 
     PersonValues toValues() {
-        return new PersonValues(KeycloakId.ofText(userId, UserId::new), primaryLanguage, names, attributes, externalId,
-                SourceSystem.ofOptionalField("source", source));
+        return new PersonValues(KeycloakId.ofText(userId, UserId::new), primaryLanguage, names, attributes,
+                ExternalId.ofOptionalField("externalId", externalId), SourceSystem.ofOptionalField("source", source));
     }
 }

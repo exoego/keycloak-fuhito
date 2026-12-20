@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -179,7 +180,8 @@ public record PeriodOfServiceRepresentation(
     NewPeriodOfService toNewPeriodOfService(PersonId person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, status,
                 leaveReason,
-                workPercent, contractEndDate, attributes, externalId, SourceSystem.ofOptionalField("source", source),
+                workPercent, contractEndDate, attributes, ExternalId.ofOptionalField("externalId", externalId),
+                SourceSystem.ofOptionalField("source", source),
                 employerId,
                 externalEmployer);
     }

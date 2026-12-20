@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -66,7 +67,8 @@ final class ParentImport {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "orgUnitExternalId"));
         }
         OrgUnitId unitId = row.orgUnitId() != null ? requireKnown(row.orgUnitId(), "import.id_unknown", "id")
-                : externalIds.resourceForWrite(IdKind.ORG_UNIT, source, row.orgUnitExternalId())
+                : externalIds.resourceForWrite(IdKind.ORG_UNIT, source,
+                ExternalId.ofOptionalField("orgUnitExternalId", row.orgUnitExternalId()))
                         .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
         // A parent keeps no source.
@@ -100,7 +102,8 @@ final class ParentImport {
         if (row.parentExternalId() == null) {
             return null;
         }
-        return externalIds.resourceForWrite(IdKind.ORG_UNIT, source, row.parentExternalId())
+        return externalIds.resourceForWrite(IdKind.ORG_UNIT, source,
+                ExternalId.ofOptionalField("parentExternalId", row.parentExternalId()))
                 .orElseThrow(() -> FuhitoException.invalidValue("import.parent_unknown",
                         Map.of("parentExternalId", row.parentExternalId())));
     }

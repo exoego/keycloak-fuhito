@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -17,5 +18,5 @@ import net.exoego.keycloak.fuhito.domain.UserId;
  * @param source the name of the system. A new person keeps it as the system that made it.
  */
 public record PersonValues(UserId userId, String primaryLanguage, Map<String, PersonName> names,
-        Map<String, Object> attributes, String externalId, SourceSystem source) {
+        Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 }

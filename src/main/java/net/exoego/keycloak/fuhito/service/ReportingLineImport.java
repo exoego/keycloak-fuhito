@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -83,7 +84,8 @@ final class ReportingLineImport {
 
     private Line resolveLine(ImportReportingLineRow row) {
         SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
-        Optional<ReportingLine> stored = match.findStored(source, row.id(), row.externalId(),
+        Optional<ReportingLine> stored = match.findStored(source, row.id(),
+                ExternalId.ofOptionalField("externalId", row.externalId()),
                 id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
         AssignmentId assignmentId = assignmentId(row, source, stored);
         PersonId managerId = managerId(row, source, stored);
@@ -119,7 +121,8 @@ final class ReportingLineImport {
 
     private Outcome addNew(Line line) {
         ImportReportingLineRow row = line.row();
-        report.addWrite(new ReportingLineWrite(true, "", match.createWithId(line.source(), row.externalId(),
+        report.addWrite(new ReportingLineWrite(true, "",
+                match.createWithId(line.source(), ExternalId.ofOptionalField("externalId", row.externalId()),
                 () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
                         row.validFrom() == null ? date : row.validFrom(), row.validTo()),
                 created -> created.id())));
@@ -139,7 +142,8 @@ final class ReportingLineImport {
                     .map(ReportingLine::assignmentId).orElseThrow(() -> FuhitoException.invalidValue(
                             "invalid.required", Map.of("field", "assignmentExternalId")));
         }
-        return externalIds.resourceForWrite(IdKind.ASSIGNMENT, source, row.assignmentExternalId())
+        return externalIds.resourceForWrite(IdKind.ASSIGNMENT, source,
+                ExternalId.ofOptionalField("assignmentExternalId", row.assignmentExternalId()))
                 .orElseThrow(() -> FuhitoException.invalidValue("import.assignment_unknown",
                         Map.of("assignmentExternalId", row.assignmentExternalId())));
     }
@@ -155,7 +159,8 @@ final class ReportingLineImport {
             return row.managerPersonId();
         }
         if (row.managerPersonExternalId() != null) {
-            return externalIds.resourceForWrite(IdKind.PERSON, source, row.managerPersonExternalId())
+            return externalIds.resourceForWrite(IdKind.PERSON, source,
+                    ExternalId.ofOptionalField("managerPersonExternalId", row.managerPersonExternalId()))
                     .orElseThrow(() -> FuhitoException.invalidValue("import.person_unknown",
                             Map.of("personExternalId", row.managerPersonExternalId())));
         }

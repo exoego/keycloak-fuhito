@@ -39,6 +39,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.assignmentId;
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.assignmentRowName;
 import static net.exoego.keycloak.fuhito.service.TestIds.employmentId;
+import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
@@ -127,7 +128,7 @@ class EmploymentServiceTest {
                 LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"), "000123", "temporary", "g3", "ON_LEAVE", new BigDecimal("60.5"),
                 Map.of("union", true),
-                "E-1", sourceSystem("hr")));
+                externalId("E-1"), sourceSystem("hr")));
 
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), view.periodOfService().period(
                 ));
@@ -701,7 +702,8 @@ class EmploymentServiceTest {
         createItem(RefKind.END_REASON, "transfer", true);
         PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"), LocalDate.parse("2030-04-01"), "Y-1001", "full-time", null, null, null,
-                new BigDecimal("80"), LocalDate.parse("2030-03-31"), Map.of("desk", "3F"), "HR-1", sourceSystem("hr"),
+                new BigDecimal("80"), LocalDate.parse("2030-03-31"), Map.of("desk", "3F"), externalId("HR-1"),
+                sourceSystem("hr"),
                 COMPANY_Y)).periodOfService().id();
         service.changeTerms(old, statusChange(LocalDate.parse("2029-04-01"), "ON_LEAVE"));
         insertAssignment(assignmentRowId("ward-row"), assignmentId("ward"), old, "2020-04-01", null);
@@ -921,7 +923,7 @@ class EmploymentServiceTest {
                 ValidPeriod.startingAt(LocalDate.of(2027, 7, 1)), null, null, null, itemId("home"), itemId("cc"), false,
                 false, null, 0, Map.of(), sourceSystem("hr"), 1));
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-moved"), ExternalIdRow.ResourceKind.ASSIGNMENT,
-                assignmentId("moved"), sourceSystem("hr"), "M-1", 1));
+                assignmentId("moved"), sourceSystem("hr"), externalId("M-1"), 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
                 new TransferRequest(COMPANY_Z, LocalDate.parse("2027-04-01"), null, null));
@@ -962,13 +964,13 @@ class EmploymentServiceTest {
         roles.insertNew(new UnitRole(unitRoleId("starts"), old, ALICE, userId("alice"), unitId("unit"),
                 itemId("approver"), false, ValidPeriod.startingAt(LocalDate.of(2027, 4, 1)), 1));
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-held"), ExternalIdRow.ResourceKind.REPORTING_LINE,
-                lineId("held"), sourceSystem("hr"), "L-1", 1));
+                lineId("held"), sourceSystem("hr"), externalId("L-1"), 1));
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-planned"), ExternalIdRow.ResourceKind.REPORTING_LINE,
-                lineId("planned"), sourceSystem("hr"), "L-2", 1));
+                lineId("planned"), sourceSystem("hr"), externalId("L-2"), 1));
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-holds"), ExternalIdRow.ResourceKind.UNIT_ROLE,
-                unitRoleId("holds"), sourceSystem("hr"), "R-1", 1));
+                unitRoleId("holds"), sourceSystem("hr"), externalId("R-1"), 1));
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-starts"), ExternalIdRow.ResourceKind.UNIT_ROLE,
-                unitRoleId("starts"), sourceSystem("hr"), "R-2", 1));
+                unitRoleId("starts"), sourceSystem("hr"), externalId("R-2"), 1));
 
         TransferService.Transfer transfer = transferService.transferPeriodOfService(old,
                 new TransferRequest(COMPANY_Z, LocalDate.parse("2027-04-01"), null, null));
@@ -987,13 +989,13 @@ class EmploymentServiceTest {
         assertTrue(lines.findById(lineId("planned")).isEmpty());
         assertTrue(roles.findById(unitRoleId("starts")).isEmpty());
         assertEquals(new ExternalIdRow(externalIdRowId("x-planned"), ExternalIdRow.ResourceKind.REPORTING_LINE,
-                lineCopies.get(1), sourceSystem("hr"), "L-2", 2),
+                lineCopies.get(1), sourceSystem("hr"), externalId("L-2"), 2),
                 externalIds.findByExternalId(ExternalIdRow.ResourceKind.REPORTING_LINE, sourceSystem("hr"),
-                "L-2").orElseThrow());
+                externalId("L-2")).orElseThrow());
         assertEquals(new ExternalIdRow(externalIdRowId("x-starts"), ExternalIdRow.ResourceKind.UNIT_ROLE,
-                roleCopies.get(1), sourceSystem("hr"), "R-2", 2),
+                roleCopies.get(1), sourceSystem("hr"), externalId("R-2"), 2),
                 externalIds.findByExternalId(ExternalIdRow.ResourceKind.UNIT_ROLE, sourceSystem("hr"),
-                "R-2").orElseThrow());
+                externalId("R-2")).orElseThrow());
         // Each old record that the end changed gets a write of its own.
         assertEquals(List.of(assignmentId("ward")), transfer.cut().assignmentIds());
         assertEquals(List.of("DELETE fuhito/unit-roles/" + unitRoleId("starts"),
@@ -1279,16 +1281,16 @@ class EmploymentServiceTest {
 
         checking.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null, null, null,
                 null, null, null,
-                null, "E-1", sourceSystem("hr")));
+                null, externalId("E-1"), sourceSystem("hr")));
         checking.rememberingReads().startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2026-04-01"),
                 null, null, null,
                 null, null, null, null, null, sourceSystem("sheet")));
         checking.newPeriodsOfService((source, value) -> Optional.empty()).startPeriodOfService(new NewPeriodOfService(
                 BOB, LocalDate.parse("2027-04-01"), LocalDate.parse("2027-05-01"), null, null, null, null, null,
-                null, "E-2", sourceSystem("payroll")), null);
+                null, externalId("E-2"), sourceSystem("payroll")), null);
         service.startPeriodOfService(new NewPeriodOfService(personId("carol"), LocalDate.parse("2028-04-01"),
                 LocalDate.parse("2028-05-01"), null, null, null, null,
-                null, null, "E-3", sourceSystem("budget")));
+                null, null, externalId("E-3"), sourceSystem("budget")));
 
         assertEquals(List.of("hr", "sheet", "payroll"), asked);
     }
@@ -1297,12 +1299,12 @@ class EmploymentServiceTest {
     void aTransferGivesTheIdsToTheCopiesAndAsksForNoSystem() {
         List<String> asked = new ArrayList<>();
         PeriodOfServiceId old = service.startPeriodOfService(new NewPeriodOfService(ALICE,
-                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, "HR-1",
+                LocalDate.parse("2020-04-01"), null, null, null, null, null, null, null, null, null, externalId("HR-1"),
                 sourceSystem("hr"),
                 COMPANY_Y)).periodOfService().id();
         insertAssignment(assignmentRowId("ward-row"), assignmentId("ward"), old, "2020-04-01", null);
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("row-a"), ExternalIdRow.ResourceKind.ASSIGNMENT,
-                assignmentId("ward"), sourceSystem("hr"), "A-1", 1));
+                assignmentId("ward"), sourceSystem("hr"), externalId("A-1"), 1));
 
         TransferService.Transfer transfer = service
                 .withGuards(Guards.NONE.withCaller(source -> asked.add(source.value())))
@@ -1338,7 +1340,7 @@ class EmploymentServiceTest {
                         null))));
         assertEquals("alice externalId",
                 MaskedOnly.refusedField(() -> guarding.startPeriodOfService(new NewPeriodOfService(ALICE,
-                        LocalDate.parse("2030-04-01"), null, null, null, null, null, null, null, "E-1",
+                        LocalDate.parse("2030-04-01"), null, null, null, null, null, null, null, externalId("E-1"),
                         sourceSystem("hr")))));
         // A change of the first date of the terms, and one of a later date.
         assertEquals("alice leaveReason", MaskedOnly.refusedField(() -> guarding.changeTerms(old,
@@ -1369,7 +1371,7 @@ class EmploymentServiceTest {
                 null));
         guarding.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2030-04-01"), null, "N-2", null,
                 null, "ON_LEAVE",
-                "sick", null, Map.of("desk", "4F"), "E-2", sourceSystem("hr"), null));
+                "sick", null, Map.of("desk", "4F"), externalId("E-2"), sourceSystem("hr"), null));
         assertEquals(List.of(), store.employmentsWithStaffNumbers(List.of("N-1")));
         assertEquals(2, store.findByPerson(ALICE).size());
     }
