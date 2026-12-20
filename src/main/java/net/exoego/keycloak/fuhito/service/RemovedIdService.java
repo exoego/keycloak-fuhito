@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
@@ -24,7 +25,7 @@ public class RemovedIdService {
          * @param externalId the ID in that system
          * @return the ID of the entry that is gone, or empty when the list had none for the ID
          */
-        Optional<String> forgetId(String source, String externalId);
+        Optional<String> forgetId(SourceSystem source, String externalId);
 
         /**
          * Takes a Keycloak user out of the list.
@@ -59,7 +60,7 @@ public class RemovedIdService {
      * @throws FuhitoException when a value is bad, the request names both, the caller may not write for the system,
      *         or the list has no such entry
      */
-    public String allowAgain(String source, String externalId, String userId) {
+    public String allowAgain(SourceSystem source, String externalId, String userId) {
         if (userId == null) {
             return allowId(source, externalId);
         }
@@ -72,8 +73,8 @@ public class RemovedIdService {
                 Map.of("userId", user)));
     }
 
-    private String allowId(String source, String externalId) {
-        String system = Checks.requiredCode("source", source);
+    private String allowId(SourceSystem source, String externalId) {
+        SourceSystem system = Checks.requiredValue("source", source);
         String value = ExternalIdService.checkedValue("externalId", Checks.requiredValue("externalId", externalId));
         sources.requireAllowed(system);
         return store.forgetId(system, value).orElseThrow(() -> FuhitoException.notFound("external_id.not_removed",

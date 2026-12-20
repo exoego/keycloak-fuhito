@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -42,12 +43,12 @@ final class SetupImport {
     private final RefItemStore refItems;
     private final ExternalIdService externalIds;
     private final LocalDate effectiveDate;
-    private final String defaultSource;
+    private final SourceSystem defaultSource;
     private final ImportReport report;
     private final Runnable rowDone;
 
     SetupImport(ImportService.Setup setup, RefItemService refItemService, RefItemStore refItems,
-            ExternalIdService externalIds, LocalDate effectiveDate, String defaultSource, ImportReport report,
+            ExternalIdService externalIds, LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report,
             Runnable rowDone) {
         this.rowDone = rowDone;
         this.setup = setup;
@@ -92,13 +93,13 @@ final class SetupImport {
         }
     }
 
-    private String checkedSource(String source) {
-        return Checks.requiredCode("source", source == null ? defaultSource : source);
+    private SourceSystem checkedSource(String source) {
+        return source == null ? defaultSource : SourceSystem.ofField("source", source);
     }
 
     private Outcome applyRefKind(ImportRefKindRow row, ImportMatch<RefKindId> match) {
         RealmKindService kinds = setup.kinds();
-        String source = checkedSource(row.source());
+        SourceSystem source = checkedSource(row.source());
         Optional<RefKindId> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> kinds.codeOf(id).isPresent());
         if (stored.isEmpty()) {
@@ -123,7 +124,7 @@ final class SetupImport {
     private Outcome applyAttributeDefinition(ImportAttributeDefinitionRow row,
             ImportMatch<AttributeDefinitionId> match) {
         AttributeDefinitionService definitions = setup.definitions();
-        String source = checkedSource(row.source());
+        SourceSystem source = checkedSource(row.source());
         Optional<AttributeDefinitionId> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> definitions.findDefinition(id).isPresent());
         if (stored.isEmpty()) {
@@ -165,7 +166,7 @@ final class SetupImport {
 
     private Outcome applyHierarchy(ImportHierarchyRow row, ImportMatch<HierarchyId> match) {
         HierarchyService hierarchies = setup.hierarchies();
-        String source = checkedSource(row.source());
+        SourceSystem source = checkedSource(row.source());
         Optional<HierarchyId> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> hierarchies.findById(id).isPresent());
         if (stored.isEmpty()) {
@@ -187,7 +188,7 @@ final class SetupImport {
     // A row compares with the names of its date, so the same row on the same date changes nothing. Rows of one item
     // with other dates give the names of each date. A mark that the row clears is off.
     private Outcome applyRefItem(ImportRefItemRow row, ImportMatch<RefItemId> match, AttributeRules rules) {
-        String source = checkedSource(row.source());
+        SourceSystem source = checkedSource(row.source());
         LocalDate date = row.validFrom() == null ? effectiveDate : row.validFrom();
         Optional<RefItemId> stored = match.findStored(source, row.id(), row.externalId(),
                 date.toString(), id -> refItems.findById(id).isPresent());

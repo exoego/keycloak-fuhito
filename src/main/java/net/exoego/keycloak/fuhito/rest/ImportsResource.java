@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.CsvExportService;
 import net.exoego.keycloak.fuhito.service.CsvFile;
 import net.exoego.keycloak.fuhito.service.CsvImportService;
@@ -185,7 +186,8 @@ public class ImportsResource {
             }
             // The framework reads text as UTF-8 whatever the request says, so the bytes are decoded here.
             String csv = CsvFile.decodeFile(Checks.requiredValue("body", file), charsetOf(contentType));
-            var result = csvService.applyCsv(name, csv, effectiveDate, dryRun, source);
+            var result = csvService.applyCsv(name, csv, effectiveDate, dryRun,
+                    SourceSystem.ofOptionalField("source", source));
             return finishImport(result.report(),
                     ImportReportRepresentation.ofCsvResult(result, dryRun, context.messageLocale()), dryRun);
         });

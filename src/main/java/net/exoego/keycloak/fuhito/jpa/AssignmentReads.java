@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
 /**
@@ -84,7 +85,8 @@ final class AssignmentReads {
                         StoredIds.refItemId((String) row[7]), StoredIds.refItemId((String) row[8]),
                         StoredIds.refItemId((String) row[9]), StoredIds.refItemId((String) row[10]), (Boolean) row[11],
                         (Boolean) row[12],
-                        (BigDecimal) row[13], (Integer) row[14], (Map<String, Object>) row[15], (String) row[16],
+                        (BigDecimal) row[13], (Integer) row[14], (Map<String, Object>) row[15],
+                        SourceSystem.ofStored((String) row[16]),
                         (Long) row[17]))
                 .toList();
     }
@@ -112,7 +114,7 @@ final class AssignmentReads {
                 new ValidPeriod(e.validFrom, e.validTo), StoredIds.refItemId(e.jobTitleId),
                 StoredIds.refItemId(e.occupationId), StoredIds.refItemId(e.kindId),
                 StoredIds.refItemId(e.workLocationId), StoredIds.refItemId(e.costCenterId), e.head, e.primary,
-                e.allocationPercent, e.displayOrder, e.attributes, e.source,
+                e.allocationPercent, e.displayOrder, e.attributes, SourceSystem.ofStored(e.source),
                 versions.get(e.assignmentId));
     }
 }

@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -124,7 +125,7 @@ public class QualificationService {
         ExternalIdRow.Pair externalId = externalIds.checkPair(null, request.source(), request.externalId());
         Qualification qualification = checkedQualification(ExtensionId.randomId(QualificationId::new), person, request,
                 null,
-                Checks.optionalCode("source", request.source()), 1);
+                request.source(), 1);
         guards.masked().requireNone(personId, "externalId", externalId);
         store.insertNew(qualification);
         externalIds.storePair(qualification.id(), externalId);
@@ -230,7 +231,7 @@ public class QualificationService {
     }
 
     private Qualification checkedQualification(QualificationId id, Person person, QualificationValues request,
-            RefItemId currentKindId, String source, long version) {
+            RefItemId currentKindId, SourceSystem source, long version) {
         String kind = Checks.requiredValue("kind", request.kind());
         // A qualification may keep a kind that was deactivated after it got it.
         RefItemId kindId = refItems.findByCode(RefKind.QUALIFICATION, kind)

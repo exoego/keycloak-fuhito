@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -93,9 +94,9 @@ public class RefKindsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var kind = toRepresentation(externalIds.createWithId(IdKind.REF_KIND, body.source(),
-                    body.externalId(), () -> service.createKind(body.code(), body.primaryLanguage(), body.names()),
-                    view -> view.id()));
+            var kind = toRepresentation(externalIds.createWithId(IdKind.REF_KIND,
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    () -> service.createKind(body.code(), body.primaryLanguage(), body.names()), view -> view.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, kind.code(), pathOf(kind.code()), kind);
             return Response.status(Response.Status.CREATED).entity(kind).build();
         });
@@ -129,7 +130,7 @@ public class RefKindsResource {
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), RefKindRepresentation.READ_ONLY);
             var kind = toRepresentation(externalIds.writeWithId(IdKind.REF_KIND, stored.id(),
-                    body.source(), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
                     () -> service.renameKind(code, body.primaryLanguage(), body.names())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, code, pathOf(code), kind);
             return kind;

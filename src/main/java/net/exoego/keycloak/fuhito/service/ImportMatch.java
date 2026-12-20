@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * Finds the stored things that the rows of one import list name, by their IDs or by their IDs in the system of the
@@ -44,7 +45,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same thing
      */
-    Optional<I> findStored(String source, I id, String externalId, Predicate<I> exists) {
+    Optional<I> findStored(SourceSystem source, I id, String externalId, Predicate<I> exists) {
         return findStored(source, id, externalId, "", exists);
     }
 
@@ -61,7 +62,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @throws FuhitoException when the row gives neither, when the ID names nothing, when the two name different
      *         things, or when another row names the same part of the same thing
      */
-    Optional<I> findStored(String source, I id, String externalId, String part, Predicate<I> exists) {
+    Optional<I> findStored(SourceSystem source, I id, String externalId, String part, Predicate<I> exists) {
         if (id == null && externalId == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
@@ -93,7 +94,7 @@ final class ImportMatch<I extends ExtensionId> {
      * @return the new thing
      * @throws FuhitoException when a value is bad
      */
-    <T> T createWithId(String source, String externalId, Supplier<T> create, Function<T, I> idOf) {
+    <T> T createWithId(SourceSystem source, String externalId, Supplier<T> create, Function<T, I> idOf) {
         return externalIds.createWithId(kind, source, externalId, create, idOf);
     }
 
@@ -125,9 +126,9 @@ final class ImportMatch<I extends ExtensionId> {
      * @param externalIds the external IDs that the row gives, of the thing and of the things that it names
      * @throws FuhitoException when the row gives another source and no external ID
      */
-    static void checkSource(ExtensionId id, String stored, String given, Object... externalIds) {
+    static void checkSource(ExtensionId id, SourceSystem stored, String given, Object... externalIds) {
         if (Arrays.stream(externalIds).allMatch(Objects::isNull)) {
-            checkFixed(id, "source", stored, given);
+            checkFixed(id, "source", SourceSystem.textOf(stored), given);
         }
     }
 

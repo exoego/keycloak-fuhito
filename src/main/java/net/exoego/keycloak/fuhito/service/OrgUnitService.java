@@ -29,6 +29,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -242,7 +243,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit or the hierarchy does not exist, the unit does not exist on the date, a
      *         value is bad, or the ID names another unit
      */
-    public Written changeDetails(OrgUnitId id, OrgUnitChange request, String hierarchy, String source,
+    public Written changeDetails(OrgUnitId id, OrgUnitChange request, String hierarchy, SourceSystem source,
             String externalId) {
         HierarchyId hierarchyId = HierarchyCodes.idOf(store, hierarchy);
         ExternalIdRow.Pair pair = externalIds.checkPair(id, source, externalId);

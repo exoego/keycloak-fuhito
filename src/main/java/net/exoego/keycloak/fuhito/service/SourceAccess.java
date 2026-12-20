@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
+
 /**
  * Tells whether the caller of a write may write for a system. A write asks for each system that its request uses.
  * It uses a system when it finds a resource by an ID of the system, when it gives, changes, or removes such an ID,
@@ -21,5 +23,5 @@ public interface SourceAccess {
      * @param source the name of the system
      * @throws RuntimeException when the caller may not
      */
-    void requireAllowed(String source);
+    void requireAllowed(SourceSystem source);
 }

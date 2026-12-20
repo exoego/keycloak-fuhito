@@ -45,6 +45,7 @@ import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -66,6 +67,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.periodOfServiceId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static net.exoego.keycloak.fuhito.service.TestIds.qualificationId;
+import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
 import static net.exoego.keycloak.fuhito.service.TestIds.userId;
@@ -180,11 +182,11 @@ class ImportServiceTest {
                         .map(periodOfService -> new ExternalIdRow.Origin(periodOfService.source())));
     }
 
-    private void askForSource(String source) {
-        if (deniedSources.contains(source)) {
-            throw new IllegalStateException(source);
+    private void askForSource(SourceSystem source) {
+        if (deniedSources.contains(source.value())) {
+            throw new IllegalStateException(source.value());
         }
-        askedSources.add(source);
+        askedSources.add(source.value());
     }
 
     // The record that an ID of a system names, as an import finds it.
@@ -363,7 +365,7 @@ class ImportServiceTest {
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), report.countsByList());
         // An ID of another system names the kind once the kind has it.
         externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-s"), ExternalIdRow.ResourceKind.REF_KIND,
-                site, "hr", "S-1", 1));
+                site, sourceSystem("hr"), "S-1", 1));
         assertEquals(Map.of("refKinds", new Counts(0, 0, 1)), service.applyDocument(kindsDocument(List.of(
                 new ImportRefKindRow(null, "hr", "S-1", null, "ja", names)))).countsByList());
     }
@@ -713,7 +715,7 @@ class ImportServiceTest {
                 treeOn(LocalDate.parse("2026-04-01")));
         assertEquals(List.of("Hospital", "Nursing", "Ward"), report.allWrites().stream()
                 .map(w -> ((OrgUnitWrite) w).state().version().names().primaryValue().name()).toList());
-        assertEquals("import",
+        assertEquals(sourceSystem("import"),
                 orgUnitStore.findUnit(storedUnitId("import", "H")).orElseThrow()
                         .source());
     }
@@ -791,7 +793,7 @@ class ImportServiceTest {
 
         assertEquals(List.of(), errorsOf(report));
         assertEquals(List.of("From A", "From B", "Child of B < From B"), treeOn(LocalDate.parse("2026-04-01")));
-        assertEquals("hr-a",
+        assertEquals(sourceSystem("hr-a"),
                 orgUnitStore.findUnit(storedUnitId("hr-a", "1")).orElseThrow().source());
     }
 
@@ -1614,7 +1616,7 @@ class ImportServiceTest {
         String unit = uuidOf("u-1");
         externalIdStore.addResource(ExternalIdRow.ResourceKind.ORG_UNIT, unit, "hr");
         externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-h"), ExternalIdRow.ResourceKind.ORG_UNIT,
-                new OrgUnitId(unit), "hr", "H", 1));
+                new OrgUnitId(unit), sourceSystem("hr"), "H", 1));
 
         ImportReport first = importExternalIds(new ImportExternalIdRow("ORG_UNIT", new ResourceId(unit), "payroll",
                 "P-1"));
@@ -2465,14 +2467,14 @@ class ImportServiceTest {
         assertEquals(new Counts(0, 0, 1), fromPayroll.countsByList().get("periodsOfService"));
         assertEquals(new Counts(1, 0, 0), fromPayroll.countsByList().get("assignments"));
         // The records of HR keep their source. A new record has the system of its row as its source.
-        assertEquals("hr", personStore.findById(person).orElseThrow().source());
-        assertEquals("payroll",
+        assertEquals(sourceSystem("hr"), personStore.findById(person).orElseThrow().source());
+        assertEquals(sourceSystem("payroll"),
                 personStore.findById(storedPersonId("payroll", "PAY-2")).orElseThrow()
                 .source());
         AssignmentId assignment = storedAssignmentId("payroll", "PAY-A1");
         assertEquals(periodOfService, assignmentStore.rowsOf(assignment).getFirst().periodOfServiceId());
         assertEquals(unit, assignmentStore.rowsOf(assignment).getFirst().orgUnitId());
-        assertEquals("payroll", assignmentStore.rowsOf(assignment).getFirst().source());
+        assertEquals(sourceSystem("payroll"), assignmentStore.rowsOf(assignment).getFirst().source());
         // A row with the ID of the record and an ID of a system names the record only when the system has that ID.
         assertEquals(List.of("people[0] import.id_mismatch"),
                 errorsOf(service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, "payroll",

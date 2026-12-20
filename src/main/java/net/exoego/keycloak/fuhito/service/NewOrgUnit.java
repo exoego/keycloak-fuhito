@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * The values of a request to create an org unit. They are not checked yet.
@@ -24,7 +25,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
  */
 public record NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUnitName> names, String unitType,
         String workLocation, String costCenter, OrgUnitId parentId, LocalDate validFrom, Integer displayOrder,
-        Map<String, Object> attributes, String externalId, String source) {
+        Map<String, Object> attributes, String externalId, SourceSystem source) {
 
     /**
      * Creates the values with no work location and no cost center.
@@ -42,7 +43,7 @@ public record NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUni
      */
     public NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUnitName> names, String unitType,
             OrgUnitId parentId, LocalDate validFrom, Integer displayOrder, Map<String, Object> attributes,
-            String externalId, String source) {
+            String externalId, SourceSystem source) {
         this(code, primaryLanguage, names, unitType, null, null, parentId, validFrom, displayOrder, attributes,
                 externalId, source);
     }

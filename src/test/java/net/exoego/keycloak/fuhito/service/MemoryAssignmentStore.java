@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -185,7 +186,7 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsBySourceOn(String source, LocalDate date) {
+    public List<Assignment> rowsBySourceOn(SourceSystem source, LocalDate date) {
         return rows.stream().filter(r -> source.equals(r.source()) && r.period().containsDate(date)).toList();
     }
 

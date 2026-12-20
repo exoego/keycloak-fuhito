@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
@@ -33,13 +34,13 @@ final class QualificationImport {
     private final ImportService.People people;
     private final ExternalIdService externalIds;
     private final LocalDate effectiveDate;
-    private final String defaultSource;
+    private final SourceSystem defaultSource;
     private final ImportReport report;
     private final Set<String> seen = new HashSet<>();
     private final Runnable rowDone;
 
     QualificationImport(QualificationService qualifications, ImportService.People people,
-            ExternalIdService externalIds, LocalDate effectiveDate, String defaultSource, ImportReport report,
+            ExternalIdService externalIds, LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report,
             Runnable rowDone) {
         this.rowDone = rowDone;
         this.qualifications = qualifications;
@@ -64,7 +65,7 @@ final class QualificationImport {
     }
 
     private Outcome applyRow(ImportQualificationRow row) {
-        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
+        SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         if (row.externalId() == null && row.id() == null) {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "externalId"));
         }
@@ -110,7 +111,7 @@ final class QualificationImport {
     }
 
     // A row with an ID changes that qualification. An external ID beside it must be one of it.
-    private Optional<QualificationView> findStored(ImportQualificationRow row, String source) {
+    private Optional<QualificationView> findStored(ImportQualificationRow row, SourceSystem source) {
         if (row.id() == null) {
             return externalIds.resourceForWrite(IdKind.QUALIFICATION, source, row.externalId())
                     .flatMap(qualifications::findQualification);
@@ -128,7 +129,7 @@ final class QualificationImport {
     }
 
     // A row of a stored qualification may leave out the person. A user who has no person yet gets one.
-    private PersonId personId(ImportQualificationRow row, String source, Optional<QualificationView> stored) {
+    private PersonId personId(ImportQualificationRow row, SourceSystem source, Optional<QualificationView> stored) {
         if (Stream.of(row.personExternalId(), row.personId(), row.username()).filter(Objects::nonNull).count() > 1) {
             throw FuhitoException.invalidValue("import.person_ways", Map.of());
         }

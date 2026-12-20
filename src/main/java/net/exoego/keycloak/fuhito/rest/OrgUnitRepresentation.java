@@ -7,6 +7,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.NewOrgUnit;
 import net.exoego.keycloak.fuhito.service.OrgUnitChange;
@@ -192,7 +193,7 @@ public record OrgUnitRepresentation(
                 places.effectiveCostCenter(), state.legalEntity() ? Boolean.TRUE : null,
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
                 state.parentId(), period.from(), period.to(),
-                version.displayOrder(), version.attributes(), null, unit.source(),
+                version.displayOrder(), version.attributes(), null, SourceSystem.textOf(unit.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
                 KeycloakId.textOf(unit.keycloakOrganizationId()), unit.timeZone(), unit.dayStart());
     }
@@ -204,6 +205,7 @@ public record OrgUnitRepresentation(
 
     NewOrgUnit toNewOrgUnit() {
         return new NewOrgUnit(code, primaryLanguage, names, unitType, workLocation, costCenter,
-                parentId, validFrom, displayOrder, attributes, externalId, source);
+                parentId, validFrom, displayOrder, attributes, externalId,
+                SourceSystem.ofOptionalField("source", source));
     }
 }

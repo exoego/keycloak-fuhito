@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext;
 import net.exoego.keycloak.fuhito.service.SourceAccess;
 import org.keycloak.models.ClientModel;
@@ -47,7 +48,7 @@ final class ClientSources implements SourceAccess {
 
     // An import asks for each row, so the attribute is read once.
     @Override
-    public void requireAllowed(String source) {
+    public void requireAllowed(SourceSystem source) {
         ClientModel client = auth.adminAuth().getClient();
         if (sources == null) {
             String name = (client.getRealm().getId().equals(realm.getId()) ? ATTRIBUTE : MASTER_ATTRIBUTE)
@@ -57,9 +58,9 @@ final class ClientSources implements SourceAccess {
                     "source.setting_invalid", Map.of("setting", name, "value", value)));
             setting = name;
         }
-        if (!sources.contains(source)) {
+        if (!sources.contains(source.value())) {
             throw requestFailure(Response.Status.FORBIDDEN, "source.not_allowed",
-                    Map.of("source", source, "client", client.getClientId(), "setting", setting));
+                    Map.of("source", source.value(), "client", client.getClientId(), "setting", setting));
         }
     }
 

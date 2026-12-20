@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -52,7 +53,7 @@ public class AttributeSyncService {
     /**
      * The source of the periods of service and assignments that the sync makes.
      */
-    public static final String SOURCE = "scim";
+    public static final SourceSystem SOURCE = new SourceSystem("scim");
 
     private record Plan(Matcher matcher, Map<UserId, Assignment> owned, List<Values> users) {
     }

@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -87,8 +88,8 @@ public class ReportingLinesResource {
             Writes.lockParent(context, "assignments", assignmentId.value());
             PersonId manager = Writes.personId(context, people, "managerPersonId", body.managerPersonId(),
                     "managerUserId", body.managerUserId());
-            var line = toRepresentation(externalIds.createWithId(IdKind.REPORTING_LINE, body.source(),
-                    body.externalId(),
+            var line = toRepresentation(externalIds.createWithId(IdKind.REPORTING_LINE,
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
                     () -> service.addReportingLine(assignmentId, manager, body.kind(), body.validFrom(),
                             body.validTo()),
                     created -> created.id()));

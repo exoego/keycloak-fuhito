@@ -6,6 +6,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
 import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -24,7 +25,7 @@ class RemovedIdHashTest {
     void theHashIsHmacSha256OfTheSystemAndTheId() {
         // The value of HMAC-SHA256 with the bytes 0 to 31 as the key, over "person", "hr", and "P-1" on three lines.
         assertEquals("7606464487d7a305a76e670617ee0b3c533071cccf0ec58303be5fa6799e005e",
-                RemovedIdHash.ofPerson(keyWith(0), "hr", "P-1"));
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("hr"), "P-1"));
     }
 
     @Test
@@ -38,22 +39,23 @@ class RemovedIdHashTest {
                 RemovedIdHash.ofUser(keyWith(0), userId("u-2")));
         // A user is no ID of a system named "user".
         assertNotEquals(RemovedIdHash.ofUser(keyWith(0), userId("u-1")),
-                RemovedIdHash.ofPerson(keyWith(0), "user", "u-1"));
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("user"), "u-1"));
     }
 
     @Test
     void anotherKeyAnotherSystemAndAnotherIdGiveAnotherHash() {
         Set<String> hashes = new HashSet<>(List.of(
-                RemovedIdHash.ofPerson(keyWith(0), "hr", "P-1"),
-                RemovedIdHash.ofPerson(keyWith(1), "hr", "P-1"),
-                RemovedIdHash.ofPerson(keyWith(0), "payroll", "P-1"),
-                RemovedIdHash.ofPerson(keyWith(0), "hr", "P-2"),
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("hr"), "P-1"),
+                RemovedIdHash.ofPerson(keyWith(1), sourceSystem("hr"), "P-1"),
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("payroll"), "P-1"),
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("hr"), "P-2"),
                 // The same letters, cut at another place.
-                RemovedIdHash.ofPerson(keyWith(0), "h", "rP-1"),
-                RemovedIdHash.ofPerson(keyWith(0), "hr", "P-1\nx"),
-                RemovedIdHash.ofPerson(keyWith(0), "hr", "p-1")));
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("h"), "rP-1"),
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("hr"), "P-1\nx"),
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("hr"), "p-1")));
 
         assertEquals(7, hashes.size());
-        assertEquals(RemovedIdHash.ofPerson(keyWith(0), "hr", "P-1"), RemovedIdHash.ofPerson(keyWith(0), "hr", "P-1"));
+        assertEquals(RemovedIdHash.ofPerson(keyWith(0), sourceSystem("hr"), "P-1"),
+                RemovedIdHash.ofPerson(keyWith(0), sourceSystem("hr"), "P-1"));
     }
 }

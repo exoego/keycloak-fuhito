@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -44,7 +45,7 @@ final class AssignmentRules {
 
     // A row may keep a reference item that was deactivated after the row got it.
     Assignment buildRow(AssignmentRowId rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
-            OrgUnitId orgUnitId, ValidPeriod period, AssignmentValues values, Assignment current, String source) {
+            OrgUnitId orgUnitId, ValidPeriod period, AssignmentValues values, Assignment current, SourceSystem source) {
         return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
                 usableItemId(RefKind.JOB_TITLE, values.jobTitle(), current == null ? null : current.jobTitleId()),
                 usableItemId(RefKind.OCCUPATION, values.occupation(), current == null ? null : current.occupationId()),

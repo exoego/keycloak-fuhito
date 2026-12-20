@@ -87,10 +87,20 @@ public final class Checks {
      */
     public static String requiredCode(String field, String value) {
         requiredValue(field, value);
-        if (!fitsColumn(value, MAX_CODE_LENGTH) || !CODE.matcher(value).matches()) {
+        if (!isCode(value)) {
             throw FuhitoException.invalidValue("invalid.code", Map.of("field", field));
         }
         return value;
+    }
+
+    /**
+     * Tells whether a text is a code, as {@link #requiredCode(String, String)} takes it.
+     *
+     * @param value the text, or null
+     * @return true when the text is a code
+     */
+    public static boolean isCode(String value) {
+        return value != null && fitsColumn(value, MAX_CODE_LENGTH) && CODE.matcher(value).matches();
     }
 
     /**

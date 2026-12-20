@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -153,7 +154,8 @@ public class OrgUnitsResource {
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
             return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id,
-                    body.toChange(), body.hierarchy(), body.source(), body.externalId())));
+                    body.toChange(), body.hierarchy(), SourceSystem.ofOptionalField("source", body.source()),
+                    body.externalId())));
         });
     }
 

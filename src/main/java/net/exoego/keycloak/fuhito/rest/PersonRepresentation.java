@@ -6,6 +6,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.PersonValues;
@@ -98,12 +99,13 @@ public record PersonRepresentation(
                 view.nameSource() == null ? null : view.nameSource().name(),
                 read == null ? null : read.phoneticName(),
                 p.names() == null ? null : p.names().primaryLanguage(),
-                p.names() == null ? Map.of() : p.names().byLanguage(), p.attributes(), null, p.source(),
+                p.names() == null ? Map.of() : p.names().byLanguage(), p.attributes(), null,
+                SourceSystem.textOf(p.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(p.id(), p.source())));
     }
 
     PersonValues toValues() {
         return new PersonValues(KeycloakId.ofText(userId, UserId::new), primaryLanguage, names, attributes, externalId,
-                source);
+                SourceSystem.ofOptionalField("source", source));
     }
 }

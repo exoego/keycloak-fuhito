@@ -12,6 +12,7 @@ import java.util.function.Function;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 final class MemoryExternalIdStore implements ExternalIdStore {
@@ -30,12 +31,13 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     int manyFinds;
 
     void addResource(ExternalIdRow.ResourceKind kind, String id, String source) {
-        origins.computeIfAbsent(kind, k -> new HashMap<>()).put(id, new ExternalIdRow.Origin(source));
+        origins.computeIfAbsent(kind, k -> new HashMap<>()).put(id,
+                new ExternalIdRow.Origin(TestIds.sourceSystem(source)));
     }
 
     /** The resource that an ID of a system names, as an import finds it. */
     Optional<String> idOf(ExternalIdRow.ResourceKind kind, String source, String externalId) {
-        return findByExternalId(kind, source, externalId).map(row -> row.resourceId().value());
+        return findByExternalId(kind, TestIds.sourceSystem(source), externalId).map(row -> row.resourceId().value());
     }
 
     /** Reads the records of a kind from a store of records, by the ID of the record. */
@@ -52,7 +54,7 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     @Override
     public List<ExternalIdRow> ofResource(ExternalIdRow.ResourceKind kind, ExtensionId resourceId) {
         return rows.stream().filter(r -> r.kind() == kind && r.resourceId().equals(resourceId))
-                .sorted(Comparator.comparing(ExternalIdRow::source)).toList();
+                .sorted(Comparator.comparing(row -> row.source().value())).toList();
     }
 
     @Override
@@ -63,7 +65,8 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, String source, String externalId) {
+    public Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, SourceSystem source,
+            String externalId) {
         singleFinds++;
         return rows.stream()
                 .filter(r -> r.kind() == kind && r.source().equals(source) && r.externalId().equals(externalId))
@@ -71,7 +74,8 @@ final class MemoryExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, String source, Collection<String> externalIds) {
+    public List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, SourceSystem source,
+            Collection<String> externalIds) {
         manyFinds++;
         return rows.stream()
                 .filter(r -> r.kind() == kind && r.source().equals(source) && externalIds.contains(r.externalId()))

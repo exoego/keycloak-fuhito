@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
@@ -186,6 +187,16 @@ final class TestIds {
      */
     static UserId userId(String name) {
         return name == null ? null : new UserId(name);
+    }
+
+    /**
+     * Makes a system from its code.
+     *
+     * @param code the code, or null
+     * @return the system, or null for no code
+     */
+    static SourceSystem sourceSystem(String code) {
+        return code == null ? null : new SourceSystem(code);
     }
 
     /**

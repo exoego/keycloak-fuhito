@@ -129,7 +129,7 @@ final class NewPeriodsOfService {
         employments.keepNew(employment);
         PeriodOfService periodOfService = new PeriodOfService(ExtensionId.randomId(PeriodOfServiceId::new),
                 employment.id(), personId, person.userId(),
-                employer, period, staffNumber, null, Checks.optionalCode("source", request.source()),
+                employer, period, staffNumber, null, request.source(),
                 continuesPeriodOfServiceId, 1);
         started.put(periodOfService.id(), periodOfService);
         terms.add(first.copyForPeriod(first.id(), periodOfService.id(), first.period()));

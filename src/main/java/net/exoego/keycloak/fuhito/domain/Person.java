@@ -13,5 +13,5 @@ import java.util.Map;
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
 public record Person(PersonId id, UserId userId, Localized<PersonName> names, Map<String, Object> attributes,
-        String source, long version) {
+        SourceSystem source, long version) {
 }

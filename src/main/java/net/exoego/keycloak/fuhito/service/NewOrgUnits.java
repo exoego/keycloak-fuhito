@@ -180,7 +180,7 @@ final class NewOrgUnits {
         RefItem unitType = request.unitType() == null ? null : rules.activeUnitType(request.unitType());
         ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
         OrgUnit unit = new OrgUnit(ExtensionId.randomId(OrgUnitId::new),
-                Checks.optionalCode("source", request.source()), null);
+                request.source(), null);
         String code = Checks.optionalCode("code", request.code());
         if (code != null) {
             requireFreeCode(holdersOf(code), code, unit.id(), period);

@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 /**
@@ -72,7 +73,8 @@ public class JpaExternalIdStore implements ExternalIdStore {
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                 .findFirst()
-                .map(row -> new ExternalIdRow.Origin(keepsSource(kind) ? (String) row[1] : null));
+                .map(row -> new ExternalIdRow.Origin(
+                        keepsSource(kind) ? SourceSystem.ofStored((String) row[1]) : null));
     }
 
     @Override
@@ -119,13 +121,14 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, String source, String externalId) {
+    public Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, SourceSystem source,
+            String externalId) {
         return em.createQuery("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
                         and x.source = :source and x.externalId = :externalId""", ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
-                .setParameter("source", source)
+                .setParameter("source", source.value())
                 .setParameter("externalId", externalId)
                 .getResultList().stream()
                 .findFirst()
@@ -133,7 +136,8 @@ public class JpaExternalIdStore implements ExternalIdStore {
     }
 
     @Override
-    public List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, String source, Collection<String> externalIds) {
+    public List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, SourceSystem source,
+            Collection<String> externalIds) {
         if (externalIds.isEmpty()) {
             return List.of();
         }
@@ -143,7 +147,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
                         ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
-                .setParameter("source", source)
+                .setParameter("source", source.value())
                 .setParameter("values", ManyIds.arrayOf(externalIds))
                 .getResultList().stream()
                 .map(JpaExternalIdStore::toDomain)
@@ -166,7 +170,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
             entity.realmId = realmId.value();
             entity.kind = externalId.kind().name();
             entity.resourceId = externalId.resourceId().value();
-            entity.source = externalId.source();
+            entity.source = SourceSystem.textOf(externalId.source());
             entity.externalId = externalId.externalId();
             entity.version = externalId.version();
             em.persist(entity);
@@ -228,6 +232,6 @@ public class JpaExternalIdStore implements ExternalIdStore {
     static ExternalIdRow toDomain(ExternalIdEntity e) {
         ExternalIdRow.ResourceKind kind = ExternalIdRow.ResourceKind.valueOf(e.kind);
         return new ExternalIdRow(new ExternalIdRowId(e.id), kind, IdKind.ofResourceKind(kind).idOf(e.resourceId),
-                e.source, e.externalId, e.version);
+                SourceSystem.ofStored(e.source), e.externalId, e.version);
     }
 }

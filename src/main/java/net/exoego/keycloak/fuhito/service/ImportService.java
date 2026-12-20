@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.LongWrite;
@@ -23,7 +24,7 @@ public class ImportService {
     /**
      * The source of rows that name none.
      */
-    public static final String DEFAULT_SOURCE = "import";
+    public static final SourceSystem DEFAULT_SOURCE = new SourceSystem("import");
 
     /**
      * The services that an import of the setup of a realm needs.
@@ -134,8 +135,8 @@ public class ImportService {
     private ImportReport applyLists(ImportDocument document) {
         Runnable rowDone = longWrite::rowDone;
         LocalDate effectiveDate = Checks.requiredValue("effectiveDate", document.effectiveDate());
-        String source = Checks.optionalCode("source", document.source());
-        String defaultSource = source == null ? DEFAULT_SOURCE : source;
+        SourceSystem source = SourceSystem.ofOptionalField("source", document.source());
+        SourceSystem defaultSource = source == null ? DEFAULT_SOURCE : source;
         ImportReport report = new ImportReport();
         if (document.changeOrders() != null) {
             new ChangeOrderImport(records.changeOrders(), people.users(), records.externalIds(),

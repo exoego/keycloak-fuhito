@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.lineId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
+import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
 import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -397,7 +398,7 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
         var periodOfService = periodOfServiceStore.findByUser(userId("alice")).getFirst();
         assertEquals("E-002", periodOfService.staffNumber());
-        assertEquals("scim", periodOfService.source());
+        assertEquals(sourceSystem("scim"), periodOfService.source());
         assertEquals(List.of(),
                 externalIds.ofResource(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, periodOfService.id()));
         assertEquals(List.of("FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_PERSON",
@@ -443,7 +444,7 @@ class AttributeSyncServiceTest {
                 ));
         PeriodOfService second = both.getLast();
         assertEquals("E-002", second.staffNumber());
-        assertEquals("scim", second.source());
+        assertEquals(sourceSystem("scim"), second.source());
         assertNull(second.continuesPeriodOfServiceId());
         assertEquals(List.of("Internal Medicine 2026-06-15 2026-06-16 - primary",
                 "Internal Medicine 2026-06-17 null - primary"), assignmentsOf("alice"));
@@ -934,7 +935,8 @@ class AttributeSyncServiceTest {
         putSurgeryOnTheNextDate();
         setAttributes("boss", "med", "staff", null, null);
         runSync();
-        AssignmentId assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 14)).getFirst()
+        AssignmentId assignment = assignmentStore.rowsBySourceOn(sourceSystem("scim"),
+                LocalDate.of(2026, 6, 14)).getFirst()
                 .assignmentId();
         // Someone plans a new title from the next day. That day already started for Surgery, not for this unit.
         assignmentService().changeDetails(assignment, new AssignmentValues(null, null, LocalDate.parse("2026-06-15"),
@@ -983,7 +985,8 @@ class AttributeSyncServiceTest {
         setAttributes("boss", "med", null, null, null);
         setAttributes("alice", "med", null, "boss", null);
         runSync();
-        AssignmentId assignment = assignmentStore.rowsBySourceOn("scim", LocalDate.of(2026, 6, 15)).stream()
+        AssignmentId assignment = assignmentStore.rowsBySourceOn(sourceSystem("scim"),
+                LocalDate.of(2026, 6, 15)).stream()
                 .filter(row -> unitName(row).equals("Internal Medicine"))
                 .map(Assignment::assignmentId)
                 .filter(id -> !lineStore.findByAssignment(id).isEmpty())

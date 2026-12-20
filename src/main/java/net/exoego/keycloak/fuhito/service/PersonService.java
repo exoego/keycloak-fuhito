@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PersonStore;
@@ -257,7 +258,7 @@ public class PersonService {
             Checks.requiredValue("body", request);
             ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
             Person person = checkedPerson(ExtensionId.randomId(PersonId::new), request,
-                    Checks.optionalCode("source", request.source()), 1, this::ofUser);
+                    request.source(), 1, this::ofUser);
             people.add(person);
             if (person.userId() != null) {
                 byUser.put(person.userId(), Optional.of(person));
@@ -412,7 +413,7 @@ public class PersonService {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
-    private Person checkedPerson(PersonId id, PersonValues request, String source, long version,
+    private Person checkedPerson(PersonId id, PersonValues request, SourceSystem source, long version,
             Function<UserId, Optional<Person>> ofUser) {
         Localized<PersonName> names = PersonName.checkedNames(request.primaryLanguage(), request.names());
         UserId userId = request.userId();

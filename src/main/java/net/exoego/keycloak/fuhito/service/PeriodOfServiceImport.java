@@ -14,7 +14,6 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -24,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -90,7 +90,7 @@ final class PeriodOfServiceImport {
     private void readAhead(List<ImportPeriodOfServiceRow> rows) {
         List<ImportPeriodOfServiceRow> given = rows.stream().filter(EmptyValues::rowPasses).toList();
         for (ImportPeriodOfServiceRow row : given) {
-            String source = document.sourceOf(row.source());
+            SourceSystem source = document.sourceOf(row.source());
             ids.wantId(IdKind.PERIOD_OF_SERVICE, source, row.externalId())
                     .wantId(IdKind.PERIOD_OF_SERVICE, source, row.continuesPeriodOfServiceExternalId())
                     .wantId(IdKind.PERSON, source, row.personExternalId())
@@ -130,7 +130,8 @@ final class PeriodOfServiceImport {
 
     private Outcome applyRow(ImportPeriodOfServiceRow row, int index, Set<String> seen) {
         document.requireFirst(seen, row.source(), row.externalId(), ExtensionId.textOf(row.id()));
-        String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
+        SourceSystem source = row.source() == null ? document.defaultSource : SourceSystem.ofField("source",
+                row.source());
         String name = row.externalId() == null ? ExtensionId.textOf(row.id()) : row.externalId();
         Optional<PeriodOfServiceView> before = row.id() == null
                 ? ids.resourceForWrite(IdKind.PERIOD_OF_SERVICE, source, row.externalId())
@@ -338,7 +339,7 @@ final class PeriodOfServiceImport {
     }
 
     // A row with an ID changes that period of service. An external ID beside it must be one of that period of service.
-    private PeriodOfServiceView byId(ImportPeriodOfServiceRow row, String source) {
+    private PeriodOfServiceView byId(ImportPeriodOfServiceRow row, SourceSystem source) {
         PeriodOfServiceId id = row.id();
         PeriodOfServiceView view = findPeriodOfService(row.id())
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));
@@ -349,7 +350,7 @@ final class PeriodOfServiceImport {
     }
 
     // The ID of the legal entity that a row names. The rule for a new period of service checks the external employer.
-    private OrgUnitId employerId(ImportPeriodOfServiceRow row, String source) {
+    private OrgUnitId employerId(ImportPeriodOfServiceRow row, SourceSystem source) {
         if (row.employerExternalId() != null && row.employerId() != null) {
             throw FuhitoException.invalidValue("import.employer_twice",
                     Map.of("employerExternalId", row.employerExternalId(), "employerId", row.employerId()));
@@ -371,7 +372,7 @@ final class PeriodOfServiceImport {
                                 Map.of("orgUnitExternalId", row.employerExternalId())));
     }
 
-    private PeriodOfServiceId continuedId(ImportPeriodOfServiceRow row, String source) {
+    private PeriodOfServiceId continuedId(ImportPeriodOfServiceRow row, SourceSystem source) {
         if (row.continuesPeriodOfServiceExternalId() != null && row.continuesPeriodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.continues_twice", Map.of());
         }
@@ -386,7 +387,7 @@ final class PeriodOfServiceImport {
 
     // A row names a person of the list of people, or a Keycloak user. The person of a user is used, and created
     // when the user has none. A row for a stored period of service may name nobody.
-    private PersonId personId(ImportPeriodOfServiceRow row, String name, String source,
+    private PersonId personId(ImportPeriodOfServiceRow row, String name, SourceSystem source,
             Optional<PeriodOfServiceView> before) {
         boolean namesUser = row.userId() != null || row.username() != null;
         if (row.personExternalId() != null && row.personId() != null) {

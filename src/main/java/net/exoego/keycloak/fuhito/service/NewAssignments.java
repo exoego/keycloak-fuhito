@@ -138,7 +138,7 @@ final class NewAssignments {
 
         AssignmentId assignmentId = ExtensionId.randomId(AssignmentId::new);
         Assignment row = rules.buildRow(ExtensionId.randomId(AssignmentRowId::new), assignmentId, periodOfServiceId,
-                orgUnitId, period, request, null, Checks.optionalCode("source", request.source()));
+                orgUnitId, period, request, null, request.source());
         guards.masked().requireNone(periodOfService.personId(), "attributes", row.attributes());
         guards.masked().requireNone(periodOfService.personId(), "externalId", externalId);
         List<AssignmentId> holders = rules.claimPrimary(row, request, rowsOf(periodOfServiceId), endings);
