@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       # The release of jactionlint is immutable, so pinning the action also pins the binary it downloads.
-      - uses: jdx/jactionlint@78d575f30adb2ba976bff105df28d1c152f2b14e # v2.7.1
+      - uses: jdx/jactionlint@a802612e0846e690cda57bfdd3113b53cf4683a2 # v2.7.2
 
   # aislop is a third-party tool from npm. The script builds an image with it and runs it with no network.
   # The job token has no permission at all. A public repository can be checked out without one.
