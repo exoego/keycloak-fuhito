@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -167,8 +168,9 @@ public class RefItemsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var item = toRepresentation(externalIds.createWithId(IdKind.REF_ITEM, body.source(),
-                    body.externalId(), () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
+            var item = toRepresentation(externalIds.createWithId(IdKind.REF_ITEM,
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
                             body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
                             !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id().value(), pathOf(item.id()), item);
@@ -209,7 +211,7 @@ public class RefItemsResource {
             Writes.requireRead(body, () -> toRepresentation(service.getItem(id, body.validFrom())),
                     RefItemRepresentation.READ_ONLY);
             var item = toRepresentation(externalIds.writeWithId(IdKind.REF_ITEM, id,
-                    body.source(), body.externalId(),
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
                     () -> service.updateItem(id, body.primaryLanguage(), body.names(), body.displayOrder(),
                             body.attributes(), body.active(), body.toMarks(), body.validFrom())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), item);

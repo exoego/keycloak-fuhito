@@ -6,6 +6,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.RemovedIdService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -69,7 +70,7 @@ public class RemovedIdsResource {
             @QueryParam("userId") String userId) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
-            String entry = service.allowAgain(source, externalId, userId);
+            String entry = service.allowAgain(SourceSystem.ofOptionalField("source", source), externalId, userId);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, entry, "fuhito/removed-ids/" + entry, null);
             return Response.noContent().build();
         });

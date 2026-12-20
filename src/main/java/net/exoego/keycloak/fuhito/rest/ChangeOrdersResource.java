@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ChangeLogService;
 import net.exoego.keycloak.fuhito.service.ChangeOrderService;
@@ -165,8 +166,9 @@ public class ChangeOrdersResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var order = toRepresentation(externalIds.createWithId(IdKind.CHANGE_ORDER, body.source(),
-                    body.externalId(), () -> service.createChangeOrder(body.toValues()),
+            var order = toRepresentation(externalIds.createWithId(IdKind.CHANGE_ORDER,
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    () -> service.createChangeOrder(body.toValues()),
                             created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, order.id().value(), pathOf(order.id()), order);
             return Response.status(Response.Status.CREATED).entity(order).build();
@@ -200,7 +202,8 @@ public class ChangeOrdersResource {
             Writes.requireRead(body, () -> toRepresentation(service.getChangeOrder(id)),
                     ChangeOrderRepresentation.READ_ONLY);
             var order = toRepresentation(externalIds.writeWithId(IdKind.CHANGE_ORDER, id,
-                    body.source(), body.externalId(), () -> service.updateChangeOrder(id, body.toValues())));
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    () -> service.updateChangeOrder(id, body.toValues())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), order);
             return order;
         });

@@ -15,6 +15,7 @@ import java.util.function.Function;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ErasedUsers;
 import net.exoego.keycloak.fuhito.service.RemovedIdHash;
@@ -48,7 +49,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
     }
 
     @Override
-    public boolean isRemoved(String source, String externalId) {
+    public boolean isRemoved(SourceSystem source, String externalId) {
         return isKnown(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
     }
 
@@ -58,7 +59,7 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
     }
 
     @Override
-    public Optional<String> forgetId(String source, String externalId) {
+    public Optional<String> forgetId(SourceSystem source, String externalId) {
         return forgetHash(secret -> RemovedIdHash.ofPerson(secret, source, externalId));
     }
 
@@ -93,8 +94,8 @@ public class JpaRemovedIds implements RemovedIds, ErasedUsers, RemovedIdService.
                 .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .getResultList().stream()
-                .<Function<byte[], String>>map(row -> secret -> RemovedIdHash.ofPerson(secret, row.source,
-                        row.externalId))
+                .<Function<byte[], String>>map(row -> secret -> RemovedIdHash.ofPerson(secret,
+                        SourceSystem.ofStored(row.source), row.externalId))
                 .toList();
     }
 

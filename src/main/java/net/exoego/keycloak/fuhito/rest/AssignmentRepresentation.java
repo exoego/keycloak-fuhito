@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.AssignmentView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -186,7 +187,7 @@ public record AssignmentRepresentation(
         return new AssignmentRepresentation(view.assignmentId(), first.version(),
                 first.periodOfServiceId(), KeycloakId.textOf(view.userId()), first.orgUnitId(),
                 view.period().from(), view.period().to(), null,
-                first.source(),
+                SourceSystem.textOf(first.source()),
                         ExternalIdPairRepresentation.ofIds(ids.ofResource(view.assignmentId(), first.source())),
                 EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
                 null, null, null, null, view.rows().stream()
@@ -202,7 +203,8 @@ public record AssignmentRepresentation(
     AssignmentValues toValues() {
         return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom,
                 validTo, jobTitle, occupation, kind, workLocation, costCenter, head, primary, switchPrimary,
-                allocationPercent, displayOrder, attributes, externalId, source);
+                allocationPercent, displayOrder, attributes, externalId,
+                SourceSystem.ofOptionalField("source", source));
     }
 
 }

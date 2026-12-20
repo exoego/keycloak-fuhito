@@ -31,7 +31,7 @@ import java.util.Map;
 public record Assignment(AssignmentRowId rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
         OrgUnitId orgUnitId, ValidPeriod period, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId,
         RefItemId workLocationId, RefItemId costCenterId, boolean head, boolean primary, BigDecimal allocationPercent,
-        int displayOrder, Map<String, Object> attributes, String source, long version) {
+        int displayOrder, Map<String, Object> attributes, SourceSystem source, long version) {
 
     /**
      * Returns a copy of this row for another period, with another row ID and another primary flag.

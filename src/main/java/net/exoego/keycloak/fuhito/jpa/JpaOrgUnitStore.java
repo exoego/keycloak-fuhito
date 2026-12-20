@@ -28,6 +28,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
@@ -303,7 +304,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
             OrgUnitEntity entity = new OrgUnitEntity();
             entity.id = unit.id().value();
             entity.realmId = realmId.value();
-            entity.source = unit.source();
+            entity.source = SourceSystem.textOf(unit.source());
             entity.keycloakOrganizationId = KeycloakId.textOf(unit.keycloakOrganizationId());
             entity.timeZone = unit.timeZone();
             entity.dayStart = unit.dayStart();
@@ -524,7 +525,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     static OrgUnit toDomain(OrgUnitEntity e) {
-        return new OrgUnit(new OrgUnitId(e.id), e.source,
+        return new OrgUnit(new OrgUnitId(e.id), SourceSystem.ofStored(e.source),
                 KeycloakId.ofText(e.keycloakOrganizationId, OrganizationId::new), e.timeZone, e.dayStart, e.version);
     }
 

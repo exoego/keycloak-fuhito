@@ -46,6 +46,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -191,7 +192,8 @@ public class RealmExportService {
                 hierarchyIds, organizations, counts));
         counts.put("people", writeEach("people", document.people(), p -> {
             stores.people().insertNew(new Person(p.id(), users.get(p.username()),
-                    PersonName.checkedNames(p.primaryLanguage(), p.names()), p.attributes(), p.source(),
+                    PersonName.checkedNames(p.primaryLanguage(), p.names()), p.attributes(),
+                    SourceSystem.ofStored(p.source()),
                     versionOrFirst(p.version())));
             if (p.maskedAt() != null) {
                 stores.export().restoreMask(p.id(), Instant.parse(p.maskedAt()));
@@ -213,7 +215,8 @@ public class RealmExportService {
         counts.put("qualifications", writeEach("qualifications", document.qualifications(),
                 q -> stores.qualifications().insertNew(
                         new Qualification(q.id(), q.personId(), null, q.kindId(), q.number(),
-                                new ValidPeriod(q.validFrom(), q.validTo()), q.attributes(), q.source(),
+                                new ValidPeriod(q.validFrom(), q.validTo()), q.attributes(),
+                                SourceSystem.ofStored(q.source()),
                                 versionOrFirst(q.version())))));
         counts.put("change-orders", writeEach("change-orders", document.changeOrders(),
                 o -> stores.changeOrders().insertNew(new ChangeOrder(
@@ -225,7 +228,8 @@ public class RealmExportService {
         counts.put("external-ids", writeEach("external-ids", document.externalIds(), x -> {
             ExternalIdRow.ResourceKind kind = ExternalIdRow.ResourceKind.valueOf(x.resourceType());
             stores.externalIds().insertNew(new ExternalIdRow(x.id(), kind,
-                    IdKind.ofResourceKind(kind).idOf(x.resourceId().value()), x.source(), x.externalId(),
+                    IdKind.ofResourceKind(kind).idOf(x.resourceId().value()), SourceSystem.ofStored(x.source()),
+                    x.externalId(),
                     versionOrFirst(x.version())));
         }));
         counts.put("erasures", writeEach("erasures", document.erasures(), e -> stores.export().restoreErasure(
@@ -311,7 +315,7 @@ public class RealmExportService {
             Map<String, OrganizationId> organizations, Map<String, Integer> counts) {
         OrgUnitStore store = stores.orgUnits();
         for (RealmExport.Unit u : units) {
-            store.insertUnit(new OrgUnit(u.id(), u.source(),
+            store.insertUnit(new OrgUnit(u.id(), SourceSystem.ofStored(u.source()),
                     u.organizationAlias() == null ? null : organizations.get(u.organizationAlias()), u.timeZone(),
                     u.dayStart(), versionOrFirst(u.version())));
             longWrite.rowDone();
@@ -347,7 +351,7 @@ public class RealmExportService {
         for (PeriodOfServiceRow e : ordered) {
             stores.periodsOfService().insertNew(new PeriodOfService(e.id(), e.employmentId(),
                     e.personId(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
-                    e.staffNumber(), e.endReasonId(), e.source(),
+                    e.staffNumber(), e.endReasonId(), SourceSystem.ofStored(e.source()),
                     e.continuesPeriodOfServiceId(), versionOrFirst(e.version())));
             e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id(),
                     e.id(), new ValidPeriod(t.validFrom(), t.validTo()),
@@ -376,7 +380,7 @@ public class RealmExportService {
                     r.jobTitleId(), r.occupationId(),
                     r.kindId(), r.workLocationId(),
                     r.costCenterId(), r.head(), r.primary(), r.allocationPercent(),
-                    r.displayOrder(), r.attributes(), r.source(),
+                    r.displayOrder(), r.attributes(), SourceSystem.ofStored(r.source()),
                     versionOrFirst(assignmentOfRow.get(r.rowId()).version())));
             longWrite.rowDone();
         }

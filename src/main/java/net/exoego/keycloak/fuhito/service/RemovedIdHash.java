@@ -8,6 +8,7 @@ import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
@@ -30,9 +31,9 @@ public final class RemovedIdHash {
      * @param externalId the ID in that system
      * @return the hash as 64 hex digits
      */
-    public static String ofPerson(byte[] key, String source, String externalId) {
+    public static String ofPerson(byte[] key, SourceSystem source, String externalId) {
         // No name of a system has a line break, so two pairs never give the same text.
-        return hashOf(key, "person\n" + source + "\n" + externalId);
+        return hashOf(key, "person\n" + source.value() + "\n" + externalId);
     }
 
     /**

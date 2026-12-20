@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -119,8 +120,9 @@ public class HierarchiesResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            var hierarchy = toRepresentation(externalIds.createWithId(IdKind.HIERARCHY, body.source(),
-                    body.externalId(), () -> service.createHierarchy(body.code(), body.name()),
+            var hierarchy = toRepresentation(externalIds.createWithId(IdKind.HIERARCHY,
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    () -> service.createHierarchy(body.code(), body.name()),
                             created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id().value(), pathOf(hierarchy.id()),
                     hierarchy);
@@ -155,7 +157,8 @@ public class HierarchiesResource {
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), HierarchyRepresentation.READ_ONLY);
             var hierarchy = toRepresentation(externalIds.writeWithId(IdKind.HIERARCHY, id,
-                    body.source(), body.externalId(), () -> service.renameHierarchy(id, body.name())));
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    () -> service.renameHierarchy(id, body.name())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), hierarchy);
             return hierarchy;
         });

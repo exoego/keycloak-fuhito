@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * The IDs that systems have for many resources of one kind, read at once.
@@ -31,7 +32,7 @@ public final class ExternalIdLists {
      * @param origin the name of the system that made the resource, or null
      * @return the IDs, which are empty for a resource that was not read
      */
-    public List<ExternalIdRow> ofResource(ExtensionId resourceId, String origin) {
+    public List<ExternalIdRow> ofResource(ExtensionId resourceId, SourceSystem origin) {
         return ExternalIdRow.originFirst(byResource.getOrDefault(resourceId, List.of()), origin);
     }
 
@@ -42,7 +43,7 @@ public final class ExternalIdLists {
      * @param source the name of the system, or null
      * @return the ID, or null when the system has none for the resource
      */
-    public String externalIdOf(ExtensionId resourceId, String source) {
+    public String externalIdOf(ExtensionId resourceId, SourceSystem source) {
         return byResource.getOrDefault(resourceId, List.of()).stream()
                 .filter(row -> row.source().equals(source))
                 .map(ExternalIdRow::externalId)

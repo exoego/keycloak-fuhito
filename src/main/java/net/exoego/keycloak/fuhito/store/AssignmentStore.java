@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * Storage of the assignments of one realm.
@@ -145,7 +146,7 @@ public interface AssignmentStore {
      * @param date the date
      * @return the rows
      */
-    List<Assignment> rowsBySourceOn(String source, LocalDate date);
+    List<Assignment> rowsBySourceOn(SourceSystem source, LocalDate date);
 
     /**
      * Stores a new row.

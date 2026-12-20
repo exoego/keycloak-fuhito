@@ -24,6 +24,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -398,7 +399,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             // The column is the one of the employment. The same session reads the row back with it.
             entity.staffNumber = periodOfService.staffNumber();
             entity.endReasonId = ExtensionId.textOf(periodOfService.endReasonId());
-            entity.source = periodOfService.source();
+            entity.source = SourceSystem.textOf(periodOfService.source());
             entity.version = periodOfService.version();
             entity.counted = true;
             em.persist(entity);
@@ -515,7 +516,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         return new PeriodOfService(new PeriodOfServiceId(e.id), new EmploymentId(e.employmentId),
                 new PersonId(e.personId), userId,
                 new Employer(StoredIds.orgUnitId(e.employerId), StoredIds.refItemId(e.externalEmployerId)),
-                new ValidPeriod(e.validFrom, e.validTo), e.staffNumber, StoredIds.refItemId(e.endReasonId), e.source,
+                new ValidPeriod(e.validFrom, e.validTo), e.staffNumber, StoredIds.refItemId(e.endReasonId),
+                SourceSystem.ofStored(e.source),
                 StoredIds.periodOfServiceId(e.continuesPeriodOfServiceId), e.version);
     }
 

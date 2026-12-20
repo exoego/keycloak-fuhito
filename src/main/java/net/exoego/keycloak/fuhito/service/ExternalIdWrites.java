@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 
 /**
@@ -33,7 +34,7 @@ final class ExternalIdWrites<T extends ExtensionId> {
          * @param externalId the ID in that system
          * @return the ID of the resource, or empty when none has the ID
          */
-        Optional<T> resourceOf(String source, String externalId);
+        Optional<T> resourceOf(SourceSystem source, String externalId);
     }
 
     private final ExternalIdStore store;
@@ -74,8 +75,8 @@ final class ExternalIdWrites<T extends ExtensionId> {
      * @throws FuhitoException when a value is bad, the ID has no system, the ID names another resource, the
      *         resource is a record of a masked person, or a mask or an erase removed the ID
      */
-    ExternalIdRow.Pair checkPair(T resourceId, String source, String externalId) {
-        String system = Checks.optionalCode("source", source);
+    ExternalIdRow.Pair checkPair(T resourceId, SourceSystem source, String externalId) {
+        SourceSystem system = source;
         String value = ExternalIdService.checkedValue("externalId", externalId);
         if (value == null) {
             if (resourceId == null && system != null) {

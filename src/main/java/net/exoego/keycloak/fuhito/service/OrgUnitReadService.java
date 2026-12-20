@@ -27,6 +27,7 @@ import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -330,7 +331,7 @@ public class OrgUnitReadService {
      * @return the name of the system, or null when no system made the unit
      * @throws FuhitoException when the realm has no such unit
      */
-    public String sourceOf(OrgUnitId id) {
+    public SourceSystem sourceOf(OrgUnitId id) {
         return rules.requireUnit(id).source();
     }
 

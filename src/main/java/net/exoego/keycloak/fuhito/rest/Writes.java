@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
@@ -87,9 +88,9 @@ final class Writes {
     }
 
     // With externalId, source names the system of that ID. Without it, source is the system that made the resource.
-    static void requireSource(String stored, String source, String externalId) {
+    static void requireSource(SourceSystem stored, String source, String externalId) {
         if (externalId == null) {
-            Checks.fixedValue("source", stored, source);
+            Checks.fixedValue("source", SourceSystem.textOf(stored), source);
         }
     }
 

@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
@@ -28,7 +29,7 @@ final class ReportingLineImport {
 
     static final String REPORTING_LINES = "reportingLines";
 
-    private record Line(ImportReportingLineRow row, String source, AssignmentId assignmentId, PersonId managerId,
+    private record Line(ImportReportingLineRow row, SourceSystem source, AssignmentId assignmentId, PersonId managerId,
             LineKind kind, Optional<ReportingLine> stored) {
     }
 
@@ -36,13 +37,13 @@ final class ReportingLineImport {
     private final ImportService.People people;
     private final ExternalIdService externalIds;
     private final LocalDate date;
-    private final String defaultSource;
+    private final SourceSystem defaultSource;
     private final ImportReport report;
     private final ImportMatch<ReportingLineId> match;
     private final Runnable rowDone;
 
     ReportingLineImport(ReportingLineService lines, ImportService.People people, ExternalIdService externalIds,
-            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.lines = lines;
         this.people = people;
@@ -81,7 +82,7 @@ final class ReportingLineImport {
     }
 
     private Line resolveLine(ImportReportingLineRow row) {
-        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
+        SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         Optional<ReportingLine> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> lines.findReportingLine(id).isPresent()).flatMap(lines::findReportingLine);
         AssignmentId assignmentId = assignmentId(row, source, stored);
@@ -125,7 +126,7 @@ final class ReportingLineImport {
         return Outcome.CREATED;
     }
 
-    private AssignmentId assignmentId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
+    private AssignmentId assignmentId(ImportReportingLineRow row, SourceSystem source, Optional<ReportingLine> stored) {
         if (row.assignmentExternalId() != null && row.assignmentId() != null) {
             throw FuhitoException.invalidValue("import.assignment_twice", Map.of(
                     "assignmentExternalId", row.assignmentExternalId(), "assignmentId", row.assignmentId()));
@@ -144,7 +145,7 @@ final class ReportingLineImport {
     }
 
     // A user who has no person yet gets one, as for a period of service.
-    private PersonId managerId(ImportReportingLineRow row, String source, Optional<ReportingLine> stored) {
+    private PersonId managerId(ImportReportingLineRow row, SourceSystem source, Optional<ReportingLine> stored) {
         long given = Stream.of(row.managerPersonExternalId(), row.managerPersonId(),
                 row.managerUsername()).filter(Objects::nonNull).count();
         if (given > 1) {

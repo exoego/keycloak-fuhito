@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * What the IDs of other systems in one list of an import name. The list reads the IDs that its rows name with one
@@ -20,11 +21,11 @@ import net.exoego.keycloak.fuhito.domain.IdKind;
  */
 final class ListIds {
 
-    private record Name(ExternalIdRow.ResourceKind kind, String source, String externalId) {
+    private record Name(ExternalIdRow.ResourceKind kind, SourceSystem source, String externalId) {
     }
 
     private final ExternalIdService externalIds;
-    private final Map<IdKind<?>, Map<String, Set<String>>> wanted = new LinkedHashMap<>();
+    private final Map<IdKind<?>, Map<SourceSystem, Set<String>>> wanted = new LinkedHashMap<>();
     private final Map<Name, Optional<ExtensionId>> known = new HashMap<>();
 
     ListIds(ExternalIdService externalIds) {
@@ -39,7 +40,7 @@ final class ListIds {
      * @param externalId the ID in that system, or null for none
      * @return this
      */
-    ListIds wantId(IdKind<?> kind, String source, String externalId) {
+    ListIds wantId(IdKind<?> kind, SourceSystem source, String externalId) {
         if (source != null && externalId != null) {
             wanted.computeIfAbsent(kind, k -> new HashMap<>())
                     .computeIfAbsent(source, s -> new LinkedHashSet<>())
@@ -68,7 +69,7 @@ final class ListIds {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, String source, String externalId) {
+    <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, String externalId) {
         return known.computeIfAbsent(new Name(kind.resourceKind(), source, externalId),
                 name -> externalIds.resourceOf(kind, source, externalId).map(ExtensionId.class::cast))
                 .map(id -> kind.idOf(id.value()));
@@ -84,7 +85,7 @@ final class ListIds {
      * @param externalId the ID in that system
      * @return the ID of the resource, or empty when none has the ID
      */
-    <T extends ExtensionId> Optional<T> resourceForWrite(IdKind<T> kind, String source, String externalId) {
+    <T extends ExtensionId> Optional<T> resourceForWrite(IdKind<T> kind, SourceSystem source, String externalId) {
         requireSource(source);
         return resourceOf(kind, source, externalId);
     }
@@ -95,7 +96,7 @@ final class ListIds {
      * @param source the name of the system
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers could write IDs that this class does not note
-    void requireSource(String source) {
+    void requireSource(SourceSystem source) {
         externalIds.requireSource(source);
     }
 
@@ -112,8 +113,8 @@ final class ListIds {
      * @param idOf gives the ID of the new resource
      * @return the new resource
      */
-    <R, T extends ExtensionId> R createWithId(IdKind<T> kind, String source, String externalId, Supplier<R> create,
-            Function<R, T> idOf) {
+    <R, T extends ExtensionId> R createWithId(IdKind<T> kind, SourceSystem source, String externalId,
+            Supplier<R> create, Function<R, T> idOf) {
         Name name = new Name(kind.resourceKind(), source, externalId);
         R created;
         try {

@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
@@ -163,7 +164,8 @@ public record PeriodOfServiceRepresentation(
         return new PeriodOfServiceRepresentation(e.id(), e.version(),
                 e.employmentId(), e.personId(), KeycloakId.textOf(e.userId()),
                 e.employer().legalEntityId(), view.externalEmployer(),
-                e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null, e.source(),
+                e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null,
+                SourceSystem.textOf(e.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
                 e.continuesPeriodOfServiceId(),
                 null, null, null, null, null, null, null, view.terms().stream()
@@ -177,7 +179,8 @@ public record PeriodOfServiceRepresentation(
     NewPeriodOfService toNewPeriodOfService(PersonId person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, status,
                 leaveReason,
-                workPercent, contractEndDate, attributes, externalId, source, employerId,
+                workPercent, contractEndDate, attributes, externalId, SourceSystem.ofOptionalField("source", source),
+                employerId,
                 externalEmployer);
     }
 

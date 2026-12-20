@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -27,13 +28,13 @@ final class ChangeOrderImport {
     private final ChangeOrderService orders;
     private final UserDirectory users;
     private final LocalDate effectiveDate;
-    private final String defaultSource;
+    private final SourceSystem defaultSource;
     private final ImportReport report;
     private final ImportMatch<ChangeOrderId> match;
     private final Runnable rowDone;
 
     ChangeOrderImport(ChangeOrderService orders, UserDirectory users, ExternalIdService externalIds,
-            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.orders = orders;
         this.users = users;
@@ -56,7 +57,7 @@ final class ChangeOrderImport {
     }
 
     private Outcome applyRow(ImportChangeOrderRow row) {
-        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
+        SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         Optional<ChangeOrder> stored = match.findStored(source, row.id(), row.externalId(),
                 id -> orders.findChangeOrder(id).isPresent())
                 .map(orders::getChangeOrder);

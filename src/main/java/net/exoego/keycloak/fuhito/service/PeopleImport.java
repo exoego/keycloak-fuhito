@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
@@ -26,12 +27,12 @@ final class PeopleImport {
     final ExternalIdService externalIds;
     final OrgUnitStore orgUnits;
     final LocalDate effectiveDate;
-    final String defaultSource;
+    final SourceSystem defaultSource;
     final ImportReport report;
     final Runnable rowDone;
 
     PeopleImport(ImportService.People people, ExternalIdService externalIds, OrgUnitStore orgUnits,
-            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.people = people;
         this.externalIds = externalIds;
@@ -53,8 +54,8 @@ final class PeopleImport {
         new AssignmentImport(this).applyRows(rows);
     }
 
-    String sourceOf(String source) {
-        return source == null ? defaultSource : source;
+    SourceSystem sourceOf(String source) {
+        return source == null ? defaultSource : SourceSystem.ofField("source", source);
     }
 
     // The records that a row names by ID and by an ID of another system.
@@ -79,13 +80,13 @@ final class PeopleImport {
             return;
         }
         Checks.requiredValue("externalId", externalId);
-        if (!seen.add(sourceOf(source) + "\\u0000" + externalId)) {
+        if (!seen.add((source == null ? defaultSource.value() : source) + "\\u0000" + externalId)) {
             throw FuhitoException.invalidValue("import.duplicate_row", Map.of("externalId", externalId));
         }
     }
 
     // A row with an ID changes that record. An external ID beside it must be one of that record.
-    static <T extends ExtensionId> void requireNames(ListIds ids, IdKind<T> kind, T id, String source,
+    static <T extends ExtensionId> void requireNames(ListIds ids, IdKind<T> kind, T id, SourceSystem source,
             String externalId) {
         if (externalId != null && !ids.resourceOf(kind, source, externalId).equals(Optional.of(id))) {
             throw FuhitoException.invalidValue("import.id_mismatch", Map.of("id", id, "externalId", externalId));

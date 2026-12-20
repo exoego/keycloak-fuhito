@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 
 /**
@@ -261,10 +262,10 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> rowsBySourceOn(String source, LocalDate date) {
+    public List<Assignment> rowsBySourceOn(SourceSystem source, LocalDate date) {
         return AssignmentReads.ofValues(em.createQuery(ROWS_BY_SOURCE, Object[].class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("source", source)
+                .setParameter("source", source.value())
                 .setParameter("date", date)
                 .getResultList());
     }
@@ -284,7 +285,7 @@ public class JpaAssignmentStore implements AssignmentStore {
             entity.assignmentId = row.assignmentId().value();
             entity.periodOfServiceId = row.periodOfServiceId().value();
             entity.orgUnitId = row.orgUnitId().value();
-            entity.source = row.source();
+            entity.source = SourceSystem.textOf(row.source());
             copyToEntity(row, entity);
             em.persist(entity);
         }

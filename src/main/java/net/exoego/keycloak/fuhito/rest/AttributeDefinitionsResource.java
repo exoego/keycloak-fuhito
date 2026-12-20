@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService.Written;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionWrite;
@@ -124,8 +125,8 @@ public class AttributeDefinitionsResource {
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
             Writes.requireNoSource(body.source(), body.externalId());
-            Written written = externalIds.createWithId(IdKind.ATTRIBUTE_DEFINITION, body.source(),
-                    body.externalId(),
+            Written written = externalIds.createWithId(IdKind.ATTRIBUTE_DEFINITION,
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
                     () -> service.createDefinition(body.target(), body.name(), body.type(), body.refKind(),
                             body.multiple(), body.required(), body.fillValue()),
                     each -> each.definition().id());
@@ -168,8 +169,9 @@ public class AttributeDefinitionsResource {
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), AttributeDefinitionRepresentation.READ_ONLY);
             Written written = externalIds.writeWithId(IdKind.ATTRIBUTE_DEFINITION, id,
-                    body.source(), body.externalId(), () -> service.replaceDefinition(id, body.type(),
-                            body.refKind(), body.multiple(), body.required(), body.fillValue()));
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
+                    () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(), body.required(),
+                    body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(false, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);

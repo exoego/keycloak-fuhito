@@ -6,6 +6,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * The values of a request to start a period of service. They are not checked yet.
@@ -29,7 +30,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
  */
 public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
         String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
-        LocalDate contractEndDate, Map<String, Object> attributes, String externalId, String source,
+        LocalDate contractEndDate, Map<String, Object> attributes, String externalId, SourceSystem source,
         OrgUnitId employerId, String externalEmployer) {
 
     /**
@@ -52,7 +53,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      */
     public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
-            LocalDate contractEndDate, Map<String, Object> attributes, String externalId, String source,
+            LocalDate contractEndDate, Map<String, Object> attributes, String externalId, SourceSystem source,
             OrgUnitId employerId) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
                 contractEndDate, attributes, externalId, source, employerId, null);
@@ -77,7 +78,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      */
     public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, String leaveReason, BigDecimal workPercent,
-            Map<String, Object> attributes, String externalId, String source, OrgUnitId employerId) {
+            Map<String, Object> attributes, String externalId, SourceSystem source, OrgUnitId employerId) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
                 null, attributes, externalId, source, employerId);
     }
@@ -99,7 +100,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      */
     public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
             String employmentType, String grade, String status, BigDecimal workPercent,
-            Map<String, Object> attributes, String externalId, String source) {
+            Map<String, Object> attributes, String externalId, SourceSystem source) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, null, workPercent,
                 null, attributes, externalId, source, null);
     }

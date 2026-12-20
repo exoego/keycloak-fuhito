@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -24,7 +25,7 @@ class OrganizationLinkServiceTest {
 
     @BeforeEach
     void createUnits() {
-        store.insertUnit(new OrgUnit(unitId("x"), "hr", null));
+        store.insertUnit(new OrgUnit(unitId("x"), sourceSystem("hr"), null));
         store.insertUnit(new OrgUnit(unitId("y"), null, null));
     }
 
@@ -33,7 +34,7 @@ class OrganizationLinkServiceTest {
         OrgUnit linked = service.linkOrganization(unitId("x"), ORG_X);
 
         assertEquals(ORG_X, linked.keycloakOrganizationId());
-        assertEquals("hr", linked.source());
+        assertEquals(sourceSystem("hr"), linked.source());
         assertEquals(linked, store.findUnit(unitId("x")).orElseThrow());
         // The same link again is fine, and a unit can change its organization.
         assertEquals(ORG_X, service.linkOrganization(unitId("x"), ORG_X).keycloakOrganizationId());

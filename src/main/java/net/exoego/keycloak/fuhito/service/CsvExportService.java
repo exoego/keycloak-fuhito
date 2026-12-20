@@ -31,6 +31,7 @@ import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.store.LongRead;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
@@ -453,7 +454,8 @@ public class CsvExportService {
         List<String> header = headersOf(List.of("resourceType", "resourceId", "source", "externalId"), japanese);
         writeHeader(csv, header);
         eachPage(after -> externalIds.listPage(after, ROWS_AT_A_TIME), view -> view.rowId().value(), page -> {
-            page.forEach(view -> writeLine(csv, List.of(view.kind().name(), view.resourceId().value(), view.source(),
+            page.forEach(view -> writeLine(csv, List.of(view.kind().name(), view.resourceId().value(),
+                    SourceSystem.textOf(view.source()),
                     view.externalId())));
         });
     }

@@ -7,6 +7,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.QualificationValues;
 import net.exoego.keycloak.fuhito.service.QualificationView;
@@ -80,10 +81,12 @@ public record QualificationRepresentation(
         return new QualificationRepresentation(q.id(), q.version(), q.personId(),
                 KeycloakId.textOf(q.userId()), view.kind(), q.number(), q.period().from(), q.period().to(),
                 q.attributes(), null,
-                q.source(), ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
+                SourceSystem.textOf(q.source()),
+                ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
     }
 
     QualificationValues toValues(PersonId person) {
-        return new QualificationValues(person, kind, number, validFrom, validTo, attributes, externalId, source);
+        return new QualificationValues(person, kind, number, validFrom, validTo, attributes, externalId,
+                SourceSystem.ofOptionalField("source", source));
     }
 }

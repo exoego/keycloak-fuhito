@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ExternalIdsWrite;
 import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
@@ -117,7 +118,8 @@ public class ExternalIdsResource {
             @QueryParam("externalId") String externalId) {
         return Calls.runOperation(context, () -> {
             requireRead(resourceType);
-            ExternalIdService.View found = service.lookUpExternalId(resourceType, source, externalId);
+            ExternalIdService.View found = service.lookUpExternalId(resourceType,
+                    SourceSystem.ofOptionalField("source", source), externalId);
             if (found.kind() == ExternalIdRow.ResourceKind.ORG_UNIT
                     && limit.hidesUnit(IdKind.ORG_UNIT.idOf(found.resourceId().value()),
                     orgUnits::firstDate)) {
@@ -151,8 +153,8 @@ public class ExternalIdsResource {
             String resource = ExtensionId.textOf(body.resourceId());
             lockOwner(body.resourceType(), resource);
             requireVersion(body.resourceType(), body.resourceId(), body.source(), body.version());
-            ExternalIdService.View view = service.putExternalId(body.resourceType(), body.resourceId(), body.source(),
-                    body.externalId()).view();
+            ExternalIdService.View view = service.putExternalId(body.resourceType(), body.resourceId(),
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId()).view();
             // Whether the system made the resource does not depend on the ID, so the response has the value of a read.
             Checks.fixedValue("own", view.own(), body.own());
             recordOwner(view);
@@ -188,7 +190,8 @@ public class ExternalIdsResource {
             String resource = ExtensionId.textOf(resourceId);
             lockOwner(resourceType, resource);
             requireVersion(resourceType, resourceId, source, version);
-            recordOwner(service.removeExternalId(resourceType, resourceId, source));
+            recordOwner(service.removeExternalId(resourceType, resourceId,
+                    SourceSystem.ofOptionalField("source", source)));
             return Response.noContent().build();
         });
     }
@@ -214,7 +217,7 @@ public class ExternalIdsResource {
     // A new ID needs no version. JPA checks the version of the row again when it writes it.
     private void requireVersion(String resourceType, ResourceId resourceId, String source, Long version) {
         service.listOfResource(resourceType, resourceId).stream()
-                .filter(stored -> stored.source().equals(source))
+                .filter(stored -> stored.source().value().equals(source))
                 .findFirst()
                 .ifPresent(stored -> Checks.currentVersion(version, stored.version()));
     }

@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
@@ -26,13 +27,13 @@ final class ParentImport {
     private final OrgUnitStore orgUnits;
     private final ExternalIdService externalIds;
     private final LocalDate effectiveDate;
-    private final String defaultSource;
+    private final SourceSystem defaultSource;
     private final ImportReport report;
     private final Set<String> seen = new HashSet<>();
     private final Runnable rowDone;
 
     ParentImport(OrgUnitService orgUnitService, OrgUnitStore orgUnits, ExternalIdService externalIds,
-            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.orgUnitService = orgUnitService;
         this.orgUnits = orgUnits;
@@ -56,7 +57,7 @@ final class ParentImport {
 
     private Outcome applyRow(ImportOrgUnitParentRow row) {
         String hierarchy = Checks.requiredCode("hierarchy", row.hierarchy());
-        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
+        SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
@@ -88,7 +89,7 @@ final class ParentImport {
     }
 
     // Null for the parent takes the unit out of the hierarchy.
-    private OrgUnitId parentId(ImportOrgUnitParentRow row, String source) {
+    private OrgUnitId parentId(ImportOrgUnitParentRow row, SourceSystem source) {
         if (row.parentExternalId() != null && row.parentId() != null) {
             throw FuhitoException.invalidValue("import.parent_twice",
                     Map.of("parentExternalId", row.parentExternalId(), "parentId", row.parentId()));

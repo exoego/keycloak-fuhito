@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -17,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 
@@ -86,7 +86,8 @@ final class PersonImport {
     }
 
     private Outcome applyRow(ImportPersonRow row) {
-        String source = Checks.requiredCode("source", row.source() == null ? document.defaultSource : row.source());
+        SourceSystem source = row.source() == null ? document.defaultSource : SourceSystem.ofField("source",
+                row.source());
         UserId userId = row.userId() != null || row.username() != null
                 ? document.userId(row.userId(), row.username()) : null;
         Optional<Person> before = row.id() == null
@@ -134,7 +135,7 @@ final class PersonImport {
     }
 
     // A row with an ID changes that person. An external ID beside it must be one of that person.
-    private Person byId(ImportPersonRow row, String source) {
+    private Person byId(ImportPersonRow row, SourceSystem source) {
         PersonId id = row.id();
         Person person = findPerson(id)
                 .orElseThrow(() -> FuhitoException.invalidValue("import.id_unknown", Map.of("id", id)));

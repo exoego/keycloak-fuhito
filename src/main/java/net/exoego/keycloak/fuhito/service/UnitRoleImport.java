@@ -6,11 +6,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
@@ -26,21 +26,21 @@ final class UnitRoleImport {
 
     static final String UNIT_ROLES = "unitRoles";
 
-    private record Role(ImportUnitRoleRow row, String source, PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId,
-            String code, boolean below, Optional<UnitRole> stored) {
+    private record Role(ImportUnitRoleRow row, SourceSystem source, PeriodOfServiceId periodOfServiceId,
+            OrgUnitId orgUnitId, String code, boolean below, Optional<UnitRole> stored) {
     }
 
     private final UnitRoleService roles;
     private final PeriodOfServiceStore periodsOfService;
     private final ExternalIdService externalIds;
     private final LocalDate date;
-    private final String defaultSource;
+    private final SourceSystem defaultSource;
     private final ImportReport report;
     private final ImportMatch<UnitRoleId> match;
     private final Runnable rowDone;
 
     UnitRoleImport(UnitRoleService roles, PeriodOfServiceStore periodsOfService, ExternalIdService externalIds,
-            LocalDate effectiveDate, String defaultSource, ImportReport report, Runnable rowDone) {
+            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
         this.rowDone = rowDone;
         this.roles = roles;
         this.periodsOfService = periodsOfService;
@@ -79,7 +79,7 @@ final class UnitRoleImport {
     }
 
     private Role resolveRole(ImportUnitRoleRow row) {
-        String source = Checks.requiredCode("source", row.source() == null ? defaultSource : row.source());
+        SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         Optional<UnitRoleService.View> stored = match.findStored(source, row.id(),
                 row.externalId(), id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
         PeriodOfServiceId periodOfServiceId = periodOfServiceId(row, source, stored);
@@ -128,7 +128,7 @@ final class UnitRoleImport {
         return Outcome.CREATED;
     }
 
-    private PeriodOfServiceId periodOfServiceId(ImportUnitRoleRow row, String source,
+    private PeriodOfServiceId periodOfServiceId(ImportUnitRoleRow row, SourceSystem source,
             Optional<UnitRoleService.View> stored) {
         if (row.periodOfServiceExternalId() != null && row.periodOfServiceId() != null) {
             throw FuhitoException.invalidValue("import.period_of_service_twice", Map.of(
@@ -149,7 +149,7 @@ final class UnitRoleImport {
                         Map.of("periodOfServiceExternalId", row.periodOfServiceExternalId())));
     }
 
-    private OrgUnitId orgUnitId(ImportUnitRoleRow row, String source, Optional<UnitRoleService.View> stored) {
+    private OrgUnitId orgUnitId(ImportUnitRoleRow row, SourceSystem source, Optional<UnitRoleService.View> stored) {
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
                     Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));

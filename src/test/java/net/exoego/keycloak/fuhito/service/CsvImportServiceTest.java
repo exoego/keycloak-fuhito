@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
+import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
 import static net.exoego.keycloak.fuhito.service.TestIds.userId;
 import static net.exoego.keycloak.fuhito.service.UnitNames.jaNames;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -443,10 +444,10 @@ class CsvImportServiceTest {
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         // A parent with an ID of another system, which a unit of the source has too.
         OrgUnitId clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Clinic"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, "X", "hr")).unit().id();
+                LocalDate.parse("2026-04-01"), null, null, "X", sourceSystem("hr"))).unit().id();
         orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Not the parent"), null, null,
                 LocalDate.parse("2026-04-01"),
-                null, null, "X", "sheet"));
+                null, null, "X", sourceSystem("sheet")));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称,ソース\nW1,ja,1病棟,sheet\nW2,ja,2病棟,sheet\n");
         OrgUnitId first = storedUnitId("sheet", "W1");
         OrgUnitId second = storedUnitId("sheet", "W2");
@@ -577,7 +578,7 @@ class CsvImportServiceTest {
                 null, null, null, null);
         orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("1病棟"), null, null, LocalDate.parse("2026-04-01"),
                 null,
-                Map.of("note", "kept"), "W", "import"));
+                Map.of("note", "kept"), "W", sourceSystem("import")));
 
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2026-05-01"), """
                 外部ID,attributes.beds,attributes.open
@@ -766,17 +767,17 @@ class CsvImportServiceTest {
                 "外部ID,主言語,名称,よみがな\nP1,ja,山田 花子,やまだ\n")));
         PersonId person = storedPersonId("import", "P1");
         externalIdStore.insertNew(new ExternalIdRow(externalIdRowId("row-pay"), ExternalIdRow.ResourceKind.PERSON,
-                person, "payroll", "PAY-1", 1));
+                person, sourceSystem("payroll"), "PAY-1", 1));
 
         CsvImportService.Result result = service.applyCsv("people", "externalId,name\nPAY-1,山田 華子\n",
                 LocalDate.parse("2026-04-01"),
-                false, "payroll");
+                false, sourceSystem("payroll"));
 
         assertEquals(new Counts(0, 1, 0), result.report().countsByList().get("people"));
         var renamed = personStore.findById(person).orElseThrow();
         // A blank cell keeps what is stored, also for a row of another system.
         assertEquals(Localized.ofLanguage("ja", new PersonName("山田 華子", "やまだ")), renamed.names());
-        assertEquals("import", renamed.source());
+        assertEquals(sourceSystem("import"), renamed.source());
     }
 
     @Test
@@ -887,9 +888,6 @@ class CsvImportServiceTest {
                         .errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
                 () -> service.applyCsv("orgUnits", "外部ID\nH\n", null, false, null)).errorCode());
-        assertEquals("invalid.code", assertThrows(FuhitoException.class,
-                () -> service.applyCsv("orgUnits", "外部ID\nH\n", LocalDate.parse("2026-04-01"), false,
-                "bad source")).errorCode());
     }
 
     private FuhitoException failureOf(String list, String csv) {
@@ -900,7 +898,7 @@ class CsvImportServiceTest {
     void headersIgnoreCaseAndTheSourceCanBeSet() {
         CsvImportService.Result result = service.applyCsv("orgUnits",
                 "EXTERNALID,PrimaryLanguage,Name,SOURCE\nH,ja,X,\nK,ja,Y,other\n", LocalDate.parse("2026-04-01"),
-                false, "sheet");
+                false, sourceSystem("sheet"));
 
         assertEquals(List.of(), errorsOf(result));
         assertEquals("X", orgUnitReads.getOrgUnit(storedUnitId("sheet", "H"),

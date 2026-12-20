@@ -16,7 +16,7 @@ import java.util.Objects;
  * @param externalId the ID of the resource in that system
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId resourceId, String source,
+public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId resourceId, SourceSystem source,
         String externalId, long version) {
 
     /**
@@ -55,7 +55,7 @@ public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId r
      * @param source the name of the system
      * @param externalId the ID in that system
      */
-    public record Pair(String source, String externalId) {
+    public record Pair(SourceSystem source, String externalId) {
     }
 
     /**
@@ -63,7 +63,7 @@ public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId r
      *
      * @param source the name of the system, or null when the resource names none
      */
-    public record Origin(String source) {
+    public record Origin(SourceSystem source) {
     }
 
     /**
@@ -74,10 +74,10 @@ public record ExternalIdRow(ExternalIdRowId id, ResourceKind kind, ExtensionId r
      * @param origin the name of the system that made the resource, or null
      * @return the IDs in order
      */
-    public static List<ExternalIdRow> originFirst(Collection<ExternalIdRow> ids, String origin) {
+    public static List<ExternalIdRow> originFirst(Collection<ExternalIdRow> ids, SourceSystem origin) {
         return ids.stream()
                 .sorted(Comparator.comparing((ExternalIdRow id) -> !Objects.equals(id.source(), origin))
-                        .thenComparing(ExternalIdRow::source))
+                        .thenComparing(id -> id.source().value()))
                 .toList();
     }
 }

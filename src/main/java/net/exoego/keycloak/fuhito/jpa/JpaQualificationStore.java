@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.QualificationStore;
@@ -119,7 +120,7 @@ public class JpaQualificationStore implements QualificationStore {
         entity.personId = qualification.personId().value();
         // The same session reads the row back, and it then needs the person.
         entity.person = em.getReference(PersonEntity.class, qualification.personId().value());
-        entity.source = qualification.source();
+        entity.source = SourceSystem.textOf(qualification.source());
         entity.version = qualification.version();
         entity.counted = true;
         copyToEntity(qualification, entity);
@@ -162,6 +163,6 @@ public class JpaQualificationStore implements QualificationStore {
     static Qualification toDomain(QualificationEntity e, UserId userId) {
         return new Qualification(new QualificationId(e.id), new PersonId(e.personId), userId,
                 StoredIds.refItemId(e.kindId), e.number,
-                new ValidPeriod(e.validFrom, e.validTo), e.attributes, e.source, e.version);
+                new ValidPeriod(e.validFrom, e.validTo), e.attributes, SourceSystem.ofStored(e.source), e.version);
     }
 }

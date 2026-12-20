@@ -8,6 +8,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * Storage of the IDs that systems have for the resources of one realm.
@@ -49,7 +50,7 @@ public interface ExternalIdStore {
      * @param externalId the ID in that system
      * @return the row, or empty when none names one
      */
-    Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, String source, String externalId);
+    Optional<ExternalIdRow> findByExternalId(ExternalIdRow.ResourceKind kind, SourceSystem source, String externalId);
 
     /**
      * Finds the IDs of one system that name resources of a kind, with one read.
@@ -59,7 +60,7 @@ public interface ExternalIdStore {
      * @param externalIds the IDs in that system
      * @return the rows of the IDs that name one, in no order
      */
-    List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, String source, Collection<String> externalIds);
+    List<ExternalIdRow> findAll(ExternalIdRow.ResourceKind kind, SourceSystem source, Collection<String> externalIds);
 
     /**
      * Lists a page of the IDs of every resource, ordered by the ID of the row.

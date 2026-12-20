@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.RealmExport.AssignmentRows;
 import net.exoego.keycloak.fuhito.service.RealmExport.PeriodOfServiceRow;
@@ -111,10 +112,10 @@ public final class RealmExportPages {
             case "qualifications" -> toPage(export.allQualifications().readPage(afterId, max), q -> q.id().value(),
                     q -> new QualificationRow(q.id(), q.version(), q.personId(),
                             q.kindId(), q.number(), q.period().from(), q.period().to(),
-                            q.attributes(), q.source()));
+                            q.attributes(), SourceSystem.textOf(q.source())));
             case "external-ids" -> toPage(export.externalIds().readPage(afterId, max), x -> x.id().value(),
                     x -> new RealmExport.ExternalIdRow(x.id(), x.version(), x.kind().name(),
-                            new ResourceId(x.resourceId().value()), x.source(), x.externalId()));
+                            new ResourceId(x.resourceId().value()), SourceSystem.textOf(x.source()), x.externalId()));
             case "change-orders" -> changeOrders(export.changeOrders().readPage(afterId, max));
             case "erasures" -> toPage(export.recordedErasures().readPage(afterId, max),
                     e -> e.personId().value(), e -> new RealmExport.Erasure(e.personId(), e.erasedAt().toString()));
@@ -156,7 +157,7 @@ public final class RealmExportPages {
         Map<OrgUnitId, List<OrgUnitSuccession>> successions = export.successionsOf(ids).stream()
                 .collect(Collectors.groupingBy(OrgUnitSuccession::predecessorId));
         return toPage(units, unit -> unit.id().value(), unit -> new RealmExport.Unit(unit.id(), unit.version(),
-                unit.source(), unit.timeZone(), unit.dayStart(),
+                SourceSystem.textOf(unit.source()), unit.timeZone(), unit.dayStart(),
                 versions.getOrDefault(unit.id(), List.of()).stream()
                         .map(v -> new RealmExport.Version(v.id(), v.period().from(),
                                 v.period().to(), v.code(), v.names().primaryLanguage(), v.names().byLanguage(),
@@ -185,7 +186,7 @@ public final class RealmExportPages {
                 : users.usernamesOf(found.stream().map(Person::userId).filter(Objects::nonNull).toList());
         return toPage(found, p -> p.id().value(), p -> new PersonRow(p.id(), p.version(),
                 usernames.get(p.userId()), p.names() == null ? null : p.names().primaryLanguage(),
-                p.names() == null ? null : p.names().byLanguage(), p.attributes(), p.source(),
+                p.names() == null ? null : p.names().byLanguage(), p.attributes(), SourceSystem.textOf(p.source()),
                 Optional.ofNullable(masks.get(p.id())).map(Instant::toString).orElse(null)));
     }
 
@@ -197,7 +198,7 @@ public final class RealmExportPages {
                 e.version(), e.employmentId(), e.personId(),
                 e.employer().legalEntityId(),
                 e.employer().externalEmployerId(), e.period().from(), e.period().to(), e.staffNumber(),
-                e.endReasonId(), e.source(),
+                e.endReasonId(), SourceSystem.textOf(e.source()),
                 e.continuesPeriodOfServiceId(),
                 terms.getOrDefault(e.id(), List.of()).stream()
                         .map(t -> new RealmExport.Terms(t.id(), t.period().from(),
@@ -219,7 +220,7 @@ public final class RealmExportPages {
                                 a.period().from(), a.period().to(), a.jobTitleId(),
                                 a.occupationId(), a.kindId(), a.workLocationId(),
                                 a.costCenterId(), a.head(), a.primary(), a.allocationPercent(),
-                                a.displayOrder(), a.attributes(), a.source()))
+                                a.displayOrder(), a.attributes(), SourceSystem.textOf(a.source())))
                         .toList()));
     }
 

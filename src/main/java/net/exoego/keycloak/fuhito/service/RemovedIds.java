@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * Tells which IDs of people a mask or an erase removed. A file of another system often still has such a person. So a
@@ -22,7 +23,7 @@ public interface RemovedIds {
      * @param externalId the ID in that system
      * @return true when the ID was removed and is not allowed again
      */
-    boolean isRemoved(String source, String externalId);
+    boolean isRemoved(SourceSystem source, String externalId);
 
     /**
      * Fails when a mask or an erase removed the ID from a person.
@@ -31,7 +32,7 @@ public interface RemovedIds {
      * @param externalId the ID in that system
      * @throws FuhitoException when the ID was removed and is not allowed again
      */
-    default void requireNone(String source, String externalId) {
+    default void requireNone(SourceSystem source, String externalId) {
         if (isRemoved(source, externalId)) {
             throw FuhitoException.dataConflict("external_id.removed",
                     Map.of("source", source, "externalId", externalId));

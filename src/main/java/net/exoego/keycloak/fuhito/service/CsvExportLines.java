@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
  * The header, the cells, and the lines of an exported CSV file.
@@ -59,7 +60,7 @@ final class CsvExportLines {
     private static List<String> firstExternalId(ExternalIdLists ids, ExtensionId id) {
         return ids.ofResource(id, null).stream()
                 .findFirst()
-                .map(row -> List.of(row.externalId(), row.source()))
+                .map(row -> List.of(row.externalId(), SourceSystem.textOf(row.source())))
                 .orElse(List.of("", ""));
     }
 

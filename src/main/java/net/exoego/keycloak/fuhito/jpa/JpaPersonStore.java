@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 
@@ -167,7 +168,7 @@ public class JpaPersonStore implements PersonStore {
         PersonEntity entity = new PersonEntity();
         entity.id = person.id().value();
         entity.realmId = realmId.value();
-        entity.source = person.source();
+        entity.source = SourceSystem.textOf(person.source());
         entity.version = person.version();
         entity.counted = true;
         copyToEntity(person, entity);
@@ -272,7 +273,8 @@ public class JpaPersonStore implements PersonStore {
         return entities.stream()
                 .map(e -> {
                     PersonId id = new PersonId(e.id);
-                    return new Person(id, StoredIds.userId(e.userId), names.get(id), e.attributes, e.source, e.version);
+                    return new Person(id, StoredIds.userId(e.userId), names.get(id), e.attributes,
+                            SourceSystem.ofStored(e.source), e.version);
                 })
                 .toList();
     }

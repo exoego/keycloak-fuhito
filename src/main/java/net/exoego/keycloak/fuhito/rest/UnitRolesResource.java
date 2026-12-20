@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
@@ -148,8 +149,8 @@ public class UnitRolesResource {
             Writes.requireNoSource(body.source(), body.externalId());
             PeriodOfServiceId periodOfServiceId = body.periodOfServiceId();
             Writes.lockParent(context, "periods-of-service", periodOfServiceId.value());
-            var role = toRepresentation(externalIds.createWithId(IdKind.UNIT_ROLE, body.source(),
-                    body.externalId(),
+            var role = toRepresentation(externalIds.createWithId(IdKind.UNIT_ROLE,
+                    SourceSystem.ofOptionalField("source", body.source()), body.externalId(),
                     () -> service.addUnitRole(periodOfServiceId, body.orgUnitId(), body.role(),
                             body.includesDescendants(), body.validFrom(), body.validTo()),
                     view -> view.role().id()));

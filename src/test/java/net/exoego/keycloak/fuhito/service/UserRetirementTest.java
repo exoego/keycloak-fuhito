@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import static net.exoego.keycloak.fuhito.service.TestIds.externalIdRowId;
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
 import static net.exoego.keycloak.fuhito.service.TestIds.personId;
+import static net.exoego.keycloak.fuhito.service.TestIds.sourceSystem;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitId;
 import static net.exoego.keycloak.fuhito.service.TestIds.unitRoleId;
 import static net.exoego.keycloak.fuhito.service.TestIds.userId;
@@ -199,9 +200,9 @@ class UserRetirementTest {
         unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), joins, null, userId("alice"), unit, itemId("hr-contact"),
                 false, ValidPeriod.startingAt(LocalDate.parse("2026-07-01")), 1));
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-1"), ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE,
-                joins, "payroll", "P-1", 1));
+                joins, sourceSystem("payroll"), "P-1", 1));
         externalIds.insertNew(new ExternalIdRow(externalIdRowId("x-2"), ExternalIdRow.ResourceKind.ASSIGNMENT,
-                assignment, "payroll", "A-1", 1));
+                assignment, sourceSystem("payroll"), "A-1", 1));
         PeriodOfServiceId next = periodsOfService.transferService().transferPeriodOfService(joins,
                 new TransferRequest(unitId("other"), LocalDate.parse("2026-10-01"), null, null))
                 .started().periodOfService().id();

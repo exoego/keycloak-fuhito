@@ -37,6 +37,7 @@ import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -222,10 +223,10 @@ public class CsvImportService {
      * @return the counts, the writes, and the bad rows with their lines
      * @throws FuhitoException when the file as a whole is bad, for example with an unknown column
      */
-    public Result applyCsv(String list, String csv, LocalDate effectiveDate, boolean dryRun, String source) {
+    public Result applyCsv(String list, String csv, LocalDate effectiveDate, boolean dryRun, SourceSystem source) {
         Kind kind = Kind.ofList(Checks.requiredValue("list", list));
         LocalDate date = Checks.requiredValue("effectiveDate", effectiveDate);
-        String defaultSource = Checks.optionalCode("source", source) == null ? ImportService.DEFAULT_SOURCE : source;
+        SourceSystem defaultSource = source == null ? ImportService.DEFAULT_SOURCE : source;
         List<Csv.Row> rows = Csv.parseRows(Checks.requiredValue("body", csv));
         if (rows.isEmpty()) {
             throw FuhitoException.invalidValue("csv.no_header", Map.of());
@@ -243,7 +244,7 @@ public class CsvImportService {
 
         // Each list has its own type of row, so the rows keep that type from the cells to the import.
         Function<List<?>, ImportDocument> document = typed -> ImportDocument.ofList(date, dryRun,
-                defaultSource, kind.list, typed);
+                SourceSystem.textOf(defaultSource), kind.list, typed);
         return switch (kind) {
             case REF_KINDS -> applyData(data, columns, defined, cells -> toRefKindRow(cells, defaultSource), document);
             case ATTRIBUTE_DEFINITIONS -> applyData(data, columns, defined,
@@ -328,17 +329,18 @@ public class CsvImportService {
 
     // The stored thing that a row names, as the import finds it. The import reports a row that names nothing. A key
     // that a write never stores fails here with its own error, and not with an error about what the row lacks.
-    private <T extends ExtensionId> Optional<T> storedId(IdKind<T> kind, CsvRowCells cells, String defaultSource) {
+    private <T extends ExtensionId> Optional<T> storedId(IdKind<T> kind, CsvRowCells cells,
+            SourceSystem defaultSource) {
         T id = cells.idOf("id", kind::idOf);
         String externalId = cells.textOf("externalId");
         if (id != null || externalId == null) {
             return Optional.ofNullable(id);
         }
-        return resourceOf(kind, Checks.optionalCode("source", cells.textOf("source")),
+        return resourceOf(kind, SourceSystem.ofOptionalField("source", cells.textOf("source")),
                 ExternalIdService.checkedValue("externalId", externalId), defaultSource);
     }
 
-    private ImportRefKindRow toRefKindRow(CsvRowCells cells, String defaultSource) {
+    private ImportRefKindRow toRefKindRow(CsvRowCells cells, SourceSystem defaultSource) {
         RealmKindService kinds = importService.setupServices().kinds();
         String primaryLanguage = cells.primaryLanguage(() -> storedId(IdKind.REF_KIND, cells, defaultSource)
                 .flatMap(kinds::codeOf)
@@ -399,7 +401,7 @@ public class CsvImportService {
 
     // The cell of the value to fill is read by the type of the definition. A row of a stored definition that leaves
     // out the type or multiple has the stored one.
-    private ImportAttributeDefinitionRow toAttributeDefinitionRow(CsvRowCells cells, String defaultSource) {
+    private ImportAttributeDefinitionRow toAttributeDefinitionRow(CsvRowCells cells, SourceSystem defaultSource) {
         String type = cells.textOf("type");
         Boolean multiple = cells.booleanOf("multiple");
         Object fillValue = null;
@@ -416,7 +418,7 @@ public class CsvImportService {
     }
 
     // The cells of the primary names need the primary language of the names of the date of the row.
-    private ImportRefItemRow toRefItemRow(CsvRowCells cells, LocalDate effectiveDate, String defaultSource) {
+    private ImportRefItemRow toRefItemRow(CsvRowCells cells, LocalDate effectiveDate, SourceSystem defaultSource) {
         LocalDate validFrom = cells.dateOf("validFrom");
         String primaryLanguage = cells.primaryLanguage(() -> {
             LocalDate date = validFrom == null ? effectiveDate : validFrom;
@@ -432,7 +434,7 @@ public class CsvImportService {
                 cells.booleanOf("rollup"), validFrom, cells.nullKeys());
     }
 
-    private ImportOrgUnitRow toOrgUnitRow(CsvRowCells cells, LocalDate date, String defaultSource) {
+    private ImportOrgUnitRow toOrgUnitRow(CsvRowCells cells, LocalDate date, SourceSystem defaultSource) {
         String primaryLanguage = cells.primaryLanguage(() -> storedId(IdKind.ORG_UNIT, cells, defaultSource)
                 .flatMap(unit -> readQuietly(() -> orgUnitService.readService().getOrgUnit(unit, date)))
                 .map(state -> state.version().names().primaryLanguage()));
@@ -447,7 +449,7 @@ public class CsvImportService {
                 cells.textOf("workLocation"), cells.textOf("costCenter"), null, cells.nullKeys());
     }
 
-    private ImportPersonRow toPersonRow(CsvRowCells cells, String defaultSource) {
+    private ImportPersonRow toPersonRow(CsvRowCells cells, SourceSystem defaultSource) {
         String primaryLanguage = cells.primaryLanguage(() -> storedId(IdKind.PERSON, cells, defaultSource)
                 .flatMap(people.personService()::findPerson)
                 .map(Person::names)
@@ -483,8 +485,8 @@ public class CsvImportService {
     }
 
     // A row matches a stored record by the ID of any system, so the row of a second system finds it too.
-    private <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, String source, String externalId,
-            String defaultSource) {
+    private <T extends ExtensionId> Optional<T> resourceOf(IdKind<T> kind, SourceSystem source, String externalId,
+            SourceSystem defaultSource) {
         return importService.recordServices().externalIds().resourceForWrite(kind,
                 source == null ? defaultSource : source, externalId);
     }
