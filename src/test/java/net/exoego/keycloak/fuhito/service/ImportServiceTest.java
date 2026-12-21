@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
+import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
@@ -2096,7 +2097,7 @@ class ImportServiceTest {
         assertEquals(List.of("A2 2026-04-01 2027-04-01 true"), assignmentsOf("E2"));
         var doctor = periodsOfService.getPeriodOfService(storedPeriodOfServiceId("import",
                 "E2"));
-        assertEquals("resignation", doctor.endReason());
+        assertEquals(TestCodes.endReasonCode("resignation"), doctor.endReason());
         var nurse = periodsOfService.getPeriodOfService(storedPeriodOfServiceId("import",
                 "E1"));
         assertEquals(List.of("ACTIVE", "ON_LEAVE"),
@@ -2227,7 +2228,7 @@ class ImportServiceTest {
                 .map(w -> w.resourceType() + (w.resourcePath().endsWith("/end") ? "/end" : "")).toList());
         // The write of the new period of service shows it before the end gives it the reason.
         assertNull(((PeriodOfServiceWrite) report.allWrites().get(1)).state().endReason());
-        assertEquals("resignation", ((PeriodOfServiceWrite) report.allWrites()
+        assertEquals(TestCodes.endReasonCode("resignation"), ((PeriodOfServiceWrite) report.allWrites()
                 .get(2)).state().endReason(
                 ));
         var stored = periodOfServiceStore.findById(storedPeriodOfServiceId("hr", "E9"))
@@ -3082,7 +3083,7 @@ class ImportServiceTest {
         ImportReport later = applyRows("2026-04-01", "periodsOfService", """
                 {"externalId": "E", "validTo": "2027-05-01"}
                 """);
-        String reason = periodsOfService.getPeriodOfService(id).endReason();
+        EndReasonCode reason = periodsOfService.getPeriodOfService(id).endReason();
         ImportReport other = applyRows("2026-04-01", "periodsOfService", """
                 {"externalId": "E", "endReason": "retired"}
                 """);
@@ -3091,7 +3092,7 @@ class ImportServiceTest {
                 """);
 
         assertEquals(new Counts(0, 1, 0), later.countsByList().get("periodsOfService"));
-        assertEquals("moved", reason);
+        assertEquals(TestCodes.endReasonCode("moved"), reason);
         assertEquals(new Counts(0, 1, 0), other.countsByList().get("periodsOfService"));
         assertEquals(new Counts(0, 1, 0), removed.countsByList().get("periodsOfService"));
         assertNull(periodOfServiceStore.findById(id).orElseThrow().period().to());
@@ -3121,7 +3122,7 @@ class ImportServiceTest {
         assertEquals(Map.of("endReason", "moved"), report.rowErrors().getFirst().error().messageParams());
         assertTrue(externalIdStore.idOf(ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, "import", "G").isEmpty());
         assertEquals(LocalDate.parse("2027-04-01"), periodOfServiceStore.findById(ended).orElseThrow().period().to());
-        assertEquals("moved", periodsOfService.getPeriodOfService(ended).endReason());
+        assertEquals(TestCodes.endReasonCode("moved"), periodsOfService.getPeriodOfService(ended).endReason());
         assertNull(periodsOfService.getPeriodOfService(open).endReason());
     }
 

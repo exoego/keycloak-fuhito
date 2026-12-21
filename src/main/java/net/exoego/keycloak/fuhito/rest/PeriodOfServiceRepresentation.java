@@ -167,7 +167,7 @@ public record PeriodOfServiceRepresentation(
         return new PeriodOfServiceRepresentation(e.id(), e.version(),
                 e.employmentId(), e.personId(), KeycloakId.textOf(e.userId()),
                 e.employer().legalEntityId(), view.externalEmployer(),
-                e.period().from(), e.period().to(), e.staffNumber(), view.endReason(), null,
+                e.period().from(), e.period().to(), e.staffNumber(), RefItemCode.textOf(view.endReason()), null,
                 SourceSystem.textOf(e.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
                 e.continuesPeriodOfServiceId(),

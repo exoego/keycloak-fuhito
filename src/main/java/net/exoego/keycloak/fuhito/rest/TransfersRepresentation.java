@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -67,7 +68,8 @@ public record TransfersRepresentation(
     }
 
     TransferAllRequest toRequest() {
-        return new TransferAllRequest(fromEmployerId, toEmployerId, validFrom, endReason,
+        return new TransferAllRequest(fromEmployerId, toEmployerId, validFrom,
+                CodeKind.END_REASON.ofOptionalField("endReason", endReason),
                 Boolean.TRUE.equals(keepStaffNumbers), staffNumbers);
     }
 

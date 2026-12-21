@@ -229,13 +229,14 @@ class UserRetirementTest {
         refItems.insertItem(new RefItem(itemId("resignation"), RefKind.END_REASON, "resignation",
                 ItemNames.localizedEnglish("Resignation"), 0, Map.of(), true));
         PeriodOfServiceId periodOfService = employUser("alice", LocalDate.parse("2020-04-01"), null);
-        periodsOfService.endPeriodOfService(periodOfService, LocalDate.parse("2026-12-01"), "resignation");
+        periodsOfService.endPeriodOfService(periodOfService, LocalDate.parse("2026-12-01"),
+                TestCodes.endReasonCode("resignation"));
 
         retirement.retireUser(userId("alice"));
 
         PeriodOfServiceView ended = periodsOfService.getPeriodOfService(periodOfService);
         assertEquals("2026-06-15", ended.periodOfService().period().to().toString());
-        assertEquals("resignation", ended.endReason());
+        assertEquals(TestCodes.endReasonCode("resignation"), ended.endReason());
     }
 
     @Test
