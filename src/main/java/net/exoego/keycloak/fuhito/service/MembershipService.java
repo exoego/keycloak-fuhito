@@ -296,7 +296,7 @@ public class MembershipService {
                 .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
         Map<OrgUnitId, OrgUnitId> legalEntities = orgUnits.treeStore().legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.of(
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
                 periodsOfServiceById.values().stream().map(periodOfService -> periodOfService.employer()
                 .externalEmployerId()),
@@ -311,7 +311,7 @@ public class MembershipService {
             PeriodOfService periodOfService = periodsOfServiceById.get(row.periodOfServiceId());
             boolean seconded = periodOfService.secondedTo(legalEntities.get(row.orgUnitId()));
             members.add(new Member(row, periodOfService,
-                    codes.anyCodeOf(periodOfService.employer().externalEmployerId()), terms,
+                    codes.codeOf(CodeKind.EXTERNAL_EMPLOYER, periodOfService.employer().externalEmployerId()), terms,
                     codes.codeOf(CodeKind.JOB_TITLE, row.jobTitleId()),
                     codes.codeOf(CodeKind.OCCUPATION, row.occupationId()),
                     codes.codeOf(CodeKind.ASSIGNMENT_KIND, row.kindId()),

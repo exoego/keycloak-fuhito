@@ -141,11 +141,11 @@ class CsvImportServiceTest {
 
         assertEquals(List.of(), errorsOf(result));
         assertEquals(new Counts(2, 0, 0), result.report().countsByList().get("refItems"));
-        RefItem nurse = refItems.findByCode(RefKind.OCCUPATION, "nurse").orElseThrow();
+        RefItem nurse = refItems.findByCode(TestCodes.occupationCode("nurse")).orElseThrow();
         assertEquals(new Localized<>("ja", Map.of("ja", new RefItemName("看護師"), "en", new RefItemName("Nurse"))),
                 nurse.names());
         assertEquals(2, nurse.displayOrder());
-        assertFalse(refItems.findByCode(RefKind.OCCUPATION, "old").orElseThrow().active());
+        assertFalse(refItems.findByCode(TestCodes.occupationCode("old")).orElseThrow().active());
     }
 
     @Test
@@ -157,10 +157,10 @@ class CsvImportServiceTest {
                 """);
 
         assertEquals(List.of(), errorsOf(result));
-        assertTrue(refItems.findByCode(RefKind.UNIT_TYPE, "region").orElseThrow().rollup());
-        assertFalse(refItems.findByCode(RefKind.UNIT_TYPE, "committee").orElseThrow().rollup());
+        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
+        assertFalse(refItems.findByCode(TestCodes.unitTypeCode("committee")).orElseThrow().rollup());
         loadCsv("refItems", LocalDate.parse("2026-04-01"), "externalId,name,rollup\nR,地方,\n");
-        assertTrue(refItems.findByCode(RefKind.UNIT_TYPE, "region").orElseThrow().rollup());
+        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
     }
 
     @Test
@@ -177,7 +177,7 @@ class CsvImportServiceTest {
                 """);
 
         assertEquals(List.of("line 3 row 1 invalid.date", "line 4 row 2 invalid.blank"), errorsOf(result));
-        RefItem item = refItems.findByCode(RefKind.JOB_TITLE, "chief").orElseThrow();
+        RefItem item = refItems.findByCode(TestCodes.jobTitleCode("chief")).orElseThrow();
         assertEquals(List.of("null 主任 Chief", "2027-04-01 主任 Senior Chief"), refItems.namesOf(item.id()).stream()
                 .map(n -> n.validFrom() + " " + n.names().primaryValue().name() + " "
                         + n.names().byLanguage().get("en").name())
@@ -197,7 +197,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of(), errorsOf(result));
         assertEquals(Localized.ofLanguage("ja", new RefItemName("主任")),
-                refItems.findByCode(RefKind.JOB_TITLE, "chief").orElseThrow().names());
+                refItems.findByCode(TestCodes.jobTitleCode("chief")).orElseThrow().names());
     }
 
     @Test
@@ -997,7 +997,7 @@ class CsvImportServiceTest {
         createItem(RefKind.UNIT_TYPE, "ward");
         String ward = uuidOf("UNIT_TYPE-ward");
         loadCsv("refItems", LocalDate.parse("2026-04-01"), "id,name,displayOrder,active\n" + ward + ",Ward,5,no\n");
-        var stored = refItems.findByCode(RefKind.UNIT_TYPE, "ward").orElseThrow();
+        var stored = refItems.findByCode(TestCodes.unitTypeCode("ward")).orElseThrow();
         assertEquals(5, stored.displayOrder());
         assertFalse(stored.active());
 
@@ -1013,7 +1013,7 @@ class CsvImportServiceTest {
 
         assertEquals(List.of(), errorsOf(result));
         assertEquals(List.of(), errorsOf(kept));
-        var changed = refItems.findByCode(RefKind.UNIT_TYPE, "ward").orElseThrow();
+        var changed = refItems.findByCode(TestCodes.unitTypeCode("ward")).orElseThrow();
         assertEquals(ItemNames.localizedEnglish("East ward"), changed.names());
         assertEquals(0, changed.displayOrder());
         assertTrue(changed.active());

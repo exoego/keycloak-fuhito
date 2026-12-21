@@ -431,7 +431,7 @@ public class AssignmentService {
         periodsOfService.findAll(rowsById.values().stream().map(rows -> rows.getFirst().periodOfServiceId()).toList())
                 .forEach(periodOfService -> userIds.put(periodOfService.id(), periodOfService.userId()));
         List<Assignment> all = ids.stream().flatMap(id -> rowsById.get(id).stream()).toList();
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, all.stream()
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, all.stream()
                 .flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())));
         List<LocationAndCost> places = UnitPlaces.ofRows(all, row -> dates.get(row.assignmentId()), orgUnits,
                 refItems);
@@ -490,7 +490,7 @@ public class AssignmentService {
         Map<PeriodOfServiceId, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(rowsById.values()
                         .stream().map(rows -> rows.getFirst().periodOfServiceId()).distinct().toList()).stream()
                 .collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, rowsById.values().stream()
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, rowsById.values().stream()
                 .flatMap(List::stream)
                 .flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId(), row.workLocationId(),
                         row.costCenterId())));

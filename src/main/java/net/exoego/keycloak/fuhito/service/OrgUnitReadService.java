@@ -367,7 +367,7 @@ public class OrgUnitReadService {
                 .map(OrgUnitLink::parentId)
                 .collect(Collectors.toUnmodifiableSet());
         Collection<UnitDefaults> applyingOnDates = UnitPlaces.applyingTo(store, id, replaced).values();
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, applyingOnDates.stream()
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, applyingOnDates.stream()
                 .flatMap(applying -> Stream.of(applying.workLocationId(), applying.costCenterId())));
         Set<String> workLocations = new HashSet<>();
         Set<String> costCenters = new HashSet<>();
@@ -418,7 +418,7 @@ public class OrgUnitReadService {
     public boolean changesPlaces(OrgUnitId id, LocalDate validFrom, String workLocation, String costCenter) {
         try {
             OrgUnitVersion current = rules.versionOn(id, Checks.requiredValue("validFrom", validFrom));
-            CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems,
+            CodeLookup codes = RefItemLookup.codeLookup(refItems,
                     Stream.of(current.workLocationId(), current.costCenterId()));
             return !Objects.equals(RefItemCode.textOf(codes.codeOf(CodeKind.WORK_LOCATION, current.workLocationId())),
                     workLocation)

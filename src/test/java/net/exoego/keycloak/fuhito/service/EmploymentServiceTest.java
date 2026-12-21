@@ -392,7 +392,7 @@ class EmploymentServiceTest {
     private static NewPeriodOfService atAgency(PersonId personId, LocalDate validFrom, String staffNumber,
             String agency) {
         return new NewPeriodOfService(personId, validFrom, null, staffNumber, null, null, null, null, null, null, null,
-                null, null, null, agency);
+                null, null, null, TestCodes.externalEmployerCode(agency));
     }
 
     @Test
@@ -408,23 +408,25 @@ class EmploymentServiceTest {
                 ItemNames.localizedEnglish("closed"), 0, Map.of(), false));
 
         assertEquals(Employer.externalEmployer(staffing.id()), atAgency.periodOfService().employer());
-        assertEquals("staffing", atAgency.externalEmployer());
+        assertEquals(TestCodes.externalEmployerCode("staffing"), atAgency.externalEmployer());
         assertEquals(atAgency, service.getPeriodOfService(atAgency.periodOfService().id()));
         assertNull(direct.externalEmployer());
         Page all = Page.ofRequest(null, null);
         assertEquals(List.of(atAgency), service.listPeriodsOfService(new PeriodOfServiceQuery(null,
-                null, "staffing", null, null, null, null), all, null));
+                null, TestCodes.externalEmployerCode("staffing"), null, null, null, null), all, null));
         // A list may name an item that is no longer active, because stored periods of service may still name it.
-        assertEquals(1, service.countPeriodsOfService(new PeriodOfServiceQuery(null, null, "closed",
-                null, null, null, null)));
-        assertEquals("closed", service.getPeriodOfService(atClosed.periodOfService().id()).externalEmployer());
+        assertEquals(1,
+                service.countPeriodsOfService(new PeriodOfServiceQuery(null, null,
+                TestCodes.externalEmployerCode("closed"), null, null, null, null)));
+        assertEquals(TestCodes.externalEmployerCode("closed"),
+                service.getPeriodOfService(atClosed.periodOfService().id()).externalEmployer());
         FuhitoException unknown = assertThrows(FuhitoException.class, () -> service.countPeriodsOfService(
-                new PeriodOfServiceQuery(null, null, "nope", null, null, null, null)));
+                new PeriodOfServiceQuery(null, null, TestCodes.externalEmployerCode("nope"), null, null, null, null)));
         assertEquals("ref_item.unknown", unknown.errorCode());
         assertEquals(Map.of("kind", "EXTERNAL_EMPLOYER", "code", "nope"), unknown.messageParams());
         // A period of service has one employer, so a list by an org unit and an external employer is empty.
         assertEquals(0, service.countPeriodsOfService(new PeriodOfServiceQuery(null,
-                AnyEmployer.DEFAULT, "staffing", null, null, null, null)));
+                AnyEmployer.DEFAULT, TestCodes.externalEmployerCode("staffing"), null, null, null, null)));
     }
 
     @Test
@@ -441,7 +443,8 @@ class EmploymentServiceTest {
                 failureOf(atAgency(ALICE, LocalDate.parse("2026-04-01"), null, "closed")).errorCode());
         assertEquals("period_of_service.employer_twice", failureOf(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2026-04-01"), null,
-                null, null, null, null, null, null, null, null, null, null, COMPANY_A, "staffing")).errorCode());
+                null, null, null, null, null, null, null, null, null, null, COMPANY_A,
+                TestCodes.externalEmployerCode("staffing"))).errorCode());
         assertTrue(store.periodsOfService.isEmpty());
     }
 

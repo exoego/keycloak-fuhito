@@ -191,7 +191,7 @@ class UnitRoleServiceTest {
     void theNameOfARoleIsTheNameOfTheDate() {
         UnitRoleId role = service.addUnitRole(alice, division, TestCodes.unitRoleCode("approver"), null,
                 LocalDate.parse("2026-04-01"), null).role().id();
-        RefItem approver = refItems.findByCode(RefKind.UNIT_ROLE, "approver").orElseThrow();
+        RefItem approver = refItems.findByCode(TestCodes.unitRoleCode("approver")).orElseThrow();
         new RefItemService(refItems).updateItem(approver.id(), "en", ItemNames.englishNames("Head approver"), null,
                 null, null, RefItemService.Marks.NONE, LocalDate.parse("2026-07-01"));
 

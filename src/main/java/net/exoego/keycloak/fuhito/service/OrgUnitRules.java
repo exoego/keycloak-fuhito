@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
@@ -21,7 +20,6 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -73,19 +71,19 @@ final class OrgUnitRules {
 
     private RefItemId idOf(RefItemCode<?> code, RefItemId currentId) {
         return code == null ? null : EmploymentRules.requireUsable(code,
-                items.byCode().apply(code.refKind(), code.value()), currentId).id();
+                items.byCode().apply(code), currentId).id();
     }
 
     // A unit may keep a unit type that was deactivated after the unit got it.
     RefItem unitTypeForChange(UnitTypeCode code, OrgUnitVersion current) {
-        return items.byCode().apply(RefKind.UNIT_TYPE, code.value())
+        return items.byCode().apply(code)
                 .filter(item -> item.active() || item.id().equals(current.unitTypeId()))
                 .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
                         Map.of("unitType", code)));
     }
 
     RefItem activeUnitType(UnitTypeCode code) {
-        return items.byCode().apply(RefKind.UNIT_TYPE, code.value())
+        return items.byCode().apply(code)
                 .filter(RefItem::active)
                 .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
                         Map.of("unitType", code)));
@@ -247,8 +245,7 @@ final class OrgUnitRules {
     }
 
     // The reference items that the checks of org units read.
-    record Items(Function<RefItemId, Optional<RefItem>> byId,
-            BiFunction<RefKind, String, Optional<RefItem>> byCode) {
+    record Items(Function<RefItemId, Optional<RefItem>> byId, Function<RefItemCode<?>, Optional<RefItem>> byCode) {
 
         static Items ofStore(RefItemStore store) {
             return new Items(store::findById, store::findByCode);
@@ -256,9 +253,8 @@ final class OrgUnitRules {
 
         Items rememberingReads() {
             Map<RefItemId, Optional<RefItem>> ids = new HashMap<>();
-            Map<List<String>, Optional<RefItem>> codes = new HashMap<>();
-            return new Items(id -> ids.computeIfAbsent(id, byId),
-                    (kind, code) -> codes.computeIfAbsent(List.of(kind.name(), code), key -> byCode.apply(kind, code)));
+            Map<RefItemCode<?>, Optional<RefItem>> codes = new HashMap<>();
+            return new Items(id -> ids.computeIfAbsent(id, byId), code -> codes.computeIfAbsent(code, byCode));
         }
     }
 }

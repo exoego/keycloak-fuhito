@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
@@ -36,7 +37,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
         EmploymentTypeCode employmentType, GradeCode grade, String status, LeaveReasonCode leaveReason,
         BigDecimal workPercent,
         LocalDate contractEndDate, Map<String, Object> attributes, ExternalId externalId, SourceSystem source,
-        OrgUnitId employerId, String externalEmployer) {
+        OrgUnitId employerId, ExternalEmployerCode externalEmployer) {
 
     /**
      * Makes a request that names no external employer.

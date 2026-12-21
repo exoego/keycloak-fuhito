@@ -132,7 +132,8 @@ public record MemberRepresentation(
         return new MemberRepresentation(row.assignmentId().value(), row.version(), row.periodOfServiceId().value(),
                 member.periodOfService().personId().value(),
                 KeycloakId.textOf(member.periodOfService().userId()),
-                ExtensionId.textOf(member.periodOfService().employer().legalEntityId()), member.externalEmployer(),
+                ExtensionId.textOf(member.periodOfService().employer().legalEntityId()),
+                RefItemCode.textOf(member.externalEmployer()),
                 member.seconded(),
                 member.periodOfService().staffNumber(), row.orgUnitId().value(),
                 member.orgUnit().version().names().valueIn(language).name(), member.orgUnitPath() == null ? null

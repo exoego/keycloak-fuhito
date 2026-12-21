@@ -262,12 +262,12 @@ class ImportServiceTest {
         assertEquals("fuhito/ref-items/" + first.allWrites().getFirst().resourceId(),
                 first.allWrites().getFirst().resourcePath());
         assertEquals(List.of(), second.allWrites());
-        RefItem hospital = refItems.findByCode(RefKind.UNIT_TYPE, "hospital").orElseThrow();
+        RefItem hospital = refItems.findByCode(TestCodes.unitTypeCode("hospital")).orElseThrow();
         assertEquals(new Localized<>("ja", Map.of("ja", new RefItemName("病院"), "en", new RefItemName("Hospital"))),
                 hospital.names());
         assertEquals(new RefItemWrite(true, hospital), first.allWrites().getFirst());
         assertEquals(hospital.id().value(), storedId(ExternalIdRow.ResourceKind.REF_ITEM, "import", "hospital"));
-        assertFalse(refItems.findByCode(RefKind.OCCUPATION, "nurse").orElseThrow().active());
+        assertFalse(refItems.findByCode(TestCodes.occupationCode("nurse")).orElseThrow().active());
     }
 
     @Test
@@ -624,7 +624,7 @@ class ImportServiceTest {
 
         assertEquals(Map.of("refItems", new Counts(1, 1, 0)), first.countsByList());
         assertEquals(Map.of("refItems", new Counts(0, 0, 2)), again.countsByList());
-        RefItem item = refItems.findByCode(RefKind.JOB_TITLE, "m1").orElseThrow();
+        RefItem item = refItems.findByCode(TestCodes.jobTitleCode("m1")).orElseThrow();
         assertEquals(List.of("2020-04-01..2023-04-01 Manager", "2023-04-01..null Senior Manager"),
                 refItems.namesOf(item.id()).stream()
                         .map(n -> n.validFrom() + ".." + n.validTo() + " " + n.names().primaryValue().name())
@@ -656,7 +656,7 @@ class ImportServiceTest {
 
         assertEquals(Map.of("refItems", new Counts(0, 1, 0)), report.countsByList());
         assertFalse(report.allWrites().getFirst().isCreation());
-        RefItem item = refItems.findByCode(RefKind.UNIT_TYPE, "hospital").orElseThrow();
+        RefItem item = refItems.findByCode(TestCodes.unitTypeCode("hospital")).orElseThrow();
         assertEquals(Localized.ofLanguage("ja", new RefItemName("総合病院")), item.names());
         assertEquals(3, item.displayOrder());
         assertFalse(item.active());
@@ -825,12 +825,12 @@ class ImportServiceTest {
                         null, true, null, null, true, null)), null));
         assertEquals(List.of("refItems[1] ref_item.rollup_lateral", "refItems[2] ref_item.rollup_legal_entity"),
                 errorsOf(items));
-        assertTrue(refItems.findByCode(RefKind.UNIT_TYPE, "region").orElseThrow().rollup());
+        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
         // A row that leaves the mark out keeps it.
         assertEquals(List.of(), errorsOf(service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(new ImportRefItemRow("R", "UNIT_TYPE", "region", "en", ItemNames.englishNames("Region"), 1,
                         null, null)), null))));
-        assertTrue(refItems.findByCode(RefKind.UNIT_TYPE, "region").orElseThrow().rollup());
+        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
 
         ImportReport units = importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null), unitRow("W",
                 "Ward", "H"),
@@ -2872,7 +2872,7 @@ class ImportServiceTest {
 
         assertEquals(new Counts(0, 0, 1), kept.countsByList().get("refItems"));
         assertEquals(new Counts(0, 1, 0), cleared.countsByList().get("refItems"));
-        RefItem item = refItems.findByCode(RefKind.UNIT_TYPE, "company").orElseThrow();
+        RefItem item = refItems.findByCode(TestCodes.unitTypeCode("company")).orElseThrow();
         assertEquals(Localized.ofLanguage("ja", new RefItemName("会社")), item.names());
         assertEquals(0, item.displayOrder());
         assertEquals(Map.of("b", 2), item.attributes());

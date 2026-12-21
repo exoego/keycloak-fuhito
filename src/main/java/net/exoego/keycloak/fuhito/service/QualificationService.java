@@ -287,7 +287,7 @@ public class QualificationService {
     }
 
     private List<QualificationView> toViews(List<Qualification> qualifications) {
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems,
+        CodeLookup codes = RefItemLookup.codeLookup(refItems,
                 qualifications.stream().map(Qualification::kindId));
         return qualifications.stream()
                 .map(qualification -> new QualificationView(qualification,

@@ -56,7 +56,7 @@ class LegalEntityEmployersTest {
 
     private FuhitoException rejectionOf(OrgUnitId requestedId, String externalEmployer, LocalDate date) {
         FuhitoException e = assertThrows(FuhitoException.class,
-                () -> employers.employerOf(requestedId, externalEmployer, date));
+                () -> employers.employerOf(requestedId, TestCodes.externalEmployerCode(externalEmployer), date));
         assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
         return e;
     }
@@ -128,7 +128,8 @@ class LegalEntityEmployersTest {
         refItems.insertItem(new RefItem(itemId("grade"), RefKind.GRADE, "g1", ItemNames.localizedEnglish("G1"), 0,
                 Map.of(), true));
 
-        assertEquals(Employer.externalEmployer(itemId("agency")), employers.employerOf(null, "staffing", DAY));
+        assertEquals(Employer.externalEmployer(itemId("agency")),
+                employers.employerOf(null, TestCodes.externalEmployerCode("staffing"), DAY));
         FuhitoException unknown = rejectionOf(null, "nope", DAY);
         assertEquals("period_of_service.external_employer_unknown", unknown.errorCode());
         assertEquals(Map.of("externalEmployer", "nope"), unknown.messageParams());
