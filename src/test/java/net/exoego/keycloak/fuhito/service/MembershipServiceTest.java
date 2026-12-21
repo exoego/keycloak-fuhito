@@ -605,16 +605,18 @@ class MembershipServiceTest {
                 "cc-sales", null, null)));
 
         // In another hierarchy, the team is below a project. Its values still come from the default hierarchy.
-        orgUnitStore.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("matrix-id"), TestIds.hierarchyCode("matrix"));
         OrgUnitId project = placedUnit("Project", null, "osaka", null);
         AssignmentId inProject = assignAt(clerkPeriodOfService, project, null, null, false, 0);
-        orgUnits.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), "matrix");
+        orgUnits.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("matrix"));
         assertEquals(List.of(inTeam, ownTokyo), assignmentIds(service.listMembers(project,
                 new MemberQuery(LocalDate.parse("2026-04-01"),
-                true, null, null, null, null, null, "matrix", null, null, TestCodes.workLocationCode("tokyo"), null))));
+                true, null, null, null, null, null, TestIds.hierarchyCode("matrix"), null, null,
+                TestCodes.workLocationCode("tokyo"), null))));
         assertEquals(List.of(inProject), assignmentIds(service.listMembers(project,
                 new MemberQuery(LocalDate.parse("2026-04-01"), true,
-                null, null, null, null, null, "matrix", null, null, TestCodes.workLocationCode("osaka"), null))));
+                null, null, null, null, null, TestIds.hierarchyCode("matrix"), null, null,
+                TestCodes.workLocationCode("osaka"), null))));
 
         FuhitoException unknown = assertThrows(FuhitoException.class, () -> service.listMembers(company,
                 placesQuery(LocalDate.parse("2026-04-01"), true, "nope", null, null, null)));

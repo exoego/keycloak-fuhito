@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 
@@ -22,7 +23,7 @@ final class HierarchyCodes {
      * @return the ID
      * @throws FuhitoException when the realm has no hierarchy with this code
      */
-    static HierarchyId idOf(OrgUnitStore store, String code) {
+    static HierarchyId idOf(OrgUnitStore store, HierarchyCode code) {
         HierarchyId defaultId = store.defaultHierarchyId();
         if (code == null) {
             return defaultId;

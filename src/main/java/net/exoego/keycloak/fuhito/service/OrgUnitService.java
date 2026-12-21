@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -245,7 +246,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit or the hierarchy does not exist, the unit does not exist on the date, a
      *         value is bad, or the ID names another unit
      */
-    public Written changeDetails(OrgUnitId id, OrgUnitChange request, String hierarchy, SourceSystem source,
+    public Written changeDetails(OrgUnitId id, OrgUnitChange request, HierarchyCode hierarchy, SourceSystem source,
             ExternalId externalId) {
         HierarchyId hierarchyId = HierarchyCodes.idOf(store, hierarchy);
         ExternalIdRow.Pair pair = externalIds.checkPair(id, source, externalId);
@@ -270,7 +271,7 @@ public class OrgUnitService {
     }
 
     private Written changeDetails(OrgUnitId id, OrgUnitChange request, HierarchyId parentHierarchyId,
-            String hierarchy) {
+            HierarchyCode hierarchy) {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         rules.requireUnit(id);
@@ -341,7 +342,7 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit, the parent, or the hierarchy is not valid, or the move would make a
      *         cycle
      */
-    public Written moveOrgUnit(OrgUnitId id, OrgUnitId parentId, LocalDate validFrom, String hierarchy) {
+    public Written moveOrgUnit(OrgUnitId id, OrgUnitId parentId, LocalDate validFrom, HierarchyCode hierarchy) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         rules.requireUnit(id);
         rules.versionOn(id, from);

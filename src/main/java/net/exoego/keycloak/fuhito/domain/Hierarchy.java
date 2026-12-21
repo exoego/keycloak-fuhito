@@ -8,12 +8,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param name the name
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record Hierarchy(HierarchyId id, String code, String name, long version) {
-
-    /**
-     * The code of the hierarchy that every realm has.
-     */
-    public static final String DEFAULT_CODE = "default";
+public record Hierarchy(HierarchyId id, HierarchyCode code, String name, long version) {
 
     /**
      * Tells whether this is the hierarchy that every realm has.
@@ -21,6 +16,6 @@ public record Hierarchy(HierarchyId id, String code, String name, long version) 
      * @return true for the default hierarchy
      */
     public boolean isDefault() {
-        return DEFAULT_CODE.equals(code);
+        return HierarchyCode.DEFAULT.equals(code);
     }
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 
 /**
@@ -48,7 +49,7 @@ public interface HierarchyStore {
      * @param code the code
      * @return the hierarchy, or empty when the realm has none with this code
      */
-    Optional<Hierarchy> findByCode(String code);
+    Optional<Hierarchy> findByCode(HierarchyCode code);
 
     /**
      * Stores a new hierarchy.

@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
@@ -181,14 +182,14 @@ public class RealmExportService {
                 d -> stores.attributeDefinitions().insertNew(toDefinition(d))));
         Map<String, HierarchyId> hierarchyIds = new HashMap<>();
         // A replace deleted the default hierarchy, and this makes it again.
-        hierarchyIds.put(Hierarchy.DEFAULT_CODE, stores.hierarchies().defaultId());
+        hierarchyIds.put(HierarchyCode.DEFAULT.value(), stores.hierarchies().defaultId());
         counts.put("hierarchies", writeEach("hierarchies", document.hierarchies(), h -> {
             // The default hierarchy of the empty realm has no links yet. The one of the export takes its place,
             // with its ID and its name. An export from before this change has none.
-            if (h.code().equals(Hierarchy.DEFAULT_CODE)) {
-                stores.hierarchies().deleteById(hierarchyIds.get(Hierarchy.DEFAULT_CODE));
+            if (h.code().equals(HierarchyCode.DEFAULT.value())) {
+                stores.hierarchies().deleteById(hierarchyIds.get(HierarchyCode.DEFAULT.value()));
             }
-            stores.hierarchies().insertNew(new Hierarchy(h.id(), h.code(), h.name(),
+            stores.hierarchies().insertNew(new Hierarchy(h.id(), HierarchyCode.ofStored(h.code()), h.name(),
                     versionOrFirst(h.version())));
             hierarchyIds.put(h.code(), h.id());
         }));

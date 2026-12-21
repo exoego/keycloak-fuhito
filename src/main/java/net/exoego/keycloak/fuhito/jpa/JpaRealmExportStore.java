@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -341,7 +342,7 @@ public class JpaRealmExportStore implements RealmExportStore {
                         select count(h) from HierarchyEntity h where h.realmId = :realmId and h.code <> :code""",
                         Long.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("code", Hierarchy.DEFAULT_CODE)
+                .setParameter("code", HierarchyCode.DEFAULT.value())
                 .getSingleResult() == 0;
     }
 

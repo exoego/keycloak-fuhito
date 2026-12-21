@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.store.HierarchyStore;
 
@@ -22,16 +23,16 @@ final class MemoryHierarchyStore implements HierarchyStore {
 
     @Override
     public HierarchyId defaultId() {
-        return findByCode(Hierarchy.DEFAULT_CODE).map(Hierarchy::id).orElseGet(() -> {
-            insertNew(new Hierarchy(DEFAULT_ID, Hierarchy.DEFAULT_CODE, "Default", 1));
+        return findByCode(HierarchyCode.DEFAULT).map(Hierarchy::id).orElseGet(() -> {
+            insertNew(new Hierarchy(DEFAULT_ID, HierarchyCode.DEFAULT, "Default", 1));
             return DEFAULT_ID;
         });
     }
 
     @Override
     public List<Hierarchy> listPage(int first, int max) {
-        return hierarchies.values().stream().sorted(Comparator.comparing(Hierarchy::code)).skip(first).limit(max)
-                .toList();
+        return hierarchies.values().stream().sorted(Comparator.comparing(hierarchy -> hierarchy.code().value()))
+                .skip(first).limit(max).toList();
     }
 
     @Override
@@ -45,7 +46,7 @@ final class MemoryHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public Optional<Hierarchy> findByCode(String code) {
+    public Optional<Hierarchy> findByCode(HierarchyCode code) {
         return hierarchies.values().stream().filter(h -> h.code().equals(code)).findFirst();
     }
 

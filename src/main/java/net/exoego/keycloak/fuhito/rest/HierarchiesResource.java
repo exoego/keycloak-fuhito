@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -123,7 +124,7 @@ public class HierarchiesResource {
             var hierarchy = toRepresentation(externalIds.createWithId(IdKind.HIERARCHY,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.createHierarchy(body.code(), body.name()),
+                    () -> service.createHierarchy(HierarchyCode.ofField("code", body.code()), body.name()),
                             created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, hierarchy.id().value(), pathOf(hierarchy.id()),
                     hierarchy);
@@ -154,7 +155,7 @@ public class HierarchiesResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             Hierarchy stored = service.getHierarchy(id);
-            Checks.fixedValue("code", stored.code(), body.code());
+            Checks.fixedValue("code", stored.code(), HierarchyCode.ofOptionalField("code", body.code()));
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), HierarchyRepresentation.READ_ONLY);
             var hierarchy = toRepresentation(externalIds.writeWithId(id,

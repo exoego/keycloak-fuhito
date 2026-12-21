@@ -256,12 +256,12 @@ class ReportingLineServiceTest {
     void theHeadOfARollupUnitIsTheManagerOfItsMembersAndHasNoManagerAbove() {
         refItems.insertItem(MarkedItems.rollupType(itemId("region"), "region", "Region"));
         orgUnitStore.refItems = refItems;
-        orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), "region");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), TestIds.hierarchyCode("region"));
         OrgUnitId kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"),
                 TestCodes.unitTypeCode("region"), null, LocalDate.parse("2026-04-01"), null, null, null,
                 null)).unit().id();
         // Managers come from the default hierarchy, so the hospital below it in another hierarchy changes nothing.
-        orgUnits.moveOrgUnit(hospital, kanto, LocalDate.parse("2026-04-01"), "region");
+        orgUnits.moveOrgUnit(hospital, kanto, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("region"));
         assignToUnit(employUser("idle"), kanto, true);
         assignToUnit(nurseAPeriodOfService, kanto, false);
 

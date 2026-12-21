@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -220,6 +221,16 @@ final class TestIds {
      */
     static OrgUnitCode orgUnitCode(String code) {
         return code == null ? null : new OrgUnitCode(code);
+    }
+
+    /**
+     * Makes the code of a hierarchy from its text.
+     *
+     * @param code the text, or null
+     * @return the code, or null for no text
+     */
+    static HierarchyCode hierarchyCode(String code) {
+        return code == null ? null : new HierarchyCode(code);
     }
 
     /**

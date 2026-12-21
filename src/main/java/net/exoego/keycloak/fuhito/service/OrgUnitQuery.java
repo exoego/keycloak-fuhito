@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 
@@ -19,7 +20,7 @@ import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
  * @param asOf the date, or null for today of the realm
  */
 public record OrgUnitQuery(String q, OrgUnitCode code, UnitTypeCode unitType, Boolean lateral, Boolean rollup,
-        Boolean legalEntity, boolean roots, String hierarchy, LocalDate asOf) {
+        Boolean legalEntity, boolean roots, HierarchyCode hierarchy, LocalDate asOf) {
 
     /**
      * Makes a search that keeps every unit of a date.

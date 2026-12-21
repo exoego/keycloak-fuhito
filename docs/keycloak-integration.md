@@ -729,7 +729,7 @@ An org unit has at most one parent in each hierarchy on a date.
 - `PUT /org-units/{id}/parent`, `GET /org-units`, `GET /org-units/{id}`, `/children`, `/subtree`, `/path`, and `/members` take `hierarchy` with the code of a hierarchy. The default is `default`.
 - In `GET /org-units`, `hierarchy` names the hierarchy of the `parentId` of each unit and of `roots=true`. It does not leave out the units that are not in that hierarchy.
 - Every org unit of a response has `hierarchy`, the code of the hierarchy of its `parentId`. It is `default` for a read with no `hierarchy` parameter. The details in a history have no parent, so they have no `hierarchy` either.
-- `PUT /org-units/{id}` checks `parentId` in the `hierarchy` of its body, so a read in any hierarchy is a valid body. A body with no `hierarchy` is checked in the default hierarchy. A code that no hierarchy has fails with 400 and `hierarchy.unknown`.
+- `PUT /org-units/{id}` checks `parentId` in the `hierarchy` of its body, so a read in any hierarchy is a valid body. A body with no `hierarchy` is checked in the default hierarchy. A text that is not in the form of a code fails with 400 and `invalid.code`, and a code that no hierarchy has fails with 400 and `hierarchy.unknown`.
 - Every org unit is in the default hierarchy. Another hierarchy has only the units with a parent or a child in it on the date.
 - The history of an org unit lists its parents in every hierarchy.
 - An org unit cannot end while it has a child in any hierarchy. Its end ends its parent links in every hierarchy.

@@ -18,7 +18,7 @@ import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
-import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -111,7 +111,7 @@ public class OrgUnitsResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            Checks.fixedValue("hierarchy", Hierarchy.DEFAULT_CODE, body.hierarchy());
+            Checks.fixedValue("hierarchy", HierarchyCode.DEFAULT.value(), body.hierarchy());
             var unit = Calls.codeFree(context, body.code(),
                     () -> toRepresentation(service.createOrgUnit(body.toNewOrgUnit())));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, unit.id().value(), pathOf(unit.id()), unit);
@@ -153,11 +153,13 @@ public class OrgUnitsResource {
         return Calls.runGuarded(context, body, () -> reads.versionOf(id), () -> {
             Writes.requireSource(reads.sourceOf(id), body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(reads.getOrgUnit(id,
-                    Checks.requiredValue("validFrom", body.validFrom()), body.hierarchy())),
+                    Checks.requiredValue("validFrom", body.validFrom()),
+                    HierarchyCode.ofOptionalField("hierarchy", body.hierarchy()))),
                     OrgUnitRepresentation.READ_ONLY);
             requireReplacedValues(id, body);
             return Calls.codeFree(context, body.code(), () -> recordUpdate(pathOf(id), service.changeDetails(id,
-                    body.toChange(), body.hierarchy(), SourceSystem.ofOptionalField("source", body.source()),
+                    body.toChange(), HierarchyCode.ofOptionalField("hierarchy", body.hierarchy()),
+                    SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()))));
         });
     }
@@ -187,7 +189,7 @@ public class OrgUnitsResource {
         return Calls.runGuarded(context, body, () -> reads.versionOf(id),
                 () -> recordUpdate(pathOf(id) + "/parent",
                         service.moveOrgUnit(id, body.parentId(), body.validFrom(),
-                                hierarchy)));
+                                HierarchyCode.ofOptionalField("hierarchy", hierarchy))));
     }
 
     @DELETE
@@ -317,7 +319,7 @@ public class OrgUnitsResource {
             Cursor.requireAlone(after, first);
             OrgUnitQuery search = new OrgUnitQuery(q, OrgUnitCode.ofOptionalField("code", code),
                     CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType), lateral, rollup, legalEntity, roots,
-                    hierarchy, limit.checkedDate(asOf));
+                    HierarchyCode.ofOptionalField("hierarchy", hierarchy), limit.checkedDate(asOf));
             return Pages.ofEntries(context,
                     toRepresentations(reads.listOrgUnits(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -367,7 +369,7 @@ public class OrgUnitsResource {
                 () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q,
                 OrgUnitCode.ofOptionalField("code", code),
                 CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType), lateral, rollup, legalEntity, roots,
-                hierarchy, limit.checkedDate(asOf)))));
+                HierarchyCode.ofOptionalField("hierarchy", hierarchy), limit.checkedDate(asOf)))));
     }
 
     @GET
@@ -386,7 +388,8 @@ public class OrgUnitsResource {
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentations(reads.pathOf(id, readableDate(id, asOf), hierarchy)));
+                () -> toRepresentations(reads.pathOf(id, readableDate(id, asOf),
+                HierarchyCode.ofOptionalField("hierarchy", hierarchy))));
     }
 
     @PUT
@@ -519,7 +522,8 @@ public class OrgUnitsResource {
         if (body.parentId() == null && body.effectiveWorkLocation() == null && body.effectiveCostCenter() == null) {
             return;
         }
-        OrgUnitReadService.ReplacedDetails replaced = reads.replacedDetails(id, body.validFrom(), body.hierarchy());
+        OrgUnitReadService.ReplacedDetails replaced = reads.replacedDetails(id, body.validFrom(),
+                HierarchyCode.ofOptionalField("hierarchy", body.hierarchy()));
         Checks.fixedAmong("parentId", replaced.parentIds(), body.parentId());
         Checks.fixedAmong("effectiveWorkLocation", replaced.workLocations(), body.effectiveWorkLocation());
         Checks.fixedAmong("effectiveCostCenter", replaced.costCenters(), body.effectiveCostCenter());
@@ -580,7 +584,7 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentation(limit.withinLimit(reads.getOrgUnit(id, readableDate(id, asOf),
-                        hierarchy))));
+                        HierarchyCode.ofOptionalField("hierarchy", hierarchy)))));
     }
 
     private LocalDate readableDate(OrgUnitId id, LocalDate asOf) {

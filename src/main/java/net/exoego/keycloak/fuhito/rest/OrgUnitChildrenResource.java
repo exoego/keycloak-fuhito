@@ -10,6 +10,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
@@ -63,8 +64,8 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> OrgUnitsResource.toRepresentations(
-                service.listChildren(id, limit.checkedDate(id, asOf, service::firstDate), hierarchy,
-                        lateral, Page.ofRequest(first, max)),
+                service.listChildren(id, limit.checkedDate(id, asOf, service::firstDate),
+                HierarchyCode.ofOptionalField("hierarchy", hierarchy), lateral, Page.ofRequest(first, max)),
                 context, externalIds, limit));
     }
 
@@ -84,6 +85,7 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id,
-                limit.checkedDate(id, asOf, service::firstDate), hierarchy, lateral)));
+                limit.checkedDate(id, asOf, service::firstDate), HierarchyCode.ofOptionalField("hierarchy", hierarchy),
+                lateral)));
     }
 }

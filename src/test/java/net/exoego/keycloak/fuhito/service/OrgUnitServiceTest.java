@@ -76,7 +76,7 @@ class OrgUnitServiceTest {
     }
 
     private static OrgUnitQuery rootsSearch(LocalDate asOf, String hierarchy, Boolean lateral) {
-        return new OrgUnitQuery(null, null, null, lateral, null, null, true, hierarchy, asOf);
+        return new OrgUnitQuery(null, null, null, lateral, null, null, true, TestIds.hierarchyCode(hierarchy), asOf);
     }
 
     private static OrgUnitQuery legalEntities(LocalDate asOf) {
@@ -202,11 +202,11 @@ class OrgUnitServiceTest {
     @Test
     void aRollupUnitGathersUnitsInAnotherHierarchyAndIsNotInTheDefaultOne() {
         rollupTypes();
-        store.hierarchyCodes.put(hierarchyId("region-id"), "region");
+        store.hierarchyCodes.put(hierarchyId("region-id"), TestIds.hierarchyCode("region"));
         OrgUnitId company = unitOfType("Company", null, null);
         OrgUnitId tokyo = unitOfType("Tokyo", "branch", company);
         OrgUnitId kanto = unitOfType("Kanto", "region", null);
-        service.moveOrgUnit(tokyo, kanto, LocalDate.parse("2026-04-01"), "region");
+        service.moveOrgUnit(tokyo, kanto, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("region"));
         Page all = Page.ofRequest(null, null);
 
         OrgUnitState read = reads.getOrgUnit(kanto, null);
@@ -225,18 +225,19 @@ class OrgUnitServiceTest {
         assertEquals(2, reads.countOrgUnits(rollupsSearch(false, false)));
         assertEquals(List.of(), reads.listSubtree(kanto, null, null, null, all));
         assertEquals(0, reads.countSubtree(kanto, null, null, null));
-        assertEquals(0, reads.countSubtree(kanto, null, "default", false));
+        assertEquals(0, reads.countSubtree(kanto, null, TestIds.hierarchyCode("default"), false));
         assertEquals(List.of(), reads.pathOf(kanto, null, null));
-        assertEquals(List.of(), reads.pathOf(kanto, null, "default"));
+        assertEquals(List.of(), reads.pathOf(kanto, null, TestIds.hierarchyCode("default")));
         assertEquals(List.of(), reads.listChildren(kanto, null, null, null, all));
         assertEquals(List.of("Company", "Tokyo"), namesOf(reads.listSubtree(company, null, null, null, all)));
         assertEquals(List.of("Company", "Tokyo"), namesOf(reads.pathOf(tokyo, null, null)));
         // In the other hierarchy, it is a root with its children.
         assertEquals(List.of("Kanto"), namesOf(reads.listOrgUnits(rootsSearch(null, "region", null), all, null)));
-        assertEquals(List.of("Kanto", "Tokyo"), namesOf(reads.listSubtree(kanto, null, "region", null, all)));
-        assertEquals(2, reads.countSubtree(kanto, null, "region", null));
-        assertEquals(List.of("Kanto", "Tokyo"), namesOf(reads.pathOf(tokyo, null, "region")));
-        assertEquals(List.of("Kanto"), namesOf(reads.pathOf(kanto, null, "region")));
+        assertEquals(List.of("Kanto", "Tokyo"),
+                namesOf(reads.listSubtree(kanto, null, TestIds.hierarchyCode("region"), null, all)));
+        assertEquals(2, reads.countSubtree(kanto, null, TestIds.hierarchyCode("region"), null));
+        assertEquals(List.of("Kanto", "Tokyo"), namesOf(reads.pathOf(tokyo, null, TestIds.hierarchyCode("region"))));
+        assertEquals(List.of("Kanto"), namesOf(reads.pathOf(kanto, null, TestIds.hierarchyCode("region"))));
     }
 
     @Test
@@ -337,7 +338,7 @@ class OrgUnitServiceTest {
     @Test
     void aRollupUnitTakesNoWorkLocationOrCostCenterFromAbove() {
         rollupTypes();
-        store.hierarchyCodes.put(hierarchyId("region-id"), "region");
+        store.hierarchyCodes.put(hierarchyId("region-id"), TestIds.hierarchyCode("region"));
         createPlace(RefKind.WORK_LOCATION, "tokyo", true);
         createPlace(RefKind.WORK_LOCATION, "japan", true);
         createPlace(RefKind.COST_CENTER, "cc-hq", true);
@@ -347,15 +348,16 @@ class OrgUnitServiceTest {
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         OrgUnitId kanto = unitOfType("Kanto", "region", null);
         OrgUnitId branch = unitOfType("Tokyo", "branch", company);
-        service.moveOrgUnit(kanto, japan, LocalDate.parse("2026-04-01"), "region");
-        service.moveOrgUnit(branch, kanto, LocalDate.parse("2026-04-01"), "region");
+        service.moveOrgUnit(kanto, japan, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("region"));
+        service.moveOrgUnit(branch, kanto, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("region"));
         Page all = Page.ofRequest(null, null);
 
         assertEquals("japan null japan null", placesOf(reads.getOrgUnit(japan, null)));
-        assertEquals("null null null null", placesOf(reads.getOrgUnit(kanto, null, "region")));
+        assertEquals("null null null null", placesOf(reads.getOrgUnit(kanto, null, TestIds.hierarchyCode("region"))));
         // A unit that it gathers keeps the values that the default hierarchy gives.
         assertEquals(List.of("japan null japan null", "null null null null", "null null tokyo cc-hq"),
-                reads.listSubtree(japan, null, "region", null, all).stream().map(OrgUnitServiceTest::placesOf)
+                reads.listSubtree(japan, null, TestIds.hierarchyCode("region"), null,
+                all).stream().map(OrgUnitServiceTest::placesOf)
                         .toList());
     }
 
@@ -771,24 +773,26 @@ class OrgUnitServiceTest {
         service.moveOrgUnit(unit, b, LocalDate.parse("2026-10-01"));
         service.changeDetails(unit, renameChange(LocalDate.parse("2027-04-01"), "Later"));
         // The parents of another hierarchy do not change the places, which come from the default hierarchy.
-        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), TestIds.hierarchyCode("matrix"));
         OrgUnitId m = createRoot("M");
-        service.moveOrgUnit(unit, m, LocalDate.parse("2026-04-01"), "matrix");
+        service.moveOrgUnit(unit, m, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("matrix"));
 
         assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(a, b), Set.of("tokyo", "osaka", "nagoya"),
                 Set.of("cc-a")), reads.replacedDetails(unit, LocalDate.parse("2026-04-01"), null));
         assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(a, b), Set.of("osaka", "nagoya"), Set.of("cc-a")),
-                reads.replacedDetails(unit, LocalDate.parse("2026-08-01"), "default"));
+                reads.replacedDetails(unit, LocalDate.parse("2026-08-01"), TestIds.hierarchyCode("default")));
         assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(b), Set.of("nagoya"), Set.of()),
                 reads.replacedDetails(unit, LocalDate.parse("2027-04-01"), null));
         assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(), Set.of("tokyo"), Set.of("cc-a")),
                 reads.replacedDetails(a, LocalDate.parse("2026-04-01"), null));
         assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(m), Set.of("tokyo", "osaka", "nagoya"),
-                Set.of("cc-a")), reads.replacedDetails(unit, LocalDate.parse("2026-04-01"), "matrix"));
+                Set.of("cc-a")),
+                reads.replacedDetails(unit, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("matrix")));
         assertEquals(new OrgUnitReadService.ReplacedDetails(Set.of(), Set.of("tokyo"), Set.of("cc-a")),
-                reads.replacedDetails(a, LocalDate.parse("2026-04-01"), "matrix"));
+                reads.replacedDetails(a, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("matrix")));
         assertEquals("hierarchy.unknown", assertThrows(FuhitoException.class,
-                () -> reads.replacedDetails(unit, LocalDate.parse("2026-04-01"), "nope")).errorCode());
+                () -> reads.replacedDetails(unit, LocalDate.parse("2026-04-01"),
+                TestIds.hierarchyCode("nope"))).errorCode());
         assertEquals("org_unit.not_valid_on",
                 assertThrows(FuhitoException.class,
                         () -> reads.replacedDetails(unit, LocalDate.parse("2026-03-31"), null)).errorCode());
@@ -1227,21 +1231,22 @@ class OrgUnitServiceTest {
 
     @Test
     void aSecondHierarchyHasItsOwnParentsCyclesAndEnds() {
-        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), TestIds.hierarchyCode("matrix"));
         OrgUnitId a = createRoot("A");
         OrgUnitId b = createRoot("B");
         OrgUnitId ward = service.createOrgUnit(namedUnit("Ward", a, LocalDate.parse("2026-04-01"))).unit().id();
 
         // B is the parent of the ward in the matrix, and A stays its parent in the default hierarchy.
-        assertEquals("matrix", service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"),
-                "matrix").state().hierarchy());
+        assertEquals(TestIds.hierarchyCode("matrix"), service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"),
+                TestIds.hierarchyCode("matrix")).state().hierarchy());
         assertEquals(a, reads.getOrgUnit(ward, LocalDate.parse("2026-04-01")).parentId());
         assertEquals(List.of(MemoryHierarchyStore.DEFAULT_ID, hierarchyId("matrix-id")),
                 store.links.stream().map(OrgUnitLink::hierarchyId).toList());
 
         // A cycle is judged inside one hierarchy. B under the ward is a cycle only in the matrix.
         assertEquals("org_unit.cycle", assertThrows(FuhitoException.class,
-                () -> service.moveOrgUnit(b, ward, LocalDate.parse("2026-04-01"), "matrix")).errorCode());
+                () -> service.moveOrgUnit(b, ward, LocalDate.parse("2026-04-01"),
+                TestIds.hierarchyCode("matrix"))).errorCode());
         assertEquals(ward, service.moveOrgUnit(b, ward, LocalDate.parse("2026-04-01")).state().parentId());
         service.moveOrgUnit(b, null, LocalDate.parse("2026-04-01"));
 
@@ -1256,53 +1261,57 @@ class OrgUnitServiceTest {
         assertEquals(List.of(LocalDate.of(2027, 4, 1), LocalDate.of(2027, 4, 1)),
                 store.links.stream().map(link -> link.period().to()).toList());
 
-        assertEquals(b, service.moveOrgUnit(ward, b, LocalDate.parse("2026-10-01"), "matrix").state().parentId());
-        assertEquals("default", service.moveOrgUnit(ward, null, LocalDate.parse("2026-10-01")).state().hierarchy());
+        assertEquals(b,
+                service.moveOrgUnit(ward, b, LocalDate.parse("2026-10-01"),
+                TestIds.hierarchyCode("matrix")).state().parentId());
+        assertEquals(TestIds.hierarchyCode("default"),
+                service.moveOrgUnit(ward, null, LocalDate.parse("2026-10-01")).state().hierarchy());
         FuhitoException unknown = assertThrows(FuhitoException.class,
-                () -> service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"), "nope"));
+                () -> service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("nope")));
         assertEquals(FuhitoException.Reason.INVALID, unknown.failureReason());
         assertEquals("hierarchy.unknown", unknown.errorCode());
     }
 
     @Test
     void aChangeOfDetailsGivesTheParentInTheHierarchyOfTheRequest() {
-        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), TestIds.hierarchyCode("matrix"));
         OrgUnitId a = createRoot("A");
         OrgUnitId b = createRoot("B");
         OrgUnitId ward = service.createOrgUnit(namedUnit("Ward", a, LocalDate.parse("2026-04-01"))).unit().id();
-        service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"), "matrix");
+        service.moveOrgUnit(ward, b, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("matrix"));
 
         OrgUnitState changed = service.changeDetails(ward, renameChange(LocalDate.parse("2026-10-01"), "New"),
-                "matrix", null, null)
+                TestIds.hierarchyCode("matrix"), null, null)
                 .state();
-        assertEquals("matrix", changed.hierarchy());
+        assertEquals(TestIds.hierarchyCode("matrix"), changed.hierarchy());
         assertEquals(b, changed.parentId());
         OrgUnitState inDefault = service.changeDetails(ward, renameChange(LocalDate.parse("2026-10-01"), "Newer"),
                 null, null, null)
                 .state();
-        assertEquals("default", inDefault.hierarchy());
+        assertEquals(TestIds.hierarchyCode("default"), inDefault.hierarchy());
         assertEquals(a, inDefault.parentId());
         // An unknown hierarchy fails before anything is written.
         assertEquals("hierarchy.unknown", assertThrows(FuhitoException.class,
-                () -> service.changeDetails(ward, renameChange(LocalDate.parse("2027-04-01"), "Later"), "nope", null,
+                () -> service.changeDetails(ward, renameChange(LocalDate.parse("2027-04-01"), "Later"),
+                TestIds.hierarchyCode("nope"), null,
                 null))
                         .errorCode());
         assertEquals(2, store.versionsOf(ward).size());
     }
 
     private static Set<String> hierarchiesOf(List<OrgUnitState> states) {
-        return states.stream().map(OrgUnitState::hierarchy).collect(Collectors.toSet());
+        return states.stream().map(state -> state.hierarchy().value()).collect(Collectors.toSet());
     }
 
     @Test
     void readsTheTreeOfASecondHierarchy() {
-        store.hierarchyCodes.put(hierarchyId("matrix-id"), "matrix");
+        store.hierarchyCodes.put(hierarchyId("matrix-id"), TestIds.hierarchyCode("matrix"));
         OrgUnitId line = createRoot("Line");
         OrgUnitId project = createRoot("Project");
         createRoot("Alone");
         OrgUnitId team = service.createOrgUnit(namedUnit("Team", line, LocalDate.parse("2026-04-01"))).unit().id();
         OrgUnitId squad = service.createOrgUnit(namedUnit("Squad", team, LocalDate.parse("2026-04-01"))).unit().id();
-        service.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), "matrix");
+        service.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("matrix"));
         Page all = Page.ofRequest(null, null);
         LocalDate on = LocalDate.parse("2026-04-01");
 
@@ -1313,22 +1322,29 @@ class OrgUnitServiceTest {
         assertEquals(List.of("Alone", "Line", "Team", "Squad", "Project"),
                 namesOf(Trees.allUnits(service, on, "default")));
 
-        assertEquals(List.of("Team"), namesOf(reads.listChildren(project, on, "matrix", null, all)));
+        assertEquals(List.of("Team"),
+                namesOf(reads.listChildren(project, on, TestIds.hierarchyCode("matrix"), null, all)));
         assertEquals(List.of(), namesOf(reads.listChildren(project, on, null, null, all)));
-        assertEquals(List.of("Project", "Team"), namesOf(reads.listSubtree(project, on, "matrix", null, all)));
-        assertEquals(List.of("Team"), namesOf(reads.listSubtree(team, on, "matrix", null, Page.ofRequest(0, 5))));
-        assertEquals(List.of("Project", "Team"), namesOf(reads.pathOf(team, on, "matrix")));
+        assertEquals(List.of("Project", "Team"),
+                namesOf(reads.listSubtree(project, on, TestIds.hierarchyCode("matrix"), null, all)));
+        assertEquals(List.of("Team"),
+                namesOf(reads.listSubtree(team, on, TestIds.hierarchyCode("matrix"), null, Page.ofRequest(0, 5))));
+        assertEquals(List.of("Project", "Team"), namesOf(reads.pathOf(team, on, TestIds.hierarchyCode("matrix"))));
         assertEquals(List.of("Line", "Team"), namesOf(reads.pathOf(team, on)));
-        assertEquals(project, reads.getOrgUnit(team, on, "matrix").parentId());
+        assertEquals(project, reads.getOrgUnit(team, on, TestIds.hierarchyCode("matrix")).parentId());
         assertEquals(line, reads.getOrgUnit(team, on).parentId());
-        assertNull(reads.getOrgUnit(squad, on, "matrix").parentId());
+        assertNull(reads.getOrgUnit(squad, on, TestIds.hierarchyCode("matrix")).parentId());
         // Each read names the hierarchy of its parents. A history has no parent in its details.
-        assertEquals("matrix", reads.getOrgUnit(squad, on, "matrix").hierarchy());
-        assertEquals("default", reads.getOrgUnit(team, on).hierarchy());
-        assertEquals("default", reads.getOrgUnit(team, on, "default").hierarchy());
-        assertEquals(Set.of("matrix"), hierarchiesOf(reads.listChildren(project, on, "matrix", null, all)));
-        assertEquals(Set.of("matrix"), hierarchiesOf(reads.listSubtree(project, on, "matrix", null, all)));
-        assertEquals(Set.of("matrix"), hierarchiesOf(reads.pathOf(team, on, "matrix")));
+        assertEquals(TestIds.hierarchyCode("matrix"),
+                reads.getOrgUnit(squad, on, TestIds.hierarchyCode("matrix")).hierarchy());
+        assertEquals(TestIds.hierarchyCode("default"), reads.getOrgUnit(team, on).hierarchy());
+        assertEquals(TestIds.hierarchyCode("default"),
+                reads.getOrgUnit(team, on, TestIds.hierarchyCode("default")).hierarchy());
+        assertEquals(Set.of("matrix"),
+                hierarchiesOf(reads.listChildren(project, on, TestIds.hierarchyCode("matrix"), null, all)));
+        assertEquals(Set.of("matrix"),
+                hierarchiesOf(reads.listSubtree(project, on, TestIds.hierarchyCode("matrix"), null, all)));
+        assertEquals(Set.of("matrix"), hierarchiesOf(reads.pathOf(team, on, TestIds.hierarchyCode("matrix"))));
         assertEquals(Set.of("default"), hierarchiesOf(reads.pathOf(team, on)));
         assertEquals(Set.of("matrix"), hierarchiesOf(reads.listOrgUnits(rootsSearch(on, "matrix", null), all, null)));
         assertEquals(Set.of("default"), hierarchiesOf(reads.listOrgUnits(rootsSearch(on, null, null), all, null)));
@@ -1337,7 +1353,8 @@ class OrgUnitServiceTest {
         assertEquals("hierarchy.unknown",
                 assertThrows(FuhitoException.class, () -> Trees.allUnits(service, on, "nope")).errorCode());
         assertEquals("hierarchy.unknown",
-                assertThrows(FuhitoException.class, () -> reads.pathOf(team, on, "nope")).errorCode());
+                assertThrows(FuhitoException.class,
+                () -> reads.pathOf(team, on, TestIds.hierarchyCode("nope"))).errorCode());
     }
 
     @Test

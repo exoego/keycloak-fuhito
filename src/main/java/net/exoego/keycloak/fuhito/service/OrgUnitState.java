@@ -1,7 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import net.exoego.keycloak.fuhito.domain.CodeKind;
-import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -23,7 +23,7 @@ import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
  * @param places the work location and the cost center of the unit and the ones that apply to it, or
  *        {@link LocationAndCost#NONE} when a read does not need them
  */
-public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode unitType, String hierarchy,
+public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode unitType, HierarchyCode hierarchy,
         OrgUnitId parentId, boolean legalEntity, boolean lateral, boolean rollup, LocationAndCost places) {
 
     /**
@@ -37,7 +37,7 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode un
      */
     public static OrgUnitState ofDefaultHierarchy(OrgUnit unit, OrgUnitVersion version, RefItem unitType,
             OrgUnitId parentId) {
-        return new OrgUnitState(unit, version, CodeKind.UNIT_TYPE.codeOf(unitType), Hierarchy.DEFAULT_CODE,
+        return new OrgUnitState(unit, version, CodeKind.UNIT_TYPE.codeOf(unitType), HierarchyCode.DEFAULT,
                 parentId, unitType != null && unitType.legalEntity(), unitType != null && unitType.lateral(),
                 unitType != null && unitType.rollup(), LocationAndCost.NONE);
     }
@@ -59,7 +59,7 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode un
      * @param code the code of the hierarchy, or null when the state has no parent
      * @return the new state
      */
-    public OrgUnitState withHierarchy(String code) {
+    public OrgUnitState withHierarchy(HierarchyCode code) {
         return new OrgUnitState(unit, version, unitType, code, parentId, legalEntity, lateral, rollup, places);
     }
 }
