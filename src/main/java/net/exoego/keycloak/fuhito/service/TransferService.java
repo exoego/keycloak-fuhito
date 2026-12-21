@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
@@ -251,14 +252,15 @@ public class TransferService {
         List<PeriodOfServiceId> both = new ArrayList<>(ids);
         copies.forEach(copy -> both.add(copy.started().id()));
         Map<PeriodOfServiceId, PeriodOfServiceView> views = periodsOfService.getAll(both);
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, copies.stream()
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, copies.stream()
                 .flatMap(copy -> copy.roles().stream()).map(UnitRole::roleId));
         List<Transfer> transfers = new ArrayList<>();
         for (int i = 0; i < copies.size(); i++) {
             Copy copy = copies.get(i);
             transfers.add(new Transfer(views.get(ids.get(i)), views.get(copy.started().id()), copy.assignmentIds(),
                     copy.lines(), copy.roles().stream()
-                            .map(role -> new UnitRoleService.View(role, code.apply(role.roleId())))
+                            .map(role -> new UnitRoleService.View(role,
+                            codes.codeOf(CodeKind.UNIT_ROLE, role.roleId())))
                             .toList(), cuts.get(ids.get(i))));
         }
         return transfers;

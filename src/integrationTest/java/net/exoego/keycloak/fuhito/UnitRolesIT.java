@@ -106,6 +106,7 @@ class UnitRolesIT {
 
         assertEquals("ref_item.unknown", errorOf(400, api.sendGet("/unit-roles?role=nurse")));
         assertEquals("ref_item.unknown", errorOf(400, api.sendGet("/unit-roles/count?role=nurse")));
+        assertEquals("invalid.code", errorOf(400, api.sendGet("/unit-roles?role=a%20b")));
         assertEquals("invalid.cursor_with_first", errorOf(400, api.sendGet("/unit-roles?first=1&after=unit-roles.v1__"
                 + ids.getFirst())));
         assertEquals("invalid.cursor", errorOf(400, api.sendGet("/unit-roles?after=people.v1__" + ids.getFirst())));
