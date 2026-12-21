@@ -128,6 +128,9 @@ class QualificationsIT {
                 "{\"userId\": \"nobody\", \"kind\": \"physician-license\", \"validFrom\": \"2010-05-01\"}")));
         assertEquals("ref_item.unknown", errorOf(400, api.postJson("/qualifications",
                 "{\"userId\": \"" + physician + "\", \"kind\": \"nope\", \"validFrom\": \"2010-05-01\"}")));
+        assertEquals("invalid.code", errorOf(400, api.postJson("/qualifications",
+                "{\"userId\": \"" + physician + "\", \"kind\": \"no pe\", \"validFrom\": \"2010-05-01\"}")));
+        assertEquals("invalid.code", errorOf(400, api.sendGet("/qualifications?kind=a%20b")));
         assertEquals("invalid.required", errorOf(400, api.postJson("/qualifications",
                 "{\"userId\": \"" + physician + "\", \"kind\": \"physician-license\"}")));
         assertEquals("invalid.period", errorOf(400, api.putWithVersion("/qualifications/" + id,

@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.QualificationKindCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
@@ -19,6 +20,6 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  * @param externalId the ID in the system that the source names, or null to keep the IDs as they are
  * @param source the name of the system. A new qualification keeps it as the system that made it.
  */
-public record QualificationValues(PersonId personId, String kind, String number, LocalDate validFrom, LocalDate validTo,
-        Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
+public record QualificationValues(PersonId personId, QualificationKindCode kind, String number, LocalDate validFrom,
+        LocalDate validTo, Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 }

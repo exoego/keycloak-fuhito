@@ -5,10 +5,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -17,9 +17,9 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.QualificationKindCode;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -232,13 +232,9 @@ public class QualificationService {
 
     private Qualification checkedQualification(QualificationId id, Person person, QualificationValues request,
             RefItemId currentKindId, SourceSystem source, long version) {
-        String kind = Checks.requiredValue("kind", request.kind());
+        QualificationKindCode kind = Checks.requiredValue("kind", request.kind());
         // A qualification may keep a kind that was deactivated after it got it.
-        RefItemId kindId = refItems.findByCode(RefKind.QUALIFICATION, kind)
-                .filter(item -> item.active() || item.id().equals(currentKindId))
-                .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
+        RefItemId kindId = EmploymentRules.requireUsable(kind, refItems.findByCode(kind), currentKindId).id();
         ValidPeriod period = Checks.validPeriod(Checks.requiredValue("validFrom", request.validFrom()),
                 request.validTo());
         Qualification qualification = new Qualification(id, person.id(), person.userId(), kindId,
@@ -260,7 +256,8 @@ public class QualificationService {
      * @return the qualifications of the page
      * @throws FuhitoException when a value is bad or the kind is unknown
      */
-    public List<QualificationView> listQualifications(String kind, LocalDate asOf, Page page, String after) {
+    public List<QualificationView> listQualifications(QualificationKindCode kind, LocalDate asOf, Page page,
+            String after) {
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.QUALIFICATIONS, after).getFirst();
         return toViews(store.searchPage(toSearch(kind, asOf), afterId, page.first(), page.max()));
     }
@@ -273,15 +270,15 @@ public class QualificationService {
      * @return the number of qualifications
      * @throws FuhitoException when a value is bad or the kind is unknown
      */
-    public long countQualifications(String kind, LocalDate asOf) {
+    public long countQualifications(QualificationKindCode kind, LocalDate asOf) {
         return store.countMatching(toSearch(kind, asOf));
     }
 
-    private QualificationStore.QualificationFilter toSearch(String kind, LocalDate asOf) {
-        RefItemId kindId = kind == null ? null : refItems.findByCode(RefKind.QUALIFICATION, kind)
+    private QualificationStore.QualificationFilter toSearch(QualificationKindCode kind, LocalDate asOf) {
+        RefItemId kindId = kind == null ? null : refItems.findByCode(kind)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", RefKind.QUALIFICATION.name(), "code", kind)));
+                        Map.of("kind", kind.refKind().name(), "code", kind)));
         return new QualificationStore.QualificationFilter(kindId, asOf);
     }
 
@@ -290,10 +287,11 @@ public class QualificationService {
     }
 
     private List<QualificationView> toViews(List<Qualification> qualifications) {
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems,
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems,
                 qualifications.stream().map(Qualification::kindId));
         return qualifications.stream()
-                .map(qualification -> new QualificationView(qualification, code.apply(qualification.kindId())))
+                .map(qualification -> new QualificationView(qualification,
+                        codes.codeOf(CodeKind.QUALIFICATION, qualification.kindId())))
                 .toList();
     }
 }

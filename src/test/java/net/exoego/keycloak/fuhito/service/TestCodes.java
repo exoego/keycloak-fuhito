@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
+import net.exoego.keycloak.fuhito.domain.QualificationKindCode;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
@@ -55,5 +56,9 @@ final class TestCodes {
 
     static UnitTypeCode unitTypeCode(String code) {
         return code == null ? null : new UnitTypeCode(code);
+    }
+
+    static QualificationKindCode qualificationKindCode(String code) {
+        return code == null ? null : new QualificationKindCode(code);
     }
 }

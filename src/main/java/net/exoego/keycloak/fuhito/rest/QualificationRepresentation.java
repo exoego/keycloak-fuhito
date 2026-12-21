@@ -4,10 +4,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.QualificationValues;
@@ -80,14 +82,16 @@ public record QualificationRepresentation(
     static QualificationRepresentation ofView(QualificationView view, ExternalIdLists ids) {
         var q = view.qualification();
         return new QualificationRepresentation(q.id(), q.version(), q.personId(),
-                KeycloakId.textOf(q.userId()), view.kind(), q.number(), q.period().from(), q.period().to(),
+                KeycloakId.textOf(q.userId()), RefItemCode.textOf(view.kind()), q.number(), q.period().from(),
+                q.period().to(),
                 q.attributes(), null,
                 SourceSystem.textOf(q.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(q.id(), q.source())));
     }
 
     QualificationValues toValues(PersonId person) {
-        return new QualificationValues(person, kind, number, validFrom, validTo, attributes,
-                ExternalId.ofOptionalField("externalId", externalId), SourceSystem.ofOptionalField("source", source));
+        return new QualificationValues(person, CodeKind.QUALIFICATION.ofOptionalField("kind", kind), number, validFrom,
+                validTo, attributes, ExternalId.ofOptionalField("externalId", externalId),
+                SourceSystem.ofOptionalField("source", source));
     }
 }
