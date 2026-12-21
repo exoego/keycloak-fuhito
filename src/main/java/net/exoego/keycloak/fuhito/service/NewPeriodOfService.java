@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
 import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -34,7 +35,7 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  * @param externalEmployer the code of the external employer that employs the person, or null
  */
 public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
-        EmploymentTypeCode employmentType, GradeCode grade, String status, LeaveReasonCode leaveReason,
+        EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
         BigDecimal workPercent,
         LocalDate contractEndDate, Map<String, Object> attributes, ExternalId externalId, SourceSystem source,
         OrgUnitId employerId, ExternalEmployerCode externalEmployer) {
@@ -58,7 +59,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
      */
     public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
-            EmploymentTypeCode employmentType, GradeCode grade, String status, LeaveReasonCode leaveReason,
+            EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
             BigDecimal workPercent,
             LocalDate contractEndDate, Map<String, Object> attributes, ExternalId externalId, SourceSystem source,
             OrgUnitId employerId) {
@@ -84,7 +85,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
      */
     public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
-            EmploymentTypeCode employmentType, GradeCode grade, String status, LeaveReasonCode leaveReason,
+            EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
             BigDecimal workPercent,
             Map<String, Object> attributes, ExternalId externalId, SourceSystem source, OrgUnitId employerId) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
@@ -107,7 +108,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      * @param source the name of the system that makes the period of service, or null
      */
     public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
-            EmploymentTypeCode employmentType, GradeCode grade, String status, BigDecimal workPercent,
+            EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, BigDecimal workPercent,
             Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, null, workPercent,
                 null, attributes, externalId, source, null);

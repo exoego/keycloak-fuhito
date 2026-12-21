@@ -79,7 +79,7 @@ public class PromotionService {
         if (request.grade() != null) {
             EmploymentTerms terms = current.terms();
             periodsOfService.changeTerms(periodOfServiceId, new TermsChange(request.validFrom(), current.employmentType(
-                    ), request.grade(), terms.status().name(), current.leaveReason(), terms.workPercent(),
+                    ), request.grade(), terms.status(), current.leaveReason(), terms.workPercent(),
                     terms.contractEndDate(), terms.attributes()));
         }
         AssignmentView assignment = null;

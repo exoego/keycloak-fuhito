@@ -128,7 +128,7 @@ class EmploymentServiceTest {
                 LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"), "000123", TestCodes.employmentTypeCode("temporary"),
                 TestCodes.gradeCode("g3"),
-                "ON_LEAVE", new BigDecimal("60.5"),
+                EmploymentStatus.ON_LEAVE, new BigDecimal("60.5"),
                 Map.of("union", true),
                 externalId("E-1"), sourceSystem("hr")));
 
@@ -552,9 +552,6 @@ class EmploymentServiceTest {
         assertEquals("invalid.code", failureOf(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null,
                 "no spaces", null,
                 null, null, null, null, null, null)).errorCode());
-        assertEquals("invalid.choice", failureOf(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null,
-                null, null, null,
-                "RETIRED", null, null, null, null)).errorCode());
         assertEquals("invalid.percent", failureOf(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null,
                 null, null, null,
                 null, new BigDecimal("120"), null, null, null)).errorCode());
@@ -562,7 +559,7 @@ class EmploymentServiceTest {
         assertTrue(store.terms.isEmpty());
     }
 
-    private static TermsChange statusChange(LocalDate validFrom, String status) {
+    private static TermsChange statusChange(LocalDate validFrom, EmploymentStatus status) {
         return new TermsChange(validFrom, null, null, status, null, null);
     }
 
@@ -577,8 +574,9 @@ class EmploymentServiceTest {
         PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
 
-        service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
-        PeriodOfServiceView view = service.changeTerms(id, statusChange(LocalDate.parse("2027-04-01"), "ACTIVE"));
+        service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), EmploymentStatus.ON_LEAVE));
+        PeriodOfServiceView view = service.changeTerms(id,
+                statusChange(LocalDate.parse("2027-04-01"), EmploymentStatus.ACTIVE));
 
         assertEquals(List.of(
                 "2026-04-01 2026-10-01 ACTIVE",
@@ -591,9 +589,10 @@ class EmploymentServiceTest {
     void aChangeInsideOlderTermsKeepsTheLaterOnes() {
         PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
-        service.changeTerms(id, statusChange(LocalDate.parse("2027-04-01"), "SUSPENDED"));
+        service.changeTerms(id, statusChange(LocalDate.parse("2027-04-01"), EmploymentStatus.SUSPENDED));
 
-        PeriodOfServiceView view = service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
+        PeriodOfServiceView view = service.changeTerms(id,
+                statusChange(LocalDate.parse("2026-10-01"), EmploymentStatus.ON_LEAVE));
 
         assertEquals(List.of(
                 "2026-04-01 2026-10-01 ACTIVE",
@@ -607,7 +606,8 @@ class EmploymentServiceTest {
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         EmploymentTermsId termsId = store.termsOf(id).getFirst().id();
 
-        PeriodOfServiceView view = service.changeTerms(id, statusChange(LocalDate.parse("2026-04-01"), "ON_LEAVE"));
+        PeriodOfServiceView view = service.changeTerms(id,
+                statusChange(LocalDate.parse("2026-04-01"), EmploymentStatus.ON_LEAVE));
 
         assertEquals(List.of("2026-04-01 null ON_LEAVE"), statusesOf(view));
         assertEquals(termsId, view.terms().getFirst().terms().id());
@@ -651,12 +651,13 @@ class EmploymentServiceTest {
                 LocalDate.parse("2027-04-01"), null, null,
                 null, null, null, null, null, null)).periodOfService().id();
 
-        PeriodOfServiceView view = service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
+        PeriodOfServiceView view = service.changeTerms(id,
+                statusChange(LocalDate.parse("2026-10-01"), EmploymentStatus.ON_LEAVE));
 
         assertEquals(List.of("2026-04-01 2026-10-01 ACTIVE", "2026-10-01 2027-04-01 ON_LEAVE"), statusesOf(view));
         for (LocalDate outside : List.of(LocalDate.parse("2026-03-31"), LocalDate.parse("2027-04-01"))) {
             FuhitoException e = assertThrows(FuhitoException.class,
-                    () -> service.changeTerms(id, statusChange(outside, "ACTIVE")));
+                    () -> service.changeTerms(id, statusChange(outside, EmploymentStatus.ACTIVE)));
             assertEquals(FuhitoException.Reason.NOT_FOUND, e.failureReason());
             assertEquals("period_of_service.not_valid_on", e.errorCode());
             assertEquals(Map.of("id", id.value(), "date", outside.toString()), e.messageParams());
@@ -676,7 +677,7 @@ class EmploymentServiceTest {
 
         PeriodOfServiceView view = service.changeTerms(id,
                 new TermsChange(LocalDate.parse("2026-10-01"), TestCodes.employmentTypeCode("old-type"), null,
-                "ON_LEAVE",
+                EmploymentStatus.ON_LEAVE,
                 null, null));
         assertEquals(TestCodes.employmentTypeCode("old-type"), view.terms().get(1).employmentType());
 
@@ -693,13 +694,12 @@ class EmploymentServiceTest {
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.changeTerms(id, null)).errorCode());
         assertEquals("invalid.required",
-                assertThrows(FuhitoException.class, () -> service.changeTerms(id, statusChange(null, "ACTIVE")))
+                assertThrows(FuhitoException.class,
+                () -> service.changeTerms(id, statusChange(null, EmploymentStatus.ACTIVE)))
                         .errorCode());
         assertEquals("period_of_service.not_found", assertThrows(FuhitoException.class,
                 () -> service.changeTerms(periodOfServiceId("nope"),
-                        statusChange(LocalDate.parse("2026-10-01"), "ACTIVE"))).errorCode());
-        assertEquals("invalid.choice", assertThrows(FuhitoException.class,
-                () -> service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "GONE"))).errorCode());
+                        statusChange(LocalDate.parse("2026-10-01"), EmploymentStatus.ACTIVE))).errorCode());
         assertEquals("invalid.percent", assertThrows(FuhitoException.class, () -> service.changeTerms(id,
                 new TermsChange(LocalDate.parse("2026-10-01"), null, null, null, new BigDecimal("0"),
                 null))).errorCode());
@@ -716,7 +716,7 @@ class EmploymentServiceTest {
                 new BigDecimal("80"), LocalDate.parse("2030-03-31"), Map.of("desk", "3F"), externalId("HR-1"),
                 sourceSystem("hr"),
                 COMPANY_Y)).periodOfService().id();
-        service.changeTerms(old, statusChange(LocalDate.parse("2029-04-01"), "ON_LEAVE"));
+        service.changeTerms(old, statusChange(LocalDate.parse("2029-04-01"), EmploymentStatus.ON_LEAVE));
         insertAssignment(assignmentRowId("ward-row"), assignmentId("ward"), old, "2020-04-01", null);
         insertAssignment(assignmentRowId("past-row"), assignmentId("past"), old, "2020-04-01", "2025-04-01");
         insertAssignment(assignmentRowId("future-row"), assignmentId("future"), old, "2028-04-01", null);
@@ -1079,8 +1079,8 @@ class EmploymentServiceTest {
         RefItem resignation = createItem(RefKind.END_REASON, "resignation", true);
         PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
-        service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
-        service.changeTerms(id, statusChange(LocalDate.parse("2028-04-01"), "ACTIVE"));
+        service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), EmploymentStatus.ON_LEAVE));
+        service.changeTerms(id, statusChange(LocalDate.parse("2028-04-01"), EmploymentStatus.ACTIVE));
         insertAssignment(assignmentRowId("open"), assignmentId("a1"), id, "2026-04-01", null);
         insertAssignment(assignmentRowId("ended-before"), assignmentId("a2"), id, "2026-04-01", "2026-10-01");
         insertAssignment(assignmentRowId("ends-later"), assignmentId("a3"), id, "2026-04-01", "2029-04-01");
@@ -1112,7 +1112,7 @@ class EmploymentServiceTest {
         PeriodOfServiceId id = service.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2027-04-01"), null, null,
                 null, null, null, null, null, null)).periodOfService().id();
-        service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), "ON_LEAVE"));
+        service.changeTerms(id, statusChange(LocalDate.parse("2026-10-01"), EmploymentStatus.ON_LEAVE));
         insertAssignment(assignmentRowId("bound"), assignmentId("a1"), id, "2026-04-01", "2027-04-01");
 
         PeriodOfServiceView view = service.endPeriodOfService(id, LocalDate.parse("2028-04-01"), null).view();
@@ -1346,7 +1346,7 @@ class EmploymentServiceTest {
                         LocalDate.parse("2030-04-01"), null, "N-1", null, null, null, null, null, null, null))));
         assertEquals("alice leaveReason",
                 MaskedOnly.refusedField(() -> guarding.startPeriodOfService(new NewPeriodOfService(ALICE,
-                        LocalDate.parse("2030-04-01"), null, null, null, null, "ON_LEAVE",
+                        LocalDate.parse("2030-04-01"), null, null, null, null, EmploymentStatus.ON_LEAVE,
                         TestCodes.leaveReasonCode("sick"), null, null, null,
                         null, null))));
         assertEquals("alice attributes",
@@ -1360,7 +1360,7 @@ class EmploymentServiceTest {
                         sourceSystem("hr")))));
         // A change of the first date of the terms, and one of a later date.
         assertEquals("alice leaveReason", MaskedOnly.refusedField(() -> guarding.changeTerms(old,
-                new TermsChange(LocalDate.parse("2020-04-01"), null, null, "ON_LEAVE",
+                new TermsChange(LocalDate.parse("2020-04-01"), null, null, EmploymentStatus.ON_LEAVE,
                 TestCodes.leaveReasonCode("sick"),
                 null, null))));
         assertEquals("alice attributes", MaskedOnly.refusedField(() -> guarding.changeTerms(old,
@@ -1383,14 +1383,14 @@ class EmploymentServiceTest {
                 TestCodes.endReasonCode("resignation"))));
 
         // A write that gives none of them passes, and so does a write of another person.
-        guarding.changeTerms(old, statusChange(LocalDate.parse("2021-04-01"), "ON_LEAVE"));
-        guarding.changeTerms(old, statusChange(LocalDate.parse("2021-04-01"), "ACTIVE"));
+        guarding.changeTerms(old, statusChange(LocalDate.parse("2021-04-01"), EmploymentStatus.ON_LEAVE));
+        guarding.changeTerms(old, statusChange(LocalDate.parse("2021-04-01"), EmploymentStatus.ACTIVE));
         guarding.transferService()
                 .transferPeriodOfService(old,
                         new TransferRequest(COMPANY_X, LocalDate.parse("2027-04-01"), null,
                 null));
         guarding.startPeriodOfService(new NewPeriodOfService(BOB, LocalDate.parse("2030-04-01"), null, "N-2", null,
-                null, "ON_LEAVE",
+                null, EmploymentStatus.ON_LEAVE,
                 TestCodes.leaveReasonCode("sick"), null, Map.of("desk", "4F"), externalId("E-2"), sourceSystem("hr"),
                 null));
         assertEquals(List.of(), store.employmentsWithStaffNumbers(List.of("N-1")));

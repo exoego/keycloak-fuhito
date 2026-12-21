@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 import net.exoego.keycloak.fuhito.domain.CostCenterCode;
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
@@ -23,7 +24,7 @@ import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
  * @param costCenter the code of a cost center that applies to the members to keep, or null for all
  */
 public record MemberQuery(LocalDate asOf, boolean includeDescendants, OccupationCode occupation, JobTitleCode jobTitle,
-        String status, Integer first, Integer max, String hierarchy, String after, Boolean seconded,
+        EmploymentStatus status, Integer first, Integer max, String hierarchy, String after, Boolean seconded,
         WorkLocationCode workLocation, CostCenterCode costCenter) {
 
     /**
@@ -38,7 +39,7 @@ public record MemberQuery(LocalDate asOf, boolean includeDescendants, Occupation
      * @param max the largest number of members to return, or null for 100
      */
     public MemberQuery(LocalDate asOf, boolean includeDescendants, OccupationCode occupation, JobTitleCode jobTitle,
-            String status, Integer first, Integer max) {
+            EmploymentStatus status, Integer first, Integer max) {
         this(asOf, includeDescendants, occupation, jobTitle, status, first, max, null, null, null, null, null);
     }
 }

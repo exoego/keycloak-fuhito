@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -113,8 +114,8 @@ class UserRetirementTest {
         AssignmentId pastAssignment = assignFrom(past, LocalDate.parse("2015-04-01"));
         PeriodOfServiceId open = employUser("alice", LocalDate.parse("2022-04-01"), null);
         AssignmentId openAssignment = assignFrom(open, LocalDate.parse("2022-04-01"));
-        periodsOfService.changeTerms(open, new TermsChange(LocalDate.parse("2024-04-01"), null, null, "ON_LEAVE", null,
-                null));
+        periodsOfService.changeTerms(open,
+                new TermsChange(LocalDate.parse("2024-04-01"), null, null, EmploymentStatus.ON_LEAVE, null, null));
         ReportingLineId openLine = lineService.addReportingLine(openAssignment, BOSS, null,
                 LocalDate.parse("2022-04-01"), null).id();
         lineService.addReportingLine(pastAssignment, BOSS, null, LocalDate.parse("2015-04-01"), null);

@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
@@ -151,7 +152,8 @@ final class PeriodOfServiceImport {
             LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
             NewPeriodOfService request = new NewPeriodOfService(personId, from, row.validTo(), row.staffNumber(),
                     CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", row.employmentType()),
-                    CodeKind.GRADE.ofOptionalField("grade", row.grade()), row.status(),
+                    CodeKind.GRADE.ofOptionalField("grade", row.grade()),
+                    Checks.optionalEnum("status", EmploymentStatus.class, row.status(), null),
                     CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", row.leaveReason()), row.workPercent(),
                     row.contractEndDate(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
@@ -257,9 +259,9 @@ final class PeriodOfServiceImport {
     // A status that is not a leave drops the stored reason, unless the row gives one.
     private TermsChange mergeTerms(ImportPeriodOfServiceRow row, PeriodOfServiceView.TermsView terms) {
         var stored = terms.terms();
-        String status = row.givenOr("status", row.status(), stored.status().name());
-        boolean hasReason = row.givesKey("leaveReason", row.leaveReason())
-                || EmploymentStatus.ON_LEAVE.name().equals(status);
+        EmploymentStatus status = row.givenOr("status",
+                Checks.optionalEnum("status", EmploymentStatus.class, row.status(), null), stored.status());
+        boolean hasReason = row.givesKey("leaveReason", row.leaveReason()) || status == EmploymentStatus.ON_LEAVE;
         LeaveReasonCode leaveReason = hasReason
                 ? row.givenCodeOr("leaveReason", CodeKind.LEAVE_REASON, row.leaveReason(), terms.leaveReason()) : null;
         return new TermsChange(document.effectiveDate,

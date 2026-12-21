@@ -42,8 +42,7 @@ final class EmploymentRules {
     // Terms may keep a reference item that was deactivated after they got it.
     EmploymentTerms buildTerms(EmploymentTermsId termsId, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
             TermsChange values, EmploymentTerms current) {
-        EmploymentStatus status = Checks.optionalEnum("status", EmploymentStatus.class, values.status(),
-                EmploymentStatus.ACTIVE);
+        EmploymentStatus status = values.status() == null ? EmploymentStatus.ACTIVE : values.status();
         RefItem employmentType = usableItem(values.employmentType(),
                 current == null ? null : current.employmentTypeId());
         RefItem grade = usableItem(values.grade(), current == null ? null : current.gradeId());

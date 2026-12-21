@@ -130,6 +130,9 @@ class MembershipIT {
         assertEquals(List.of(clerk), userIdsOf(api.sendGet(all + "&asOf=2026-04-01&first=1&max=1")));
         assertEquals(List.of(nurse), userIdsOf(api.sendGet(all + "&asOf=2026-10-01&first=2&max=5")));
         assertEquals(List.of(), userIdsOf(api.sendGet(all + "&asOf=2026-10-01&status=ON_LEAVE&occupation=physician")));
+        HttpResponse<String> badStatus = api.sendGet(all + "&asOf=2026-10-01&status=GONE");
+        assertEquals(400, badStatus.statusCode(), badStatus.body());
+        assertEquals("invalid.choice", Api.jsonBody(badStatus).get("error").asText());
         // X病院 belongs to no legal entity, so no member there is seconded.
         assertEquals(List.of(), userIdsOf(api.sendGet(all + "&asOf=2026-04-01&occupation=nurse&seconded=true")));
         assertEquals(List.of(physician),

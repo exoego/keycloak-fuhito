@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -216,8 +217,8 @@ class ReportingLineServiceTest {
         assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf(userId("head-nurse"), null)));
         assertEquals(List.of(), summaryOf(service.reportsOf(userId("head-nurse"), null, Page.ofRequest(null, null))));
 
-        periodsOfService.changeTerms(headNurse, new TermsChange(LocalDate.parse("2026-06-01"), null, null, "ON_LEAVE",
-                null, null));
+        periodsOfService.changeTerms(headNurse,
+                new TermsChange(LocalDate.parse("2026-06-01"), null, null, EmploymentStatus.ON_LEAVE, null, null));
         assertEquals(List.of("idle SOLID derived"), summaryOf(service.managersOf(userId("nurse-a"), null)));
         assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf(userId("idle"), null)));
         assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf(userId("head-nurse"), null)));
