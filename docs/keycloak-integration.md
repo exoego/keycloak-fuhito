@@ -249,6 +249,7 @@ Any org unit can set its own time zone, its own day start, or both.
 - `PUT /org-units/{id}/time-settings` with `{"version": 3, "timeZone": "America/New_York", "dayStart": "04:00"}` sets them.
 - A value that is left out is removed. A body with only `version` removes both.
 - An unknown time zone gets 400 with `org_unit.time_zone_invalid`, and a bad day start gets `org_unit.day_start_invalid`.
+- The time zone is the ID in the form that Java gives back, such as `America/New_York`, `UTC`, or `+09:00`. A form that Java would write in another way, such as `+9`, `+0900`, or `UTC+9`, gets `org_unit.time_zone_invalid` too, so the unit keeps the text that the request sent.
 - `GET /org-units/{id}` shows the two values that the unit itself sets.
 
 The units below use the same settings.

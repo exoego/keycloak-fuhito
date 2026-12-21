@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -107,7 +108,7 @@ public class UnitDays implements Today {
     // used to find the units above.
     // The nearest time zone and the nearest day start are looked up one by one, so a unit can set only one.
     private BusinessDay.Rule ruleOf(List<OrgUnitId> line) {
-        String timeZone = null;
+        ZoneId timeZone = null;
         String dayStart = null;
         for (OrgUnitId id : line) {
             OrgUnit unit = ownTime.get(id);

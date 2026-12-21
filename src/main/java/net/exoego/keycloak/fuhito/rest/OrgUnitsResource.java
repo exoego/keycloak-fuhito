@@ -14,6 +14,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -459,9 +460,9 @@ public class OrgUnitsResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> reads.versionOf(id), () -> {
             Checks.fixedValue("orgUnitId", id, body.orgUnitId());
-            var unit = service.setTime(id, body.timeZone(), body.dayStart());
-            var settings = new TimeSettingsRepresentation(unit.id(), unit.version(), unit.timeZone(),
-                    unit.dayStart());
+            var unit = service.setTime(id, BusinessDay.unitZoneOf(body.timeZone()), body.dayStart());
+            var settings = new TimeSettingsRepresentation(unit.id(), unit.version(),
+                    BusinessDay.textOf(unit.timeZone()), unit.dayStart());
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/time-settings", settings);
             return settings;
         });

@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.HashSet;
@@ -544,13 +545,12 @@ public class OrgUnitService {
      * @throws FuhitoException when the unit does not exist, a value is empty, only spaces, or has spaces around it,
      *         the time zone is unknown, or the day start is bad
      */
-    public OrgUnit setTime(OrgUnitId id, String timeZone, String dayStart) {
+    public OrgUnit setTime(OrgUnitId id, ZoneId timeZone, String dayStart) {
         OrgUnit unit = rules.requireUnit(id);
-        Checks.unpaddedText("timeZone", Checks.optionalText("timeZone", timeZone));
         Checks.unpaddedText("dayStart", Checks.optionalText("dayStart", dayStart));
         try {
-            // Any rule will do for the check. Only the two new values are parsed.
-            new BusinessDay.Rule(ZoneOffset.UTC, LocalTime.MIDNIGHT).withUnitSettings(timeZone, dayStart);
+            // Any rule will do for the check. Only the new day start is parsed.
+            new BusinessDay.Rule(ZoneOffset.UTC, LocalTime.MIDNIGHT).withUnitSettings(null, dayStart);
         } catch (FuhitoException e) {
             throw FuhitoException.invalidValue(e.errorCode(), e.messageParams()).causedBy(e);
         }

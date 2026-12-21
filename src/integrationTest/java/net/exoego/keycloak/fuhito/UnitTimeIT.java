@@ -108,6 +108,11 @@ class UnitTimeIT {
         assertTrue(zoneError.get("message").asText().contains("タイムゾーン"), zoneError.toString());
         assertEquals(400, badStart.statusCode(), badStart.body());
         assertEquals("org_unit.day_start_invalid", Api.jsonBody(badStart).get("error").asText());
+        // Java would store "+9" as "+09:00", so only the form that Java gives back is taken.
+        HttpResponse<String> shortOffset = realm.api.putWithVersion("/org-units/" + unit + "/time-settings",
+                "{\"timeZone\": \"+9\"}");
+        assertEquals(400, shortOffset.statusCode(), shortOffset.body());
+        assertEquals("org_unit.time_zone_invalid", Api.jsonBody(shortOffset).get("error").asText());
         assertEquals(404, realm.api.putWithVersion("/org-units/nope/time-settings", "{}").statusCode());
         JsonNode kept = Api.jsonBody(realm.api.sendGet("/org-units/" + unit));
         assertEquals("Asia/Tokyo", kept.get("timeZone").asText());

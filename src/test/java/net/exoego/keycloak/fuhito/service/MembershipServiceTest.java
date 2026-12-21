@@ -692,7 +692,7 @@ class MembershipServiceTest {
     void withNoDateEachAssignmentIsJudgedOnTheDateOfItsOwnUnit() {
         // 01:00 on July 1 in Tokyo. It is still June 30 in New York.
         Clock base = Clock.fixed(Instant.parse("2026-06-30T16:00:00Z"), ZoneId.of("UTC"));
-        orgUnits.setTime(otherHospital, "America/New_York", null);
+        orgUnits.setTime(otherHospital, BusinessDay.unitZoneOf("America/New_York"), null);
         AssignmentId endsInJune = assignToUnit(doctorPeriodOfService, otherHospital, LocalDate.parse("2026-04-01"),
                 "physician", null, false,
                 0);
@@ -723,7 +723,7 @@ class MembershipServiceTest {
     void withNoDateAnAssignmentHoldsInTheUnitThatIsFarthestBehindTheRealm() {
         // 00:30 on July 1 in the realm. It is still June 28 in the other hospital.
         Clock base = Clock.fixed(Instant.parse("2026-06-30T06:30:00Z"), ZoneId.of("UTC"));
-        orgUnits.setTime(otherHospital, "-18:00", "23:59");
+        orgUnits.setTime(otherHospital, BusinessDay.unitZoneOf("-18:00"), "23:59");
         AssignmentId endsInJune = assignToUnit(doctorPeriodOfService, otherHospital, LocalDate.parse("2026-04-01"),
                 "physician", null, false,
                 0);

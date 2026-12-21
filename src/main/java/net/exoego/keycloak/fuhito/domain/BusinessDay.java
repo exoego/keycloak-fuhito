@@ -49,14 +49,13 @@ public final class BusinessDay {
         /**
          * Returns this rule with the settings of an org unit on top. A missing setting keeps the value of this rule.
          *
-         * @param timeZone the time zone of the org unit, or null or blank for none
+         * @param timeZone the time zone of the org unit, or null for none
          * @param newDayStart the day start of the org unit as {@code HH:mm}, or null or blank for none
          * @return the rule for the org unit
-         * @throws FuhitoException when the time zone is unknown or the day start has a bad form
+         * @throws FuhitoException when the day start has a bad form
          */
-        public Rule withUnitSettings(String timeZone, String newDayStart) {
-            return new Rule(
-                    nullOrBlank(timeZone) ? zone : parseZone(timeZone, "org_unit.time_zone_invalid"),
+        public Rule withUnitSettings(ZoneId timeZone, String newDayStart) {
+            return new Rule(timeZone == null ? zone : timeZone,
                     nullOrBlank(newDayStart) ? dayStart : parseTime(newDayStart, "org_unit.day_start_invalid"));
         }
     }
@@ -88,6 +87,40 @@ public final class BusinessDay {
      */
     public static Clock realmDateClock(String timeZone, String dayStart, Clock base) {
         return realmRule(timeZone, dayStart).dateClock(base);
+    }
+
+    /**
+     * Reads the time zone that a request gives an org unit. It takes only the ID in the form that Java gives back,
+     * such as {@code Asia/Tokyo} or {@code +09:00}, so the stored text is the one that the request sent.
+     *
+     * @param text the ID of the time zone, or null
+     * @return the time zone, or null when there is no text
+     * @throws FuhitoException when the text is blank, has spaces around it, or is no time zone in that form
+     */
+    public static ZoneId unitZoneOf(String text) {
+        String checked = Checks.unpaddedText("timeZone", Checks.optionalText("timeZone", text));
+        if (checked == null) {
+            return null;
+        }
+        try {
+            ZoneId zone = ZoneId.of(checked);
+            if (zone.getId().equals(checked)) {
+                return zone;
+            }
+        } catch (DateTimeException e) {
+            throw FuhitoException.invalidValue("org_unit.time_zone_invalid", Map.of("value", checked)).causedBy(e);
+        }
+        throw FuhitoException.invalidValue("org_unit.time_zone_invalid", Map.of("value", checked));
+    }
+
+    /**
+     * Gives the ID of a time zone.
+     *
+     * @param zone the time zone, or null
+     * @return the ID, or null when there is no time zone
+     */
+    public static String textOf(ZoneId zone) {
+        return zone == null ? null : zone.getId();
     }
 
     private static boolean nullOrBlank(String value) {
