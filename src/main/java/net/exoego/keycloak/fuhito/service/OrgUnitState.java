@@ -1,10 +1,12 @@
 package net.exoego.keycloak.fuhito.service;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 
 /**
  * An org unit as it is on one date.
@@ -21,8 +23,8 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
  * @param places the work location and the cost center of the unit and the ones that apply to it, or
  *        {@link LocationAndCost#NONE} when a read does not need them
  */
-public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, String unitType, String hierarchy, OrgUnitId parentId,
-        boolean legalEntity, boolean lateral, boolean rollup, LocationAndCost places) {
+public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode unitType, String hierarchy,
+        OrgUnitId parentId, boolean legalEntity, boolean lateral, boolean rollup, LocationAndCost places) {
 
     /**
      * Makes the state from the unit type of the date, with its parent in the default hierarchy.
@@ -35,7 +37,7 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, String unitType
      */
     public static OrgUnitState ofDefaultHierarchy(OrgUnit unit, OrgUnitVersion version, RefItem unitType,
             OrgUnitId parentId) {
-        return new OrgUnitState(unit, version, unitType == null ? null : unitType.code(), Hierarchy.DEFAULT_CODE,
+        return new OrgUnitState(unit, version, CodeKind.UNIT_TYPE.codeOf(unitType), Hierarchy.DEFAULT_CODE,
                 parentId, unitType != null && unitType.legalEntity(), unitType != null && unitType.lateral(),
                 unitType != null && unitType.rollup(), LocationAndCost.NONE);
     }

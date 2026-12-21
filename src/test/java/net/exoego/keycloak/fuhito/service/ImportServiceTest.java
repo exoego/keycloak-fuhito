@@ -2624,7 +2624,7 @@ class ImportServiceTest {
                 orgUnitReads.getOrgUnit(ward, LocalDate.parse("2026-05-01")).version().names());
         assertEquals(Localized.ofLanguage("ja", new OrgUnitName("病棟", null, null)), june.version().names());
         assertEquals(Map.of("beds", 12), june.version().attributes());
-        assertEquals("ward", june.unitType());
+        assertEquals(TestCodes.unitTypeCode("ward"), june.unitType());
         assertEquals(hospital, june.parentId());
         assertNull(orgUnitStore.findUnit(ward).orElseThrow().timeZone());
         assertEquals(List.of(), errorsOf(root));

@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
@@ -76,15 +77,15 @@ final class OrgUnitRules {
     }
 
     // A unit may keep a unit type that was deactivated after the unit got it.
-    RefItem unitTypeForChange(String code, OrgUnitVersion current) {
-        return items.byCode().apply(RefKind.UNIT_TYPE, code)
+    RefItem unitTypeForChange(UnitTypeCode code, OrgUnitVersion current) {
+        return items.byCode().apply(RefKind.UNIT_TYPE, code.value())
                 .filter(item -> item.active() || item.id().equals(current.unitTypeId()))
                 .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
                         Map.of("unitType", code)));
     }
 
-    RefItem activeUnitType(String code) {
-        return items.byCode().apply(RefKind.UNIT_TYPE, code)
+    RefItem activeUnitType(UnitTypeCode code) {
+        return items.byCode().apply(RefKind.UNIT_TYPE, code.value())
                 .filter(RefItem::active)
                 .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
                         Map.of("unitType", code)));

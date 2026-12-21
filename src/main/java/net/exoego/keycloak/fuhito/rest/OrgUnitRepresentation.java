@@ -192,7 +192,8 @@ public record OrgUnitRepresentation(
         OrgUnitName read = version.names().valueIn(language);
         return new OrgUnitRepresentation(unit.id(), unit.version(), version.code(), read.name(),
                 read.shortName(), read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
-                state.unitType(), RefItemCode.textOf(places.workLocation()), RefItemCode.textOf(places.costCenter()),
+                RefItemCode.textOf(state.unitType()), RefItemCode.textOf(places.workLocation()),
+                RefItemCode.textOf(places.costCenter()),
                 RefItemCode.textOf(places.effectiveWorkLocation()),
                 RefItemCode.textOf(places.effectiveCostCenter()), state.legalEntity() ? Boolean.TRUE : null,
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
@@ -203,13 +204,14 @@ public record OrgUnitRepresentation(
     }
 
     OrgUnitChange toChange() {
-        return new OrgUnitChange(validFrom, code, primaryLanguage, names, unitType,
+        return new OrgUnitChange(validFrom, code, primaryLanguage, names,
+                CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
                 CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                 CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), displayOrder, attributes);
     }
 
     NewOrgUnit toNewOrgUnit() {
-        return new NewOrgUnit(code, primaryLanguage, names, unitType,
+        return new NewOrgUnit(code, primaryLanguage, names, CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
                 CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                 CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), parentId, validFrom, displayOrder,
                 attributes, ExternalId.ofOptionalField("externalId", externalId),

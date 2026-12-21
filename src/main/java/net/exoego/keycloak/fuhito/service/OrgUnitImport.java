@@ -274,7 +274,8 @@ final class OrgUnitImport {
                 throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validTo"));
             }
             NewOrgUnit request = new NewOrgUnit(row.code(), row.primaryLanguage(),
-                    Merged.mergeNames(row, row.names(), null, Merged.UNIT_NAMES), row.unitType(),
+                    Merged.mergeNames(row, row.names(), null, Merged.UNIT_NAMES),
+                    CodeKind.UNIT_TYPE.ofOptionalField("unitType", row.unitType()),
                     CodeKind.WORK_LOCATION.ofOptionalField("workLocation", row.workLocation()),
                     CodeKind.COST_CENTER.ofOptionalField("costCenter", row.costCenter()), parentId,
                     row.validFrom() == null ? effectiveDate : row.validFrom(),
@@ -433,7 +434,7 @@ final class OrgUnitImport {
         return new OrgUnitChange(effectiveDate, row.givenOr("code", row.code(), version.code()),
                 row.givenOr("primaryLanguage", row.primaryLanguage(), version.names().primaryLanguage()),
                 Merged.mergeNames(row, row.names(), version.names().byLanguage(), Merged.UNIT_NAMES),
-                row.givenOr("unitType", row.unitType(), stored.unitType()),
+                row.givenCodeOr("unitType", CodeKind.UNIT_TYPE, row.unitType(), stored.unitType()),
                 row.givenCodeOr("workLocation", CodeKind.WORK_LOCATION, row.workLocation(),
                         stored.places().workLocation()),
                 row.givenCodeOr("costCenter", CodeKind.COST_CENTER, row.costCenter(), stored.places().costCenter()),

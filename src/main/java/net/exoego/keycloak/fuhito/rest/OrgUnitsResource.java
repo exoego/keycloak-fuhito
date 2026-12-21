@@ -15,6 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -312,8 +313,8 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            OrgUnitQuery search = new OrgUnitQuery(q, code, unitType, lateral, rollup,
-                    legalEntity, roots, hierarchy, limit.checkedDate(asOf));
+            OrgUnitQuery search = new OrgUnitQuery(q, code, CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
+                    lateral, rollup, legalEntity, roots, hierarchy, limit.checkedDate(asOf));
             return Pages.ofEntries(context,
                     toRepresentations(reads.listOrgUnits(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -360,8 +361,9 @@ public class OrgUnitsResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q, code, unitType,
-                        lateral, rollup, legalEntity, roots, hierarchy, limit.checkedDate(asOf)))));
+                () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q, code,
+                CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType), lateral, rollup, legalEntity, roots,
+                hierarchy, limit.checkedDate(asOf)))));
     }
 
     @GET

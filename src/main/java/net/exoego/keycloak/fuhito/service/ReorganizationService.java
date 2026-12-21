@@ -177,7 +177,7 @@ public class ReorganizationService {
         return switch (op) {
             case "create" -> {
                 OrgUnitState unit = orgUnits.createOrgUnit(new NewOrgUnit(step.code(), step.primaryLanguage(),
-                        step.names(), step.unitType(),
+                        step.names(), CodeKind.UNIT_TYPE.ofOptionalField("unitType", step.unitType()),
                         CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
                         CodeKind.COST_CENTER.ofOptionalField("costCenter", step.costCenter()),
                         resolveId("parent", step.parentId(), step.parentRef(), created), date,
@@ -188,7 +188,8 @@ public class ReorganizationService {
                 yield new Result(op, unit);
             }
             case "change" -> new Result(op, orgUnits.changeDetails(targetOf(step, created), new OrgUnitChange(date,
-                    step.code(), step.primaryLanguage(), step.names(), step.unitType(),
+                    step.code(), step.primaryLanguage(), step.names(),
+                    CodeKind.UNIT_TYPE.ofOptionalField("unitType", step.unitType()),
                     CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
                     CodeKind.COST_CENTER.ofOptionalField("costCenter", step.costCenter()), step.displayOrder(),
                     step.attributes())));

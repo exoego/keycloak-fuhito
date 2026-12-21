@@ -98,6 +98,7 @@ class OrgUnitsIT {
         assertEquals(1, search.readCount("/org-units/count?roots=true&legalEntity=false" + on));
         assertEquals("org_unit.unit_type_unknown", errorOf(400, search.sendGet("/org-units?unitType=room" + on)));
         assertEquals("org_unit.unit_type_unknown", errorOf(400, search.sendGet("/org-units/count?unitType=room" + on)));
+        assertEquals("invalid.code", errorOf(400, search.sendGet("/org-units?unitType=a%20b" + on)));
 
         for (String name : List.of("nurse-a", "nurse-b")) {
             HttpResponse<String> staff = search.postJson("/staff", "{\"userId\": \"" + realm.createUser(name)
@@ -229,6 +230,10 @@ class OrgUnitsIT {
         assertEquals("invalid.blank", errorOf(400, api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \" \"}}, \"validFrom\": \"2026-04-01\"}")));
         assertEquals("org_unit.unit_type_unknown", errorOf(400, api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"unitType\": \"nope\", \"validFrom\": \"2026-04-01\"}")));
+        HttpResponse<String> malformed = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": "
+                + "{\"ja\": {\"name\": \"x\"}}, \"unitType\": \"no pe\", \"validFrom\": \"2026-04-01\"}");
+        assertEquals("invalid.code", errorOf(400, malformed));
+        assertEquals("unitType", Api.jsonBody(malformed).get("params").get("field").asText());
         assertEquals("org_unit.parent_unknown", errorOf(400, api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"parentId\": \"" + uuidOf("nope")
                         + "\", \"validFrom\": \"2026-04-01\"}")));

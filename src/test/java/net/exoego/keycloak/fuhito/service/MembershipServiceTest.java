@@ -102,9 +102,8 @@ class MembershipServiceTest {
     }
 
     private OrgUnitId createUnit(String name, String unitType, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), unitType, parentId,
-                LocalDate.parse("2026-04-01"), null,
-                null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), TestCodes.unitTypeCode(unitType),
+                parentId, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }
 
     private PeriodOfServiceId employUser(String userId, String staffNumber, String employmentType, String grade) {
@@ -229,10 +228,10 @@ class MembershipServiceTest {
 
         // The branch is a company of its own for one year. The unit type of the date decides.
         orgUnits.changeDetails(branchA, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, "ja",
-                jaNames("A Branch"), "company",
+                jaNames("A Branch"), TestCodes.unitTypeCode("company"),
                 null, null));
         orgUnits.changeDetails(branchA, new OrgUnitChange(LocalDate.parse("2028-04-01"), null, "ja",
-                jaNames("A Branch"), "branch",
+                jaNames("A Branch"), TestCodes.unitTypeCode("branch"),
                 null, null));
         assertEquals(List.of(false, true, false), Stream.of("2027-03-31", "2027-04-01", "2028-04-01")
                 .map(date -> secondedByUnit("idle", LocalDate.parse(date)).get(branchA)).toList());

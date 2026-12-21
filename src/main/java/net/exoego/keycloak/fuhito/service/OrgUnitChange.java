@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
 /**
@@ -22,7 +23,7 @@ import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
  * @param attributes free values, or null
  */
 public record OrgUnitChange(LocalDate validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
-        String unitType, WorkLocationCode workLocation, CostCenterCode costCenter, Integer displayOrder,
+        UnitTypeCode unitType, WorkLocationCode workLocation, CostCenterCode costCenter, Integer displayOrder,
         Map<String, Object> attributes) {
 
     /**
@@ -37,7 +38,7 @@ public record OrgUnitChange(LocalDate validFrom, String code, String primaryLang
      * @param attributes free values, or null
      */
     public OrgUnitChange(LocalDate validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
-            String unitType, Integer displayOrder, Map<String, Object> attributes) {
+            UnitTypeCode unitType, Integer displayOrder, Map<String, Object> attributes) {
         this(validFrom, code, primaryLanguage, names, unitType, null, null, displayOrder, attributes);
     }
 }
