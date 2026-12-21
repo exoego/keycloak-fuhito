@@ -5,8 +5,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -183,7 +185,8 @@ public record PeriodOfServiceRepresentation(
     NewPeriodOfService toNewPeriodOfService(PersonId person) {
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber,
                 CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", employmentType),
-                CodeKind.GRADE.ofOptionalField("grade", grade), status,
+                CodeKind.GRADE.ofOptionalField("grade", grade),
+                Checks.optionalEnum("status", EmploymentStatus.class, status, null),
                 CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", leaveReason), workPercent, contractEndDate,
                 attributes, ExternalId.ofOptionalField("externalId", externalId),
                 SourceSystem.ofOptionalField("source", source),

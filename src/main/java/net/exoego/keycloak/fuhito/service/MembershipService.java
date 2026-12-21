@@ -25,7 +25,6 @@ import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
@@ -158,7 +157,7 @@ public class MembershipService {
         RefItemId costCenterId = filterId(query.costCenter());
         return new MemberFilter(hierarchy, orgUnitId, query.includeDescendants(), date,
                 filterId(query.occupation()), filterId(query.jobTitle()),
-                Checks.optionalEnum("status", EmploymentStatus.class, query.status(), null),
+                query.status(),
                 query.seconded() == null ? null
                         : new MemberFilter.Seconded(query.seconded(), orgUnits.defaultHierarchyId()),
                 workLocationId == null && costCenterId == null ? null

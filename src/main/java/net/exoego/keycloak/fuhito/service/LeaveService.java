@@ -105,7 +105,7 @@ public class LeaveService {
     private static TermsChange withStatus(TermsView current, LocalDate validFrom, EmploymentStatus status,
             LeaveReasonCode reason) {
         EmploymentTerms terms = current.terms();
-        return new TermsChange(validFrom, current.employmentType(), current.grade(), status.name(), reason,
+        return new TermsChange(validFrom, current.employmentType(), current.grade(), status, reason,
                 terms.workPercent(), terms.contractEndDate(), terms.attributes());
     }
 }

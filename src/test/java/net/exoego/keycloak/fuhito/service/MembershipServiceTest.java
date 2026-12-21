@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -379,7 +380,7 @@ class MembershipServiceTest {
         assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 3);
         periodsOfService.changeTerms(nursePeriodOfService,
                 new TermsChange(LocalDate.parse("2026-10-01"), TestCodes.employmentTypeCode("part-time"),
-                TestCodes.gradeCode("g2"), "ON_LEAVE", null, null));
+                TestCodes.gradeCode("g2"), EmploymentStatus.ON_LEAVE, null, null));
 
         assertEquals(List.of("nurse"), userIds(service.listMembers(ward,
                 new MemberQuery(LocalDate.parse("2026-04-01"), false, TestCodes.occupationCode("nurse"), null, null,
@@ -391,11 +392,14 @@ class MembershipServiceTest {
                 new MemberQuery(LocalDate.parse("2026-04-01"), false, TestCodes.occupationCode("nurse"),
                 TestCodes.jobTitleCode("director"), null, null, null))));
         assertEquals(List.of("doctor", "nurse", "clerk"), userIds(service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, null, "ACTIVE", null, null))));
+                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, null, EmploymentStatus.ACTIVE, null,
+                null))));
         assertEquals(List.of("doctor", "clerk"), userIds(service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-10-01"), false, null, null, "ACTIVE", null, null))));
+                new MemberQuery(LocalDate.parse("2026-10-01"), false, null, null, EmploymentStatus.ACTIVE, null,
+                null))));
         assertEquals(List.of("nurse"), userIds(service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-10-01"), false, null, null, "ON_LEAVE", null, null))));
+                new MemberQuery(LocalDate.parse("2026-10-01"), false, null, null, EmploymentStatus.ON_LEAVE, null,
+                null))));
         // The member on leave is still listed without a filter.
         assertEquals(3, service.listMembers(ward, queryOn(LocalDate.parse("2026-10-01"))).size());
     }
@@ -464,8 +468,6 @@ class MembershipServiceTest {
                 assertThrows(FuhitoException.class, () -> service.listMembers(ward,
                 queryOn(LocalDate.parse("2026-03-31"))))
                         .errorCode());
-        assertEquals("invalid.choice", assertThrows(FuhitoException.class, () -> service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, null, "GONE", null, null))).errorCode());
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.listMembers(ward,
                 new MemberQuery(LocalDate.parse("2026-04-01"), false, TestCodes.occupationCode("director"), null, null,
                 null, null)));

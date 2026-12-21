@@ -22,6 +22,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -266,7 +267,8 @@ public class PeriodsOfServiceResource {
                     PeriodOfServiceRepresentation.Terms.READ_ONLY);
             var periodOfService = toRepresentation(service.changeTerms(id, new TermsChange(body.validFrom(),
                     CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", body.employmentType()),
-                    CodeKind.GRADE.ofOptionalField("grade", body.grade()), body.status(),
+                    CodeKind.GRADE.ofOptionalField("grade", body.grade()),
+                    Checks.optionalEnum("status", EmploymentStatus.class, body.status(), null),
                     CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", body.leaveReason()), body.workPercent(),
                     body.contractEndDate(), body.attributes())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/terms",
@@ -296,8 +298,7 @@ public class PeriodsOfServiceResource {
             @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             PeriodOfServiceEndRepresentation body) {
         context.requireWrite();
-        return Calls.runGuarded(context, body, () -> currentVersion(id),
-                () -> scopes.periodOfService(id), () -> {
+        return Calls.runGuarded(context, body, () -> currentVersion(id), () -> scopes.periodOfService(id), () -> {
             EmploymentService.Ended ended = service.endPeriodOfService(id, body.validTo(),
                     CodeKind.END_REASON.ofOptionalField("endReason", body.endReason()));
             var periodOfService = toRepresentation(ended.view());

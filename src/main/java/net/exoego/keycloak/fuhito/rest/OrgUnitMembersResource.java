@@ -10,7 +10,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.MemberQuery;
@@ -105,7 +107,8 @@ public class OrgUnitMembersResource {
         return Calls.runOperation(context, () -> {
             MemberQuery query = new MemberQuery(asOf, includeDescendants,
                     CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                    CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), status, first, max, hierarchy, after,
+                    CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
+                    Checks.optionalEnum("status", EmploymentStatus.class, status, null), first, max, hierarchy, after,
                     seconded, CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                     CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter));
             String language = context.nameLanguage();
@@ -160,7 +163,9 @@ public class OrgUnitMembersResource {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
                 new MemberQuery(asOf, includeDescendants, CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), status, null, null, hierarchy, null, seconded,
+                CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
+                Checks.optionalEnum("status", EmploymentStatus.class, status, null), null, null, hierarchy, null,
+                seconded,
                 CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                 CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter)))));
     }

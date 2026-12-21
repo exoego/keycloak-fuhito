@@ -74,7 +74,8 @@ class PromotionServiceTest {
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"), null,
-                "N-1", TestCodes.employmentTypeCode("part-time"), TestCodes.gradeCode("g1"), "ON_LEAVE", null,
+                "N-1", TestCodes.employmentTypeCode("part-time"), TestCodes.gradeCode("g1"), EmploymentStatus.ON_LEAVE,
+                null,
                 new BigDecimal("50"), LocalDate.parse("2027-03-31"),
                 Map.of("shift", "night"), null, null, null))
                 .periodOfService().id();

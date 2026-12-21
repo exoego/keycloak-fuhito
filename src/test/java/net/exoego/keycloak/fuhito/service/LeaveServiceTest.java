@@ -46,7 +46,8 @@ class LeaveServiceTest {
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"),
                 LocalDate.parse("2028-04-01"), null, TestCodes.employmentTypeCode("part-time"),
-                TestCodes.gradeCode("g1"), "SUSPENDED", null, new BigDecimal("50"), LocalDate.parse("2028-03-31"),
+                TestCodes.gradeCode("g1"), EmploymentStatus.SUSPENDED, null, new BigDecimal("50"),
+                LocalDate.parse("2028-03-31"),
                 Map.of("shift", "night"),
                 null, null,
                 null)).periodOfService().id();
@@ -124,7 +125,7 @@ class LeaveServiceTest {
                 TestCodes.leaveReasonCode("sabbatical"))));
         assertEquals("period_of_service.leave_reason_not_on_leave", errorCodeOf(() -> periodsOfService.changeTerms(
                 periodOfService,
-                new TermsChange(LocalDate.parse("2026-10-01"), null, null, "ACTIVE",
+                new TermsChange(LocalDate.parse("2026-10-01"), null, null, EmploymentStatus.ACTIVE,
                 TestCodes.leaveReasonCode("parental"),
                 null,
                 null))));
