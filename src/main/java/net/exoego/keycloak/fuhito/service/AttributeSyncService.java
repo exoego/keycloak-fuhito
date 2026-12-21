@@ -34,6 +34,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -389,7 +390,8 @@ public class AttributeSyncService {
         PersonId personId = personOf(user.userId());
         PeriodOfServiceView started;
         try {
-            started = startPeriodOfService(personId, user.employeeNumber(), today);
+            started = startPeriodOfService(personId,
+                    StaffNumber.ofOptionalField("staffNumber", user.employeeNumber()), today);
         } catch (FuhitoException e) {
             // A staff number with a bad form, or one that another user has, must not stop the user.
             started = startPeriodOfService(personId, null, today);
@@ -410,7 +412,7 @@ public class AttributeSyncService {
 
     // The sync finds a period of service by its user, so it needs no external ID. An ID would block a user who comes
     // back, because the old period of service keeps it.
-    private PeriodOfServiceView startPeriodOfService(PersonId personId, String staffNumber, LocalDate today) {
+    private PeriodOfServiceView startPeriodOfService(PersonId personId, StaffNumber staffNumber, LocalDate today) {
         return from.employmentService().startPeriodOfService(new NewPeriodOfService(personId, today, null,
                 staffNumber, null, null, null, null, null, null, null, SOURCE, employerId));
     }

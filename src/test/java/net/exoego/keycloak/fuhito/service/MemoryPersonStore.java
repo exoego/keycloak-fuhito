@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 
@@ -66,7 +67,7 @@ final class MemoryPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> searchPage(UserId userId, String text, String staffNumber, String afterId, int first,
+    public List<Person> searchPage(UserId userId, String text, StaffNumber staffNumber, String afterId, int first,
             int max) {
         // Only the users and the names. The staff numbers are in the store of periods of service.
         return listPage(afterId, 0, Integer.MAX_VALUE).stream()
@@ -80,7 +81,7 @@ final class MemoryPersonStore implements PersonStore {
     }
 
     @Override
-    public long countMatching(UserId userId, String text, String staffNumber) {
+    public long countMatching(UserId userId, String text, StaffNumber staffNumber) {
         return searchPage(userId, text, staffNumber, null, 0, Integer.MAX_VALUE).size();
     }
 

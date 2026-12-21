@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.EmploymentSearch;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
@@ -75,7 +76,7 @@ public class EmploymentsResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            EmploymentSearch search = new EmploymentSearch(staffNumber,
+            EmploymentSearch search = new EmploymentSearch(StaffNumber.ofOptionalField("staffNumber", staffNumber),
                     employerId, CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer),
                     personId);
             return Pages.ofEntries(context, service.listEmployments(search, Page.ofRequest(first, max), after).stream()

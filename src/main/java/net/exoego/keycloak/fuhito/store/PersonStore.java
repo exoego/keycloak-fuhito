@@ -7,6 +7,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
@@ -72,7 +73,7 @@ public interface PersonStore {
      * @param max the largest number of people to return
      * @return the people
      */
-    List<Person> searchPage(UserId userId, String text, String staffNumber, String afterId, int first, int max);
+    List<Person> searchPage(UserId userId, String text, StaffNumber staffNumber, String afterId, int first, int max);
 
     /**
      * Counts the people that {@link #searchPage} finds on all pages together.
@@ -83,7 +84,7 @@ public interface PersonStore {
      * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
-    long countMatching(UserId userId, String text, String staffNumber);
+    long countMatching(UserId userId, String text, StaffNumber staffNumber);
 
     /**
      * Stores a new person.

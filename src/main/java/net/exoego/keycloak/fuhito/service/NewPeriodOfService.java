@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 
 /**
  * The values of a request to start a period of service. They are not checked yet.
@@ -34,7 +35,7 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  *        the request names an external employer
  * @param externalEmployer the code of the external employer that employs the person, or null
  */
-public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, StaffNumber staffNumber,
         EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
         BigDecimal workPercent,
         LocalDate contractEndDate, Map<String, Object> attributes, ExternalId externalId, SourceSystem source,
@@ -58,7 +59,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      * @param source the name of the system that makes the period of service, or null
      * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
      */
-    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, StaffNumber staffNumber,
             EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
             BigDecimal workPercent,
             LocalDate contractEndDate, Map<String, Object> attributes, ExternalId externalId, SourceSystem source,
@@ -84,7 +85,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      * @param source the name of the system that makes the period of service, or null
      * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
      */
-    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, StaffNumber staffNumber,
             EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
             BigDecimal workPercent,
             Map<String, Object> attributes, ExternalId externalId, SourceSystem source, OrgUnitId employerId) {
@@ -107,7 +108,7 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
      * @param externalId the ID of the period of service in the system that the source names, or null
      * @param source the name of the system that makes the period of service, or null
      */
-    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, String staffNumber,
+    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, StaffNumber staffNumber,
             EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, BigDecimal workPercent,
             Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
         this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, null, workPercent,

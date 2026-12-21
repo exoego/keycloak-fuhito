@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -8,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.TransferAllRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -70,7 +72,17 @@ public record TransfersRepresentation(
     TransferAllRequest toRequest() {
         return new TransferAllRequest(fromEmployerId, toEmployerId, validFrom,
                 CodeKind.END_REASON.ofOptionalField("endReason", endReason),
-                Boolean.TRUE.equals(keepStaffNumbers), staffNumbers);
+                Boolean.TRUE.equals(keepStaffNumbers), staffNumbersOf(staffNumbers));
+    }
+
+    // A null value names no number, as a missing key with keepStaffNumbers false does.
+    private static Map<String, StaffNumber> staffNumbersOf(Map<String, String> texts) {
+        if (texts == null) {
+            return null;
+        }
+        Map<String, StaffNumber> numbers = new LinkedHashMap<>();
+        texts.forEach((id, text) -> numbers.put(id, StaffNumber.ofOptionalField("staffNumber", text)));
+        return numbers;
     }
 
     static TransfersRepresentation ofMoved(List<Moved> periodsOfService, OrgUnitRepresentation endedEmployer) {

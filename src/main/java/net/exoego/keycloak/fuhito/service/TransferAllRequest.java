@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 
 /**
  * The values of a request to move every person of one employer to another employer, for example when two
@@ -19,5 +20,5 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
  * @param staffNumbers the new staff numbers by the ID of the old period of service, or null
  */
 public record TransferAllRequest(OrgUnitId fromEmployerId, OrgUnitId toEmployerId, LocalDate validFrom,
-        EndReasonCode endReason, boolean keepStaffNumbers, Map<String, String> staffNumbers) {
+        EndReasonCode endReason, boolean keepStaffNumbers, Map<String, StaffNumber> staffNumbers) {
 }

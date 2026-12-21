@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PersonStore;
@@ -378,16 +379,15 @@ public class PersonService {
      * @return the people
      * @throws FuhitoException when the cursor is bad, or the request has a cursor and a number to skip
      */
-    public List<PersonView> listPeople(UserId userId, String text, String staffNumber, Integer first, Integer max,
+    public List<PersonView> listPeople(UserId userId, String text, StaffNumber staffNumber, Integer first, Integer max,
             String after) {
         Cursor.requireAlone(after, first);
         Page page = Page.ofRequest(first, max);
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.PEOPLE, after).getFirst();
         String search = stripToNull(text);
-        String number = stripToNull(staffNumber);
-        List<Person> people = userId == null && search == null && number == null
+        List<Person> people = userId == null && search == null && staffNumber == null
                 ? store.listPage(afterId, page.first(), page.max())
-                : store.searchPage(userId, search, number, afterId, page.first(), page.max());
+                : store.searchPage(userId, search, staffNumber, afterId, page.first(), page.max());
         Map<UserId, String> names = users.displayNames(people.stream()
                 .filter(person -> person.names() == null && person.userId() != null)
                 .map(Person::userId)
@@ -397,16 +397,16 @@ public class PersonService {
     }
 
     /**
-     * Counts the people that {@link #listPeople(UserId, String, String, Integer, Integer, String)} finds on all pages
-     * together.
+     * Counts the people that {@link #listPeople(UserId, String, StaffNumber, Integer, Integer, String)} finds on all
+     * pages together.
      *
      * @param userId the ID of the Keycloak user that the person is linked to, or null for any
      * @param text a text that a name of the person or of its Keycloak user has, in any case, or null for any
      * @param staffNumber a staff number that a period of service of the person has, or null for any
      * @return the number of people
      */
-    public long countPeople(UserId userId, String text, String staffNumber) {
-        return store.countMatching(userId, stripToNull(text), stripToNull(staffNumber));
+    public long countPeople(UserId userId, String text, StaffNumber staffNumber) {
+        return store.countMatching(userId, stripToNull(text), staffNumber);
     }
 
     private static String stripToNull(String value) {

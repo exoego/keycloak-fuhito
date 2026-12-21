@@ -396,7 +396,7 @@ class AttributeSyncServiceTest {
         assertEquals(List.of("Internal Medicine 2026-06-15 null staff primary"), assignmentsOf("alice"));
         assertEquals(List.of("boss 2026-06-15 null"), managersOf("alice"));
         var periodOfService = periodOfServiceStore.findByUser(userId("alice")).getFirst();
-        assertEquals("E-002", periodOfService.staffNumber());
+        assertEquals(TestIds.staffNumber("E-002"), periodOfService.staffNumber());
         assertEquals(sourceSystem("scim"), periodOfService.source());
         assertEquals(List.of(),
                 externalIds.ofResource(periodOfService.id()));
@@ -442,7 +442,7 @@ class AttributeSyncServiceTest {
                 ValidPeriod.startingAt(LocalDate.of(2026, 6, 17))), both.stream().map(PeriodOfService::period).toList(
                 ));
         PeriodOfService second = both.getLast();
-        assertEquals("E-002", second.staffNumber());
+        assertEquals(TestIds.staffNumber("E-002"), second.staffNumber());
         assertEquals(sourceSystem("scim"), second.source());
         assertNull(second.continuesPeriodOfServiceId());
         assertEquals(List.of("Internal Medicine 2026-06-15 2026-06-16 - primary",
@@ -678,7 +678,7 @@ class AttributeSyncServiceTest {
         setAttributes("alice", "med", null, null, null);
         PeriodOfServiceId periodOfService = periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE,
                 LocalDate.parse("2020-04-01"),
-                null, "OLD-1", null, null, null, null, null, null, null)).periodOfService().id();
+                null, TestIds.staffNumber("OLD-1"), null, null, null, null, null, null, null)).periodOfService().id();
         assignmentService().addAssignment(new AssignmentValues(periodOfService, surgery, LocalDate.parse("2020-04-01"),
                 null, null, null,
                 null, null, true, null, null, null, null, null, null));
@@ -719,7 +719,8 @@ class AttributeSyncServiceTest {
         SyncReport report = runSync();
 
         assertEquals(3, report.periodsOfServiceStarted());
-        assertEquals("E-1", periodOfServiceStore.findByUser(userId("alice")).getFirst().staffNumber());
+        assertEquals(TestIds.staffNumber("E-1"),
+                periodOfServiceStore.findByUser(userId("alice")).getFirst().staffNumber());
         assertEquals(null, periodOfServiceStore.findByUser(userId("bob")).getFirst().staffNumber());
         assertEquals(null, periodOfServiceStore.findByUser(userId("carol")).getFirst().staffNumber());
     }
@@ -954,7 +955,7 @@ class AttributeSyncServiceTest {
         nextDay();
         // An older period of service that was entered later. It is the first one of the user now.
         periodsOfService().startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2020-04-01"), null,
-                "OLD-1", null, null,
+                TestIds.staffNumber("OLD-1"), null, null,
                 null, null, null, null, null));
 
         SyncReport report = runSync();

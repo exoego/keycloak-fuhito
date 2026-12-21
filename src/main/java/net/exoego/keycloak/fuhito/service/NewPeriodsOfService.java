@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -71,7 +72,7 @@ final class NewPeriodsOfService {
      * @param personIds the IDs of the people
      * @param staffNumbers the staff numbers
      */
-    void readAhead(Collection<PersonId> personIds, Collection<String> staffNumbers) {
+    void readAhead(Collection<PersonId> personIds, Collection<StaffNumber> staffNumbers) {
         List<PersonId> unreadPeople = personIds.stream().distinct().filter(id -> !persons.containsKey(id)).toList();
         unreadPeople.forEach(id -> persons.put(id, Optional.empty()));
         people.findAll(unreadPeople).forEach(person -> persons.put(person.id(), Optional.of(person)));
@@ -102,7 +103,7 @@ final class NewPeriodsOfService {
         PersonId personId = Checks.requiredValue("personId", request.personId());
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         ValidPeriod period = Checks.validPeriod(from, request.validTo());
-        String staffNumber = Checks.optionalCode("staffNumber", request.staffNumber());
+        StaffNumber staffNumber = request.staffNumber();
         TermsChange firstTerms = new TermsChange(request.validFrom(), request.employmentType(), request.grade(),
                 request.status(), request.leaveReason(), request.workPercent(), request.contractEndDate(),
                 request.attributes());

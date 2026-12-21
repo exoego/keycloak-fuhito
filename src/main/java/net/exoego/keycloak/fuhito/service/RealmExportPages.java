@@ -33,6 +33,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.RealmExport.AssignmentRows;
 import net.exoego.keycloak.fuhito.service.RealmExport.PeriodOfServiceRow;
@@ -200,7 +201,8 @@ public final class RealmExportPages {
         return toPage(found, e -> e.id().value(), e -> new PeriodOfServiceRow(e.id(),
                 e.version(), e.employmentId(), e.personId(),
                 e.employer().legalEntityId(),
-                e.employer().externalEmployerId(), e.period().from(), e.period().to(), e.staffNumber(),
+                e.employer().externalEmployerId(), e.period().from(), e.period().to(),
+                StaffNumber.textOf(e.staffNumber()),
                 e.endReasonId(), SourceSystem.textOf(e.source()),
                 e.continuesPeriodOfServiceId(),
                 terms.getOrDefault(e.id(), List.of()).stream()

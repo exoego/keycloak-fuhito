@@ -28,6 +28,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.CutRecords;
@@ -150,9 +151,9 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber, employerId,
-                    CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer), asOf,
-                    contractEndFrom, contractEndTo, today.ofRealm());
+            PeriodOfServiceQuery search = new PeriodOfServiceQuery(StaffNumber.ofOptionalField("staffNumber",
+                    staffNumber), employerId, CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer",
+                    externalEmployer), asOf, contractEndFrom, contractEndTo, today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -185,7 +186,7 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(
-                        staffNumber, employerId,
+                        StaffNumber.ofOptionalField("staffNumber", staffNumber), employerId,
                         CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer), asOf,
                         contractEndFrom, contractEndTo, today.ofRealm()))));
     }
@@ -476,8 +477,7 @@ public class PeriodsOfServiceResource {
             OrgUnitRepresentation endedEmployer = null;
             if (Boolean.TRUE.equals(body.endEmployer())) {
                 OrgUnitState ended = orgUnits.endOrgUnit(fromEmployerId, body.validFrom());
-                endedEmployer = OrgUnitRepresentation.ofState(ended,
-                        externalIds.readLists(List.of(fromEmployerId)),
+                endedEmployer = OrgUnitRepresentation.ofState(ended, externalIds.readLists(List.of(fromEmployerId)),
                         context.nameLanguage());
                 context.recordChange(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, fromEmployerId.value(),
                         "fuhito/org-units/" + fromEmployerId + "/end", endedEmployer);

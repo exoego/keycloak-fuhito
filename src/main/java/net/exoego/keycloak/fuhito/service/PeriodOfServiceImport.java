@@ -29,6 +29,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 
@@ -112,7 +113,7 @@ final class PeriodOfServiceImport {
         Map<PeriodOfServiceId, PeriodOfServiceView> found = service.getAll(periodOfServiceIds);
         periodOfServiceIds.forEach(id -> stored.put(id, Optional.ofNullable(found.get(id))));
         Set<PersonId> personIds = new HashSet<>();
-        Set<String> staffNumbers = new HashSet<>();
+        Set<StaffNumber> staffNumbers = new HashSet<>();
         for (int i = 0; i < given.size(); i++) {
             ImportPeriodOfServiceRow row = given.get(i);
             if (row.personId() != null) {
@@ -122,8 +123,9 @@ final class PeriodOfServiceImport {
                 document.namedRecords(ids, null, IdKind.PERSON, row.source(),
                         ExternalId.ofOptionalField("personExternalId", row.personExternalId()))
                         .forEach(personIds::add);
-                if (row.staffNumber() != null) {
-                    staffNumbers.add(row.staffNumber());
+                // A number with a bad form fails in its own row.
+                if (Checks.isCode(row.staffNumber())) {
+                    staffNumbers.add(new StaffNumber(row.staffNumber()));
                 }
             }
         }
@@ -150,7 +152,8 @@ final class PeriodOfServiceImport {
             EndReasonCode endReason = CodeKind.END_REASON.ofOptionalField("endReason", row.endReason());
             EmploymentRules.requireEnd(row.validTo(), endReason);
             LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
-            NewPeriodOfService request = new NewPeriodOfService(personId, from, row.validTo(), row.staffNumber(),
+            NewPeriodOfService request = new NewPeriodOfService(personId, from, row.validTo(),
+                    StaffNumber.ofOptionalField("staffNumber", row.staffNumber()),
                     CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", row.employmentType()),
                     CodeKind.GRADE.ofOptionalField("grade", row.grade()),
                     Checks.optionalEnum("status", EmploymentStatus.class, row.status(), null),
@@ -197,7 +200,8 @@ final class PeriodOfServiceImport {
             throw FuhitoException.dataConflict("import.employer_mismatch", Map.of("externalId", name));
         }
         if (row.givesKey("staffNumber", row.staffNumber())) {
-            service.requireStaffNumber(periodOfService, row.staffNumber(), name);
+            service.requireStaffNumber(periodOfService, StaffNumber.ofOptionalField("staffNumber", row.staffNumber()),
+                    name);
         }
         boolean givesContinued =
                 row.givesKey("continuesPeriodOfServiceExternalId", row.continuesPeriodOfServiceExternalId())

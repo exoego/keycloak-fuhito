@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
@@ -37,7 +38,7 @@ public interface PeriodOfServiceStore {
      * @param staffNumbers the staff numbers
      * @return the employments
      */
-    List<Employment> employmentsWithStaffNumbers(Collection<String> staffNumbers);
+    List<Employment> employmentsWithStaffNumbers(Collection<StaffNumber> staffNumbers);
 
     /**
      * Finds employments by ID.
@@ -81,7 +82,8 @@ public interface PeriodOfServiceStore {
      * @param externalEmployerId the ID of the reference item of the external employer
      * @param personId the ID of the person
      */
-    record EmploymentSearch(String staffNumber, OrgUnitId employerId, RefItemId externalEmployerId, PersonId personId) {
+    record EmploymentSearch(StaffNumber staffNumber, OrgUnitId employerId, RefItemId externalEmployerId,
+            PersonId personId) {
     }
 
     /**
@@ -250,8 +252,8 @@ public interface PeriodOfServiceStore {
      * @param contractEndFrom the earliest contract end
      * @param contractEndTo the first date after the latest contract end
      */
-    record PeriodOfServiceFilter(String staffNumber, OrgUnitId employerId, RefItemId externalEmployerId, LocalDate date,
-            LocalDate termsDate, LocalDate contractEndFrom, LocalDate contractEndTo) {
+    record PeriodOfServiceFilter(StaffNumber staffNumber, OrgUnitId employerId, RefItemId externalEmployerId,
+            LocalDate date, LocalDate termsDate, LocalDate contractEndFrom, LocalDate contractEndTo) {
 
         /**
          * Makes a search that does not look at contracts.
@@ -260,7 +262,7 @@ public interface PeriodOfServiceStore {
          * @param employerId the ID of the org unit that employs
          * @param date a date on which the period of service holds
          */
-        public PeriodOfServiceFilter(String staffNumber, OrgUnitId employerId, LocalDate date) {
+        public PeriodOfServiceFilter(StaffNumber staffNumber, OrgUnitId employerId, LocalDate date) {
             this(staffNumber, employerId, null, date, null, null, null);
         }
 

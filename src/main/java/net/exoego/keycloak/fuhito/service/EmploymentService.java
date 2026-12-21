@@ -24,6 +24,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -250,10 +251,9 @@ public class EmploymentService {
      * @param externalId the external ID of the row, for the error
      * @throws FuhitoException when the number differs. For a masked person, the error is the one of the mask.
      */
-    void requireStaffNumber(PeriodOfService periodOfService, String staffNumber, String externalId) {
-        String number = Checks.optionalCode("staffNumber", staffNumber);
-        if (!Objects.equals(number, periodOfService.staffNumber())) {
-            guards.masked().requireNone(periodOfService.personId(), "staffNumber", number);
+    void requireStaffNumber(PeriodOfService periodOfService, StaffNumber staffNumber, String externalId) {
+        if (!Objects.equals(staffNumber, periodOfService.staffNumber())) {
+            guards.masked().requireNone(periodOfService.personId(), "staffNumber", staffNumber);
             throw FuhitoException.dataConflict("import.staff_number_mismatch", Map.of("externalId", externalId));
         }
     }

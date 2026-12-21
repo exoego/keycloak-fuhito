@@ -109,7 +109,8 @@ class MembershipServiceTest {
 
     private PeriodOfServiceId employUser(String userId, String staffNumber, String employmentType, String grade) {
         return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
-                LocalDate.parse("2026-04-01"), null, staffNumber, TestCodes.employmentTypeCode(employmentType),
+                LocalDate.parse("2026-04-01"), null, TestIds.staffNumber(staffNumber),
+                TestCodes.employmentTypeCode(employmentType),
                 TestCodes.gradeCode(grade), null,
                 employmentType == null ? null : new BigDecimal("50"), null, null, null)).periodOfService().id();
     }
@@ -346,7 +347,7 @@ class MembershipServiceTest {
         assertEquals(TestCodes.jobTitleCode("director"), doctor.jobTitle());
         assertEquals(TestCodes.assignmentKindCode("regular"), doctor.kind());
         assertTrue(doctor.assignment().head());
-        assertEquals("D-1", doctor.periodOfService().staffNumber());
+        assertEquals(TestIds.staffNumber("D-1"), doctor.periodOfService().staffNumber());
         assertNull(doctor.employmentType());
         assertNull(doctor.grade());
         assertEquals("Ward", doctor.orgUnit().version().names().primaryValue().name());

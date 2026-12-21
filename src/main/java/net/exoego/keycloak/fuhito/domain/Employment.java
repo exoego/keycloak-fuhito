@@ -10,5 +10,5 @@ package net.exoego.keycloak.fuhito.domain;
  * @param employer the legal entity of the realm or the external employer. It never changes.
  * @param staffNumber the number that the employer gives to the person, or null
  */
-public record Employment(EmploymentId id, PersonId personId, Employer employer, String staffNumber) {
+public record Employment(EmploymentId id, PersonId personId, Employer employer, StaffNumber staffNumber) {
 }

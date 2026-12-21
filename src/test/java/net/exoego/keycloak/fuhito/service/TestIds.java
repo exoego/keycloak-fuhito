@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
@@ -198,6 +199,16 @@ final class TestIds {
      */
     static SourceSystem sourceSystem(String code) {
         return code == null ? null : new SourceSystem(code);
+    }
+
+    /**
+     * Makes a staff number from its text.
+     *
+     * @param number the text, or null
+     * @return the staff number, or null for no text
+     */
+    static StaffNumber staffNumber(String number) {
+        return number == null ? null : new StaffNumber(number);
     }
 
     /**

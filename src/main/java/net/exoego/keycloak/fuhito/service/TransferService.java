@@ -34,6 +34,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -157,7 +158,7 @@ public class TransferService {
         List<PeriodOfService> moving = store.findByEmployer(fromEmployerId).stream()
                 .filter(e -> e.period().containsDate(date) && e.period().from().isBefore(date))
                 .toList();
-        Map<String, String> staffNumbers = request.staffNumbers() == null ? Map.of() : request.staffNumbers();
+        Map<String, StaffNumber> staffNumbers = request.staffNumbers() == null ? Map.of() : request.staffNumbers();
         Set<String> movingIds = moving.stream().map(e -> e.id().value()).collect(Collectors.toSet());
         for (String id : staffNumbers.keySet()) {
             if (!movingIds.contains(id)) {
@@ -178,7 +179,7 @@ public class TransferService {
         return transferMoves(moves, to, date, request.endReason());
     }
 
-    private record Move(PeriodOfService periodOfService, String staffNumber) {
+    private record Move(PeriodOfService periodOfService, StaffNumber staffNumber) {
     }
 
     // What the periods of service have from the date on, read before the end cuts it and removes what would start
@@ -292,8 +293,7 @@ public class TransferService {
                 throw e;
             });
             held.add(moved);
-            Employment employment = employments.employmentOf(old.personId(), employer,
-                    Checks.optionalCode("staffNumber", move.staffNumber()));
+            Employment employment = employments.employmentOf(old.personId(), employer, move.staffNumber());
             employments.keepNew(employment);
             joined.add(employment);
             if (endReason != null) {

@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.Member;
 import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.OrgUnitState;
@@ -135,7 +136,7 @@ public record MemberRepresentation(
                 ExtensionId.textOf(member.periodOfService().employer().legalEntityId()),
                 RefItemCode.textOf(member.externalEmployer()),
                 member.seconded(),
-                member.periodOfService().staffNumber(), row.orgUnitId().value(),
+                StaffNumber.textOf(member.periodOfService().staffNumber()), row.orgUnitId().value(),
                 member.orgUnit().version().names().valueIn(language).name(), member.orgUnitPath() == null ? null
                         : member.orgUnitPath().stream().map(unit -> PathEntry.ofState(unit, language)).toList(),
                 row.period().from(), row.period().to(),
