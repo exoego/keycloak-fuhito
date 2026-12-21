@@ -30,6 +30,7 @@ import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.store.LongRead;
@@ -189,7 +190,7 @@ public class CsvExportService {
         writeHeader(csv, header);
         ExternalIdLists ids = externalIds.readLists(added.stream().map(kind -> kind.id()).toList());
         for (RealmKindService.View kind : added) {
-            List<String> cells = new ArrayList<>(withIds(ids, kind.id(), kind.code(),
+            List<String> cells = new ArrayList<>(withIds(ids, kind.id(), kind.code().value(),
                     kind.names().primaryLanguage(), kind.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(kind.names(), language))));
             writeLine(csv, cells);
@@ -251,7 +252,7 @@ public class CsvExportService {
     // effective date of the import.
     private void writeRefItems(Consumer<String> csv, LocalDate asOf, boolean japanese) {
         List<RefItem> items = new ArrayList<>();
-        for (String kind : kinds.get().stream().map(RealmKindService.View::code).toList()) {
+        for (RefKindCode kind : kinds.get().stream().map(RealmKindService.View::code).toList()) {
             for (int first = 0;; first += ROWS_AT_A_TIME) {
                 List<RefItem> page = refItems.listItems(kind, true, asOf, Page.ofRequest(first, ROWS_AT_A_TIME));
                 items.addAll(page);
@@ -274,14 +275,14 @@ public class CsvExportService {
         writeHeader(csv, header);
         ExternalIdLists ids = externalIds.readLists(items.stream().map(item -> item.id()).toList());
         for (RefItem item : items) {
-            List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind(), item.code(),
+            List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind().value(), item.code(),
                     item.names().primaryLanguage(), item.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(item.names(), language))));
             cells.add(Integer.toString(item.displayOrder()));
             cells.add(Boolean.toString(item.active()));
-            boolean unitType = item.isOfKind(RefKind.UNIT_TYPE);
+            boolean unitType = item.kind().isCodeOf(RefKind.UNIT_TYPE);
             cells.add(unitType ? Boolean.toString(item.legalEntity()) : "");
-            cells.add(item.isOfKind(RefKind.ASSIGNMENT_KIND) ? Boolean.toString(item.actingHead()) : "");
+            cells.add(item.kind().isCodeOf(RefKind.ASSIGNMENT_KIND) ? Boolean.toString(item.actingHead()) : "");
             cells.add(unitType ? Boolean.toString(item.lateral()) : "");
             cells.add(unitType ? Boolean.toString(item.rollup()) : "");
             attributes.forEach(attribute -> cells.add(textOf(Optional.ofNullable(item.attributes())

@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.TextChecks;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 import net.exoego.keycloak.fuhito.store.AttributeValueStore;
@@ -39,7 +40,7 @@ public class AttributeDefinitionService implements AttributeRules {
     private final AttributeDefinitionStore store;
     private final AttributeValueStore values;
     private final RefItemStore refItems;
-    private final Predicate<String> knownKinds;
+    private final Predicate<RefKindCode> knownKinds;
 
     /**
      * A write of a definition, with the resources whose rows it filled or cleared.
@@ -60,7 +61,7 @@ public class AttributeDefinitionService implements AttributeRules {
     public AttributeDefinitionService(AttributeDefinitionStore store, AttributeValueStore values,
             RefItemStore refItems) {
         this(store, values, refItems,
-                code -> Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(code)));
+                code -> Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf));
     }
 
     /**
@@ -72,7 +73,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
      */
     public AttributeDefinitionService(AttributeDefinitionStore store, AttributeValueStore values,
-            RefItemStore refItems, Predicate<String> knownKinds) {
+            RefItemStore refItems, Predicate<RefKindCode> knownKinds) {
         this.store = store;
         this.values = values;
         this.refItems = refItems;
@@ -130,7 +131,7 @@ public class AttributeDefinitionService implements AttributeRules {
      */
     // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
     public Written createDefinition(AttributeDefinition.Target target, String name, AttributeDefinition.Type type,
-            String refKind, Boolean multiple, Boolean required, Object fillValue) {
+            RefKindCode refKind, Boolean multiple, Boolean required, Object fillValue) {
         AttributeDefinition.Target of = Checks.requiredValue("target", target);
         String checkedName = checkedName(name);
         if (store.listByTarget(of).stream().anyMatch(other -> other.name().equals(checkedName))) {
@@ -161,7 +162,7 @@ public class AttributeDefinitionService implements AttributeRules {
      *         never changes, the value to fill is bad, or a row needs it and the write gives none
      */
     // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
-    public Written replaceDefinition(AttributeDefinitionId id, AttributeDefinition.Type type, String refKind,
+    public Written replaceDefinition(AttributeDefinitionId id, AttributeDefinition.Type type, RefKindCode refKind,
             Boolean multiple, Boolean required, Object fillValue) {
         AttributeDefinition current = getDefinition(id);
         Checks.fixedValue("type", current.type(), type);
@@ -253,7 +254,7 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     private AttributeDefinition buildDefinition(AttributeDefinitionId id, AttributeDefinition.Target target,
-            String name, AttributeDefinition.Type type, String refKind, Boolean multiple, Boolean required,
+            String name, AttributeDefinition.Type type, RefKindCode refKind, Boolean multiple, Boolean required,
             long version) {
         AttributeDefinition.Type of = Checks.requiredValue("type", type);
         requireRefKind(of, refKind, knownKinds);
@@ -269,7 +270,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
      * @throws FuhitoException when the kind is unknown, missing for {@code REF_ITEM}, or given for another type
      */
-    static void requireRefKind(AttributeDefinition.Type type, String refKind, Predicate<String> knownKinds) {
+    static void requireRefKind(AttributeDefinition.Type type, RefKindCode refKind, Predicate<RefKindCode> knownKinds) {
         if (refKind != null && !knownKinds.test(refKind)) {
             throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "refKind", "value", refKind));
         }
@@ -284,7 +285,7 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     @Override
-    public List<AttributeDefinition> ofRefKind(String refKind) {
+    public List<AttributeDefinition> ofRefKind(RefKindCode refKind) {
         return store.listByTarget(null).stream()
                 .filter(definition -> definition.type() == AttributeDefinition.Type.REF_ITEM
                         && refKind.equals(definition.refKind()))
@@ -313,7 +314,7 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param items tells whether an item has a kind and a code
      * @return the rules
      */
-    static AttributeRules ofDefinitions(List<AttributeDefinition> definitions, BiPredicate<String, String> items) {
+    static AttributeRules ofDefinitions(List<AttributeDefinition> definitions, BiPredicate<RefKindCode, String> items) {
         Map<AttributeDefinition.Target, List<AttributeDefinition>> byTarget =
                 new EnumMap<>(AttributeDefinition.Target.class);
         definitions.forEach(d -> byTarget.computeIfAbsent(d.target(), target -> new ArrayList<>()).add(d));
@@ -322,7 +323,7 @@ public class AttributeDefinitionService implements AttributeRules {
 
     // Rules against the definitions that a function gives for each kind of resource.
     private record Rules(Function<AttributeDefinition.Target, List<AttributeDefinition>> definitions,
-            BiPredicate<String, String> items) implements AttributeRules {
+            BiPredicate<RefKindCode, String> items) implements AttributeRules {
 
         @Override
         public Map<String, Object> checkAttributes(AttributeDefinition.Target target, Map<String, Object> attributes) {
@@ -337,7 +338,7 @@ public class AttributeDefinitionService implements AttributeRules {
         }
     }
 
-    private boolean hasItem(String kind, String code) {
+    private boolean hasItem(RefKindCode kind, String code) {
         return refItems.findByCode(kind, code).isPresent();
     }
 
@@ -350,7 +351,8 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     private static Map<String, Object> checkAttributes(AttributeDefinition.Target target,
-            Map<String, Object> attributes, List<AttributeDefinition> definitions, BiPredicate<String, String> items) {
+            Map<String, Object> attributes, List<AttributeDefinition> definitions,
+            BiPredicate<RefKindCode, String> items) {
         Map<String, Object> given = AttributeSize.requireWithinLimit(attributes == null ? Map.of() : attributes);
         // A CSV cell cannot hold an empty text or an empty list, so a stored value must not be one either.
         EmptyValues.rejectEmptyValues("attributes", given);
@@ -399,7 +401,8 @@ public class AttributeDefinitionService implements AttributeRules {
         }
     }
 
-    private static boolean fitsAll(AttributeDefinition definition, Object value, BiPredicate<String, String> items) {
+    private static boolean fitsAll(AttributeDefinition definition, Object value,
+            BiPredicate<RefKindCode, String> items) {
         if (!definition.multiple()) {
             return fitsType(definition, value, items);
         }
@@ -411,7 +414,8 @@ public class AttributeDefinitionService implements AttributeRules {
         return definition.refKind() == null ? type : type + " " + definition.refKind();
     }
 
-    private static boolean fitsType(AttributeDefinition definition, Object value, BiPredicate<String, String> items) {
+    private static boolean fitsType(AttributeDefinition definition, Object value,
+            BiPredicate<RefKindCode, String> items) {
         return switch (definition.type()) {
             case STRING -> value instanceof String;
             // A client that reads a number as a double, such as JavaScript or a spreadsheet, must read the same one.

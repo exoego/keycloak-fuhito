@@ -40,8 +40,8 @@ class RefItemServiceTest {
         RefItem item = createItem("hospital", null);
 
         assertEquals(36, item.id().value().length());
-        assertEquals("UNIT_TYPE", item.kind());
-        assertTrue(item.isOfKind(RefKind.UNIT_TYPE));
+        assertEquals(RefKind.UNIT_TYPE.kindCode(), item.kind());
+        assertTrue(item.kind().isCodeOf(RefKind.UNIT_TYPE));
         assertEquals("hospital", item.code());
         assertEquals(ItemNames.localizedEnglish("hospital name"), item.names());
         assertEquals(0, item.displayOrder());
@@ -89,7 +89,8 @@ class RefItemServiceTest {
                 () -> service.createItem(RefKind.UNIT_TYPE, "a", "ja", englishNames("A"), null, null));
         assertEquals("invalid.primary_language", primary.errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.listItems((String) null, false, null, Page.ofRequest(null, null))).errorCode());
+                () -> service.listItems(TestIds.refKindCode((String) null), false, null,
+                Page.ofRequest(null, null))).errorCode());
     }
 
     @Test
@@ -303,7 +304,7 @@ class RefItemServiceTest {
             Today.ofClock(Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneOffset.UTC)));
 
     private RefItem createTitle(LocalDate validFrom) {
-        return dated.createItem("JOB_TITLE", "chief", "en",
+        return dated.createItem(TestIds.refKindCode("JOB_TITLE"), "chief", "en",
                 Map.of("en", new RefItemName("Chief"), "ja", new RefItemName("主任")), null, null,
                 RefItemService.Marks.NONE, true, validFrom);
     }
@@ -344,11 +345,13 @@ class RefItemServiceTest {
                 LocalDate.parse("2027-04-01")).names());
         assertEquals("Chief", nameOf(dated.getItem(item.id())));
         assertEquals(LocalDate.of(2027, 4, 1), dated.getItem(item.id()).validTo());
-        assertEquals(List.of("Chief"), dated.listItems("JOB_TITLE", false, LocalDate.parse("2027-03-31"),
+        assertEquals(List.of("Chief"),
+                dated.listItems(TestIds.refKindCode("JOB_TITLE"), false, LocalDate.parse("2027-03-31"),
                 Page.ofRequest(null, null))
                 .stream().map(RefItemServiceTest::nameOf).toList());
         assertEquals(List.of("Senior Chief"),
-                dated.listItems("JOB_TITLE", false, LocalDate.parse("2027-04-01"), Page.ofRequest(null, null))
+                dated.listItems(TestIds.refKindCode("JOB_TITLE"), false, LocalDate.parse("2027-04-01"),
+                Page.ofRequest(null, null))
                 .stream().map(RefItemServiceTest::nameOf).toList());
         assertEquals(List.of("null..2027-04-01 Chief", "2027-04-01..null Senior Chief"), periodsOf(item));
     }

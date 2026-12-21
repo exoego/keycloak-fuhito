@@ -355,6 +355,14 @@ class RefItemsIT {
         assertEquals("x", Api.jsonBody(api.sendGet("/ref-items/" + id)).get("name").asText());
     }
 
+    @Test
+    void aKindInAnotherFormFailsBeforeTheRealmIsAsked() throws Exception {
+        HttpResponse<String> badKind = api.sendGet("/ref-items?kind=a%20b");
+        assertEquals("invalid.code", errorOf(400, badKind));
+        assertEquals("kind", Api.jsonBody(badKind).get("params").get("field").asText());
+        assertEquals("ref_kind.not_found", errorOf(404, api.sendDelete("/ref-kinds/a%20b?version=1")));
+    }
+
     private static String errorOf(int status, HttpResponse<String> response) throws Exception {
         assertEquals(status, response.statusCode(), response.body());
         return Api.jsonBody(response).get("error").asText();

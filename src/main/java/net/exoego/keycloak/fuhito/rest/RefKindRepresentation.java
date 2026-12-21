@@ -81,10 +81,10 @@ public record RefKindRepresentation(
 
     static RefKindRepresentation ofView(RealmKindService.View view, ExternalIdLists ids, String language) {
         if (view.names() == null) {
-            return new RefKindRepresentation(null, view.code(), null, null, null, view.fixed(), view.version(), null,
-                    null, null);
+            return new RefKindRepresentation(null, view.code().value(), null, null, null, view.fixed(), view.version(),
+                    null, null, null);
         }
-        return new RefKindRepresentation(view.id(), view.code(), view.names().valueIn(language).name(),
+        return new RefKindRepresentation(view.id(), view.code().value(), view.names().valueIn(language).name(),
                 view.names().primaryLanguage(), view.names().byLanguage(), view.fixed(), view.version(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(view.id(), null)));
     }

@@ -13,7 +13,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param required true when every write of the resource must give a value, and a list at least one element
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record AttributeDefinition(AttributeDefinitionId id, Target target, String name, Type type, String refKind,
+public record AttributeDefinition(AttributeDefinitionId id, Target target, String name, Type type, RefKindCode refKind,
         boolean multiple, boolean required, long version) {
 
     /**

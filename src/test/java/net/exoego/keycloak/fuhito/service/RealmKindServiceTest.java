@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
@@ -27,16 +28,17 @@ class RealmKindServiceTest {
     private final RealmKindStore store = new RealmKindStore() {
         @Override
         public List<RealmKind> listAll() {
-            return rows.stream().sorted(java.util.Comparator.comparing(RealmKind::code)).toList();
+            return rows.stream().sorted(java.util.Comparator.comparing((RealmKind kind) -> kind.code().value()))
+                    .toList();
         }
 
         @Override
-        public Optional<RealmKind> findByCode(String code) {
+        public Optional<RealmKind> findByCode(RefKindCode code) {
             return rows.stream().filter(kind -> kind.code().equals(code)).findFirst();
         }
 
         @Override
-        public Optional<String> codeOf(RefKindId id) {
+        public Optional<RefKindCode> codeOf(RefKindId id) {
             return rows.stream().filter(kind -> kind.id().equals(id)).map(RealmKind::code).findFirst();
         }
 
@@ -66,7 +68,7 @@ class RealmKindServiceTest {
 
     @Test
     void aRealmAddsAKindAndItsItemsAreReferenceItems() {
-        RealmKindService.View location = kinds.createKind("work-location", "ja",
+        RealmKindService.View location = kinds.createKind(TestIds.refKindCode("work-location"), "ja",
                 Map.of("ja", new RefKindName("勤務地"), "en-us", new RefKindName("Work location")));
 
         assertFalse(location.fixed());
@@ -74,73 +76,84 @@ class RealmKindServiceTest {
                 new RefKindName("Work location"))), location.names());
         assertEquals(RefKind.values().length + 1, kinds.listKinds().size());
         assertTrue(kinds.listKinds().getFirst().fixed());
-        assertEquals("work-location", kinds.listKinds().getLast().code());
-        assertTrue(kinds.isKnown("work-location"));
-        assertTrue(kinds.isKnown("GRADE"));
-        assertFalse(kinds.isKnown("cost-center"));
+        assertEquals(TestIds.refKindCode("work-location"), kinds.listKinds().getLast().code());
+        assertTrue(kinds.isKnown(TestIds.refKindCode("work-location")));
+        assertTrue(kinds.isKnown(TestIds.refKindCode("GRADE")));
+        assertFalse(kinds.isKnown(TestIds.refKindCode("cost-center")));
 
-        refItems.createItem("work-location", "tokyo", "ja", ItemNames.japaneseNames("東京"), null, null,
-                RefItemService.Marks.NONE);
+        refItems.createItem(TestIds.refKindCode("work-location"), "tokyo", "ja", ItemNames.japaneseNames("東京"), null,
+                null, RefItemService.Marks.NONE);
         assertEquals(List.of("tokyo"),
-                refItems.listItems("work-location", false, null, Page.ofRequest(null, null)).stream()
+                refItems.listItems(TestIds.refKindCode("work-location"), false, null,
+                Page.ofRequest(null, null)).stream()
                 .map(item -> item.code()).toList());
-        assertEquals("invalid.kind", errorCodeOf(() -> refItems.createItem("cost-center", "c1", "en",
+        assertEquals("invalid.kind",
+                errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("cost-center"), "c1", "en",
                 ItemNames.englishNames("C1"), null, null, RefItemService.Marks.NONE)));
-        assertEquals("ref_item.lateral_kind", errorCodeOf(() -> refItems.createItem("work-location", "osaka", "ja",
+        assertEquals("ref_item.lateral_kind",
+                errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("work-location"), "osaka", "ja",
                 ItemNames.japaneseNames("大阪"), null, null, new RefItemService.Marks(null, null, true))));
 
         // An attribute can point to the kind of the realm.
         AttributeDefinitionService definitions = new AttributeDefinitionService(definitionStore,
                 new MemoryAttributeValueStore(), items, kinds::isKnown);
         AttributeDefinition workLocation = definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT,
-                "workLocation", AttributeDefinition.Type.REF_ITEM, "work-location", null, null, null).definition();
+                "workLocation", AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("work-location"), null, null,
+                null).definition();
         assertEquals(Map.of("workLocation", "tokyo"), definitions.checkAttributes(Target.ASSIGNMENT,
                 Map.of("workLocation", "tokyo")));
         assertEquals("attribute.bad_value", errorCodeOf(() -> definitions.checkAttributes(Target.ASSIGNMENT,
                 Map.of("workLocation", "osaka"))));
         assertEquals("invalid.choice",
                 errorCodeOf(() -> definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "cost",
-                AttributeDefinition.Type.REF_ITEM, "cost-center", null, null, null)));
+                AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("cost-center"), null, null, null)));
 
-        assertEquals("ref_kind.in_use", errorCodeOf(() -> kinds.deleteKind("work-location")));
-        refItems.deleteItem(refItems.listItems("work-location", true, null, Page.ofRequest(null, null)).getFirst()
+        assertEquals("ref_kind.in_use", errorCodeOf(() -> kinds.deleteKind(TestIds.refKindCode("work-location"))));
+        refItems.deleteItem(refItems.listItems(TestIds.refKindCode("work-location"), true, null,
+                Page.ofRequest(null, null)).getFirst()
                 .id());
         // The definition still has the kind.
-        FuhitoException used = assertThrows(FuhitoException.class, () -> kinds.deleteKind("work-location"));
+        FuhitoException used = assertThrows(FuhitoException.class,
+                () -> kinds.deleteKind(TestIds.refKindCode("work-location")));
         assertEquals("ref_kind.in_use", used.errorCode());
         assertEquals(Map.of("code", "work-location", "target", "ASSIGNMENT", "name", "workLocation"),
                 used.messageParams());
         definitions.deleteDefinition(workLocation.id(), false);
-        kinds.deleteKind("work-location");
-        assertFalse(kinds.isKnown("work-location"));
+        kinds.deleteKind(TestIds.refKindCode("work-location"));
+        assertFalse(kinds.isKnown(TestIds.refKindCode("work-location")));
     }
 
     @Test
     void aRenameGivesTheKindOtherNames() {
-        kinds.createKind("site", "ja", japaneseNames("拠点"));
+        kinds.createKind(TestIds.refKindCode("site"), "ja", japaneseNames("拠点"));
 
-        RealmKindService.View renamed = kinds.renameKind("site", "en",
+        RealmKindService.View renamed = kinds.renameKind(TestIds.refKindCode("site"), "en",
                 Map.of("en", new RefKindName("Site"), "ja", new RefKindName("拠点")));
 
         assertEquals(new Localized<>("en", Map.of("en", new RefKindName("Site"), "ja", new RefKindName("拠点"))),
                 renamed.names());
-        assertEquals(renamed, kinds.getKind("site"));
-        assertEquals("ref_kind.not_found", errorCodeOf(() -> kinds.renameKind("nope", "ja", japaneseNames("X"))));
+        assertEquals(renamed, kinds.getKind(TestIds.refKindCode("site")));
+        assertEquals("ref_kind.not_found",
+                errorCodeOf(() -> kinds.renameKind(TestIds.refKindCode("nope"), "ja", japaneseNames("X"))));
         assertEquals("invalid.primary_language",
-                errorCodeOf(() -> kinds.renameKind("site", "en", japaneseNames("拠点"))));
+                errorCodeOf(() -> kinds.renameKind(TestIds.refKindCode("site"), "en", japaneseNames("拠点"))));
     }
 
     @Test
     void rejectsABadKind() {
-        kinds.createKind("site", "ja", japaneseNames("拠点"));
+        kinds.createKind(TestIds.refKindCode("site"), "ja", japaneseNames("拠点"));
 
-        assertEquals("ref_kind.code_taken", errorCodeOf(() -> kinds.createKind("site", "ja", japaneseNames("拠点"))));
-        assertEquals("ref_kind.code_taken", errorCodeOf(() -> kinds.createKind("grade", "ja", japaneseNames("等級"))));
-        assertEquals("invalid.code", errorCodeOf(() -> kinds.createKind("a b", "ja", japaneseNames("X"))));
-        assertEquals("invalid.code", errorCodeOf(() -> kinds.createKind("x".repeat(33), "ja", japaneseNames("X"))));
-        assertEquals("invalid.name", errorCodeOf(() -> kinds.createKind("other", "ja", japaneseNames(" "))));
-        assertEquals("invalid.required", errorCodeOf(() -> kinds.createKind("other", null, japaneseNames("X"))));
-        assertEquals("ref_kind.not_found", errorCodeOf(() -> kinds.deleteKind("nope")));
+        assertEquals("ref_kind.code_taken",
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("site"), "ja", japaneseNames("拠点"))));
+        assertEquals("ref_kind.code_taken",
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("grade"), "ja", japaneseNames("等級"))));
+        assertEquals("invalid.code",
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("x".repeat(33)), "ja", japaneseNames("X"))));
+        assertEquals("invalid.name",
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("other"), "ja", japaneseNames(" "))));
+        assertEquals("invalid.required",
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("other"), null, japaneseNames("X"))));
+        assertEquals("ref_kind.not_found", errorCodeOf(() -> kinds.deleteKind(TestIds.refKindCode("nope"))));
     }
 
     private static Map<String, RefKindName> japaneseNames(String name) {

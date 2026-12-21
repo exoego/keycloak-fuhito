@@ -4,6 +4,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 
 /**
  * The rules of the marks of a reference item, which a write and a restore both check.
@@ -22,7 +23,7 @@ final class RefItemMarks {
      * @param marks the marks
      * @throws FuhitoException when the kind cannot have a mark, or a unit type has two marks
      */
-    static void requireAllowed(String kind, String code, RefItemService.Marks marks) {
+    static void requireAllowed(RefKindCode kind, String code, RefItemService.Marks marks) {
         boolean legalEntity = checkedMark(kind, RefKind.UNIT_TYPE, marks.legalEntity(), "ref_item.legal_entity_kind");
         checkedMark(kind, RefKind.ASSIGNMENT_KIND, marks.actingHead(), "ref_item.acting_head_kind");
         boolean lateral = checkedMark(kind, RefKind.UNIT_TYPE, marks.lateral(), "ref_item.lateral_kind");
@@ -39,9 +40,9 @@ final class RefItemMarks {
         }
     }
 
-    private static boolean checkedMark(String kind, RefKind allowed, Boolean value, String error) {
+    private static boolean checkedMark(RefKindCode kind, RefKind allowed, Boolean value, String error) {
         boolean marked = Boolean.TRUE.equals(value);
-        if (marked && !kind.equals(allowed.name())) {
+        if (marked && !kind.isCodeOf(allowed)) {
             throw FuhitoException.invalidValue(error, Map.of("kind", kind));
         }
         return marked;

@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -97,7 +98,8 @@ public record AttributeDefinitionRepresentation(
 
     static AttributeDefinitionRepresentation ofDefinition(AttributeDefinition definition, ExternalIdLists ids) {
         return new AttributeDefinitionRepresentation(definition.id(), definition.version(),
-                definition.target().name(), definition.name(), definition.type().name(), definition.refKind(),
+                definition.target().name(), definition.name(), definition.type().name(),
+                RefKindCode.textOf(definition.refKind()),
                 definition.multiple(), definition.required(), null, null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(definition.id(), null)));
     }

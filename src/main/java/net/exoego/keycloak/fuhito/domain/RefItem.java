@@ -23,7 +23,7 @@ import java.util.Map;
  * @param validFrom the first date of the names, or null when they hold from the start
  * @param validTo the first date after the names, or null when they have no end
  */
-public record RefItem(RefItemId id, String kind, String code, Localized<RefItemName> names, int displayOrder,
+public record RefItem(RefItemId id, RefKindCode kind, String code, Localized<RefItemName> names, int displayOrder,
         Map<String, Object> attributes, boolean active, boolean legalEntity, boolean actingHead,
         boolean lateral, boolean rollup, long version, LocalDate validFrom, LocalDate validTo) {
 
@@ -39,16 +39,6 @@ public record RefItem(RefItemId id, String kind, String code, Localized<RefItemN
     }
 
     /**
-     * Tells whether the item is of a fixed kind.
-     *
-     * @param fixed the fixed kind
-     * @return true when the item is of that kind
-     */
-    public boolean isOfKind(RefKind fixed) {
-        return kind.equals(fixed.name());
-    }
-
-    /**
      * Makes a new item of a fixed kind with no mark.
      *
      * @param id the ID
@@ -61,6 +51,7 @@ public record RefItem(RefItemId id, String kind, String code, Localized<RefItemN
      */
     public RefItem(RefItemId id, RefKind kind, String code, Localized<RefItemName> names, int displayOrder,
             Map<String, Object> attributes, boolean active) {
-        this(id, kind.name(), code, names, displayOrder, attributes, active, false, false, false, false, 1, null, null);
+        this(id, kind.kindCode(), code, names, displayOrder, attributes, active, false, false, false, false,
+                1, null, null);
     }
 }

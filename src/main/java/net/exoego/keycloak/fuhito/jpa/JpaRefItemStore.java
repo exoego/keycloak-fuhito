@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 /**
@@ -80,32 +81,32 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public List<RefItem> listByKind(String kind, boolean includeInactive) {
+    public List<RefItem> listByKind(RefKindCode kind, boolean includeInactive) {
         return toItems(ofKind(ITEMS + OF_KIND + LAST_NAMES + ORDER, Object[].class, kind, includeInactive)
                 .getResultList());
     }
 
     // An item has a row for each language, so the page is of the items alone. Their names come next.
     @Override
-    public List<RefItem> listPage(String kind, boolean includeInactive, LocalDate date, int first, int max) {
+    public List<RefItem> listPage(RefKindCode kind, boolean includeInactive, LocalDate date, int first, int max) {
         return withNames(em, realmId, ofKind(ENTITIES + OF_KIND + ORDER, RefItemEntity.class, kind, includeInactive)
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList(), date);
     }
 
-    private <T> TypedQuery<T> ofKind(String query, Class<T> type, String kind, boolean includeInactive) {
+    private <T> TypedQuery<T> ofKind(String query, Class<T> type, RefKindCode kind, boolean includeInactive) {
         return em.createQuery(query, type)
                 .setParameter("realmId", realmId.value())
-                .setParameter("kind", kind)
+                .setParameter("kind", kind.value())
                 .setParameter("includeInactive", includeInactive);
     }
 
     @Override
-    public long countByKind(String kind, boolean includeInactive) {
+    public long countByKind(RefKindCode kind, boolean includeInactive) {
         return em.createQuery(COUNT, Long.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("kind", kind)
+                .setParameter("kind", kind.value())
                 .setParameter("includeInactive", includeInactive)
                 .getSingleResult();
     }
@@ -138,7 +139,7 @@ public class JpaRefItemStore implements RefItemStore {
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList()
                 .forEach(row -> codes.put(new RefItemId((String) row[0]),
-                new ItemCode((String) row[1], (String) row[2])));
+                new ItemCode(RefKindCode.ofStored((String) row[1]), (String) row[2])));
         return codes;
     }
 
@@ -148,14 +149,14 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> findByCode(String kind, String code) {
+    public Optional<RefItem> findByCode(RefKindCode kind, String code) {
         return findByCode(kind, code, null);
     }
 
     @Override
-    public Optional<RefItem> findByCode(String kind, String code, LocalDate date) {
+    public Optional<RefItem> findByCode(RefKindCode kind, String code, LocalDate date) {
         return firstItem(onDate(ITEMS + " and r.kind = :kind and r.code = :code", date)
-                .setParameter("kind", kind)
+                .setParameter("kind", kind.value())
                 .setParameter("code", code));
     }
 
@@ -234,7 +235,7 @@ public class JpaRefItemStore implements RefItemStore {
         RefItemEntity entity = new RefItemEntity();
         entity.id = item.id().value();
         entity.realmId = realmId.value();
-        entity.kind = item.kind();
+        entity.kind = item.kind().value();
         entity.code = item.code();
         entity.version = item.version();
         entity.counted = true;
@@ -357,8 +358,8 @@ public class JpaRefItemStore implements RefItemStore {
         Map<RefItemId, RefItemPeriod> byItem = new HashMap<>();
         periods.forEach(period -> byItem.put(period.refItemId(), period));
         return items.stream()
-                .map(e -> new RefItem(new RefItemId(e.id), e.kind, e.code, null, e.displayOrder, e.attributes, e.active,
-                        e.legalEntity, e.actingHead, e.lateralUnit, e.rollupUnit, e.version, null, null)
+                .map(e -> new RefItem(new RefItemId(e.id), RefKindCode.ofStored(e.kind), e.code, null, e.displayOrder,
+                e.attributes, e.active, e.legalEntity, e.actingHead, e.lateralUnit, e.rollupUnit, e.version, null, null)
                         .withNames(byItem.get(new RefItemId(e.id))))
                 .toList();
     }

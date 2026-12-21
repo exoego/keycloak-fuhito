@@ -32,7 +32,7 @@ final class MarkedItems {
 
     static RefItem markedItem(RefItemId id, RefKind kind, String code, String name, boolean legalEntity,
             boolean actingHead, boolean lateral, boolean rollup) {
-        return new RefItem(id, kind.name(), code, ItemNames.localizedEnglish(name), 0, Map.of(), true, legalEntity,
-                actingHead, lateral, rollup, 1, null, null);
+        return new RefItem(id, TestIds.refKindCode(kind.name()), code, ItemNames.localizedEnglish(name), 0, Map.of(),
+                true, legalEntity, actingHead, lateral, rollup, 1, null, null);
     }
 }

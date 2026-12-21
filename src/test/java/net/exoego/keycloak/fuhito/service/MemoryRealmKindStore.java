@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.RealmKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
 
@@ -18,16 +19,16 @@ final class MemoryRealmKindStore implements RealmKindStore {
 
     @Override
     public List<RealmKind> listAll() {
-        return rows.stream().sorted(Comparator.comparing(RealmKind::code)).toList();
+        return rows.stream().sorted(Comparator.comparing((RealmKind kind) -> kind.code().value())).toList();
     }
 
     @Override
-    public Optional<RealmKind> findByCode(String code) {
+    public Optional<RealmKind> findByCode(RefKindCode code) {
         return rows.stream().filter(kind -> kind.code().equals(code)).findFirst();
     }
 
     @Override
-    public Optional<String> codeOf(RefKindId id) {
+    public Optional<RefKindCode> codeOf(RefKindId id) {
         return rows.stream().filter(kind -> kind.id().equals(id)).map(RealmKind::code).findFirst();
     }
 

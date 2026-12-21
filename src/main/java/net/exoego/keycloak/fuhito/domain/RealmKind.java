@@ -8,5 +8,5 @@ package net.exoego.keycloak.fuhito.domain;
  * @param names the names in each language
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
-public record RealmKind(RefKindId id, String code, Localized<RefKindName> names, long version) {
+public record RealmKind(RefKindId id, RefKindCode code, Localized<RefKindName> names, long version) {
 }

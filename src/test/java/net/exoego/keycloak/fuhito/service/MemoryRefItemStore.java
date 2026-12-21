@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 final class MemoryRefItemStore implements RefItemStore {
@@ -23,7 +24,7 @@ final class MemoryRefItemStore implements RefItemStore {
     final Set<RefItemId> inUse = new HashSet<>();
 
     @Override
-    public List<RefItem> listByKind(String kind, boolean includeInactive) {
+    public List<RefItem> listByKind(RefKindCode kind, boolean includeInactive) {
         return items.values().stream()
                 .filter(i -> i.kind().equals(kind) && (includeInactive || i.active()))
                 .sorted(Comparator.comparingInt(RefItem::displayOrder).thenComparing(RefItem::code))
@@ -32,7 +33,7 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public List<RefItem> listPage(String kind, boolean includeInactive, LocalDate date, int first, int max) {
+    public List<RefItem> listPage(RefKindCode kind, boolean includeInactive, LocalDate date, int first, int max) {
         return listByKind(kind, includeInactive).stream()
                 .skip(first)
                 .limit(max)
@@ -41,7 +42,7 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public long countByKind(String kind, boolean includeInactive) {
+    public long countByKind(RefKindCode kind, boolean includeInactive) {
         return listByKind(kind, includeInactive).size();
     }
 
@@ -56,16 +57,16 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> findByCode(String kind, String code) {
+    public Optional<RefItem> findByCode(RefKindCode kind, String code) {
         return byCode(kind, code).flatMap(i -> findById(i.id()));
     }
 
     @Override
-    public Optional<RefItem> findByCode(String kind, String code, LocalDate date) {
+    public Optional<RefItem> findByCode(RefKindCode kind, String code, LocalDate date) {
         return byCode(kind, code).flatMap(i -> findById(i.id(), date));
     }
 
-    private Optional<RefItem> byCode(String kind, String code) {
+    private Optional<RefItem> byCode(RefKindCode kind, String code) {
         return items.values().stream().filter(i -> i.kind().equals(kind) && i.code().equals(code)).findFirst();
     }
 

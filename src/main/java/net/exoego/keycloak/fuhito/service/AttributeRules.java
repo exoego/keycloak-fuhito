@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 
 /**
  * Checks the free attributes of a write against the definitions of the realm.
@@ -47,7 +48,7 @@ public interface AttributeRules {
      * @param refKind the code of the kind
      * @return the definitions, by kind of resource and name
      */
-    default List<AttributeDefinition> ofRefKind(String refKind) {
+    default List<AttributeDefinition> ofRefKind(RefKindCode refKind) {
         return List.of();
     }
 

@@ -290,8 +290,8 @@ class ImportServiceTest {
         assertEquals(List.of("refKinds[1] ref_kind.code_taken"), errorsOf(renamed));
         // The names merge by language, so the English name stays.
         assertEquals(new Localized<>("ja", Map.of("ja", new RefKindName("勤務地"), "en", new RefKindName("Site"))),
-                kinds.getKind("site").names());
-        assertEquals(kinds.getKind("site").id().value(),
+                kinds.getKind(TestIds.refKindCode("site")).names());
+        assertEquals(kinds.getKind(TestIds.refKindCode("site")).id().value(),
                 storedId(ExternalIdRow.ResourceKind.REF_KIND, "import", "SITE"));
     }
 
@@ -314,8 +314,8 @@ class ImportServiceTest {
         assertEquals(List.of("refKinds[0] invalid.duplicate_language", "refKinds[1] invalid.duplicate_language"),
                 errorsOf(report));
         assertEquals(Map.of("field", "names.JA", "value", "JA"), report.rowErrors().getFirst().error().messageParams());
-        assertEquals(stored, kinds.getKind("site").names());
-        assertEquals(Optional.empty(), kinds.findKind("room"));
+        assertEquals(stored, kinds.getKind(TestIds.refKindCode("site")).names());
+        assertEquals(Optional.empty(), kinds.findKind(TestIds.refKindCode("room")));
     }
 
     @Test
@@ -329,19 +329,20 @@ class ImportServiceTest {
         ImportReport kept = service.applyDocument(kindsDocument(List.of(new ImportRefKindRow(null, null, "SITE", null,
                 null, Map.of("JA", new RefKindName("勤務地"))))));
         assertEquals(List.of("refKinds[0] invalid.primary_language"), errorsOf(kept));
-        assertEquals(stored, kinds.getKind("site").names());
+        assertEquals(stored, kinds.getKind(TestIds.refKindCode("site")).names());
 
         ImportReport changed = service.applyDocument(kindsDocument(List.of(new ImportRefKindRow(null, null, "SITE",
                 null, "JA", Map.of("JA", new RefKindName("勤務地"))))));
         assertEquals(List.of(), errorsOf(changed));
         assertEquals(new Localized<>("JA", Map.of("JA", new RefKindName("勤務地"), "en", new RefKindName("Site"))),
-                kinds.getKind("site").names());
+                kinds.getKind(TestIds.refKindCode("site")).names());
 
         Map<String, RefKindName> removing = new LinkedHashMap<>();
         removing.put("EN", null);
         assertEquals(List.of(), errorsOf(service.applyDocument(kindsDocument(List.of(new ImportRefKindRow(null, null,
                 "SITE", null, null, removing))))));
-        assertEquals(Localized.ofLanguage("JA", new RefKindName("勤務地")), kinds.getKind("site").names());
+        assertEquals(Localized.ofLanguage("JA", new RefKindName("勤務地")),
+                kinds.getKind(TestIds.refKindCode("site")).names());
     }
 
     @Test
@@ -349,8 +350,8 @@ class ImportServiceTest {
         Map<String, RefKindName> names = Map.of("ja", new RefKindName("拠点"));
         service.applyDocument(kindsDocument(List.of(new ImportRefKindRow(null, null, "SITE", "site", "ja", names),
                 new ImportRefKindRow(null, null, "AREA", "area", "ja", names))));
-        RefKindId site = kinds.getKind("site").id();
-        RefKindId area = kinds.getKind("area").id();
+        RefKindId site = kinds.getKind(TestIds.refKindCode("site")).id();
+        RefKindId area = kinds.getKind(TestIds.refKindCode("area")).id();
 
         ImportReport report = service.applyDocument(kindsDocument(List.of(
                 new ImportRefKindRow(null, null, null, "room", "ja", names),
@@ -1377,8 +1378,9 @@ class ImportServiceTest {
     void importsRolesAndKeepsWhetherARoleCoversTheUnitsBelow() {
         importTwoUnits();
         importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)), null);
-        refItems.insertItem(new RefItem(itemId("approver-id"), RefKind.UNIT_ROLE.name(), "approver",
-                ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null, null));
+        refItems.insertItem(new RefItem(itemId("approver-id"), TestIds.refKindCode(RefKind.UNIT_ROLE.name()),
+                "approver", ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null,
+                null));
 
         ImportReport first = importRoles(LocalDate.parse("2026-04-01"), roleRow(null, "R1", "E1", "H", "approver",
                 null, null));
@@ -1470,8 +1472,9 @@ class ImportServiceTest {
 
     @Test
     void aRowOfAStoredThingLeavesOutItsStartOrGivesTheStoredOne() {
-        refItems.insertItem(new RefItem(itemId("approver-id"), RefKind.UNIT_ROLE.name(), "approver",
-                ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null, null));
+        refItems.insertItem(new RefItem(itemId("approver-id"), TestIds.refKindCode(RefKind.UNIT_ROLE.name()),
+                "approver", ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null,
+                null));
         assertEquals(List.of(), errorsOf(unitAndStaff(LocalDate.parse("2026-04-01"), "Hospital", null, null,
                 LocalDate.parse("2020-04-01"))));
         assertEquals(List.of(), errorsOf(importLines(LocalDate.parse("2026-04-01"),
@@ -1524,8 +1527,9 @@ class ImportServiceTest {
 
     @Test
     void importsQualificationsAndReplacesAStoredOne() {
-        refItems.insertItem(new RefItem(itemId("license-id"), RefKind.QUALIFICATION.name(), "license",
-                ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null, null));
+        refItems.insertItem(new RefItem(itemId("license-id"), TestIds.refKindCode(RefKind.QUALIFICATION.name()),
+                "license", ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null,
+                null));
         service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("Ann"), null, null),
                         new ImportPersonRow(null, "P2", null, null, "ja", japaneseNames("Ben"), null, null))));
@@ -1569,8 +1573,9 @@ class ImportServiceTest {
 
     @Test
     void aQualificationRowWithNoStartKeepsTheStoredStart() {
-        refItems.insertItem(new RefItem(itemId("license-id"), RefKind.QUALIFICATION.name(), "license",
-                ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null, null));
+        refItems.insertItem(new RefItem(itemId("license-id"), TestIds.refKindCode(RefKind.QUALIFICATION.name()),
+                "license", ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null,
+                null));
         service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(new ImportPersonRow(null, "P1", null, null, "ja", japaneseNames("Ann"), null, null))));
         importQualifications(qualificationRow(null, "Q1", "P1", null, "123", null));
@@ -1733,7 +1738,7 @@ class ImportServiceTest {
     void aRowOfAnIdWritesAKindOfReferenceDataByItsCodeAndTheLastRemovalLeavesNoIds() {
         service.applyDocument(kindsDocument(List.of(new ImportRefKindRow(null, null, "SITE", "site", "ja",
                 Map.of("ja", new RefKindName("拠点"))))));
-        String site = kinds.getKind("site").id().value();
+        String site = kinds.getKind(TestIds.refKindCode("site")).id().value();
         externalIdStore.addResource(ExternalIdRow.ResourceKind.REF_KIND, site, null);
 
         ImportReport added =
@@ -2779,7 +2784,8 @@ class ImportServiceTest {
         assertEquals(new Counts(1, 0, 0), created.countsByList().get("refKinds"));
         assertEquals(new Counts(0, 0, 1), kept.countsByList().get("refKinds"));
         assertEquals(new Counts(0, 1, 0), cleared.countsByList().get("refKinds"));
-        assertEquals(Localized.ofLanguage("ja", new RefKindName("拠点")), kinds.getKind("site").names());
+        assertEquals(Localized.ofLanguage("ja", new RefKindName("拠点")),
+                kinds.getKind(TestIds.refKindCode("site")).names());
         assertEquals(List.of("invalid.required code"), errorFields(applyRows("2026-04-01", "refKinds", """
                 {"externalId": "SITE", "code": null}
                 """)));
@@ -3332,10 +3338,12 @@ class ImportServiceTest {
     }
 
     private void importRecordsOfHr() {
-        refItems.insertItem(new RefItem(itemId("approver-id"), RefKind.UNIT_ROLE.name(), "approver",
-                ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null, null));
-        refItems.insertItem(new RefItem(itemId("license-id"), RefKind.QUALIFICATION.name(), "license",
-                ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null, null));
+        refItems.insertItem(new RefItem(itemId("approver-id"), TestIds.refKindCode(RefKind.UNIT_ROLE.name()),
+                "approver", ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false, false, false, 1, null,
+                null));
+        refItems.insertItem(new RefItem(itemId("license-id"), TestIds.refKindCode(RefKind.QUALIFICATION.name()),
+                "license", ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false, false, false, 1, null,
+                null));
         assertEquals(List.of(), errorsOf(fromHr("""
                 "hierarchies": [{"externalId": "X", "code": "project", "name": "Project"}],
                 "orgUnits": [{"externalId": "H", "primaryLanguage": "ja", "names": {"ja": {"name": "病院"}}},
