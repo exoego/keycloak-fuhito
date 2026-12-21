@@ -227,8 +227,8 @@ class UserRetirementTest {
 
     @Test
     void aReasonThatWasStoredWithALaterEndStays() {
-        refItems.insertItem(new RefItem(itemId("resignation"), RefKind.END_REASON, "resignation",
-                ItemNames.localizedEnglish("Resignation"), 0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("resignation"), RefKind.END_REASON,
+                TestIds.anyRefItemCode("resignation"), ItemNames.localizedEnglish("Resignation"), 0, Map.of(), true));
         PeriodOfServiceId periodOfService = employUser("alice", LocalDate.parse("2020-04-01"), null);
         periodsOfService.endPeriodOfService(periodOfService, LocalDate.parse("2026-12-01"),
                 TestCodes.endReasonCode("resignation"));

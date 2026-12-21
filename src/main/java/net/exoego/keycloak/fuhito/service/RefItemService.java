@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -253,7 +254,7 @@ public class RefItemService {
      * @return the new item
      * @throws FuhitoException when a value is bad or the code is taken
      */
-    public RefItem createItem(RefKind kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKind kind, AnyRefItemCode code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes) {
         return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, Marks.NONE);
     }
@@ -271,7 +272,7 @@ public class RefItemService {
      * @return the new item
      * @throws FuhitoException when a value is bad, the code is taken, or the kind cannot have a mark
      */
-    public RefItem createItem(RefKind kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKind kind, AnyRefItemCode code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks) {
         return createItem(Checks.requiredValue("kind", kind).kindCode(), code, primaryLanguage, names,
                 displayOrder, attributes, marks);
@@ -291,8 +292,8 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(RefKindCode kind, String code, String primaryLanguage, Map<String, RefItemName> names,
-            Integer displayOrder, Map<String, Object> attributes, Marks marks) {
+    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, String primaryLanguage,
+            Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks) {
         return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, marks, true, null);
     }
 
@@ -313,10 +314,11 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(RefKindCode kind, String code, String primaryLanguage, Map<String, RefItemName> names,
-            Integer displayOrder, Map<String, Object> attributes, Marks marks, boolean active, LocalDate validFrom) {
+    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, String primaryLanguage,
+            Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks,
+            boolean active, LocalDate validFrom) {
         knownKind(kind, knownKinds);
-        Checks.requiredCode("code", code);
+        Checks.requiredValue("code", code);
         LocalDate from = validFrom;
         if (store.findByCode(kind, code).isPresent()) {
             throw FuhitoException.dataConflict("ref_item.code_taken", Map.of("kind", kind, "code", code));
@@ -376,12 +378,10 @@ public class RefItemService {
                 attributes, active == null || active, marks, current.version());
         // Only org units refer to a unit type, so an item in use is the type of an org unit.
         if (changed.lateral() != current.lateral() && store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.lateral_in_use",
-                    Map.of("id", id, "code", current.code()));
+            throw FuhitoException.dataConflict("ref_item.lateral_in_use", Map.of("id", id, "code", current.code()));
         }
         if (changed.rollup() != current.rollup() && store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.rollup_in_use",
-                    Map.of("id", id, "code", current.code()));
+            throw FuhitoException.dataConflict("ref_item.rollup_in_use", Map.of("id", id, "code", current.code()));
         }
         store.updateExisting(changed);
         LocalDate date = from == null ? today.ofRealm() : from;
@@ -427,7 +427,7 @@ public class RefItemService {
         store.deleteById(id);
     }
 
-    private RefItem buildItem(RefItemId id, RefKindCode kind, String code, String primaryLanguage,
+    private RefItem buildItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, String primaryLanguage,
             Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
             Marks marks, long version) {
         RefItemMarks.requireAllowed(kind, code, marks);

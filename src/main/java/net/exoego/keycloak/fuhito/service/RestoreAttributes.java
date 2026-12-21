@@ -47,7 +47,7 @@ final class RestoreAttributes {
                 .forEach(i -> codes.computeIfAbsent(i.kind(), kind -> new HashSet<>()).add(i.code()));
         AttributeRules rules = AttributeDefinitionService.ofDefinitions(
                 orEmpty(document.attributeDefinitions()).stream().map(RealmExportService::toDefinition).toList(),
-                (kind, code) -> codes.getOrDefault(kind.value(), Set.of()).contains(code));
+                (kind, code) -> codes.getOrDefault(kind.value(), Set.of()).contains(code.value()));
         orEmpty(document.refItems()).forEach(i -> checkRow(rules, AttributeDefinition.Target.REF_ITEM, "ref-items",
                 i.id(), i.attributes()));
         for (RealmExport.Unit unit : orEmpty(document.orgUnits())) {

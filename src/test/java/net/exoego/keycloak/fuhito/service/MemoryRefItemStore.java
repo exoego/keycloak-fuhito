@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -27,7 +28,7 @@ final class MemoryRefItemStore implements RefItemStore {
     public List<RefItem> listByKind(RefKindCode kind, boolean includeInactive) {
         return items.values().stream()
                 .filter(i -> i.kind().equals(kind) && (includeInactive || i.active()))
-                .sorted(Comparator.comparingInt(RefItem::displayOrder).thenComparing(RefItem::code))
+                .sorted(Comparator.comparingInt(RefItem::displayOrder).thenComparing(item -> item.code().value()))
                 .map(i -> i.withNames(namesOf(i.id()).getLast()))
                 .toList();
     }
@@ -57,16 +58,16 @@ final class MemoryRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> findByCode(RefKindCode kind, String code) {
+    public Optional<RefItem> findByCode(RefKindCode kind, AnyRefItemCode code) {
         return byCode(kind, code).flatMap(i -> findById(i.id()));
     }
 
     @Override
-    public Optional<RefItem> findByCode(RefKindCode kind, String code, LocalDate date) {
+    public Optional<RefItem> findByCode(RefKindCode kind, AnyRefItemCode code, LocalDate date) {
         return byCode(kind, code).flatMap(i -> findById(i.id(), date));
     }
 
-    private Optional<RefItem> byCode(RefKindCode kind, String code) {
+    private Optional<RefItem> byCode(RefKindCode kind, AnyRefItemCode code) {
         return items.values().stream().filter(i -> i.kind().equals(kind) && i.code().equals(code)).findFirst();
     }
 
@@ -95,7 +96,7 @@ final class MemoryRefItemStore implements RefItemStore {
 
     @Override
     public boolean isInAttribute(RefItem item, AttributeDefinition definition) {
-        return attributeValues.contains(List.of(definition.target().name(), definition.name(), item.code()));
+        return attributeValues.contains(List.of(definition.target().name(), definition.name(), item.code().value()));
     }
 
     /** Stores a new item whose names hold for every date. */

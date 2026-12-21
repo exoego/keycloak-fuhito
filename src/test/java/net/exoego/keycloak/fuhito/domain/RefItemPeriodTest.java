@@ -81,7 +81,8 @@ class RefItemPeriodTest {
 
     @Test
     void anItemTakesTheNamesAndTheirDates() {
-        RefItem item = new RefItem(ITEM, RefKind.JOB_TITLE, "chief", englishName("Chief"), 0, Map.of(), true);
+        RefItem item = new RefItem(ITEM, RefKind.JOB_TITLE, new AnyRefItemCode("chief"), englishName("Chief"), 0,
+                Map.of(), true);
         Localized<RefItemName> head = new Localized<>("ja", Map.of("ja", new RefItemName("部長"),
                 "en", new RefItemName("Head")));
 
@@ -91,6 +92,6 @@ class RefItemPeriodTest {
         assertEquals("Head", renamed.names().valueIn("en").name());
         assertEquals(APRIL, renamed.validFrom());
         assertEquals(OCTOBER, renamed.validTo());
-        assertEquals("chief", renamed.code());
+        assertEquals(new AnyRefItemCode("chief"), renamed.code());
     }
 }

@@ -28,7 +28,8 @@ class RefItemServiceTest {
     private final RefItemService service = new RefItemService(store);
 
     private RefItem createItem(String code, Integer displayOrder) {
-        return service.createItem(RefKind.UNIT_TYPE, code, "en", englishNames(code + " name"), displayOrder, null);
+        return service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode(code), "en", englishNames(code + " name"),
+                displayOrder, null);
     }
 
     private static String nameOf(RefItem item) {
@@ -42,7 +43,7 @@ class RefItemServiceTest {
         assertEquals(36, item.id().value().length());
         assertEquals(RefKind.UNIT_TYPE.kindCode(), item.kind());
         assertTrue(item.kind().isCodeOf(RefKind.UNIT_TYPE));
-        assertEquals("hospital", item.code());
+        assertEquals(TestIds.anyRefItemCode("hospital"), item.code());
         assertEquals(ItemNames.localizedEnglish("hospital name"), item.names());
         assertEquals(0, item.displayOrder());
         assertEquals(Map.of(), item.attributes());
@@ -52,7 +53,7 @@ class RefItemServiceTest {
 
     @Test
     void keepsTheNamesOfEachLanguageAndAttributes() {
-        RefItem item = service.createItem(RefKind.UNIT_TYPE, "ward", "ja",
+        RefItem item = service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"), "ja",
                 Map.of("ja", new RefItemName("病棟"), "en-us", new RefItemName("Ward")), 3, Map.of("beds", true));
 
         assertEquals(new Localized<>("ja", Map.of("ja", new RefItemName("病棟"), "en-us", new RefItemName("Ward"))),
@@ -77,16 +78,17 @@ class RefItemServiceTest {
     @Test
     void rejectsBadValues() {
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.createItem(null, "a", "en", englishNames("A"), null, null)).errorCode());
-        assertEquals("invalid.code", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.UNIT_TYPE, "bad code", "en", englishNames("A"), null, null))
-                        .errorCode());
+                () -> service.createItem(null, TestIds.anyRefItemCode("a"), "en", englishNames("A"), null,
+                null)).errorCode());
         assertEquals("invalid.name", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.UNIT_TYPE, "a", "en", englishNames(" "), null, null)).errorCode());
+                () -> service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("a"), "en", englishNames(" "), null,
+                null)).errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.UNIT_TYPE, "a", "en", null, null, null)).errorCode());
+                () -> service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("a"), "en", null, null,
+                null)).errorCode());
         FuhitoException primary = assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.UNIT_TYPE, "a", "ja", englishNames("A"), null, null));
+                () -> service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("a"), "ja", englishNames("A"), null,
+                null));
         assertEquals("invalid.primary_language", primary.errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
                 () -> service.listItems(TestIds.refKindCode((String) null), false, null,
@@ -114,7 +116,7 @@ class RefItemServiceTest {
         RefItem changed = service.updateItem(item.id(), "ja", names, 7, Map.of("k", "v"), false);
 
         assertEquals(item.id(), changed.id());
-        assertEquals("dept", changed.code());
+        assertEquals(TestIds.anyRefItemCode("dept"), changed.code());
         assertEquals(new Localized<>("ja", names), changed.names());
         assertEquals(7, changed.displayOrder());
         assertEquals(Map.of("k", "v"), changed.attributes());
@@ -124,7 +126,7 @@ class RefItemServiceTest {
 
     @Test
     void updateFallsBackToDefaults() {
-        RefItem item = service.createItem(RefKind.UNIT_TYPE, "dept", "ja",
+        RefItem item = service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("dept"), "ja",
                 Map.of("ja", new RefItemName("部"), "en", new RefItemName("Dept")), 5, Map.of("k", "v"));
 
         RefItem changed = service.updateItem(item.id(), "ja", Map.of("ja", new RefItemName("部")), null, null, null);
@@ -137,10 +139,10 @@ class RefItemServiceTest {
 
     @Test
     void onlyAUnitTypeCanBeMarkedAsALegalEntity() {
-        RefItem company = service.createItem(RefKind.UNIT_TYPE, "company", "en", englishNames("Company"), null, null,
-                new RefItemService.Marks(true, null, null));
-        RefItem ward = service.createItem(RefKind.UNIT_TYPE, "ward", "en", englishNames("Ward"), null, null,
-                new RefItemService.Marks(null, null, null));
+        RefItem company = service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("company"), "en",
+                englishNames("Company"), null, null, new RefItemService.Marks(true, null, null));
+        RefItem ward = service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"), "en", englishNames("Ward"),
+                null, null, new RefItemService.Marks(null, null, null));
 
         assertTrue(company.legalEntity());
         assertFalse(ward.legalEntity());
@@ -154,12 +156,12 @@ class RefItemServiceTest {
                 new RefItemService.Marks(true, null, null), null).legalEntity());
 
         FuhitoException wrongKind = assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.OCCUPATION, "nurse", "en", englishNames("Nurse"), null, null,
-                        new RefItemService.Marks(true, null, null)));
+                () -> service.createItem(RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"), "en",
+                englishNames("Nurse"), null, null, new RefItemService.Marks(true, null, null)));
         assertEquals(FuhitoException.Reason.INVALID, wrongKind.failureReason());
         assertEquals("ref_item.legal_entity_kind", wrongKind.errorCode());
-        RefItem grade = service.createItem(RefKind.GRADE, "g1", "en", englishNames("G1"), null, null,
-                new RefItemService.Marks(false, null, null));
+        RefItem grade = service.createItem(RefKind.GRADE, TestIds.anyRefItemCode("g1"), "en", englishNames("G1"), null,
+                null, new RefItemService.Marks(false, null, null));
         assertEquals("ref_item.legal_entity_kind", assertThrows(FuhitoException.class,
                 () -> service.updateItem(grade.id(), "en", englishNames("G1"), null, null, null,
                         new RefItemService.Marks(true, null, null), null)).errorCode());
@@ -167,8 +169,8 @@ class RefItemServiceTest {
 
     @Test
     void aUnitTypeKeepsItsMarkWhileItMakesAnEmployerALegalEntity() {
-        RefItem company = service.createItem(RefKind.UNIT_TYPE, "company", "en", englishNames("Company"), null, null,
-                new RefItemService.Marks(true, null, null));
+        RefItem company = service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("company"), "en",
+                englishNames("Company"), null, null, new RefItemService.Marks(true, null, null));
         store.typesOfEmployers.add(company.id());
 
         FuhitoException e = assertThrows(FuhitoException.class,
@@ -231,30 +233,30 @@ class RefItemServiceTest {
 
     @Test
     void onlyAnAssignmentKindMarksActingHeads() {
-        RefItem acting = service.createItem(RefKind.ASSIGNMENT_KIND, "acting", "en", englishNames("Acting"), null, null,
-                new RefItemService.Marks(null, true, null));
+        RefItem acting = service.createItem(RefKind.ASSIGNMENT_KIND, TestIds.anyRefItemCode("acting"), "en",
+                englishNames("Acting"), null, null, new RefItemService.Marks(null, true, null));
 
         assertTrue(acting.actingHead());
         assertTrue(service.updateItem(acting.id(), "en", englishNames("Acting"), null, null, null).actingHead());
         assertFalse(service.updateItem(acting.id(), "en", englishNames("Acting"), null, null, null,
                 new RefItemService.Marks(null, null, null), null).actingHead());
         assertEquals("ref_item.acting_head_kind", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.JOB_TITLE, "chief", "en", englishNames("Chief"), null, null,
-                        new RefItemService.Marks(null, true, null))).errorCode());
+                () -> service.createItem(RefKind.JOB_TITLE, TestIds.anyRefItemCode("chief"), "en",
+                englishNames("Chief"), null, null, new RefItemService.Marks(null, true, null))).errorCode());
     }
 
     @Test
     void aLateralUnitTypeIsNoLegalEntityAndKeepsItsMarkWhileInUse() {
-        RefItem committee = service.createItem(RefKind.UNIT_TYPE, "committee", "en", englishNames("Committee"), null,
-                null, new RefItemService.Marks(null, null, true));
+        RefItem committee = service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("committee"), "en",
+                englishNames("Committee"), null, null, new RefItemService.Marks(null, null, true));
 
         assertTrue(committee.lateral());
         assertEquals("ref_item.lateral_kind", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.JOB_TITLE, "chair", "en", englishNames("Chair"), null, null,
-                        new RefItemService.Marks(null, null, true))).errorCode());
+                () -> service.createItem(RefKind.JOB_TITLE, TestIds.anyRefItemCode("chair"), "en",
+                englishNames("Chair"), null, null, new RefItemService.Marks(null, null, true))).errorCode());
         assertEquals("ref_item.lateral_legal_entity", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.UNIT_TYPE, "union", "en", englishNames("Union"), null, null,
-                        new RefItemService.Marks(true, null, true))).errorCode());
+                () -> service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("union"), "en",
+                englishNames("Union"), null, null, new RefItemService.Marks(true, null, true))).errorCode());
         assertFalse(service.updateItem(committee.id(), "en", englishNames("Committee"), null, null, null,
                 RefItemService.Marks.NONE, null)
                 .lateral());
@@ -269,21 +271,21 @@ class RefItemServiceTest {
 
     @Test
     void aRollupUnitTypeIsNoLateralUnitOrLegalEntityAndKeepsItsMarkWhileInUse() {
-        RefItem region = service.createItem(RefKind.UNIT_TYPE, "region", "en", englishNames("Region"), null, null,
-                new RefItemService.Marks(null, null, null, true));
+        RefItem region = service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("region"), "en",
+                englishNames("Region"), null, null, new RefItemService.Marks(null, null, null, true));
 
         assertTrue(region.rollup());
         assertFalse(region.lateral());
         assertTrue(store.findById(region.id()).orElseThrow().rollup());
         assertEquals("ref_item.rollup_kind", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.JOB_TITLE, "chair", "en", englishNames("Chair"), null, null,
-                        new RefItemService.Marks(null, null, null, true))).errorCode());
+                () -> service.createItem(RefKind.JOB_TITLE, TestIds.anyRefItemCode("chair"), "en",
+                englishNames("Chair"), null, null, new RefItemService.Marks(null, null, null, true))).errorCode());
         assertEquals("ref_item.rollup_lateral", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.UNIT_TYPE, "area", "en", englishNames("Area"), null, null,
-                        new RefItemService.Marks(null, null, true, true))).errorCode());
+                () -> service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("area"), "en", englishNames("Area"),
+                null, null, new RefItemService.Marks(null, null, true, true))).errorCode());
         assertEquals("ref_item.rollup_legal_entity", assertThrows(FuhitoException.class,
-                () -> service.createItem(RefKind.UNIT_TYPE, "group", "en", englishNames("Group"), null, null,
-                        new RefItemService.Marks(true, null, null, true))).errorCode());
+                () -> service.createItem(RefKind.UNIT_TYPE, TestIds.anyRefItemCode("group"), "en",
+                englishNames("Group"), null, null, new RefItemService.Marks(true, null, null, true))).errorCode());
         assertEquals("ref_item.rollup_lateral", assertThrows(FuhitoException.class,
                 () -> service.updateItem(region.id(), "en", englishNames("Region"), null, null, null,
                         new RefItemService.Marks(null, null, true, true), null)).errorCode());
@@ -304,7 +306,7 @@ class RefItemServiceTest {
             Today.ofClock(Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneOffset.UTC)));
 
     private RefItem createTitle(LocalDate validFrom) {
-        return dated.createItem(TestIds.refKindCode("JOB_TITLE"), "chief", "en",
+        return dated.createItem(TestIds.refKindCode("JOB_TITLE"), TestIds.anyRefItemCode("chief"), "en",
                 Map.of("en", new RefItemName("Chief"), "ja", new RefItemName("主任")), null, null,
                 RefItemService.Marks.NONE, true, validFrom);
     }

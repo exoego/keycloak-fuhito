@@ -36,7 +36,7 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void definesChecksAndChangesAttributes() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
                 ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
         AttributeDefinition shift = service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "shift",
                 AttributeDefinition.Type.STRING, null, null, true, null)
@@ -92,9 +92,9 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void checksEachElementOfAList() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
                 ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("site-2"), RefKind.OCCUPATION, "clerk",
+        refItems.insertItem(new RefItem(itemId("site-2"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
                 ItemNames.localizedEnglish("Clerk"), 1, Map.of(), true));
         AttributeDefinition sites = service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites",
                 AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("OCCUPATION"), true, true, null)
@@ -245,7 +245,7 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void aChangeToRequiredFillsOnlyTheRowsWithNoValue() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
                 ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
         AttributeDefinition sites = service.createDefinition(AttributeDefinition.Target.PERSON, "sites",
                 AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("OCCUPATION"), true, null, null)
@@ -292,7 +292,7 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void theValueToFillMustFitTheDefinition() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "nurse",
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
                 ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
         values.addRow(Target.PERSON, "p-1", Map.of());
 
@@ -398,7 +398,7 @@ class AttributeDefinitionServiceTest {
     void rulesOfGivenDefinitionsAndItemsReadNothingOfTheRealm() {
         service.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.NUMBER, null, null,
                 null, null);
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, "clerk",
+        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
                 ItemNames.localizedEnglish("Clerk"), 0, Map.of(), true));
         AttributeRules rules = AttributeDefinitionService.ofDefinitions(List.of(
                 new AttributeDefinition(idNamed("d-1", AttributeDefinitionId::new), Target.PERSON, "note",
@@ -407,7 +407,7 @@ class AttributeDefinitionServiceTest {
                         AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("OCCUPATION"), true, true, 1),
                 new AttributeDefinition(idNamed("d-3", AttributeDefinitionId::new), Target.ASSIGNMENT, "beds",
                         AttributeDefinition.Type.NUMBER, null, false, true, 1)),
-                (kind, code) -> kind.isCodeOf(RefKind.OCCUPATION) && code.equals("nurse"));
+                (kind, code) -> kind.isCodeOf(RefKind.OCCUPATION) && code.value().equals("nurse"));
 
         Map<String, Object> good = Map.of("note", "a", "jobs", List.of("nurse"));
         assertEquals(good, rules.checkAttributes(Target.PERSON, good));

@@ -102,10 +102,10 @@ class AttributeSyncServiceTest {
         surgery = orgUnits.createOrgUnit(newUnit(null, "Surgery", hospital)).unit().id();
         orgUnits.createOrgUnit(newUnit(null, "Office", hospital));
         orgUnits.createOrgUnit(newUnit(null, "Office", medicine));
-        refItems.insertItem(new RefItem(itemId("t1"), RefKind.JOB_TITLE, "director",
+        refItems.insertItem(new RefItem(itemId("t1"), RefKind.JOB_TITLE, TestIds.anyRefItemCode("director"),
                 ItemNames.localizedEnglish("Director"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("t2"), RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"),
-                0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("t2"), RefKind.JOB_TITLE, TestIds.anyRefItemCode("staff"),
+                ItemNames.localizedEnglish("Staff"), 0, Map.of(), true));
     }
 
     private static NewOrgUnit newUnit(String code, String name, OrgUnitId parentId) {
@@ -509,10 +509,10 @@ class AttributeSyncServiceTest {
 
     @Test
     void aNewTitleKeepsTheWorkLocationAndTheCostCenterOfTheAssignment() {
-        refItems.insertItem(new RefItem(itemId("home"), RefKind.WORK_LOCATION, "home",
+        refItems.insertItem(new RefItem(itemId("home"), RefKind.WORK_LOCATION, TestIds.anyRefItemCode("home"),
                 ItemNames.localizedEnglish("Home"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("cc"), RefKind.COST_CENTER, "cc", ItemNames.localizedEnglish("CC"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("cc"), RefKind.COST_CENTER, TestIds.anyRefItemCode("cc"),
+                ItemNames.localizedEnglish("CC"), 0, Map.of(), true));
         setAttributes("boss", "med", null, null, null);
         runSync();
         Assignment row = assignmentStore.rowsOfPeriodOfService(
@@ -856,8 +856,8 @@ class AttributeSyncServiceTest {
 
     @Test
     void aTitleWithANameThatTwoJobTitlesShareMatchesTheFirst() {
-        refItems.insertItem(new RefItem(itemId("t3"), RefKind.JOB_TITLE, "staff-2", ItemNames.localizedEnglish("Staff"),
-                0, Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("t3"), RefKind.JOB_TITLE, TestIds.anyRefItemCode("staff-2"),
+                ItemNames.localizedEnglish("Staff"), 0, Map.of(), true));
         setAttributes("alice", "med", "Staff", null, null);
 
         runSync();
@@ -872,8 +872,8 @@ class AttributeSyncServiceTest {
         setAttributes("carol", "med", "staff", null, null);
         runSync();
         refItems.updateExisting(
-                new RefItem(itemId("t2"), RefKind.JOB_TITLE, "staff", ItemNames.localizedEnglish("Staff"), 0, Map.of(),
-                        false));
+                new RefItem(itemId("t2"), RefKind.JOB_TITLE, TestIds.anyRefItemCode("staff"),
+                ItemNames.localizedEnglish("Staff"), 0, Map.of(), false));
         nextDay();
         setAttributes("carol", "Surgery", "staff", null, null);
         setAttributes("dave", "med", "Staff", null, null);

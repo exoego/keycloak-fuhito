@@ -52,7 +52,8 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
                     .filter(r -> r.orgUnitId().equals(unitId) && r.period().containsDate(date)
                             && (own || r.includesDescendants()) && (roleId == null || roleId.equals(r.roleId()))
                             && !(nearest && nearer.contains(r.roleId())))
-                    .sorted(Comparator.comparing((UnitRole r) -> refItems.findById(r.roleId()).orElseThrow().code())
+                    .sorted(Comparator.comparing(
+                            (UnitRole r) -> refItems.findById(r.roleId()).orElseThrow().code().value())
                             .thenComparing(r -> r.id().value()))
                     .forEach(found::add);
         }

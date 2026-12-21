@@ -275,7 +275,7 @@ public class CsvExportService {
         writeHeader(csv, header);
         ExternalIdLists ids = externalIds.readLists(items.stream().map(item -> item.id()).toList());
         for (RefItem item : items) {
-            List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind().value(), item.code(),
+            List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind().value(), item.code().value(),
                     item.names().primaryLanguage(), item.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(item.names(), language))));
             cells.add(Integer.toString(item.displayOrder()));

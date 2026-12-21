@@ -127,8 +127,8 @@ class CsvImportServiceTest {
     }
 
     private void createItem(RefKind kind, String code) {
-        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code),
+                ItemNames.localizedEnglish(code), 0, Map.of(), true));
     }
 
     @Test

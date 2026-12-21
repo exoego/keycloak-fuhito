@@ -86,8 +86,8 @@ class EmploymentServiceTest {
     }
 
     private RefItem createItem(RefKind kind, String code, boolean active) {
-        RefItem item = new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
-                active);
+        RefItem item = new RefItem(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code),
+                ItemNames.localizedEnglish(code), 0, Map.of(), active);
         refItems.insertItem(item);
         return item;
     }
@@ -411,7 +411,7 @@ class EmploymentServiceTest {
         PeriodOfServiceView atClosed = service.startPeriodOfService(atAgency(BOB, LocalDate.parse("2026-04-01"),
                 null, "closed"));
         PeriodOfServiceView direct = service.startPeriodOfService(minimalRequest("bob", LocalDate.parse("2026-04-01")));
-        refItems.updateExisting(new RefItem(closed.id(), RefKind.EXTERNAL_EMPLOYER, "closed",
+        refItems.updateExisting(new RefItem(closed.id(), RefKind.EXTERNAL_EMPLOYER, TestIds.anyRefItemCode("closed"),
                 ItemNames.localizedEnglish("closed"), 0, Map.of(), false));
 
         assertEquals(Employer.externalEmployer(staffing.id()), atAgency.periodOfService().employer());
@@ -674,8 +674,8 @@ class EmploymentServiceTest {
                 null, null, TestCodes.employmentTypeCode("old-type"), null, null, null, null, null,
                 null)).periodOfService().id();
         refItems.updateExisting(
-                new RefItem(old.id(), RefKind.EMPLOYMENT_TYPE, "old-type", ItemNames.localizedEnglish("old"), 0,
-                        Map.of(), false));
+                new RefItem(old.id(), RefKind.EMPLOYMENT_TYPE, TestIds.anyRefItemCode("old-type"),
+                ItemNames.localizedEnglish("old"), 0, Map.of(), false));
 
         PeriodOfServiceView view = service.changeTerms(id,
                 new TermsChange(LocalDate.parse("2026-10-01"), TestCodes.employmentTypeCode("old-type"), null,
@@ -1196,8 +1196,8 @@ class EmploymentServiceTest {
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
         service.endPeriodOfService(id, LocalDate.parse("2027-04-01"), TestCodes.endReasonCode("old-reason"));
         refItems.updateExisting(
-                new RefItem(reason.id(), RefKind.END_REASON, "old-reason", ItemNames.localizedEnglish("old"), 0,
-                        Map.of(), false));
+                new RefItem(reason.id(), RefKind.END_REASON, TestIds.anyRefItemCode("old-reason"),
+                ItemNames.localizedEnglish("old"), 0, Map.of(), false));
 
         assertEquals(TestCodes.endReasonCode("old-reason"),
                 service.endPeriodOfService(id, LocalDate.parse("2027-03-01"),

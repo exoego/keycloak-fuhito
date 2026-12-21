@@ -84,8 +84,8 @@ class OrgUnitServiceTest {
     }
 
     private RefItem unitType(String code, boolean active) {
-        RefItem item = new RefItem(itemId("type-" + code), RefKind.UNIT_TYPE, code, ItemNames.localizedEnglish(code), 0,
-                Map.of(), active);
+        RefItem item = new RefItem(itemId("type-" + code), RefKind.UNIT_TYPE, TestIds.anyRefItemCode(code),
+                ItemNames.localizedEnglish(code), 0, Map.of(), active);
         refItems.insertItem(item);
         return item;
     }
@@ -636,8 +636,8 @@ class OrgUnitServiceTest {
         OrgUnitId id = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), TestCodes.unitTypeCode("ward"),
                 null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         refItems.updateExisting(
-                new RefItem(ward.id(), RefKind.UNIT_TYPE, "ward", ItemNames.localizedEnglish("ward"), 0, Map.of(),
-                        false));
+                new RefItem(ward.id(), RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"),
+                ItemNames.localizedEnglish("ward"), 0, Map.of(), false));
 
         assertEquals(TestCodes.unitTypeCode("ward"),
                 service.changeDetails(id, new OrgUnitChange(LocalDate.parse("2026-10-01"), null, "ja",
@@ -1522,8 +1522,8 @@ class OrgUnitServiceTest {
     }
 
     private void createPlace(RefKind kind, String code, boolean active) {
-        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0,
-                Map.of(), active));
+        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code),
+                ItemNames.localizedEnglish(code), 0, Map.of(), active));
     }
 
     private OrgUnitId createPlaced(String name, OrgUnitId parentId, String workLocation, String costCenter) {
@@ -1589,8 +1589,8 @@ class OrgUnitServiceTest {
         createPlace(RefKind.COST_CENTER, "cc-old", false);
         createPlace(RefKind.JOB_TITLE, "chief", true);
         OrgUnitId unit = createPlaced("Unit", null, "closed", null);
-        refItems.insertItem(new RefItem(itemId("WORK_LOCATION-closed"), RefKind.WORK_LOCATION, "closed",
-                ItemNames.localizedEnglish("closed"), 0, Map.of(), false));
+        refItems.insertItem(new RefItem(itemId("WORK_LOCATION-closed"), RefKind.WORK_LOCATION,
+                TestIds.anyRefItemCode("closed"), ItemNames.localizedEnglish("closed"), 0, Map.of(), false));
 
         FuhitoException wrongKind = failureOf(new NewOrgUnit(null, "ja", jaNames("A"), null,
                 TestCodes.workLocationCode("chief"), null, null, LocalDate.parse("2026-04-01"), null, null, null,

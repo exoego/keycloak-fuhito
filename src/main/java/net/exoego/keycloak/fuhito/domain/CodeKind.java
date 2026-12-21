@@ -90,10 +90,10 @@ public final class CodeKind<T extends RefItemCode<T>> {
      * @return the code
      * @throws IllegalArgumentException when the item is of another kind
      */
-    public T codeOf(RefKindCode kind, String code) {
+    public T codeOf(RefKindCode kind, AnyRefItemCode code) {
         if (!kind.isCodeOf(refKind)) {
             throw new IllegalArgumentException("An item of " + kind + " is not one of " + refKind);
         }
-        return type.apply(code);
+        return type.apply(code.value());
     }
 }

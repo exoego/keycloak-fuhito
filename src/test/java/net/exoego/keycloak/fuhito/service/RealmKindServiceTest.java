@@ -81,17 +81,19 @@ class RealmKindServiceTest {
         assertTrue(kinds.isKnown(TestIds.refKindCode("GRADE")));
         assertFalse(kinds.isKnown(TestIds.refKindCode("cost-center")));
 
-        refItems.createItem(TestIds.refKindCode("work-location"), "tokyo", "ja", ItemNames.japaneseNames("東京"), null,
-                null, RefItemService.Marks.NONE);
+        refItems.createItem(TestIds.refKindCode("work-location"), TestIds.anyRefItemCode("tokyo"), "ja",
+                ItemNames.japaneseNames("東京"), null, null, RefItemService.Marks.NONE);
         assertEquals(List.of("tokyo"),
                 refItems.listItems(TestIds.refKindCode("work-location"), false, null,
                 Page.ofRequest(null, null)).stream()
-                .map(item -> item.code()).toList());
+                .map(item -> item.code().value()).toList());
         assertEquals("invalid.kind",
-                errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("cost-center"), "c1", "en",
+                errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("cost-center"), TestIds.anyRefItemCode("c1"),
+                "en",
                 ItemNames.englishNames("C1"), null, null, RefItemService.Marks.NONE)));
         assertEquals("ref_item.lateral_kind",
-                errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("work-location"), "osaka", "ja",
+                errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("work-location"),
+                TestIds.anyRefItemCode("osaka"), "ja",
                 ItemNames.japaneseNames("大阪"), null, null, new RefItemService.Marks(null, null, true))));
 
         // An attribute can point to the kind of the realm.

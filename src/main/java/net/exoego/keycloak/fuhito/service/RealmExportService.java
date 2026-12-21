@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
@@ -307,8 +308,8 @@ public class RealmExportService {
     }
 
     private void restoreRefItem(RealmExport.Item i) {
-        RefItem item = new RefItem(i.id(), RefKindCode.ofStored(i.kind()), i.code(), null, i.displayOrder(),
-                i.attributes(), i.active(), i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(),
+        RefItem item = new RefItem(i.id(), RefKindCode.ofStored(i.kind()), AnyRefItemCode.ofStored(i.code()), null,
+                i.displayOrder(), i.attributes(), i.active(), i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(),
                 versionOrFirst(i.version()), null, null);
         stores.refItems().insertNew(item, Checks.requiredValue("versions", i.versions()).stream()
                 .map(n -> new RefItemPeriod(n.id(), i.id(), n.validFrom(), n.validTo(),

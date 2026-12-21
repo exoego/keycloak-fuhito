@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
@@ -212,7 +213,8 @@ final class SetupImport {
                     row.rollup());
             Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
             RefItem item = match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
-                    () -> refItemService.createItem(RefKindCode.ofField("kind", row.kind()), row.code(),
+                    () -> refItemService.createItem(RefKindCode.ofField("kind", row.kind()),
+                    AnyRefItemCode.ofOptionalField("code", row.code()),
                     row.primaryLanguage(), names, row.displayOrder(), Merged.mergeAttributes(row, row.attributes(),
                     null, rules, Target.REF_ITEM), marks, !Boolean.FALSE.equals(row.active()), row.validFrom()),
                     created -> created.id());
@@ -223,7 +225,8 @@ final class SetupImport {
         ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
         ImportMatch.checkFixed(row, before.id(), "kind", before.kind(),
                 RefKindCode.ofOptionalField("kind", row.kind()));
-        ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
+        ImportMatch.checkFixed(row, before.id(), "code", before.code(),
+                AnyRefItemCode.ofOptionalField("code", row.code()));
         String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(),
                 before.names().primaryLanguage());
         Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), before.names().byLanguage(),
