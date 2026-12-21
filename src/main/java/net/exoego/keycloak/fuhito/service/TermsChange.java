@@ -3,6 +3,10 @@ package net.exoego.keycloak.fuhito.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Objects;
+import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
+import net.exoego.keycloak.fuhito.domain.GradeCode;
+import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 
 /**
  * The values of a request to change the terms of a period of service from a date. They are not checked yet.
@@ -17,8 +21,9 @@ import java.util.Map;
  * @param contractEndDate the last day of the fixed-term contract, or null for an indefinite contract
  * @param attributes free values, or null
  */
-public record TermsChange(LocalDate validFrom, String employmentType, String grade, String status, String leaveReason,
-        BigDecimal workPercent, LocalDate contractEndDate, Map<String, Object> attributes) {
+public record TermsChange(LocalDate validFrom, EmploymentTypeCode employmentType, GradeCode grade, String status,
+        LeaveReasonCode leaveReason, BigDecimal workPercent, LocalDate contractEndDate,
+        Map<String, Object> attributes) {
 
     /**
      * Makes a request for an indefinite contract.
@@ -31,8 +36,8 @@ public record TermsChange(LocalDate validFrom, String employmentType, String gra
      * @param workPercent the share of full-time work in percent, or null
      * @param attributes free values, or null
      */
-    public TermsChange(LocalDate validFrom, String employmentType, String grade, String status, String leaveReason,
-            BigDecimal workPercent, Map<String, Object> attributes) {
+    public TermsChange(LocalDate validFrom, EmploymentTypeCode employmentType, GradeCode grade, String status,
+            LeaveReasonCode leaveReason, BigDecimal workPercent, Map<String, Object> attributes) {
         this(validFrom, employmentType, grade, status, leaveReason, workPercent, null, attributes);
     }
 
@@ -46,8 +51,24 @@ public record TermsChange(LocalDate validFrom, String employmentType, String gra
      * @param workPercent the share of full-time work in percent, or null
      * @param attributes free values, or null
      */
-    public TermsChange(LocalDate validFrom, String employmentType, String grade, String status, BigDecimal workPercent,
-            Map<String, Object> attributes) {
+    public TermsChange(LocalDate validFrom, EmploymentTypeCode employmentType, GradeCode grade, String status,
+            BigDecimal workPercent, Map<String, Object> attributes) {
         this(validFrom, employmentType, grade, status, null, workPercent, null, attributes);
+    }
+
+    /**
+     * Tells whether the change gives the terms that are stored already.
+     *
+     * @param terms the stored terms
+     * @return true when the change would write the same values
+     */
+    boolean givesSameAs(PeriodOfServiceView.TermsView terms) {
+        var stored = terms.terms();
+        String wantedStatus = status == null ? "ACTIVE" : status;
+        return Objects.equals(employmentType, terms.employmentType()) && Objects.equals(grade, terms.grade())
+                && wantedStatus.equals(stored.status().name()) && Objects.equals(leaveReason, terms.leaveReason())
+                && PeopleImport.sameNumber(workPercent, stored.workPercent())
+                && Objects.equals(contractEndDate, stored.contractEndDate())
+                && (attributes == null ? Map.of() : attributes).equals(stored.attributes());
     }
 }

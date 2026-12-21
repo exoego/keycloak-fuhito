@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -88,7 +89,9 @@ public record StaffRepresentation(
         AssignmentRepresentation assignment) {
 
     NewPeriodOfService toNewPeriodOfService(PersonId person) {
-        return new NewPeriodOfService(person, validFrom, validTo, staffNumber, employmentType, grade, null, null,
+        return new NewPeriodOfService(person, validFrom, validTo, staffNumber,
+                CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", employmentType),
+                CodeKind.GRADE.ofOptionalField("grade", grade), null, null,
                 workPercent, contractEndDate, null, null, null, employerId, externalEmployer);
     }
 

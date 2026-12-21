@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.service.Member;
 import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.OrgUnitState;
@@ -142,7 +143,7 @@ public record MemberRepresentation(
                 member.places().effectiveCostCenter(), row.head(), row.primary(),
                 Numbers.plainDecimal(row.allocationPercent()), row.displayOrder(), row.attributes(),
                 EndedAssignmentRepresentation.ofLastRows(endedOnStart.getOrDefault(row.assignmentId(), List.of())),
-                member.employmentType(), member.grade(), terms.status().name(),
+                RefItemCode.textOf(member.employmentType()), RefItemCode.textOf(member.grade()), terms.status().name(),
                 Numbers.plainDecimal(terms.workPercent()));
     }
 }

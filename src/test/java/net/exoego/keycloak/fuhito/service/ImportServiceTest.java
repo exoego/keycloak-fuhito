@@ -3038,9 +3038,9 @@ class ImportServiceTest {
         assertEquals(new Counts(0, 0, 1), kept.countsByList().get("periodsOfService"));
         assertEquals(new Counts(0, 1, 0), cleared.countsByList().get("periodsOfService"));
         PeriodOfServiceView.TermsView june = termsOn(id, "2026-06-01");
-        assertEquals("full-time", june.employmentType());
+        assertEquals(TestCodes.employmentTypeCode("full-time"), june.employmentType());
         assertNull(june.grade());
-        assertEquals("sick", june.leaveReason());
+        assertEquals(TestCodes.leaveReasonCode("sick"), june.leaveReason());
         assertEquals(EmploymentStatus.ON_LEAVE, june.terms().status());
         assertNull(june.terms().workPercent());
         assertNull(june.terms().contractEndDate());

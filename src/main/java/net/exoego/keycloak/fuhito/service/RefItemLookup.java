@@ -28,8 +28,20 @@ final class RefItemLookup {
      * @throws IllegalArgumentException from the lookup, for an ID that it did not read
      */
     static Function<RefItemId, String> codeLookup(RefItemStore refItems, Stream<RefItemId> ids) {
+        return codeLookupOfKinds(refItems, ids)::anyCodeOf;
+    }
+
+    /**
+     * Returns a lookup of the code of a reference item that reads the given items with one read. The lookup gives
+     * the code as the type of its kind.
+     *
+     * @param refItems the storage of reference items of the realm
+     * @param ids the IDs of the items that the lookup gives, with nulls too
+     * @return the lookup, which gives null for a null ID
+     */
+    static CodeLookup codeLookupOfKinds(RefItemStore refItems, Stream<RefItemId> ids) {
         Set<RefItemId> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
-        return lookupOf(read, refItems.codesOf(read));
+        return new CodeLookup(lookupOf(read, refItems.codesOf(read)));
     }
 
     /**

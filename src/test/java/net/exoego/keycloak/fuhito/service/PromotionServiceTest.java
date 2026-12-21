@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 import net.exoego.keycloak.fuhito.service.PromotionService.Promotion;
@@ -73,7 +74,8 @@ class PromotionServiceTest {
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"), null,
-                "N-1", "part-time", "g1", "ON_LEAVE", null, new BigDecimal("50"), LocalDate.parse("2027-03-31"),
+                "N-1", TestCodes.employmentTypeCode("part-time"), TestCodes.gradeCode("g1"), "ON_LEAVE", null,
+                new BigDecimal("50"), LocalDate.parse("2027-03-31"),
                 Map.of("shift", "night"), null, null, null))
                 .periodOfService().id();
         this.ward = assignments.addAssignment(new AssignmentValues(periodOfService, ward,
@@ -87,7 +89,7 @@ class PromotionServiceTest {
 
     private static PromotionRequest newRequest(LocalDate validFrom, String grade, String jobTitle,
             AssignmentId assignmentId, Boolean head) {
-        return new PromotionRequest(validFrom, grade, jobTitle, assignmentId, head);
+        return new PromotionRequest(validFrom, TestCodes.gradeCode(grade), jobTitle, assignmentId, head);
     }
 
     private FuhitoException failureOf(PeriodOfServiceId periodOfServiceId, PromotionRequest request) {
@@ -100,9 +102,9 @@ class PromotionServiceTest {
                 newRequest(LocalDate.parse("2026-10-01"), "g2", "chief", null, true));
 
         List<TermsView> terms = promotion.periodOfService().terms();
-        assertEquals(List.of("g1", "g2"), terms.stream().map(TermsView::grade).toList());
+        assertEquals(List.of("g1", "g2"), terms.stream().map(TermsView::grade).map(RefItemCode::textOf).toList());
         assertEquals("2026-10-01", terms.get(1).terms().period().from().toString());
-        assertEquals("part-time", terms.get(1).employmentType());
+        assertEquals(TestCodes.employmentTypeCode("part-time"), terms.get(1).employmentType());
         assertEquals(EmploymentStatus.ON_LEAVE, terms.get(1).terms().status());
         assertEquals(new BigDecimal("50"), terms.get(1).terms().workPercent());
         assertEquals(LocalDate.of(2027, 3, 31), terms.get(1).terms().contractEndDate());

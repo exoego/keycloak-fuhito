@@ -3,6 +3,8 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
+import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 
@@ -27,6 +29,6 @@ import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
  */
 public record Member(Assignment assignment, PeriodOfService periodOfService, String externalEmployer,
         EmploymentTerms terms, String jobTitle,
-        String occupation, String kind, String employmentType, String grade, OrgUnitState orgUnit,
+        String occupation, String kind, EmploymentTypeCode employmentType, GradeCode grade, OrgUnitState orgUnit,
         List<OrgUnitState> orgUnitPath, boolean seconded, LocationAndCost places) {
 }

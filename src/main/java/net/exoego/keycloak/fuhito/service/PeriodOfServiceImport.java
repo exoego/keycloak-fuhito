@@ -14,9 +14,11 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
@@ -137,8 +139,7 @@ final class PeriodOfServiceImport {
         SourceSystem source = document.sourceOf(row.source());
         String name = row.externalId() == null ? ExtensionId.textOf(row.id()) : row.externalId();
         Optional<PeriodOfServiceView> before = row.id() == null
-                ? ids.resourceForWrite(IdKind.PERIOD_OF_SERVICE, source, externalId)
-                        .flatMap(this::findPeriodOfService)
+                ? ids.resourceForWrite(IdKind.PERIOD_OF_SERVICE, source, externalId).flatMap(this::findPeriodOfService)
                 : Optional.of(byId(row, source, externalId));
         PersonId personId = personId(row, name, source, before);
         OrgUnitId employerId = employerId(row, source);
@@ -147,7 +148,9 @@ final class PeriodOfServiceImport {
             requireEnd(row.validTo(), row.endReason());
             LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
             NewPeriodOfService request = new NewPeriodOfService(personId, from, row.validTo(), row.staffNumber(),
-                    row.employmentType(), row.grade(), row.status(), row.leaveReason(), row.workPercent(),
+                    CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", row.employmentType()),
+                    CodeKind.GRADE.ofOptionalField("grade", row.grade()), row.status(),
+                    CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", row.leaveReason()), row.workPercent(),
                     row.contractEndDate(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
                     externalId, source, employerId, row.externalEmployer());
@@ -251,12 +254,11 @@ final class PeriodOfServiceImport {
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
                         Map.of("id", id, "date", date.toString())));
         TermsChange wanted = mergeTerms(row, terms);
-        if (sameTerms(wanted, terms)) {
+        if (wanted.givesSameAs(terms)) {
             return false;
         }
         if (later) {
-            throw FuhitoException.notFound("period_of_service.not_valid_on",
-                    Map.of("id", id, "date", date.toString()));
+            throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", date.toString()));
         }
         recordWrite("/terms", id, () -> service.changeTerms(id, wanted));
         return true;
@@ -268,10 +270,12 @@ final class PeriodOfServiceImport {
         String status = row.givenOr("status", row.status(), stored.status().name());
         boolean hasReason = row.givesKey("leaveReason", row.leaveReason())
                 || EmploymentStatus.ON_LEAVE.name().equals(status);
-        String leaveReason = hasReason ? row.givenOr("leaveReason", row.leaveReason(), terms.leaveReason()) : null;
+        LeaveReasonCode leaveReason = hasReason
+                ? row.givenCodeOr("leaveReason", CodeKind.LEAVE_REASON, row.leaveReason(), terms.leaveReason()) : null;
         return new TermsChange(document.effectiveDate,
-                row.givenOr("employmentType", row.employmentType(), terms.employmentType()),
-                row.givenOr("grade", row.grade(), terms.grade()), status, leaveReason,
+                row.givenCodeOr("employmentType", CodeKind.EMPLOYMENT_TYPE, row.employmentType(),
+                        terms.employmentType()),
+                row.givenCodeOr("grade", CodeKind.GRADE, row.grade(), terms.grade()), status, leaveReason,
                 row.givenOr("workPercent", row.workPercent(), stored.workPercent()),
                 row.givenOr("contractEndDate", row.contractEndDate(), stored.contractEndDate()),
                 Merged.mergeAttributes(row, row.attributes(), stored.attributes(), rules, Target.EMPLOYMENT_TERMS));
@@ -425,16 +429,5 @@ final class PeriodOfServiceImport {
             writes.add(() -> person);
         }
         return resolved.person().id();
-    }
-
-    private static boolean sameTerms(TermsChange wanted, PeriodOfServiceView.TermsView terms) {
-        var stored = terms.terms();
-        String status = wanted.status() == null ? "ACTIVE" : wanted.status();
-        return Objects.equals(wanted.employmentType(), terms.employmentType())
-                && Objects.equals(wanted.grade(), terms.grade()) && status.equals(stored.status().name())
-                && Objects.equals(wanted.leaveReason(), terms.leaveReason())
-                && PeopleImport.sameNumber(wanted.workPercent(), stored.workPercent())
-                && Objects.equals(wanted.contractEndDate(), stored.contractEndDate())
-                && (wanted.attributes() == null ? Map.of() : wanted.attributes()).equals(stored.attributes());
     }
 }

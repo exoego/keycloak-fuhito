@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 
@@ -40,7 +41,7 @@ public class LeaveService {
      *         a change of terms is stored for a later date, or the reason is unknown
      */
     public PeriodOfServiceView startLeave(PeriodOfServiceId periodOfServiceId, LocalDate validFrom, LocalDate validTo,
-            String reason) {
+            LeaveReasonCode reason) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         if (validTo != null) {
             Checks.validPeriod(from, validTo);
@@ -102,7 +103,7 @@ public class LeaveService {
     }
 
     private static TermsChange withStatus(TermsView current, LocalDate validFrom, EmploymentStatus status,
-            String reason) {
+            LeaveReasonCode reason) {
         EmploymentTerms terms = current.terms();
         return new TermsChange(validFrom, current.employmentType(), current.grade(), status.name(), reason,
                 terms.workPercent(), terms.contractEndDate(), terms.attributes());

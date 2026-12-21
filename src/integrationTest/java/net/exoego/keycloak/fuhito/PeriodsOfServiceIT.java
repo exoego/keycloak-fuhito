@@ -282,6 +282,27 @@ class PeriodsOfServiceIT {
     }
 
     @Test
+    void aCodeOfReferenceDataInABadFormFailsAsABadCodeAndNotAsAnUnknownOne() throws Exception {
+        String user = "{\"userId\": \"" + realm.createUser("bad-codes") + "\", \"validFrom\": \"2026-04-01\", ";
+        for (String field : List.of("employmentType", "grade", "leaveReason")) {
+            HttpResponse<String> response = api.postJson("/periods-of-service",
+                    user + "\"status\": \"ON_LEAVE\", \"" + field + "\": \"a b\"}");
+            assertEquals("invalid.code", errorOf(400, response), field);
+            assertEquals(field, Api.jsonBody(response).get("params").get("field").asText());
+        }
+        String path = "/periods-of-service/" + createdBody(api.postJson("/periods-of-service",
+                user + "\"staffNumber\": \"E-CODE\"}")).get("id").asText();
+        HttpResponse<String> terms = api.putWithVersion(path + "/terms",
+                "{\"validFrom\": \"2026-10-01\", \"grade\": \"g 1\"}");
+        assertEquals("invalid.code", errorOf(400, terms));
+        assertEquals("grade", Api.jsonBody(terms).get("params").get("field").asText());
+        HttpResponse<String> leave = api.postWithVersion(path + "/leave",
+                "{\"validFrom\": \"2026-10-01\", \"reason\": \"sick leave\"}");
+        assertEquals("invalid.code", errorOf(400, leave));
+        assertEquals("reason", Api.jsonBody(leave).get("params").get("field").asText());
+    }
+
+    @Test
     void anEmptyStaffNumberOrOtherTextFails() throws Exception {
         String user = "{\"userId\": \"" + realm.createUser("empty-texts") + "\", \"validFrom\": \"2026-04-01\", ";
         for (String field : List.of("staffNumber", "employmentType", "grade", "contractEndDate", "validTo",

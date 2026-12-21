@@ -171,8 +171,7 @@ final class RestoreRules {
         }
         for (RealmExport.Terms t : terms) {
             checkRule("employment-terms", t.id(), "leaveReasonId",
-                    () -> EmploymentRules.requireLeave(EmploymentStatus.valueOf(t.status()),
-                            ExtensionId.textOf(t.leaveReasonId())));
+                    () -> EmploymentRules.requireLeave(EmploymentStatus.valueOf(t.status()), t.leaveReasonId()));
             checkRule("employment-terms", t.id(), "contractEndDate", () -> EmploymentRules.requireContractEnd(
                     t.contractEndDate(), t.validFrom()));
         }

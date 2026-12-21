@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefKind;
@@ -98,10 +99,19 @@ public interface RefItemStore {
      * @param ids the IDs of the items
      * @return the code by the ID of the item. An item that the realm does not have is left out.
      */
-    default Map<RefItemId, String> codesOf(Collection<RefItemId> ids) {
-        Map<RefItemId, String> codes = new HashMap<>();
-        ids.forEach(id -> findById(id).ifPresent(item -> codes.put(id, item.code())));
+    default Map<RefItemId, ItemCode> codesOf(Collection<RefItemId> ids) {
+        Map<RefItemId, ItemCode> codes = new HashMap<>();
+        ids.forEach(id -> findById(id).ifPresent(item -> codes.put(id, new ItemCode(item.kind(), item.code()))));
         return codes;
+    }
+
+    /**
+     * The code of a stored item with the kind that it belongs to.
+     *
+     * @param kind the kind of the item
+     * @param code the code of the item
+     */
+    record ItemCode(String kind, String code) {
     }
 
     /**
@@ -131,6 +141,16 @@ public interface RefItemStore {
      */
     default Optional<RefItem> findByCode(RefKind kind, String code) {
         return findByCode(kind.name(), code);
+    }
+
+    /**
+     * Finds an item of a fixed kind by its code, which knows its kind.
+     *
+     * @param code the code of the item
+     * @return the item, or empty when the realm has no such item
+     */
+    default Optional<RefItem> findByCode(RefItemCode<?> code) {
+        return findByCode(code.refKind().name(), code.value());
     }
 
     /**

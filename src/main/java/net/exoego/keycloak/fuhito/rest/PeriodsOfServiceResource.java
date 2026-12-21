@@ -21,6 +21,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -263,7 +264,9 @@ public class PeriodsOfServiceResource {
                     Checks.requiredValue("validFrom", body.validFrom())),
                     PeriodOfServiceRepresentation.Terms.READ_ONLY);
             var periodOfService = toRepresentation(service.changeTerms(id, new TermsChange(body.validFrom(),
-                    body.employmentType(), body.grade(), body.status(), body.leaveReason(), body.workPercent(),
+                    CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", body.employmentType()),
+                    CodeKind.GRADE.ofOptionalField("grade", body.grade()), body.status(),
+                    CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", body.leaveReason()), body.workPercent(),
                     body.contractEndDate(), body.attributes())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/terms",
                     periodOfService);
@@ -359,7 +362,7 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             var periodOfService = toRepresentation(leaves.startLeave(id, body.validFrom(), body.validTo(),
-                    body.reason()));
+                    CodeKind.LEAVE_REASON.ofOptionalField("reason", body.reason())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/leave",
                     periodOfService);
             return periodOfService;
