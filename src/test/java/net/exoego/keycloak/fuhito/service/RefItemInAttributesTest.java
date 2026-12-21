@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,8 @@ class RefItemInAttributesTest {
     @Test
     void anItemWhoseCodeAnAttributeOfItsKindHasStays() {
         RefItem site = createItem("site", "tokyo");
-        definitions.createDefinition("ASSIGNMENT", "sites", "REF_ITEM", "site", true, null, null);
+        definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM,
+                "site", true, null, null);
         store.attributeValues.add(List.of("ASSIGNMENT", "sites", "tokyo"));
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.deleteItem(site.id()));
@@ -41,9 +43,12 @@ class RefItemInAttributesTest {
     void onlyAnAttributeOfTheTypeRefItemForTheKindCounts() {
         createItem("site", "tokyo");
         RefItem region = createItem("region", "tokyo");
-        definitions.createDefinition("PERSON", "note", "STRING", null, null, null, null);
-        definitions.createDefinition("PERSON", "region", "REF_ITEM", "region", null, null, null);
-        definitions.createDefinition("ASSIGNMENT", "sites", "REF_ITEM", "site", true, null, null);
+        definitions.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING, null,
+                null, null, null);
+        definitions.createDefinition(AttributeDefinition.Target.PERSON, "region", AttributeDefinition.Type.REF_ITEM,
+                "region", null, null, null);
+        definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM,
+                "site", true, null, null);
         store.attributeValues.add(List.of("PERSON", "note", "tokyo"));
         store.attributeValues.add(List.of("ASSIGNMENT", "sites", "tokyo"));
 
@@ -56,7 +61,8 @@ class RefItemInAttributesTest {
     @Test
     void anItemThatNoValueHasGoes() {
         RefItem site = createItem("site", "osaka");
-        definitions.createDefinition("PERSON", "site", "REF_ITEM", "site", null, null, null);
+        definitions.createDefinition(AttributeDefinition.Target.PERSON, "site", AttributeDefinition.Type.REF_ITEM,
+                "site", null, null, null);
         store.attributeValues.add(List.of("PERSON", "site", "tokyo"));
 
         service.deleteItem(site.id());

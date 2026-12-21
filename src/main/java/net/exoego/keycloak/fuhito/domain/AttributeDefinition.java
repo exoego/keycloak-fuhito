@@ -49,4 +49,26 @@ public record AttributeDefinition(AttributeDefinitionId id, Target target, Strin
         /** The code of a reference item of one kind. */
         REF_ITEM
     }
+
+    /**
+     * Reads the kind of resource that a request names.
+     *
+     * @param text the name of the kind, or null
+     * @return the kind, or null when there is no text
+     * @throws FuhitoException when the text is no kind
+     */
+    public static Target targetOf(String text) {
+        return Checks.optionalEnum("target", Target.class, text, null);
+    }
+
+    /**
+     * Reads the type of value that a request names.
+     *
+     * @param text the name of the type, or null
+     * @return the type, or null when there is no text
+     * @throws FuhitoException when the text is no type
+     */
+    public static Type typeOf(String text) {
+        return Checks.optionalEnum("type", Type.class, text, null);
+    }
 }

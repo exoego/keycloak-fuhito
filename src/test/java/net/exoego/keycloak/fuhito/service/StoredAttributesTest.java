@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import org.junit.jupiter.api.Test;
 
@@ -50,8 +51,10 @@ class StoredAttributesTest {
     void everyCheckOfAWriteGivesTheStoredForm() {
         AttributeDefinitionService defined = new AttributeDefinitionService(new MemoryAttributeDefinitionStore(),
                 new MemoryAttributeValueStore(), new MemoryRefItemStore());
-        defined.createDefinition("PERSON", "note", "STRING", null, null, null, null);
-        defined.createDefinition("PERSON", "badge", "STRING", null, null, true, null);
+        defined.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING, null, null,
+                null, null);
+        defined.createDefinition(AttributeDefinition.Target.PERSON, "badge", AttributeDefinition.Type.STRING, null,
+                null, true, null);
         Map<String, Object> given = withNull("note", Map.of("badge", "a"));
 
         Map<String, Object> free = withNull("free", Map.of("badge", "a"));

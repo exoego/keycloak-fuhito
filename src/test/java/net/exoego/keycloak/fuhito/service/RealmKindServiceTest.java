@@ -92,14 +92,15 @@ class RealmKindServiceTest {
         // An attribute can point to the kind of the realm.
         AttributeDefinitionService definitions = new AttributeDefinitionService(definitionStore,
                 new MemoryAttributeValueStore(), items, kinds::isKnown);
-        AttributeDefinition workLocation = definitions.createDefinition("ASSIGNMENT", "workLocation", "REF_ITEM",
-                "work-location", null, null, null).definition();
+        AttributeDefinition workLocation = definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT,
+                "workLocation", AttributeDefinition.Type.REF_ITEM, "work-location", null, null, null).definition();
         assertEquals(Map.of("workLocation", "tokyo"), definitions.checkAttributes(Target.ASSIGNMENT,
                 Map.of("workLocation", "tokyo")));
         assertEquals("attribute.bad_value", errorCodeOf(() -> definitions.checkAttributes(Target.ASSIGNMENT,
                 Map.of("workLocation", "osaka"))));
-        assertEquals("invalid.choice", errorCodeOf(() -> definitions.createDefinition("ASSIGNMENT", "cost", "REF_ITEM",
-                "cost-center", null, null, null)));
+        assertEquals("invalid.choice",
+                errorCodeOf(() -> definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "cost",
+                AttributeDefinition.Type.REF_ITEM, "cost-center", null, null, null)));
 
         assertEquals("ref_kind.in_use", errorCodeOf(() -> kinds.deleteKind("work-location")));
         refItems.deleteItem(refItems.listItems("work-location", true, null, Page.ofRequest(null, null)).getFirst()

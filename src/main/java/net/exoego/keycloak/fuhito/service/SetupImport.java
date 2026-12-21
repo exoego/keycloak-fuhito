@@ -133,8 +133,9 @@ final class SetupImport {
         if (stored.isEmpty()) {
             AttributeDefinitionService.Written written = match.createWithId(source,
                     ExternalId.ofOptionalField("externalId", row.externalId()),
-                    () -> definitions.createDefinition(row.target(), row.name(), row.type(), row.refKind(),
-                            row.multiple(), row.required(), row.fillValue()), each -> each.definition().id());
+                    () -> definitions.createDefinition(AttributeDefinition.targetOf(row.target()), row.name(),
+                            AttributeDefinition.typeOf(row.type()), row.refKind(), row.multiple(), row.required(),
+                            row.fillValue()), each -> each.definition().id());
             report.addWrite(new AttributeDefinitionWrite(true, written.definition()));
             written.values().forEach(report::addWrite);
             return Outcome.CREATED;

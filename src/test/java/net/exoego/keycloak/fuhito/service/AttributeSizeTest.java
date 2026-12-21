@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,8 @@ class AttributeSizeTest {
     void attributesMayHave64KbAsJson() {
         AttributeDefinitionService defined = new AttributeDefinitionService(new MemoryAttributeDefinitionStore(),
                 new MemoryAttributeValueStore(), new MemoryRefItemStore());
-        defined.createDefinition("PERSON", "x", "STRING", null, null, null, null);
+        defined.createDefinition(AttributeDefinition.Target.PERSON, "x", AttributeDefinition.Type.STRING, null, null,
+                null, null);
         for (AttributeRules rules : new AttributeRules[] {AttributeRules.NONE, defined}) {
             assertEquals(ofBytes(65_536), rules.checkAttributes(Target.PERSON, ofBytes(65_536)));
             FuhitoException e = assertThrows(FuhitoException.class, () -> rules.checkAttributes(Target.PERSON,

@@ -87,7 +87,8 @@ public class AttributeDefinitionsResource {
                         "QUALIFICATION", "REF_ITEM"}))
             @QueryParam("target") String target) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.listDefinitions(target)));
+        return Calls.runOperation(context,
+                () -> toRepresentations(service.listDefinitions(AttributeDefinition.targetOf(target))));
     }
 
     @GET
@@ -128,8 +129,9 @@ public class AttributeDefinitionsResource {
             Written written = externalIds.createWithId(IdKind.ATTRIBUTE_DEFINITION,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.createDefinition(body.target(), body.name(), body.type(), body.refKind(),
-                            body.multiple(), body.required(), body.fillValue()),
+                    () -> service.createDefinition(AttributeDefinition.targetOf(body.target()), body.name(),
+                            AttributeDefinition.typeOf(body.type()), body.refKind(), body.multiple(),
+                            body.required(), body.fillValue()),
                     each -> each.definition().id());
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(true, written.definition())));
             writes.addAll(written.values());
@@ -172,8 +174,8 @@ public class AttributeDefinitionsResource {
             Written written = externalIds.writeWithId(id,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.replaceDefinition(id, body.type(), body.refKind(), body.multiple(), body.required(),
-                    body.fillValue()));
+                    () -> service.replaceDefinition(id, AttributeDefinition.typeOf(body.type()), body.refKind(),
+                            body.multiple(), body.required(), body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(false, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);

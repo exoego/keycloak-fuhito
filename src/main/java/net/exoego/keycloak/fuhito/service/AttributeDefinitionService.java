@@ -82,12 +82,12 @@ public class AttributeDefinitionService implements AttributeRules {
     /**
      * Lists the definitions.
      *
-     * @param target the kind of resource as text, or null for all
+     * @param target the kind of resource, or null for all
      * @return the definitions, by kind of resource and name
-     * @throws FuhitoException when the kind of resource is unknown
      */
-    public List<AttributeDefinition> listDefinitions(String target) {
-        return store.listByTarget(Checks.optionalEnum("target", AttributeDefinition.Target.class, target, null));
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
+    public List<AttributeDefinition> listDefinitions(AttributeDefinition.Target target) {
+        return store.listByTarget(target);
     }
 
     /**
@@ -129,10 +129,9 @@ public class AttributeDefinitionService implements AttributeRules {
      *         value to fill and the write gives none
      */
     // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
-    public Written createDefinition(String target, String name, String type, String refKind, Boolean multiple,
-            Boolean required, Object fillValue) {
-        AttributeDefinition.Target of = Checks.optionalEnum("target", AttributeDefinition.Target.class,
-                Checks.requiredValue("target", target), null);
+    public Written createDefinition(AttributeDefinition.Target target, String name, AttributeDefinition.Type type,
+            String refKind, Boolean multiple, Boolean required, Object fillValue) {
+        AttributeDefinition.Target of = Checks.requiredValue("target", target);
         String checkedName = checkedName(name);
         if (store.listByTarget(of).stream().anyMatch(other -> other.name().equals(checkedName))) {
             throw FuhitoException.dataConflict("attribute.name_taken",
@@ -162,10 +161,10 @@ public class AttributeDefinitionService implements AttributeRules {
      *         never changes, the value to fill is bad, or a row needs it and the write gives none
      */
     // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
-    public Written replaceDefinition(AttributeDefinitionId id, String type, String refKind, Boolean multiple,
-            Boolean required, Object fillValue) {
+    public Written replaceDefinition(AttributeDefinitionId id, AttributeDefinition.Type type, String refKind,
+            Boolean multiple, Boolean required, Object fillValue) {
         AttributeDefinition current = getDefinition(id);
-        Checks.fixedValue("type", current.type().name(), type);
+        Checks.fixedValue("type", current.type(), type);
         Checks.fixedValue("refKind", current.refKind(), refKind);
         Checks.fixedValue("multiple", current.multiple(), multiple);
         AttributeDefinition changed = new AttributeDefinition(id, current.target(), current.name(), current.type(),
@@ -254,9 +253,9 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     private AttributeDefinition buildDefinition(AttributeDefinitionId id, AttributeDefinition.Target target,
-            String name, String type, String refKind, Boolean multiple, Boolean required, long version) {
-        AttributeDefinition.Type of = Checks.optionalEnum("type", AttributeDefinition.Type.class,
-                Checks.requiredValue("type", type), null);
+            String name, AttributeDefinition.Type type, String refKind, Boolean multiple, Boolean required,
+            long version) {
+        AttributeDefinition.Type of = Checks.requiredValue("type", type);
         requireRefKind(of, refKind, knownKinds);
         return new AttributeDefinition(id, target, name, of, refKind, Boolean.TRUE.equals(multiple),
                 Boolean.TRUE.equals(required), version);
