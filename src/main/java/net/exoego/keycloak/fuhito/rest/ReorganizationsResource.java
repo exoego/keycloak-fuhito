@@ -80,23 +80,23 @@ public class ReorganizationsResource {
             for (ReorganizationService.Result result : applied) {
                 var unit = OrgUnitRepresentation.ofState(result.unit(), ids, language);
                 String path = "fuhito/org-units/" + unit.id();
+                String written = switch (result.op()) {
+                    case CREATE, CHANGE -> path;
+                    case MOVE -> path + "/parent";
+                    case END, SUCCEED -> path + "/end";
+                };
+                records.add(toChangeRecord(result.op() == ReorganizationService.Operation.CREATE ? Change.CREATE
+                        : Change.UPDATE, written, unit, result));
                 List<OrgUnitId> successorIds = null;
-                switch (result.op()) {
-                    case "create" -> records.add(toChangeRecord(Change.CREATE, path, unit, result));
-                    case "move" -> records.add(toChangeRecord(Change.UPDATE, path + "/parent", unit, result));
-                    case "end" -> records.add(toChangeRecord(Change.UPDATE, path + "/end", unit, result));
-                    case "succeed" -> {
-                        records.add(toChangeRecord(Change.UPDATE, path + "/end", unit, result));
-                        var successions = OrgUnitSuccessionsRepresentation.ofSuccessions(result.successions());
-                        records.add(new ChangeRecord(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, unit.id().value(),
-                                path + "/succession", successions));
-                        successorIds = successions.successors().stream()
-                                .map(link -> new OrgUnitId(link.orgUnitId()))
-                                .toList();
-                    }
-                    default -> records.add(toChangeRecord(Change.UPDATE, path, unit, result));
+                if (result.op() == ReorganizationService.Operation.SUCCEED) {
+                    var successions = OrgUnitSuccessionsRepresentation.ofSuccessions(result.successions());
+                    records.add(new ChangeRecord(Change.UPDATE, OrgUnitsResource.RESOURCE_TYPE, unit.id().value(),
+                            path + "/succession", successions));
+                    successorIds = successions.successors().stream()
+                            .map(link -> new OrgUnitId(link.orgUnitId()))
+                            .toList();
                 }
-                results.add(new ReorganizationRepresentation.Result(result.op(), unit, successorIds));
+                results.add(new ReorganizationRepresentation.Result(result.op().apiName(), unit, successorIds));
             }
             // One call for all steps, so that a resource that several steps change gets one propagated change.
             context.recordChanges(records);
