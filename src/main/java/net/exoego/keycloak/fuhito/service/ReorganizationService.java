@@ -3,11 +3,14 @@ package net.exoego.keycloak.fuhito.service;
 import java.lang.reflect.RecordComponent;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -33,35 +36,75 @@ public class ReorganizationService {
      * @param propagated the units and the assignments whose read the step changed, apart from the units of the
      *         steps. Their versions are counted up.
      */
-    public record Result(String op, OrgUnitState unit, OrgUnitSuccessions successions,
+    public record Result(Operation op, OrgUnitState unit, OrgUnitSuccessions successions,
             List<PropagatedChange> propagated) {
 
-        /**
-         * Makes the result of a step that is not a succession and changes no other read.
-         *
-         * @param op the operation of the step
-         * @param unit the unit after the step
-         */
-        public Result(String op, OrgUnitState unit) {
+        public Result(Operation op, OrgUnitState unit) {
             this(op, unit, null, List.of());
         }
 
-        private Result(String op, OrgUnitService.Written written) {
+        private Result(Operation op, OrgUnitService.Written written) {
             this(op, written.state(), null, written.propagated());
         }
     }
 
-    private static final Set<String> CHANGES = Set.of("change", "move", "end", "succeed");
+    /**
+     * What a step does to a unit.
+     */
+    public enum Operation {
+        /** Makes a unit. */
+        CREATE,
+        /** Changes the details of a stored unit. */
+        CHANGE,
+        /** Gives a unit another parent. */
+        MOVE,
+        /** Ends a unit. */
+        END,
+        /** Ends a unit and names the units that follow it. */
+        SUCCEED;
+
+        /**
+         * Gives the name of the operation in the API, such as {@code create}.
+         *
+         * @return the name in lower case
+         */
+        public String apiName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        /**
+         * Finds the operation that the API names so, for the checks that run before any step.
+         *
+         * @param text the name in the API, or null
+         * @return the operation, or empty when the text names none
+         */
+        static Optional<Operation> findByApiName(String text) {
+            return Arrays.stream(values()).filter(op -> op.apiName().equals(text)).findFirst();
+        }
+
+        /**
+         * Reads the operation of a step.
+         *
+         * @param text the name in the API, or null
+         * @return the operation
+         * @throws FuhitoException when the step has no operation or an unknown one
+         */
+        static Operation ofApiName(String text) {
+            String given = Checks.requiredValue("op", text);
+            return findByApiName(given).orElseThrow(() -> FuhitoException.invalidValue("invalid.choice",
+                    Map.of("field", "op", "value", given)));
+        }
+    }
 
     // A step that gives a field that its operation does not read fails, so that no value is dropped with no word.
-    private static final Map<String, Set<String>> READS = Map.of(
-            "create", Set.of("ref", "parentId", "parentRef", "code", "primaryLanguage", "names", "unitType",
+    private static final Map<Operation, Set<String>> READS = Map.of(
+            Operation.CREATE, Set.of("ref", "parentId", "parentRef", "code", "primaryLanguage", "names", "unitType",
                     "workLocation", "costCenter", "displayOrder", "attributes"),
-            "change", Set.of("id", "unitRef", "version", "code", "primaryLanguage", "names", "unitType",
+            Operation.CHANGE, Set.of("id", "unitRef", "version", "code", "primaryLanguage", "names", "unitType",
                     "workLocation", "costCenter", "displayOrder", "attributes"),
-            "move", Set.of("id", "unitRef", "version", "parentId", "parentRef"),
-            "end", Set.of("id", "unitRef", "version"),
-            "succeed", Set.of("id", "unitRef", "version", "successorIds", "successorRefs"));
+            Operation.MOVE, Set.of("id", "unitRef", "version", "parentId", "parentRef"),
+            Operation.END, Set.of("id", "unitRef", "version"),
+            Operation.SUCCEED, Set.of("id", "unitRef", "version", "successorIds", "successorRefs"));
 
     private final OrgUnitService orgUnits;
 
@@ -83,7 +126,8 @@ public class ReorganizationService {
      */
     public static boolean changesOtherReads(List<ReorganizationStep> steps) {
         return steps != null && steps.stream()
-                .anyMatch(step -> step != null && ("change".equals(step.op()) || "move".equals(step.op())));
+                .anyMatch(step -> step != null && Operation.findByApiName(step.op())
+                        .filter(op -> op == Operation.CHANGE || op == Operation.MOVE).isPresent());
     }
 
     /**
@@ -112,8 +156,8 @@ public class ReorganizationService {
             if (step != null) {
                 atStep(i, () -> namedOnce(requireRead(EmptyValues.withoutEmptyValues(step))));
             }
-            if (step != null && step.op() != null && CHANGES.contains(step.op()) && step.unitRef() == null
-                    && step.id() != null) {
+            if (step != null && Operation.findByApiName(step.op()).filter(op -> op != Operation.CREATE).isPresent()
+                    && step.unitRef() == null && step.id() != null) {
                 stored.put(i, step);
             }
         }
@@ -137,7 +181,7 @@ public class ReorganizationService {
 
     // A step with no operation or an unknown one fails later, with the reason of that.
     private static ReorganizationStep requireRead(ReorganizationStep step) {
-        Set<String> reads = step.op() == null ? null : READS.get(step.op());
+        Set<String> reads = Operation.findByApiName(step.op()).map(READS::get).orElse(null);
         if (reads == null) {
             return step;
         }
@@ -173,9 +217,9 @@ public class ReorganizationService {
     private static Result applyStep(OrgUnitService orgUnits, LocalDate date, ReorganizationStep step,
             Map<String, OrgUnitId> created) {
         Checks.requiredValue("step", step);
-        String op = Checks.requiredValue("op", step.op());
+        Operation op = Operation.ofApiName(step.op());
         return switch (op) {
-            case "create" -> {
+            case CREATE -> {
                 OrgUnitState unit = orgUnits.createOrgUnit(new NewOrgUnit(step.code(), step.primaryLanguage(),
                         step.names(), CodeKind.UNIT_TYPE.ofOptionalField("unitType", step.unitType()),
                         CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
@@ -187,16 +231,16 @@ public class ReorganizationService {
                 }
                 yield new Result(op, unit);
             }
-            case "change" -> new Result(op, orgUnits.changeDetails(targetOf(step, created), new OrgUnitChange(date,
+            case CHANGE -> new Result(op, orgUnits.changeDetails(targetOf(step, created), new OrgUnitChange(date,
                     step.code(), step.primaryLanguage(), step.names(),
                     CodeKind.UNIT_TYPE.ofOptionalField("unitType", step.unitType()),
                     CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
                     CodeKind.COST_CENTER.ofOptionalField("costCenter", step.costCenter()), step.displayOrder(),
                     step.attributes())));
-            case "move" -> new Result(op, orgUnits.moveOrgUnit(targetOf(step, created),
+            case MOVE -> new Result(op, orgUnits.moveOrgUnit(targetOf(step, created),
                     resolveId("parent", step.parentId(), step.parentRef(), created), date));
-            case "end" -> new Result(op, orgUnits.endOrgUnit(targetOf(step, created), date));
-            case "succeed" -> {
+            case END -> new Result(op, orgUnits.endOrgUnit(targetOf(step, created), date));
+            case SUCCEED -> {
                 OrgUnitId id = targetOf(step, created);
                 List<OrgUnitId> successors = new ArrayList<>();
                 if (step.successorIds() != null) {
@@ -208,7 +252,6 @@ public class ReorganizationService {
                 OrgUnitState ended = orgUnits.succeedOrgUnit(id, date, successors);
                 yield new Result(op, ended, orgUnits.readService().successionsOf(id), List.of());
             }
-            default -> throw FuhitoException.invalidValue("invalid.choice", Map.of("field", "op", "value", op));
         };
     }
 

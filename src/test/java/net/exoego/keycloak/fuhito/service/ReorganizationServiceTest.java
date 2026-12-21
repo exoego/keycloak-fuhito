@@ -107,7 +107,7 @@ class ReorganizationServiceTest {
                 endStep(oldOffice)));
 
         assertEquals(List.of("change", "create", "move", "move", "create", "end"),
-                results.stream().map(ReorganizationService.Result::op).toList());
+                results.stream().map(result -> result.op().apiName()).toList());
         // Every stored unit of the steps is locked at once. A unit that a step creates needs no lock.
         assertEquals(List.of(List.of(hospital.value(), medicine.value(), surgery.value(), oldOffice.value())), locked);
         assertEquals("General Hospital", results.getFirst().unit().version().names().primaryValue().name());
