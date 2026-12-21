@@ -9,6 +9,7 @@ import java.util.Map;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
@@ -222,11 +223,11 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
                         unit.version().names().valueIn(language).name()))
                 .toList());
         putIfPresent(entry, "orgUnitCode", member.orgUnit().version().code());
-        putIfPresent(entry, "jobTitle", member.jobTitle());
-        putIfPresent(entry, "occupation", member.occupation());
-        putIfPresent(entry, "kind", member.kind());
-        putIfPresent(entry, "effectiveWorkLocation", member.places().effectiveWorkLocation());
-        putIfPresent(entry, "effectiveCostCenter", member.places().effectiveCostCenter());
+        putIfPresent(entry, "jobTitle", RefItemCode.textOf(member.jobTitle()));
+        putIfPresent(entry, "occupation", RefItemCode.textOf(member.occupation()));
+        putIfPresent(entry, "kind", RefItemCode.textOf(member.kind()));
+        putIfPresent(entry, "effectiveWorkLocation", RefItemCode.textOf(member.places().effectiveWorkLocation()));
+        putIfPresent(entry, "effectiveCostCenter", RefItemCode.textOf(member.places().effectiveCostCenter()));
         entry.put("head", row.head());
         entry.put("primary", row.primary());
         if (staffNumber) {
@@ -238,7 +239,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         return entry;
     }
 
-    private static void putIfPresent(Map<String, Object> entry, String key, Object value) {
+    private static void putIfPresent(Map<String, Object> entry, String key, String value) {
         if (value != null) {
             entry.put(key, value);
         }
