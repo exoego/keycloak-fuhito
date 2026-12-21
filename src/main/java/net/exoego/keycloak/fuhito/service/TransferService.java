@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -30,7 +31,6 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -166,7 +166,7 @@ public class TransferService {
         }
         if (moving.isEmpty()) {
             // Each move checks the reason itself, as a period of service may keep an inactive reason that it has.
-            rules.usableItem(RefKind.END_REASON, request.endReason(), null);
+            rules.usableItem(request.endReason(), null);
             return List.of();
         }
         List<Move> moves = moving.stream()
@@ -195,9 +195,8 @@ public class TransferService {
     }
 
     // Every check comes before the first write.
-    private List<Transfer> transferMoves(List<Move> moves, Employer employer, LocalDate date, String endReason) {
-        Optional<RefItem> reason = Optional.ofNullable(endReason)
-                .flatMap(code -> refItems.findByCode(RefKind.END_REASON, code));
+    private List<Transfer> transferMoves(List<Move> moves, Employer employer, LocalDate date, EndReasonCode endReason) {
+        Optional<RefItem> reason = Optional.ofNullable(endReason).flatMap(refItems::findByCode);
         List<PeriodOfServiceId> ids = moves.stream().map(move -> move.periodOfService().id()).toList();
         Holding holding = readHolding(ids, date);
         EmploymentsByStaffNumber employments = new EmploymentsByStaffNumber(store);
@@ -267,7 +266,7 @@ public class TransferService {
 
     // The checks of each move come in the order of the moves, as if they were made one by one.
     private List<Employment> checkMoves(List<Move> moves, Employer employer, LocalDate date, Holding holding,
-            String endReason, Optional<RefItem> reason, EmploymentsByStaffNumber employments) {
+            EndReasonCode endReason, Optional<RefItem> reason, EmploymentsByStaffNumber employments) {
         employments.readAhead(moves.stream().map(Move::staffNumber).filter(Objects::nonNull).toList());
         Consumer<ValidPeriod> covers = employers.coverageCheck(employer);
         List<Employment> joined = new ArrayList<>();
@@ -296,7 +295,7 @@ public class TransferService {
             employments.keepNew(employment);
             joined.add(employment);
             if (endReason != null) {
-                requireUsable(RefKind.END_REASON, endReason, reason, old.endReasonId());
+                requireUsable(endReason, reason, old.endReasonId());
             }
         }
         return joined;

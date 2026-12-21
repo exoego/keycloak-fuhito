@@ -10,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -61,12 +62,12 @@ final class EmploymentRules {
         guards.masked().requireNone(personId, "attributes", terms.attributes());
     }
 
-    RefItem usableItem(RefKind kind, String code, RefItemId currentId) {
-        return code == null ? null : requireUsable(kind, code, refItems.findByCode(kind, code), currentId);
+    RefItem usableItem(RefItemCode<?> code, RefItemId currentId) {
+        return code == null ? null : requireUsable(code, refItems.findByCode(code), currentId);
     }
 
-    RefItem usableItem(RefItemCode<?> code, RefItemId currentId) {
-        return code == null ? null : requireUsable(code.refKind(), code.value(), refItems.findByCode(code), currentId);
+    static RefItem requireUsable(RefItemCode<?> code, Optional<RefItem> found, RefItemId currentId) {
+        return requireUsable(code.refKind(), code.value(), found, currentId);
     }
 
     static RefItem requireUsable(RefKind kind, String code, Optional<RefItem> found, RefItemId currentId) {
@@ -136,6 +137,36 @@ final class EmploymentRules {
         if (leaveReason != null && status != EmploymentStatus.ON_LEAVE) {
             throw FuhitoException.invalidValue("period_of_service.leave_reason_not_on_leave",
                     Map.of("leaveReason", leaveReason, "status", status.name()));
+        }
+    }
+
+    /**
+     * Requires that only a period of service with an end has an end reason. A row of an import that removes the end
+     * and gives no reason removes the stored one with the end.
+     *
+     * @param validTo the end of the period of service, or null
+     * @param endReason the end reason, or null
+     * @throws FuhitoException when the period of service has an end reason and no end
+     */
+    static void requireEnd(LocalDate validTo, EndReasonCode endReason) {
+        requireEndOf(validTo, endReason);
+    }
+
+    /**
+     * Requires that only a stored period of service with an end has an end reason.
+     *
+     * @param validTo the end of the period of service, or null
+     * @param endReasonId the ID of the end reason, or null
+     * @throws FuhitoException when the period of service has an end reason and no end
+     */
+    static void requireEnd(LocalDate validTo, RefItemId endReasonId) {
+        requireEndOf(validTo, endReasonId);
+    }
+
+    private static void requireEndOf(LocalDate validTo, Object endReason) {
+        if (validTo == null && endReason != null) {
+            throw FuhitoException.invalidValue("period_of_service.end_reason_without_end",
+                    Map.of("endReason", endReason));
         }
     }
 

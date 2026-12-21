@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.time.LocalDate;
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.TransferRequest;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -42,7 +43,8 @@ public record TransferRepresentation(
         List<UnitRoleRepresentation> unitRoles) implements Versioned {
 
     TransferRequest toRequest() {
-        return new TransferRequest(employerId, validFrom, staffNumber, endReason);
+        return new TransferRequest(employerId, validFrom, staffNumber,
+                CodeKind.END_REASON.ofOptionalField("endReason", endReason));
     }
 
     static TransferRepresentation ofParts(PeriodOfServiceRepresentation ended, PeriodOfServiceRepresentation started,

@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -22,7 +23,6 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -145,9 +145,9 @@ final class NewPeriodsOfService {
      * @param endReason the code of the end reason
      * @throws FuhitoException when the realm has no active end reason with the code
      */
-    void endReason(PeriodOfServiceId id, String endReason) {
+    void endReason(PeriodOfServiceId id, EndReasonCode endReason) {
         PeriodOfService periodOfService = started.get(id);
-        RefItemId reasonId = rules.usableItem(RefKind.END_REASON, endReason, null).id();
+        RefItemId reasonId = rules.usableItem(endReason, null).id();
         started.put(id, new PeriodOfService(id, periodOfService.employmentId(), periodOfService.personId(),
                 periodOfService.userId(), periodOfService.employer(), periodOfService.period(),
                 periodOfService.staffNumber(), reasonId, periodOfService.source(),

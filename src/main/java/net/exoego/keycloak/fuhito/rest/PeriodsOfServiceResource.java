@@ -297,7 +297,8 @@ public class PeriodsOfServiceResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id),
                 () -> scopes.periodOfService(id), () -> {
-            EmploymentService.Ended ended = service.endPeriodOfService(id, body.validTo(), body.endReason());
+            EmploymentService.Ended ended = service.endPeriodOfService(id, body.validTo(),
+                    CodeKind.END_REASON.ofOptionalField("endReason", body.endReason()));
             var periodOfService = toRepresentation(ended.view());
             Writes.recordAll(context, externalIds, List.of(new RequestContext.ChangeRecord(Change.UPDATE,
                     RESOURCE_TYPE, id.value(), "fuhito/periods-of-service/" + id + "/end", periodOfService,

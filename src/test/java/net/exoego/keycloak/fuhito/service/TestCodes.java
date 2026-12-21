@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
+import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 
@@ -20,5 +21,9 @@ final class TestCodes {
 
     static LeaveReasonCode leaveReasonCode(String code) {
         return code == null ? null : new LeaveReasonCode(code);
+    }
+
+    static EndReasonCode endReasonCode(String code) {
+        return code == null ? null : new EndReasonCode(code);
     }
 }

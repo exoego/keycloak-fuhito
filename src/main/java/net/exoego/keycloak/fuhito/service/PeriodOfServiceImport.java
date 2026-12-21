@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -145,7 +146,8 @@ final class PeriodOfServiceImport {
         OrgUnitId employerId = employerId(row, source);
         PeriodOfServiceId continues = continuedId(row, source);
         if (before.isEmpty()) {
-            requireEnd(row.validTo(), row.endReason());
+            EndReasonCode endReason = CodeKind.END_REASON.ofOptionalField("endReason", row.endReason());
+            EmploymentRules.requireEnd(row.validTo(), endReason);
             LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
             NewPeriodOfService request = new NewPeriodOfService(personId, from, row.validTo(), row.staffNumber(),
                     CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", row.employmentType()),
@@ -158,12 +160,12 @@ final class PeriodOfServiceImport {
                     () -> started.startPeriodOfService(request, continues), e -> e.id());
             PeriodOfServiceId id = periodOfService.id();
             dated.put(id, index);
-            boolean ended = row.endReason() != null;
+            boolean ended = endReason != null;
             // The new period of service has no end reason until the end that the row gives.
             writes.add(() -> new PeriodOfServiceWrite(true, "", ended ? withoutEndReason(views.get(id)) : views.get(
                     id)));
             if (ended) {
-                started.endReason(id, row.endReason());
+                started.endReason(id, endReason);
                 writes.add(() -> new PeriodOfServiceWrite(false, "/end", views.get(id)));
             }
             if (continues != null) {
@@ -202,9 +204,10 @@ final class PeriodOfServiceImport {
         ImportMatch.checkFixed(row, id, "validFrom", periodOfService.period().from(), row.validFrom());
         LocalDate storedEnd = periodOfService.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), storedEnd);
-        requireEnd(validTo, row.endReason());
+        EndReasonCode givenReason = CodeKind.END_REASON.ofOptionalField("endReason", row.endReason());
+        EmploymentRules.requireEnd(validTo, givenReason);
         boolean changed = applyTerms(row, before);
-        String endReason = row.givenOr("endReason", row.endReason(), before.endReason());
+        EndReasonCode endReason = row.givenOr("endReason", givenReason, before.endReason());
         if (validTo == null && storedEnd != null) {
             recordWrite("/end", id, () -> service.removeEnd(id, false));
             dated.put(id, index);
@@ -220,21 +223,6 @@ final class PeriodOfServiceImport {
             changed = true;
         }
         return changed ? Outcome.CHANGED : Outcome.UNCHANGED;
-    }
-
-    /**
-     * Requires that only a period of service with an end has an end reason. A row that removes the end and gives no
-     * reason removes the stored one with the end.
-     *
-     * @param validTo the end of the period of service, or null
-     * @param endReason the end reason, or null
-     * @throws FuhitoException when the period of service has an end reason and no end
-     */
-    static void requireEnd(LocalDate validTo, String endReason) {
-        if (validTo == null && endReason != null) {
-            throw FuhitoException.invalidValue("period_of_service.end_reason_without_end",
-                    Map.of("endReason", endReason));
-        }
     }
 
     private boolean applyTerms(ImportPeriodOfServiceRow row, PeriodOfServiceView before) {

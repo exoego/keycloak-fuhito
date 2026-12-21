@@ -300,6 +300,10 @@ class PeriodsOfServiceIT {
                 "{\"validFrom\": \"2026-10-01\", \"reason\": \"sick leave\"}");
         assertEquals("invalid.code", errorOf(400, leave));
         assertEquals("reason", Api.jsonBody(leave).get("params").get("field").asText());
+        HttpResponse<String> end = api.putWithVersion(path + "/end",
+                "{\"validTo\": \"2027-04-01\", \"endReason\": \"moved away\"}");
+        assertEquals("invalid.code", errorOf(400, end));
+        assertEquals("endReason", Api.jsonBody(end).get("params").get("field").asText());
     }
 
     @Test

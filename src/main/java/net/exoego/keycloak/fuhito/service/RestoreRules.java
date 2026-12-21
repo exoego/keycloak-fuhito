@@ -122,8 +122,8 @@ final class RestoreRules {
 
     private void requirePeriodOfService(RealmExport.PeriodOfServiceRow e) {
         ValidPeriod period = new ValidPeriod(e.validFrom(), e.validTo());
-        checkRule("periods-of-service", e.id(), "endReasonId", () -> PeriodOfServiceImport.requireEnd(e.validTo(),
-                ExtensionId.textOf(e.endReasonId())));
+        checkRule("periods-of-service", e.id(), "endReasonId",
+                () -> EmploymentRules.requireEnd(e.validTo(), e.endReasonId()));
         if (e.employerId() != null) {
             Optional<RealmExport.Version> version = units.versionOn(e.employerId(), period.from());
             // The error names the row, so the name of the unit is not needed.

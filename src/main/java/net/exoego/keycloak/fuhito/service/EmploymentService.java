@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -25,7 +26,6 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -286,12 +286,13 @@ public class EmploymentService {
      *         another period of service of the person at the same employer, or the request gives a masked person a
      *         reason
      */
-    public Ended endPeriodOfService(PeriodOfServiceId id, LocalDate validTo, String endReason) {
+    public Ended endPeriodOfService(PeriodOfServiceId id, LocalDate validTo, EndReasonCode endReason) {
         return endPeriodOfService(id, validTo, endReason, true);
     }
 
     /**
-     * Sets the end of a period of service, as {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, String)} does.
+     * Sets the end of a period of service, as
+     * {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, EndReasonCode)} does.
      *
      * @param id the ID of the period of service
      * @param validTo the first date on which the period of service no longer holds
@@ -299,15 +300,15 @@ public class EmploymentService {
      * @param checkOthers false when the caller checks the other periods of service of the person itself, those that
      *        continue this one and those at the same employer
      * @return the period of service with all its terms, and the records of it that the end changed
-     * @throws FuhitoException as {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, String)} does
+     * @throws FuhitoException as {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, EndReasonCode)} does
      */
-    Ended endPeriodOfService(PeriodOfServiceId id, LocalDate validTo, String endReason, boolean checkOthers) {
+    Ended endPeriodOfService(PeriodOfServiceId id, LocalDate validTo, EndReasonCode endReason, boolean checkOthers) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         PeriodOfService periodOfService = getPeriodOfService(id).periodOfService();
         if (!to.isAfter(periodOfService.period().from())) {
             throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", to.toString()));
         }
-        RefItem reason = rules.usableItem(RefKind.END_REASON, endReason, periodOfService.endReasonId());
+        RefItem reason = rules.usableItem(endReason, periodOfService.endReasonId());
         guards.masked().requireNone(periodOfService.personId(), "endReason", reason);
         if (checkOthers) {
             requireEndsByNext(periodOfService, to);
@@ -319,7 +320,8 @@ public class EmploymentService {
 
     /**
      * Ends some periods of service on one date in one write, as
-     * {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, String)} does for each. Each keeps its end reason.
+     * {@link #endPeriodOfService(PeriodOfServiceId, LocalDate, EndReasonCode)} does for each. Each keeps its end
+     * reason.
      *
      * @param ids the IDs of periods of service that start before the date and hold on it
      * @param to the date
@@ -467,7 +469,8 @@ public class EmploymentService {
                         .flatMap(t -> Stream.of(t.employmentTypeId(), t.gradeId(), t.leaveReasonId()))));
         return periodsOfService.stream()
                 .map(e -> new PeriodOfServiceView(e, codes.anyCodeOf(e.employer().externalEmployerId()),
-                        codes.anyCodeOf(e.endReasonId()), terms.getOrDefault(e.id(), List.of()).stream()
+                        codes.codeOf(CodeKind.END_REASON, e.endReasonId()),
+                        terms.getOrDefault(e.id(), List.of()).stream()
                                 .map(t -> new PeriodOfServiceView.TermsView(t,
                                         codes.codeOf(CodeKind.EMPLOYMENT_TYPE, t.employmentTypeId()),
                                         codes.codeOf(CodeKind.GRADE, t.gradeId()),
