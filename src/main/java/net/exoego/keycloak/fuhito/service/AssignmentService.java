@@ -25,7 +25,6 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
@@ -321,8 +320,7 @@ public class AssignmentService {
         Assignment next = new Assignment(ExtensionId.randomId(AssignmentRowId::new),
                 ExtensionId.randomId(AssignmentId::new), last.periodOfServiceId(), orgUnitId, period, jobTitleId,
                 last.occupationId(), last.kindId(),
-                rules.usableItemId(RefKind.WORK_LOCATION, request.workLocation(), null),
-                rules.usableItemId(RefKind.COST_CENTER, request.costCenter(), null),
+                rules.usableItemId(request.workLocation(), null), rules.usableItemId(request.costCenter(), null),
                 Boolean.TRUE.equals(request.head()), last.primary(), last.allocationPercent(),
                 request.displayOrder() == null ? 0 : request.displayOrder(), last.attributes(), null, 1);
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
@@ -502,7 +500,7 @@ public class AssignmentService {
             return new AssignmentView(id, periodOfService == null ? null : periodOfService.userId(),
                     new ValidPeriod(rows.getFirst().period().from(), rows.getLast().period().to()),
                     rows.stream()
-                            .map(r -> toViewRow(r, codes, UnitPlaces.ownOfRow(r, codes::anyCodeOf)))
+                            .map(r -> toViewRow(r, codes, UnitPlaces.ownOfRow(r, codes)))
                             .toList(), List.of());
         }).toList();
     }

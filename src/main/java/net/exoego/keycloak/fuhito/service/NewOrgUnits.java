@@ -8,10 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -128,10 +129,13 @@ final class NewOrgUnits {
                 .map(OrgUnitLink::parentId)
                 .findFirst()
                 .orElse(null);
-        Function<RefItemId, String> code = itemId -> itemId == null ? null
-                : items.byId().apply(itemId).map(RefItem::code).orElse(null);
         return OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId).withPlaces(new LocationAndCost(
-                code.apply(version.workLocationId()), code.apply(version.costCenterId()), null, null));
+                codeOf(CodeKind.WORK_LOCATION, version.workLocationId()),
+                codeOf(CodeKind.COST_CENTER, version.costCenterId()), null, null));
+    }
+
+    private <T extends RefItemCode<T>> T codeOf(CodeKind<T> kind, RefItemId itemId) {
+        return itemId == null ? null : items.byId().apply(itemId).map(kind::codeOf).orElse(null);
     }
 
     /**

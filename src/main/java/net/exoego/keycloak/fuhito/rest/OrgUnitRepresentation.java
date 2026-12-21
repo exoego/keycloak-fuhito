@@ -4,10 +4,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.NewOrgUnit;
@@ -190,8 +192,9 @@ public record OrgUnitRepresentation(
         OrgUnitName read = version.names().valueIn(language);
         return new OrgUnitRepresentation(unit.id(), unit.version(), version.code(), read.name(),
                 read.shortName(), read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
-                state.unitType(), places.workLocation(), places.costCenter(), places.effectiveWorkLocation(),
-                places.effectiveCostCenter(), state.legalEntity() ? Boolean.TRUE : null,
+                state.unitType(), RefItemCode.textOf(places.workLocation()), RefItemCode.textOf(places.costCenter()),
+                RefItemCode.textOf(places.effectiveWorkLocation()),
+                RefItemCode.textOf(places.effectiveCostCenter()), state.legalEntity() ? Boolean.TRUE : null,
                 state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
                 state.parentId(), period.from(), period.to(),
                 version.displayOrder(), version.attributes(), null, SourceSystem.textOf(unit.source()),
@@ -200,13 +203,16 @@ public record OrgUnitRepresentation(
     }
 
     OrgUnitChange toChange() {
-        return new OrgUnitChange(validFrom, code, primaryLanguage, names, unitType, workLocation, costCenter,
-                displayOrder, attributes);
+        return new OrgUnitChange(validFrom, code, primaryLanguage, names, unitType,
+                CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), displayOrder, attributes);
     }
 
     NewOrgUnit toNewOrgUnit() {
-        return new NewOrgUnit(code, primaryLanguage, names, unitType, workLocation, costCenter,
-                parentId, validFrom, displayOrder, attributes, ExternalId.ofOptionalField("externalId", externalId),
+        return new NewOrgUnit(code, primaryLanguage, names, unitType,
+                CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), parentId, validFrom, displayOrder,
+                attributes, ExternalId.ofOptionalField("externalId", externalId),
                 SourceSystem.ofOptionalField("source", source));
     }
 }

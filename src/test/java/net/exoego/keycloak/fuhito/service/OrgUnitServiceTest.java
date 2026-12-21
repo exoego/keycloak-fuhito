@@ -339,8 +339,9 @@ class OrgUnitServiceTest {
         createPlace(RefKind.WORK_LOCATION, "japan", true);
         createPlace(RefKind.COST_CENTER, "cc-hq", true);
         OrgUnitId company = createPlaced("Company", null, "tokyo", "cc-hq");
-        OrgUnitId japan = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Japan"), "region", "japan", null,
-                null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId japan = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Japan"), "region",
+                TestCodes.workLocationCode("japan"), null, null, LocalDate.parse("2026-04-01"), null, null, null,
+                null)).unit().id();
         OrgUnitId kanto = unitOfType("Kanto", "region", null);
         OrgUnitId branch = unitOfType("Tokyo", "branch", company);
         service.moveOrgUnit(kanto, japan, LocalDate.parse("2026-04-01"), "region");
@@ -758,7 +759,7 @@ class OrgUnitServiceTest {
         OrgUnitId unit = createChild("Unit", a);
         // The unit above changes its work location inside the details of the unit, and the unit moves later.
         service.changeDetails(a, new OrgUnitChange(LocalDate.parse("2026-07-01"), null, "ja", jaNames("A"), null,
-                "osaka", "cc-a", null,
+                TestCodes.workLocationCode("osaka"), TestCodes.costCenterCode("cc-a"), null,
                 null));
         service.moveOrgUnit(unit, b, LocalDate.parse("2026-10-01"));
         service.changeDetails(unit, renameChange(LocalDate.parse("2027-04-01"), "Later"));
@@ -1496,8 +1497,9 @@ class OrgUnitServiceTest {
     }
 
     private OrgUnitId createPlaced(String name, OrgUnitId parentId, String workLocation, String costCenter) {
-        return service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, workLocation, costCenter,
-                parentId, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        return service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null,
+                TestCodes.workLocationCode(workLocation), TestCodes.costCenterCode(costCenter), parentId,
+                LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }
 
     private static String placesOf(OrgUnitState state) {
@@ -1538,7 +1540,7 @@ class OrgUnitServiceTest {
         OrgUnitId team = createPlaced("Team", company, null, null);
 
         service.changeDetails(company, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, "ja", jaNames("Company"),
-                null, "osaka", null, null, null));
+                null, TestCodes.workLocationCode("osaka"), null, null, null));
         OrgUnitId moved = createPlaced("Moved", null, null, null);
         service.moveOrgUnit(team, moved, LocalDate.parse("2027-10-01"));
 
@@ -1560,19 +1562,21 @@ class OrgUnitServiceTest {
         refItems.insertItem(new RefItem(itemId("WORK_LOCATION-closed"), RefKind.WORK_LOCATION, "closed",
                 ItemNames.localizedEnglish("closed"), 0, Map.of(), false));
 
-        FuhitoException wrongKind = failureOf(new NewOrgUnit(null, "ja", jaNames("A"), null, "chief", null,
-                null, LocalDate.parse("2026-04-01"), null, null, null, null));
+        FuhitoException wrongKind = failureOf(new NewOrgUnit(null, "ja", jaNames("A"), null,
+                TestCodes.workLocationCode("chief"), null, null, LocalDate.parse("2026-04-01"), null, null, null,
+                null));
         assertEquals("ref_item.unknown", wrongKind.errorCode());
         assertEquals(Map.of("kind", "WORK_LOCATION", "code", "chief"), wrongKind.messageParams());
         assertEquals(Map.of("kind", "COST_CENTER", "code", "cc-old"), failureOf(new NewOrgUnit(null, "ja", jaNames("A"),
-                null, null, "cc-old", null, LocalDate.parse("2026-04-01"), null, null, null, null)).messageParams());
+                null, null, TestCodes.costCenterCode("cc-old"), null, LocalDate.parse("2026-04-01"), null, null, null,
+                null)).messageParams());
         assertEquals("closed null closed null", placesOf(service.changeDetails(unit,
                 new OrgUnitChange(LocalDate.parse("2026-05-01"),
-                null, "ja", jaNames("Unit"), null, "closed", null, null, null)).state()));
+                null, "ja", jaNames("Unit"), null, TestCodes.workLocationCode("closed"), null, null, null)).state()));
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.changeDetails(createPlaced(
                 "B", null, "tokyo", null), new OrgUnitChange(LocalDate.parse("2026-05-01"), null, "ja", jaNames("B"),
                 null,
-                "closed", null, null, null))).errorCode());
+                TestCodes.workLocationCode("closed"), null, null, null))).errorCode());
     }
 
     @Test

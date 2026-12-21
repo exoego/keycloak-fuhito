@@ -3,10 +3,12 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
 /**
  * The values of a request to create an org unit. They are not checked yet.
@@ -25,7 +27,8 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  * @param source the name of the system that makes the unit, or null
  */
 public record NewOrgUnit(String code, String primaryLanguage, Map<String, OrgUnitName> names, String unitType,
-        String workLocation, String costCenter, OrgUnitId parentId, LocalDate validFrom, Integer displayOrder,
+        WorkLocationCode workLocation, CostCenterCode costCenter, OrgUnitId parentId, LocalDate validFrom,
+        Integer displayOrder,
         Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 
     /**

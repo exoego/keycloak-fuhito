@@ -59,8 +59,9 @@ class DerivedPlacesTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId, String workLocation) {
-        return service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, workLocation, null, parentId,
-                LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        return service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null,
+                TestCodes.workLocationCode(workLocation), null, parentId, LocalDate.parse("2026-04-01"), null, null,
+                null, null)).unit().id();
     }
 
     private void assignToUnit(String id, OrgUnitId orgUnitId, RefItemId workLocationId) {
@@ -70,7 +71,8 @@ class DerivedPlacesTest {
     }
 
     private static OrgUnitChange detailsWith(String name, String workLocation, LocalDate validFrom) {
-        return new OrgUnitChange(validFrom, null, "ja", jaNames(name), null, workLocation, null, null, null);
+        return new OrgUnitChange(validFrom, null, "ja", jaNames(name), null, TestCodes.workLocationCode(workLocation),
+                null, null, null);
     }
 
     @Test
@@ -92,14 +94,16 @@ class DerivedPlacesTest {
     void aUnitWithBothValuesOfItsOwnReadsNothingAboveIt() {
         refItems.insertItem(new RefItem(itemId("COST_CENTER-cc"), RefKind.COST_CENTER, "cc",
                 ItemNames.localizedEnglish("cc"), 0, Map.of(), true));
-        OrgUnitId full = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Full"), null, "tokyo", "cc",
-                hospital, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId full = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Full"), null,
+                TestCodes.workLocationCode("tokyo"), TestCodes.costCenterCode("cc"), hospital,
+                LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         assignToUnit("full", full, null);
         int reads = store.defaultsReads;
 
         List<PropagatedChange> propagated = service.changeDetails(full,
                 new OrgUnitChange(LocalDate.parse("2026-05-01"), null, "ja",
-                jaNames("Full"), null, "osaka", "cc", null, null)).propagated();
+                jaNames("Full"), null, TestCodes.workLocationCode("osaka"), TestCodes.costCenterCode("cc"), null,
+                null)).propagated();
 
         assertEquals(List.of(new PropagatedChange(DerivedValue.ASSIGNMENT_EFFECTIVE_WORK_LOCATION,
                 assignmentId("full").value())), propagated);

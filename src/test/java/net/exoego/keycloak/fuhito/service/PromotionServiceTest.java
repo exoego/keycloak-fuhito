@@ -80,7 +80,8 @@ class PromotionServiceTest {
                 .periodOfService().id();
         this.ward = assignments.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), null, TestCodes.jobTitleCode("staff"),
-                TestCodes.occupationCode("nurse"), TestCodes.assignmentKindCode("regular"), "home", "cc-1", false, true,
+                TestCodes.occupationCode("nurse"), TestCodes.assignmentKindCode("regular"),
+                TestCodes.workLocationCode("home"), TestCodes.costCenterCode("cc-1"), false, true,
                 null, new BigDecimal("80"), 3, Map.of("desk", "A"),
                 null, null)).view().assignmentId();
         this.committee = assignments.addAssignment(new AssignmentValues(periodOfService, committee,
@@ -123,8 +124,8 @@ class PromotionServiceTest {
         assertTrue(after.primary());
         assertEquals(TestCodes.occupationCode("nurse"), rows.get(1).occupation());
         assertEquals(TestCodes.assignmentKindCode("regular"), rows.get(1).kind());
-        assertEquals("home", rows.get(1).places().workLocation());
-        assertEquals("cc-1", rows.get(1).places().costCenter());
+        assertEquals(TestCodes.workLocationCode("home"), rows.get(1).places().workLocation());
+        assertEquals(TestCodes.costCenterCode("cc-1"), rows.get(1).places().costCenter());
         assertEquals(new BigDecimal("80"), after.allocationPercent());
         assertEquals(3, after.displayOrder());
         assertEquals(Map.of("desk", "A"), after.attributes());

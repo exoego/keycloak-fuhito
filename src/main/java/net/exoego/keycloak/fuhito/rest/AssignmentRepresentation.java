@@ -182,7 +182,9 @@ public record AssignmentRepresentation(
             return new AssignmentValues(null, null, validFrom, null,
                     CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
                     CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                    CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), workLocation, costCenter, head, primary,
+                    CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind),
+                    CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                    CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), head, primary,
                     switchPrimary, allocationPercent, displayOrder, attributes, null, null);
         }
     }
@@ -198,9 +200,11 @@ public record AssignmentRepresentation(
                 null, null, null, null, view.rows().stream()
                         .map(r -> new Details(null, r.row().period().from(), r.row().period().to(),
                                 RefItemCode.textOf(r.jobTitle()), RefItemCode.textOf(r.occupation()),
-                                RefItemCode.textOf(r.kind()), r.places().workLocation(),
-                                r.places().costCenter(), r.places().effectiveWorkLocation(),
-                                r.places().effectiveCostCenter(), r.row().head(), r.row().primary(), null,
+                                RefItemCode.textOf(r.kind()), RefItemCode.textOf(r.places().workLocation()),
+                                RefItemCode.textOf(r.places().costCenter()),
+                                RefItemCode.textOf(r.places().effectiveWorkLocation()),
+                                RefItemCode.textOf(r.places().effectiveCostCenter()), r.row().head(), r.row().primary(),
+                                null,
                                 Numbers.plainDecimal(r.row().allocationPercent()), r.row().displayOrder(),
                                 r.row().attributes()))
                         .toList());
@@ -210,7 +214,9 @@ public record AssignmentRepresentation(
         return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom,
                 validTo, CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
                 CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), workLocation, costCenter, head, primary,
+                CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind),
+                CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), head, primary,
                 switchPrimary,
                 allocationPercent, displayOrder, attributes, ExternalId.ofOptionalField("externalId", externalId),
                 SourceSystem.ofOptionalField("source", source));

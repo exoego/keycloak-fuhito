@@ -519,7 +519,8 @@ class AttributeSyncServiceTest {
         Assignment row = assignmentStore.rowsOfPeriodOfService(
                 periodOfServiceStore.findByUser(userId("boss")).getFirst().id()).getFirst();
         assignmentService().changeDetails(row.assignmentId(), new AssignmentValues(null, null,
-                row.period().from(), null, null, null, null, "home", "cc", row.head(), row.primary(), false,
+                row.period().from(), null, null, null, null, TestCodes.workLocationCode("home"),
+                TestCodes.costCenterCode("cc"), row.head(), row.primary(), false,
                 null, null, null, null, null));
         nextDay();
         setAttributes("boss", "med", "director", null, null);

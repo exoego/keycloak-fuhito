@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
@@ -176,7 +177,9 @@ public class ReorganizationService {
         return switch (op) {
             case "create" -> {
                 OrgUnitState unit = orgUnits.createOrgUnit(new NewOrgUnit(step.code(), step.primaryLanguage(),
-                        step.names(), step.unitType(), step.workLocation(), step.costCenter(),
+                        step.names(), step.unitType(),
+                        CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
+                        CodeKind.COST_CENTER.ofOptionalField("costCenter", step.costCenter()),
                         resolveId("parent", step.parentId(), step.parentRef(), created), date,
                         step.displayOrder(), step.attributes(), null, null));
                 if (step.ref() != null && created.put(step.ref(), unit.unit().id()) != null) {
@@ -185,8 +188,10 @@ public class ReorganizationService {
                 yield new Result(op, unit);
             }
             case "change" -> new Result(op, orgUnits.changeDetails(targetOf(step, created), new OrgUnitChange(date,
-                    step.code(), step.primaryLanguage(), step.names(), step.unitType(), step.workLocation(),
-                    step.costCenter(), step.displayOrder(), step.attributes())));
+                    step.code(), step.primaryLanguage(), step.names(), step.unitType(),
+                    CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
+                    CodeKind.COST_CENTER.ofOptionalField("costCenter", step.costCenter()), step.displayOrder(),
+                    step.attributes())));
             case "move" -> new Result(op, orgUnits.moveOrgUnit(targetOf(step, created),
                     resolveId("parent", step.parentId(), step.parentRef(), created), date));
             case "end" -> new Result(op, orgUnits.endOrgUnit(targetOf(step, created), date));

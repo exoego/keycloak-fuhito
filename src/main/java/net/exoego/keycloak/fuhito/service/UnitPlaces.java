@@ -15,12 +15,14 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
-import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -49,15 +51,17 @@ final class UnitPlaces {
         }
         Map<OrgUnitId, UnitDefaults> applying = store.treeStore().defaultsOn(
                 states.stream().map(s -> s.unit().id()).toList(), date);
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.concat(
                 states.stream().flatMap(state -> Stream.of(state.version().workLocationId(),
                         state.version().costCenterId())),
                 applying.values().stream().flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
         return states.stream().map(state -> {
             UnitDefaults effective = applying.getOrDefault(state.unit().id(), UnitDefaults.NONE);
-            return state.withPlaces(new LocationAndCost(code.apply(state.version().workLocationId()),
-                    code.apply(state.version().costCenterId()), code.apply(effective.workLocationId()),
-                    code.apply(effective.costCenterId())));
+            return state.withPlaces(new LocationAndCost(codes.codeOf(CodeKind.WORK_LOCATION,
+                    state.version().workLocationId()),
+                    codes.codeOf(CodeKind.COST_CENTER, state.version().costCenterId()),
+                    codes.codeOf(CodeKind.WORK_LOCATION, effective.workLocationId()),
+                    codes.codeOf(CodeKind.COST_CENTER, effective.costCenterId())));
         }).toList();
     }
 
@@ -136,18 +140,18 @@ final class UnitPlaces {
                 day -> new HashSet<>()).add(row.orgUnitId()));
         Map<LocalDate, Map<OrgUnitId, UnitDefaults>> defaults = new HashMap<>();
         unitsByDay.forEach((day, ids) -> defaults.put(day, store.treeStore().defaultsOn(ids, day)));
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.concat(
                 rows.stream().flatMap(row -> Stream.of(row.workLocationId(), row.costCenterId())),
                 defaults.values().stream().flatMap(units -> units.values().stream())
                         .flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
         return rows.stream().map(row -> {
             UnitDefaults unit = defaults.get(row.period().nearestDate(dateOf.apply(row)))
                     .getOrDefault(row.orgUnitId(), UnitDefaults.NONE);
-            String workLocation = code.apply(row.workLocationId());
-            String costCenter = code.apply(row.costCenterId());
+            WorkLocationCode workLocation = codes.codeOf(CodeKind.WORK_LOCATION, row.workLocationId());
+            CostCenterCode costCenter = codes.codeOf(CodeKind.COST_CENTER, row.costCenterId());
             return new LocationAndCost(workLocation, costCenter,
-                    workLocation == null ? code.apply(unit.workLocationId()) : workLocation,
-                    costCenter == null ? code.apply(unit.costCenterId()) : costCenter);
+                    workLocation == null ? codes.codeOf(CodeKind.WORK_LOCATION, unit.workLocationId()) : workLocation,
+                    costCenter == null ? codes.codeOf(CodeKind.COST_CENTER, unit.costCenterId()) : costCenter);
         }).toList();
     }
 
@@ -155,11 +159,12 @@ final class UnitPlaces {
      * Gives a row of an assignment its own values only, for a read that does not need the ones that apply.
      *
      * @param row the row
-     * @param code the lookup of the code of a reference item
+     * @param codes the lookup of the codes of reference items
      * @return the values of the row
      */
-    static LocationAndCost ownOfRow(Assignment row, Function<RefItemId, String> code) {
-        return new LocationAndCost(code.apply(row.workLocationId()), code.apply(row.costCenterId()), null, null);
+    static LocationAndCost ownOfRow(Assignment row, CodeLookup codes) {
+        return new LocationAndCost(codes.codeOf(CodeKind.WORK_LOCATION, row.workLocationId()),
+                codes.codeOf(CodeKind.COST_CENTER, row.costCenterId()), null, null);
     }
 
     /**
@@ -170,10 +175,11 @@ final class UnitPlaces {
      * @return the units with their own values, in the same order
      */
     static List<OrgUnitState> withOwnPlaces(List<OrgUnitState> states, RefItemStore refItems) {
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, states.stream()
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, states.stream()
                 .flatMap(state -> Stream.of(state.version().workLocationId(), state.version().costCenterId())));
         return states.stream().map(state -> state.withPlaces(new LocationAndCost(
-                code.apply(state.version().workLocationId()), code.apply(state.version().costCenterId()), null,
+                codes.codeOf(CodeKind.WORK_LOCATION, state.version().workLocationId()),
+                codes.codeOf(CodeKind.COST_CENTER, state.version().costCenterId()), null,
                 null))).toList();
     }
 }

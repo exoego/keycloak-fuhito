@@ -566,7 +566,7 @@ class MembershipServiceTest {
         OrgUnitId team = placedUnit("Team", sales, null, null);
         orgUnits.changeDetails(company, new OrgUnitChange(LocalDate.parse("2026-10-01"), null, "ja",
                 jaNames("Company"), null,
-                "osaka", "cc-hq", null, null));
+                TestCodes.workLocationCode("osaka"), TestCodes.costCenterCode("cc-hq"), null, null));
         PeriodOfServiceId idlePeriodOfService = employUser("idle", null, null, null);
         AssignmentId atTop = assignAt(doctorPeriodOfService, company, null, null, false, 0);
         AssignmentId inTeam = assignAt(doctorPeriodOfService, team, null, null, true, 1);
@@ -609,10 +609,10 @@ class MembershipServiceTest {
         orgUnits.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), "matrix");
         assertEquals(List.of(inTeam, ownTokyo), assignmentIds(service.listMembers(project,
                 new MemberQuery(LocalDate.parse("2026-04-01"),
-                true, null, null, null, null, null, "matrix", null, null, "tokyo", null))));
+                true, null, null, null, null, null, "matrix", null, null, TestCodes.workLocationCode("tokyo"), null))));
         assertEquals(List.of(inProject), assignmentIds(service.listMembers(project,
                 new MemberQuery(LocalDate.parse("2026-04-01"), true,
-                null, null, null, null, null, "matrix", null, null, "osaka", null))));
+                null, null, null, null, null, "matrix", null, null, TestCodes.workLocationCode("osaka"), null))));
 
         FuhitoException unknown = assertThrows(FuhitoException.class, () -> service.listMembers(company,
                 placesQuery(LocalDate.parse("2026-04-01"), true, "nope", null, null, null)));
@@ -637,9 +637,12 @@ class MembershipServiceTest {
 
         // One read of the units for the whole page.
         assertEquals(1, orgUnitStore.defaultsReads - reads);
-        assertEquals(List.of(new LocationAndCost(null, null, "tokyo", "cc-hq"),
-                new LocationAndCost("home", null, "home", "cc-sales")), members.stream().map(Member::places).toList());
-        assertEquals(new LocationAndCost("home", null, "home", "cc-sales"),
+        assertEquals(List.of(new LocationAndCost(null, null, TestCodes.workLocationCode("tokyo"),
+                TestCodes.costCenterCode("cc-hq")), new LocationAndCost(TestCodes.workLocationCode("home"), null,
+                TestCodes.workLocationCode("home"), TestCodes.costCenterCode("cc-sales"))),
+                members.stream().map(Member::places).toList());
+        assertEquals(new LocationAndCost(TestCodes.workLocationCode("home"), null, TestCodes.workLocationCode("home"),
+                TestCodes.costCenterCode("cc-sales")),
                 service.assignmentsOf(userId("nurse"), LocalDate.parse("2026-04-01"), true).getFirst().places());
         // A unit with no values above it gives none.
         assertEquals(LocationAndCost.NONE, service.listMembers(ward,
@@ -647,23 +650,25 @@ class MembershipServiceTest {
     }
 
     private OrgUnitId placedUnit(String name, OrgUnitId parentId, String workLocation, String costCenter) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, workLocation, costCenter,
-                parentId, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null,
+                TestCodes.workLocationCode(workLocation), TestCodes.costCenterCode(costCenter), parentId,
+                LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }
 
     private AssignmentId assignAt(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, String workLocation,
             String costCenter, boolean primary, int displayOrder) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
                 LocalDate.parse("2026-04-01"), null, null,
-                null, TestCodes.assignmentKindCode("regular"), workLocation, costCenter, false, primary, null, null,
+                null, TestCodes.assignmentKindCode("regular"), TestCodes.workLocationCode(workLocation),
+                TestCodes.costCenterCode(costCenter), false, primary, null, null,
                 displayOrder, null, null, null))
                 .view().assignmentId();
     }
 
     private static MemberQuery placesQuery(LocalDate asOf, boolean includeDescendants, String workLocation,
             String costCenter, Integer first, Integer max) {
-        return new MemberQuery(asOf, includeDescendants, null, null, null, first, max, null, null, null, workLocation,
-                costCenter);
+        return new MemberQuery(asOf, includeDescendants, null, null, null, first, max, null, null, null,
+                TestCodes.workLocationCode(workLocation), TestCodes.costCenterCode(costCenter));
     }
 
     private List<AssignmentId> membersPlaced(OrgUnitId orgUnitId, LocalDate asOf, String workLocation,

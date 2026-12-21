@@ -9,11 +9,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -367,13 +368,15 @@ public class OrgUnitReadService {
                 .map(OrgUnitLink::parentId)
                 .collect(Collectors.toUnmodifiableSet());
         Collection<UnitDefaults> applyingOnDates = UnitPlaces.applyingTo(store, id, replaced).values();
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, applyingOnDates.stream()
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, applyingOnDates.stream()
                 .flatMap(applying -> Stream.of(applying.workLocationId(), applying.costCenterId())));
         Set<String> workLocations = new HashSet<>();
         Set<String> costCenters = new HashSet<>();
         for (UnitDefaults applying : applyingOnDates) {
-            Optional.ofNullable(code.apply(applying.workLocationId())).ifPresent(workLocations::add);
-            Optional.ofNullable(code.apply(applying.costCenterId())).ifPresent(costCenters::add);
+            Optional.ofNullable(RefItemCode.textOf(codes.codeOf(CodeKind.WORK_LOCATION, applying.workLocationId())))
+                    .ifPresent(workLocations::add);
+            Optional.ofNullable(RefItemCode.textOf(codes.codeOf(CodeKind.COST_CENTER, applying.costCenterId())))
+                    .ifPresent(costCenters::add);
         }
         return new ReplacedDetails(parentIds, Set.copyOf(workLocations), Set.copyOf(costCenters));
     }
@@ -416,10 +419,12 @@ public class OrgUnitReadService {
     public boolean changesPlaces(OrgUnitId id, LocalDate validFrom, String workLocation, String costCenter) {
         try {
             OrgUnitVersion current = rules.versionOn(id, Checks.requiredValue("validFrom", validFrom));
-            Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems,
+            CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems,
                     Stream.of(current.workLocationId(), current.costCenterId()));
-            return !Objects.equals(code.apply(current.workLocationId()), workLocation)
-                    || !Objects.equals(code.apply(current.costCenterId()), costCenter);
+            return !Objects.equals(RefItemCode.textOf(codes.codeOf(CodeKind.WORK_LOCATION, current.workLocationId())),
+                    workLocation)
+                    || !Objects.equals(RefItemCode.textOf(codes.codeOf(CodeKind.COST_CENTER, current.costCenterId())),
+                            costCenter);
         } catch (FuhitoException e) {
             return true;
         }

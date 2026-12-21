@@ -1,12 +1,14 @@
 package net.exoego.keycloak.fuhito.service;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
 /** Codes of reference items that a test names by their text, or null for none. */
 final class TestCodes {
@@ -40,5 +42,13 @@ final class TestCodes {
 
     static OccupationCode occupationCode(String code) {
         return code == null ? null : new OccupationCode(code);
+    }
+
+    static CostCenterCode costCenterCode(String code) {
+        return code == null ? null : new CostCenterCode(code);
+    }
+
+    static WorkLocationCode workLocationCode(String code) {
+        return code == null ? null : new WorkLocationCode(code);
     }
 }

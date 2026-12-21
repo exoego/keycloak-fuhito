@@ -106,7 +106,8 @@ public class OrgUnitMembersResource {
             MemberQuery query = new MemberQuery(asOf, includeDescendants,
                     CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
                     CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), status, first, max, hierarchy, after,
-                    seconded, workLocation, costCenter);
+                    seconded, CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                    CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter));
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
@@ -160,6 +161,7 @@ public class OrgUnitMembersResource {
         return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
                 new MemberQuery(asOf, includeDescendants, CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
                 CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), status, null, null, hierarchy, null, seconded,
-                workLocation, costCenter))));
+                CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter)))));
     }
 }
