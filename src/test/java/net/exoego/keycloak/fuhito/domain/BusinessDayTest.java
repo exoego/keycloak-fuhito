@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BusinessDayTest {
@@ -98,10 +100,11 @@ class BusinessDayTest {
 
         assertEquals(LocalDate.of(2026, 4, 1), dateOf(realm));
         assertEquals(realm, realm.withUnitSettings(null, null));
-        assertEquals(realm, realm.withUnitSettings(" ", ""));
-        assertEquals(LocalDate.of(2026, 3, 31), dateOf(realm.withUnitSettings("America/New_York", null)));
+        assertEquals(realm, realm.withUnitSettings(null, ""));
+        assertEquals(LocalDate.of(2026, 3, 31), dateOf(realm.withUnitSettings(ZoneId.of("America/New_York"), null)));
         assertEquals(LocalDate.of(2026, 3, 31), dateOf(realm.withUnitSettings(null, "04:00")));
-        assertEquals(LocalDate.of(2026, 3, 30), dateOf(realm.withUnitSettings(" America/New_York ", " 13:00 ")));
+        assertEquals(LocalDate.of(2026, 3, 30), dateOf(realm.withUnitSettings(ZoneId.of("America/New_York"),
+                " 13:00 ")));
         assertEquals(new BusinessDay.Rule(ZoneId.of("Asia/Tokyo"), java.time.LocalTime.of(0, 30)), realm);
     }
 
@@ -109,11 +112,31 @@ class BusinessDayTest {
     void rejectsBadSettingsOfAnOrgUnit() {
         BusinessDay.Rule realm = BusinessDay.realmRule("Asia/Tokyo", null);
 
-        FuhitoException zone = assertThrows(FuhitoException.class, () -> realm.withUnitSettings("Tokyo", null));
+        FuhitoException zone = assertThrows(FuhitoException.class, () -> BusinessDay.unitZoneOf("Tokyo"));
         assertEquals("org_unit.time_zone_invalid", zone.errorCode());
         assertEquals(Map.of("value", "Tokyo"), zone.messageParams());
         FuhitoException start = assertThrows(FuhitoException.class, () -> realm.withUnitSettings(null, "24:00"));
         assertEquals("org_unit.day_start_invalid", start.errorCode());
         assertEquals(Map.of("value", "24:00"), start.messageParams());
+    }
+
+    // The stored text is the one that the request sent, so a form that Java would write in another way fails.
+    @Test
+    void anOrgUnitTakesATimeZoneOnlyInTheFormThatJavaGivesBack() {
+        for (String id : List.of("Asia/Tokyo", "UTC", "Z", "+09:00", "UTC+09:00", "Etc/GMT-9")) {
+            assertEquals(ZoneId.of(id), BusinessDay.unitZoneOf(id), id);
+            assertEquals(id, BusinessDay.textOf(BusinessDay.unitZoneOf(id)));
+        }
+        for (String other : List.of("+9", "+0900", "UTC+9", "GMT+9", "-00:00", "asia/tokyo")) {
+            FuhitoException e = assertThrows(FuhitoException.class, () -> BusinessDay.unitZoneOf(other), other);
+            assertEquals("org_unit.time_zone_invalid", e.errorCode());
+            assertEquals(Map.of("value", other), e.messageParams());
+        }
+        assertNull(BusinessDay.unitZoneOf(null));
+        assertNull(BusinessDay.textOf(null));
+        assertEquals("invalid.blank",
+                assertThrows(FuhitoException.class, () -> BusinessDay.unitZoneOf(" ")).errorCode());
+        assertEquals("invalid.surrounding_space",
+                assertThrows(FuhitoException.class, () -> BusinessDay.unitZoneOf(" Asia/Tokyo")).errorCode());
     }
 }

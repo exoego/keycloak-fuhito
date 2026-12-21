@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -227,7 +228,7 @@ final class Writes {
                     ids, language);
             case SuccessionWrite succession -> OrgUnitSuccessionsRepresentation.ofSuccessions(succession.state());
             case TimeSettingsWrite time -> new TimeSettingsRepresentation(time.orgUnitId(),
-                    time.version(), time.timeZone(), time.dayStart());
+                    time.version(), BusinessDay.textOf(time.timeZone()), time.dayStart());
             case OrganizationLinkWrite link -> new OrganizationLinkRepresentation(link.orgUnitId(),
                     link.version(), KeycloakId.textOf(link.organizationId()));
             case PeriodOfServiceWrite periodOfService -> PeriodOfServiceRepresentation.ofView(

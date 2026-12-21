@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.jpa;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -137,7 +139,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         OrgUnitEntity entity = Rows.requireInRealm(em, OrgUnitEntity.class, unit.id().value(), realmId,
                 found -> found.realmId);
         entity.keycloakOrganizationId = KeycloakId.textOf(unit.keycloakOrganizationId());
-        entity.timeZone = unit.timeZone();
+        entity.timeZone = BusinessDay.textOf(unit.timeZone());
         entity.dayStart = unit.dayStart();
         entity.countUp();
     }
@@ -306,7 +308,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
             entity.realmId = realmId.value();
             entity.source = SourceSystem.textOf(unit.source());
             entity.keycloakOrganizationId = KeycloakId.textOf(unit.keycloakOrganizationId());
-            entity.timeZone = unit.timeZone();
+            entity.timeZone = BusinessDay.textOf(unit.timeZone());
             entity.dayStart = unit.dayStart();
             entity.version = unit.version();
             entity.counted = true;
@@ -526,7 +528,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     static OrgUnit toDomain(OrgUnitEntity e) {
         return new OrgUnit(new OrgUnitId(e.id), SourceSystem.ofStored(e.source),
-                KeycloakId.ofText(e.keycloakOrganizationId, OrganizationId::new), e.timeZone, e.dayStart, e.version);
+                KeycloakId.ofText(e.keycloakOrganizationId, OrganizationId::new),
+                e.timeZone == null ? null : ZoneId.of(e.timeZone), e.dayStart, e.version);
     }
 
     private List<OrgUnitVersion> withNames(List<OrgUnitVersionEntity> entities) {

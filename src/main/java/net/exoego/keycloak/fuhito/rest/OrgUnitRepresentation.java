@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -200,7 +201,7 @@ public record OrgUnitRepresentation(
                 state.parentId(), period.from(), period.to(),
                 version.displayOrder(), version.attributes(), null, SourceSystem.textOf(unit.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),
-                KeycloakId.textOf(unit.keycloakOrganizationId()), unit.timeZone(), unit.dayStart());
+                KeycloakId.textOf(unit.keycloakOrganizationId()), BusinessDay.textOf(unit.timeZone()), unit.dayStart());
     }
 
     OrgUnitChange toChange() {

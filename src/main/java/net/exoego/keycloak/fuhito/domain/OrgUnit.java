@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import java.time.ZoneId;
+
 /**
  * The identity of a node in the organization tree. It stays the same when the name, the code, or the parent
  * changes.
@@ -13,7 +15,7 @@ package net.exoego.keycloak.fuhito.domain;
  * @param version the number that each write of the resource counts up. A new resource has 1.
  */
 public record OrgUnit(OrgUnitId id, SourceSystem source, OrganizationId keycloakOrganizationId,
-        String timeZone, String dayStart, long version) {
+        ZoneId timeZone, String dayStart, long version) {
 
     /**
      * Creates a new unit with no time settings of its own.

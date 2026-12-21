@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -72,7 +73,7 @@ class UnitDaysTest {
         assertEquals(0, store.lineReads);
 
         // With one unit that sets its own time, a unit is looked up once, and then remembered.
-        orgUnits.setTime(root, "UTC", null);
+        orgUnits.setTime(root, BusinessDay.unitZoneOf("UTC"), null);
         UnitDays again = newDays();
         assertEquals(MARCH_31, again.ofUnit(child));
         assertEquals(MARCH_31, again.ofUnit(child));
@@ -86,11 +87,11 @@ class UnitDaysTest {
         OrgUnitId sales = createUnit("Sales", america);
         OrgUnitId team = createUnit("Team", sales);
         OrgUnitId desk = createUnit("Desk", team);
-        orgUnits.setTime(america, "America/New_York", null);
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), null);
         // After 13:00 the date changes, so 12:00 on March 31 in New York is still March 30.
         orgUnits.setTime(sales, null, "13:00");
         // 01:00 on April 1 in Tokyo is March 31 with the day start of 13:00 from above.
-        orgUnits.setTime(team, "Asia/Tokyo", null);
+        orgUnits.setTime(team, BusinessDay.unitZoneOf("Asia/Tokyo"), null);
 
         UnitDays days = newDays();
 
@@ -101,7 +102,7 @@ class UnitDaysTest {
         assertEquals(MARCH_31, days.ofUnit(team));
         assertEquals(MARCH_31, days.ofUnit(desk));
         assertEquals(Set.of(APRIL_1, MARCH_31, MARCH_30), days.datesEverywhere());
-        assertEquals("Asia/Tokyo", store.units.get(team).timeZone());
+        assertEquals(ZoneId.of("Asia/Tokyo"), store.units.get(team).timeZone());
         assertNull(store.units.get(team).dayStart());
     }
 
@@ -110,7 +111,7 @@ class UnitDaysTest {
         OrgUnitId america = createUnit("America", null);
         OrgUnitId sales = createUnit("Sales", america);
         OrgUnitId japan = createUnit("Japan", null);
-        orgUnits.setTime(america, "America/New_York", null);
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), null);
         UnitDays days = newDays();
         assertEquals(MARCH_31, days.ofUnit(america));
 
@@ -131,7 +132,7 @@ class UnitDaysTest {
         OrgUnitId america = createUnit("America", null);
         OrgUnitId japan = createUnit("Japan", null);
         OrgUnitId office = createUnit("Office", america);
-        orgUnits.setTime(america, "America/New_York", null);
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), null);
         assertEquals(MARCH_31, newDays().ofUnit(office));
 
         // The move starts on April 1, which is today for the realm.
@@ -143,7 +144,7 @@ class UnitDaysTest {
     @Test
     void clearingTheSettingsPutsTheUnitBackOnTheDateFromAbove() {
         OrgUnitId america = createUnit("America", null);
-        orgUnits.setTime(america, "America/New_York", "13:00");
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), "13:00");
         assertEquals(MARCH_30, newDays().ofUnit(america));
 
         orgUnits.setTime(america, null, null);
@@ -155,9 +156,10 @@ class UnitDaysTest {
     @Test
     void rejectsBadSettingsAndKeepsTheOldOnes() {
         OrgUnitId america = createUnit("America", null);
-        orgUnits.setTime(america, "America/New_York", "04:00");
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), "04:00");
 
-        FuhitoException zone = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, "New York", null));
+        FuhitoException zone = assertThrows(FuhitoException.class,
+                () -> orgUnits.setTime(america, BusinessDay.unitZoneOf("New York"), null));
         assertEquals(FuhitoException.Reason.INVALID, zone.failureReason());
         assertEquals("org_unit.time_zone_invalid", zone.errorCode());
         FuhitoException start = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, null, "4am"));
@@ -165,31 +167,32 @@ class UnitDaysTest {
         assertEquals("org_unit.day_start_invalid", start.errorCode());
         assertEquals("org_unit.not_found",
                 assertThrows(FuhitoException.class, () -> orgUnits.setTime(unitId("nope"), null, null)).errorCode());
-        assertEquals("America/New_York", store.units.get(america).timeZone());
+        assertEquals(ZoneId.of("America/New_York"), store.units.get(america).timeZone());
         assertEquals("04:00", store.units.get(america).dayStart());
     }
 
     @Test
     void rejectsSettingsWithSpacesAroundThem() {
         OrgUnitId america = createUnit("America", null);
-        orgUnits.setTime(america, "America/New_York", "04:00");
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), "04:00");
 
         for (String zone : List.of(" Asia/Tokyo", "Asia/Tokyo　", "Asia/Tokyo\n")) {
-            FuhitoException e = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, zone, null));
+            FuhitoException e = assertThrows(FuhitoException.class,
+                    () -> orgUnits.setTime(america, BusinessDay.unitZoneOf(zone), null));
             assertEquals("invalid.surrounding_space", e.errorCode());
             assertEquals(Map.of("field", "timeZone"), e.messageParams());
         }
         FuhitoException start = assertThrows(FuhitoException.class, () -> orgUnits.setTime(america, null, "04:00\t"));
         assertEquals("invalid.surrounding_space", start.errorCode());
         assertEquals(Map.of("field", "dayStart"), start.messageParams());
-        assertEquals("America/New_York", store.units.get(america).timeZone());
+        assertEquals(ZoneId.of("America/New_York"), store.units.get(america).timeZone());
         assertEquals("04:00", store.units.get(america).dayStart());
     }
 
     @Test
     void aReadWithNoDateUsesTheDateOfTheUnit() {
         OrgUnitId america = createUnit("America", null);
-        orgUnits.setTime(america, "America/New_York", null);
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), null);
         OrgUnitId opensInApril = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("New Office"), null,
                 america, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         OrgUnitReadService reads = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(),
@@ -223,18 +226,18 @@ class UnitDaysTest {
     @Test
     void anEmptyTimeSettingFails() {
         OrgUnitId america = createUnit("America", null);
-        orgUnits.setTime(america, "America/New_York", "04:00");
+        orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), "04:00");
 
         for (String blank : List.of("", "  ")) {
             FuhitoException zone = assertThrows(FuhitoException.class,
-                    () -> orgUnits.setTime(america, blank, "13:00"));
+                    () -> orgUnits.setTime(america, BusinessDay.unitZoneOf(blank), "13:00"));
             assertEquals("invalid.blank", zone.errorCode());
             assertEquals(Map.of("field", "timeZone"), zone.messageParams());
             FuhitoException start = assertThrows(FuhitoException.class,
-                    () -> orgUnits.setTime(america, "Asia/Tokyo", blank));
+                    () -> orgUnits.setTime(america, BusinessDay.unitZoneOf("Asia/Tokyo"), blank));
             assertEquals(Map.of("field", "dayStart"), start.messageParams());
         }
-        assertEquals("America/New_York", store.units.get(america).timeZone());
+        assertEquals(ZoneId.of("America/New_York"), store.units.get(america).timeZone());
         assertEquals("04:00", store.units.get(america).dayStart());
     }
 
@@ -243,7 +246,7 @@ class UnitDaysTest {
     void aCycleOfParentsDoesNotHangTheLookup() {
         OrgUnitId a = createUnit("A", null);
         OrgUnitId b = createUnit("B", a);
-        orgUnits.setTime(b, "America/New_York", null);
+        orgUnits.setTime(b, BusinessDay.unitZoneOf("America/New_York"), null);
         store.links.add(new OrgUnitLink(ExtensionId.randomId(OrgUnitLinkId::new), store.defaultHierarchyId(), a, b,
                 ValidPeriod.startingAt(LocalDate.of(2020, 4, 1))));
 

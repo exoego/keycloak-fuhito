@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
@@ -159,7 +160,7 @@ public final class RealmExportPages {
         Map<OrgUnitId, List<OrgUnitSuccession>> successions = export.successionsOf(ids).stream()
                 .collect(Collectors.groupingBy(OrgUnitSuccession::predecessorId));
         return toPage(units, unit -> unit.id().value(), unit -> new RealmExport.Unit(unit.id(), unit.version(),
-                SourceSystem.textOf(unit.source()), unit.timeZone(), unit.dayStart(),
+                SourceSystem.textOf(unit.source()), BusinessDay.textOf(unit.timeZone()), unit.dayStart(),
                 versions.getOrDefault(unit.id(), List.of()).stream()
                         .map(v -> new RealmExport.Version(v.id(), v.period().from(),
                                 v.period().to(), v.code(), v.names().primaryLanguage(), v.names().byLanguage(),

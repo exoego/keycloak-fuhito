@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -511,7 +512,7 @@ class ImportServiceTest {
         assertEquals(Map.of("orgUnits", new Counts(0, 0, 1)), again.countsByList());
         assertEquals(Map.of("orgUnits", new Counts(0, 0, 1)), same.countsByList());
         assertEquals(Map.of("orgUnits", new Counts(0, 1, 0)), cleared.countsByList());
-        assertEquals("Asia/Tokyo", orgUnitStore.findUnit(h).orElseThrow().timeZone());
+        assertEquals(ZoneId.of("Asia/Tokyo"), orgUnitStore.findUnit(h).orElseThrow().timeZone());
         assertEquals(null, orgUnitStore.findUnit(h).orElseThrow().dayStart());
         assertEquals(1, errorsOf(importUnits(LocalDate.parse("2026-04-01"), timedUnit("H", "Nowhere/City",
                 null))).size());

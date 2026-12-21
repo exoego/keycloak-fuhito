@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
@@ -389,7 +391,7 @@ final class OrgUnitImport {
             return false;
         }
         OrgUnit unit = units.findUnit(id).orElseThrow();
-        String zone = row.givenOr("timeZone", row.timeZone(), unit.timeZone());
+        ZoneId zone = row.givenOr("timeZone", BusinessDay.unitZoneOf(row.timeZone()), unit.timeZone());
         String start = row.givenOr("dayStart", row.dayStart(), unit.dayStart());
         if (Objects.equals(zone, unit.timeZone()) && Objects.equals(start, unit.dayStart())) {
             return false;

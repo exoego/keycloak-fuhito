@@ -276,10 +276,7 @@ final class RestoreCheck {
             case "change-orders.note" -> ChangeOrderService.checkedNote((String) value);
             case "employment-terms.workPercent", "assignments.allocationPercent" ->
                     Checks.optionalPercent(field, (BigDecimal) value);
-            case "org-units.timeZone" -> {
-                ANY_DAY.withUnitSettings(Checks.unpaddedText(field, (String) value), null);
-                yield value;
-            }
+            case "org-units.timeZone" -> BusinessDay.textOf(BusinessDay.unitZoneOf((String) value));
             case "org-units.dayStart" -> {
                 ANY_DAY.withUnitSettings(null, Checks.unpaddedText(field, (String) value));
                 yield value;

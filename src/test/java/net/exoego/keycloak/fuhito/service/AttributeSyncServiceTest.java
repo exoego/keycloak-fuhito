@@ -753,7 +753,8 @@ class AttributeSyncServiceTest {
     // 23:00 on June 14 in New York, where the realm is. Surgery is in Tokyo, where it is already June 15.
     private void putSurgeryOnTheNextDate() {
         rule = BusinessDay.realmRule("America/New_York", null);
-        new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock).setTime(surgery, "Asia/Tokyo", null);
+        new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock).setTime(surgery,
+                BusinessDay.unitZoneOf("Asia/Tokyo"), null);
     }
 
     @Test
@@ -794,7 +795,7 @@ class AttributeSyncServiceTest {
         OrgUnitId lab = orgUnits.createOrgUnit(new NewOrgUnit("lab", "ja", jaNames("Lab"), null, null,
                 LocalDate.parse("2026-06-15"),
                 null, null, null, null)).unit().id();
-        orgUnits.setTime(lab, "America/Los_Angeles", null);
+        orgUnits.setTime(lab, BusinessDay.unitZoneOf("America/Los_Angeles"), null);
         attributes.remove("alice");
         setAttributes("bob", "lab", null, null, null);
 

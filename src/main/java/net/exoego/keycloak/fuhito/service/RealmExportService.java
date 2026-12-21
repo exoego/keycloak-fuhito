@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
@@ -317,7 +318,8 @@ public class RealmExportService {
         OrgUnitStore store = stores.orgUnits();
         for (RealmExport.Unit u : units) {
             store.insertUnit(new OrgUnit(u.id(), SourceSystem.ofStored(u.source()),
-                    u.organizationAlias() == null ? null : organizations.get(u.organizationAlias()), u.timeZone(),
+                    u.organizationAlias() == null ? null : organizations.get(u.organizationAlias()),
+                    BusinessDay.unitZoneOf(u.timeZone()),
                     u.dayStart(), versionOrFirst(u.version())));
             longWrite.rowDone();
         }
