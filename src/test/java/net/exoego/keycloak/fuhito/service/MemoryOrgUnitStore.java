@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
@@ -72,7 +73,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     }
 
     @Override
-    public Optional<OrgUnit> findUnitByCode(String code, LocalDate date) {
+    public Optional<OrgUnit> findUnitByCode(OrgUnitCode code, LocalDate date) {
         return versions.stream()
                 .filter(v -> code.equals(v.code()) && v.period().containsDate(date))
                 .findFirst()
@@ -80,7 +81,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     }
 
     @Override
-    public List<OrgUnitVersion> versionsWithCodes(Collection<String> codes) {
+    public List<OrgUnitVersion> versionsWithCodes(Collection<OrgUnitCode> codes) {
         manyReads++;
         return versions.stream().filter(v -> v.code() != null && codes.contains(v.code())).toList();
     }

@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 
 
@@ -17,7 +18,7 @@ import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
  * @param hierarchy the code of the hierarchy of the parents and of the roots, or null for the default one
  * @param asOf the date, or null for today of the realm
  */
-public record OrgUnitQuery(String q, String code, UnitTypeCode unitType, Boolean lateral, Boolean rollup,
+public record OrgUnitQuery(String q, OrgUnitCode code, UnitTypeCode unitType, Boolean lateral, Boolean rollup,
         Boolean legalEntity, boolean roots, String hierarchy, LocalDate asOf) {
 
     /**

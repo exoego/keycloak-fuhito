@@ -9,6 +9,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
@@ -209,6 +210,16 @@ final class TestIds {
      */
     static StaffNumber staffNumber(String number) {
         return number == null ? null : new StaffNumber(number);
+    }
+
+    /**
+     * Makes the code of an org unit from its text.
+     *
+     * @param code the text, or null
+     * @return the code, or null for no text
+     */
+    static OrgUnitCode orgUnitCode(String code) {
+        return code == null ? null : new OrgUnitCode(code);
     }
 
     /**

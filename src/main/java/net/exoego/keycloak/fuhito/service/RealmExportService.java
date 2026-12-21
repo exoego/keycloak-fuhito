@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -326,7 +327,7 @@ public class RealmExportService {
         }
         for (RealmExport.Unit u : units) {
             u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id(), u.id(),
-                    new ValidPeriod(v.validFrom(), v.validTo()), v.code(),
+                    new ValidPeriod(v.validFrom(), v.validTo()), OrgUnitCode.ofStored(v.code()),
                     Localized.checkedValues(v.primaryLanguage(), v.names(), (field, name) -> name.checkedAt(field)),
                     v.unitTypeId(), v.workLocationId(),
                     v.costCenterId(), v.displayOrder(), v.attributes())));

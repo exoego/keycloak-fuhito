@@ -281,7 +281,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             query.setParameter("text", "%" + escaped + "%");
         }
         if (search.code() != null) {
-            query.setParameter("code", search.code());
+            query.setParameter("code", search.code().value());
         }
         if (search.unitTypeId() != null) {
             query.setParameter("unitTypeId", search.unitTypeId().value());
