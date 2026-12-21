@@ -16,10 +16,13 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
+import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
@@ -32,6 +35,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -154,7 +158,7 @@ public class MembershipService {
         RefItemId workLocationId = filterId(RefKind.WORK_LOCATION, query.workLocation());
         RefItemId costCenterId = filterId(RefKind.COST_CENTER, query.costCenter());
         return new MemberFilter(hierarchy, orgUnitId, query.includeDescendants(), date,
-                filterId(RefKind.OCCUPATION, query.occupation()), filterId(RefKind.JOB_TITLE, query.jobTitle()),
+                filterId(query.occupation()), filterId(query.jobTitle()),
                 Checks.optionalEnum("status", EmploymentStatus.class, query.status(), null),
                 query.seconded() == null ? null
                         : new MemberFilter.Seconded(query.seconded(), orgUnits.defaultHierarchyId()),
@@ -309,8 +313,9 @@ public class MembershipService {
             boolean seconded = periodOfService.secondedTo(legalEntities.get(row.orgUnitId()));
             members.add(new Member(row, periodOfService,
                     codes.anyCodeOf(periodOfService.employer().externalEmployerId()), terms,
-                    codes.anyCodeOf(row.jobTitleId()), codes.anyCodeOf(row.occupationId()),
-                    codes.anyCodeOf(row.kindId()),
+                    codes.codeOf(CodeKind.JOB_TITLE, row.jobTitleId()),
+                    codes.codeOf(CodeKind.OCCUPATION, row.occupationId()),
+                    codes.codeOf(CodeKind.ASSIGNMENT_KIND, row.kindId()),
                     codes.codeOf(CodeKind.EMPLOYMENT_TYPE, terms.employmentTypeId()),
                     codes.codeOf(CodeKind.GRADE, terms.gradeId()),
                     unitOf.apply(row.orgUnitId()), pathOf == null ? null : pathOf.apply(row.orgUnitId()), seconded,
@@ -354,7 +359,8 @@ public class MembershipService {
      * @param kind the code of the assignment kind
      * @param asOf the date, or null for today of the realm
      */
-    public record AssignmentQuery(OrgUnitId orgUnitId, String jobTitle, String occupation, String kind,
+    public record AssignmentQuery(OrgUnitId orgUnitId, JobTitleCode jobTitle, OccupationCode occupation,
+            AssignmentKindCode kind,
             LocalDate asOf) {
     }
 
@@ -397,9 +403,12 @@ public class MembershipService {
 
     private AssignmentStore.AssignmentFilter toFilter(AssignmentQuery search) {
         LocalDate date = search.asOf() == null ? today.ofRealm() : search.asOf();
-        return new AssignmentStore.AssignmentFilter(search.orgUnitId(), filterId(RefKind.JOB_TITLE, search.jobTitle()),
-                filterId(RefKind.OCCUPATION, search.occupation()), filterId(RefKind.ASSIGNMENT_KIND, search.kind()),
-                date);
+        return new AssignmentStore.AssignmentFilter(search.orgUnitId(), filterId(search.jobTitle()),
+                filterId(search.occupation()), filterId(search.kind()), date);
+    }
+
+    private RefItemId filterId(RefItemCode<?> code) {
+        return code == null ? null : filterId(code.refKind(), code.value());
     }
 
     private RefItemId filterId(RefKind kind, String code) {

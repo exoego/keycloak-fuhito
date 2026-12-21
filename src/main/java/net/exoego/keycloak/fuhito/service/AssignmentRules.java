@@ -14,7 +14,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
-import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -47,9 +47,9 @@ final class AssignmentRules {
     Assignment buildRow(AssignmentRowId rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
             OrgUnitId orgUnitId, ValidPeriod period, AssignmentValues values, Assignment current, SourceSystem source) {
         return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
-                usableItemId(RefKind.JOB_TITLE, values.jobTitle(), current == null ? null : current.jobTitleId()),
-                usableItemId(RefKind.OCCUPATION, values.occupation(), current == null ? null : current.occupationId()),
-                usableItemId(RefKind.ASSIGNMENT_KIND, values.kind(), current == null ? null : current.kindId()),
+                usableItemId(values.jobTitle(), current == null ? null : current.jobTitleId()),
+                usableItemId(values.occupation(), current == null ? null : current.occupationId()),
+                usableItemId(values.kind(), current == null ? null : current.kindId()),
                 usableItemId(RefKind.WORK_LOCATION, values.workLocation(),
                         current == null ? null : current.workLocationId()),
                 usableItemId(RefKind.COST_CENTER, values.costCenter(), current == null ? null : current.costCenterId()),
@@ -61,15 +61,13 @@ final class AssignmentRules {
                 source, current == null ? 1 : current.version());
     }
 
+    RefItemId usableItemId(RefItemCode<?> code, RefItemId currentId) {
+        return code == null ? null : EmploymentRules.requireUsable(code, refItems.findByCode(code), currentId).id();
+    }
+
     RefItemId usableItemId(RefKind kind, String code, RefItemId currentId) {
-        if (code == null) {
-            return null;
-        }
-        return refItems.findByCode(kind, code)
-                .filter(item -> item.active() || item.id().equals(currentId))
-                .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", kind.name(), "code", code)));
+        return code == null ? null
+                : EmploymentRules.requireUsable(kind, code, refItems.findByCode(kind, code), currentId).id();
     }
 
     // A period of service has at most one primary assignment on any date.

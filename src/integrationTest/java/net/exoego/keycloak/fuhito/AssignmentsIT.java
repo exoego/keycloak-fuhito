@@ -257,6 +257,13 @@ class AssignmentsIT {
                 + "\", \"validFrom\": \"2026-03-31\"}")));
         assertEquals("ref_item.unknown", errorOf(400, api.postJson("/assignments", assignmentBody(xMedicine, ", \"jobTitle\": \"physician\""))));
         assertEquals("invalid.percent", errorOf(400, api.postJson("/assignments", assignmentBody(xMedicine, ", \"allocationPercent\": 0"))));
+        for (String field : List.of("jobTitle", "occupation", "kind")) {
+            HttpResponse<String> malformed = api.postJson("/assignments",
+                    assignmentBody(xMedicine, ", \"" + field + "\": \"a b\""));
+            assertEquals("invalid.code", errorOf(400, malformed), field);
+            assertEquals(field, Api.jsonBody(malformed).get("params").get("field").asText());
+        }
+        assertEquals("invalid.code", errorOf(400, api.sendGet("/assignments?jobTitle=a%20b")));
         assertEquals("invalid.required", errorOf(400, api.postJson("/assignments", "{\"periodOfServiceId\": \""
                 + periodOfService + "\"}")));
         assertEquals("assignment.not_valid_on", errorOf(404, api.putWithVersion("/assignments/" + id + "/details", "{\"validFrom\": \"2026-03-31\"}")));

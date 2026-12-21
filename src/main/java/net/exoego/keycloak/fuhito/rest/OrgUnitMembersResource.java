@@ -10,6 +10,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.MemberQuery;
@@ -102,8 +103,10 @@ public class OrgUnitMembersResource {
             @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
-            MemberQuery query = new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max,
-                    hierarchy, after, seconded, workLocation, costCenter);
+            MemberQuery query = new MemberQuery(asOf, includeDescendants,
+                    CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
+                    CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), status, first, max, hierarchy, after,
+                    seconded, workLocation, costCenter);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
@@ -155,7 +158,8 @@ public class OrgUnitMembersResource {
             @QueryParam("costCenter") String costCenter) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
-                new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, null, null, hierarchy, null,
-                        seconded, workLocation, costCenter))));
+                new MemberQuery(asOf, includeDescendants, CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
+                CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), status, null, null, hierarchy, null, seconded,
+                workLocation, costCenter))));
     }
 }

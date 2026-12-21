@@ -3,8 +3,11 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
+import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
+import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 
@@ -28,7 +31,8 @@ import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
  * @param places the work location and the cost center of the assignment and the ones that apply on the date
  */
 public record Member(Assignment assignment, PeriodOfService periodOfService, String externalEmployer,
-        EmploymentTerms terms, String jobTitle,
-        String occupation, String kind, EmploymentTypeCode employmentType, GradeCode grade, OrgUnitState orgUnit,
+        EmploymentTerms terms, JobTitleCode jobTitle,
+        OccupationCode occupation, AssignmentKindCode kind, EmploymentTypeCode employmentType, GradeCode grade,
+        OrgUnitState orgUnit,
         List<OrgUnitState> orgUnitPath, boolean seconded, LocationAndCost places) {
 }

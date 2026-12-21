@@ -116,8 +116,10 @@ class MembershipServiceTest {
 
     private AssignmentId assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom,
             String occupation, String jobTitle, boolean primary, Integer displayOrder) {
-        return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, null, jobTitle,
-                occupation, "regular", jobTitle != null, primary, null, null, displayOrder, null, null, null)).view()
+        return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, null,
+                TestCodes.jobTitleCode(jobTitle), TestCodes.occupationCode(occupation),
+                TestCodes.assignmentKindCode("regular"), jobTitle != null, primary, null, null, displayOrder, null,
+                null, null)).view()
                         .assignmentId();
     }
 
@@ -340,9 +342,9 @@ class MembershipServiceTest {
         assertEquals(List.of(), userIds(service.listMembers(nursing, queryOn(LocalDate.parse("2026-10-01")))));
 
         Member doctor = spring.getFirst();
-        assertEquals("physician", doctor.occupation());
-        assertEquals("director", doctor.jobTitle());
-        assertEquals("regular", doctor.kind());
+        assertEquals(TestCodes.occupationCode("physician"), doctor.occupation());
+        assertEquals(TestCodes.jobTitleCode("director"), doctor.jobTitle());
+        assertEquals(TestCodes.assignmentKindCode("regular"), doctor.kind());
         assertTrue(doctor.assignment().head());
         assertEquals("D-1", doctor.periodOfService().staffNumber());
         assertNull(doctor.employmentType());
@@ -381,11 +383,14 @@ class MembershipServiceTest {
                 TestCodes.gradeCode("g2"), "ON_LEAVE", null, null));
 
         assertEquals(List.of("nurse"), userIds(service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, "nurse", null, null, null, null))));
+                new MemberQuery(LocalDate.parse("2026-04-01"), false, TestCodes.occupationCode("nurse"), null, null,
+                null, null))));
         assertEquals(List.of("doctor"), userIds(service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, "director", null, null, null))));
+                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, TestCodes.jobTitleCode("director"), null,
+                null, null))));
         assertEquals(List.of(), userIds(service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, "nurse", "director", null, null, null))));
+                new MemberQuery(LocalDate.parse("2026-04-01"), false, TestCodes.occupationCode("nurse"),
+                TestCodes.jobTitleCode("director"), null, null, null))));
         assertEquals(List.of("doctor", "nurse", "clerk"), userIds(service.listMembers(ward,
                 new MemberQuery(LocalDate.parse("2026-04-01"), false, null, null, "ACTIVE", null, null))));
         assertEquals(List.of("doctor", "clerk"), userIds(service.listMembers(ward,
@@ -405,10 +410,12 @@ class MembershipServiceTest {
         assignToUnit(clerkPeriodOfService, otherHospital, LocalDate.parse("2026-05-01"), null, null, true, null);
 
         assertEquals(List.of(director), service.searchAssignments(new MembershipService.AssignmentQuery(null,
-                "director", null, null, LocalDate.parse("2026-04-15")), Page.ofRequest(null, null), null).stream()
+                TestCodes.jobTitleCode("director"), null, null, LocalDate.parse("2026-04-15")),
+                Page.ofRequest(null, null), null).stream()
                         .map(member -> member.assignment().assignmentId()).toList());
         assertEquals(List.of(nurse), service.searchAssignments(new MembershipService.AssignmentQuery(ward, null, null,
-                "regular", LocalDate.parse("2026-04-15")), Page.ofRequest(null, null), null).stream()
+                TestCodes.assignmentKindCode("regular"), LocalDate.parse("2026-04-15")), Page.ofRequest(null, null),
+                null).stream()
                         .map(member -> member.assignment().assignmentId()).toList());
         assertEquals(2,
                 service.countAssignments(new MembershipService.AssignmentQuery(null, null, null, null,
@@ -423,7 +430,8 @@ class MembershipServiceTest {
                 Cursor.encodeValues(Cursor.ASSIGNMENTS, all.get(0).value())).stream()
                 .map(member -> member.assignment().assignmentId()).toList());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.countAssignments(
-                new MembershipService.AssignmentQuery(null, "chief", null, null, null))).errorCode());
+                new MembershipService.AssignmentQuery(null, TestCodes.jobTitleCode("chief"), null, null,
+                null))).errorCode());
     }
 
     @Test
@@ -460,11 +468,13 @@ class MembershipServiceTest {
         assertEquals("invalid.choice", assertThrows(FuhitoException.class, () -> service.listMembers(ward,
                 new MemberQuery(LocalDate.parse("2026-04-01"), false, null, null, "GONE", null, null))).errorCode());
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, "director", null, null, null, null)));
+                new MemberQuery(LocalDate.parse("2026-04-01"), false, TestCodes.occupationCode("director"), null, null,
+                null, null)));
         assertEquals("ref_item.unknown", e.errorCode());
         assertEquals(Map.of("kind", "OCCUPATION", "code", "director"), e.messageParams());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, "nope", null, null, null))).errorCode());
+                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, TestCodes.jobTitleCode("nope"), null, null,
+                null))).errorCode());
     }
 
     @Test
@@ -517,7 +527,7 @@ class MembershipServiceTest {
         AssignmentId first = assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true,
                 0);
         assignments.changeDetails(first, new AssignmentValues(null, null, LocalDate.parse("2026-10-01"), null,
-                "director", null, null,
+                TestCodes.jobTitleCode("director"), null, null,
                 true, true, null, null, null, null, null, null));
         AssignmentId second = assignToUnit(clerkPeriodOfService, hospital, LocalDate.parse("2026-07-01"), null, null,
                 false, 0);
@@ -645,7 +655,8 @@ class MembershipServiceTest {
             String costCenter, boolean primary, int displayOrder) {
         return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
                 LocalDate.parse("2026-04-01"), null, null,
-                null, "regular", workLocation, costCenter, false, primary, null, null, displayOrder, null, null, null))
+                null, TestCodes.assignmentKindCode("regular"), workLocation, costCenter, false, primary, null, null,
+                displayOrder, null, null, null))
                 .view().assignmentId();
     }
 

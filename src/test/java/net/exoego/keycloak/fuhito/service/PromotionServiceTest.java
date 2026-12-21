@@ -79,8 +79,9 @@ class PromotionServiceTest {
                 Map.of("shift", "night"), null, null, null))
                 .periodOfService().id();
         this.ward = assignments.addAssignment(new AssignmentValues(periodOfService, ward,
-                LocalDate.parse("2026-04-01"), null, "staff",
-                "nurse", "regular", "home", "cc-1", false, true, null, new BigDecimal("80"), 3, Map.of("desk", "A"),
+                LocalDate.parse("2026-04-01"), null, TestCodes.jobTitleCode("staff"),
+                TestCodes.occupationCode("nurse"), TestCodes.assignmentKindCode("regular"), "home", "cc-1", false, true,
+                null, new BigDecimal("80"), 3, Map.of("desk", "A"),
                 null, null)).view().assignmentId();
         this.committee = assignments.addAssignment(new AssignmentValues(periodOfService, committee,
                 LocalDate.parse("2026-04-01"), null,
@@ -89,7 +90,8 @@ class PromotionServiceTest {
 
     private static PromotionRequest newRequest(LocalDate validFrom, String grade, String jobTitle,
             AssignmentId assignmentId, Boolean head) {
-        return new PromotionRequest(validFrom, TestCodes.gradeCode(grade), jobTitle, assignmentId, head);
+        return new PromotionRequest(validFrom, TestCodes.gradeCode(grade), TestCodes.jobTitleCode(jobTitle),
+                assignmentId, head);
     }
 
     private FuhitoException failureOf(PeriodOfServiceId periodOfServiceId, PromotionRequest request) {
@@ -113,13 +115,14 @@ class PromotionServiceTest {
         // With no assignment in the request, the primary one gets the job title.
         assertEquals(ward, promotion.assignment().assignmentId());
         List<AssignmentView.Row> rows = promotion.assignment().rows();
-        assertEquals(List.of("staff", "chief"), rows.stream().map(AssignmentView.Row::jobTitle).toList());
+        assertEquals(List.of("staff", "chief"),
+                rows.stream().map(AssignmentView.Row::jobTitle).map(RefItemCode::textOf).toList());
         Assignment after = rows.get(1).row();
         assertEquals("2026-10-01", after.period().from().toString());
         assertTrue(after.head());
         assertTrue(after.primary());
-        assertEquals("nurse", rows.get(1).occupation());
-        assertEquals("regular", rows.get(1).kind());
+        assertEquals(TestCodes.occupationCode("nurse"), rows.get(1).occupation());
+        assertEquals(TestCodes.assignmentKindCode("regular"), rows.get(1).kind());
         assertEquals("home", rows.get(1).places().workLocation());
         assertEquals("cc-1", rows.get(1).places().costCenter());
         assertEquals(new BigDecimal("80"), after.allocationPercent());
@@ -147,7 +150,7 @@ class PromotionServiceTest {
         Promotion onlyTitle = service.promotePeriodOfService(periodOfService,
                 newRequest(LocalDate.parse("2026-12-01"), null, "chief", committee, null));
         assertTrue(onlyTitle.assignment().rows().getLast().row().head());
-        assertEquals("chief", onlyTitle.assignment().rows().getLast().jobTitle());
+        assertEquals(TestCodes.jobTitleCode("chief"), onlyTitle.assignment().rows().getLast().jobTitle());
     }
 
     @Test
@@ -211,7 +214,7 @@ class PromotionServiceTest {
         assertEquals("period_of_service.no_primary_assignment",
                 failureOf(periodOfService, newRequest(LocalDate.parse("2026-10-01"), null, "chief", null,
                 null)).errorCode());
-        assertEquals("chief", service.promotePeriodOfService(periodOfService,
+        assertEquals(TestCodes.jobTitleCode("chief"), service.promotePeriodOfService(periodOfService,
                 newRequest(LocalDate.parse("2026-10-01"), null, "chief", committee, null))
                 .assignment().rows().getLast().jobTitle());
     }

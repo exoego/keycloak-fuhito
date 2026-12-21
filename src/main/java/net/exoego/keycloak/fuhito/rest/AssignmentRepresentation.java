@@ -6,10 +6,12 @@ import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.AssignmentView;
@@ -177,9 +179,11 @@ public record AssignmentRepresentation(
         static final List<String> READ_ONLY = List.of("validTo", "effectiveWorkLocation", "effectiveCostCenter");
 
         AssignmentValues toValues() {
-            return new AssignmentValues(null, null, validFrom, null, jobTitle, occupation, kind, workLocation,
-                    costCenter, head, primary, switchPrimary, allocationPercent, displayOrder, attributes, null,
-                    null);
+            return new AssignmentValues(null, null, validFrom, null,
+                    CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
+                    CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
+                    CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), workLocation, costCenter, head, primary,
+                    switchPrimary, allocationPercent, displayOrder, attributes, null, null);
         }
     }
 
@@ -193,7 +197,8 @@ public record AssignmentRepresentation(
                 EndedAssignmentRepresentation.ofLastRows(view.endedOnStart()), null, null, null, null, null, null, null,
                 null, null, null, null, view.rows().stream()
                         .map(r -> new Details(null, r.row().period().from(), r.row().period().to(),
-                                r.jobTitle(), r.occupation(), r.kind(), r.places().workLocation(),
+                                RefItemCode.textOf(r.jobTitle()), RefItemCode.textOf(r.occupation()),
+                                RefItemCode.textOf(r.kind()), r.places().workLocation(),
                                 r.places().costCenter(), r.places().effectiveWorkLocation(),
                                 r.places().effectiveCostCenter(), r.row().head(), r.row().primary(), null,
                                 Numbers.plainDecimal(r.row().allocationPercent()), r.row().displayOrder(),
@@ -203,7 +208,10 @@ public record AssignmentRepresentation(
 
     AssignmentValues toValues() {
         return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom,
-                validTo, jobTitle, occupation, kind, workLocation, costCenter, head, primary, switchPrimary,
+                validTo, CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
+                CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
+                CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), workLocation, costCenter, head, primary,
+                switchPrimary,
                 allocationPercent, displayOrder, attributes, ExternalId.ofOptionalField("externalId", externalId),
                 SourceSystem.ofOptionalField("source", source));
     }

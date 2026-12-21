@@ -249,7 +249,7 @@ class AttributeSyncServiceTest {
                 .getFirst().assignmentId();
         // Someone plans a new title for bob from July. The sync cannot end the assignment before that change.
         assignmentService().changeDetails(ofBob, new AssignmentValues(null, null, LocalDate.parse("2026-07-01"), null,
-                "director", null,
+                TestCodes.jobTitleCode("director"), null,
                 null, null, true, false, null, null, null, null, null));
         List<String> bobBefore = assignmentsOf("bob");
         nextDay();
@@ -939,7 +939,7 @@ class AttributeSyncServiceTest {
                 .assignmentId();
         // Someone plans a new title from the next day. That day already started for Surgery, not for this unit.
         assignmentService().changeDetails(assignment, new AssignmentValues(null, null, LocalDate.parse("2026-06-15"),
-                null, "director",
+                null, TestCodes.jobTitleCode("director"),
                 null, null, null, true, false, null, null, null, null, null));
 
         assertEquals(new SyncReport(1, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of()), runSync());

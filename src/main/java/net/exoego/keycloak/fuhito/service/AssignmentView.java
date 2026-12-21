@@ -4,6 +4,9 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
+import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 
@@ -29,6 +32,7 @@ public record AssignmentView(AssignmentId assignmentId, UserId userId, ValidPeri
      * @param kind the code of the assignment kind, or null
      * @param places the work location and the cost center of the row and the ones that apply to it
      */
-    public record Row(Assignment row, String jobTitle, String occupation, String kind, LocationAndCost places) {
+    public record Row(Assignment row, JobTitleCode jobTitle, OccupationCode occupation, AssignmentKindCode kind,
+            LocationAndCost places) {
     }
 }

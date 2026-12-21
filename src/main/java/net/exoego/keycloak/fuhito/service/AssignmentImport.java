@@ -16,6 +16,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -146,7 +147,10 @@ final class AssignmentImport {
         if (storedId.isEmpty()) {
             LocalDate from = row.validFrom() == null ? document.effectiveDate : row.validFrom();
             AssignmentValues values = new AssignmentValues(periodOfServiceId, orgUnitId, from, row.validTo(),
-                    row.jobTitle(), row.occupation(), row.kind(), row.workLocation(), row.costCenter(), row.head(),
+                    CodeKind.JOB_TITLE.ofOptionalField("jobTitle", row.jobTitle()),
+                    CodeKind.OCCUPATION.ofOptionalField("occupation", row.occupation()),
+                    CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", row.kind()), row.workLocation(), row.costCenter(),
+                    row.head(),
                     row.primary(), false, row.allocationPercent(), row.displayOrder(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ASSIGNMENT),
                     ExternalId.ofOptionalField("externalId", row.externalId()),
@@ -203,9 +207,9 @@ final class AssignmentImport {
     private AssignmentValues mergeDetails(ImportAssignmentRow row, AssignmentView.Row current) {
         Assignment stored = current.row();
         return new AssignmentValues(null, null, document.effectiveDate, null,
-                row.givenOr("jobTitle", row.jobTitle(), current.jobTitle()),
-                row.givenOr("occupation", row.occupation(), current.occupation()),
-                row.givenOr("kind", row.kind(), current.kind()),
+                row.givenCodeOr("jobTitle", CodeKind.JOB_TITLE, row.jobTitle(), current.jobTitle()),
+                row.givenCodeOr("occupation", CodeKind.OCCUPATION, row.occupation(), current.occupation()),
+                row.givenCodeOr("kind", CodeKind.ASSIGNMENT_KIND, row.kind(), current.kind()),
                 row.givenOr("workLocation", row.workLocation(), current.places().workLocation()),
                 row.givenOr("costCenter", row.costCenter(), current.places().costCenter()),
                 row.givenOr("head", row.head(), stored.head()), row.givenOr("primary", row.primary(), stored.primary()),

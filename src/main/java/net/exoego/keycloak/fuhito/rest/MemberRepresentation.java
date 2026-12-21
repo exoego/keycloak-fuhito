@@ -138,7 +138,8 @@ public record MemberRepresentation(
                 member.orgUnit().version().names().valueIn(language).name(), member.orgUnitPath() == null ? null
                         : member.orgUnitPath().stream().map(unit -> PathEntry.ofState(unit, language)).toList(),
                 row.period().from(), row.period().to(),
-                member.jobTitle(), member.occupation(), member.kind(), member.places().workLocation(),
+                RefItemCode.textOf(member.jobTitle()), RefItemCode.textOf(member.occupation()),
+                RefItemCode.textOf(member.kind()), member.places().workLocation(),
                 member.places().costCenter(), member.places().effectiveWorkLocation(),
                 member.places().effectiveCostCenter(), row.head(), row.primary(),
                 Numbers.plainDecimal(row.allocationPercent()), row.displayOrder(), row.attributes(),

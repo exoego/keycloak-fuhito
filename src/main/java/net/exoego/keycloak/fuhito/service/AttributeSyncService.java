@@ -18,6 +18,8 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -26,6 +28,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -335,10 +338,11 @@ public class AttributeSyncService {
         } else {
             assignmentId = current.assignmentId();
             today = laterOf(today, current.period().from());
-            String jobTitle = titleCode(user, title, current.jobTitleId());
-            if (!Objects.equals(jobTitle, codeOf(current.jobTitleId()))) {
+            JobTitleCode jobTitle = titleCode(user, title, current.jobTitleId());
+            if (!Objects.equals(jobTitle, codeOf(CodeKind.JOB_TITLE, current.jobTitleId()))) {
                 recordWrite(from.assignmentService().changeDetails(assignmentId, new AssignmentValues(null, null,
-                        today, null, jobTitle, codeOf(current.occupationId()), codeOf(current.kindId()),
+                        today, null, jobTitle, codeOf(CodeKind.OCCUPATION, current.occupationId()),
+                        codeOf(CodeKind.ASSIGNMENT_KIND, current.kindId()),
                         codeOf(current.workLocationId()), codeOf(current.costCenterId()), current.head(),
                         current.primary(), false, current.allocationPercent(), current.displayOrder(),
                         current.attributes(), null, null)), false, "/details");
@@ -350,9 +354,9 @@ public class AttributeSyncService {
 
     // A deactivated title stays on an assignment that has it. Any other assignment gets no title, as when nothing
     // has the title.
-    private String titleCode(Values user, RefItem title, RefItemId currentId) {
+    private JobTitleCode titleCode(Values user, RefItem title, RefItemId currentId) {
         if (title != null && (title.active() || title.id().equals(currentId))) {
-            return title.code();
+            return CodeKind.JOB_TITLE.codeOf(title);
         }
         if (user.title() != null) {
             tally.unmatched.add(new Unmatched(user.userId().value(), "title", user.title(), "unknown"));
@@ -412,7 +416,7 @@ public class AttributeSyncService {
 
     // The assignment of the sync is the primary one, unless the user has a primary assignment from elsewhere.
     // It ends with its org unit, because the unit must exist on every date of the assignment.
-    private AssignmentId addAssignment(PeriodOfService periodOfService, OrgUnitId orgUnitId, String jobTitle,
+    private AssignmentId addAssignment(PeriodOfService periodOfService, OrgUnitId orgUnitId, JobTitleCode jobTitle,
             LocalDate today) {
         boolean hasPrimary = from.assignments().rowsOfPeriodOfService(periodOfService.id()).stream()
                 .anyMatch(row -> row.primary() && row.period().overlapsPeriod(ValidPeriod.startingAt(today)));
@@ -498,6 +502,10 @@ public class AttributeSyncService {
 
     private String codeOf(RefItemId refItemId) {
         return Optional.ofNullable(refItemId).flatMap(from.refItems()::findById).map(RefItem::code).orElse(null);
+    }
+
+    private <T extends RefItemCode<T>> T codeOf(CodeKind<T> kind, RefItemId refItemId) {
+        return Optional.ofNullable(refItemId).flatMap(from.refItems()::findById).map(kind::codeOf).orElse(null);
     }
 
     /**
