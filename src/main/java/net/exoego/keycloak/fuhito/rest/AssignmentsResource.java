@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
@@ -112,7 +113,9 @@ public class AssignmentsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             MembershipService.AssignmentQuery search = new MembershipService.AssignmentQuery(
-                    orgUnitId, jobTitle, occupation, kind, asOf);
+                    orgUnitId, CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
+                    CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
+                    CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), asOf);
             String language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(members.searchAssignments(search, Page.ofRequest(first, max), after),
@@ -140,8 +143,10 @@ public class AssignmentsResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(members.countAssignments(
-                new MembershipService.AssignmentQuery(orgUnitId, jobTitle, occupation, kind,
-                        asOf))));
+                new MembershipService.AssignmentQuery(orgUnitId,
+                        CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
+                        CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
+                        CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), asOf))));
     }
 
     @POST

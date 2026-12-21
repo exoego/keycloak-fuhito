@@ -97,8 +97,8 @@ class AssignmentServiceTest {
     }
 
     private static AssignmentValues detailsFrom(LocalDate validFrom, String jobTitle, Boolean head) {
-        return new AssignmentValues(null, null, validFrom, null, jobTitle, null, null, head, null, null, null, null, null,
-                null, null);
+        return new AssignmentValues(null, null, validFrom, null, TestCodes.jobTitleCode(jobTitle), null, null, head,
+                null, null, null, null, null, null, null);
     }
 
     private FuhitoException addFailure(AssignmentValues request) {
@@ -142,7 +142,8 @@ class AssignmentServiceTest {
         createItem(RefKind.JOB_TITLE, "staff", true);
         RefItem occupation = createItem(RefKind.OCCUPATION, "nurse", true);
         AssignmentId old = service.addAssignment(new AssignmentValues(periodOfService, ward,
-                LocalDate.parse("2026-04-01"), LocalDate.parse("2030-04-01"), "head-nurse", "nurse", null, true, true,
+                LocalDate.parse("2026-04-01"), LocalDate.parse("2030-04-01"), TestCodes.jobTitleCode("head-nurse"),
+                TestCodes.occupationCode("nurse"), null, true, true,
                 null, new BigDecimal("60"), 3, Map.of("shift", "night"), externalId("A-1"),
                 sourceSystem("hr"))).view().assignmentId();
         lines.insertNew(new ReportingLine(lineId("line"), old, BOSS, userId("boss"), ReportingLine.LineKind.SOLID,
@@ -161,7 +162,7 @@ class AssignmentServiceTest {
         // The new assignment lasts as long as the old one would have.
         assertEquals(new ValidPeriod(LocalDate.of(2027, 4, 1), LocalDate.of(2030, 4, 1)), row.period());
         // What belongs to the person is kept. What belongs to the old org unit is not.
-        assertEquals("head-nurse", started.rows().getFirst().jobTitle());
+        assertEquals(TestCodes.jobTitleCode("head-nurse"), started.rows().getFirst().jobTitle());
         assertEquals(occupation.id(), row.occupationId());
         assertTrue(row.primary());
         assertEquals(new BigDecimal("60"), row.allocationPercent());
@@ -178,9 +179,9 @@ class AssignmentServiceTest {
 
         // A second move gives a new job title, and the person leads the new org unit.
         AssignmentService.Move back = service.moveAssignment(started.assignmentId(),
-                new MoveRequest(ward, LocalDate.parse("2028-04-01"), "staff", true, 7));
+                new MoveRequest(ward, LocalDate.parse("2028-04-01"), TestCodes.jobTitleCode("staff"), true, 7));
         Assignment again = back.started().rows().getFirst().row();
-        assertEquals("staff", back.started().rows().getFirst().jobTitle());
+        assertEquals(TestCodes.jobTitleCode("staff"), back.started().rows().getFirst().jobTitle());
         assertTrue(again.head());
         assertEquals(7, again.displayOrder());
         assertEquals(List.of(started.assignmentId()), endedOnStartOf(back.started()));
@@ -212,7 +213,8 @@ class AssignmentServiceTest {
                 null)))
                         .errorCode());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class,
-                () -> service.moveAssignment(old, new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), "nope",
+                () -> service.moveAssignment(old,
+                new MoveRequest(yHospital, LocalDate.parse("2027-04-01"), TestCodes.jobTitleCode("nope"),
                 null, null)))
                         .errorCode());
         assertEquals("invalid.required", assertThrows(FuhitoException.class,
@@ -240,18 +242,19 @@ class AssignmentServiceTest {
 
         AssignmentView view = service.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"),
-                LocalDate.parse("2027-04-01"), "head-nurse", "nurse", "acting", true, true, null, new BigDecimal("60"),
+                LocalDate.parse("2027-04-01"), TestCodes.jobTitleCode("head-nurse"), TestCodes.occupationCode("nurse"),
+                TestCodes.assignmentKindCode("acting"), true, true, null, new BigDecimal("60"),
                 3,
                 Map.of("shift", "night"), externalId("A-1"), sourceSystem("hr"))).view();
 
         AssignmentView.Row row = view.rows().getFirst();
         assertEquals(new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1)), row.row().period());
         assertEquals(title.id(), row.row().jobTitleId());
-        assertEquals("head-nurse", row.jobTitle());
+        assertEquals(TestCodes.jobTitleCode("head-nurse"), row.jobTitle());
         assertEquals(occupation.id(), row.row().occupationId());
-        assertEquals("nurse", row.occupation());
+        assertEquals(TestCodes.occupationCode("nurse"), row.occupation());
         assertEquals(kind.id(), row.row().kindId());
-        assertEquals("acting", row.kind());
+        assertEquals(TestCodes.assignmentKindCode("acting"), row.kind());
         assertTrue(row.row().head());
         assertTrue(row.row().primary());
         assertEquals(new BigDecimal("60"), row.row().allocationPercent());
@@ -351,7 +354,9 @@ class AssignmentServiceTest {
                 {null, null, "nope"}}) {
             assertEquals("ref_item.unknown", addFailure(new AssignmentValues(periodOfService, ward,
                     LocalDate.parse("2026-04-01"), null,
-                    codes[0], codes[1], codes[2], null, null, null, null, null, null, null, null)).errorCode());
+                    TestCodes.jobTitleCode(codes[0]), TestCodes.occupationCode(codes[1]),
+                    TestCodes.assignmentKindCode(codes[2]), null, null, null, null, null, null, null,
+                    null)).errorCode());
         }
         assertEquals("invalid.percent", addFailure(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), null, null,
@@ -365,7 +370,8 @@ class AssignmentServiceTest {
         createItem(RefKind.JOB_TITLE, "chief", true);
         createItem(RefKind.JOB_TITLE, "director", true);
         AssignmentId id = service.addAssignment(new AssignmentValues(periodOfService, ward,
-                LocalDate.parse("2026-04-01"), null, "staff", null, null, null, null, null, null, null, null,
+                LocalDate.parse("2026-04-01"), null, TestCodes.jobTitleCode("staff"), null, null, null, null, null,
+                null, null, null,
                 externalId("A-1"),
                 sourceSystem("hr"))).view().assignmentId();
         service.changeDetails(id, detailsFrom(LocalDate.parse("2028-04-01"), "director", true));
@@ -387,7 +393,8 @@ class AssignmentServiceTest {
         createItem(RefKind.JOB_TITLE, "staff", true);
         createItem(RefKind.OCCUPATION, "nurse", true);
         AssignmentId id = service.addAssignment(new AssignmentValues(periodOfService, ward,
-                LocalDate.parse("2026-04-01"), null, "staff", "nurse", null, true, true, null, new BigDecimal("50"), 4,
+                LocalDate.parse("2026-04-01"), null, TestCodes.jobTitleCode("staff"), TestCodes.occupationCode("nurse"),
+                null, true, true, null, new BigDecimal("50"), 4,
                 Map.of("k", "v"), null, null)).view().assignmentId();
         AssignmentRowId rowId = store.rowsOf(id).getFirst().rowId();
 
@@ -410,18 +417,20 @@ class AssignmentServiceTest {
         RefItem old = createItem(RefKind.JOB_TITLE, "old-title", true);
         createItem(RefKind.OCCUPATION, "retired", false);
         AssignmentId id = service.addAssignment(new AssignmentValues(periodOfService, ward,
-                LocalDate.parse("2026-04-01"), null, "old-title", null, null, null, null, null, null, null, null, null,
+                LocalDate.parse("2026-04-01"), null, TestCodes.jobTitleCode("old-title"), null, null, null, null, null,
+                null, null, null, null,
                 null)).view().assignmentId();
         refItems.updateExisting(
                 new RefItem(old.id(), RefKind.JOB_TITLE, "old-title", ItemNames.localizedEnglish("old"), 0, Map.of(),
                         false));
 
-        assertEquals("old-title",
+        assertEquals(TestCodes.jobTitleCode("old-title"),
                 service.changeDetails(id, detailsFrom(LocalDate.parse("2026-10-01"), "old-title",
                 true)).view().rows().get(1)
                 .jobTitle());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.changeDetails(id,
-                new AssignmentValues(null, null, LocalDate.parse("2027-04-01"), null, null, "retired", null, null,
+                new AssignmentValues(null, null, LocalDate.parse("2027-04-01"), null, null,
+                TestCodes.occupationCode("retired"), null, null,
                 null, null, null, null,
                         null, null, null))).errorCode());
         assertEquals(2, store.rowsOf(id).size());
@@ -794,7 +803,8 @@ class AssignmentServiceTest {
     void readsAnAssignmentWhosePeriodOfServiceOrItemIsGone() {
         RefItem title = createItem(RefKind.JOB_TITLE, "staff", true);
         AssignmentId id = service.addAssignment(new AssignmentValues(periodOfService, ward,
-                LocalDate.parse("2026-04-01"), null, "staff", null, null, null, null, null, null, null, null, null,
+                LocalDate.parse("2026-04-01"), null, TestCodes.jobTitleCode("staff"), null, null, null, null, null,
+                null, null, null, null,
                 null)).view().assignmentId();
         refItems.deleteById(title.id());
         periodsOfService.periodsOfService.clear();

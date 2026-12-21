@@ -207,7 +207,8 @@ class ReportingLineServiceTest {
         PeriodOfServiceId headNurse = periodOfServiceStore.findByPerson(personId("head-nurse")).getFirst().id();
         AssignmentId acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing,
                 LocalDate.parse("2026-04-01"), null,
-                null, null, "acting", true, null, null, null, null, null, null, null)).view().assignmentId();
+                null, null, TestCodes.assignmentKindCode("acting"), true, null, null, null, null, null, null,
+                null)).view().assignmentId();
 
         // The acting head leads also while the head nurse is active, for example on a sick leave that is not a
         // status of the period of service.

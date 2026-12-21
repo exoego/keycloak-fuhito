@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 
 /**
@@ -15,8 +16,8 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
  * @param workLocation the code of the work location in the new org unit, or null to take the one of the unit
  * @param costCenter the code of the cost center in the new org unit, or null to take the one of the unit
  */
-public record MoveRequest(OrgUnitId orgUnitId, LocalDate validFrom, String jobTitle, Boolean head, Integer displayOrder,
-        String workLocation, String costCenter) {
+public record MoveRequest(OrgUnitId orgUnitId, LocalDate validFrom, JobTitleCode jobTitle, Boolean head,
+        Integer displayOrder, String workLocation, String costCenter) {
 
     /**
      * Creates the values with no work location and no cost center of the new assignment itself.
@@ -27,7 +28,8 @@ public record MoveRequest(OrgUnitId orgUnitId, LocalDate validFrom, String jobTi
      * @param head true when the person leads the new org unit, or null for false
      * @param displayOrder the position among the members of the new org unit, or null for 0
      */
-    public MoveRequest(OrgUnitId orgUnitId, LocalDate validFrom, String jobTitle, Boolean head, Integer displayOrder) {
+    public MoveRequest(OrgUnitId orgUnitId, LocalDate validFrom, JobTitleCode jobTitle, Boolean head,
+            Integer displayOrder) {
         this(orgUnitId, validFrom, jobTitle, head, displayOrder, null, null);
     }
 }

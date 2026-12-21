@@ -97,9 +97,10 @@ public record StaffRepresentation(
 
     // The first assignment of a new period of service is its primary one unless the request says otherwise.
     AssignmentValues toAssignment(PeriodOfServiceId periodOfServiceId) {
-        return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle,
-                occupation, null, workLocation, costCenter, head, primary == null || primary, null, null, null, null,
-                null, null);
+        return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo,
+                CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
+                CodeKind.OCCUPATION.ofOptionalField("occupation", occupation), null, workLocation, costCenter, head,
+                primary == null || primary, null, null, null, null, null, null);
     }
 
     static StaffRepresentation ofParts(PeriodOfServiceRepresentation periodOfService,

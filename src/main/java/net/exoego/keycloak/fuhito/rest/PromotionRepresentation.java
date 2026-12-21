@@ -46,8 +46,8 @@ public record PromotionRepresentation(
         AssignmentRepresentation assignment) implements Versioned {
 
     PromotionRequest toRequest() {
-        return new PromotionRequest(validFrom, CodeKind.GRADE.ofOptionalField("grade", grade), jobTitle, assignmentId,
-                head);
+        return new PromotionRequest(validFrom, CodeKind.GRADE.ofOptionalField("grade", grade),
+                CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), assignmentId, head);
     }
 
     static PromotionRepresentation ofParts(PeriodOfServiceRepresentation periodOfService,

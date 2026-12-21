@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
+import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -33,7 +36,8 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  * @param source the name of the system, or null. A new assignment keeps it as the system that made it.
  */
 public record AssignmentValues(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom,
-        LocalDate validTo, String jobTitle, String occupation, String kind, String workLocation, String costCenter,
+        LocalDate validTo, JobTitleCode jobTitle, OccupationCode occupation, AssignmentKindCode kind,
+        String workLocation, String costCenter,
         Boolean head, Boolean primary, Boolean switchPrimary, BigDecimal allocationPercent, Integer displayOrder,
         Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 
@@ -58,7 +62,8 @@ public record AssignmentValues(PeriodOfServiceId periodOfServiceId, OrgUnitId or
      * @param source the name of the system, or null. A new assignment keeps it as the system that made it.
      */
     AssignmentValues(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom, LocalDate validTo,
-            String jobTitle, String occupation, String kind, Boolean head, Boolean primary, Boolean switchPrimary,
+            JobTitleCode jobTitle, OccupationCode occupation, AssignmentKindCode kind, Boolean head, Boolean primary,
+            Boolean switchPrimary,
             BigDecimal allocationPercent, Integer displayOrder, Map<String, Object> attributes, ExternalId externalId,
             SourceSystem source) {
         this(periodOfServiceId, orgUnitId, validFrom, validTo, jobTitle, occupation, kind, null, null, head, primary,

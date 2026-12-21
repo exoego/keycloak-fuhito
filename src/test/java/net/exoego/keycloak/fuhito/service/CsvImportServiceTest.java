@@ -417,7 +417,7 @@ class CsvImportServiceTest {
         var old = assignments.getAssignment(storedAssignmentId("import", "A1"));
         assertEquals("2027-04-01", old.period().to().toString());
         assertTrue(old.rows().getFirst().row().head());
-        assertEquals("nurse", old.rows().getFirst().occupation());
+        assertEquals(TestCodes.occupationCode("nurse"), old.rows().getFirst().occupation());
         assertEquals(3, old.rows().getFirst().row().displayOrder());
         assertEquals(new Counts(1, 1, 0), moved.report().countsByList().get("assignments"));
     }
