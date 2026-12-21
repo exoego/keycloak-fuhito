@@ -5,7 +5,6 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
@@ -40,18 +39,16 @@ public class ChangeLogService {
      * @param first the number of entries to skip, or null for 0
      * @param max the largest number of entries to return, or null for 100. At most 1000 are returned.
      * @return the entries
-     * @throws FuhitoException when the change log has no such type or kind, when no entry has the number
+     * @throws FuhitoException when no entry has the number
      *         {@code after}, or when a propagated change after it is removed
      */
-    public List<ChangeLogEntry> listEntries(Long after, String resourceType, String resourceId, String kind,
-            Integer first, Integer max) {
+    public List<ChangeLogEntry> listEntries(Long after, ResourceType resourceType, String resourceId,
+            ChangeLogEntry.EntryKind kind, Integer first, Integer max) {
         Page page = Page.ofRequest(first, max);
-        ResourceType type = parseType(resourceType);
-        ChangeLogEntry.EntryKind of = parseKind(kind);
-        List<ChangeLogEntry> entries = store.listPage(after == null ? 0 : after, type, resourceId, of, page.first(),
-                page.max());
+        List<ChangeLogEntry> entries = store.listPage(after == null ? 0 : after, resourceType, resourceId, kind,
+                page.first(), page.max());
         if (after != null && after > 0) {
-            requireKept(after, of);
+            requireKept(after, kind);
         }
         return entries;
     }
@@ -77,18 +74,10 @@ public class ChangeLogService {
      * @param resourceId the ID of the resource, or null for every resource
      * @param kind {@code WRITE} or {@code PROPAGATED}, or null for both kinds
      * @return the number of entries
-     * @throws FuhitoException when the change log has no such type or kind
      */
-    public long countEntries(String resourceType, String resourceId, String kind) {
-        return store.countMatching(parseType(resourceType), resourceId, parseKind(kind));
-    }
-
-    private static ResourceType parseType(String resourceType) {
-        return Checks.optionalEnum("resourceType", ResourceType.class, resourceType, null);
-    }
-
-    private static ChangeLogEntry.EntryKind parseKind(String kind) {
-        return Checks.optionalEnum("kind", ChangeLogEntry.EntryKind.class, kind, null);
+    // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, which a resource never reads
+    public long countEntries(ResourceType resourceType, String resourceId, ChangeLogEntry.EntryKind kind) {
+        return store.countMatching(resourceType, resourceId, kind);
     }
 
     /**

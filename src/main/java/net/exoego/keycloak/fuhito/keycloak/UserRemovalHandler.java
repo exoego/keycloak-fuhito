@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.RealmId;
@@ -68,7 +69,7 @@ final class UserRemovalHandler {
             // No administrator did this write. The removal of the user did.
             changeLog.appendEntry(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), null, write.resourceType(), write.resourceId(),
-                    write.isRemoval() ? "DELETE" : "UPDATE", write.resourcePath(), null));
+                    write.isRemoval() ? Change.DELETE : Change.UPDATE, write.resourcePath(), null));
         }
         // A person with no names reads the name of the user, which goes with the user.
         RealmData.personNamedByUser(em, realmId, userId).filter(person -> !UserNames.fullName(realm, user).isEmpty())

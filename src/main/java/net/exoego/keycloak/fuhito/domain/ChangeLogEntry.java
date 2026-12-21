@@ -13,15 +13,27 @@ import java.time.Instant;
  * @param actorUserId the ID of the user who did the write, or null when no user did it
  * @param resourceType the type of the changed resource
  * @param resourceId the ID of the changed resource
- * @param operation {@code CREATE}, {@code UPDATE}, or {@code DELETE}
+ * @param operation what the write did to the resource
  * @param resourcePath the path of the request below the realm. For a propagated change, the path of the resource.
  * @param changeOrderId the ID of the change order that the write belongs to, or null
  * @param cause what caused a propagated change, or null for a write
  * @param causeSequence the sequence number of the entry of the write that caused a propagated change, or null
  */
 public record ChangeLogEntry(String id, long sequence, Instant recordedAt, EntryKind kind, UserId actorUserId,
-        ResourceType resourceType, String resourceId, String operation, String resourcePath,
+        ResourceType resourceType, String resourceId, Change operation, String resourcePath,
         ChangeOrderId changeOrderId, Cause cause, Long causeSequence) {
+
+    /**
+     * What a write did to a resource.
+     */
+    public enum Change {
+        /** Something new was stored. */
+        CREATE,
+        /** Something stored was changed. */
+        UPDATE,
+        /** Something stored was removed. */
+        DELETE
+    }
 
     /**
      * The kind of an entry.
@@ -57,13 +69,13 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Entry
      * @param actorUserId the ID of the user who did the write, or null when no user did it
      * @param resourceType the type of the written resource
      * @param resourceId the ID of the written resource
-     * @param operation {@code CREATE}, {@code UPDATE}, or {@code DELETE}
+     * @param operation what the write did to the resource
      * @param resourcePath the path of the request below the realm
      * @param changeOrderId the ID of the change order that the write belongs to, or null
      * @return the entry, with no sequence number yet
      */
     public static ChangeLogEntry ofWrite(String id, Instant recordedAt, UserId actorUserId, ResourceType resourceType,
-            String resourceId, String operation, String resourcePath, ChangeOrderId changeOrderId) {
+            String resourceId, Change operation, String resourcePath, ChangeOrderId changeOrderId) {
         return new ChangeLogEntry(id, 0, recordedAt, EntryKind.WRITE, actorUserId, resourceType, resourceId, operation,
                 resourcePath, changeOrderId, null, null);
     }
@@ -84,7 +96,7 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Entry
     public static ChangeLogEntry ofPropagatedChange(String id, Instant recordedAt, DerivedValue value,
             String resourceId, Cause cause, Long causeSequence, ChangeOrderId changeOrderId) {
         return new ChangeLogEntry(id, 0, recordedAt, EntryKind.PROPAGATED, null, value.resourceType(), resourceId,
-                "UPDATE", value.resourcePath(resourceId), changeOrderId, cause, causeSequence);
+                Change.UPDATE, value.resourcePath(resourceId), changeOrderId, cause, causeSequence);
     }
 
     /**

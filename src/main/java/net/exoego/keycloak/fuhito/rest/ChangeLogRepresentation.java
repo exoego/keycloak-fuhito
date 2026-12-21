@@ -58,7 +58,7 @@ public record ChangeLogRepresentation(
         return new ChangeLogRepresentation(entry.id(), entry.sequence(), entry.recordedAt().toString(),
                 entry.kind().name(), KeycloakId.textOf(entry.actorUserId()), entry.resourceType().name(),
                 entry.resourceId(),
-                entry.operation(), entry.resourcePath(), ExtensionId.textOf(entry.changeOrderId()),
+                entry.operation().name(), entry.resourcePath(), ExtensionId.textOf(entry.changeOrderId()),
                 entry.cause() == null ? null : entry.cause().name(), entry.causeSequence());
     }
 }

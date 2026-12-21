@@ -18,11 +18,12 @@ class ChangeLogEntryTest {
 
     @Test
     void aWriteHasItsUserAndNoCause() {
-        ChangeLogEntry entry = ChangeLogEntry.ofWrite("e1", AT, ADMIN, ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE",
-                "fuhito/org-units/u1", ORDER);
+        ChangeLogEntry entry = ChangeLogEntry.ofWrite("e1", AT, ADMIN, ResourceType.FUHITO_ORG_UNIT, "u1",
+                ChangeLogEntry.Change.CREATE, "fuhito/org-units/u1", ORDER);
 
         assertEquals(new ChangeLogEntry("e1", 0, AT, ChangeLogEntry.EntryKind.WRITE, ADMIN,
-                ResourceType.FUHITO_ORG_UNIT, "u1", "CREATE", "fuhito/org-units/u1", ORDER, null, null), entry);
+                ResourceType.FUHITO_ORG_UNIT, "u1", ChangeLogEntry.Change.CREATE, "fuhito/org-units/u1", ORDER, null,
+                null), entry);
     }
 
     @Test
@@ -31,14 +32,14 @@ class ChangeLogEntryTest {
                 ChangeLogEntry.Cause.WRITE, 41L, ORDER);
 
         assertEquals(new ChangeLogEntry("e2", 0, AT, ChangeLogEntry.EntryKind.PROPAGATED, null,
-                ResourceType.FUHITO_ORG_UNIT, "u1", "UPDATE", "fuhito/org-units/u1", ORDER,
+                ResourceType.FUHITO_ORG_UNIT, "u1", ChangeLogEntry.Change.UPDATE, "fuhito/org-units/u1", ORDER,
                 ChangeLogEntry.Cause.WRITE, 41L), entry);
     }
 
     @Test
     void aWriteMakesThePropagatedChangeOfAReadThatItChangedWithItsTimeAndItsChangeOrder() {
         ChangeLogEntry write = new ChangeLogEntry("e1", 41, AT, ChangeLogEntry.EntryKind.WRITE, ADMIN,
-                ResourceType.FUHITO_PERSON, "p1", "UPDATE", "fuhito/people/p1", ORDER, null, null);
+                ResourceType.FUHITO_PERSON, "p1", ChangeLogEntry.Change.UPDATE, "fuhito/people/p1", ORDER, null, null);
 
         assertEquals(ChangeLogEntry.ofPropagatedChange("e2", AT, DerivedValue.ASSIGNMENT_USER_ID, "a1",
                 ChangeLogEntry.Cause.WRITE, 41L, ORDER),

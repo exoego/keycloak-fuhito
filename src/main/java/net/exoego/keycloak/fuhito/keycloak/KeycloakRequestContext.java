@@ -392,7 +392,7 @@ final class KeycloakRequestContext implements RequestContext {
                     .success();
             entries.add(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
                     Instant.now().truncatedTo(ChronoUnit.MILLIS), actorUserId, change.resourceType(),
-                    change.resourceId(), change.change().name(), change.resourcePath(), changeOrderId));
+                    change.resourceId(), change.change(), change.resourcePath(), changeOrderId));
         }
         JpaChangeLogStore log = new JpaChangeLogStore(entityManager, realmId());
         List<ChangeLogEntry> writes = log.appendAll(entries);

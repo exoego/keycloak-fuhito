@@ -71,7 +71,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
             entity.actorUserId = KeycloakId.textOf(entry.actorUserId());
             entity.resourceType = entry.resourceType().name();
             entity.resourceId = entry.resourceId();
-            entity.operation = entry.operation();
+            entity.operation = entry.operation().name();
             entity.resourcePath = entry.resourcePath();
             entity.changeOrderId = ExtensionId.textOf(entry.changeOrderId());
             entity.cause = entry.cause() == null ? null : entry.cause().name();
@@ -254,7 +254,8 @@ public class JpaChangeLogStore implements ChangeLogStore {
 
     private static ChangeLogEntry toDomain(ChangeLogEntity e) {
         return new ChangeLogEntry(e.id, e.sequence, e.recordedAt, ChangeLogEntry.EntryKind.valueOf(e.kind),
-                StoredIds.userId(e.actorUserId), ResourceType.valueOf(e.resourceType), e.resourceId, e.operation,
+                StoredIds.userId(e.actorUserId), ResourceType.valueOf(e.resourceType), e.resourceId,
+                ChangeLogEntry.Change.valueOf(e.operation),
                 e.resourcePath,
                 StoredIds.changeOrderId(e.changeOrderId),
                 e.cause == null ? null : ChangeLogEntry.Cause.valueOf(e.cause), e.causeSequence);

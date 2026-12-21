@@ -9,6 +9,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
@@ -187,18 +188,6 @@ public interface RequestContext {
      * @return the exception to throw
      */
     RuntimeException failureWith(StoppedStatement stopped);
-
-    /**
-     * The kind of a change, for the event log.
-     */
-    enum Change {
-        /** Something new was stored. */
-        CREATE,
-        /** Something stored was changed. */
-        UPDATE,
-        /** Something stored was removed. */
-        DELETE
-    }
 
     /**
      * A successful change, for the event log.

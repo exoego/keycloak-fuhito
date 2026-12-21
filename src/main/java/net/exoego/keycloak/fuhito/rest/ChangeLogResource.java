@@ -7,6 +7,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
+import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.service.ChangeLogService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -83,7 +86,8 @@ public class ChangeLogResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> service.listEntries(after, resourceType, resourceId, kind, first, max).stream()
+                () -> service.listEntries(after, resourceTypeOf(resourceType), resourceId, entryKindOf(kind), first,
+                        max).stream()
                         .map(ChangeLogRepresentation::ofEntry)
                         .toList());
     }
@@ -115,6 +119,15 @@ public class ChangeLogResource {
             @QueryParam("kind") String kind) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countEntries(resourceType, resourceId, kind)));
+                () -> new CountRepresentation(service.countEntries(resourceTypeOf(resourceType), resourceId,
+                        entryKindOf(kind))));
+    }
+
+    private static ResourceType resourceTypeOf(String text) {
+        return Checks.optionalEnum("resourceType", ResourceType.class, text, null);
+    }
+
+    private static ChangeLogEntry.EntryKind entryKindOf(String text) {
+        return Checks.optionalEnum("kind", ChangeLogEntry.EntryKind.class, text, null);
     }
 }

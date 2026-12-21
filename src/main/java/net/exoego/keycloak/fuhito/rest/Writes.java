@@ -19,7 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
-import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
+import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.rest.RequestContext.ChangeRecord;
 import net.exoego.keycloak.fuhito.service.AssignmentWrite;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionWrite;
