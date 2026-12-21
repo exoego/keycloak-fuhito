@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.store.HierarchyStore;
 
@@ -77,7 +78,7 @@ public class HierarchyService {
      * @param code the code
      * @return the hierarchy, or empty when the realm has none with the code
      */
-    public Optional<Hierarchy> findByCode(String code) {
+    public Optional<Hierarchy> findByCode(HierarchyCode code) {
         store.defaultId();
         return store.findByCode(code);
     }
@@ -90,8 +91,8 @@ public class HierarchyService {
      * @return the new hierarchy
      * @throws FuhitoException when a value is bad or the code is taken
      */
-    public Hierarchy createHierarchy(String code, String name) {
-        Checks.requiredCode("code", code);
+    public Hierarchy createHierarchy(HierarchyCode code, String name) {
+        Checks.requiredValue("code", code);
         // The default hierarchy exists from here on, so its code is taken too.
         store.defaultId();
         if (store.findByCode(code).isPresent()) {

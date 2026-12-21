@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
@@ -100,7 +101,7 @@ public final class RealmExportPages {
                             d.version(), d.target().name(), d.name(), d.type().name(), d.refKind(), d.multiple(),
                             d.required()));
             case "hierarchies" -> toPage(export.otherHierarchies().readPage(afterId, max), h -> h.id().value(),
-                    h -> new RealmExport.HierarchyRow(h.id(), h.version(), h.code(), h.name()));
+                    h -> new RealmExport.HierarchyRow(h.id(), h.version(), h.code().value(), h.name()));
             case "org-units" -> orgUnits(export.orgUnits().readPage(afterId, max));
             case "people" -> peoplePage(export.allPeople().readPage(afterId, max));
             case "periods-of-service" -> periodsOfService(export.periodsOfService().readPage(afterId, max));
@@ -154,7 +155,7 @@ public final class RealmExportPages {
         if (ids.isEmpty()) {
             return new ExportPage(List.of(), null);
         }
-        Map<HierarchyId, String> codes = orgUnits.hierarchyCodes();
+        Map<HierarchyId, HierarchyCode> codes = orgUnits.hierarchyCodes();
         Map<OrgUnitId, List<OrgUnitVersion>> versions = export.versionsOf(ids).stream()
                 .collect(Collectors.groupingBy(OrgUnitVersion::orgUnitId));
         Map<OrgUnitId, List<OrgUnitLink>> links = export.parentLinksOf(ids).stream()
@@ -172,7 +173,7 @@ public final class RealmExportPages {
                         .toList(),
                 // The ID of the default hierarchy differs between realms, so the code gives the order.
                 links.getOrDefault(unit.id(), List.of()).stream()
-                        .map(l -> new RealmExport.Parent(l.id(), codes.get(l.hierarchyId()),
+                        .map(l -> new RealmExport.Parent(l.id(), codes.get(l.hierarchyId()).value(),
                                 l.parentId(), l.period().from(), l.period().to()))
                         .sorted(Comparator.comparing(RealmExport.Parent::hierarchy)
                                 .thenComparing(RealmExport.Parent::validFrom))

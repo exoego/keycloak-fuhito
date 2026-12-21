@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -76,11 +77,11 @@ public class OrgUnitReadService {
      * @return the unit on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public OrgUnitState getOrgUnit(OrgUnitId id, LocalDate asOf, String hierarchy) {
+    public OrgUnitState getOrgUnit(OrgUnitId id, LocalDate asOf, HierarchyCode hierarchy) {
         return stateInHierarchy(id, dateOrToday(asOf, id), hierarchyId(hierarchy), hierarchy);
     }
 
-    OrgUnitState stateInHierarchy(OrgUnitId id, LocalDate date, HierarchyId hierarchyId, String hierarchy) {
+    OrgUnitState stateInHierarchy(OrgUnitId id, LocalDate date, HierarchyId hierarchyId, HierarchyCode hierarchy) {
         OrgUnit unit = rules.requireUnit(id);
         OrgUnitVersion version = rules.versionOn(id, date);
         RefItem unitType = version.unitTypeId() == null ? null
@@ -105,7 +106,8 @@ public class OrgUnitReadService {
      * @return the children of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> listChildren(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listChildren(OrgUnitId id, LocalDate asOf, HierarchyCode hierarchy, Boolean lateral,
+            Page page) {
         LocalDate date = dateOfUnit(id, asOf);
         return toStates(store.treeStore().childrenOn(hierarchyId(hierarchy), id, lateral, date, page.first(),
                 page.max()), date, hierarchy);
@@ -121,7 +123,7 @@ public class OrgUnitReadService {
      * @return the number of children
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public long countChildren(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral) {
+    public long countChildren(OrgUnitId id, LocalDate asOf, HierarchyCode hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
         return store.treeStore().countChildrenOn(hierarchyId(hierarchy), id, lateral, date);
     }
@@ -138,7 +140,8 @@ public class OrgUnitReadService {
      * @return the units of the page on the date
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> listSubtree(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral, Page page) {
+    public List<OrgUnitState> listSubtree(OrgUnitId id, LocalDate asOf, HierarchyCode hierarchy, Boolean lateral,
+            Page page) {
         LocalDate date = dateOfUnit(id, asOf);
         List<OrgUnitState> units = toStates(store.treeStore().treeOn(hierarchyId(hierarchy), id, lateral, date,
                 page.first(), page.max()), date, hierarchy);
@@ -156,7 +159,7 @@ public class OrgUnitReadService {
      * @return the number of units
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public long countSubtree(OrgUnitId id, LocalDate asOf, String hierarchy, Boolean lateral) {
+    public long countSubtree(OrgUnitId id, LocalDate asOf, HierarchyCode hierarchy, Boolean lateral) {
         LocalDate date = dateOfUnit(id, asOf);
         long count = store.treeStore().countTreeOn(hierarchyId(hierarchy), id, lateral, date);
         // A rollup unit has no child in the default hierarchy, so only a count of one can be the rollup unit.
@@ -240,12 +243,12 @@ public class OrgUnitReadService {
     }
 
     // The code of the default hierarchy never changes.
-    private static boolean isDefault(String hierarchy) {
-        return hierarchy == null || hierarchy.equals(Hierarchy.DEFAULT_CODE);
+    private static boolean isDefault(HierarchyCode hierarchy) {
+        return hierarchy == null || hierarchy.equals(HierarchyCode.DEFAULT);
     }
 
-    private static String codeOf(String hierarchy) {
-        return hierarchy == null ? Hierarchy.DEFAULT_CODE : hierarchy;
+    private static HierarchyCode codeOf(HierarchyCode hierarchy) {
+        return hierarchy == null ? HierarchyCode.DEFAULT : hierarchy;
     }
 
     private boolean isRollup(OrgUnitVersion version) {
@@ -253,7 +256,7 @@ public class OrgUnitReadService {
                 && items.byId().apply(version.unitTypeId()).map(RefItem::rollup).orElse(false);
     }
 
-    private List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, LocalDate date, String hierarchy) {
+    private List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, LocalDate date, HierarchyCode hierarchy) {
         return UnitPlaces.withPlacesOn(OrgUnitPaths.toStates(placed, refItems).stream()
                 .map(state -> state.withHierarchy(codeOf(hierarchy)))
                 .toList(), store, refItems, date);
@@ -281,7 +284,7 @@ public class OrgUnitReadService {
      * @return the path, with the root first and the unit last
      * @throws FuhitoException when the unit or the hierarchy does not exist, or the unit does not exist on the date
      */
-    public List<OrgUnitState> pathOf(OrgUnitId id, LocalDate asOf, String hierarchy) {
+    public List<OrgUnitState> pathOf(OrgUnitId id, LocalDate asOf, HierarchyCode hierarchy) {
         rules.requireUnit(id);
         LocalDate date = dateOrToday(asOf, id);
         List<OrgUnitState> path = OrgUnitPaths.pathOn(store, refItems, hierarchyId(hierarchy), id, date);
@@ -357,7 +360,7 @@ public class OrgUnitReadService {
      * @throws FuhitoException when the date is missing, the hierarchy does not exist, or the unit does not exist on
      *         the date
      */
-    public ReplacedDetails replacedDetails(OrgUnitId id, LocalDate validFrom, String hierarchy) {
+    public ReplacedDetails replacedDetails(OrgUnitId id, LocalDate validFrom, HierarchyCode hierarchy) {
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         HierarchyId parentHierarchyId = hierarchyId(hierarchy);
         rules.requireUnit(id);
@@ -453,7 +456,7 @@ public class OrgUnitReadService {
                 all.stream().filter(link -> link.predecessorId().equals(id)).toList());
     }
 
-    private HierarchyId hierarchyId(String code) {
+    private HierarchyId hierarchyId(HierarchyCode code) {
         return HierarchyCodes.idOf(store, code);
     }
 

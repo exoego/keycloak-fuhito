@@ -6,6 +6,7 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.HierarchyStore;
@@ -37,8 +38,8 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     @Override
     public HierarchyId defaultId() {
-        return findByCode(Hierarchy.DEFAULT_CODE).map(Hierarchy::id).orElseGet(() -> {
-            Hierarchy created = new Hierarchy(ExtensionId.randomId(HierarchyId::new), Hierarchy.DEFAULT_CODE, "Default",
+        return findByCode(HierarchyCode.DEFAULT).map(Hierarchy::id).orElseGet(() -> {
+            Hierarchy created = new Hierarchy(ExtensionId.randomId(HierarchyId::new), HierarchyCode.DEFAULT, "Default",
                     1);
             insertNew(created);
             return created.id();
@@ -72,11 +73,11 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     @Override
-    public Optional<Hierarchy> findByCode(String code) {
+    public Optional<Hierarchy> findByCode(HierarchyCode code) {
         return em.createQuery("select h from HierarchyEntity h where h.realmId = :realmId and h.code = :code",
                         HierarchyEntity.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("code", code)
+                .setParameter("code", code.value())
                 .getResultList().stream()
                 .findFirst()
                 .map(JpaHierarchyStore::toDomain);
@@ -87,7 +88,7 @@ public class JpaHierarchyStore implements HierarchyStore {
         HierarchyEntity entity = new HierarchyEntity();
         entity.setId(hierarchy.id().value());
         entity.setRealmId(realmId.value());
-        entity.setCode(hierarchy.code());
+        entity.setCode(hierarchy.code().value());
         entity.setName(hierarchy.name());
         entity.setVersion(hierarchy.version());
         em.persist(entity);
@@ -124,6 +125,7 @@ public class JpaHierarchyStore implements HierarchyStore {
     }
 
     static Hierarchy toDomain(HierarchyEntity entity) {
-        return new Hierarchy(new HierarchyId(entity.getId()), entity.getCode(), entity.getName(), entity.getVersion());
+        return new Hierarchy(new HierarchyId(entity.getId()), new HierarchyCode(entity.getCode()), entity.getName(),
+                entity.getVersion());
     }
 }

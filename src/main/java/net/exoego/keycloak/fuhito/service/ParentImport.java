@@ -7,9 +7,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -57,7 +57,7 @@ final class ParentImport {
     }
 
     private Outcome applyRow(ImportOrgUnitParentRow row) {
-        String hierarchy = Checks.requiredCode("hierarchy", row.hierarchy());
+        HierarchyCode hierarchy = HierarchyCode.ofField("hierarchy", row.hierarchy());
         SourceSystem source = row.source() == null ? defaultSource : SourceSystem.ofField("source", row.source());
         if (row.orgUnitExternalId() != null && row.orgUnitId() != null) {
             throw FuhitoException.invalidValue("import.org_unit_twice",
@@ -73,7 +73,7 @@ final class ParentImport {
                                 Map.of("orgUnitExternalId", row.orgUnitExternalId())));
         // A parent keeps no source.
         ImportMatch.checkSource(unitId, null, row.source(), row.orgUnitExternalId(), row.parentExternalId());
-        if (!seen.add(hierarchy + "\u0000" + unitId)) {
+        if (!seen.add(hierarchy.value() + "\u0000" + unitId)) {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(row.orgUnitExternalId(), unitId)));
         }

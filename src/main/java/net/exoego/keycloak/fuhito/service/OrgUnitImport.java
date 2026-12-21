@@ -19,7 +19,7 @@ import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -229,7 +229,7 @@ final class OrgUnitImport {
         try {
             ImportOrgUnitRow row = rows.get(index);
             // The parent of a row is in the default hierarchy. The list orgUnitParents gives the others.
-            Checks.fixedValue("hierarchy", Hierarchy.DEFAULT_CODE, row.hierarchy());
+            Checks.fixedValue("hierarchy", HierarchyCode.DEFAULT.value(), row.hierarchy());
             SourceSystem source = sourceOf(row);
             OrgUnitId parentId = parentId(row, source);
             report.countRow(ORG_UNITS, applyRow(index, row, source, parentId));

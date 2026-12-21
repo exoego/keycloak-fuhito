@@ -7,6 +7,7 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -198,7 +199,8 @@ public record OrgUnitRepresentation(
                 RefItemCode.textOf(places.costCenter()),
                 RefItemCode.textOf(places.effectiveWorkLocation()),
                 RefItemCode.textOf(places.effectiveCostCenter()), state.legalEntity() ? Boolean.TRUE : null,
-                state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null, state.hierarchy(),
+                state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null,
+                HierarchyCode.textOf(state.hierarchy()),
                 state.parentId(), period.from(), period.to(),
                 version.displayOrder(), version.attributes(), null, SourceSystem.textOf(unit.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),

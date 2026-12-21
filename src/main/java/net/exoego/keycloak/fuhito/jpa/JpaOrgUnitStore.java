@@ -16,6 +16,7 @@ import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -70,7 +71,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public Map<HierarchyId, String> hierarchyCodes() {
+    public Map<HierarchyId, HierarchyCode> hierarchyCodes() {
         return new JpaHierarchyStore(em, realmId).listPage(0, Integer.MAX_VALUE).stream()
                 .collect(Collectors.toMap(Hierarchy::id, Hierarchy::code));
     }

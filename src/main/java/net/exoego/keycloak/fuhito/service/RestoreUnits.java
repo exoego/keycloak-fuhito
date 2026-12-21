@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -116,7 +116,7 @@ final class RestoreUnits {
             checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireNoCycle(
                     id -> ofHierarchy.getOrDefault(id, List.of()), unit.id(), parent.parentId(), link,
                     new HashSet<>()));
-            if (Hierarchy.DEFAULT_CODE.equals(parent.hierarchy())) {
+            if (HierarchyCode.DEFAULT.value().equals(parent.hierarchy())) {
                 checkRule("org-unit-parents", parent.id(), "parentId", () -> OrgUnitRules.requireDefaultLink(
                         unit.id(), naturesOf(unit.id()), parent.parentId(),
                         naturesOf(parent.parentId()), link));

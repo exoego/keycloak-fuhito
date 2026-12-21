@@ -27,7 +27,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -78,7 +78,7 @@ final class RestoreCheck {
         refKinds = idsOf(document.refKinds(), RealmExport.ExportRefKind::id);
         hierarchies = idsOf(document.hierarchies(), RealmExport.HierarchyRow::id);
         // Every realm has the default hierarchy, so a link may name it with no row.
-        hierarchyCodes = new HashSet<>(Set.of(Hierarchy.DEFAULT_CODE));
+        hierarchyCodes = new HashSet<>(Set.of(HierarchyCode.DEFAULT.value()));
         orEmpty(document.hierarchies()).forEach(hierarchy -> hierarchyCodes.add(hierarchy.code()));
         definitions = idsOf(document.attributeDefinitions(), RealmExport.Definition::id);
     }

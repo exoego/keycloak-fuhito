@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.OrgUnitHistory;
@@ -51,7 +52,8 @@ public record OrgUnitHistoryRepresentation(
                 history.versions().stream().map(version -> OrgUnitRepresentation.ofState(version, ids, language))
                         .toList(),
                 history.parents().stream()
-                        .map(link -> new ParentPeriod(history.hierarchyCodes().get(link.hierarchyId()),
+                        .map(link -> new ParentPeriod(
+                                HierarchyCode.textOf(history.hierarchyCodes().get(link.hierarchyId())),
                                 ExtensionId.textOf(link.parentId()), link.period().from(), link.period().to()))
                         .toList());
     }

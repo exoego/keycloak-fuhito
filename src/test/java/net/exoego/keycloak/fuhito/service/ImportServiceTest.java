@@ -414,7 +414,7 @@ class ImportServiceTest {
 
     @Test
     void importsTheHierarchiesAndRenamesTheDefaultOneByItsId() {
-        HierarchyId defaultId = hierarchies.findByCode("default").orElseThrow().id();
+        HierarchyId defaultId = hierarchies.findByCode(TestIds.hierarchyCode("default")).orElseThrow().id();
         List<ImportHierarchyRow> rows = List.of(new ImportHierarchyRow(null, null, "P", "project", "プロジェクト"),
                 new ImportHierarchyRow(defaultId, null, null, null, "組織図"));
 
@@ -426,10 +426,11 @@ class ImportServiceTest {
 
         assertEquals(Map.of("hierarchies", new Counts(1, 1, 0)), first.countsByList());
         assertEquals(Map.of("hierarchies", new Counts(0, 0, 2)), second.countsByList());
-        assertEquals("組織図", hierarchies.findByCode("default").orElseThrow().name());
-        assertEquals("fuhito/hierarchies/" + hierarchies.findByCode("project").orElseThrow().id(),
+        assertEquals("組織図", hierarchies.findByCode(TestIds.hierarchyCode("default")).orElseThrow().name());
+        assertEquals("fuhito/hierarchies/"
+                + hierarchies.findByCode(TestIds.hierarchyCode("project")).orElseThrow().id(),
                 first.allWrites().getFirst().resourcePath());
-        assertEquals(hierarchies.findByCode("project").orElseThrow().id().value(),
+        assertEquals(hierarchies.findByCode(TestIds.hierarchyCode("project")).orElseThrow().id().value(),
                 storedId(ExternalIdRow.ResourceKind.HIERARCHY, "import", "P"));
         // The code "default" is a value too, so it does not name the default hierarchy.
         assertEquals(List.of("hierarchies[0] hierarchy.code_taken", "hierarchies[1] import.value_fixed",
@@ -586,7 +587,7 @@ class ImportServiceTest {
 
     @Test
     void aRowOfAnOrgUnitTakesOnlyTheDefaultHierarchy() {
-        orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), "region");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), TestIds.hierarchyCode("region"));
         importUnits(LocalDate.parse("2026-04-01"), unitRow("P", "P", null), unitRow("K", "K", null), unitRow("C", "C",
                 "P"));
         OrgUnitId p = storedUnitId("import", "P");
@@ -604,7 +605,8 @@ class ImportServiceTest {
         assertEquals(List.of(), errorsOf(report));
         assertEquals(Map.of("orgUnits", new Counts(1, 0, 1)), report.countsByList());
         assertEquals(p, orgUnitReads.getOrgUnit(c, LocalDate.parse("2026-04-01")).parentId());
-        assertNull(orgUnitReads.getOrgUnit(c, LocalDate.parse("2026-04-01"), "region").parentId());
+        assertNull(orgUnitReads.getOrgUnit(c, LocalDate.parse("2026-04-01"),
+                TestIds.hierarchyCode("region")).parentId());
     }
 
     private static ImportDocument hierarchiesDocument(List<ImportHierarchyRow> rows) {
@@ -2738,7 +2740,7 @@ class ImportServiceTest {
     @Test
     void aRowOfAParentKeepsTheParentThatItLeavesOutAndTakesTheUnitOutWithNull() {
         importUnits(LocalDate.parse("2026-04-01"), unitRow("P", "P", null), unitRow("C", "C", null));
-        orgUnitStore.hierarchyCodes.put(hierarchyId("project-id"), "project");
+        orgUnitStore.hierarchyCodes.put(hierarchyId("project-id"), TestIds.hierarchyCode("project"));
         OrgUnitId child = storedUnitId("import", "C");
 
         ImportReport placed = applyRows("2026-04-01", "orgUnitParents", """
@@ -2755,8 +2757,10 @@ class ImportServiceTest {
         assertEquals(new Counts(0, 0, 1), kept.countsByList().get("orgUnitParents"));
         assertEquals(new Counts(0, 1, 0), out.countsByList().get("orgUnitParents"));
         assertEquals(storedUnitId("import", "P"),
-                orgUnitReads.getOrgUnit(child, LocalDate.parse("2026-05-01"), "project").parentId());
-        assertNull(orgUnitReads.getOrgUnit(child, LocalDate.parse("2026-06-01"), "project").parentId());
+                orgUnitReads.getOrgUnit(child, LocalDate.parse("2026-05-01"),
+                TestIds.hierarchyCode("project")).parentId());
+        assertNull(orgUnitReads.getOrgUnit(child, LocalDate.parse("2026-06-01"),
+                TestIds.hierarchyCode("project")).parentId());
     }
 
     @Test

@@ -113,12 +113,12 @@ class DerivedPlacesTest {
 
     @Test
     void aChangeThatKeepsTheWorkLocationAndTheCostCenterReadsNothingBelow() {
-        store.hierarchyCodes.put(hierarchyId("project-id"), "project");
+        store.hierarchyCodes.put(hierarchyId("project-id"), TestIds.hierarchyCode("project"));
         assertEquals(List.of(), service.changeDetails(hospital, detailsWith("General hospital", "tokyo",
                 LocalDate.parse("2026-05-01")))
                 .propagated());
         assertEquals(List.of(), service.moveOrgUnit(clinic, null, LocalDate.parse("2026-05-01"),
-                "project").propagated());
+                TestIds.hierarchyCode("project")).propagated());
         assertEquals(List.of(), places.countedUnits);
     }
 

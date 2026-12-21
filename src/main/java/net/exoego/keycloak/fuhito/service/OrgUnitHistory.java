@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
@@ -17,5 +18,5 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
  * @param hierarchyCodes the code of each hierarchy by its ID
  */
 public record OrgUnitHistory(OrgUnit unit, List<OrgUnitState> versions, List<OrgUnitLink> parents,
-        Map<HierarchyId, String> hierarchyCodes) {
+        Map<HierarchyId, HierarchyCode> hierarchyCodes) {
 }

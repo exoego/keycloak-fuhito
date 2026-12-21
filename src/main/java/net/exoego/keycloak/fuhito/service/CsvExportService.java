@@ -201,7 +201,7 @@ public class CsvExportService {
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<Hierarchy> page = hierarchies.listHierarchies(Page.ofRequest(first, ROWS_AT_A_TIME));
             ExternalIdLists ids = externalIds.readLists(page.stream().map(hierarchy -> hierarchy.id()).toList());
-            page.forEach(hierarchy -> writeLine(csv, withIds(ids, hierarchy.id(), hierarchy.code(),
+            page.forEach(hierarchy -> writeLine(csv, withIds(ids, hierarchy.id(), hierarchy.code().value(),
                     hierarchy.name())));
             if (page.size() < ROWS_AT_A_TIME) {
                 return;
@@ -225,7 +225,7 @@ public class CsvExportService {
         Map<HierarchyId, List<OrgUnitLink>> links = orgUnits.parentLinks(others, date);
         for (Hierarchy hierarchy : others) {
             links.getOrDefault(hierarchy.id(), List.of()).stream()
-                    .map(link -> List.of(hierarchy.code(), link.childId().value(), link.parentId().value()))
+                    .map(link -> List.of(hierarchy.code().value(), link.childId().value(), link.parentId().value()))
                     .sorted(Comparator.comparing(line -> line.get(1)))
                     .forEach(line -> writeLine(csv, line));
         }

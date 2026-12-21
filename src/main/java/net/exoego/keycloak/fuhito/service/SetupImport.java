@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -177,12 +178,14 @@ final class SetupImport {
         if (stored.isEmpty()) {
             report.addWrite(new HierarchyWrite(true,
                     match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
-                    () -> hierarchies.createHierarchy(row.code(), row.name()), created -> created.id())));
+                    () -> hierarchies.createHierarchy(HierarchyCode.ofField("code", row.code()), row.name()),
+                    created -> created.id())));
             return Outcome.CREATED;
         }
         Hierarchy before = hierarchies.getHierarchy(stored.get());
         ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
-        ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
+        ImportMatch.checkFixed(row, before.id(), "code", before.code(),
+                HierarchyCode.ofOptionalField("code", row.code()));
         String name = row.givenOr("name", row.name(), before.name());
         if (Checks.requiredName("name", name).equals(before.name())) {
             return Outcome.UNCHANGED;

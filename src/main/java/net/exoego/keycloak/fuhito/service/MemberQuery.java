@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
@@ -24,7 +25,7 @@ import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
  * @param costCenter the code of a cost center that applies to the members to keep, or null for all
  */
 public record MemberQuery(LocalDate asOf, boolean includeDescendants, OccupationCode occupation, JobTitleCode jobTitle,
-        EmploymentStatus status, Integer first, Integer max, String hierarchy, String after, Boolean seconded,
+        EmploymentStatus status, Integer first, Integer max, HierarchyCode hierarchy, String after, Boolean seconded,
         WorkLocationCode workLocation, CostCenterCode costCenter) {
 
     /**

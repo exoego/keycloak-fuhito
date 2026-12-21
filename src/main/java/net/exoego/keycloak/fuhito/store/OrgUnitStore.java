@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
@@ -43,7 +44,7 @@ public interface OrgUnitStore {
      *
      * @return the codes by ID
      */
-    Map<HierarchyId, String> hierarchyCodes();
+    Map<HierarchyId, HierarchyCode> hierarchyCodes();
 
     /**
      * Finds an org unit by ID.

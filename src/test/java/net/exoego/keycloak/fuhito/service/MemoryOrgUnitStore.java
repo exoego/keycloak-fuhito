@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
@@ -37,8 +38,8 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     final List<OrgUnitVersion> versions = new ArrayList<>();
     final List<OrgUnitLink> links = new ArrayList<>();
     final List<OrgUnitSuccession> successions = new ArrayList<>();
-    final Map<HierarchyId, String> hierarchyCodes =
-            new LinkedHashMap<>(Map.of(MemoryHierarchyStore.DEFAULT_ID, "default"));
+    final Map<HierarchyId, HierarchyCode> hierarchyCodes =
+            new LinkedHashMap<>(Map.of(MemoryHierarchyStore.DEFAULT_ID, HierarchyCode.DEFAULT));
 
     @Override
     public OrgUnitTreeStore treeStore() {
@@ -46,7 +47,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     }
 
     @Override
-    public Map<HierarchyId, String> hierarchyCodes() {
+    public Map<HierarchyId, HierarchyCode> hierarchyCodes() {
         return hierarchyCodes;
     }
 
