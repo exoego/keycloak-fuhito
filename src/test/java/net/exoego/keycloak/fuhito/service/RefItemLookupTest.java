@@ -4,9 +4,12 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.TestIds.itemId;
@@ -30,12 +33,21 @@ class RefItemLookupTest {
     }
 
     @Test
-    void givesTheCodesOfTheItemsThatItRead() {
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.of(TOKYO, null, SALES, TOKYO));
+    void givesTheCodesOfTheItemsThatItReadAsTheTypesOfTheirKinds() {
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.of(TOKYO, null, SALES, TOKYO, GONE));
 
-        assertEquals("TYO", code.apply(TOKYO));
-        assertEquals("C100", code.apply(SALES));
-        assertNull(code.apply(null));
+        assertEquals(new WorkLocationCode("TYO"), codes.codeOf(CodeKind.WORK_LOCATION, TOKYO));
+        assertEquals(new CostCenterCode("C100"), codes.codeOf(CodeKind.COST_CENTER, SALES));
+        assertNull(codes.codeOf(CodeKind.WORK_LOCATION, null));
+        assertNull(codes.codeOf(CodeKind.WORK_LOCATION, GONE));
+    }
+
+    // A list that reads the ID of one kind as another fails, and does not show a code of the wrong kind.
+    @Test
+    void failsForAnItemOfAnotherKind() {
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.of(TOKYO));
+
+        assertThrows(IllegalArgumentException.class, () -> codes.codeOf(CodeKind.COST_CENTER, TOKYO));
     }
 
     @Test
@@ -51,8 +63,8 @@ class RefItemLookupTest {
     // A list that forgets an ID of its rows fails, and does not show the row without the code.
     @Test
     void failsForAnItemThatItDidNotRead() {
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.of(TOKYO));
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.of(TOKYO));
 
-        assertThrows(IllegalArgumentException.class, () -> code.apply(SALES));
+        assertThrows(IllegalArgumentException.class, () -> codes.codeOf(CodeKind.COST_CENTER, SALES));
     }
 }

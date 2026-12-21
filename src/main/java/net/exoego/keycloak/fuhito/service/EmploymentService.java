@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -25,7 +24,6 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
-import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -463,12 +461,13 @@ public class EmploymentService {
 
     private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService,
             Map<PeriodOfServiceId, List<EmploymentTerms>> terms) {
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.concat(
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.concat(
                 periodsOfService.stream().flatMap(e -> Stream.of(e.employer().externalEmployerId(), e.endReasonId())),
                 terms.values().stream().flatMap(List::stream)
                         .flatMap(t -> Stream.of(t.employmentTypeId(), t.gradeId(), t.leaveReasonId()))));
         return periodsOfService.stream()
-                .map(e -> new PeriodOfServiceView(e, codes.anyCodeOf(e.employer().externalEmployerId()),
+                .map(e -> new PeriodOfServiceView(e,
+                        codes.codeOf(CodeKind.EXTERNAL_EMPLOYER, e.employer().externalEmployerId()),
                         codes.codeOf(CodeKind.END_REASON, e.endReasonId()),
                         terms.getOrDefault(e.id(), List.of()).stream()
                                 .map(t -> new PeriodOfServiceView.TermsView(t,
@@ -519,12 +518,12 @@ public class EmploymentService {
         Map<EmploymentId, List<PeriodOfService>> periods = store.findByEmployments(employments.stream()
                 .map(Employment::id).toList()).stream()
                 .collect(Collectors.groupingBy(PeriodOfService::employmentId));
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, employments.stream()
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, employments.stream()
                 .map(e -> e.employer().externalEmployerId()));
         return employments.stream().map(e -> {
             List<PeriodOfService> held = periods.getOrDefault(e.id(), List.of());
             return new EmploymentView(e, held.isEmpty() ? null : held.getFirst().userId(),
-                    code.apply(e.employer().externalEmployerId()), held);
+                    codes.codeOf(CodeKind.EXTERNAL_EMPLOYER, e.employer().externalEmployerId()), held);
         }).toList();
     }
 }

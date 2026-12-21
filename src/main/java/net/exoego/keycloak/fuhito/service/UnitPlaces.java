@@ -51,7 +51,7 @@ final class UnitPlaces {
         }
         Map<OrgUnitId, UnitDefaults> applying = store.treeStore().defaultsOn(
                 states.stream().map(s -> s.unit().id()).toList(), date);
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.concat(
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.concat(
                 states.stream().flatMap(state -> Stream.of(state.version().workLocationId(),
                         state.version().costCenterId())),
                 applying.values().stream().flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -140,7 +140,7 @@ final class UnitPlaces {
                 day -> new HashSet<>()).add(row.orgUnitId()));
         Map<LocalDate, Map<OrgUnitId, UnitDefaults>> defaults = new HashMap<>();
         unitsByDay.forEach((day, ids) -> defaults.put(day, store.treeStore().defaultsOn(ids, day)));
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.concat(
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.concat(
                 rows.stream().flatMap(row -> Stream.of(row.workLocationId(), row.costCenterId())),
                 defaults.values().stream().flatMap(units -> units.values().stream())
                         .flatMap(unit -> Stream.of(unit.workLocationId(), unit.costCenterId()))));
@@ -175,7 +175,7 @@ final class UnitPlaces {
      * @return the units with their own values, in the same order
      */
     static List<OrgUnitState> withOwnPlaces(List<OrgUnitState> states, RefItemStore refItems) {
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, states.stream()
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, states.stream()
                 .flatMap(state -> Stream.of(state.version().workLocationId(), state.version().costCenterId())));
         return states.stream().map(state -> state.withPlaces(new LocationAndCost(
                 codes.codeOf(CodeKind.WORK_LOCATION, state.version().workLocationId()),

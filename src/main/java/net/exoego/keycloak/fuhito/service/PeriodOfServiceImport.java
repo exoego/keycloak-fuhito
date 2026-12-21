@@ -155,7 +155,8 @@ final class PeriodOfServiceImport {
                     CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", row.leaveReason()), row.workPercent(),
                     row.contractEndDate(),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
-                    externalId, source, employerId, row.externalEmployer());
+                    externalId, source, employerId,
+                    CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", row.externalEmployer()));
             PeriodOfService periodOfService = ids.createWithId(IdKind.PERIOD_OF_SERVICE, source, externalId,
                     () -> started.startPeriodOfService(request, continues), e -> e.id());
             PeriodOfServiceId id = periodOfService.id();
@@ -189,7 +190,8 @@ final class PeriodOfServiceImport {
                 || row.givesKey("employerId", row.employerId());
         if ((givesEmployer && !Objects.equals(employerId, periodOfService.employer().legalEntityId()))
                 || (row.givesKey("externalEmployer", row.externalEmployer())
-                        && !Objects.equals(row.externalEmployer(), before.externalEmployer()))) {
+                        && !Objects.equals(CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer",
+                                row.externalEmployer()), before.externalEmployer()))) {
             throw FuhitoException.dataConflict("import.employer_mismatch", Map.of("externalId", name));
         }
         if (row.givesKey("staffNumber", row.staffNumber())) {

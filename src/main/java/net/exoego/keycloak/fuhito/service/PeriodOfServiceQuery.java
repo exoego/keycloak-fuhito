@@ -3,11 +3,11 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -23,8 +23,8 @@ import net.exoego.keycloak.fuhito.store.RefItemStore;
  * @param contractEndTo the first date after that range
  * @param today the date of the terms when {@code asOf} is null
  */
-public record PeriodOfServiceQuery(String staffNumber, OrgUnitId employerId, String externalEmployer, LocalDate asOf,
-        LocalDate contractEndFrom, LocalDate contractEndTo, LocalDate today) {
+public record PeriodOfServiceQuery(String staffNumber, OrgUnitId employerId, ExternalEmployerCode externalEmployer,
+        LocalDate asOf, LocalDate contractEndFrom, LocalDate contractEndTo, LocalDate today) {
 
     /**
      * Makes a search that does not look at contracts.
@@ -43,9 +43,9 @@ public record PeriodOfServiceQuery(String staffNumber, OrgUnitId employerId, Str
                     "validTo", contractEndTo.toString()));
         }
         RefItemId externalEmployerId = externalEmployer == null ? null
-                : refItems.findByCode(RefKind.EXTERNAL_EMPLOYER, externalEmployer).map(RefItem::id)
+                : refItems.findByCode(externalEmployer).map(RefItem::id)
                         .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                                Map.of("kind", RefKind.EXTERNAL_EMPLOYER.name(), "code", externalEmployer)));
+                                Map.of("kind", externalEmployer.refKind().name(), "code", externalEmployer)));
         return new PeriodOfServiceStore.PeriodOfServiceFilter(staffNumber, employerId, externalEmployerId, asOf,
                 asOf == null ? today : asOf, contractEndFrom, contractEndTo);
     }

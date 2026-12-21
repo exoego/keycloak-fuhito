@@ -92,7 +92,8 @@ public record StaffRepresentation(
         return new NewPeriodOfService(person, validFrom, validTo, staffNumber,
                 CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", employmentType),
                 CodeKind.GRADE.ofOptionalField("grade", grade), null, null,
-                workPercent, contractEndDate, null, null, null, employerId, externalEmployer);
+                workPercent, contractEndDate, null, null, null, employerId,
+                CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer));
     }
 
     // The first assignment of a new period of service is its primary one unless the request says otherwise.

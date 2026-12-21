@@ -133,7 +133,7 @@ final class PeriodOfServiceEnds {
             List<UnitRole> read = unitRoles.findByPeriodsOfService(ids).stream()
                     .filter(role -> endedRoleIds.contains(role.id()))
                     .toList();
-            CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, read.stream().map(UnitRole::roleId));
+            CodeLookup codes = RefItemLookup.codeLookup(refItems, read.stream().map(UnitRole::roleId));
             read.forEach(role -> others.get(role.periodOfServiceId()).add(new UnitRoleWrite(false, "/end",
                     new UnitRoleService.View(role, codes.codeOf(CodeKind.UNIT_ROLE, role.roleId())))));
         }

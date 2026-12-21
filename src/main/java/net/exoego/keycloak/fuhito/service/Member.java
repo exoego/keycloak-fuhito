@@ -5,6 +5,7 @@ import java.util.List;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
@@ -30,7 +31,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
  *        none. A unit that belongs to none, or an external employer, gives no secondment.
  * @param places the work location and the cost center of the assignment and the ones that apply on the date
  */
-public record Member(Assignment assignment, PeriodOfService periodOfService, String externalEmployer,
+public record Member(Assignment assignment, PeriodOfService periodOfService, ExternalEmployerCode externalEmployer,
         EmploymentTerms terms, JobTitleCode jobTitle,
         OccupationCode occupation, AssignmentKindCode kind, EmploymentTypeCode employmentType, GradeCode grade,
         OrgUnitState orgUnit,

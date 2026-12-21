@@ -133,17 +133,6 @@ public interface RefItemStore {
     Optional<RefItem> findByCode(String kind, String code);
 
     /**
-     * Finds an item of a fixed kind by code.
-     *
-     * @param kind the kind
-     * @param code the code
-     * @return the item, or empty when the realm has no such item
-     */
-    default Optional<RefItem> findByCode(RefKind kind, String code) {
-        return findByCode(kind.name(), code);
-    }
-
-    /**
      * Finds an item of a fixed kind by its code, which knows its kind.
      *
      * @param code the code of the item

@@ -8,13 +8,13 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
@@ -44,7 +44,7 @@ public class LegalEntityEmployers implements Employers {
     }
 
     @Override
-    public Employer employerOf(OrgUnitId requestedId, String externalEmployer, LocalDate firstDate) {
+    public Employer employerOf(OrgUnitId requestedId, ExternalEmployerCode externalEmployer, LocalDate firstDate) {
         if (externalEmployer == null) {
             return Employer.legalEntity(legalEntity(requestedId, firstDate));
         }
@@ -52,7 +52,7 @@ public class LegalEntityEmployers implements Employers {
             throw FuhitoException.invalidValue("period_of_service.employer_twice", Map.of("externalEmployer",
                     externalEmployer));
         }
-        RefItem item = refItems.findByCode(RefKind.EXTERNAL_EMPLOYER, externalEmployer)
+        RefItem item = refItems.findByCode(externalEmployer)
                 .orElseThrow(() -> FuhitoException.invalidValue("period_of_service.external_employer_unknown",
                         Map.of("externalEmployer", externalEmployer)));
         if (!item.active()) {

@@ -149,9 +149,9 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber,
-                    employerId, externalEmployer, asOf, contractEndFrom, contractEndTo,
-                    today.ofRealm());
+            PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber, employerId,
+                    CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer), asOf,
+                    contractEndFrom, contractEndTo, today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -184,8 +184,9 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(
-                        staffNumber, employerId, externalEmployer, asOf, contractEndFrom,
-                        contractEndTo, today.ofRealm()))));
+                        staffNumber, employerId,
+                        CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer), asOf,
+                        contractEndFrom, contractEndTo, today.ofRealm()))));
     }
 
     @POST

@@ -511,6 +511,7 @@ class PeriodsOfServiceIT {
         assertEquals(0, groupApi.readCount("/periods-of-service/count?externalEmployer=staffing&employerId="
                 + corporation));
         assertEquals("ref_item.unknown", errorOf(400, groupApi.sendGet("/periods-of-service?externalEmployer=nope")));
+        assertEquals("invalid.code", errorOf(400, groupApi.sendGet("/periods-of-service?externalEmployer=a%20b")));
         assertEquals("ref_item.unknown",
                 errorOf(400, groupApi.sendGet("/periods-of-service/count?externalEmployer=nope")));
 

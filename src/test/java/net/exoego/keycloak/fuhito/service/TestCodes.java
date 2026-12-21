@@ -4,6 +4,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
@@ -65,5 +66,9 @@ final class TestCodes {
 
     static UnitRoleCode unitRoleCode(String code) {
         return code == null ? null : new UnitRoleCode(code);
+    }
+
+    static ExternalEmployerCode externalEmployerCode(String code) {
+        return code == null ? null : new ExternalEmployerCode(code);
     }
 }

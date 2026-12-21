@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -17,8 +18,8 @@ import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
  * @param endReason the code of the end reason, or null
  * @param terms the terms of each period, oldest first
  */
-public record PeriodOfServiceView(PeriodOfService periodOfService, String externalEmployer, EndReasonCode endReason,
-        List<TermsView> terms) {
+public record PeriodOfServiceView(PeriodOfService periodOfService, ExternalEmployerCode externalEmployer,
+        EndReasonCode endReason, List<TermsView> terms) {
 
     /**
      * The terms of one period, with codes in place of IDs.

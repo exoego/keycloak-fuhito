@@ -20,18 +20,6 @@ final class RefItemLookup {
     }
 
     /**
-     * Returns a lookup of the code of a reference item that reads the given items with one read.
-     *
-     * @param refItems the storage of reference items of the realm
-     * @param ids the IDs of the items that the lookup gives, with nulls too
-     * @return the lookup, which gives null for a null ID
-     * @throws IllegalArgumentException from the lookup, for an ID that it did not read
-     */
-    static Function<RefItemId, String> codeLookup(RefItemStore refItems, Stream<RefItemId> ids) {
-        return codeLookupOfKinds(refItems, ids)::anyCodeOf;
-    }
-
-    /**
      * Returns a lookup of the code of a reference item that reads the given items with one read. The lookup gives
      * the code as the type of its kind.
      *
@@ -39,7 +27,7 @@ final class RefItemLookup {
      * @param ids the IDs of the items that the lookup gives, with nulls too
      * @return the lookup, which gives null for a null ID
      */
-    static CodeLookup codeLookupOfKinds(RefItemStore refItems, Stream<RefItemId> ids) {
+    static CodeLookup codeLookup(RefItemStore refItems, Stream<RefItemId> ids) {
         Set<RefItemId> read = ids.filter(Objects::nonNull).collect(Collectors.toSet());
         return new CodeLookup(lookupOf(read, refItems.codesOf(read)));
     }

@@ -252,7 +252,7 @@ public class TransferService {
         List<PeriodOfServiceId> both = new ArrayList<>(ids);
         copies.forEach(copy -> both.add(copy.started().id()));
         Map<PeriodOfServiceId, PeriodOfServiceView> views = periodsOfService.getAll(both);
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, copies.stream()
+        CodeLookup codes = RefItemLookup.codeLookup(refItems, copies.stream()
                 .flatMap(copy -> copy.roles().stream()).map(UnitRole::roleId));
         List<Transfer> transfers = new ArrayList<>();
         for (int i = 0; i < copies.size(); i++) {

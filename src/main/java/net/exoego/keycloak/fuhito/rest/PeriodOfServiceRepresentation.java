@@ -166,7 +166,7 @@ public record PeriodOfServiceRepresentation(
         var e = view.periodOfService();
         return new PeriodOfServiceRepresentation(e.id(), e.version(),
                 e.employmentId(), e.personId(), KeycloakId.textOf(e.userId()),
-                e.employer().legalEntityId(), view.externalEmployer(),
+                e.employer().legalEntityId(), RefItemCode.textOf(view.externalEmployer()),
                 e.period().from(), e.period().to(), e.staffNumber(), RefItemCode.textOf(view.endReason()), null,
                 SourceSystem.textOf(e.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
@@ -188,7 +188,7 @@ public record PeriodOfServiceRepresentation(
                 attributes, ExternalId.ofOptionalField("externalId", externalId),
                 SourceSystem.ofOptionalField("source", source),
                 employerId,
-                externalEmployer);
+                CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer));
     }
 
 }

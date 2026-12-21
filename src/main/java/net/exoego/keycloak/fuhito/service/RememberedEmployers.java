@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Employer;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -16,7 +17,7 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
  */
 final class RememberedEmployers implements Employers {
 
-    private record Question(OrgUnitId employerId, String externalEmployer, LocalDate from) {
+    private record Question(OrgUnitId employerId, ExternalEmployerCode externalEmployer, LocalDate from) {
     }
 
     private record Cover(Employer employer, ValidPeriod period) {
@@ -49,7 +50,7 @@ final class RememberedEmployers implements Employers {
     }
 
     @Override
-    public Employer employerOf(OrgUnitId requestedId, String externalEmployer, LocalDate firstDate) {
+    public Employer employerOf(OrgUnitId requestedId, ExternalEmployerCode externalEmployer, LocalDate firstDate) {
         return employerOf.computeIfAbsent(new Question(requestedId, externalEmployer, firstDate),
                 question -> Answer.ofQuestion(() -> employers.employerOf(requestedId, externalEmployer, firstDate)))
                         .getOrThrow();

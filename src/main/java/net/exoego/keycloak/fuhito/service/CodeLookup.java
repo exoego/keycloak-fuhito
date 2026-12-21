@@ -26,16 +26,4 @@ record CodeLookup(Function<RefItemId, RefItemStore.ItemCode> items) {
         RefItemStore.ItemCode stored = items.apply(id);
         return stored == null ? null : kind.codeOf(stored.kind(), stored.code());
     }
-
-    /**
-     * Gives the code of an item of any kind as its text.
-     *
-     * @param id the ID of the item, or null
-     * @return the code, or null when there is no ID or no such item
-     * @throws IllegalArgumentException when the lookup did not read the item
-     */
-    String anyCodeOf(RefItemId id) {
-        RefItemStore.ItemCode stored = items.apply(id);
-        return stored == null ? null : stored.code();
-    }
 }

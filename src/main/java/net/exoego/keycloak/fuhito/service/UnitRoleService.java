@@ -372,7 +372,7 @@ public class UnitRoleService {
     }
 
     private List<View> toViews(List<UnitRole> roles) {
-        CodeLookup codes = RefItemLookup.codeLookupOfKinds(sources.refItems(), roles.stream().map(UnitRole::roleId));
+        CodeLookup codes = RefItemLookup.codeLookup(sources.refItems(), roles.stream().map(UnitRole::roleId));
         return roles.stream().map(role -> new View(role, codes.codeOf(CodeKind.UNIT_ROLE, role.roleId()))).toList();
     }
 }
