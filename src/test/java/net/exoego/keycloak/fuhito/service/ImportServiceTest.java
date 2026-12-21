@@ -405,7 +405,7 @@ class ImportServiceTest {
                 "attributeDefinitions[4] invalid.required"),
                 errorsOf(changed));
         assertEquals("target", changed.rowErrors().get(2).error().messageParams().get("field"));
-        assertTrue(definitions.listDefinitions("PERSON").getFirst().required());
+        assertTrue(definitions.listDefinitions(AttributeDefinition.Target.PERSON).getFirst().required());
     }
 
     private static ImportDocument definitionsDocument(List<ImportAttributeDefinitionRow> rows) {
