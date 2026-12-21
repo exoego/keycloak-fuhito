@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -80,7 +81,8 @@ final class QualificationImport {
         if (stored.isEmpty()) {
             LocalDate from = row.validFrom() == null ? effectiveDate : row.validFrom();
             report.addWrite(new QualificationWrite(true,
-                    qualifications.addQualification(new QualificationValues(personId, row.kind(), row.number(), from,
+                    qualifications.addQualification(new QualificationValues(personId,
+                    CodeKind.QUALIFICATION.ofOptionalField("kind", row.kind()), row.number(), from,
                     row.validTo(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.QUALIFICATION),
                     ExternalId.ofOptionalField("externalId", row.externalId()), source))));
             return Outcome.CREATED;
@@ -93,7 +95,7 @@ final class QualificationImport {
             throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validFrom"));
         }
         QualificationValues values = new QualificationValues(personId,
-                row.givenOr("kind", row.kind(), stored.get().kind()),
+                row.givenCodeOr("kind", CodeKind.QUALIFICATION, row.kind(), stored.get().kind()),
                 row.givenOr("number", row.number(), before.number()),
                 row.givenOr("validFrom", row.validFrom(), before.period().from()),
                 row.givenOr("validTo", row.validTo(), before.period().to()),

@@ -15,6 +15,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
@@ -101,8 +102,8 @@ public class QualificationsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             return Pages.ofEntries(context,
-                    toRepresentations(service.listQualifications(kind, asOf, Page.ofRequest(first, max), after),
-                            externalIds),
+                    toRepresentations(service.listQualifications(CodeKind.QUALIFICATION.ofOptionalField("kind", kind),
+                    asOf, Page.ofRequest(first, max), after), externalIds),
                     Page.ofRequest(first, max).max(),
                     qualification -> Cursor.encodeValues(Cursor.QUALIFICATIONS, qualification.id().value()));
         });
@@ -122,7 +123,9 @@ public class QualificationsResource {
             @Parameter(description = "A date to keep the qualifications that hold on it. Leave it out for every date.")
             @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countQualifications(kind, asOf)));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(service.countQualifications(CodeKind.QUALIFICATION.ofOptionalField("kind",
+                kind), asOf)));
     }
 
     @POST
